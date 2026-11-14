@@ -345,6 +345,8 @@ class LMStudioProvider(BaseProvider):
                 if kwargs.get("thinking") is False:
                     # catalog.THINKING_OFF. This endpoint ignores enable_thinking for a model such as Qwen 3.8.
                     payload["reasoning_effort"] = "none"
+                elif kwargs.get("reasoning_effort") in {"low", "medium", "high"}:
+                    payload["reasoning_effort"] = kwargs["reasoning_effort"]
                 result = (
                     self._stream_completion(
                         payload,
