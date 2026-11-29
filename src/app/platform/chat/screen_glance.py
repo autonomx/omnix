@@ -126,6 +126,7 @@ def shared_picture_context(
     reply is shown them (``screen_frames.hold_screen_frames``); otherwise they become the chat's newest glance, and
     the turn takes its description if it is ready in time, else the one before it."""
     from .screen_frames import call_reply_sees_screen, hold_screen_frames, screen_frames_item
+    from .screen_story import screen_story_item
     from .screen_timeline import screen_timeline_item
 
     deadline = clock() + share_wait_seconds(chat_store, user_message)
@@ -143,6 +144,10 @@ def shared_picture_context(
         timeline = screen_timeline_item(session_id, clock=clock)
         if timeline is not None:
             items.append(timeline)
+        # A film watched together (2026-11-29): its story so far and the lines heard in it.
+        story = screen_story_item(session_id, clock=clock)
+        if story is not None:
+            items.append(story)
     return items
 
 

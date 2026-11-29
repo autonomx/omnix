@@ -11,6 +11,11 @@ import {
   GAME_WATCH_TIMING,
   gameRemarkSummary,
   gameWatchAutoStartKey,
+  MOVIE_REMARK_FRESH_MS,
+  MOVIE_REMARK_HINT,
+  MOVIE_REMARK_SUMMARY_MAX_CHARS,
+  MOVIE_WATCH_TIMING,
+  movieAudioWanted,
   parseShadowWatchSettings,
   remarkDeliveryFields,
   scenarioForActivity,
@@ -312,5 +317,56 @@ describe('desktop companion game watching', () => {
       1_000,
     );
     expect(ordinary.priority).toBe('normal');
+  });
+});
+
+describe('desktop companion movie watching', () => {
+  const movie = { activityProfile: 'movie' as const, minimumChangeConfidence: 0.55, observationTtlMs: 12_000 };
+
+  it('gives a film its own slower timing and hears it only while Watch is on', () => {
+    const result = parseShadowWatchSettings({
+      settings: { settings_control_center: { assistant: {
+        desktopCompanionEnabled: true,
+        desktopCompanionRolloutStage: 'speech',
+        desktopCompanionCommentaryCooldownMs: 8000,
+        desktopCompanionActivityProfile: 'movie',
+      } } },
+    });
+
+    expect(result).toMatchObject({ activityProfile: 'movie', ...MOVIE_WATCH_TIMING });
+    expect(movieAudioWanted(result)).toBe(true);
+    expect(movieAudioWanted({ ...result, enabled: false })).toBe(false);
+    expect(movieAudioWanted({ ...result, activityProfile: 'game' })).toBe(false);
+  });
+
+  it('watches a film like a game: small changes count, motion is not browsing, and a call starts Watch', () => {
+    const reading = { activity: 'micro_change', confidence: 0.2 } as DesktopActivityReading;
+    const browsing = { rapidBrowsing: true, likelyTyping: false } as DesktopBehaviorReading;
+
+    expect(shouldObserveActivity(reading, movie)).toBe(true);
+    expect(behaviorHoldsObservation(browsing, movie)).toBe(false);
+    expect(gameWatchAutoStartKey({ enabled: true, activityProfile: 'movie' }, 1, {
+      sessionId: 'chat-1', sourceFingerprint: 'tab-a',
+    })).toBe('1:chat-1:tab-a');
+  });
+
+  it('sends a quiet, normal-priority remark that expires soon and never critical', () => {
+    const result = {
+      scene_summary: 'Current visible scene: a diner',
+      attention: { priority: 'critical' },
+      observation: {
+        current_scene: { value: 'Two people argue in a diner booth', confidence: 0.9 },
+        visible_changes: [{ event: 'The woman slides an envelope across the table', confidence: 0.9 }],
+        possible_events: [],
+      },
+    } as never;
+
+    const fields = remarkDeliveryFields(result, movie, 1_000);
+    expect(fields.priority).toBe('normal');
+    expect(fields.quoteRecentRemarks).toBe(false);
+    expect(fields.expiresAtMs).toBe(1_000 + MOVIE_REMARK_FRESH_MS);
+    expect(fields.stateSummary.startsWith(MOVIE_REMARK_HINT)).toBe(true);
+    expect(fields.stateSummary).toContain('Just now: The woman slides an envelope across the table.');
+    expect(fields.stateSummary.length).toBeLessThanOrEqual(MOVIE_REMARK_SUMMARY_MAX_CHARS);
   });
 });

@@ -56,7 +56,7 @@ export type AssistantSettings = {
   desktopCompanionObservationTtlMs: number;
   desktopCompanionCommentaryCooldownMs: number;
   desktopCompanionMinimumChangeConfidence: number;
-  desktopCompanionActivityProfile: 'desktop' | 'game';
+  desktopCompanionActivityProfile: 'desktop' | 'game' | 'movie';
   desktopCompanionGameOwnerOptIn: boolean;
 };
 

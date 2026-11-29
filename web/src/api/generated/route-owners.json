@@ -247,6 +247,7 @@
     "GET /api/desktop-companion/evaluations": "desktop-companion",
     "POST /api/desktop-companion/evaluations": "desktop-companion",
     "GET /api/desktop-companion/evaluations/export": "desktop-companion",
+    "POST /api/desktop-companion/movie/audio": "desktop-companion",
     "POST /api/desktop-companion/observe": "desktop-companion",
     "GET /api/desktop-companion/operational-status": "desktop-companion",
     "POST /api/desktop-companion/preflight": "desktop-companion",

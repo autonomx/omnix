@@ -160,3 +160,19 @@ def test_the_desktop_keeps_the_models_score_and_no_kinds():
     )
     assert observation.importance == 0.66
     assert observation.visible_changes[0].kind is None
+
+
+def test_the_contact_sheets_own_labels_are_not_screen_text():
+    # Short-film replay (2026-11-29): the vision model read the browser's frame labels back as text on screen.
+    observation = parse_desktop_observation(
+        '{"current_scene": {"value": "A bar", "confidence": 0.9}, "change_kind": "delta",'
+        ' "visible_text": ["T-2.00s", "NOW", "T-4s", "You\'re lying!", "NOW SHOWING"]}',
+        observation_id="obs-1",
+        session_id="chat-1",
+        capture_generation="capture-1",
+        source_fingerprint="screen-1",
+        client_sequence=1,
+        captured_at=captured_at(),
+    )
+
+    assert observation.visible_text == ["You're lying!", "NOW SHOWING"]

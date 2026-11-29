@@ -46,6 +46,21 @@ GAME_OBSERVATION_FOCUS_TEMPLATE = prompt_template(
     ),
 )
 
+# A film or show (2026-11-29): what a viewer needs to follow its plot, and a scene change that is a new scene, not a
+# camera cut, so the screen log and the story keep one line per scene rather than one per shot.
+MOVIE_OBSERVATION_FOCUS_TEMPLATE = prompt_template(
+    'desktop_companion.observation.movie_observation_focus', "1",
+    (
+        'The person is watching a film or a show. Describe the scene as a viewer following the story would: '
+        'where it takes place, who is in it and what they are doing, and what happened since the earlier frames. '
+        'Describe each person by the same lasting look every time (for example "the grey-haired man in the long '
+        'coat", "the young woman with red hair"), and use a name only when the screen shows it. Read subtitles, '
+        'captions, signs and titles into visible_text. A camera cut, a close-up or a change of angle within the '
+        'same place and people is not a change; change_kind is scene_change only when the place, the time or the '
+        'people in the scene are clearly different from the earliest frame. Do not guess what will happen next.'
+    ),
+)
+
 STRUCTURED_OBSERVATION_PROMPT_2_TEMPLATE = prompt_template(
     'desktop_companion.observation.structured_observation_prompt_2', "2",
     (
@@ -176,7 +191,10 @@ def parse_desktop_observation(
     game = profile == "game"
     visible_changes = _changes(parsed.get("visible_changes"), prefix="change", game=game)
     possible_events = _changes(parsed.get("possible_events") or parsed.get("events"), prefix="event", game=game)
-    visible_text = _strings(parsed.get("visible_text"), limit=24, item_limit=500)
+    visible_text = [
+        item for item in _strings(parsed.get("visible_text"), limit=24, item_limit=500)
+        if not _SHEET_LABEL.match(item)
+    ]
     uncertainties = _strings(parsed.get("uncertainties") or parsed.get("uncertainty"), limit=16, item_limit=500)
     change_kind = _change_kind(parsed.get("change_kind"), visible_changes)
     if game:
@@ -223,7 +241,11 @@ def observation_fingerprint(value: str, *, prefix: str = "event") -> str:
 
 def structured_observation_prompt(question: str = "", *, profile: DesktopActivityProfile = "desktop") -> str:
     game = profile == "game"
-    default_focus = GAME_OBSERVATION_FOCUS_TEMPLATE.text if game else STRUCTURED_OBSERVATION_PROMPT_TEMPLATE.text
+    default_focus = (
+        GAME_OBSERVATION_FOCUS_TEMPLATE.text if game
+        else MOVIE_OBSERVATION_FOCUS_TEMPLATE.text if profile == "movie"
+        else STRUCTURED_OBSERVATION_PROMPT_TEMPLATE.text
+    )
     focus = _compact(question) or default_focus
     return STRUCTURED_OBSERVATION_PROMPT_2_TEMPLATE.format(
         focus=focus, importance="" if game else ", importance", kind=", kind" if game else "",
@@ -309,6 +331,11 @@ def _between(value: Any) -> tuple[float, float] | None:
         return float(value[0]), float(value[1])
     except (TypeError, ValueError):
         return None
+
+
+# The labels the browser draws on a temporal contact sheet (``desktop-temporal-capture.ts``: "NOW", "T-2.00s"). Read
+# back as screen text (short-film replay, 2026-11-29), they would become a film's "dialogue"; they are Omnix's own.
+_SHEET_LABEL = re.compile(r"^(?:NOW|T-\d+(?:\.\d+)?s)$")
 
 
 def _strings(value: Any, *, limit: int, item_limit: int) -> list[str]:

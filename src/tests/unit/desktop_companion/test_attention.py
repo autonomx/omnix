@@ -264,3 +264,53 @@ def test_desktop_critical_event_still_respects_the_cooldown():
 
     assert "commentary_cooldown" in result.rationale
     assert "critical_game_event" not in result.rationale
+
+
+def test_movie_profile_passes_a_new_scene_to_the_call_model_but_waits_while_the_film_talks():
+    # Movie mode (2026-11-29): the call's model decides, as in a game, but not over the film's dialogue.
+    policy = active_policy(activity_profile="movie", commentary_cooldown_ms=45_000)
+
+    pause = decide_desktop_attention(observation(), policy=policy)
+    talking = decide_desktop_attention(observation(), policy=policy, context=DesktopAttentionContext(dialogue_playing=True))
+
+    assert pause.should_generate is True and pause.target_sentences == 1
+    assert "movie_profile" in pause.rationale and "call_model_decides" in pause.rationale
+    assert talking.should_generate is False
+    assert "dialogue_playing" in talking.rationale
+
+
+def test_movie_profile_has_no_critical_moment_to_cut_the_cooldown():
+    policy = active_policy(activity_profile="movie", commentary_cooldown_ms=45_000)
+
+    result = decide_desktop_attention(
+        observation(importance=0.95, confidence=0.95, change_kind="delta"),
+        policy=policy,
+        context=DesktopAttentionContext(seconds_since_comment=30),
+    )
+
+    assert result.should_generate is False
+    assert result.priority != "critical"
+    assert "commentary_cooldown" in result.rationale
+
+
+def test_movie_profile_holds_a_reading_whose_only_change_is_the_camera():
+    # Short-film replay (2026-11-29): a cut drew "I can't hear what they're saying from this angle".
+    policy = active_policy(activity_profile="movie", commentary_cooldown_ms=45_000)
+    cut = observation()
+    cut.visible_changes = [
+        DesktopObservedChange(event="the camera cuts to a close-up of the man's face", confidence=0.9, fingerprint="c1"),
+        DesktopObservedChange(event="The camera zooms in on the woman", confidence=0.9, fingerprint="c2"),
+    ]
+    story = observation()
+    story.visible_changes = [
+        *cut.visible_changes,
+        DesktopObservedChange(event="the woman slaps the man", confidence=0.9, fingerprint="c3"),
+    ]
+
+    held = decide_desktop_attention(cut, policy=policy)
+    passed = decide_desktop_attention(story, policy=policy)
+    game = decide_desktop_attention(cut, policy=active_policy(activity_profile="game"))
+
+    assert held.should_generate is False and "nothing_happened" in held.rationale
+    assert passed.should_generate is True
+    assert game.should_generate is True

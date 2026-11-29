@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from datetime import datetime, timezone
 
 import pytest
@@ -342,3 +343,62 @@ def test_only_sure_events_reach_the_screen_log() -> None:
     observation.possible_events = [said("A HUD option is highlighted", 0.98, "other"), said("Enemy down", 0.8, "kill")]
     observation.visible_changes = [said("The view turned", 0.99, "other")]
     assert screen_events(observation) == ["Enemy down"]
+
+
+def movie_request() -> DesktopCompanionObserveRequest:
+    value = request(shadow_mode=False)
+    value.policy = DesktopCompanionPolicy(
+        enabled=True,
+        shadow_mode=False,
+        activity_profile="movie",
+        minimum_observation_interval_ms=5_000,
+        background_calls_per_minute=12,
+        commentary_cooldown_ms=45_000,
+    )
+    value.activity = DesktopActivitySignal(activity="micro_change", confidence=0.3)
+    return value
+
+
+def test_a_movie_observation_asks_for_scenes_feeds_the_story_and_waits_while_the_film_talks() -> None:
+    # Movie mode (2026-11-29): a film's small change is looked at, the prompt asks for scenes and people, what was
+    # seen joins the film's story, and a remark waits while its dialogue is playing.
+    from app.platform.chat.screen_story import (
+        record_dialogue, reset_screen_stories_for_tests, take_story_fold,
+    )
+    from app.platform.chat.screen_timeline import reset_screen_timelines_for_tests
+
+    RecordingVisionClient.prompts = []
+    RecordingVisionClient.options = []
+    reset_screen_stories_for_tests()
+    reset_screen_timelines_for_tests()
+    now = [10.0]
+    runtime = DesktopCompanionOrchestrator(clock=lambda: now[0], vision_client_factory=RecordingVisionClient)
+    try:
+        quiet = runtime.observe(movie_request())
+        assert quiet.status == "completed"
+        assert "watching a film or a show" in RecordingVisionClient.prompts[-1]
+        assert "response_schema" not in RecordingVisionClient.options[-1]
+        assert quiet.attention is not None and quiet.attention.should_generate is True
+
+        work = take_story_fold("chat:desktop", clock=lambda: time.monotonic() + 10_000.0)
+        assert work is not None
+        assert [line.text for line in work.lines] == [
+            "New scene: A game inventory is open", "The inventory panel appeared",
+        ]
+        assert all(line.kind == "seen" for line in work.lines)
+
+        record_dialogue("chat:desktop", "Where were you last night?")
+        talking = movie_request()
+        talking.client_sequence = 2
+        now[0] += 5.0
+        result = runtime.observe(talking)
+        assert result.attention is not None and result.attention.should_generate is False
+        assert "dialogue_playing" in result.attention.rationale
+
+        runtime.reset("chat:desktop", "capture:1")
+        from app.platform.chat.screen_story import screen_story_item
+
+        assert screen_story_item("chat:desktop") is None
+    finally:
+        reset_screen_stories_for_tests()
+        reset_screen_timelines_for_tests()

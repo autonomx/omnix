@@ -161,9 +161,12 @@ def test_without_the_game_opt_in_the_gate_holds_text_and_speech_in_shadow(tmp_pa
     assert status["reason"] == "release_gate_requires_shadow"
 
 
-def test_the_game_opt_in_is_read_from_saved_settings_for_a_game_only():
+def test_the_game_opt_in_is_read_from_saved_settings_for_a_game_or_a_film_only():
     assert desktop_companion_game_owner_opt_in(
         {"desktopCompanionActivityProfile": "game", "desktopCompanionGameOwnerOptIn": True}
+    )
+    assert desktop_companion_game_owner_opt_in(
+        {"desktopCompanionActivityProfile": "movie", "desktopCompanionGameOwnerOptIn": True}
     )
     assert not desktop_companion_game_owner_opt_in(
         {"desktopCompanionActivityProfile": "desktop", "desktopCompanionGameOwnerOptIn": True}

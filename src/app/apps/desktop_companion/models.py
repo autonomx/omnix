@@ -216,7 +216,7 @@ class CompanionRuntimeStatus(BaseModel):
     coalesced_requests: int = Field(default=0, ge=0)
 
 
-DesktopActivityProfile = Literal["desktop", "game"]
+DesktopActivityProfile = Literal["desktop", "game", "movie"]
 
 
 class DesktopCompanionPolicy(BaseModel):
@@ -235,6 +235,7 @@ class DesktopCompanionPolicy(BaseModel):
     attention_seed: int = 0
     attention_policy_version: int = Field(default=1, ge=1)
     # "game": the person is playing; camera and head motion are not browsing, and the observation looks for play events.
+    # "movie": the person is watching a film or show; scenes rather than cuts, its sound transcribed, a quieter pace.
     activity_profile: DesktopActivityProfile = "desktop"
 
 

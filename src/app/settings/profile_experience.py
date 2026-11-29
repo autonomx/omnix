@@ -137,7 +137,8 @@ class AssistantSettingsProfile(BaseModel):
         alias="desktopCompanionMinimumChangeConfidence",
     )
     # "game" watches a game being played: faster observations, play events, head and camera motion not browsing.
-    desktop_companion_activity_profile: Literal["desktop", "game"] = Field(
+    # "movie" watches a film or show with the person: its scenes and its dialogue (2026-11-29), a quiet pace.
+    desktop_companion_activity_profile: Literal["desktop", "game", "movie"] = Field(
         default="desktop",
         alias="desktopCompanionActivityProfile",
     )

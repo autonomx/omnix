@@ -363,6 +363,22 @@ def test_an_explicit_local_vision_model_does_not_follow_the_chat(monkeypatch):
     assert type(client) is DesktopVisionClient and client.follows_chat is False
 
 
+@pytest.mark.parametrize(("chosen", "base_url"), [
+    ("llm:llamacpp:qwen3-vl-2b", "http://127.0.0.1:8181/v1"),
+    ("llm:lmstudio:qwen3-vl-2b", "http://localhost:1234/v1"),
+])
+def test_a_vision_model_chosen_from_a_local_providers_list_is_asked_at_that_server(monkeypatch, chosen, base_url):
+    # Settings lists each provider's models (llm:<provider>:<model>); a llama.cpp model went to LM Studio's port.
+    _profile(monkeypatch, **{"global": {"providers": {"llm": "claude_cli"}},
+                             "providerConfigs": {"llamacpp": {"baseUrl": "http://127.0.0.1:8181"}},
+                             "assistant": {"desktopCompanionVisionModelId": chosen}})
+
+    client = default_desktop_vision_client()
+
+    assert type(client) is DesktopVisionClient and client.follows_chat is False
+    assert (client.base_url, client.default_model) == (base_url, "qwen3-vl-2b")
+
+
 def test_claude_cli_vision_sends_the_picture_through_the_cli_provider():
     calls = []
 

@@ -137,3 +137,46 @@ def test_provider_facade_keeps_configured_codex_model_when_catalog_unavailable(m
     assert len(codex_models) == 1
     assert codex_models[0].metadata["model_id"] == "configured-fallback"
     assert codex_models[0].metadata["source"] == "settings"
+
+
+def _lmstudio_facade(listing, model: str = "qwen3.8-27b") -> ProviderFacade:
+    return ProviderFacade(
+        llm_lister=lambda: [{"name": "lmstudio", "capabilities": ["chat", "models"]}],
+        tts_lister=lambda: [],
+        stt_lister=lambda: [],
+        image_lister=lambda: [],
+        visual_lister=lambda: [],
+        settings_loader=lambda: {"lmstudio": {"model": model}},
+        lmstudio_models_lister=listing,
+    )
+
+
+def test_provider_facade_lists_every_lmstudio_model_with_whether_it_sees() -> None:
+    from app.providers.base import ModelInfo
+
+    listing = [
+        ModelInfo(id="qwen3.8-27b", name="Qwen 3.8 27B", provider="lmstudio", metadata={"vision": False, "loaded": True}),
+        ModelInfo(id="qwen3-vl-2b-instruct", name="Qwen3 VL 2B Instruct", provider="lmstudio",
+                  metadata={"vision": True, "loaded": False}),
+    ]
+    models = [model for model in _lmstudio_facade(lambda: listing).payload().models if model.provider_id == "llm:lmstudio"]
+
+    assert [(model.id, model.label, model.location) for model in models] == [
+        ("llm:lmstudio:qwen3.8-27b", "Qwen 3.8 27B", "local"),
+        ("llm:lmstudio:qwen3-vl-2b-instruct", "Qwen3 VL 2B Instruct", "local"),
+    ]
+    assert models[1].metadata == {"vision": True, "loaded": False, "source": "lmstudio",
+                                  "model_id": "qwen3-vl-2b-instruct", "configured": False}
+    assert models[0].metadata["configured"] is True
+
+
+def test_provider_facade_keeps_the_configured_lmstudio_model_it_no_longer_lists_or_cannot_ask() -> None:
+    from app.providers.base import ModelInfo
+
+    listed = [ModelInfo(id="qwen3-vl-2b-instruct", name="Qwen3 VL 2B Instruct", provider="lmstudio")]
+    models = [model.id for model in _lmstudio_facade(lambda: listed, model="gone-model").payload().models
+              if model.provider_id == "llm:lmstudio"]
+    assert models == ["llm:lmstudio:qwen3-vl-2b-instruct", "llm:lmstudio:gone-model"]
+
+    offline = [model for model in _lmstudio_facade(lambda: []).payload().models if model.provider_id == "llm:lmstudio"]
+    assert [(model.id, model.metadata["source"]) for model in offline] == [("llm:lmstudio:qwen3.8-27b", "settings")]

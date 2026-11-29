@@ -14,6 +14,8 @@ import {
 } from './desktop-companion-rollout';
 import { DesktopCompanionRuntime, type DesktopCompanionSnapshot } from './desktop-companion-runtime';
 import { currentDesktopCompanionCapture } from './assistant-context-controller';
+import { assistantContextStore, setDesktopShareAudioWanted } from './assistant-context-store';
+import { startMovieAudioCapture } from './movie-audio-capture';
 import { liveConversationStore } from './live-conversation-store';
 import type { components } from '../api/generated';
 import { unwrap } from '../../../api/http';
@@ -38,7 +40,7 @@ export type ShadowWatchSettings = {
   activityProfile: DesktopActivityProfile;
 };
 
-export type DesktopActivityProfile = 'desktop' | 'game';
+export type DesktopActivityProfile = 'desktop' | 'game' | 'movie';
 
 /**
  * Watching a game (owner 2026-11-27, a fast VR shooter): a look every 3 s and a remark at most every 8 s or so. Head
@@ -61,6 +63,27 @@ export const GAME_REMARK_SUMMARY_MAX_CHARS = 330;
  * made up things nobody named ("Bullhorn's still on that bollard").
  */
 export const GAME_REMARK_HINT = 'Watching their game with them: react in a few words, like a friend beside them, to what just happened. Mention only things named here.';
+
+/**
+ * Watching a film or show together (2026-11-29): a look every 5 s, enough to see each scene, and a remark at most
+ * every 45 s or so, because a film is not to be talked over. The server holds a remark while the film's dialogue is
+ * playing and folds what was seen and heard into the story so far.
+ */
+export const MOVIE_WATCH_TIMING = {
+  backgroundCallsPerMinute: 12,
+  minimumObservationIntervalMs: 5_000,
+  observationTimeoutMs: 12_000,
+  observationTtlMs: 12_000,
+  commentaryCooldownMs: 45_000,
+} as const;
+export const MOVIE_REMARK_FRESH_MS = 10_000;
+/** The film's hint is longer than a game's, so its moment gets the same room after it. */
+export const MOVIE_REMARK_SUMMARY_MAX_CHARS = 480;
+/**
+ * Short-film replay (2026-11-29): remarks told the person what they were looking at ("She's drinking from a bottle
+ * now."); a friend watching with them says what a moment means.
+ */
+export const MOVIE_REMARK_HINT = 'Watching a film or show with them: they see it too, so never say what is on screen; if this moment is worth a word, react to what it means, like a friend on the sofa. Never reveal or guess what comes next. Mention only things named here.';
 
 export type DesktopCompanionEvaluationEvent = {
   kind: 'watch_started' | 'capture' | 'vision_result' | 'watch_stopped';
@@ -105,6 +128,9 @@ let callCount = 0;
 /** The call and share Watch was last started for by itself, and whether it is still that start's to stop. */
 let autoStartedKey = '';
 let autoStartedForCall = false;
+/** Movie mode hears the film: the share's sound and chat it is being sent for, and how to stop it. */
+let movieAudioKey = '';
+let stopMovieAudio: (() => void) | null = null;
 
 export function createDesktopCompanionTickScheduler(run: () => Promise<void>): () => Promise<void> {
   let inFlight: Promise<void> | null = null;
@@ -159,6 +185,7 @@ export function initializeDesktopCompanionWatchController(): () => void {
   if (desktopCompanionWatchInstalled) return () => undefined;
   desktopCompanionWatchInstalled = true;
   stopTicker = startTicker(() => void tick(), 500);
+  setDesktopShareAudioWanted(() => movieAudioWanted(settings));
   const handleVisibility = () => runtime.handleVisibility(document.visibilityState === 'visible');
   const handleShareChange = () => void tick();
   const unsubscribeControls = desktopCompanionControlStore.subscribe(() => {
@@ -200,6 +227,7 @@ export function initializeDesktopCompanionWatchController(): () => void {
     callToken = null;
     autoStartedKey = '';
     autoStartedForCall = false;
+    setDesktopShareAudioWanted(() => false);
     void stopAndReset('controller_disposed');
     desktopCompanionWatchInstalled = false;
   };
@@ -227,17 +255,34 @@ export function parseShadowWatchSettings(payload: unknown): ShadowWatchSettings 
     minimumChangeConfidence: boundedNumber(assistant.desktopCompanionMinimumChangeConfidence, 0.55, 0, 1),
     activityProfile: 'desktop',
   };
-  return assistant.desktopCompanionActivityProfile === 'game'
-    ? { ...desktop, ...GAME_WATCH_TIMING, activityProfile: 'game' }
-    : desktop;
+  if (assistant.desktopCompanionActivityProfile === 'game') {
+    return { ...desktop, ...GAME_WATCH_TIMING, activityProfile: 'game' };
+  }
+  if (assistant.desktopCompanionActivityProfile === 'movie') {
+    return { ...desktop, ...MOVIE_WATCH_TIMING, activityProfile: 'movie' };
+  }
+  return desktop;
 }
 
-/** Whether a sampled change is worth a look. A game's small changes (a hit marker, the ammo count) are. */
+/** Whether a new screen share should ask for the screen's sound: Watch is on and watching a film. */
+export function movieAudioWanted(current: Pick<ShadowWatchSettings, 'enabled' | 'activityProfile'>): boolean {
+  return current.enabled && current.activityProfile === 'movie';
+}
+
+/** A game or a film: screen motion is what is being watched, not the person browsing. */
+export function watchesPlayback(current: Pick<ShadowWatchSettings, 'activityProfile'>): boolean {
+  return current.activityProfile === 'game' || current.activityProfile === 'movie';
+}
+
+/**
+ * Whether a sampled change is worth a look. A game's small changes (a hit marker, the ammo count) are, and so are a
+ * film's (a face in close-up).
+ */
 export function shouldObserveActivity(
   activity: DesktopActivityReading,
   current: Pick<ShadowWatchSettings, 'activityProfile' | 'minimumChangeConfidence'>,
 ): boolean {
-  if (current.activityProfile === 'game') return activity.activity !== 'unknown' && activity.activity !== 'static';
+  if (watchesPlayback(current)) return activity.activity !== 'unknown' && activity.activity !== 'static';
   return !['unknown', 'static', 'micro_change'].includes(activity.activity)
     && activity.confidence >= current.minimumChangeConfidence;
 }
@@ -246,17 +291,21 @@ export function shouldObserveActivity(
  * A game remark's context: the newest moment first, read from this observation. The activity summary would lead
  * with an activity type (head motion reads as "browse") and end with the event, where the 500-character limit cuts.
  */
-export function gameRemarkSummary(result: Pick<ObserveResponse, 'observation' | 'scene_summary'>): string {
+export function gameRemarkSummary(
+  result: Pick<ObserveResponse, 'observation' | 'scene_summary'>,
+  hint: string = GAME_REMARK_HINT,
+  maxChars: number = GAME_REMARK_SUMMARY_MAX_CHARS,
+): string {
   const observation = result.observation;
-  if (!observation) return `${GAME_REMARK_HINT} ${result.scene_summary}`;
+  if (!observation) return `${hint} ${result.scene_summary}`;
   const changes = observation.visible_changes.map((item) => item.event.trim()).filter(Boolean).slice(0, 3);
   const events = observation.possible_events.map((item) => item.event.trim()).filter(Boolean).slice(0, 2);
   const scene = observation.current_scene.value.trim();
-  const parts = [GAME_REMARK_HINT];
+  const parts = [hint];
   if (changes.length) parts.push(`Just now: ${changes.join('; ')}.`);
   if (events.length) parts.push(`Possibly: ${events.join('; ')}.`);
   if (scene) parts.push(`On screen: ${scene}`);
-  return parts.join(' ').replace(/\s+/g, ' ').replace(/\.\./g, '.').trim().slice(0, GAME_REMARK_SUMMARY_MAX_CHARS);
+  return parts.join(' ').replace(/\s+/g, ' ').replace(/\.\./g, '.').trim().slice(0, maxChars);
 }
 
 /**
@@ -274,6 +323,15 @@ export function remarkDeliveryFields(
   current: Pick<ShadowWatchSettings, 'activityProfile' | 'observationTtlMs'>,
   nowMs: number,
 ): { stateSummary: string; priority: 'critical' | 'normal'; expiresAtMs: number; quoteRecentRemarks: boolean } {
+  if (current.activityProfile === 'movie') {
+    // A film's remark: its moment and the quiet hint; the server adds the story so far and what was just said.
+    return {
+      stateSummary: gameRemarkSummary(result, MOVIE_REMARK_HINT, MOVIE_REMARK_SUMMARY_MAX_CHARS),
+      priority: 'normal',
+      expiresAtMs: nowMs + MOVIE_REMARK_FRESH_MS,
+      quoteRecentRemarks: false,
+    };
+  }
   if (current.activityProfile !== 'game') {
     return {
       stateSummary: result.scene_summary,
@@ -291,25 +349,25 @@ export function remarkDeliveryFields(
 }
 
 /**
- * The call and share a game Watch starts for by itself, or null. Owner's game call (2026-11-28): the screen was shared
- * in the call with game mode on, but Watch was never started, so nothing was said between the person's own words.
- * Once per share in each call: after Stop it stays stopped until another share or another call.
+ * The call and share a game or a film Watch starts for by itself, or null. Owner's game call (2026-11-28): the screen
+ * was shared in the call with game mode on, but Watch was never started, so nothing was said between the person's own
+ * words. Once per share in each call: after Stop it stays stopped until another share or another call.
  */
 export function gameWatchAutoStartKey(
   current: Pick<ShadowWatchSettings, 'enabled' | 'activityProfile'>,
   runningCall: number | null,
   capture: { sessionId: string | null; sourceFingerprint: string } | null,
 ): string | null {
-  if (!current.enabled || current.activityProfile !== 'game' || runningCall === null || !capture?.sessionId) return null;
+  if (!current.enabled || !watchesPlayback(current) || runningCall === null || !capture?.sessionId) return null;
   return `${runningCall}:${capture.sessionId}:${capture.sourceFingerprint}`;
 }
 
-/** Typing and fast browsing hold desktop observations back; in a game the same motion is play. */
+/** Typing and fast browsing hold desktop observations back; in a game or a film the same motion is what is watched. */
 export function behaviorHoldsObservation(
   behavior: DesktopBehaviorReading,
   current: Pick<ShadowWatchSettings, 'activityProfile'>,
 ): boolean {
-  return current.activityProfile !== 'game' && (behavior.likelyTyping || behavior.rapidBrowsing);
+  return !watchesPlayback(current) && (behavior.likelyTyping || behavior.rapidBrowsing);
 }
 
 export function activityPayload(signal: DesktopActivityReading, sourceWidth: number, sourceHeight: number) {
@@ -366,6 +424,7 @@ async function tickOnce(): Promise<void> {
     }
   }
   if (!settings.enabled || !capture?.sessionId || !controls.requested) {
+    syncMovieAudio(null);
     if (runtime.getSnapshot().binding) {
       await stopAndReset(!settings.enabled ? 'desktop_companion_disabled' : !capture?.sessionId ? 'session_unbound' : 'stopped_by_user');
     }
@@ -392,6 +451,7 @@ async function tickOnce(): Promise<void> {
     if (snapshot.phase === 'analyzing') pauseInterruptionRecorded = true;
     requestController?.abort('paused_by_user');
     requestController = null;
+    syncMovieAudio(null);
     runtime.pause('paused_by_user');
     publishStatus('paused', 'paused_by_user');
     return;
@@ -452,6 +512,7 @@ async function tickOnce(): Promise<void> {
   }
   if (nowMs - rolloutCheckedAtMs >= 30_000) await refreshRollout(false);
   runtime.setSpeechMuted(controls.muted);
+  syncMovieAudio(settings.activityProfile === 'movie' && runtime.getSnapshot().watchEnabled ? capture.sessionId : null);
   if (requestController || !runtime.getSnapshot().watchEnabled) return;
 
   const sample = capture.capture.latestActivitySample();
@@ -671,9 +732,22 @@ async function refreshSettings(nowMs: number): Promise<void> {
   }
 }
 
+/** Hear the shared film for ``sessionId`` while Watch watches one; null stops. A share without sound is not heard. */
+function syncMovieAudio(sessionId: string | null): void {
+  const stream = sessionId ? assistantContextStore.getState().desktopShare?.stream ?? null : null;
+  const track = stream?.getAudioTracks()[0];
+  const key = sessionId && stream && track ? `${sessionId}:${stream.id}:${track.id}` : '';
+  if (key === movieAudioKey) return;
+  stopMovieAudio?.();
+  stopMovieAudio = null;
+  movieAudioKey = key;
+  if (key && stream && sessionId) stopMovieAudio = startMovieAudioCapture(stream, sessionId);
+}
+
 async function stopAndReset(reason: string): Promise<void> {
   requestController?.abort(reason);
   requestController = null;
+  syncMovieAudio(null);
   const previous = resetBinding;
   runtime.stopAndForget();
   behaviorTracker.reset();

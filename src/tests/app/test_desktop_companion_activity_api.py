@@ -138,7 +138,7 @@ def payload() -> dict:
     }
 
 
-def build_client(*, injection: bool = False, quiet: bool = False):
+def build_client(*, injection: bool = False, quiet: bool = False, movie: bool = False, folds: list | None = None):
     orchestrator = CompletedOrchestrator(injection=injection, quiet=quiet)
     memory = FakeMemoryBridge()
     activity = DesktopCompanionActivityBridge(
@@ -154,6 +154,8 @@ def build_client(*, injection: bool = False, quiet: bool = False):
         context_store_factory=lambda: context,
         memory_bridge_factory=lambda: memory,
         activity_bridge_factory=lambda: activity,
+        movie_mode_factory=lambda: movie,
+        story_fold_starter=lambda session_id, store: (folds if folds is not None else []).append(session_id),
     )
     return TestClient(app), orchestrator, memory, activity
 
@@ -207,6 +209,25 @@ def test_in_a_game_a_quiet_reading_goes_to_the_call_model_but_injected_text_stil
     assert injected.post("/api/desktop-companion/observe", json=game).json()["delivery_eligible"] is False
 
 
+def test_a_films_observation_starts_its_story_fold_even_when_the_share_has_no_sound() -> None:
+    # Short-film replay (2026-11-29): a film shared without its sound never folded what was seen into a story,
+    # because only the sound's route started folds.
+    film = {**payload(), "policy": {"enabled": True, "shadow_mode": False, "activity_profile": "movie"}}
+    folds: list[str] = []
+    client, _orchestrator, _memory, _activity = build_client(movie=True, folds=folds)
+
+    assert client.post("/api/desktop-companion/observe", json=film).status_code == 200
+    assert folds == ["chat:1"]
+
+    client.post("/api/desktop-companion/observe", json={**payload(), "client_sequence": 2})
+    assert folds == ["chat:1"]
+
+    stored_off: list[str] = []
+    off, _orchestrator, _memory, _activity = build_client(movie=False, folds=stored_off)
+    off.post("/api/desktop-companion/observe", json=film)
+    assert stored_off == []
+
+
 def test_reset_clears_matching_activity_generation() -> None:
     client, orchestrator, _memory, _activity = build_client()
     client.post("/api/desktop-companion/observe", json=payload())
@@ -219,3 +240,22 @@ def test_reset_clears_matching_activity_generation() -> None:
     assert response.status_code == 200
     assert orchestrator.reset_calls == [("chat:1", "capture:1")]
     assert client.get("/api/desktop-companion/activity?session_id=chat:1").json() is None
+
+
+def test_the_cooldown_counts_from_the_assistants_last_answer_as_well_as_its_last_remark():
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+
+    from app.apps.desktop_companion.routes import _seconds_since_spoken
+
+    now = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+    answered = SimpleNamespace(messages=[
+        SimpleNamespace(role="user", created_at=(now - timedelta(seconds=25)).isoformat()),
+        SimpleNamespace(role="assistant", created_at=(now - timedelta(seconds=20)).isoformat()),
+        SimpleNamespace(role="user", created_at=(now - timedelta(seconds=5)).isoformat()),
+    ])
+
+    assert _seconds_since_spoken(answered, 90.0, now=now) == 20.0
+    assert _seconds_since_spoken(answered, None, now=now) == 20.0
+    assert _seconds_since_spoken(answered, 3.0, now=now) == 3.0
+    assert _seconds_since_spoken(SimpleNamespace(messages=[]), 90.0, now=now) == 90.0

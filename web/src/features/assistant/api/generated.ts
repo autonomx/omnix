@@ -1909,7 +1909,8 @@ export interface paths {
         put?: never;
         /**
          * Release Live Conversation Scene Turn
-         * @description A scene turn the call dropped before it played gives its lease back now, not at its TTL (companion 6.3).
+         * @description A scene turn or a screen remark the call dropped before it played gives its lease back now, not at its
+         *     TTL (companion 6.3; game replay 2026-11-28: one remark dropped as a repeat held every later one for 90 s).
          */
         post: operations["release_live_conversation_scene_turn_api_chat_sessions__session_id__live_conversation_proactive_release_post"];
         delete?: never;
@@ -2266,6 +2267,28 @@ export interface paths {
         get: operations["export_desktop_companion_evaluations_api_desktop_companion_evaluations_export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop-companion/movie/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desktop Companion Movie Audio
+         * @description A few seconds of a film's sound from the shared tab or screen (2026-11-29), transcribed by the local
+         *     speech engine and kept as the chat's film dialogue. Only while the stored settings watch a film; the sound
+         *     is never stored, and its words stay in memory for the share's length.
+         */
+        post: operations["desktop_companion_movie_audio_api_desktop_companion_movie_audio_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4524,6 +4547,13 @@ export interface components {
             /** Items */
             items: components["schemas"]["ClonedVoiceCharacterBackfillItem"][];
         };
+        /** Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post */
+        Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post: {
+            /** File */
+            file: string;
+            /** Session Id */
+            session_id: string;
+        };
         /** BrokerCapabilityRequest */
         BrokerCapabilityRequest: {
             /** Approval Id */
@@ -6151,6 +6181,16 @@ export interface components {
              */
             status: "pass" | "fail" | "insufficient";
         };
+        /** DesktopCompanionMovieAudioResponse */
+        DesktopCompanionMovieAudioResponse: {
+            /** Heard */
+            heard: boolean;
+            /**
+             * Words
+             * @default 0
+             */
+            words: number;
+        };
         /**
          * DesktopCompanionObserveRequest
          * @description One browser-authorized, bounded background observation request.
@@ -6328,7 +6368,7 @@ export interface components {
              * @default desktop
              * @enum {string}
              */
-            activity_profile?: "desktop" | "game";
+            activity_profile?: "desktop" | "game" | "movie";
             /**
              * Attention Policy Version
              * @default 1
@@ -16026,6 +16066,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DesktopCompanionEvaluationExport"];
+                };
+            };
+        };
+    };
+    desktop_companion_movie_audio_api_desktop_companion_movie_audio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopCompanionMovieAudioResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

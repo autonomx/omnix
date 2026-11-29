@@ -224,16 +224,16 @@
     "version": "1"
   },
   "chat.live_conversation_proactive.prompt": {
-    "sha256": "e5845fa9ed72c27e3020d3e4699cc9945e4b036c191710f765bd25b7463a50d9",
-    "version": "1"
+    "sha256": "db1179e124cf11220c1c5a7c473fdf707672cae1c12098eefdb6e9d41ebb5077",
+    "version": "2"
   },
   "chat.live_conversation_proactive.prompt_2": {
-    "sha256": "eeebe002d13e7f952ffbc7a87084507d4998f7f6d2ba68919a7c3a61cf7df6ca",
-    "version": "1"
+    "sha256": "853d1302c61a21e5a48e1f023578144246d962306768d549150d26290fd83206",
+    "version": "2"
   },
   "chat.live_conversation_proactive.prompt_3": {
-    "sha256": "8e4f2d95d5bc9f340d8078d5ecd2df1974d229dd2fdbc9ca3cd19c5d76811d89",
-    "version": "1"
+    "sha256": "1bb9a5bccd2ec4e78d6782f218c2e4661d4c9fbda2ba468de60120545f91cac3",
+    "version": "3"
   },
   "chat.live_conversation_proactive.prompt_4": {
     "sha256": "7de06d530667e4bc8ad5d7bda0273ba7ce0165d055ebd730b0f65089dddca028",
@@ -311,9 +311,17 @@
     "sha256": "86666cfa70c7ac2f91bb02bb333be03d0c603dc03bdbb51b9b9a13c29e54e8b1",
     "version": "1"
   },
+  "desktop_companion.movie.story_fold": {
+    "sha256": "170c26dfd1c9b642121492cbe178934337443e85a69afb388c351719c214488a",
+    "version": "2"
+  },
   "desktop_companion.observation.game_observation_focus": {
     "sha256": "6cfddd785072b6a2ec07cfbd74184c62e0e995aeb13a7d711cc0c457e2d880a3",
     "version": "3"
+  },
+  "desktop_companion.observation.movie_observation_focus": {
+    "sha256": "778b9f3dd1bd1125e517bf6762454a2cc98a2ad7f88a6ccb7a45623c37dbecf0",
+    "version": "1"
   },
   "desktop_companion.observation.structured_observation_prompt": {
     "sha256": "ae0046c432f41ac3e98152a1c4f25026518eab3990dc3d9189e0ca30f0ed80b7",

@@ -4,6 +4,7 @@ import { AgentRunLimitsSection } from './AgentRunLimitsSection';
 import { ResearchSettingsSection } from './ResearchSettingsSection';
 import { SettingsField, SettingsSection } from './SettingsPrimitives';
 import { useSettingsProfileContext } from './SettingsProfileContext';
+import { VisionModelField } from './VisionModelField';
 
 export function AssistantChatSettings() {
   const { state, dispatch } = useSettingsProfileContext();
@@ -63,7 +64,7 @@ export function AssistantChatSettings() {
               <option value="speech">Spoken comments after gate</option>
             </select>
           </SettingsField>
-          <SettingsField label="Watching (game: looks every 3 s, remarks on play about every 8 s; the timing below is for the desktop)">
+          <SettingsField label="Watching (game: looks every 3 s, remarks on play about every 8 s; movie: looks every 5 s, hears the film and keeps its story, speaks in pauses about every 45 s; the timing below is for the desktop)">
             <select
               aria-label="Desktop Companion activity"
               value={value.desktopCompanionActivityProfile}
@@ -71,15 +72,10 @@ export function AssistantChatSettings() {
             >
               <option value="desktop">Desktop work and browsing</option>
               <option value="game">A game being played</option>
+              <option value="movie">A movie or show (share with sound)</option>
             </select>
           </SettingsField>
-          <SettingsField label="Vision model (blank: the chat model looks; Claude, Codex or local)">
-            <input
-              value={value.desktopCompanionVisionModelId}
-              placeholder="Use active model or enter a model ID"
-              onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionVisionModelId', value: event.currentTarget.value })}
-            />
-          </SettingsField>
+          <VisionModelField />
           <SettingsField label="Background calls per minute">
             <input
               type="number"

@@ -5526,6 +5526,27 @@
         "title": "Body_client_audio_api_voice_v1_audio_post",
         "type": "object"
       },
+      "Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "session_id": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "session_id"
+        ],
+        "title": "Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post",
+        "type": "object"
+      },
       "Body_dictate_api_voice_dictate_post": {
         "properties": {
           "file": {
@@ -15153,6 +15174,26 @@
         "title": "DesktopCompanionGateMetric",
         "type": "object"
       },
+      "DesktopCompanionMovieAudioResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "heard": {
+            "title": "Heard",
+            "type": "boolean"
+          },
+          "words": {
+            "default": 0,
+            "title": "Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "heard",
+          "words"
+        ],
+        "title": "DesktopCompanionMovieAudioResponse",
+        "type": "object"
+      },
       "DesktopCompanionObserveRequest": {
         "additionalProperties": false,
         "description": "One browser-authorized, bounded background observation request.",
@@ -15551,7 +15592,8 @@
             "default": "desktop",
             "enum": [
               "desktop",
-              "game"
+              "game",
+              "movie"
             ],
             "title": "Activity Profile",
             "type": "string"
@@ -91164,7 +91206,7 @@
     },
     "/api/chat/sessions/{session_id}/live-conversation/proactive/release": {
       "post": {
-        "description": "A scene turn the call dropped before it played gives its lease back now, not at its TTL (companion 6.3).",
+        "description": "A scene turn or a screen remark the call dropped before it played gives its lease back now, not at its\nTTL (companion 6.3; game replay 2026-11-28: one remark dropped as a repeat held every later one for 90 s).",
         "operationId": "release_live_conversation_scene_turn_api_chat_sessions__session_id__live_conversation_proactive_release_post",
         "parameters": [
           {
@@ -92590,6 +92632,48 @@
           }
         },
         "summary": "Export Desktop Companion Evaluations",
+        "tags": [
+          "desktop-companion"
+        ]
+      }
+    },
+    "/api/desktop-companion/movie/audio": {
+      "post": {
+        "description": "A few seconds of a film's sound from the shared tab or screen (2026-11-29), transcribed by the local\nspeech engine and kept as the chat's film dialogue. Only while the stored settings watch a film; the sound\nis never stored, and its words stay in memory for the share's length.",
+        "operationId": "desktop_companion_movie_audio_api_desktop_companion_movie_audio_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_desktop_companion_movie_audio_api_desktop_companion_movie_audio_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopCompanionMovieAudioResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Desktop Companion Movie Audio",
         "tags": [
           "desktop-companion"
         ]

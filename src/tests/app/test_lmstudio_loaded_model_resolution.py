@@ -19,6 +19,9 @@ class _Response:
     def json(self) -> Any:
         return self.payload
 
+    def close(self) -> None:
+        pass
+
 
 class _CompletionResponse(_Response):
     def __init__(self, payload: Any) -> None:
@@ -442,3 +445,38 @@ def test_short_discovery_cache_avoids_duplicate_model_queries(monkeypatch) -> No
     assert calls == 1
     assert first_diagnostics["discovery_cache_hit"] is False
     assert second_diagnostics["discovery_cache_hit"] is True
+
+
+def test_downloaded_models_list_every_chat_model_with_whether_it_sees_and_is_loaded(monkeypatch) -> None:
+    provider = _provider()
+    requests: list[tuple[str, float | None]] = []
+
+    def request(method: str, endpoint: str, **kwargs: Any) -> _Response:
+        requests.append((endpoint, kwargs.get("timeout")))
+        return _Response({"models": [
+            {"type": "llm", "key": "qwen3-vl-2b-instruct", "display_name": "Qwen3 VL 2B Instruct",
+             "capabilities": {"vision": True}, "loaded_instances": [{"id": "qwen3-vl-2b-instruct"}],
+             "max_context_length": 262144, "params_string": "2B"},
+            {"type": "llm", "key": "qwen3.8-27b", "capabilities": {"vision": False}, "loaded_instances": []},
+            {"type": "embedding", "key": "nomic-embed", "loaded_instances": []},
+            {"type": "llm", "key": ""},
+        ]})
+
+    monkeypatch.setattr(provider, "_make_request", request)
+    models = provider.downloaded_models()
+
+    assert requests == [("/api/v1/models", 1.0)]
+    assert [(model.id, model.name, model.context_length) for model in models] == [
+        ("qwen3-vl-2b-instruct", "Qwen3 VL 2B Instruct", 262144), ("qwen3.8-27b", "qwen3.8-27b", None)]
+    assert models[0].metadata == {"vision": True, "loaded": True, "params": "2B"}
+    assert models[1].metadata == {"vision": False, "loaded": False, "params": ""}
+
+
+def test_downloaded_models_are_empty_when_lm_studio_cannot_be_asked(monkeypatch) -> None:
+    provider = _provider()
+
+    def unavailable(*_args: Any, **_kwargs: Any) -> Any:
+        raise ProviderConnectionError("offline")
+
+    monkeypatch.setattr(provider, "_make_request", unavailable)
+    assert provider.downloaded_models() == []

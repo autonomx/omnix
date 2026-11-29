@@ -10,7 +10,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.platform.chat.contracts import record_screen_events, record_screen_text, reset_screen_timeline
+from app.platform.chat.contracts import (
+    dialogue_playing,
+    record_screen_dialogue,
+    record_screen_events,
+    record_screen_text,
+    record_story_events,
+    reset_screen_story,
+    reset_screen_timeline,
+)
 from app.providers.desktop_vision import (
     ProviderVisionClient,
     DesktopVisionClient,
@@ -124,12 +132,15 @@ class DesktopCompanionOrchestrator:
         if not request.policy.enabled:
             return self._response("suppressed", "desktop_companion_disabled")
         game = request.policy.activity_profile == "game"
+        movie = request.policy.activity_profile == "movie"
         # In a game a small HUD change (a hit marker, an ammo count) is meaningful, and the change classifier's
-        # confidence measures how screen-like the motion is, which says nothing about play.
-        low_value = {"static", "unknown"} if game else {"static", "micro_change", "unknown"}
+        # confidence measures how screen-like the motion is, which says nothing about play. A film is always moving,
+        # and a face's small change is its story, so it is read the same way.
+        game_like = game or movie
+        low_value = {"static", "unknown"} if game_like else {"static", "micro_change", "unknown"}
         if request.activity.activity in low_value:
             return self._response("suppressed", "no_meaningful_visual_change")
-        if not game and request.activity.confidence < request.policy.minimum_change_confidence:
+        if not game_like and request.activity.confidence < request.policy.minimum_change_confidence:
             return self._response("suppressed", "change_confidence_below_threshold")
 
         acquired = self._execution_lock.acquire(blocking=False)
@@ -200,12 +211,16 @@ class DesktopCompanionOrchestrator:
                 self._coordinator.abandon(lease.lease_id)
                 lease = None
                 return self._response("suppressed", "observation_expired_before_record")
-            record_screen_events(
-                request.session_id, screen_events(observation, game=request.policy.activity_profile == "game")
-            )
+            events = screen_events(observation, game=game)
+            record_screen_events(request.session_id, events)
+            if movie:
+                # What was seen goes into the film's story with what was heard (``chat.screen_story``), and the
+                # subtitles it read are the film's dialogue, which a remark waits out like heard lines.
+                record_story_events(request.session_id, events)
+                record_screen_dialogue(request.session_id, observation.visible_text)
             # The HUD text it read too, so a call's reply has the numbers to go on (``chat.screen_timeline``).
             record_screen_text(request.session_id, observation.visible_text)
-            scene =self._scene_memory.snapshot(request.session_id)
+            scene = self._scene_memory.snapshot(request.session_id)
             scene_age = 0.0
             if scene.last_observed_at is not None:
                 scene_age = max(0.0, (observation.observed_at - scene.last_observed_at).total_seconds())
@@ -222,6 +237,7 @@ class DesktopCompanionOrchestrator:
                     request_in_flight=request.request_in_flight,
                     commentary_enabled=not request.policy.shadow_mode,
                     speech_muted=not request.policy.speech_enabled,
+                    dialogue_playing=movie and dialogue_playing(request.session_id),
                 ),
             )
             self._coordinator.complete(lease.lease_id)
@@ -253,6 +269,7 @@ class DesktopCompanionOrchestrator:
     def reset(self, session_id: str, capture_generation: str | None = None) -> None:
         self._scene_memory.reset(session_id)
         reset_screen_timeline(session_id)
+        reset_screen_story(session_id)
         if capture_generation:
             self._coordinator.cancel_generation(
                 session_id=session_id,
@@ -260,12 +277,12 @@ class DesktopCompanionOrchestrator:
             )
 
     def _apply_background_budget(self, policy: DesktopCompanionPolicy) -> None:
-        """A game watches at the pace its policy asks for; the desktop keeps the coordinator's own budget.
+        """A game or a film watches at the pace its policy asks for; the desktop keeps the coordinator's own budget.
 
         The browser already spaces its requests by the policy interval, so the server's interval allows a quarter
         of it for timer jitter rather than deferring a frame that arrived a few milliseconds early.
         """
-        if policy.activity_profile == "game":
+        if policy.activity_profile in {"game", "movie"}:
             self._coordinator.set_background_budget(
                 calls_per_minute=policy.background_calls_per_minute,
                 minimum_interval_seconds=policy.minimum_observation_interval_ms / 1000 * 0.75,

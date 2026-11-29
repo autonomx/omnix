@@ -291,6 +291,8 @@ class LiveVoiceChatPort(Protocol):
     """Live-voice behavior called by Chat through an injected feature port."""
 
     route_metadata_key: str
+    # The call's spoken style (a system prompt), for a remark that Chat frames as a call turn.
+    spoken_style: str
 
     def build_live_voice_prompt(
         self,

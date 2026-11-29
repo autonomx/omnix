@@ -94,7 +94,7 @@
     ],
     "counts": {
       "nodes": 58,
-      "edges": 169,
+      "edges": 171,
       "flows": 13
     }
   },
@@ -350,7 +350,7 @@
       "id": "chat",
       "label": "Chat",
       "layer": "platform",
-      "summary": "Sessions/messages, admission, durable generation jobs, compaction, context budget, generative UI, assist modes, live-call actions/greeting/tasks/proactive lines, the post-call recap job, camera and screen glances, overlap judge.",
+      "summary": "Sessions/messages, admission, durable generation jobs, compaction, context budget, generative UI, assist modes, live-call actions/greeting/tasks/proactive lines, the post-call recap job, camera and screen glances, a watched film's story so far (screen_story.py), overlap judge.",
       "paths": [
         "src/app/platform/chat/"
       ],
@@ -601,7 +601,7 @@
       "id": "desktop_companion",
       "label": "Desktop companion",
       "layer": "apps",
-      "summary": "Screen observation, attention, commentary and shadow watch for the desktop companion.",
+      "summary": "Screen observation, attention, commentary and shadow watch for the desktop companion; movie mode hears the shared film and reads its subtitles (movie.py) and folds its story.",
       "paths": [
         "src/app/apps/desktop_companion/"
       ],
@@ -1743,7 +1743,14 @@
       "from": "desktop_companion",
       "to": "providers",
       "kind": "calls",
-      "label": "desktop vision"
+      "label": "desktop vision; movie story fold on the chat's model"
+    },
+    {
+      "id": "desktop_companion->voice:calls",
+      "from": "desktop_companion",
+      "to": "voice",
+      "kind": "calls",
+      "label": "batch STT of a film's sound (movie mode)"
     },
     {
       "id": "rpg->providers:calls",
@@ -2190,6 +2197,13 @@
       "id": "desktop_companion->assistant_memory:uses",
       "from": "desktop_companion",
       "to": "assistant_memory",
+      "kind": "uses",
+      "label": "uses in src/app/apps/desktop_companion/feature.py"
+    },
+    {
+      "id": "desktop_companion->voice:uses",
+      "from": "desktop_companion",
+      "to": "voice",
       "kind": "uses",
       "label": "uses in src/app/apps/desktop_companion/feature.py"
     },

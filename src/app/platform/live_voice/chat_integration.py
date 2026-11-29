@@ -6,12 +6,14 @@ from typing import Any, Iterator
 from app.conversation.contracts import LiveVoiceChatPort
 
 from .llm.routing import ROUTE_METADATA_KEY
+from .prompt.spoken_style import LIVE_VOICE_SPOKEN_STYLE
 
 
 class LiveVoiceChatIntegration:
     """Bind voice prompt and provider stages without patching Chat classes."""
 
     route_metadata_key = ROUTE_METADATA_KEY
+    spoken_style = LIVE_VOICE_SPOKEN_STYLE
 
     def build_live_voice_prompt(
         self,

@@ -41,6 +41,7 @@ def _client() -> TestClient:
             "lmstudio": {"model": "local-chat-model"},
             "faster-qwen3-tts": {"model_name": "Qwen/Qwen3-TTS"},
         },
+        lmstudio_models_lister=lambda: [],
     )
     return TestClient(
         create_gateway_app(provider_facade_factory=lambda: facade),

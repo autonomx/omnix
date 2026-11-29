@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from datetime import datetime, timezone
+from typing import Any, Literal
 
-from fastapi import BackgroundTasks, APIRouter, Query
+from fastapi import BackgroundTasks, APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.platform.chat.contracts import ChatSessionStore, default_chat_store
+from app.platform.chat.contracts import ChatSessionStore, default_chat_store, record_dialogue
 
 from .activity_bridge import (
     DesktopCompanionActivityBridge,
@@ -54,8 +55,10 @@ from .release_gate import (
     build_partitioned_desktop_companion_release_gate,
     build_partitioned_desktop_companion_speech_gate,
     desktop_companion_game_owner_opt_in,
+    desktop_companion_movie_mode,
     desktop_companion_speech_canary_enabled,
 )
+from .movie import MAX_AUDIO_BYTES, start_story_fold
 from .runtime import (
     DesktopCompanionObserveRequest,
     DesktopCompanionObserveResponse,
@@ -69,6 +72,13 @@ class DesktopCompanionResetRequest(BaseModel):
 
     session_id: str = Field(min_length=1, max_length=160)
     capture_generation: str | None = Field(default=None, max_length=160)
+
+
+class DesktopCompanionMovieAudioResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    heard: bool
+    words: int = 0
 
 
 class DesktopCompanionResetResponse(BaseModel):
@@ -92,13 +102,9 @@ class AuthoritativeIdentityResolution:
     character_id: str | None = None
 
 
-def _resolve_authoritative_identity(
-    request: DesktopCompanionObserveRequest,
-    chat_store: ChatSessionStore,
-) -> AuthoritativeIdentityResolution:
+def _resolve_authoritative_identity(session: Any) -> AuthoritativeIdentityResolution:
     """Resolve identity from authoritative Chat state; lookup failures propagate closed."""
 
-    session = chat_store.get_session(request.session_id)
     if session is None:
         return AuthoritativeIdentityResolution(status="session_missing")
     if session.interaction_mode != "character":
@@ -110,6 +116,24 @@ def _resolve_authoritative_identity(
         status="resolved_character",
         character_id=character_id,
     )
+
+
+def _seconds_since_spoken(session: Any, since_remark: float | None, *, now: datetime | None = None) -> float | None:
+    """Seconds since the assistant last spoke in this chat: its last remark (the browser's count) or its last answer,
+    whichever came later. Short-film replay (2026-11-29): only remarks restarted the cooldown, so 20 s after answering
+    "what's she telling him?" a remark said the answer again."""
+    messages = getattr(session, "messages", None) or []
+    answer = next((message for message in reversed(messages) if message.role == "assistant"), None)
+    if answer is None:
+        return since_remark
+    try:
+        at = datetime.fromisoformat(str(answer.created_at).replace("Z", "+00:00"))
+    except ValueError:
+        return since_remark
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    since_answer = max(0.0, ((now or datetime.now(timezone.utc)) - at).total_seconds())
+    return since_answer if since_remark is None else min(since_remark, since_answer)
 
 
 def register_desktop_companion_routes(
@@ -142,6 +166,9 @@ def register_desktop_companion_routes(
     activity_bridge_factory: Callable[[], DesktopCompanionActivityBridge] = (
         default_desktop_companion_activity_bridge
     ),
+    movie_mode_factory: Callable[[], bool] = desktop_companion_movie_mode,
+    transcribe_audio: Callable[[bytes, str], str] | None = None,
+    story_fold_starter: Callable[[str, ChatSessionStore], None] = start_story_fold,
 ) -> None:
     @router.get(
         "/api/desktop-companion/operational-status",
@@ -189,7 +216,9 @@ def register_desktop_companion_routes(
         if not operations.available:
             return DesktopCompanionObserveResponse(status="suppressed", reason=operations.reason)
 
-        identity = _resolve_authoritative_identity(request, chat_store_factory())
+        chat_store = chat_store_factory()
+        session = chat_store.get_session(request.session_id)
+        identity = _resolve_authoritative_identity(session)
         if identity.status == "session_missing":
             return DesktopCompanionObserveResponse(
                 status="suppressed",
@@ -202,7 +231,10 @@ def register_desktop_companion_routes(
             )
 
         authoritative_request = request.model_copy(
-            update={"character_id": identity.character_id}
+            update={
+                "character_id": identity.character_id,
+                "seconds_since_comment": _seconds_since_spoken(session, request.seconds_since_comment),
+            }
         )
         result = orchestrator_factory().observe(authoritative_request)
         if result.status == "completed" and result.observation is not None:
@@ -221,15 +253,55 @@ def register_desktop_companion_routes(
                     "activity_grounding_ids": list(intent.grounding_proposition_ids),
                     "activity_confidence": intent.confidence,
                     "activity_salience": intent.salience,
-                    # In a game the call's model decides what is worth a remark (attention), so the activity
-                    # state's own judgement does not hold one back; screen text that reads as instructions still does.
+                    # In a game or a film the call's model decides what is worth a remark (attention), so the
+                    # activity state's own judgement does not hold one back; screen text that reads as instructions
+                    # still does.
                     "delivery_eligible": result.delivery_eligible
                     and not activity.prompt_injection_suppressed
-                    and (intent.kind != "IGNORE" or request.policy.activity_profile == "game"),
+                    and (intent.kind != "IGNORE" or request.policy.activity_profile in {"game", "movie"}),
                 }
             )
             background_tasks.add_task(memory_bridge_factory().record, result.observation)
+            if request.policy.activity_profile == "movie" and movie_mode_factory():
+                # What was seen folds into the story even when the share has no sound (a silent film, or the
+                # person did not share the tab's audio); the sound's route starts folds as well.
+                story_fold_starter(request.session_id, chat_store)
         return result
+
+    @router.post(
+        "/api/desktop-companion/movie/audio",
+        response_model=DesktopCompanionMovieAudioResponse,
+        tags=["desktop-companion"],
+    )
+    def desktop_companion_movie_audio(
+        file: UploadFile = File(...),  # noqa: B008
+        session_id: str = Form(..., min_length=1, max_length=160),
+    ) -> DesktopCompanionMovieAudioResponse:
+        """A few seconds of a film's sound from the shared tab or screen (2026-11-29), transcribed by the local
+        speech engine and kept as the chat's film dialogue. Only while the stored settings watch a film; the sound
+        is never stored, and its words stay in memory for the share's length."""
+        operations = operational_status_factory()
+        if not operations.available:
+            raise HTTPException(status_code=409, detail=operations.reason)
+        if not movie_mode_factory():
+            raise HTTPException(status_code=409, detail="movie_mode_off")
+        chat_store = chat_store_factory()
+        if chat_store.get_session(session_id) is None:
+            raise HTTPException(status_code=404, detail="authoritative_session_missing")
+        audio = file.file.read(MAX_AUDIO_BYTES + 1)
+        if not audio:
+            raise HTTPException(status_code=422, detail="movie_audio_empty")
+        if len(audio) > MAX_AUDIO_BYTES:
+            raise HTTPException(status_code=413, detail="movie_audio_too_long")
+        try:
+            text = (transcribe_audio or _transcribe_movie_audio)(audio, file.filename or "movie.wav")
+        except ValueError as exc:  # TranscriptionRequestError: no timed engine, unreadable audio
+            raise HTTPException(status_code=422, detail=str(exc)[:300]) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)[:300]) from exc
+        heard = record_dialogue(session_id, text)
+        story_fold_starter(session_id, chat_store)
+        return DesktopCompanionMovieAudioResponse(heard=heard, words=len(text.split()) if heard else 0)
 
     @router.get(
         "/api/desktop-companion/context",
@@ -422,6 +494,12 @@ def register_desktop_companion_routes(
             release_gate_status=speech_report.status,
             evidence_evaluation_ids=text_report.evidence_evaluation_ids,
         )
+
+
+def _transcribe_movie_audio(audio: bytes, filename: str) -> str:
+    from app.platform.voice.contracts import transcribe_timed_audio
+
+    return str(transcribe_timed_audio(audio, filename, diarize=False).text or "")
 
 
 __all__ = ["register_desktop_companion_routes"]

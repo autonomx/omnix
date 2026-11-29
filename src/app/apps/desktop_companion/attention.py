@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import random
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -34,6 +35,8 @@ class DesktopAttentionContext:
     commentary_enabled: bool = True
     speech_muted: bool = False
     selection_mode: AttentionSelectionMode = "deterministic"
+    # A film's dialogue was heard a moment ago (``chat.screen_story``): a remark waits for a pause.
+    dialogue_playing: bool = False
 
 
 def decide_desktop_attention(
@@ -75,7 +78,7 @@ def decide_desktop_attention(
             should_deliver=False,
         )
 
-    if policy.activity_profile == "game":
+    if policy.activity_profile in {"game", "movie"}:
         return _decide_game_attention(observation, policy=policy, context=context, confidence=confidence)
     low_value = {"static", "micro_change", "unknown"}
     if activity.activity in low_value:
@@ -209,6 +212,14 @@ def decide_desktop_attention(
     )
 
 
+_CAMERA_WORK = re.compile(r"^\s*(?:the\s+)?(?:camera|shot|view)\b", re.IGNORECASE)
+
+
+def is_camera_work(text: str) -> bool:
+    """Whether a reading's change only describes how the film is shot ("the camera cuts to a close-up of the man")."""
+    return bool(_CAMERA_WORK.match(text or ""))
+
+
 def _decide_game_attention(
     observation: DesktopObservation,
     *,
@@ -220,10 +231,15 @@ def _decide_game_attention(
     reading that reports something happening goes to the call's model, which reacts or answers SKIP; Omnix keeps only
     the timing rules: no remark while either side holds the floor, none for a still screen or a reading with nothing
     new, and none inside the cooldown, except that a death, a loss or a win may speak once half of it has passed. Screen motion is play (head and camera turns), not typing or browsing.
-    The kind of event the vision model names sets only the priority."""
+    The kind of event the vision model names sets only the priority.
 
-    rationale = ["game_profile"]
-    critical = observation.importance >= 0.9 and confidence >= 0.85
+    A film or show (2026-11-29) is decided the same way, with two differences: nothing in it is critical (its
+    importance is the vision model's own guess, and a film's big moment is no reason to talk over it), and a remark
+    waits while the film's dialogue is playing."""
+
+    movie = policy.activity_profile == "movie"
+    rationale = ["movie_profile" if movie else "game_profile"]
+    critical = not movie and observation.importance >= 0.9 and confidence >= 0.85
     held: str | None = None
     if observation.activity.activity in {"static", "unknown"}:
         held = "low_value_activity"
@@ -233,8 +249,16 @@ def _decide_game_attention(
         # Game replay (2026-11-28): given only what is on screen, the call's model made a remark up ("that sign's got
         # eyes") rather than skip. A remark waits for something that happened.
         held = "nothing_happened"
+    elif movie and all(
+        is_camera_work(item.event) for item in (*observation.visible_changes, *observation.possible_events)
+    ):
+        # Short-film replay (2026-11-29): a cut or a zoom was all that happened, and the remark it drew was "I can't
+        # hear what they're saying from this angle". A film's camera moving is how it is shot, not something to say.
+        held = "nothing_happened"
     elif context.user_floor_active or context.assistant_busy or context.request_in_flight:
         held = "conversation_floor_busy"
+    elif movie and context.dialogue_playing:
+        held = "dialogue_playing"
     elif context.seconds_since_comment is not None:
         since = max(0.0, context.seconds_since_comment)
         cooldown_seconds = policy.commentary_cooldown_ms / 1000

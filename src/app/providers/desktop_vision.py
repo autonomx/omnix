@@ -11,7 +11,7 @@ import httpx
 from app.conversation.contracts import AssistantContextItem
 
 from app.prompts import prompt_template
-from app.providers.model_route import ModelRoute, model_name_of
+from app.providers.model_route import ModelRoute, model_name_of, model_provider_of
 
 DesktopCaptureMode = Literal["single", "temporal"]
 
@@ -655,9 +655,21 @@ def default_desktop_vision_client() -> DesktopVisionClient | ProviderVisionClien
     if provider in _CLAUDE_REFERENCE_NAMES or _is_claude_model_ref(configured_model):
         return ClaudeCliDesktopVisionClient(default_model=configured_model or None)
     # An explicit local vision model or endpoint takes precedence over the chat model.
-    if configured_model or provider or environment().get("OMNIX_VISION_BASE_URL", "").strip():
+    base_url = environment().get("OMNIX_VISION_BASE_URL", "").strip()
+    if configured_model or provider or base_url:
+        # A model chosen from a local provider's list (``llm:llamacpp:<model>``) is asked at that provider's server.
+        local = model_provider_of(configured_model)
+        if local in _LOCAL_CHAT_PROVIDERS and not base_url:
+            return DesktopVisionClient(base_url=_local_base_url(local), default_model=_model_key(configured_model))
         return DesktopVisionClient()
     return _chat_model_vision_client()
+
+
+def _local_base_url(provider: str) -> str:
+    """A local chat provider's OpenAI-compatible ``/v1`` address, from its settings or its usual port."""
+    config = _provider_config(provider)
+    base = str(config.get("baseUrl") or config.get("base_url") or _LOCAL_CHAT_PROVIDERS[provider]).strip().rstrip("/")
+    return base if base.endswith("/v1") else f"{base}/v1"
 
 
 def _chat_model_vision_client() -> DesktopVisionClient | ProviderVisionClient:
@@ -667,18 +679,13 @@ def _chat_model_vision_client() -> DesktopVisionClient | ProviderVisionClient:
         return CodexDesktopVisionClient()
     if chat_provider in _CLAUDE_REFERENCE_NAMES:
         return ClaudeCliDesktopVisionClient()
-    default_base = _LOCAL_CHAT_PROVIDERS.get(chat_provider)
-    if default_base is None:
+    if chat_provider not in _LOCAL_CHAT_PROVIDERS:
         return DesktopVisionClient()
-    config = _provider_config(chat_provider)
-    base = str(config.get("baseUrl") or config.get("base_url") or default_base).strip().rstrip("/")
     chat_model = _configured_chat_model()
     chat_route = ModelRoute.parse(chat_provider, chat_model)
     # Only a chat model chosen for this provider is followed; a bare or foreign one leaves the configured model.
-    model = chat_route.model if chat_route.model_provider == chat_route.provider else str(config.get("model") or "")
-    client = DesktopVisionClient(
-        base_url=base if base.endswith("/v1") else f"{base}/v1",
-        default_model=_model_key(model) or None,
-    )
+    model = (chat_route.model if chat_route.model_provider == chat_route.provider
+             else str(_provider_config(chat_provider).get("model") or ""))
+    client = DesktopVisionClient(base_url=_local_base_url(chat_provider), default_model=_model_key(model) or None)
     client.follows_chat = True
     return client

@@ -268,6 +268,15 @@ _LAZY_EXPORTS = {
     "record_screen_events": "screen_timeline",
     "record_screen_text": "screen_timeline",
     "reset_screen_timeline": "screen_timeline",
+    # A film watched together (2026-11-29): its dialogue, what was seen, and its story so far, folded by the call model.
+    "record_dialogue": "screen_story",
+    "record_story_events": "screen_story",
+    "dialogue_playing": "screen_story",
+    "take_story_fold": "screen_story",
+    "FoldWork": "screen_story",
+    "record_screen_dialogue": "screen_story",
+    "finish_story_fold": "screen_story",
+    "reset_screen_story": "screen_story",
     "reported_task_id": "live_call_tasks",
     "task_report_material": "live_call_tasks",
     # A write a call proposed: its report claims the start once, so the next turn can confirm it.

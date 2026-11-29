@@ -105,12 +105,22 @@ def desktop_companion_game_owner_opt_in(assistant: Mapping[str, object] | None =
     The gate wants a dozen recorded evaluations on each exact build and at most six vision calls a minute, which a game
     watched every few seconds never meets. The owner's saved choice, read here from the stored settings and never from
     the request, lets the stage they picked (text or speech) take effect while the activity is a game; the desktop keeps
-    its gate.
+    its gate. A film or show watched together (2026-11-29) is covered by the same choice.
     """
     values = assistant if assistant is not None else _stored_assistant_settings()
     return (
-        values.get("desktopCompanionActivityProfile") == "game"
+        values.get("desktopCompanionActivityProfile") in {"game", "movie"}
         and values.get("desktopCompanionGameOwnerOptIn") is True
+    )
+
+
+def desktop_companion_movie_mode(assistant: Mapping[str, object] | None = None) -> bool:
+    """Whether the stored settings watch a film or show (2026-11-29), read from the settings, never from a request:
+    only then may a chat's shared sound be transcribed."""
+    values = assistant if assistant is not None else _stored_assistant_settings()
+    return (
+        values.get("desktopCompanionActivityProfile") == "movie"
+        and values.get("desktopCompanionEnabled") is True
     )
 
 

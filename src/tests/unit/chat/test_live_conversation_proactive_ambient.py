@@ -20,6 +20,7 @@ def test_ambient_visual_presence_model_skip_is_not_emitted_as_spoken_text(monkey
     provider = FakeProvider()
     monkeypatch.setattr(live_conversation_proactive, "get_provider", lambda _: provider)
     session = SimpleNamespace(
+        id="chat-1",
         provider_id="lmstudio",
         model_id="local-model",
         messages=[],
