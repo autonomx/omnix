@@ -1766,12 +1766,12 @@
     },
     {
       "path": "src/app/platform/voice/voice_casting.py",
-      "symbol": "_catalog.__cache__",
+      "symbol": "_catalog_at.__cache__",
       "category": "cache",
       "reason": "The castable voice list read from its file, at most four roots for an hour; a miss only reads it again.",
       "max_entries": 4,
       "ttl_seconds": 3600.0,
-      "invalidation": "_catalog.cache_clear"
+      "invalidation": "_catalog_at.cache_clear"
     },
     {
       "path": "src/services/audio/audio_server.py",
@@ -1880,6 +1880,51 @@
       "max_entries_symbol": "_MAX_AVAILABILITY_ENTRIES",
       "ttl_symbol": "_AVAILABILITY_SECONDS",
       "invalidation": "reset_research_availability"
+    },
+    {
+      "path": "src/app/platform/chat/screen_frames.py",
+      "symbol": "_held",
+      "category": "cache",
+      "reason": "A call turn's shared-screen frames wait here for that turn's own reply, which takes them once; at most eight turns for a minute. Nothing is stored: a turn whose reply finds none says it has no view.",
+      "max_entries_symbol": "_MAX_HELD",
+      "ttl_symbol": "FRAMES_HOLD_SECONDS",
+      "invalidation": "reset_screen_frames_for_tests"
+    },
+    {
+      "path": "src/app/platform/chat/screen_frames.py",
+      "symbol": "_lock",
+      "category": "cache",
+      "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
+    },
+    {
+      "path": "src/app/platform/chat/live_overlap_judge.py",
+      "symbol": "_TALKED_OVER_LOCK",
+      "category": "coordination",
+      "reason": "Serializes this process's read and rewrite of a message's talked_over list, so two remarks judged close together both stay; the list itself lives in the message's stored metadata, and losing a remark only shortens a call's review notes."
+    },
+    {
+      "path": "src/app/platform/chat/screen_timeline.py",
+      "symbol": "_logs",
+      "category": "cache",
+      "reason": "What Companion Watch saw happen on a chat's shared screen, read by that chat's next call turns; at most 32 chats, each line kept ten minutes. Losing it only shortens what a turn remembers of the screen.",
+      "max_entries_symbol": "_MAX_CHATS",
+      "ttl_symbol": "ENTRY_TTL_SECONDS",
+      "invalidation": "reset_screen_timeline"
+    },
+    {
+      "path": "src/app/platform/chat/screen_timeline.py",
+      "symbol": "_texts",
+      "category": "cache",
+      "reason": "The text Companion Watch last read on a chat's shared screen (HUD numbers, game messages), one reading per chat, at most 32 chats, shown to a call turn only while 45 s fresh. Losing it only leaves a turn without the numbers.",
+      "max_entries_symbol": "_MAX_CHATS",
+      "ttl_symbol": "TEXT_FRESH_SECONDS",
+      "invalidation": "reset_screen_timeline"
+    },
+    {
+      "path": "src/app/platform/chat/screen_timeline.py",
+      "symbol": "_lock",
+      "category": "cache",
+      "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
     }
   ]
 }

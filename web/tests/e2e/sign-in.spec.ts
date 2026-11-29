@@ -126,6 +126,7 @@ test('a signed-out browser is sent to sign in and comes back after the credentia
   // The session cookie is HttpOnly: the page never sees it.
   expect(await page.evaluate(() => document.cookie)).not.toContain('omnix_session');
   await page.getByRole('navigation', { name: 'Settings category list' }).getByRole('button', { name: 'Overview' }).click();
+  await page.getByRole('tab', { name: 'Signed-in sessions' }).click();
   await expect(page.getByRole('list', { name: 'Signed-in sessions' })).toContainText('This browser');
 });
 

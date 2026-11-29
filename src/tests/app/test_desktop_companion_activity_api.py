@@ -15,6 +15,7 @@ from app.apps.desktop_companion.models import (
     DesktopBehaviorState,
     DesktopObservation,
     DesktopObservedChange,
+    DesktopObservedValue,
 )
 from app.apps.desktop_companion.operations import DesktopCompanionOperationalStatus
 from app.apps.desktop_companion.routes import register_desktop_companion_routes
@@ -41,8 +42,9 @@ class FakeMemoryBridge:
 
 
 class CompletedOrchestrator:
-    def __init__(self, *, injection: bool = False) -> None:
+    def __init__(self, *, injection: bool = False, quiet: bool = False) -> None:
         self.injection = injection
+        self.quiet = quiet
         self.reset_calls: list[tuple[str, str | None]] = []
 
     def observe(self, request):
@@ -75,14 +77,15 @@ class CompletedOrchestrator:
                 sample_count=4,
             ),
             change_kind="delta",
-            visible_changes=[
+            current_scene=DesktopObservedValue(value="A car on a city street", confidence=0.9),
+            visible_changes=[] if self.quiet else [
                 DesktopObservedChange(
                     event=text,
                     confidence=0.95,
                     fingerprint="change:test",
                 )
             ],
-            importance=0.95,
+            importance=0.1 if self.quiet else 0.95,
         )
         return DesktopCompanionObserveResponse(
             status="completed",
@@ -135,8 +138,8 @@ def payload() -> dict:
     }
 
 
-def build_client(*, injection: bool = False):
-    orchestrator = CompletedOrchestrator(injection=injection)
+def build_client(*, injection: bool = False, quiet: bool = False):
+    orchestrator = CompletedOrchestrator(injection=injection, quiet=quiet)
     memory = FakeMemoryBridge()
     activity = DesktopCompanionActivityBridge(
         checkpoint_store=InMemoryCompanionActivityCheckpointStore(),
@@ -189,6 +192,19 @@ def test_activity_ignore_vetoes_legacy_attention_delivery_on_prompt_injection() 
     snapshot = client.get("/api/desktop-companion/activity?session_id=chat:1").json()
     assert snapshot["prompt_injection_suppressed"] is True
     assert snapshot["state"]["recent_meaningful_events"] == []
+
+
+def test_in_a_game_a_quiet_reading_goes_to_the_call_model_but_injected_text_still_does_not() -> None:
+    game = {**payload(), "policy": {"enabled": True, "shadow_mode": False, "activity_profile": "game"}}
+    quiet, _orchestrator, _memory, _activity = build_client(quiet=True)
+    desktop_body = quiet.post("/api/desktop-companion/observe", json=payload()).json()
+    game_body = quiet.post("/api/desktop-companion/observe", json={**game, "client_sequence": 2}).json()
+
+    assert desktop_body["activity_intent"] == "IGNORE" and desktop_body["delivery_eligible"] is False
+    assert game_body["activity_intent"] == "IGNORE" and game_body["delivery_eligible"] is True
+
+    injected, _orchestrator, _memory, _activity = build_client(injection=True)
+    assert injected.post("/api/desktop-companion/observe", json=game).json()["delivery_eligible"] is False
 
 
 def test_reset_clears_matching_activity_generation() -> None:

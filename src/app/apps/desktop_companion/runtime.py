@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.platform.chat.contracts import record_screen_events, record_screen_text, reset_screen_timeline
 from app.providers.desktop_vision import (
     ProviderVisionClient,
     DesktopVisionClient,
@@ -18,7 +19,7 @@ from app.providers.desktop_vision import (
 
 from .attention import DesktopAttentionContext, decide_desktop_attention
 from .coordinator import DesktopVisionCoordinator
-from .memory import DesktopSceneMemory
+from .memory import DesktopSceneMemory, screen_events
 from .models import (
     CompanionAttentionDecision,
     DesktopActivitySignal,
@@ -27,6 +28,7 @@ from .models import (
     DesktopObservation,
 )
 from .observation import (
+    observation_response_schema,
     parse_desktop_observation,
     screen_prompt_injection_observed,
     structured_observation_prompt,
@@ -116,13 +118,18 @@ class DesktopCompanionOrchestrator:
         self._coordinator = coordinator or DesktopVisionCoordinator(clock=clock)
         self._scene_memory = scene_memory or DesktopSceneMemory()
         self._execution_lock = threading.Lock()
+        self._desktop_background_budget = self._coordinator.background_budget()
 
     def observe(self, request: DesktopCompanionObserveRequest) -> DesktopCompanionObserveResponse:
         if not request.policy.enabled:
             return self._response("suppressed", "desktop_companion_disabled")
-        if request.activity.activity in {"static", "micro_change", "unknown"}:
+        game = request.policy.activity_profile == "game"
+        # In a game a small HUD change (a hit marker, an ammo count) is meaningful, and the change classifier's
+        # confidence measures how screen-like the motion is, which says nothing about play.
+        low_value = {"static", "unknown"} if game else {"static", "micro_change", "unknown"}
+        if request.activity.activity in low_value:
             return self._response("suppressed", "no_meaningful_visual_change")
-        if request.activity.confidence < request.policy.minimum_change_confidence:
+        if not game and request.activity.confidence < request.policy.minimum_change_confidence:
             return self._response("suppressed", "change_confidence_below_threshold")
 
         acquired = self._execution_lock.acquire(blocking=False)
@@ -130,6 +137,7 @@ class DesktopCompanionOrchestrator:
             return self._response("deferred", "provider_busy")
         lease = None
         try:
+            self._apply_background_budget(request.policy)
             work = self._coordinator.submit(
                 session_id=request.session_id,
                 capture_generation=request.capture_generation,
@@ -141,17 +149,27 @@ class DesktopCompanionOrchestrator:
             )
             lease = self._coordinator.claim_next()
             if lease is None or lease.work.request_id != work.request_id:
+                # Observe is synchronous: a deferred request's caller has returned and will send a fresh frame, so its
+                # work must not stay queued for a later request to lease and never finish (which held the coordinator
+                # for every session until a restart).
+                if lease is not None:
+                    self._coordinator.abandon(lease.lease_id)
+                    lease = None
+                self._coordinator.withdraw(work)
                 return self._response("deferred", "coordinator_budget_or_priority")
 
             started_at = self._clock()
+            profile = request.policy.activity_profile
+            schema = observation_response_schema(profile)
             item = self._vision_client_factory().describe(
                 request.current_image_data_url,
-                structured_observation_prompt(),
+                structured_observation_prompt(profile=profile),
                 request.vision_model_id,
                 history_image_data_url=request.history_image_data_url,
                 combined_image_data_url=request.combined_image_data_url,
                 history_timestamps=request.history_timestamps,
                 capture_mode=request.capture_mode,
+                **({"response_schema": schema} if schema is not None else {}),
             )
             if not self._coordinator.accepts_result(lease):
                 self._coordinator.abandon(lease.lease_id)
@@ -170,6 +188,7 @@ class DesktopCompanionOrchestrator:
                 activity=request.activity,
                 behavior=request.behavior,
                 ttl_seconds=request.policy.observation_ttl_ms / 1000,
+                profile=profile,
                 diagnostics={
                     "model": item.metadata.get("model"),
                     "fallback_mode": item.metadata.get("fallback_mode"),
@@ -181,7 +200,12 @@ class DesktopCompanionOrchestrator:
                 self._coordinator.abandon(lease.lease_id)
                 lease = None
                 return self._response("suppressed", "observation_expired_before_record")
-            scene = self._scene_memory.snapshot(request.session_id)
+            record_screen_events(
+                request.session_id, screen_events(observation, game=request.policy.activity_profile == "game")
+            )
+            # The HUD text it read too, so a call's reply has the numbers to go on (``chat.screen_timeline``).
+            record_screen_text(request.session_id, observation.visible_text)
+            scene =self._scene_memory.snapshot(request.session_id)
             scene_age = 0.0
             if scene.last_observed_at is not None:
                 scene_age = max(0.0, (observation.observed_at - scene.last_observed_at).total_seconds())
@@ -228,11 +252,30 @@ class DesktopCompanionOrchestrator:
 
     def reset(self, session_id: str, capture_generation: str | None = None) -> None:
         self._scene_memory.reset(session_id)
+        reset_screen_timeline(session_id)
         if capture_generation:
             self._coordinator.cancel_generation(
                 session_id=session_id,
                 capture_generation=capture_generation,
             )
+
+    def _apply_background_budget(self, policy: DesktopCompanionPolicy) -> None:
+        """A game watches at the pace its policy asks for; the desktop keeps the coordinator's own budget.
+
+        The browser already spaces its requests by the policy interval, so the server's interval allows a quarter
+        of it for timer jitter rather than deferring a frame that arrived a few milliseconds early.
+        """
+        if policy.activity_profile == "game":
+            self._coordinator.set_background_budget(
+                calls_per_minute=policy.background_calls_per_minute,
+                minimum_interval_seconds=policy.minimum_observation_interval_ms / 1000 * 0.75,
+            )
+            return
+        calls_per_minute, minimum_interval_seconds = self._desktop_background_budget
+        self._coordinator.set_background_budget(
+            calls_per_minute=calls_per_minute,
+            minimum_interval_seconds=minimum_interval_seconds,
+        )
 
     def _response(self, status: ObservationRuntimeStatus, reason: str) -> DesktopCompanionObserveResponse:
         return DesktopCompanionObserveResponse(

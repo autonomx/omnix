@@ -160,3 +160,107 @@ def test_organic_selection_is_replayable_for_same_observation_and_seed():
 
     assert first.reaction == second.reaction
     assert first.scores == second.scores
+
+
+def test_game_profile_reads_head_motion_as_play_not_browsing():
+    # VR head turns read as scrolling and app switches, so the behaviour tracker calls them rapid browsing.
+    moving = observation(
+        activity="translation_like",
+        behavior_pattern="rapid_switching",
+        rapid_browsing=True,
+        importance=0.6,
+        confidence=0.8,
+        change_kind="delta",
+    )
+
+    desktop = decide_desktop_attention(moving, policy=active_policy())
+    game = decide_desktop_attention(moving, policy=active_policy(activity_profile="game"))
+
+    assert desktop.should_generate is False
+    assert "rapid_browsing" in desktop.rationale
+    assert game.reaction in {"glance", "deep"}
+    assert game.should_generate is True
+    assert "game_profile" in game.rationale
+    assert "rapid_browsing" not in game.rationale
+
+
+def test_game_profile_passes_any_fresh_reading_to_the_call_model_whatever_its_kind():
+    # Owner (2026-11-28): in a game the call's model decides what is worth a remark (or answers SKIP); a driving game
+    # never names a kill or a fight, so an importance gate kept it silent.
+    policy = active_policy(activity_profile="game")
+    hud = decide_desktop_attention(observation(activity="micro_change", importance=0.85, change_kind="delta"), policy=policy)
+    driving = decide_desktop_attention(
+        observation(activity="translation_like", importance=0.1, confidence=0.6, change_kind="none"), policy=policy
+    )
+    still = decide_desktop_attention(observation(activity="static", importance=0.9), policy=policy)
+    unsure = decide_desktop_attention(observation(activity="translation_like", confidence=0.3), policy=policy)
+
+    assert hud.should_generate is True and hud.reaction == "deep"
+    assert driving.should_generate is True and driving.reaction == "glance"
+    assert "call_model_decides" in driving.rationale and driving.target_sentences == 1
+    assert still.should_generate is False and "low_value_activity" in still.rationale
+    assert unsure.should_generate is False and "low_confidence" in unsure.rationale
+
+
+def test_game_profile_holds_a_reading_that_only_describes_the_screen():
+    # Game replay (2026-11-28): shown a reading with no change and no event, the call's model invented a remark.
+    policy = active_policy(activity_profile="game")
+    quiet = observation(activity="translation_like", change_kind="none").model_copy(update={"visible_changes": []})
+
+    result = decide_desktop_attention(quiet, policy=policy)
+
+    assert result.should_generate is False and result.reaction == "observe_silently"
+    assert "nothing_happened" in result.rationale
+
+
+def test_game_profile_holds_a_remark_while_either_side_has_the_floor():
+    policy = active_policy(activity_profile="game")
+    for context in (
+        DesktopAttentionContext(user_floor_active=True),
+        DesktopAttentionContext(assistant_busy=True),
+        DesktopAttentionContext(request_in_flight=True),
+    ):
+        result = decide_desktop_attention(observation(importance=0.95, confidence=0.9), policy=policy, context=context)
+        assert result.should_generate is False
+        assert result.reaction == "observe_silently"
+        assert "conversation_floor_busy" in result.rationale
+    shadow = decide_desktop_attention(observation(), policy=active_policy(activity_profile="game", shadow_mode=True))
+    assert shadow.should_generate is False and "shadow_mode" in shadow.rationale
+
+
+def test_game_critical_event_skips_the_cooldown_but_an_ordinary_one_waits():
+    policy = active_policy(activity_profile="game", commentary_cooldown_ms=8_000)
+    context = DesktopAttentionContext(seconds_since_comment=4)
+
+    too_soon = decide_desktop_attention(
+        observation(importance=0.95, confidence=0.9, change_kind="delta"),
+        policy=policy,
+        context=DesktopAttentionContext(seconds_since_comment=2),
+    )
+    assert "critical_game_event" not in too_soon.rationale
+    assert "commentary_cooldown" in too_soon.rationale
+
+    death = decide_desktop_attention(
+        observation(importance=0.95, confidence=0.9, change_kind="delta"), policy=policy, context=context
+    )
+    fight = decide_desktop_attention(
+        observation(importance=0.5, confidence=0.7, change_kind="delta"), policy=policy, context=context
+    )
+
+    assert death.priority == "critical"
+    assert death.should_generate is True
+    assert "critical_game_event" in death.rationale
+    assert "commentary_cooldown" not in death.rationale
+    assert fight.should_generate is False
+    assert "commentary_cooldown" in fight.rationale
+
+
+def test_desktop_critical_event_still_respects_the_cooldown():
+    result = decide_desktop_attention(
+        observation(importance=0.95, confidence=0.9, change_kind="delta"),
+        policy=active_policy(commentary_cooldown_ms=25_000),
+        context=DesktopAttentionContext(seconds_since_comment=2),
+    )
+
+    assert "commentary_cooldown" in result.rationale
+    assert "critical_game_event" not in result.rationale

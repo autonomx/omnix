@@ -194,7 +194,10 @@ class DesktopVisionClient:
         combined_image_data_url: str | None = None,
         history_timestamps: list[float] | None = None,
         capture_mode: DesktopCaptureMode = "single",
+        response_schema: dict[str, Any] | None = None,
     ) -> AssistantContextItem:
+        """``response_schema`` holds the answer to a JSON schema where the endpoint can (an OpenAI-compatible
+        ``response_format``); an endpoint that refuses it is asked again without it. The CLI clients ignore it."""
         if _is_codex_model_ref(model_id) or _is_claude_model_ref(model_id):
             reference_client = (
                 CodexDesktopVisionClient if _is_codex_model_ref(model_id) else ClaudeCliDesktopVisionClient
@@ -236,6 +239,7 @@ class DesktopVisionClient:
                         images,
                         fallback_mode,
                         history_timestamps or [],
+                        response_schema,
                     )
                 except Exception as exc:
                     errors.append(f"{fallback_mode}: {type(exc).__name__}: {exc}")
@@ -315,6 +319,7 @@ class DesktopVisionClient:
         images: list[tuple[str, str]],
         fallback_mode: FallbackMode,
         history_timestamps: list[float],
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
         content: list[dict[str, Any]] = [
             {
@@ -345,7 +350,15 @@ class DesktopVisionClient:
                 {"role": "user", "content": content},
             ],
         }
+        if response_schema is not None:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "desktop_observation", "strict": True, "schema": response_schema},
+            }
         response = client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
+        if response.status_code in {400, 422} and "response_format" in payload:
+            del payload["response_format"]
+            response = client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
         if response.status_code in {400, 422} and len(images) == 1:
             content[-1] = {
                 "type": "image_url",
@@ -487,7 +500,9 @@ class ProviderVisionClient:
         combined_image_data_url: str | None = None,
         history_timestamps: list[float] | None = None,
         capture_mode: DesktopCaptureMode = "single",
+        response_schema: dict[str, Any] | None = None,
     ) -> AssistantContextItem:
+        del response_schema  # a chat provider's answer is parsed as it comes
         current = DesktopVisionClient._validate_image(image_data_url, "current desktop image")
         history = DesktopVisionClient._validate_optional_image(
             history_image_data_url,

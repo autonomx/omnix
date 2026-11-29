@@ -96,6 +96,14 @@ class DesktopObservedValue(BaseModel):
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
+# Genre-neutral (2026-11-28): the same kinds fit a shooter, a racer, an open world, a platformer, a sports or a
+# strategy game.
+GameEventKind = Literal[
+    "failed", "won_or_finished", "in_danger", "big_moment", "action_started", "new_place", "story_or_objective",
+    "menu_or_map", "other",
+]
+
+
 class DesktopObservedChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -103,6 +111,9 @@ class DesktopObservedChange(BaseModel):
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     between: tuple[float, float] | None = None
     fingerprint: str | None = Field(default=None, max_length=160)
+    # Game watching only (2026-11-28): what kind of game event the model says this is. Omnix, not the model, decides
+    # from the kind how much it matters and whether it goes in the screen log.
+    kind: GameEventKind | None = None
 
 
 class DesktopObservation(BaseModel):
@@ -205,6 +216,9 @@ class CompanionRuntimeStatus(BaseModel):
     coalesced_requests: int = Field(default=0, ge=0)
 
 
+DesktopActivityProfile = Literal["desktop", "game"]
+
+
 class DesktopCompanionPolicy(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -220,6 +234,8 @@ class DesktopCompanionPolicy(BaseModel):
     minimum_change_confidence: float = Field(default=0.55, ge=0.0, le=1.0)
     attention_seed: int = 0
     attention_policy_version: int = Field(default=1, ge=1)
+    # "game": the person is playing; camera and head motion are not browsing, and the observation looks for play events.
+    activity_profile: DesktopActivityProfile = "desktop"
 
 
 __all__ = [
@@ -230,11 +246,13 @@ __all__ = [
     "CompanionReaction",
     "CompanionRuntimeStatus",
     "DESKTOP_COMPANION_SCHEMA_VERSION",
+    "DesktopActivityProfile",
     "DesktopActivitySignal",
     "DesktopBehaviorState",
     "DesktopCompanionPolicy",
     "DesktopObservation",
     "DesktopObservedChange",
     "DesktopObservedValue",
+    "GameEventKind",
     "utcnow",
 ]

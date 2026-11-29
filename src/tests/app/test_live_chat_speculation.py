@@ -354,6 +354,72 @@ def test_an_early_reply_written_while_the_picture_is_described_says_so(monkeypat
     assert camera_event["looking"] is True
 
 
+def _post_early_reply(store, **request):
+    app = FastAPI()
+    include_router_registrar(app, speculation.register_live_chat_speculation_routes, chat_store_factory=lambda: store)
+    return TestClient(app).post(
+        "/api/live/speculation/sessions/session-1/stream",
+        json={"content": "Did you see that", "segment_id": "segment-1", "source_sequence": 0, **request},
+    )
+
+
+def test_no_early_reply_while_the_calls_model_looks_at_the_shared_screen_itself(monkeypatch) -> None:
+    # A game call (2026-11-29): four of five replies were early ones, written without the frames the turn shows the
+    # model, and none mentioned the game.
+    from app.platform.chat import live_chat_speculation_handshake as handshake
+    from app.platform.chat import live_chat_speculation_inline_stream as inline_stream
+
+    speculation.clear_live_speculation_session_cache()
+    sees = {"value": True}
+    monkeypatch.setattr(speculation, "call_reply_sees_screen", lambda _store: sees["value"])
+    monkeypatch.setattr(provider_service, "get_provider", lambda _provider_id: _FakeProvider())
+
+    refused = _post_early_reply(_FakeStore(), screen_shared=True)
+    unshared = _post_early_reply(_FakeStore())
+    sees["value"] = False
+    described = _post_early_reply(_FakeStore(), screen_shared=True)
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == "speculation_sees_screen"
+    assert unshared.status_code == 200 and described.status_code == 200
+    # The other two routes that start one refuse it the same way.
+    for module in (handshake, inline_stream):
+        source = open(module.__file__, encoding="utf-8").read()
+        assert "refuse_speculation_seeing_screen(store, request)" in source
+
+
+def test_an_early_reply_with_the_screen_shared_keeps_to_two_sentences(monkeypatch) -> None:
+    from app.platform.chat.camera_glance import CameraShareLook
+
+    speculation.clear_live_speculation_session_cache()
+    closed: list[bool] = []
+
+    class _TalkativeProvider:
+        def chat_completion(self, **_kwargs):
+            try:
+                for text in ["Nice dodge! ", "That ship ", "is down. ", "Now head left. ", "Then right."]:
+                    yield SimpleNamespace(content=text, model="fake", usage=None)
+            finally:
+                closed.append(True)
+
+    monkeypatch.setattr(speculation, "call_reply_sees_screen", lambda _store: False)
+    monkeypatch.setattr(
+        speculation,
+        "screen_share_look",
+        lambda _session_id, *, wait_seconds: CameraShareLook(
+            [{"source_id": "screen", "title": "Screen", "content": "A space shooter."}], None, False,
+        ),
+    )
+    monkeypatch.setattr(provider_service, "get_provider", lambda _provider_id: _TalkativeProvider())
+
+    shared = _post_early_reply(_FakeStore(), screen_shared=True)
+
+    assert shared.status_code == 200
+    spoken = "".join(p["text"] for p in _event_payloads(shared.text) if p.get("type") == "text_chunk")
+    assert spoken.strip() == "Nice dodge! That ship is down."
+    assert closed == [True]
+
+
 def test_primed_session_avoids_speculation_reload(monkeypatch) -> None:
     speculation.clear_live_speculation_session_cache()
     store = _FakeStore()

@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.apps.desktop_companion.build_identity import DesktopCompanionBuildIdentity
 from app.apps.desktop_companion.evaluation import DesktopCompanionEvaluationStore
+from app.apps.desktop_companion.release_gate import desktop_companion_game_owner_opt_in
 from app.apps.desktop_companion.routes import register_desktop_companion_routes
 
 COMMIT_SHA = "94a179154dc98f6e455c604bed100c0beee06046"
@@ -49,8 +50,10 @@ def payload(index: int, scenario: str, *, stage: str = "shadow") -> dict:
     }
 
 
-def build_client(tmp_path: Path, *, speech_canary: bool = False) -> tuple[TestClient, DesktopCompanionEvaluationStore]:
-    store = DesktopCompanionEvaluationStore(tmp_path / f"desktop-evaluations-{speech_canary}.json")
+def build_client(
+    tmp_path: Path, *, speech_canary: bool = False, game_opt_in: bool = False
+) -> tuple[TestClient, DesktopCompanionEvaluationStore]:
+    store = DesktopCompanionEvaluationStore(tmp_path / f"desktop-evaluations-{speech_canary}-{game_opt_in}.json")
     app = FastAPI()
     register_desktop_companion_routes(
         app,
@@ -61,6 +64,7 @@ def build_client(tmp_path: Path, *, speech_canary: bool = False) -> tuple[TestCl
             source="test",
         ),
         speech_canary_factory=lambda: speech_canary,
+        game_owner_opt_in_factory=lambda: game_opt_in,
     )
     return TestClient(app), store
 
@@ -127,6 +131,47 @@ def test_explicit_speech_canary_collects_evidence_without_opening_default_rollou
     assert speech["effective_stage"] == "speech"
     assert speech["reason"] == "speech_validation_canary"
     assert speech["release_gate_status"] == "insufficient"
+
+
+def test_game_owner_opt_in_takes_the_requested_stage_without_evidence(tmp_path: Path):
+    client, _ = build_client(tmp_path, game_opt_in=True)
+
+    for stage in ("text", "speech"):
+        status = client.get(
+            f"/api/desktop-companion/rollout-status?requested_stage={stage}&{evidence_query()}"
+        ).json()
+        assert status["effective_stage"] == stage
+        assert status["reason"] == "game_owner_opt_in"
+        assert status["release_gate_status"] == "insufficient"
+    # The opt-in never widens what the owner asked for.
+    for stage in ("disabled", "shadow"):
+        status = client.get(
+            f"/api/desktop-companion/rollout-status?requested_stage={stage}&{evidence_query()}"
+        ).json()
+        assert status["effective_stage"] == stage
+
+
+def test_without_the_game_opt_in_the_gate_holds_text_and_speech_in_shadow(tmp_path: Path):
+    client, _ = build_client(tmp_path)
+
+    status = client.get(
+        f"/api/desktop-companion/rollout-status?requested_stage=speech&{evidence_query()}"
+    ).json()
+    assert status["effective_stage"] == "shadow"
+    assert status["reason"] == "release_gate_requires_shadow"
+
+
+def test_the_game_opt_in_is_read_from_saved_settings_for_a_game_only():
+    assert desktop_companion_game_owner_opt_in(
+        {"desktopCompanionActivityProfile": "game", "desktopCompanionGameOwnerOptIn": True}
+    )
+    assert not desktop_companion_game_owner_opt_in(
+        {"desktopCompanionActivityProfile": "desktop", "desktopCompanionGameOwnerOptIn": True}
+    )
+    assert not desktop_companion_game_owner_opt_in(
+        {"desktopCompanionActivityProfile": "game", "desktopCompanionGameOwnerOptIn": "true"}
+    )
+    assert not desktop_companion_game_owner_opt_in({"desktopCompanionActivityProfile": "game"})
 
 
 def test_desktop_companion_routes_are_in_generated_openapi(tmp_path: Path):

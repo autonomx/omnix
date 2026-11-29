@@ -13,6 +13,7 @@ import { AvatarPacksPanel, ModelPacksPanel } from '../setup';
 import { SettingsCategoryPanel } from './SettingsCategoryPanel';
 import { SettingsCategoryRail } from './SettingsCategoryRail';
 import { SettingsProfileProvider } from './SettingsProfileProvider';
+import { SettingsSectionTabs, SettingsTab } from './SettingsSectionTabs';
 import { isSettingsCategoryId, SETTINGS_CATEGORIES } from './settingsRegistry';
 import { SettingsStatusRail } from './SettingsStatusRail';
 import type { SettingsCategoryId } from './settingsTypes';
@@ -34,7 +35,7 @@ export function SettingsControlCenter() {
   const content = activeCategory === 'overview'
     ? <OverviewSettings />
     : activeCategory === 'models-runtime'
-      ? <><ModelPacksPanel mode="settings" /><AvatarPacksPanel /><ModelSettings /><CatalogPanel /></>
+      ? <><h2>Models & Runtime</h2><SettingsTab label="AI models"><ModelPacksPanel mode="settings" /></SettingsTab><SettingsTab label="Avatars"><AvatarPacksPanel /></SettingsTab><ModelSettings /><CatalogPanel /></>
       : activeCategory === 'storyteller-podcast'
         ? <NarrativeSettings />
         : activeCategory === 'rpg'
@@ -61,7 +62,7 @@ export function SettingsControlCenter() {
         <a className="settings-skip-link" href="#settings-main">Skip to settings content</a>
         <div className="settings-control-center">
           <SettingsCategoryRail activeCategory={activeCategory} query={query} onQueryChange={setQuery} onSelect={setActiveCategory} />
-          <div className="settings-control-content"><SettingsActionHeader /><SettingsLoadError /><main id="settings-main" ref={mainRef} tabIndex={-1} aria-label={`${category.label} settings`} className="settings-main-column">{content}</main></div>
+          <div className="settings-control-content"><SettingsActionHeader /><SettingsLoadError /><main id="settings-main" ref={mainRef} tabIndex={-1} aria-label={`${category.label} settings`} className="settings-main-column"><SettingsSectionTabs key={activeCategory} categoryId={activeCategory}>{content}</SettingsSectionTabs></main></div>
           <SettingsStatusRail />
         </div>
       </WorkspacePanel>

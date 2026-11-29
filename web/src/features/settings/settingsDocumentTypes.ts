@@ -56,6 +56,8 @@ export type AssistantSettings = {
   desktopCompanionObservationTtlMs: number;
   desktopCompanionCommentaryCooldownMs: number;
   desktopCompanionMinimumChangeConfidence: number;
+  desktopCompanionActivityProfile: 'desktop' | 'game';
+  desktopCompanionGameOwnerOptIn: boolean;
 };
 
 export type AgentProviderPrice = { inputUsdPerMillion: number; outputUsdPerMillion: number };

@@ -127,7 +127,7 @@ def test_a_seen_picture_says_the_filler_and_keeps_only_its_description(tmp_path)
     assert '"what is this?"' in vision.calls[0][1]
     assert chat_store.context_items == [{
         "source_id": CAMERA_SOURCE_ID,
-        "title": "What the person's camera shows (a vision model's description, not the image)",
+        "title": "What you see through the person's camera, looked at just now",
         "content": "A blue mug on a desk.",
     }]
     messages = chat_store.get_session(session.id).messages

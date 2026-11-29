@@ -55,6 +55,8 @@ export const DEFAULT_SETTINGS_DOCUMENT: SettingsDocument = {
     desktopCompanionObservationTtlMs: 12_000,
     desktopCompanionCommentaryCooldownMs: 25_000,
     desktopCompanionMinimumChangeConfidence: 0.55,
+    desktopCompanionActivityProfile: 'desktop',
+    desktopCompanionGameOwnerOptIn: false,
   },
   agentRuns: { defaultMaxOutputTokens: null, defaultMaxCostUsd: null, providerPrices: {} },
   voice: { language: 'English', stability: 0.75, similarity: 0.8, style: 0.35, speed: 1, pitch: 0, volume: 0, effects: [], streaming: true, cloningLanguage: 'English', cloningQuality: 'High' },

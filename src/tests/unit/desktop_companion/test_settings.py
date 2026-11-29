@@ -24,6 +24,8 @@ def test_companion_settings_default_to_disabled_shadow_safe_values():
     assert payload["desktopCompanionObservationTtlMs"] == 12_000
     assert payload["desktopCompanionCommentaryCooldownMs"] == 25_000
     assert payload["desktopCompanionMinimumChangeConfidence"] == 0.55
+    assert payload["desktopCompanionActivityProfile"] == "desktop"
+    assert payload["desktopCompanionGameOwnerOptIn"] is False
 
 
 def test_companion_settings_persist_through_shared_profile_repository():
@@ -44,6 +46,8 @@ def test_companion_settings_persist_through_shared_profile_repository():
                 "desktopCompanionObservationTtlMs": 10_000,
                 "desktopCompanionCommentaryCooldownMs": 30_000,
                 "desktopCompanionMinimumChangeConfidence": 0.7,
+                "desktopCompanionActivityProfile": "game",
+                "desktopCompanionGameOwnerOptIn": True,
             }
         },
         current.revision,
@@ -55,6 +59,8 @@ def test_companion_settings_persist_through_shared_profile_repository():
     assert payload["desktopCompanionVisionModelId"] == "qwen2.5-vl"
     assert payload["desktopCompanionBackgroundCallsPerMinute"] == 4
     assert payload["desktopCompanionMinimumChangeConfidence"] == 0.7
+    assert payload["desktopCompanionActivityProfile"] == "game"
+    assert payload["desktopCompanionGameOwnerOptIn"] is True
 
 
 def test_companion_settings_reject_unbounded_runtime_values():
@@ -64,3 +70,5 @@ def test_companion_settings_reject_unbounded_runtime_values():
         AssistantSettingsProfile(desktopCompanionMinimumObservationIntervalMs=500)
     with pytest.raises(ValidationError):
         AssistantSettingsProfile(desktopCompanionMinimumChangeConfidence=1.5)
+    with pytest.raises(ValidationError):
+        AssistantSettingsProfile(desktopCompanionActivityProfile="console")

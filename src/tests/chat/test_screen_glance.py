@@ -45,6 +45,9 @@ def test_a_screen_glance_is_described_with_the_screen_question_and_kept_apart_fr
     assert look.items[0]["source_id"] == SCREEN_SOURCE_ID
     assert look.items[0]["content"] == "A code editor with a failing test highlighted."
     assert "untrusted" in look.items[0]["title"]
+    # Told as what the reply sees: "a description, not the image" had a reply deny seeing the screen (2026-11-28).
+    assert "You can see their screen" in look.items[0]["title"]
+    assert "not the image" not in look.items[0]["title"]
     assert "base64" not in json.dumps(look.items)
     # The camera has seen nothing: a screen glance is not a view of the person.
     assert camera_share_look("s1", wait_seconds=0, clock=lambda: 101.0).snapshot is None

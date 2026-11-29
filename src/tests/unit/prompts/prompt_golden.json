@@ -252,8 +252,8 @@
     "version": "1"
   },
   "chat.live_overlap_judge.system_prompt": {
-    "sha256": "5cb06d606fd4ae9b1b0b9e306c9a64f4d15556b8caa957de4b96ee7082f88ef7",
-    "version": "1"
+    "sha256": "07dac2edb04206c2493497ec0e1b2e0ac0c762620a8cd7a2358437e850a15818",
+    "version": "2"
   },
   "chat.scene.director": {
     "sha256": "87017029cfc7c90b75c68c92081f2c6a84ee7c2ccf232c17c490c4bbbbda1736",
@@ -311,13 +311,17 @@
     "sha256": "86666cfa70c7ac2f91bb02bb333be03d0c603dc03bdbb51b9b9a13c29e54e8b1",
     "version": "1"
   },
+  "desktop_companion.observation.game_observation_focus": {
+    "sha256": "6cfddd785072b6a2ec07cfbd74184c62e0e995aeb13a7d711cc0c457e2d880a3",
+    "version": "3"
+  },
   "desktop_companion.observation.structured_observation_prompt": {
     "sha256": "ae0046c432f41ac3e98152a1c4f25026518eab3990dc3d9189e0ca30f0ed80b7",
     "version": "1"
   },
   "desktop_companion.observation.structured_observation_prompt_2": {
-    "sha256": "d4dff7c18aea142e36f60d07e1ab2a699368a672a65b812d0e3f9bbf25840691",
-    "version": "1"
+    "sha256": "1fe5a327bc8e860e346857b5c48c287f29094fe96ac1db5ab46f3df436ac5c3b",
+    "version": "2"
   },
   "live_voice.sound_tags.prompt": {
     "sha256": "e797998fde2743285a01d11a2ce4b7d9604aa13e7409d4754c5b76185d8d9446",

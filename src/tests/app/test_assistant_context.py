@@ -172,6 +172,32 @@ def test_vision_client_retries_one_image_without_optional_detail_hint():
     assert observation.content == "Image resolved."
 
 
+def test_vision_client_holds_the_answer_to_a_schema_and_drops_it_where_refused():
+    payloads = []
+    schema = {"type": "object", "properties": {"scene": {"type": "string"}}, "required": ["scene"]}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payloads.append(json.loads(request.read()))
+        if len(payloads) == 1:
+            return httpx.Response(400, json={"error": "response_format unsupported"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"scene": "Cockpit"}'}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    observation = DesktopVisionClient(client=client, default_model="vision-model").describe(
+        image_data("CURRENT"), "What is visible?", response_schema=schema,
+    )
+    client.close()
+
+    assert payloads[0]["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {"name": "desktop_observation", "strict": True, "schema": schema},
+    }
+    # The retry drops only the schema: the image keeps its detail hint.
+    assert "response_format" not in payloads[1]
+    assert payloads[1]["messages"][1]["content"][1]["image_url"] == {"url": image_data("CURRENT"), "detail": "high"}
+    assert observation.content == '{"scene": "Cockpit"}'
+
+
 def test_vision_client_auto_selects_available_vision_model_when_unconfigured():
     payloads = []
 

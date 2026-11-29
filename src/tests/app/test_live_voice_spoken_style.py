@@ -97,6 +97,29 @@ def test_the_chosen_response_length_replaces_the_one_fixed_length_rule() -> None
     assert conversational == live_voice_turn_reminder()  # the setting's default
 
 
+def test_a_turn_that_shares_the_screen_keeps_its_reply_short_whatever_the_length_setting() -> None:
+    # A game call (2026-11-28): long replies were cut into again and again while the person played.
+    for length in ("brief", "conversational", "detailed"):
+        reminder = live_voice_turn_reminder(LiveConversationProfile(response_length=length), screen_shared=True)
+        assert "one or two short sentences" in reminder
+        assert "Longer responses are welcome" not in reminder and "a few sentences" not in reminder
+        assert reminder.endswith(LIVE_VOICE_NO_NARRATION_REMINDER)
+
+    rendered = _rendered_prompt()
+    apply_live_voice_spoken_style(rendered, screen_shared=True)
+    assert any(message.per_turn and "one or two short sentences" in message.content for message in rendered.messages)
+
+
+def test_the_pipeline_reads_a_shared_screen_from_the_turn_context() -> None:
+    from types import SimpleNamespace
+
+    from app.platform.live_voice.pipeline import _shares_screen
+
+    assert _shares_screen(SimpleNamespace(context_items=[{"source_id": "screen", "title": "t", "content": "c"}]))
+    assert not _shares_screen(SimpleNamespace(context_items=[{"source_id": "camera", "title": "t", "content": "c"}]))
+    assert not _shares_screen(SimpleNamespace(context_items=None))
+
+
 def test_stance_and_talkativeness_are_said_only_when_they_ask_for_something() -> None:
     plain = live_voice_turn_reminder(LiveConversationProfile())
 
@@ -144,8 +167,15 @@ def test_the_no_narration_reminder_goes_with_the_turn_and_leaves_the_system_prom
 
 
 def test_a_phone_call_overrides_what_a_character_description_says_about_acting_things_out() -> None:
-    assert "the person cannot see the character" in LIVE_VOICE_SPOKEN_STYLE
+    assert "cannot see them" in LIVE_VOICE_SPOKEN_STYLE
     assert "I stop." in LIVE_VOICE_SPOKEN_STYLE
+
+
+def test_the_character_not_being_seen_does_not_tell_a_reply_it_cannot_see_a_shared_screen() -> None:
+    # A game call (2026-11-28): "This is a phone call" became "I can't see your screen, this is a phone call" with a
+    # description of the screen in the turn.
+    assert "phone call" not in LIVE_VOICE_SPOKEN_STYLE
+    assert "shares their camera or screen" in LIVE_VOICE_SPOKEN_STYLE
 
 
 def test_spoken_style_application_is_idempotent() -> None:

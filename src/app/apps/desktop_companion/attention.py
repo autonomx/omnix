@@ -75,7 +75,10 @@ def decide_desktop_attention(
             should_deliver=False,
         )
 
-    if activity.activity in {"static", "micro_change", "unknown"}:
+    if policy.activity_profile == "game":
+        return _decide_game_attention(observation, policy=policy, context=context, confidence=confidence)
+    low_value = {"static", "micro_change", "unknown"}
+    if activity.activity in low_value:
         scores["ignore"] += 0.75
         scores["observe_silently"] += 0.25
         scores["glance"] *= 0.35
@@ -139,6 +142,7 @@ def decide_desktop_attention(
         scores["deep"] += 0.1
         rationale.append("new_scene")
 
+    critical = observation.importance >= 0.9 and confidence >= 0.85
     if context.seconds_since_comment is not None:
         cooldown_seconds = policy.commentary_cooldown_ms / 1000
         if context.seconds_since_comment < cooldown_seconds:
@@ -191,7 +195,7 @@ def decide_desktop_attention(
         rationale.append("speech_muted")
 
     target_sentences = 1 if reaction == "glance" else 3 if reaction == "deep" else 0
-    priority = "critical" if observation.importance >= 0.9 and confidence >= 0.85 else "normal" if should_generate else "background"
+    priority = "critical" if critical else "normal" if should_generate else "background"
     return CompanionAttentionDecision(
         reaction=reaction,
         should_generate=should_generate,
@@ -200,6 +204,72 @@ def decide_desktop_attention(
         priority=priority,
         rationale=",".join(rationale)[:240] or "base_attention_weights",
         scores=normalized,
+        policy_version=policy.attention_policy_version,
+        eligible_in_ms=0,
+    )
+
+
+def _decide_game_attention(
+    observation: DesktopObservation,
+    *,
+    policy: DesktopCompanionPolicy,
+    context: DesktopAttentionContext,
+    confidence: float,
+) -> CompanionAttentionDecision:
+    """Watching a game (owner, 2026-11-28): Omnix does not judge whether a moment is interesting. Every fresh, confident
+    reading that reports something happening goes to the call's model, which reacts or answers SKIP; Omnix keeps only
+    the timing rules: no remark while either side holds the floor, none for a still screen or a reading with nothing
+    new, and none inside the cooldown, except that a death, a loss or a win may speak once half of it has passed. Screen motion is play (head and camera turns), not typing or browsing.
+    The kind of event the vision model names sets only the priority."""
+
+    rationale = ["game_profile"]
+    critical = observation.importance >= 0.9 and confidence >= 0.85
+    held: str | None = None
+    if observation.activity.activity in {"static", "unknown"}:
+        held = "low_value_activity"
+    elif confidence < 0.45:
+        held = "low_confidence"
+    elif not observation.visible_changes and not observation.possible_events:
+        # Game replay (2026-11-28): given only what is on screen, the call's model made a remark up ("that sign's got
+        # eyes") rather than skip. A remark waits for something that happened.
+        held = "nothing_happened"
+    elif context.user_floor_active or context.assistant_busy or context.request_in_flight:
+        held = "conversation_floor_busy"
+    elif context.seconds_since_comment is not None:
+        since = max(0.0, context.seconds_since_comment)
+        cooldown_seconds = policy.commentary_cooldown_ms / 1000
+        if critical and since >= cooldown_seconds / 2:
+            rationale.append("critical_game_event")
+        elif since < cooldown_seconds:
+            held = "commentary_cooldown"
+    if held is None:
+        reaction: CompanionReaction = (
+            "deep" if observation.change_kind == "scene_change" or observation.importance >= 0.5 else "glance"
+        )
+        rationale.append("call_model_decides")
+    else:
+        reaction = "observe_silently"
+        rationale.append(held)
+    should_generate = held is None
+    should_deliver = should_generate
+    if policy.shadow_mode:
+        should_generate = should_deliver = False
+        rationale.append("shadow_mode")
+    if not context.commentary_enabled:
+        should_generate = should_deliver = False
+        rationale.append("commentary_disabled")
+    if context.speech_muted:
+        should_deliver = False
+        rationale.append("speech_muted")
+    scores = _normalize_scores({item: 1.0 if item == reaction else 0.0 for item in _REACTION_ORDER})
+    return CompanionAttentionDecision(
+        reaction=reaction,
+        should_generate=should_generate,
+        should_deliver=should_deliver,
+        target_sentences=1 if should_generate else 0,
+        priority="critical" if critical else "normal" if should_generate else "background",
+        rationale=",".join(rationale)[:240],
+        scores=scores,
         policy_version=policy.attention_policy_version,
         eligible_in_ms=0,
     )

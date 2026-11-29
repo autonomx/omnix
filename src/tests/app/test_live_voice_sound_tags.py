@@ -37,6 +37,39 @@ def test_a_reply_without_brackets_is_untouched() -> None:
     assert split_sound_tags(text) == (text, ())
 
 
+# Spans from a real call's replies (2026-11-29): the actions were read aloud.
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("*leans back on her chair, smirking slightly*\n\nTell me why.", "Tell me why."),
+        ("Huh. Game? *Snorts*, like I care.", "Huh. Game? like I care."),
+        ("*grins wickedly while spinning a wrench in my hand*\n\nOhhh.", "Ohhh."),
+        ("Either way.\n*grins, tapping my fingers on the desk*\n\nKeep up.", "Either way.\n\nKeep up."),
+        ("Fine (leans in) okay.", "Fine okay."),
+        ("*(softly)* Okay.", "Okay."),
+        ("*she slowly turns to the window and waits*", ""),
+    ],
+)
+def test_actions_written_into_a_reply_are_not_kept(text: str, words: str) -> None:
+    assert split_sound_tags(text) == (words, ())
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If it’s got *something* in it, fine.",
+        "Either way—*kaboom!* —I’m not giving up.",
+        "You think someone can just *look at me* like that?",
+        "Build *that actually works* first.",
+        "I’ve got it—*click click*—done.",
+        "It costs a lot (which is fine) today.",
+        "Use my_var_name here.",
+    ],
+)
+def test_emphasis_and_spoken_asides_stay(text: str) -> None:
+    assert split_sound_tags(text) == (text, ())
+
+
 def test_the_finished_reply_is_saved_without_tags_and_remembers_them() -> None:
     closed: list[bool] = []
 

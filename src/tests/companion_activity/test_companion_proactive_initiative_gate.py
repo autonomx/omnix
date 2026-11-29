@@ -99,3 +99,22 @@ def test_proactive_generation_is_serialized_and_critical_can_preempt(monkeypatch
     )
     assert stale_delivery.status_code == 409
     assert stale_delivery.json()["detail"] == "initiative_lease_inactive"
+
+
+def test_a_screen_remark_the_call_dropped_gives_its_lease_back(monkeypatch) -> None:
+    # Game replay (2026-11-28): a remark dropped as a repeat held the lease, and every later remark was refused for 90 s.
+    authority = CompanionInitiativeAuthority()
+    monkeypatch.setattr(character_integration_routes, "stream_proactive_turn_chunks", fake_stream)
+    http = client(authority)
+    ask = {"purpose": "proactive_reengagement", "initiative_reason": "desktop_companion:observation:1"}
+    release = "/api/chat/sessions/chat:1/live-conversation/proactive/release"
+
+    assert http.post("/api/chat/sessions/chat:1/live-call/greeting/stream", params=ask).status_code == 200
+    assert http.post(release, json={"turn_id": "proactive:social"}).status_code == 422
+    assert http.post(release, json={"turn_id": "desktop:other"}).json() == {"released": False}
+    assert authority.snapshot("chat:1").active_lease.intent_id == "desktop:normal"
+
+    assert http.post(release, json={"turn_id": "desktop:normal"}).json() == {"released": True}
+    assert authority.snapshot("chat:1").active_lease is None
+    # Released undelivered: no spacing applies, so the next remark can be asked at once.
+    assert http.post("/api/chat/sessions/chat:1/live-call/greeting/stream", params=ask).status_code == 200

@@ -53,6 +53,7 @@ from .release_gate import (
     DesktopCompanionEvidencePartition,
     build_partitioned_desktop_companion_release_gate,
     build_partitioned_desktop_companion_speech_gate,
+    desktop_companion_game_owner_opt_in,
     desktop_companion_speech_canary_enabled,
 )
 from .runtime import (
@@ -127,6 +128,7 @@ def register_desktop_companion_routes(
         resolve_desktop_companion_build_identity
     ),
     speech_canary_factory: Callable[[], bool] = desktop_companion_speech_canary_enabled,
+    game_owner_opt_in_factory: Callable[[], bool] = desktop_companion_game_owner_opt_in,
     operational_status_factory: Callable[[], DesktopCompanionOperationalStatus] = (
         desktop_companion_operational_status
     ),
@@ -219,7 +221,11 @@ def register_desktop_companion_routes(
                     "activity_grounding_ids": list(intent.grounding_proposition_ids),
                     "activity_confidence": intent.confidence,
                     "activity_salience": intent.salience,
-                    "delivery_eligible": result.delivery_eligible and intent.kind != "IGNORE",
+                    # In a game the call's model decides what is worth a remark (attention), so the activity
+                    # state's own judgement does not hold one back; screen text that reads as instructions still does.
+                    "delivery_eligible": result.delivery_eligible
+                    and not activity.prompt_injection_suppressed
+                    and (intent.kind != "IGNORE" or request.policy.activity_profile == "game"),
                 }
             )
             background_tasks.add_task(memory_bridge_factory().record, result.observation)
@@ -369,7 +375,21 @@ def register_desktop_companion_routes(
             vision_model_hash=vision_model_hash,
             remote_provider=remote_provider,
         )
-        records = evaluation_store_factory().list(limit=limit)
+        status = gated_rollout(requested_stage, evaluation_store_factory().list(limit=limit), partition)
+        # The owner's game opt-in lifts only a stage the gate lowered; disabled, shadow and an unavailable runtime stay.
+        if (
+            requested_stage in ("text", "speech")
+            and status.effective_stage != requested_stage
+            and game_owner_opt_in_factory()
+        ):
+            return status.model_copy(update={"effective_stage": requested_stage, "reason": "game_owner_opt_in"})
+        return status
+
+    def gated_rollout(
+        requested_stage: RolloutStage,
+        records: list[DesktopCompanionEvaluationRecord],
+        partition: DesktopCompanionEvidencePartition,
+    ) -> DesktopCompanionRolloutStatus:
         text_report = build_partitioned_desktop_companion_release_gate(records, partition)
         if requested_stage != "speech":
             return resolve_desktop_companion_rollout(requested_stage, text_report)

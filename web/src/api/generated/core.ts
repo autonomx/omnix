@@ -4228,6 +4228,20 @@ export interface components {
             status: "ready" | "degraded";
             workers: components["schemas"]["WorkerHealthPayload"];
         };
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: {
+            /** History Image */
+            history_image?: string | null;
+            /** History Timestamps */
+            history_timestamps?: number[];
+            /** Image */
+            image: string;
+        };
         /** SelectionRequest */
         SelectionRequest: {
             /** Bundles */
@@ -4285,6 +4299,7 @@ export interface components {
             provider_id?: string | null;
             /** Research Mode */
             research_mode?: ("disabled" | "quick" | "deep") | null;
+            screen_frames?: components["schemas"]["ScreenFrames"] | null;
             /**
              * Screen Shared
              * @default false

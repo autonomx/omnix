@@ -261,7 +261,7 @@ def look_at_camera_image(
         return _unseen("nothing came back")
     context_item = {
         "source_id": CAMERA_SOURCE_ID,
-        "title": "What the person's camera shows (a vision model's description, not the image)",
+        "title": "What you see through the person's camera, looked at just now",
         "content": description,
     }
     snapshot = {"description": description, "described_at": now().isoformat()}

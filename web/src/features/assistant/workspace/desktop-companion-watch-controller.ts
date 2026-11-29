@@ -6,6 +6,7 @@ import {
   type DesktopBehaviorReading,
 } from './desktop-companion-activity';
 import { desktopCompanionRolloutEvidenceIdentity } from './desktop-companion-build-identity';
+import { secondsSinceDesktopComment } from './desktop-companion-comment-history';
 import { desktopCompanionControlStore } from './desktop-companion-control-store';
 import {
   fetchDesktopCompanionRolloutStatus,
@@ -16,7 +17,7 @@ import { currentDesktopCompanionCapture } from './assistant-context-controller';
 import { liveConversationStore } from './live-conversation-store';
 import type { components } from '../api/generated';
 import { unwrap } from '../../../api/http';
-import { DESKTOP_COMPANION_DELIVERY_REQUEST_EVENT, DESKTOP_COMPANION_EVALUATION_EVENT, DESKTOP_COMPANION_STATUS_EVENT, emitOmnixEvent } from '../../../events/bus';
+import { ASSISTANT_LIVE_VOICE_CALL_START_EVENT, ASSISTANT_LIVE_VOICE_CALL_START_FAILED_EVENT, ASSISTANT_LIVE_VOICE_STOP_EVENT, DESKTOP_COMPANION_DELIVERY_REQUEST_EVENT, DESKTOP_COMPANION_EVALUATION_EVENT, DESKTOP_COMPANION_STATUS_EVENT, emitOmnixEvent } from '../../../events/bus';
 import { startTicker } from '../../../shared/timers';
 import { api } from '../api/gateway';
 
@@ -34,7 +35,32 @@ export type ShadowWatchSettings = {
   observationTtlMs: number;
   commentaryCooldownMs: number;
   minimumChangeConfidence: number;
+  activityProfile: DesktopActivityProfile;
 };
+
+export type DesktopActivityProfile = 'desktop' | 'game';
+
+/**
+ * Watching a game (owner 2026-11-27, a fast VR shooter): a look every 3 s and a remark at most every 8 s or so. Head
+ * and camera motion reads as scrolling and app switches to the change classifier, so a game is not held back as
+ * browsing; the vision model's reading of the frames decides what is worth a word. The timeout allows a slower
+ * model (the Claude CLI) to answer; a remark more than a few seconds old is no longer about the play on screen.
+ */
+export const GAME_WATCH_TIMING = {
+  backgroundCallsPerMinute: 20,
+  minimumObservationIntervalMs: 3_000,
+  observationTimeoutMs: 12_000,
+  observationTtlMs: 12_000,
+  commentaryCooldownMs: 8_000,
+} as const;
+export const GAME_REMARK_FRESH_MS = 6_000;
+/** A game remark's context stays short: the newest moment and a little of the screen, not a long caption. */
+export const GAME_REMARK_SUMMARY_MAX_CHARS = 330;
+/**
+ * What the remark's model is told about a game, ahead of the observation. Owner's game replay (2026-11-28): remarks
+ * made up things nobody named ("Bullhorn's still on that bollard").
+ */
+export const GAME_REMARK_HINT = 'Watching their game with them: react in a few words, like a friend beside them, to what just happened. Mention only things named here.';
 
 export type DesktopCompanionEvaluationEvent = {
   kind: 'watch_started' | 'capture' | 'vision_result' | 'watch_stopped';
@@ -73,6 +99,12 @@ let preflight: PreflightResponse | null = null;
 let rollout: DesktopCompanionRolloutStatus = disabledRollout();
 let rolloutCheckedAtMs = 0;
 let pauseInterruptionRecorded = false;
+/** The running call (a count of call starts), or null with no call. */
+let callToken: number | null = null;
+let callCount = 0;
+/** The call and share Watch was last started for by itself, and whether it is still that start's to stop. */
+let autoStartedKey = '';
+let autoStartedForCall = false;
 
 export function createDesktopCompanionTickScheduler(run: () => Promise<void>): () => Promise<void> {
   let inFlight: Promise<void> | null = null;
@@ -136,8 +168,23 @@ export function initializeDesktopCompanionWatchController(): () => void {
     );
     void tick();
   });
+  const handleCallStart = () => {
+    callToken = ++callCount;
+    void tick();
+  };
+  const handleCallEnd = () => {
+    callToken = null;
+    autoStartedKey = '';
+    // Watch that a call started by itself ends with the call; one the person started stays theirs.
+    const started = autoStartedForCall;
+    autoStartedForCall = false;
+    if (started && desktopCompanionControlStore.getState().requested) desktopCompanionControlStore.dispatch('stop');
+  };
   document.addEventListener('visibilitychange', handleVisibility);
   window.addEventListener('omnix:desktop-share-changed', handleShareChange);
+  window.addEventListener(ASSISTANT_LIVE_VOICE_CALL_START_EVENT, handleCallStart);
+  window.addEventListener(ASSISTANT_LIVE_VOICE_CALL_START_FAILED_EVENT, handleCallEnd);
+  window.addEventListener(ASSISTANT_LIVE_VOICE_STOP_EVENT, handleCallEnd);
   void tick();
   return () => {
     stopTicker?.();
@@ -147,6 +194,12 @@ export function initializeDesktopCompanionWatchController(): () => void {
     unsubscribeControls();
     document.removeEventListener('visibilitychange', handleVisibility);
     window.removeEventListener('omnix:desktop-share-changed', handleShareChange);
+    window.removeEventListener(ASSISTANT_LIVE_VOICE_CALL_START_EVENT, handleCallStart);
+    window.removeEventListener(ASSISTANT_LIVE_VOICE_CALL_START_FAILED_EVENT, handleCallEnd);
+    window.removeEventListener(ASSISTANT_LIVE_VOICE_STOP_EVENT, handleCallEnd);
+    callToken = null;
+    autoStartedKey = '';
+    autoStartedForCall = false;
     void stopAndReset('controller_disposed');
     desktopCompanionWatchInstalled = false;
   };
@@ -161,7 +214,7 @@ export function parseShadowWatchSettings(payload: unknown): ShadowWatchSettings 
   const requestedStage: DesktopCompanionRolloutStage = ['shadow', 'text', 'speech'].includes(configuredStage)
     ? configuredStage as DesktopCompanionRolloutStage
     : 'disabled';
-  return {
+  const desktop: ShadowWatchSettings = {
     enabled: assistant.desktopCompanionEnabled === true && requestedStage !== 'disabled',
     requestedStage,
     visionModelId: stringValue(assistant.desktopCompanionVisionModelId, ''),
@@ -172,7 +225,91 @@ export function parseShadowWatchSettings(payload: unknown): ShadowWatchSettings 
     observationTtlMs: boundedInt(assistant.desktopCompanionObservationTtlMs, 12_000, 2_000, 120_000),
     commentaryCooldownMs: boundedInt(assistant.desktopCompanionCommentaryCooldownMs, 25_000, 5_000, 300_000),
     minimumChangeConfidence: boundedNumber(assistant.desktopCompanionMinimumChangeConfidence, 0.55, 0, 1),
+    activityProfile: 'desktop',
   };
+  return assistant.desktopCompanionActivityProfile === 'game'
+    ? { ...desktop, ...GAME_WATCH_TIMING, activityProfile: 'game' }
+    : desktop;
+}
+
+/** Whether a sampled change is worth a look. A game's small changes (a hit marker, the ammo count) are. */
+export function shouldObserveActivity(
+  activity: DesktopActivityReading,
+  current: Pick<ShadowWatchSettings, 'activityProfile' | 'minimumChangeConfidence'>,
+): boolean {
+  if (current.activityProfile === 'game') return activity.activity !== 'unknown' && activity.activity !== 'static';
+  return !['unknown', 'static', 'micro_change'].includes(activity.activity)
+    && activity.confidence >= current.minimumChangeConfidence;
+}
+
+/**
+ * A game remark's context: the newest moment first, read from this observation. The activity summary would lead
+ * with an activity type (head motion reads as "browse") and end with the event, where the 500-character limit cuts.
+ */
+export function gameRemarkSummary(result: Pick<ObserveResponse, 'observation' | 'scene_summary'>): string {
+  const observation = result.observation;
+  if (!observation) return `${GAME_REMARK_HINT} ${result.scene_summary}`;
+  const changes = observation.visible_changes.map((item) => item.event.trim()).filter(Boolean).slice(0, 3);
+  const events = observation.possible_events.map((item) => item.event.trim()).filter(Boolean).slice(0, 2);
+  const scene = observation.current_scene.value.trim();
+  const parts = [GAME_REMARK_HINT];
+  if (changes.length) parts.push(`Just now: ${changes.join('; ')}.`);
+  if (events.length) parts.push(`Possibly: ${events.join('; ')}.`);
+  if (scene) parts.push(`On screen: ${scene}`);
+  return parts.join(' ').replace(/\s+/g, ' ').replace(/\.\./g, '.').trim().slice(0, GAME_REMARK_SUMMARY_MAX_CHARS);
+}
+
+/**
+ * What a remark's delivery carries from the observation. Only a game sends critical priority (a death or a result,
+ * which the server lets past half the cooldown and which may take the floor from other initiative); the desktop
+ * keeps normal priority.
+ *
+ * A game remark is not shown the recent remarks to avoid. Owner's VR shooter replay (2026-11-28): shown them, the
+ * call's small model chased its own last words from remark to remark ("Red glow's still blinking" -> "a ghost in that
+ * red glow" -> "Ghost's got eyes") instead of the play; over the run's 20 remark requests, 14 of 60 takes echoed a
+ * quoted remark with the list and 2 of 60 without it. Delivery still drops a remark that repeats a recent one.
+ */
+export function remarkDeliveryFields(
+  result: Pick<ObserveResponse, 'observation' | 'scene_summary' | 'attention'>,
+  current: Pick<ShadowWatchSettings, 'activityProfile' | 'observationTtlMs'>,
+  nowMs: number,
+): { stateSummary: string; priority: 'critical' | 'normal'; expiresAtMs: number; quoteRecentRemarks: boolean } {
+  if (current.activityProfile !== 'game') {
+    return {
+      stateSummary: result.scene_summary,
+      priority: 'normal',
+      expiresAtMs: nowMs + current.observationTtlMs,
+      quoteRecentRemarks: true,
+    };
+  }
+  return {
+    stateSummary: gameRemarkSummary(result),
+    priority: result.attention?.priority === 'critical' ? 'critical' : 'normal',
+    expiresAtMs: nowMs + GAME_REMARK_FRESH_MS,
+    quoteRecentRemarks: false,
+  };
+}
+
+/**
+ * The call and share a game Watch starts for by itself, or null. Owner's game call (2026-11-28): the screen was shared
+ * in the call with game mode on, but Watch was never started, so nothing was said between the person's own words.
+ * Once per share in each call: after Stop it stays stopped until another share or another call.
+ */
+export function gameWatchAutoStartKey(
+  current: Pick<ShadowWatchSettings, 'enabled' | 'activityProfile'>,
+  runningCall: number | null,
+  capture: { sessionId: string | null; sourceFingerprint: string } | null,
+): string | null {
+  if (!current.enabled || current.activityProfile !== 'game' || runningCall === null || !capture?.sessionId) return null;
+  return `${runningCall}:${capture.sessionId}:${capture.sourceFingerprint}`;
+}
+
+/** Typing and fast browsing hold desktop observations back; in a game the same motion is play. */
+export function behaviorHoldsObservation(
+  behavior: DesktopBehaviorReading,
+  current: Pick<ShadowWatchSettings, 'activityProfile'>,
+): boolean {
+  return current.activityProfile !== 'game' && (behavior.likelyTyping || behavior.rapidBrowsing);
 }
 
 export function activityPayload(signal: DesktopActivityReading, sourceWidth: number, sourceHeight: number) {
@@ -217,6 +354,17 @@ async function tickOnce(): Promise<void> {
   if (nowMs - settingsLoadedAtMs >= 10_000) await refreshSettings(nowMs);
   const controls = desktopCompanionControlStore.getState();
   const capture = currentDesktopCompanionCapture();
+  const autoKey = gameWatchAutoStartKey(settings, callToken, capture);
+  if (autoKey && autoKey !== autoStartedKey) {
+    autoStartedKey = autoKey;
+    if (!controls.requested) {
+      // A call is heard, not read: the remarks are spoken. The dispatches tick again.
+      autoStartedForCall = true;
+      desktopCompanionControlStore.dispatch('unmute');
+      desktopCompanionControlStore.dispatch('start');
+      return;
+    }
+  }
   if (!settings.enabled || !capture?.sessionId || !controls.requested) {
     if (runtime.getSnapshot().binding) {
       await stopAndReset(!settings.enabled ? 'desktop_companion_disabled' : !capture?.sessionId ? 'session_unbound' : 'stopped_by_user');
@@ -313,8 +461,7 @@ async function tickOnce(): Promise<void> {
   previousSampleAtMs = sample.capturedAtMs;
   const behavior = behaviorTracker.record(activity);
   const scenario = scenarioForActivity(activity, behavior);
-  const meaningful = !['unknown', 'static', 'micro_change'].includes(activity.activity)
-    && activity.confidence >= settings.minimumChangeConfidence;
+  const meaningful = shouldObserveActivity(activity, settings);
   dispatchEvaluation({
     kind: 'capture',
     sessionId: capture.sessionId,
@@ -322,7 +469,7 @@ async function tickOnce(): Promise<void> {
     meaningful,
   });
   if (!meaningful) return;
-  if (behavior.likelyTyping || behavior.rapidBrowsing) return;
+  if (behaviorHoldsObservation(behavior, settings)) return;
   if (lastObservationStartedMs !== null && nowMs - lastObservationStartedMs < settings.minimumObservationIntervalMs) return;
 
   const sequence = runtime.nextSequence();
@@ -375,10 +522,12 @@ async function tickOnce(): Promise<void> {
           observation_ttl_ms: settings.observationTtlMs,
           commentary_cooldown_ms: settings.commentaryCooldownMs,
           minimum_change_confidence: settings.minimumChangeConfidence,
+          activity_profile: settings.activityProfile,
         },
         user_floor_active: conversation.floorOwner === 'user' || conversation.userTurn === 'speaking',
         assistant_busy: conversation.floorOwner === 'assistant' || conversation.assistantTurn !== 'idle',
         request_in_flight: false,
+        seconds_since_comment: secondsSinceDesktopComment(sequence.binding.sessionId),
       },
     })) as ObserveResponse;
     const callsThisMinute = numberValue(result.coordinator?.background_calls_in_window);
@@ -411,10 +560,8 @@ async function tickOnce(): Promise<void> {
             sessionId: capture.sessionId,
             observationId,
             groundingIds: [observationId],
-            stateSummary: result.scene_summary,
-            priority: 'normal',
+            ...remarkDeliveryFields(result, settings, Date.now()),
             presentation: effectiveStage === 'speech' && !controls.muted ? 'speech' : 'text',
-            expiresAtMs: Date.now() + settings.observationTtlMs,
           });
       }
     } else if (result.status === 'deferred') {
@@ -598,6 +745,7 @@ function disabledSettings(): ShadowWatchSettings {
     observationTtlMs: 12_000,
     commentaryCooldownMs: 25_000,
     minimumChangeConfidence: 0.55,
+    activityProfile: 'desktop',
   };
 }
 

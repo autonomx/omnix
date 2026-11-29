@@ -188,4 +188,41 @@ class DesktopSceneMemory:
         )
 
 
-__all__ = ["DesktopSceneMemory", "DesktopSceneMemorySnapshot"]
+# What one observation adds to the chat's screen log (``chat.screen_timeline``, 2026-11-28): the likelier events and
+# changes, so a call's turn can recall what happened minutes ago without the noise of every guess.
+_EVENT_LOG_CONFIDENCE = 0.5
+_CHANGE_LOG_CONFIDENCE = 0.6
+_SCENE_LOG_CONFIDENCE = 0.5
+_EVENTS_PER_OBSERVATION = 4
+
+
+def screen_events(observation: DesktopObservation, *, game: bool = False) -> list[str]:
+    """The lines an observation writes to the chat's screen log: a new scene, then its likely events, then its
+    surer visible changes, at most ``_EVENTS_PER_OBSERVATION``. A game's change or event of kind ``other`` (a HUD
+    option highlighted, ordinary movement) is never logged, however sure the model says it is.
+
+    A game logs no new scene: there the camera turning is a scene change, and the line is a caption of the screen.
+    In a replayed game call (2026-11-28) most of the log was such captions, and a reply read it back to the player
+    ("the red pickup's parked at that corner with palm trees") instead of answering them; without them, three of
+    three replies to "where should I go next?" made a suggestion."""
+    lines: list[str] = []
+    scene = observation.current_scene
+    if (not game and observation.change_kind == "scene_change" and scene.value
+            and scene.confidence >= _SCENE_LOG_CONFIDENCE):
+        lines.append(f"New scene: {scene.value}")
+    lines.extend(
+        item.event for item in observation.possible_events
+        if item.confidence >= _EVENT_LOG_CONFIDENCE and item.kind != "other"
+    )
+    lines.extend(
+        item.event for item in observation.visible_changes
+        if item.confidence >= _CHANGE_LOG_CONFIDENCE and item.kind != "other"
+    )
+    unique: list[str] = []
+    for line in lines:
+        if line.strip() and line.casefold() not in {item.casefold() for item in unique}:
+            unique.append(line)
+    return unique[:_EVENTS_PER_OBSERVATION]
+
+
+__all__ = ["DesktopSceneMemory", "DesktopSceneMemorySnapshot", "screen_events"]

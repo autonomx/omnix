@@ -204,6 +204,10 @@ class UpdateOwnerMemoryRequest(BaseModel):
     expected_revision: int = Field(ge=1)
 
 
+# A screen remark's turn id (``live_conversation_proactive``: ``desktop:<hex>``).
+_DESKTOP_TURN_PREFIX = "desktop:"
+
+
 class SceneTurnReleaseRequest(BaseModel):
     turn_id: str = Field(min_length=1, max_length=512)
 
@@ -1030,9 +1034,10 @@ def register_character_integration_routes(
         session_id: str,
         request: SceneTurnReleaseRequest,
     ) -> SceneTurnReleaseResponse:
-        """A scene turn the call dropped before it played gives its lease back now, not at its TTL (companion 6.3)."""
+        """A scene turn or a screen remark the call dropped before it played gives its lease back now, not at its
+        TTL (companion 6.3; game replay 2026-11-28: one remark dropped as a repeat held every later one for 90 s)."""
         require_session(session_id)
-        if not is_scene_turn_id(request.turn_id):
+        if not (is_scene_turn_id(request.turn_id) or request.turn_id.startswith(_DESKTOP_TURN_PREFIX)):
             raise HTTPException(status_code=422, detail="not_a_scene_turn")
         released = initiative_authority_factory().finish_intent(
             session_id=session_id,

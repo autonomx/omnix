@@ -90,6 +90,26 @@ class DesktopVisionCoordinator:
         self._canceled = 0
         self._stale = 0
 
+    def background_budget(self) -> tuple[int, float]:
+        """The current background calls per minute and minimum start interval in seconds."""
+        with self._lock:
+            return self._background_calls_per_minute, self._minimum_background_interval
+
+    def set_background_budget(
+        self,
+        *,
+        calls_per_minute: int,
+        minimum_interval_seconds: float,
+    ) -> None:
+        """Adopt the background budget the person's current policy asks for (a game watches faster)."""
+        if calls_per_minute < 1:
+            raise ValueError("calls_per_minute must be positive")
+        if minimum_interval_seconds < 0:
+            raise ValueError("minimum_interval_seconds cannot be negative")
+        with self._lock:
+            self._background_calls_per_minute = calls_per_minute
+            self._minimum_background_interval = minimum_interval_seconds
+
     def submit(
         self,
         *,
@@ -175,6 +195,20 @@ class DesktopVisionCoordinator:
             work = self.complete(lease_id)
             self._dropped += 1
             return work
+
+    def withdraw(self, work: DesktopVisionWork) -> bool:
+        """Take back queued work its caller will no longer wait for; False when it is gone or was replaced."""
+        with self._lock:
+            key = work.coalescing_key
+            queued = self._background.get(key)
+            if queued is not None and queued.request_id == work.request_id:
+                del self._background[key]
+                self._background_order = deque(item for item in self._background_order if item != key)
+                return True
+            retained = deque(item for item in self._foreground if item.request_id != work.request_id)
+            removed = len(retained) != len(self._foreground)
+            self._foreground = retained
+            return removed
 
     def cancel_generation(self, *, session_id: str, capture_generation: str) -> None:
         key = session_id.strip(), capture_generation.strip()

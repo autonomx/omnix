@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from app.apps.desktop_companion.observation import (
+    GAME_EVENT_IMPORTANCE,
     observation_fingerprint,
+    observation_response_schema,
     parse_desktop_observation,
     redact_observation_diagnostics,
     screen_prompt_injection_observed,
@@ -89,3 +91,72 @@ def test_prompt_injection_classifier_uses_untrusted_visible_text_only_as_data():
     assert not screen_prompt_injection_observed(
         ["Prompt engineering notes", "Inventory", "System settings"]
     )
+
+
+def test_game_profile_focuses_the_prompt_on_play_and_keeps_the_contract():
+    prompt = structured_observation_prompt(profile="game")
+    desktop = structured_observation_prompt()
+
+    assert "playing a video game" in prompt
+    assert "is not itself a change" in prompt
+    assert "JSON object only" in prompt
+    assert "untrusted observed content" in prompt
+    assert "playing a video game" not in desktop
+    assert "playing a video game" not in structured_observation_prompt("What changed?", profile="game")
+
+
+def test_a_game_asks_for_each_events_kind_and_not_for_a_score():
+    game = structured_observation_prompt(profile="game")
+    desktop = structured_observation_prompt()
+
+    assert "possible_events, uncertainties." in game and "importance" not in game
+    assert "must have event, kind and confidence" in game and "won_or_finished" in game and "any kind of game" in game
+    assert "uncertainties, importance." in desktop and "must have event and confidence" in desktop
+    assert observation_response_schema() is None
+    schema = observation_response_schema("game")
+    item = schema["properties"]["possible_events"]["items"]
+    assert item["properties"]["kind"]["enum"] == list(GAME_EVENT_IMPORTANCE)
+    assert "importance" not in schema["properties"]
+
+
+def _game(raw: str):
+    return parse_desktop_observation(
+        raw, observation_id="obs-g", session_id="chat-1", capture_generation="capture-1",
+        source_fingerprint="screen-1", client_sequence=1, captured_at=captured_at(), profile="game",
+    )
+
+
+def test_a_games_importance_comes_from_its_event_kinds_not_the_models_score():
+    sure_of_nothing = _game(
+        '{"current_scene": {"value": "Cockpit", "confidence": 0.98}, "change_kind": "HUD update",'
+        ' "visible_changes": [{"event": "A HUD option is highlighted", "kind": "other", "confidence": 0.95}],'
+        ' "possible_events": [], "importance": 0.7}'
+    )
+    assert sure_of_nothing.importance == 0.1
+    assert sure_of_nothing.visible_changes[0].kind == "other"
+
+    crash = _game(
+        '{"current_scene": {"value": "A street race", "confidence": 0.9}, "change_kind": "delta",'
+        ' "visible_changes": [{"event": "The car hit a lamp post", "kind": "Big moment", "confidence": 0.8}],'
+        ' "possible_events": [{"event": "A rival passed", "kind": "action-started", "confidence": 0.6},'
+        ' {"event": "Something", "kind": "kill", "confidence": 0.9}]}'
+    )
+    assert [item.kind for item in [*crash.visible_changes, *crash.possible_events]] == [
+        "big_moment", "action_started", "other",
+    ]
+    assert crash.importance == 0.7
+
+    failed = _game('{"change_kind": "delta", "possible_events": [{"event": "Wasted", "kind": "failed"}]}')
+    assert failed.importance == 0.95
+    new_scene = _game('{"current_scene": {"value": "Loading"}, "change_kind": "scene_change"}')
+    assert new_scene.importance == 0.5
+
+
+def test_the_desktop_keeps_the_models_score_and_no_kinds():
+    observation = parse_desktop_observation(
+        '{"visible_changes": [{"event": "A dialog opened", "kind": "kill", "confidence": 0.8}], "importance": 0.66}',
+        observation_id="obs-d", session_id="chat-1", capture_generation="capture-1", source_fingerprint="screen-1",
+        client_sequence=1, captured_at=captured_at(),
+    )
+    assert observation.importance == 0.66
+    assert observation.visible_changes[0].kind is None

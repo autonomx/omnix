@@ -95,6 +95,7 @@ def register_live_chat_speculation_handshake_routes(router: APIRouter,
         if session is None:
             raise HTTPException(status_code=404, detail="chat session not found")
         scene_possible = await speculation_runtime.refuse_speculation_in_scene(session)
+        await speculation_runtime.refuse_speculation_seeing_screen(store, request)
 
         provider_id, model_id, execution_lane = resolve_live_voice_chat_route(
             request.provider_id or session.provider_id,

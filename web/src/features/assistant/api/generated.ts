@@ -2176,7 +2176,8 @@ export interface paths {
         put?: never;
         /**
          * Post Screen Glance
-         * @description A frame from the screen the person shares in a call (D2), described in the background for their next turn.
+         * @description The screen the person shares in a call (D2): its frame now and the seconds before it, described in the
+         *     background for their next turn, or not at all when the call's own model sees pictures (2026-11-28).
          */
         post: operations["post_screen_glance_api_chat_sessions__session_id__screen_glance_post"];
         delete?: never;
@@ -4715,7 +4716,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "started" | "in_progress" | "vision_not_configured" | "remote_vision_not_allowed" | "vision_unavailable";
+            status: "started" | "in_progress" | "vision_not_configured" | "remote_vision_not_allowed" | "vision_unavailable" | "reply_sees";
         };
         /** CancelJobRequest */
         CancelJobRequest: core["schemas"]["CancelJobRequest"];
@@ -6323,6 +6324,12 @@ export interface components {
         /** DesktopCompanionPolicy */
         DesktopCompanionPolicy: {
             /**
+             * Activity Profile
+             * @default desktop
+             * @enum {string}
+             */
+            activity_profile?: "desktop" | "game";
+            /**
              * Attention Policy Version
              * @default 1
              */
@@ -6574,6 +6581,8 @@ export interface components {
             event: string;
             /** Fingerprint */
             fingerprint: string | null;
+            /** Kind */
+            kind: ("failed" | "won_or_finished" | "in_danger" | "big_moment" | "action_started" | "new_place" | "story_or_objective" | "menu_or_map" | "other") | null;
         };
         /** DesktopObservedValue */
         DesktopObservedValue: {
@@ -8505,6 +8514,11 @@ export interface components {
              * @default false
              */
             proposal_answer_only?: boolean;
+            /**
+             * Screen Shared
+             * @default false
+             */
+            screen_shared?: boolean;
             /** Transcript */
             transcript: string;
         };
@@ -9404,6 +9418,13 @@ export interface components {
              */
             reason: "ready" | "scene_needs_character_chat" | "scene_needs_postgresql";
         };
+        /**
+         * ScreenFrames
+         * @description The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most
+         *     three earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the
+         *     call's own reply sees them, and only a description, if any, is stored.
+         */
+        ScreenFrames: core["schemas"]["ScreenFrames"];
         /** SelectionRequest */
         SelectionRequest: core["schemas"]["SelectionRequest"];
         /** SelectionSize */
@@ -15818,7 +15839,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CameraGlanceRequest"];
+                "application/json": components["schemas"]["ScreenFrames"];
             };
         };
         responses: {

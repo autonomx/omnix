@@ -7302,7 +7302,8 @@
               "in_progress",
               "vision_not_configured",
               "remote_vision_not_allowed",
-              "vision_unavailable"
+              "vision_unavailable",
+              "reply_sees"
             ],
             "title": "Status",
             "type": "string"
@@ -15546,6 +15547,15 @@
       "DesktopCompanionPolicy": {
         "additionalProperties": false,
         "properties": {
+          "activity_profile": {
+            "default": "desktop",
+            "enum": [
+              "desktop",
+              "game"
+            ],
+            "title": "Activity Profile",
+            "type": "string"
+          },
           "attention_policy_version": {
             "default": 1,
             "minimum": 1,
@@ -16228,13 +16238,36 @@
               }
             ],
             "title": "Fingerprint"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "failed",
+                  "won_or_finished",
+                  "in_danger",
+                  "big_moment",
+                  "action_started",
+                  "new_place",
+                  "story_or_objective",
+                  "menu_or_map",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           }
         },
         "required": [
           "event",
           "confidence",
           "between",
-          "fingerprint"
+          "fingerprint",
+          "kind"
         ],
         "title": "DesktopObservedChange",
         "type": "object"
@@ -35782,6 +35815,11 @@
           "proposal_answer_only": {
             "default": false,
             "title": "Proposal Answer Only",
+            "type": "boolean"
+          },
+          "screen_shared": {
+            "default": false,
+            "title": "Screen Shared",
             "type": "boolean"
           },
           "transcript": {
@@ -62131,6 +62169,44 @@
         "title": "SceneView",
         "type": "object"
       },
+      "ScreenFrames": {
+        "additionalProperties": false,
+        "description": "The shared screen now and the seconds before it (screen burst, 2026-11-28): the current frame, and at most\nthree earlier frames on one contact sheet labelled with their ages. Never kept: a glance's vision call or the\ncall's own reply sees them, and only a description, if any, is stored.",
+        "properties": {
+          "history_image": {
+            "anyOf": [
+              {
+                "maxLength": 3000000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Image"
+          },
+          "history_timestamps": {
+            "items": {
+              "maximum": 0,
+              "minimum": -60,
+              "type": "number"
+            },
+            "maxItems": 4,
+            "title": "History Timestamps",
+            "type": "array"
+          },
+          "image": {
+            "maxLength": 3000000,
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "title": "ScreenFrames",
+        "type": "object"
+      },
       "ScreenFromWordsRequest": {
         "properties": {
           "text": {
@@ -63167,6 +63243,16 @@
               }
             ],
             "title": "Research Mode"
+          },
+          "screen_frames": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScreenFrames"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "screen_shared": {
             "default": false,
@@ -92148,7 +92234,7 @@
     },
     "/api/chat/sessions/{session_id}/screen/glance": {
       "post": {
-        "description": "A frame from the screen the person shares in a call (D2), described in the background for their next turn.",
+        "description": "The screen the person shares in a call (D2): its frame now and the seconds before it, described in the\nbackground for their next turn, or not at all when the call's own model sees pictures (2026-11-28).",
         "operationId": "post_screen_glance_api_chat_sessions__session_id__screen_glance_post",
         "parameters": [
           {
@@ -92165,7 +92251,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CameraGlanceRequest"
+                "$ref": "#/components/schemas/ScreenFrames"
               }
             }
           },

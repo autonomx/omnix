@@ -101,6 +101,7 @@ def register_live_chat_speculation_inline_stream_routes(router: APIRouter,
         if session is None:
             raise HTTPException(status_code=404, detail="chat session not found")
         scene_possible = await speculation_runtime.refuse_speculation_in_scene(session)
+        await speculation_runtime.refuse_speculation_seeing_screen(store, request)
 
         provider_id, model_id, execution_lane = _effective_speculation_route(
             session_id,

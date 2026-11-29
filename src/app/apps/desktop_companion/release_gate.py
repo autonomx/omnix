@@ -99,6 +99,33 @@ def desktop_companion_speech_canary_enabled(environ: Mapping[str, str] | None = 
     }
 
 
+def desktop_companion_game_owner_opt_in(assistant: Mapping[str, object] | None = None) -> bool:
+    """Whether the owner chose game commentary before the release gate has evidence (owner, 2026-11-28).
+
+    The gate wants a dozen recorded evaluations on each exact build and at most six vision calls a minute, which a game
+    watched every few seconds never meets. The owner's saved choice, read here from the stored settings and never from
+    the request, lets the stage they picked (text or speech) take effect while the activity is a game; the desktop keeps
+    its gate.
+    """
+    values = assistant if assistant is not None else _stored_assistant_settings()
+    return (
+        values.get("desktopCompanionActivityProfile") == "game"
+        and values.get("desktopCompanionGameOwnerOptIn") is True
+    )
+
+
+def _stored_assistant_settings() -> Mapping[str, object]:
+    try:
+        from app.settings.access import load_settings
+
+        settings = load_settings()
+    except Exception:  # noqa: BLE001 - unreadable settings: no opt-in
+        return {}
+    profile = settings.get("settings_control_center") if isinstance(settings, dict) else None
+    assistant = profile.get("assistant") if isinstance(profile, dict) else None
+    return assistant if isinstance(assistant, dict) else {}
+
+
 def _without_legacy_minimum(values: tuple[str, ...]) -> list[str]:
     return [item for item in values if not item.startswith("minimum_records:")]
 
@@ -120,6 +147,7 @@ __all__ = [
     "DesktopCompanionEvidencePartition",
     "build_partitioned_desktop_companion_release_gate",
     "build_partitioned_desktop_companion_speech_gate",
+    "desktop_companion_game_owner_opt_in",
     "desktop_companion_speech_canary_enabled",
     "select_desktop_companion_evidence",
 ]

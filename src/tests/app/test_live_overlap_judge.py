@@ -52,12 +52,12 @@ class _Provider:
 
 @pytest.fixture
 def client(monkeypatch):
-    def build(provider, *, live_turns: bool = True):
+    def build(provider, *, live_turns: bool = True, store_factory=_Store):
         monkeypatch.setattr(judge.provider_service, "get_provider", lambda _name: provider)
         monkeypatch.setattr(judge, "provider_supports", lambda _provider, _capability: live_turns)
         monkeypatch.setattr(prewarm, "_configured_live_route", lambda: ("claude_cli", "haiku", "session"))
         app = FastAPI()
-        include_router_registrar(app, prewarm.register_live_call_prewarm_routes, chat_store_factory=_Store)
+        include_router_registrar(app, prewarm.register_live_call_prewarm_routes, chat_store_factory=store_factory)
         return TestClient(app)
 
     return build
@@ -156,6 +156,26 @@ def test_a_transcript_is_data_that_cannot_close_its_quotes(client) -> None:
     assert messages[1].content.count("\nListener said: ") == 1
 
 
+def test_a_shared_screen_is_said_with_the_remark_and_the_system_prompt_stays_the_same(client) -> None:
+    # A game call (2026-11-28): exclamations at the game stopped replies.
+    shared, plain = _Provider(), _Provider()
+
+    client(shared).post(URL, json={"transcript": "No no no", "assistant_text": "So anyway.", "screen_shared": True})
+    client(plain).post(URL, json={"transcript": "No no no", "assistant_text": "So anyway."})
+
+    shared_messages, plain_messages = shared.calls[0]["messages"], plain.calls[0]["messages"]
+    assert shared_messages[0].content == plain_messages[0].content == judge.SYSTEM_PROMPT.text
+    assert shared_messages[1].content.startswith("The listener is sharing their screen and busy with it")
+    assert "sharing their screen" not in plain_messages[1].content
+
+
+def test_the_judge_is_told_a_sentence_only_begun_and_a_game_exclamation_keep_the_reply_playing() -> None:
+    # "But B", "With" and "Say." each stopped a reply in a game call (2026-11-28).
+    prompt = judge.SYSTEM_PROMPT.text
+    assert '"But", "With", "So the"' in prompt
+    assert "an exclamation at what happens there is a reaction, not an interruption" in prompt
+
+
 def test_a_live_provider_answers_without_thinking_and_another_is_told_not_to(client) -> None:
     live = _Provider()
     client(live).post(URL, json={"transcript": "Hang on."})
@@ -218,3 +238,68 @@ def test_the_prewarm_request_warms_the_judge_only_when_asked(client, monkeypatch
     # Also when the warm-up of this chat is already done: it answers "cached", and the judge has its own process.
     http.post("/api/live-call/sessions/session-one/prewarm", json={"warm_overlap_judge": True})
     assert warmed == [("claude_cli", "haiku")]
+
+
+class _ChatStore:
+    """A chat whose latest message from the person is being answered; it keeps what is merged into metadata."""
+
+    def __init__(self) -> None:
+        self.earlier = SimpleNamespace(id="user-0", role="user", metadata={})
+        self.latest = SimpleNamespace(id="user-1", role="user", metadata={})
+        reply = SimpleNamespace(id="assistant-0", role="assistant", metadata={})
+        self.session = SimpleNamespace(id="session-one", messages=[self.earlier, reply, self.latest])
+        self.updates: list[tuple[str, dict]] = []
+
+    def get_session(self, session_id: str):
+        return self.session if session_id == "session-one" else None
+
+    def update_user_message_metadata(self, *, session_id: str, message_id: str, metadata: dict) -> bool:
+        self.updates.append((message_id, metadata))
+        target = next(item for item in self.session.messages if item.id == message_id)
+        target.metadata.update(metadata)
+        return True
+
+
+def test_a_judged_remark_is_kept_with_the_turn_it_was_said_over(client) -> None:
+    # Real (2026-11-29): 20 remarks a game call played on through were in no message and, by design, in no log.
+    store = _ChatStore()
+    http = client(_Provider(("continue",)), store_factory=lambda: store)
+
+    http.post(URL, json={"transcript": "Oh no, not again!", "assistant_text": "So the engine runs on scrap."})
+    http.post(URL, json={"transcript": "Ha, nice.", "assistant_text": "x" * 300})
+
+    kept = store.latest.metadata[judge.TALKED_OVER_KEY]
+    assert [(item["text"], item["decision"], item["decided_by"]) for item in kept] == [
+        ("Oh no, not again!", "continue", "model"), ("Ha, nice.", "continue", "model"),
+    ]
+    assert kept[0]["over"] == "So the engine runs on scrap."
+    assert kept[1]["over"] == "x" * 120  # only the end of what was playing
+    assert store.earlier.metadata == {}
+
+
+def test_the_turn_is_chosen_before_a_stopping_remark_becomes_a_message(client, monkeypatch) -> None:
+    store = _ChatStore()
+
+    async def judging_while_the_remark_is_saved(**_kwargs):
+        store.session.messages.append(SimpleNamespace(id="user-2", role="user", metadata={}))
+        return {"decision": "stop", "source": "model", "reason": None, "elapsed_ms": 1.0}
+
+    monkeypatch.setattr(judge, "judge_overlap", judging_while_the_remark_is_saved)
+    client(_Provider(), store_factory=lambda: store).post(URL, json={"transcript": "Wait, stop."})
+
+    assert [message_id for message_id, _metadata in store.updates] == ["user-1"]
+
+
+def test_keeping_a_remark_is_bounded_and_never_fails_the_call() -> None:
+    store = _ChatStore()
+    store.latest.metadata[judge.TALKED_OVER_KEY] = [{"text": str(index)} for index in range(judge.MAX_TALKED_OVER)]
+    judged = {"decision": "continue", "source": "fallback", "reason": "deadline"}
+
+    assert judge.record_talked_over(store, "session-one", "user-1", transcript="Last.", assistant_text="", judged=judged)
+    kept = store.latest.metadata[judge.TALKED_OVER_KEY]
+    assert len(kept) == judge.MAX_TALKED_OVER and kept[-1]["text"] == "Last." and kept[0]["text"] == "1"
+
+    broken = SimpleNamespace(get_session=lambda _session_id: (_ for _ in ()).throw(RuntimeError("database gone")))
+    assert not judge.record_talked_over(broken, "session-one", "user-1", transcript="Hi.", assistant_text="", judged=judged)
+    assert not judge.record_talked_over(store, "session-one", "assistant-0", transcript="Hi.", assistant_text="",
+                                        judged=judged)

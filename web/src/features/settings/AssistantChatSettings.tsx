@@ -48,7 +48,7 @@ export function AssistantChatSettings() {
       </SettingsSection>
       <ResearchSettingsSection />
       <AgentRunLimitsSection />
-      <SettingsSection title="Desktop Companion (experimental)" scope="module">
+      <SettingsSection title="Desktop Companion (experimental)" tabLabel="Desktop Companion" scope="module">
         <p>Continuous observation is opt-in. Shadow mode records redacted decisions without generating or delivering comments.</p>
         <div className="settings-form-grid">
           <SettingsField label="Rollout stage">
@@ -61,6 +61,16 @@ export function AssistantChatSettings() {
               <option value="shadow">Shadow observation</option>
               <option value="text">Text comments after gate</option>
               <option value="speech">Spoken comments after gate</option>
+            </select>
+          </SettingsField>
+          <SettingsField label="Watching (game: looks every 3 s, remarks on play about every 8 s; the timing below is for the desktop)">
+            <select
+              aria-label="Desktop Companion activity"
+              value={value.desktopCompanionActivityProfile}
+              onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionActivityProfile', value: event.currentTarget.value })}
+            >
+              <option value="desktop">Desktop work and browsing</option>
+              <option value="game">A game being played</option>
             </select>
           </SettingsField>
           <SettingsField label="Vision model (blank: the chat model looks; Claude, Codex or local)">
@@ -114,6 +124,7 @@ export function AssistantChatSettings() {
           <label><input type="checkbox" checked={value.desktopCompanionEnabled} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionEnabled', value: event.currentTarget.checked })} /><span>Enable Desktop Companion</span></label>
           <label><input type="checkbox" checked={value.desktopCompanionRemoteVisionAllowed} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionRemoteVisionAllowed', value: event.currentTarget.checked })} /><span>Allow remote vision provider (required for Claude and Codex)</span></label>
           <label><input type="checkbox" checked={value.liveCallScreenRemoteVisionAllowed} onChange={(event) => dispatch({ type: 'update', path: 'assistant.liveCallScreenRemoteVisionAllowed', value: event.currentTarget.checked })} /><span>Allow a remote vision provider to see a screen shared in a call</span></label>
+          <label><input type="checkbox" checked={value.desktopCompanionGameOwnerOptIn} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionGameOwnerOptIn', value: event.currentTarget.checked })} /><span>Comment on a game before the release gate passes (my choice; the desktop keeps the gate)</span></label>
           <label><input type="checkbox" checked={value.desktopCompanionShowDiagnostics} onChange={(event) => dispatch({ type: 'update', path: 'assistant.desktopCompanionShowDiagnostics', value: event.currentTarget.checked })} /><span>Show redacted companion diagnostics</span></label>
         </div>
       </SettingsSection>
