@@ -259,3 +259,12 @@ def test_the_cooldown_counts_from_the_assistants_last_answer_as_well_as_its_last
     assert _seconds_since_spoken(answered, None, now=now) == 20.0
     assert _seconds_since_spoken(answered, 3.0, now=now) == 3.0
     assert _seconds_since_spoken(SimpleNamespace(messages=[]), 90.0, now=now) == 90.0
+
+    def answer_at(created_at: object) -> SimpleNamespace:
+        return SimpleNamespace(messages=[SimpleNamespace(role="assistant", created_at=created_at)])
+
+    # A time without a zone is UTC, one in the future is now, and one that cannot be read leaves the remark's count.
+    assert _seconds_since_spoken(answer_at("2026-11-29T11:59:30"), 90.0, now=now) == 30.0
+    assert _seconds_since_spoken(answer_at(now + timedelta(seconds=10)), 90.0, now=now) == 0.0
+    assert _seconds_since_spoken(answer_at("not a time"), 90.0, now=now) == 90.0
+    assert _seconds_since_spoken(answer_at(None), None, now=now) is None

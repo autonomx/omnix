@@ -41,6 +41,11 @@ _RECENT_DIALOGUE = 40
 _REPEAT_WINDOW = 12
 _PROMPT_DIALOGUE_CHARS = 900
 _MAX_CHATS = 8
+# A fold that failed (model down, rate-limited, nothing usable) waits before the next try, doubling up to the fold
+# interval: with 40 lines waiting, every observe and every piece of sound would otherwise ask the model again.
+_FOLD_RETRY_SECONDS = 15.0
+# How long a reset is remembered: a piece of sound sent before the share stopped and transcribed after is dropped.
+_RESET_MEMORY_SECONDS = 120.0
 
 _TITLE = (
     "The film or show the person is watching with you, as you followed it: the story so far (your own earlier notes) "
@@ -83,6 +88,8 @@ class _Story:
     last_fold_at: float = 0.0
     folding: bool = False
     touched_at: float = 0.0
+    fold_failures: int = 0
+    retry_at: float = 0.0
 
 
 def _monotonic() -> float:
@@ -91,17 +98,33 @@ def _monotonic() -> float:
 
 _lock = threading.Lock()
 _stories: dict[str, _Story] = {}
+_resets: dict[str, float] = {}
 _generation = 0
 
 
-def record_dialogue(session_id: str, text: str, *, clock: Callable[[], float] = _monotonic) -> bool:
-    """Keep a line heard in the film; False when there is no line (silence or music)."""
+def story_clock() -> float:
+    """The clock this store reads; a caller marks when a piece of sound arrived with it (``record_dialogue``)."""
+    return _monotonic()
+
+
+def record_dialogue(
+    session_id: str,
+    text: str,
+    *,
+    clock: Callable[[], float] = _monotonic,
+    arrived_at: float | None = None,
+) -> bool:
+    """Keep a line heard in the film; False when there is no line (silence or music), or when the film was reset
+    after its sound arrived (``arrived_at``): a piece still being transcribed when the share stopped."""
     key = _key(session_id)
     line = _clean(text)
     if not key or not line:
         return False
     now = clock()
     with _lock:
+        reset_at = _resets.get(key)
+        if arrived_at is not None and reset_at is not None and reset_at >= arrived_at:
+            return False
         story = _story(key, now)
         entry = StoryLine(now, line, "heard")
         story.pending.append(entry)
@@ -176,7 +199,7 @@ def take_story_fold(session_id: str, *, clock: Callable[[], float] = _monotonic)
     now = clock()
     with _lock:
         story = _stories.get(key)
-        if story is None or story.folding or not story.pending:
+        if story is None or story.folding or not story.pending or now < story.retry_at:
             return None
         oldest_wait = now - max(story.last_fold_at, story.pending[0].at)
         if len(story.pending) < FOLD_LINES and oldest_wait < FOLD_SECONDS:
@@ -195,7 +218,8 @@ def take_story_fold(session_id: str, *, clock: Callable[[], float] = _monotonic)
 def finish_story_fold(work: FoldWork, story_text: str | None, *, clock: Callable[[], float] = _monotonic) -> bool:
     """Keep a fold's new story and drop the lines it took; a failed fold (None) leaves them for the next one.
 
-    A fold that finishes after the share was reset is dropped."""
+    A failed fold waits before the next try (``_FOLD_RETRY_SECONDS``, doubling up to ``FOLD_SECONDS``). A fold that
+    finishes after the share was reset is dropped."""
     now = clock()
     text = " ".join(str(story_text or "").replace("<<<", "").replace(">>>", "").split())[:STORY_MAX_CHARS]
     with _lock:
@@ -205,7 +229,11 @@ def finish_story_fold(work: FoldWork, story_text: str | None, *, clock: Callable
         story.folding = False
         story.last_fold_at = now
         if not text:
+            story.fold_failures += 1
+            story.retry_at = now + min(FOLD_SECONDS, _FOLD_RETRY_SECONDS * 2 ** (story.fold_failures - 1))
             return False
+        story.fold_failures = 0
+        story.retry_at = 0.0
         story.story = text
         taken = set(work.lines)
         story.pending = deque((line for line in story.pending if line not in taken), maxlen=_MAX_PENDING)
@@ -241,15 +269,23 @@ def screen_story_item(session_id: str, *, clock: Callable[[], float] = _monotoni
     return {"source_id": STORY_SOURCE_ID, "title": _TITLE, "content": "\n".join(parts)}
 
 
-def reset_screen_story(session_id: str) -> None:
-    """Forget this chat's film (its screen share stopped or Watch was reset); a running fold's result is dropped."""
+def reset_screen_story(session_id: str, *, clock: Callable[[], float] = _monotonic) -> None:
+    """Forget this chat's film (its screen share stopped or Watch was reset); a running fold's result is dropped,
+    and so is a piece of sound that arrived before the reset (``record_dialogue``'s ``arrived_at``)."""
+    key = _key(session_id)
+    now = clock()
     with _lock:
-        _stories.pop(_key(session_id), None)
+        _stories.pop(key, None)
+        for stale in [item for item, at in _resets.items() if now - at > _RESET_MEMORY_SECONDS]:
+            del _resets[stale]
+        if key:
+            _resets[key] = now
 
 
 def reset_screen_stories_for_tests() -> None:
     with _lock:
         _stories.clear()
+        _resets.clear()
 
 
 def _story(key: str, now: float) -> _Story:
@@ -257,10 +293,12 @@ def _story(key: str, now: float) -> _Story:
     story = _stories.get(key)
     if story is None:
         _generation += 1
-        story = _stories[key] = _Story(generation=_generation, last_fold_at=now)
+        # Made as the newest, so the eviction below drops the longest-untouched other film, never this one.
+        story = _stories[key] = _Story(generation=_generation, last_fold_at=now, touched_at=now)
         excess = len(_stories) - _MAX_CHATS
         if excess > 0:
-            for stale in sorted(_stories, key=lambda item: _stories[item].touched_at)[:excess]:
+            others = sorted((item for item in _stories if item != key), key=lambda item: _stories[item].touched_at)
+            for stale in others[:excess]:
                 del _stories[stale]
     story.touched_at = now
     return story
@@ -289,5 +327,5 @@ __all__ = [
     "DIALOGUE_HOLD_SECONDS", "FOLD_LINES", "FOLD_SECONDS", "STORY_MAX_CHARS", "STORY_SOURCE_ID", "FoldWork",
     "LineKind", "StoryLine", "dialogue_playing", "finish_story_fold", "record_dialogue", "record_screen_dialogue",
     "record_story_events",
-    "reset_screen_stories_for_tests", "reset_screen_story", "screen_story_item", "take_story_fold",
+    "reset_screen_stories_for_tests", "reset_screen_story", "screen_story_item", "story_clock", "take_story_fold",
 ]

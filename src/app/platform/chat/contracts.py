@@ -277,6 +277,7 @@ _LAZY_EXPORTS = {
     "record_screen_dialogue": "screen_story",
     "finish_story_fold": "screen_story",
     "reset_screen_story": "screen_story",
+    "story_clock": "screen_story",
     "reported_task_id": "live_call_tasks",
     "task_report_material": "live_call_tasks",
     # A write a call proposed: its report claims the start once, so the next turn can confirm it.

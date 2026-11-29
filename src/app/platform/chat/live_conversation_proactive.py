@@ -151,24 +151,36 @@ def _is_skip(text: str) -> bool:
 # A watching remark that only says what the model cannot hear, see or tell is a pass said aloud. Short-film replay
 # (2026-11-29): five of eight spoken remarks were such ("I can't hear what she's saying to him right now.", "Looking
 # at the bar now, I can't really tell from just what's on screen."). "I can't believe…" still speaks.
+# "Hear" and "make out" are about perceiving whatever follows. "Tell", "see", "know", "sure" and the rest are a pass
+# only when they end the clause or are followed by what was not perceived ("…know who he is", "…tell from here"):
+# "I can't see her forgiving him", "I don't know about you, but…", "I'm not sure that's a good idea" and
+# "I don't know why she'd stay" are opinions and speak (review of b2b046dc82).
+_UNKNOWN_OBJECT = (
+    r"(?:\s*(?:[.!?…,;]|$)|\s+(?:what|who|whom|whose|where|when|which|whether|if|how|from|anything|much|exactly"
+    r"|for\s+sure|clearly|right\s+now|yet)\b)"
+)
 _NOT_KNOWING = re.compile(
     r"^(?:[^,.!?]{0,48},\s*)?(?:I|we)\s*(?:can(?:no|')?t|cannot|couldn't|don't|do not|am not|'m not)\s+"
     r"(?:really\s+|quite\s+|actually\s+|even\s+|yet\s+)*"
-    r"(?:hear|tell|see|make\s+out|know|sure|catch|read|follow|work\s+out|figure)\b",
+    r"(?:(?:hear|make\s+out)\b|(?:tell|see|know|sure|catch|read|follow|work\s+out|figure(?:\s+out)?)"
+    + _UNKNOWN_OBJECT + ")",
     re.IGNORECASE,
 )
-# The same pass without an "I": "Hard to say." (short-film replay m3, 2026-11-29). "Hard to say/tell" opens a shrug
-# whatever follows; a bare "No idea." or "Not sure." is one only on its own, so "No idea why she stays." still speaks.
+# The same pass without an "I": "Hard to say." (short-film replay m3, 2026-11-29); "Hard to say no to that" speaks.
+# A bare "No idea." or "Not sure." is one only on its own, so "No idea why she stays." still speaks.
 _SHRUG = re.compile(
-    r"^(?:(?:it'?s|that'?s|it\s+is)\s+)?(?:hard|tough|difficult|impossible)\s+to\s+(?:say|tell)\b"
-    r"|^(?:no\s+idea|not\s+sure|who\s+knows|dunno|can't\s+(?:say|tell))[\s.!?…]*$",
+    r"^(?:(?:it'?s|that'?s|it\s+is)\s+)?(?:hard|tough|difficult|impossible)\s+to\s+(?:say|tell)" + _UNKNOWN_OBJECT
+    + r"|^(?:no\s+idea|not\s+sure|who\s+knows|dunno|can't\s+(?:say|tell))[\s.!?…]*$",
     re.IGNORECASE,
 )
+# "…, but wow." goes on to react, so the remark is more than the pass.
+_GOES_ON = re.compile(r"\bbut\b", re.IGNORECASE)
 
 
 def _says_not_knowing(text: str) -> bool:
     cleaned = (text or "").strip().strip('"“”').strip().replace("’", "'")
-    return _NOT_KNOWING.match(cleaned) is not None or _SHRUG.match(cleaned) is not None
+    match = _NOT_KNOWING.match(cleaned) or _SHRUG.match(cleaned)
+    return match is not None and _GOES_ON.search(cleaned, match.end()) is None
 
 
 # A watching remark that says again what an answer just told the person. Short-film replay (2026-11-29): asked "what's

@@ -17,6 +17,7 @@ from app.platform.chat.screen_story import (
     record_story_events,
     reset_screen_stories_for_tests, reset_screen_story, screen_story_item, take_story_fold,
 )
+from app.platform.chat.screen_story import _MAX_CHATS
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +37,9 @@ class _Store:
         return SimpleNamespace(id=session_id, provider_id="llm:claude_cli", model_id="llm:claude_cli:haiku")
 
 
-def _client(*, movie: bool = True, heard: str = "Where were you last night?", folds: list | None = None):
+def _client(
+    *, movie: bool = True, heard: str = "Where were you last night?", folds: list | None = None, transcribe=None,
+):
     app = FastAPI()
     register_desktop_companion_routes(
         app,
@@ -45,7 +48,7 @@ def _client(*, movie: bool = True, heard: str = "Where were you last night?", fo
         ),
         chat_store_factory=lambda: _Store({"chat-1"}),
         movie_mode_factory=lambda: movie,
-        transcribe_audio=lambda audio, filename: heard,
+        transcribe_audio=transcribe or (lambda audio, filename: heard),
         story_fold_starter=lambda session_id, store: (folds if folds is not None else []).append(session_id),
     )
     return TestClient(app)
@@ -227,3 +230,79 @@ def test_subtitles_read_on_screen_are_the_films_dialogue_once_each():
 def test_a_seen_line_already_waiting_is_not_kept_again():
     assert record_story_events("chat-1", ["New scene: a dimly lit bar", "a woman pours a drink"]) == 2
     assert record_story_events("chat-1", ["New scene: a dimly lit bar", "the man leaves"]) == 1
+
+
+def test_a_new_film_is_kept_when_eight_others_are_and_the_oldest_goes():
+    # Review of b2b046dc82: a new story was made untouched and evicted itself as the ninth.
+    now = [0.0]
+    for index in range(_MAX_CHATS):
+        now[0] += 1.0
+        record_dialogue(f"chat-{index}", "Hello.", clock=lambda: now[0])
+    now[0] += 1.0
+    assert record_dialogue("chat-new", "Who are you?", clock=lambda: now[0])
+
+    assert screen_story_item("chat-new", clock=lambda: now[0]) is not None
+    assert screen_story_item("chat-0", clock=lambda: now[0]) is None
+    assert screen_story_item("chat-1", clock=lambda: now[0]) is not None
+
+
+def test_a_failed_fold_waits_longer_each_time_even_with_many_lines_waiting():
+    now = [0.0]
+
+    def clock() -> float:
+        return now[0]
+
+    # Review of b2b046dc82: with 40 lines waiting, a failing model was asked again on every observe and piece.
+    for index in range(FOLD_LINES):
+        record_dialogue("chat-1", f"Line {index}", clock=clock)
+    work = take_story_fold("chat-1", clock=clock)
+    waits: list[float] = []
+    for _ in range(5):
+        assert work is not None
+        failed_at = now[0]
+        finish_story_fold(work, None, clock=clock)
+        work = None
+        while work is None:
+            now[0] += 1.0
+            work = take_story_fold("chat-1", clock=clock)
+        waits.append(now[0] - failed_at)
+
+    assert waits == [15.0, 30.0, 60.0, 120.0, FOLD_SECONDS]
+    # A fold that works ends the waiting.
+    assert finish_story_fold(work, "A story.", clock=clock)
+    for index in range(FOLD_LINES):
+        record_dialogue("chat-1", f"More {index}", clock=clock)
+    assert take_story_fold("chat-1", clock=clock) is not None
+
+
+def test_a_piece_heard_before_the_share_stopped_is_dropped_when_it_lands_after():
+    now = [10.0]
+    arrived = now[0]
+    now[0] += 3.0
+    reset_screen_story("chat-1", clock=lambda: now[0])
+    now[0] += 2.0
+
+    assert not record_dialogue("chat-1", "Old film.", clock=lambda: now[0], arrived_at=arrived)
+    assert screen_story_item("chat-1", clock=lambda: now[0]) is None
+    assert record_dialogue("chat-1", "New film.", clock=lambda: now[0], arrived_at=now[0])
+
+
+@pytest.mark.parametrize(("error", "status"), [
+    (ValueError("no timed transcription engine"), 422),
+    (RuntimeError("speech engine unavailable"), 503),
+])
+def test_a_transcription_failure_is_an_answer_the_browser_backs_off_from(error, status):
+    def transcribe(audio, filename):
+        raise error
+
+    response = _post(_client(transcribe=transcribe))
+
+    assert response.status_code == status
+    assert screen_story_item("chat-1") is None
+
+
+def test_a_piece_far_longer_than_one_is_refused():
+    from app.apps.desktop_companion.movie import MAX_AUDIO_BYTES
+
+    assert _post(_client(), audio=b"x" * (MAX_AUDIO_BYTES + 1)).status_code == 413
+    assert screen_story_item("chat-1") is None

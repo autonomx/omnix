@@ -9,7 +9,7 @@ from typing import Any, Literal
 from fastapi import BackgroundTasks, APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.platform.chat.contracts import ChatSessionStore, default_chat_store, record_dialogue
+from app.platform.chat.contracts import ChatSessionStore, default_chat_store, record_dialogue, story_clock
 
 from .activity_bridge import (
     DesktopCompanionActivityBridge,
@@ -280,6 +280,8 @@ def register_desktop_companion_routes(
         """A few seconds of a film's sound from the shared tab or screen (2026-11-29), transcribed by the local
         speech engine and kept as the chat's film dialogue. Only while the stored settings watch a film; the sound
         is never stored, and its words stay in memory for the share's length."""
+        # The share may stop while this piece is transcribed; a reset after it arrived drops its words.
+        arrived_at = story_clock()
         operations = operational_status_factory()
         if not operations.available:
             raise HTTPException(status_code=409, detail=operations.reason)
@@ -299,7 +301,7 @@ def register_desktop_companion_routes(
             raise HTTPException(status_code=422, detail=str(exc)[:300]) from exc
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)[:300]) from exc
-        heard = record_dialogue(session_id, text)
+        heard = record_dialogue(session_id, text, arrived_at=arrived_at)
         story_fold_starter(session_id, chat_store)
         return DesktopCompanionMovieAudioResponse(heard=heard, words=len(text.split()) if heard else 0)
 

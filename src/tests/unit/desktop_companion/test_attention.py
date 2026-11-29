@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from app.apps.desktop_companion.attention import DesktopAttentionContext, decide_desktop_attention
+import pytest
+
+from app.apps.desktop_companion.attention import DesktopAttentionContext, decide_desktop_attention, is_camera_work
 from app.apps.desktop_companion.models import (
     DesktopActivitySignal,
     DesktopBehaviorState,
@@ -314,3 +316,15 @@ def test_movie_profile_holds_a_reading_whose_only_change_is_the_camera():
     assert held.should_generate is False and "nothing_happened" in held.rationale
     assert passed.should_generate is True
     assert game.should_generate is True
+
+
+@pytest.mark.parametrize(("event", "camera"), [
+    ("the camera cuts to a close-up of the man's face", True),
+    ("The shot changes to the street outside", True),
+    ("Close-up of a ringing phone", True),
+    # Review of b2b046dc82: story that merely opens with "shot" or "view".
+    ("Shot fired at the man in the coat", False),
+    ("The view of the burning city fills the window", False),
+])
+def test_camera_work_is_how_the_film_is_shot_not_what_happens(event, camera):
+    assert is_camera_work(event) is camera

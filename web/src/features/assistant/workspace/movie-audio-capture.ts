@@ -13,8 +13,11 @@ import { encodeWav16k } from './voiceprint-recording';
 export const MOVIE_AUDIO_CHUNK_SECONDS = 8;
 /** Below this loudness (RMS of the 16 kHz piece) a piece is silence and is not sent. */
 export const MOVIE_AUDIO_QUIET_RMS = 0.004;
-/** After the gateway refuses a piece (movie mode off, chat gone), wait this long before sending again. */
+/** After the gateway refuses a piece, wait this long before sending again. */
 export const MOVIE_AUDIO_REFUSED_BACKOFF_MS = 30_000;
+/** Answers that the next piece would get too: chat gone, movie mode off, piece too long, no speech engine that
+ * times its words (422), speech engine down (503). */
+const REFUSED_STATUSES = new Set([404, 409, 413, 422, 503]);
 const PROCESSOR_FRAMES = 4096;
 
 /** Collects sound at the source rate and hands back whole pieces of ``seconds``, resampled to 16 kHz. */
@@ -62,7 +65,7 @@ export function mixToMono(channels: Float32Array[]): Float32Array {
   return mono;
 }
 
-export type MovieAudioSend = (sessionId: string, wav: Blob) => Promise<number>;
+export type MovieAudioSend = (sessionId: string, wav: Blob, signal: AbortSignal) => Promise<number>;
 
 /** Sends pieces one at a time; a piece that arrives while one is in flight replaces any other waiting piece. */
 export class MovieAudioUploader {
@@ -70,6 +73,7 @@ export class MovieAudioUploader {
   private waiting: Float32Array | null = null;
   private refusedUntilMs = 0;
   private stopped = false;
+  private readonly abort = new AbortController();
 
   constructor(
     private readonly sessionId: string,
@@ -88,16 +92,18 @@ export class MovieAudioUploader {
     return true;
   }
 
+  /** Stop for good; a piece still on its way is cancelled, and the gateway drops one it was already transcribing. */
   stop(): void {
     this.stopped = true;
     this.waiting = null;
+    this.abort.abort();
   }
 
   private async upload(samples: Float32Array): Promise<void> {
     this.inFlight = true;
     try {
-      const status = await this.send(this.sessionId, encodeWav16k(samples));
-      if (status === 404 || status === 409) this.refusedUntilMs = this.now() + MOVIE_AUDIO_REFUSED_BACKOFF_MS;
+      const status = await this.send(this.sessionId, encodeWav16k(samples), this.abort.signal);
+      if (REFUSED_STATUSES.has(status)) this.refusedUntilMs = this.now() + MOVIE_AUDIO_REFUSED_BACKOFF_MS;
     } catch {
       // A piece that could not be sent is lost; the next one carries on.
     } finally {
@@ -109,11 +115,11 @@ export class MovieAudioUploader {
   }
 }
 
-export async function sendMovieAudio(sessionId: string, wav: Blob): Promise<number> {
+export async function sendMovieAudio(sessionId: string, wav: Blob, signal: AbortSignal): Promise<number> {
   const form = new FormData();
   form.append('session_id', sessionId);
   form.append('file', wav, 'movie.wav');
-  const response = await pipelineFetch('/api/desktop-companion/movie/audio', { method: 'POST', body: form });
+  const response = await pipelineFetch('/api/desktop-companion/movie/audio', { method: 'POST', body: form, signal });
   return response.status;
 }
 

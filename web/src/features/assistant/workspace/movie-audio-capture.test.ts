@@ -71,4 +71,24 @@ describe('movie audio uploads', () => {
     expect(uploader.offer(tone(100))).toBe(false);
     expect(sent).toEqual(['chat-1', 'chat-1']);
   });
+
+  it('cancels the piece on its way when it stops, and backs off when no speech engine can time words', async () => {
+    let now = 0;
+    const signals: AbortSignal[] = [];
+    let finish!: (status: number) => void;
+    const uploader = new MovieAudioUploader('chat-1', (_sessionId, _wav, signal) => {
+      signals.push(signal);
+      return new Promise<number>((resolve) => { finish = resolve; });
+    }, () => now);
+
+    uploader.offer(tone(100));
+    finish(422);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(uploader.offer(tone(100))).toBe(false);
+    now = MOVIE_AUDIO_REFUSED_BACKOFF_MS;
+    expect(uploader.offer(tone(100))).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+    uploader.stop();
+    expect(signals[1].aborted).toBe(true);
+  });
 });

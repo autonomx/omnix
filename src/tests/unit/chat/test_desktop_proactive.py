@@ -248,6 +248,8 @@ def test_desktop_delivery_remains_transient_and_does_not_mutate_chat_history():
     "It's hard to tell from here what he wants.",
     "No idea.",
     "Not sure!",
+    "I can't really tell.",
+    "We can't tell who's driving.",
 ])
 def test_a_watching_remark_that_only_says_it_cannot_tell_is_a_skip(monkeypatch, remark):
     provider = FakeProvider([remark])
@@ -265,6 +267,14 @@ def test_a_watching_remark_that_only_says_it_cannot_tell_is_a_skip(monkeypatch, 
 @pytest.mark.parametrize("remark", [
     "I can't believe she just walked out on him.",
     "No idea why she puts up with him.",
+    # Review of b2b046dc82: opinions that open like a pass.
+    "I don't know about you, but that twist was brutal.",
+    "Honestly, I can't see her forgiving him after that.",
+    "I'm not sure that's a good idea, going back in there.",
+    "I don't see that ending well.",
+    "I don't know why she'd stay with him.",
+    "We don't know who's in the car yet, but wow.",
+    "Hard to say no to that offer.",
 ])
 def test_a_watching_remark_of_disbelief_is_spoken(monkeypatch, remark):
     provider = FakeProvider([remark])

@@ -212,7 +212,14 @@ def decide_desktop_attention(
     )
 
 
-_CAMERA_WORK = re.compile(r"^\s*(?:the\s+)?(?:camera|shot|view)\b", re.IGNORECASE)
+# Every camera line in the short-film replays opened with "camera" ("the camera cuts from…"). A shot or view counts
+# only with a camera verb, so "Shot fired at the man" and "The view of the burning city…" stay story.
+_CAMERA_WORK = re.compile(
+    r"^\s*(?:the\s+)?(?:camera\b"
+    r"|(?:shot|view|frame|angle)\s+(?:cuts|changes|switches|shifts|pans|zooms|moves|widens|tightens|tilts)\b"
+    r"|(?:a\s+)?(?:cut|close-?up|wide\s+shot)\s+(?:to|of)\b)",
+    re.IGNORECASE,
+)
 
 
 def is_camera_work(text: str) -> bool:
