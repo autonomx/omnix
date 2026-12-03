@@ -13,7 +13,14 @@ from app.persistence.database import PostgresDatabase
 from app.persistence.document_schemas import register_document_schema
 from app.persistence.document_store import DocumentLock, DocumentRevisionConflict, PostgresDocumentStore
 from app.persistence.identity_service import ensure_local_identity
-from app.runtime.tenant_context import install_process_tenant
+from app.runtime.tenant_context import (
+    AGENT_RUN_ROLE,
+    TenantContext,
+    current_tenant,
+    install_process_tenant,
+    pop_tenant,
+    push_tenant,
+)
 from tests.support.database import admin_database_url
 
 pytestmark = [
@@ -48,6 +55,27 @@ def test_a_stale_revision_is_rejected(store) -> None:
     with pytest.raises(DocumentRevisionConflict):
         documents.write({"n": 3}, module="test", record_type=record_type, expected_revision=first)
     assert documents.read_versioned(module="test", record_type=record_type) == ({"n": 2}, first + 1)
+
+
+def test_an_agent_run_writes_documents_with_no_owning_user(store) -> None:
+    # A run's principal names the run, not a person; owner_user_id references omnix_users (a broker Gmail read
+    # failed with a foreign-key violation on its execution ledger).
+    documents, record_type = store
+    local = current_tenant()
+    run = TenantContext(user_id="agent-run:run-1", workspace_id=local.workspace_id, membership_id="run:run-1",
+                        roles=frozenset({AGENT_RUN_ROLE}))
+    token = push_tenant(run)
+    try:
+        documents.write({"n": 1}, module="test", record_type=record_type, record_id="plain")
+        documents.write({"n": 1}, module="test", record_type=record_type, record_id="created", expected_revision=0)
+    finally:
+        pop_tenant(token)
+    documents.write({"n": 1}, module="test", record_type=record_type, record_id="person")
+    with psycopg.connect(admin_database_url(), autocommit=True) as admin:
+        owners = dict(admin.execute(
+            "SELECT record_id, owner_user_id FROM omnix_module_records WHERE record_type = %s", (record_type,),
+        ).fetchall())
+    assert owners == {"plain": None, "created": None, "person": local.user_id}
 
 
 def test_concurrent_updates_are_not_lost(store) -> None:

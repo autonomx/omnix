@@ -226,7 +226,14 @@ function activityItems(
     const key = stringField(event.event_id) || `${event.event_type}-${index}`;
     if (event.event_type === 'model.message') {
       const text = stringField(event.payload.text).trim();
-      if (text) rows.push({ kind: 'message', key, text });
+      // Pi reports a turn's message again when the turn ends, after the turn's tool calls (and a recovered
+      // message may repeat it once more). The tools already sit under the first copy, so show the text once.
+      let previous: ActivityItem | undefined;
+      for (let at = rows.length - 1; at >= 0 && !previous; at -= 1) {
+        if (rows[at].kind !== 'tool') previous = rows[at];
+      }
+      const repeat = previous?.kind === 'message' && previous.text === text;
+      if (text && !repeat) rows.push({ kind: 'message', key, text });
       return;
     }
     if (event.event_type === 'tool.started') {

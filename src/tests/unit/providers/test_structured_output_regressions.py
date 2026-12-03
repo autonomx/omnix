@@ -240,3 +240,23 @@ def test_openai_compatible_forwards_structured_fields_and_timeout() -> None:
     assert captured["json"]["tools"][0]["type"] == "function"
     assert captured["json"]["tool_choice"]["function"]["name"] == "return_value"
     assert response.tool_calls is not None
+
+
+def test_openai_compatible_stream_reports_that_a_turn_ended_in_tool_calls() -> None:
+    # The agent model gateway sends Pi "stop" when no chunk names a finish reason, and Pi then runs no tool.
+    call = {"index": 0, "id": "call_1", "type": "function",
+            "function": {"name": "gmail_read_email", "arguments": '{"query":"newer_than:1d"}'}}
+    events = [
+        {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": None}]},
+        {"choices": [{"delta": {}, "finish_reason": "tool_calls"}]},
+    ]
+    body = "".join(f"data: {json.dumps(event)}\n\n" for event in events) + "data: [DONE]\n\n"
+    provider = OpenAICompatibleProvider(ProviderConfig(
+        provider_type="openai_compatible", api_key="test-key", base_url="https://example.invalid/v1", model="m"))
+    install_provider_http(provider, lambda request: httpx.Response(200, text=body))
+
+    chunks = list(provider.chat_completion(_messages(), stream=True, tools=[{"type": "function", "function": {
+        "name": "gmail_read_email", "parameters": {"type": "object"}}}]))
+
+    assert chunks[0].tool_calls == [call] and chunks[0].finish_reason is None
+    assert chunks[-1].finish_reason == "tool_calls"

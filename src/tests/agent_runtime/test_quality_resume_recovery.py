@@ -352,3 +352,19 @@ def test_enforced_post_review_workspace_drift_fails_integrity_not_quality_repair
     assert "review_integrity_failed:workspace_changed_after_review" in service._quality_fail.call_args.args[2]
     service._request_quality_workspace_refresh.assert_not_called()
     service._request_quality_repair.assert_not_called()
+
+
+def test_a_run_without_a_diff_settles_through_ordinary_acceptance(monkeypatch) -> None:
+    # A personal-assistant Gmail summary has no code workspace; the coding quality step failed it with
+    # quality_workspace_state_unavailable after it had answered.
+    spec = _spec().model_copy(update={"profile": "personal-assistant", "expected_artifacts": [], "workspace": None})
+    current = SimpleNamespace(run_id="run-1", revision=3, spec=spec)
+    service = MagicMock()
+    capture = MagicMock(return_value=None)
+    _patch_quality(monkeypatch, "capture_workspace_state", capture)
+
+    assert quality_state_machine._advance_quality_on_settle(service, MagicMock(), current) is None
+
+    service._finalize_acceptance.assert_called_once()
+    service._quality_fail.assert_not_called()
+    capture.assert_not_called()

@@ -786,4 +786,71 @@ describe('OmnixRunCard', () => {
     expect(completion.textContent).toContain('npm run test -- sidebar');
     expect(completion.textContent).not.toContain('I will inspect the sidebar first.');
   });
+
+  it('shows a message once when the turn end repeats it after the turn tool calls', async () => {
+    vi.spyOn(assistantApiClient, 'getAgentRun').mockResolvedValue({
+      run_id: 'run-tool-repeat',
+      status: 'completed',
+      desired_state: 'running',
+      revision: 2,
+      spec: { profile: 'personal-assistant', task: 'Summarize my email today' },
+    } as never);
+    const note = "Fetching today's mailbox state from Gmail.";
+    const event = (sequence: number, event_type: string, payload: Record<string, unknown>) => fixture<never>({
+      event_id: `tool-repeat-${sequence}`, run_id: 'run-tool-repeat', sequence, event_type, payload,
+      created_at: `2026-11-29T00:00:0${sequence}Z`,
+    });
+    vi.spyOn(assistantApiClient, 'listAgentRunEvents').mockResolvedValue([
+      event(1, 'model.message', { phase: 'message_end', text: note }),
+      event(2, 'tool.started', { tool_call_id: 'call-1', tool: 'omnix_capability', args: { capability_id: 'gmail.read_email' } }),
+      event(3, 'tool.completed', { tool_call_id: 'call-1', tool: 'omnix_capability', result: { ok: true } }),
+      event(4, 'model.message', { phase: 'turn_end', text: note }),
+      event(5, 'model.message', { phase: 'message_end', text: 'No new mail today.' }),
+    ]);
+    vi.spyOn(assistantApiClient, 'listAgentTaskRevisions').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentEvidenceReceipts').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentArtifacts').mockResolvedValue([]);
+
+    renderCard({
+      agent_run: { run_id: 'run-tool-repeat', status: 'completed', profile: 'personal-assistant', task: 'Summarize', revision: 2 },
+    });
+
+    expect(await screen.findByText('No new mail today.')).toBeTruthy();
+    expect(screen.getAllByText(note)).toHaveLength(1);
+  });
+
+  it('shows a final answer once when the turn end repeats it', async () => {
+    vi.spyOn(assistantApiClient, 'getAgentRun').mockResolvedValue({
+      run_id: 'run-repeat',
+      status: 'completed',
+      desired_state: 'running',
+      revision: 2,
+      spec: { profile: 'personal-assistant', task: 'Summarize my email today' },
+    } as never);
+    const answer = 'You have two emails today: an invoice and a meetup reminder.';
+    vi.spyOn(assistantApiClient, 'listAgentRunEvents').mockResolvedValue([
+      fixture({
+        event_id: 'repeat-message-end', run_id: 'run-repeat', sequence: 1, event_type: 'model.message',
+        payload: { phase: 'message_end', text: answer }, created_at: '2026-11-29T00:00:00Z',
+      }),
+      fixture({
+        event_id: 'repeat-turn-end', run_id: 'run-repeat', sequence: 2, event_type: 'model.message',
+        payload: { phase: 'turn_end', text: answer }, created_at: '2026-11-29T00:00:01Z',
+      }),
+      fixture({
+        event_id: 'repeat-message-end-again', run_id: 'run-repeat', sequence: 3, event_type: 'model.message',
+        payload: { phase: 'message_end', text: `${answer}\n` }, created_at: '2026-11-29T00:00:02Z',
+      }),
+    ]);
+    vi.spyOn(assistantApiClient, 'listAgentTaskRevisions').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentEvidenceReceipts').mockResolvedValue([]);
+    vi.spyOn(assistantApiClient, 'listAgentArtifacts').mockResolvedValue([]);
+
+    renderCard({
+      agent_run: { run_id: 'run-repeat', status: 'completed', profile: 'personal-assistant', task: 'Summarize', revision: 2 },
+    });
+
+    expect(await screen.findByText(answer)).toBeTruthy();
+    expect(screen.getAllByText(answer)).toHaveLength(1);
+  });
 });

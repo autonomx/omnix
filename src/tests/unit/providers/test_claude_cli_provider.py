@@ -96,7 +96,8 @@ def test_streaming_yields_text_deltas_then_a_final_chunk(provider) -> None:
     chunks = list(provider.chat_completion([ChatMessage("user", "count")], stream=True))
 
     assert [chunk.content for chunk in chunks] == ["one ", "two", ""]
-    assert chunks[-1].finish_reason == "end_turn"
+    # The CLI's Anthropic stop reason in the OpenAI form Pi reads ("end_turn" failed every agent run).
+    assert chunks[-1].finish_reason == "stop"
 
 
 def test_a_conversation_and_a_json_contract_reach_the_cli(provider) -> None:
@@ -183,6 +184,151 @@ def test_a_json_schema_goes_to_the_cli_and_its_structured_output_is_the_answer(p
     command = _FakePopen.calls[0]["command"]
     assert json.loads(command[command.index("--json-schema") + 1]) == schema
     assert "JSON Schema" in _FakePopen.calls[0]["system"]
+
+
+_GMAIL_TOOL = {"type": "function", "function": {
+    "name": "gmail_read_email", "description": "Search the inbox.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+}}
+
+
+def _structured(answer: dict) -> str:
+    return _events(result={"type": "result", "is_error": False, "result": json.dumps(answer), "structured_output": answer,
+                           "stop_reason": "end_turn", "usage": {"input_tokens": 40, "output_tokens": 9}})
+
+
+def test_offered_tools_reach_the_cli_and_its_calls_come_back_as_tool_calls(provider) -> None:
+    _FakePopen.stdout_text = _structured(
+        {"content": "", "tool_calls": [{"name": "gmail_read_email", "arguments": {"query": "newer_than:1d"}}]})
+
+    response = provider.chat_completion([ChatMessage("user", "summarize today's email")], tools=[_GMAIL_TOOL])
+    streamed = list(provider.chat_completion([ChatMessage("user", "again")], stream=True, tools=[_GMAIL_TOOL]))
+
+    assert response.finish_reason == "tool_calls"
+    [call] = response.tool_calls
+    assert call["type"] == "function" and call["id"].startswith("call_") and call["index"] == 0
+    assert call["function"] == {"name": "gmail_read_email", "arguments": '{"query":"newer_than:1d"}'}
+    assert response.usage == {"prompt_tokens": 40, "completion_tokens": 9}
+    assert len(streamed) == 1 and streamed[0].finish_reason == "tool_calls"
+    assert streamed[0].tool_calls[0]["id"] != call["id"]
+    command, system = _FakePopen.calls[0]["command"], _FakePopen.calls[0]["system"]
+    assert command[command.index("--tools") + 1] == ""  # the CLI's own tools stay off
+    schema = json.loads(command[command.index("--json-schema") + 1])
+    assert schema["properties"]["tool_calls"]["items"]["properties"]["name"]["enum"] == ["gmail_read_email"]
+    assert "gmail_read_email" in system and "Search the inbox." in system
+
+
+def test_a_tool_result_goes_back_with_its_call_and_the_answer_ends_the_turn(provider) -> None:
+    _FakePopen.stdout_text = _structured({"content": "Two emails today: an invoice and a meetup.", "tool_calls": []})
+    call = {"id": "call_1", "type": "function",
+            "function": {"name": "gmail_read_email", "arguments": '{"query":"newer_than:1d"}'}}
+
+    response = provider.chat_completion([
+        ChatMessage("system", "Help."), ChatMessage("user", "summarize today's email"),
+        ChatMessage("assistant", "", tool_calls=[call]),
+        ChatMessage("tool", '[{"subject": "Invoice"}]', name="gmail_read_email", tool_call_id="call_1"),
+    ], tools=[_GMAIL_TOOL])
+
+    assert response.content == "Two emails today: an invoice and a meetup."
+    assert response.finish_reason == "stop" and response.tool_calls is None
+    assert _FakePopen.calls[0]["prompt"] == (
+        "USER: summarize today's email\n\n"
+        'ASSISTANT:\nASSISTANT TOOL CALLS: [{"id": "call_1", "name": "gmail_read_email", '
+        '"arguments": "{\\"query\\":\\"newer_than:1d\\"}"}]\n\n'
+        'TOOL RESULT (gmail_read_email, call_1): [{"subject": "Invoice"}]'
+    )
+
+
+def test_a_tool_the_model_calls_itself_is_taken_as_its_tool_call(provider) -> None:
+    # The model called omnix_capability as one of its own tools; the CLI, which has none, answered "No such tool
+    # available" twice and the run reported it could not reach Gmail.
+    usage = {"input_tokens": 6, "cache_read_input_tokens": 9000, "cache_creation_input_tokens": 400, "output_tokens": 30}
+    rows = [
+        {"type": "system", "subtype": "init", "model": "claude-haiku-5-5"},
+        {"type": "assistant", "message": {"content": [{"type": "text", "text": "Checking your inbox."}]}},
+        {"type": "assistant", "message": {"usage": usage, "content": [
+            {"type": "tool_use", "id": "toolu_1", "name": "gmail_read_email", "input": {"query": "newer_than:1d"}}]}},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_1", "is_error": True,
+                                                  "content": "No such tool available: gmail_read_email"}]}},
+        {"type": "result", "is_error": False, "result": "I couldn't reach your Gmail.", "stop_reason": "end_turn"},
+    ]
+    _FakePopen.stdout_text = "\n".join(json.dumps(row) for row in rows) + "\n"
+
+    response = provider.chat_completion([ChatMessage("user", "summarize today's email")], tools=[_GMAIL_TOOL])
+
+    assert response.finish_reason == "tool_calls"
+    [call] = response.tool_calls
+    assert call["function"] == {"name": "gmail_read_email", "arguments": '{"query":"newer_than:1d"}'}
+    assert response.usage == {"prompt_tokens": 9406, "completion_tokens": 30}  # cached input counts
+
+
+_CAPABILITY_TOOL = {"type": "function", "function": {
+    "name": "omnix_capability", "description": "Call an Omnix capability.",
+    "parameters": {"type": "object", "required": ["capability_id"], "properties": {
+        "capability_id": {"type": "string"},
+        "input": {"type": "object", "patternProperties": {"^(.*)$": {}}},
+        "limit": {"type": "integer"},
+        "note": {"type": "string"},
+    }},
+}}
+
+
+def test_values_written_as_json_strings_are_decoded_to_the_declared_type(provider) -> None:
+    # Run fba5f85f: three omnix_capability calls sent `input` as a JSON string, which Pi's schema check refused.
+    _FakePopen.stdout_text = _structured({"content": "", "tool_calls": [
+        {"name": "omnix_capability", "arguments": {
+            "capability_id": "gmail.read_email", "input": '{"query": "is:unread newer_than:1d"}',
+            "limit": "25", "note": "50"}},
+        {"name": "omnix_capability", "arguments": {"capability_id": "gmail.read_email", "input": "not json", "limit": "true"}},
+    ]})
+
+    response = provider.chat_completion([ChatMessage("user", "summarize")], tools=[_CAPABILITY_TOOL])
+
+    first, second = (json.loads(call["function"]["arguments"]) for call in response.tool_calls)
+    assert first == {"capability_id": "gmail.read_email", "input": {"query": "is:unread newer_than:1d"}, "limit": 25, "note": "50"}
+    # What does not decode to the declared type is left for the caller's schema check to refuse.
+    assert second == {"capability_id": "gmail.read_email", "input": "not json", "limit": "true"}
+
+
+def test_a_direct_call_with_a_string_input_is_decoded_too(provider) -> None:
+    rows = [
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_3", "name": "omnix_capability",
+                                                       "input": {"capability_id": "gmail.read_email", "input": '{"query": "x"}'}}]}},
+        {"type": "result", "is_error": False, "result": "", "stop_reason": "end_turn"},
+    ]
+    _FakePopen.stdout_text = "\n".join(json.dumps(row) for row in rows) + "\n"
+
+    response = provider.chat_completion([ChatMessage("user", "summarize")], tools=[_CAPABILITY_TOOL])
+
+    assert json.loads(response.tool_calls[0]["function"]["arguments"])["input"] == {"query": "x"}
+
+
+def test_the_clis_own_structured_output_tool_is_not_an_offered_call(provider) -> None:
+    rows = [
+        {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "toolu_2", "name": "StructuredOutput", "input": {"content": "x"}}]}},
+        {"type": "result", "is_error": False, "result": "", "stop_reason": "end_turn",
+         "structured_output": {"content": "No email today.", "tool_calls": []}},
+    ]
+    _FakePopen.stdout_text = "\n".join(json.dumps(row) for row in rows) + "\n"
+
+    response = provider.chat_completion([ChatMessage("user", "summarize")], tools=[_GMAIL_TOOL])
+
+    assert response.content == "No email today." and response.tool_calls is None
+
+
+def test_tool_choice_none_or_no_tools_is_a_plain_call(provider) -> None:
+    _FakePopen.stdout_text = _events("plain")
+    assert provider.chat_completion([ChatMessage("user", "hi")], tools=[_GMAIL_TOOL], tool_choice="none").content == "plain"
+    assert provider.chat_completion([ChatMessage("user", "hi")], tools=[]).content == "plain"
+    assert all("--json-schema" not in call["command"] for call in _FakePopen.calls)
+
+
+def test_an_answer_outside_the_schema_is_plain_text(provider) -> None:
+    _FakePopen.stdout_text = _events("I could not read it.")
+    response = provider.chat_completion([ChatMessage("user", "summarize")], tools=[_GMAIL_TOOL])
+    assert response.content == "I could not read it." and response.finish_reason == "stop"
+    assert response.tool_calls is None
 
 
 class _WaitingPopen(_FakePopen):

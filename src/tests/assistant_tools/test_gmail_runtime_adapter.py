@@ -187,3 +187,47 @@ def test_the_google_adapter_posts_messages_send_and_drafts_send(monkeypatch):
     raw = base64.urlsafe_b64decode(calls[0][1]["raw"] + "==").decode()
     assert "To: ada@example.com" in raw and "Subject: Hello" in raw
     assert calls[1] == ("https://gmail.googleapis.com/gmail/v1/users/me/drafts/send", {"id": "draft-7"})
+
+
+def test_an_expired_gmail_token_is_refreshed_with_the_stored_oauth_client(monkeypatch):
+    from app.platform.assistant_tools.credentials import AssistantToolOAuthClientRecord
+
+    expired = AssistantToolCredentialRecord(
+        tool_id="gmail", provider="Google", access_token="stale-token", refresh_token="refresh-token",
+        expires_at="2026-07-03T00:00:00+00:00", updated_at="2026-07-03T00:00:00+00:00",
+    )
+    stored: list[AssistantToolCredentialRecord] = [expired]
+    token_requests: list[dict] = []
+    gmail_tokens: list[str] = []
+
+    def fake_token_endpoint(url, values, headers=None):
+        token_requests.append(values)
+        return {"access_token": "fresh-token", "expires_in": 3599}
+
+    def fake_gmail_json(method, url, access_token, body=None):
+        gmail_tokens.append(access_token)
+        return {"messages": []}
+
+    # The client was saved in Omnix's client store; nothing is in the environment or .env.local.
+    monkeypatch.setenv("OMNIX_ASSISTANT_TOOLS_SKIP_LOCAL_ENV", "1")
+    monkeypatch.delenv("GOOGLE_OAUTH_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_OAUTH_CLIENT_SECRET", raising=False)
+    monkeypatch.setattr(
+        "app.platform.assistant_tools.connections.oauth_client_for_provider",
+        lambda _provider: AssistantToolOAuthClientRecord(
+            provider="google", client_id="client-id", client_secret="client-secret", updated_at="2026-07-03T00:00:00+00:00",
+        ),
+    )
+    for module in ("connections", "gmail_adapter"):
+        monkeypatch.setattr(f"app.platform.assistant_tools.{module}.credential_for_tool", lambda _tool: stored[-1])
+    monkeypatch.setattr("app.platform.assistant_tools.connections.upsert_tool_credential", stored.append)
+    monkeypatch.setattr("app.platform.assistant_tools.connections._post_form_json", fake_token_endpoint)
+    monkeypatch.setattr("app.platform.assistant_tools.gmail_adapter._gmail_json", fake_gmail_json)
+
+    adapter = GoogleGmailRuntimeAdapter(expired)
+    adapter.search_messages("newer_than:1d")
+    adapter.search_messages("is:unread")
+
+    assert gmail_tokens == ["fresh-token", "fresh-token"]
+    assert len(token_requests) == 1 and token_requests[0]["client_id"] == "client-id"
+    assert stored[-1].access_token == "fresh-token"

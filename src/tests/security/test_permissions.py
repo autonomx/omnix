@@ -8,6 +8,7 @@ from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from app.platform.assistant_tools.feature import OAUTH_CALLBACK_PATHS
 from app.runtime.tenant_context import TenantContext, pop_tenant, push_tenant
 from app.security.auth import AGENT_RUNTIME_PATTERNS, PUBLIC_PATHS, PUBLIC_PREFIXES
 from app.security.permissions import (
@@ -64,6 +65,12 @@ def test_every_route_requires_a_permission_unless_public(gateway) -> None:
     for context in iter_route_contexts(app.router.routes):
         route = context.original_route
         path = context.path or route.path
+        if path in OAUTH_CALLBACK_PATHS:
+            # The OAuth state is the credential; without a pending one nothing is connected.
+            response = client.get(_concrete(path), follow_redirects=False)
+            assert response.status_code == 303, (path, response.status_code)
+            assert "assistant_tool_connected=0" in response.headers["location"], path
+            continue
         if path in declared:
             for method in sorted(getattr(route, "methods", None) or {"GET"}):
                 assert client.request(method, _concrete(path)).status_code == 401, (method, path)

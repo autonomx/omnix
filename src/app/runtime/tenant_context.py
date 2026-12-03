@@ -8,6 +8,8 @@ from typing import Any, Iterable
 LOCAL_USER_ID = "user:local"
 LOCAL_WORKSPACE_ID = "workspace:local"
 LOCAL_MEMBERSHIP_ID = "membership:local-owner"
+# The role of a request an agent run makes with its run token; its user id names the run, not a person.
+AGENT_RUN_ROLE = "agent_run"
 
 
 class TenantAccessDenied(PermissionError):
@@ -34,6 +36,11 @@ class TenantContext:
 
     def has_role(self, *roles: str) -> bool:
         return bool(self.roles.intersection(role for role in roles if role))
+
+    @property
+    def owner_user_id(self) -> str | None:
+        """The person a written row belongs to; none for an agent run, which records no owning user."""
+        return None if AGENT_RUN_ROLE in self.roles else self.user_id
 
     def require_role(self, *roles: str) -> None:
         if not self.has_role(*roles):

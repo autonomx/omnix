@@ -125,6 +125,38 @@ def test_assistant_tool_google_callback_reports_missing_secret(monkeypatch, tmp_
     assert "Google+OAuth+state+is+invalid+or+expired" in response.headers["location"]
 
 
+def _google_callback_with_grant(monkeypatch, granted_scope: str) -> tuple[object, list[str]]:
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "client-123")
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "secret-123")
+    saved: list[str] = []
+    monkeypatch.setattr(connections, "_post_form_json", lambda url, values: {
+        "access_token": "access", "refresh_token": "refresh", "expires_in": 3600, "scope": granted_scope,
+    })
+    monkeypatch.setattr(connections, "_get_bearer_json", lambda url, token: {"email": "owner@example.com", "name": "Owner"})
+    monkeypatch.setattr(connections, "_save_connected_account", lambda tool_id, label, email: None)
+    monkeypatch.setattr(connections, "_save_connected_credential", lambda tool_id, *args: saved.append(tool_id))
+    state = connections._issue_oauth_state("google", "gmail")
+    return connections.complete_google_connection("code", state, "http://127.0.0.1"), saved
+
+
+def test_google_callback_refuses_a_grant_without_the_tool_scope(monkeypatch):
+    result, saved = _google_callback_with_grant(monkeypatch, "openid https://www.googleapis.com/auth/userinfo.email")
+
+    assert result.connected is False
+    assert "did not grant gmail access" in result.message
+    assert saved == []
+
+
+def test_google_callback_saves_a_grant_with_the_tool_scope(monkeypatch):
+    result, saved = _google_callback_with_grant(
+        monkeypatch, "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.modify",
+    )
+
+    assert result.connected is True
+    assert result.account_email == "owner@example.com"
+    assert saved == ["gmail"]
+
+
 def test_pending_oauth_states_are_size_and_ttl_bounded(monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(connections.time, "monotonic", lambda: clock[0])

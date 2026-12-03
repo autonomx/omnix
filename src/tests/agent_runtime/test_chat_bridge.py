@@ -1284,6 +1284,45 @@ def test_attached_local_folder_overrides_default_coding_workspace(monkeypatch, t
     assert workspace.worktree is None
 
 
+def test_research_mode_chat_sends_an_email_request_to_the_agent(monkeypatch) -> None:
+    """A chat left in research mode still reads the owner's mail; web research cannot answer it."""
+    started = []
+
+    class _Parser:
+        def parse_contextual(self, _text, **_kwargs):
+            return SemanticTask(
+                intent="summarize today's email",
+                operations=[SemanticOperation(kind="read", target="email")],
+                autonomous=True,
+                confidence=0.99,
+                reason_code="email_read",
+            )
+
+    class _Service:
+        def start(self, spec):
+            started.append(spec)
+            return SimpleNamespace(run_id=spec.run_id, status="running", revision=1, last_error=None, spec=spec)
+
+        def get(self, _run_id):
+            return None
+
+    monkeypatch.setattr(chat_bridge, "default_semantic_task_parser", lambda **_kwargs: _Parser())
+    monkeypatch.setattr(chat_bridge, "default_agent_run_service", lambda: _Service())
+    session = SimpleNamespace(id="chat-email-research", provider_id="test", model_id="model", messages=[])
+    message = SimpleNamespace(
+        id="message-email-research",
+        content="give me the summary of emails i have today",
+        metadata={"research_mode": "quick"},
+    )
+
+    result = route_typed_chat_turn(session, message, provider_id="test", model_id="model")
+
+    assert result is not None
+    assert len(started) == 1
+    assert result.metadata["request_mode"]["mode"] == "agent"
+    assert message.metadata["omnix_route"]["lane"] == "agent"
+
+
 def test_attached_local_folder_allows_ui_agent_action_during_research_turn(
     monkeypatch,
     tmp_path,
