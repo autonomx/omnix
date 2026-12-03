@@ -66702,6 +66702,69 @@
         "title": "StoryCastVoice",
         "type": "object"
       },
+      "StoryChange": {
+        "description": "What a page changed (ST-8): a character's \"now\" line, or a fact of the world the story discovered.\n\n``by`` is \"story\" for the model's change and \"writer\" for the writer's correction, which may also pin an\nentry or remove it.",
+        "properties": {
+          "by": {
+            "default": "story",
+            "enum": [
+              "story",
+              "writer"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "character",
+              "world"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
+          "removed": {
+            "default": false,
+            "title": "Removed",
+            "type": "boolean"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "text",
+          "by",
+          "pinned",
+          "removed"
+        ],
+        "title": "StoryChange",
+        "type": "object"
+      },
       "StoryCharacter": {
         "properties": {
           "aliases": {
@@ -66819,6 +66882,43 @@
         "title": "StoryCharacter",
         "type": "object"
       },
+      "StoryCharacterState": {
+        "description": "Where a character stands on the run so far, as the story recorded it (ST-8).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "now": {
+            "title": "Now",
+            "type": "string"
+          },
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "pinned": {
+            "default": false,
+            "title": "Pinned",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "now",
+          "page_id",
+          "pinned"
+        ],
+        "title": "StoryCharacterState",
+        "type": "object"
+      },
       "StoryCharactersReplace": {
         "properties": {
           "characters": {
@@ -66850,6 +66950,48 @@
           "deleted"
         ],
         "title": "StoryDeleted",
+        "type": "object"
+      },
+      "StoryFact": {
+        "description": "A place, thing or fact the story itself established (ST-8).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "page_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Id"
+          },
+          "pinned": {
+            "default": false,
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "page_id",
+          "pinned"
+        ],
+        "title": "StoryFact",
         "type": "object"
       },
       "StoryImport": {
@@ -67103,6 +67245,17 @@
       },
       "StoryMove": {
         "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
           "chosen_suggestion": {
             "default": "",
             "title": "Chosen Suggestion",
@@ -67114,6 +67267,18 @@
           },
           "id": {
             "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "",
+            "enum": [
+              "",
+              "say",
+              "do",
+              "direct",
+              "narrate"
+            ],
+            "title": "Kind",
             "type": "string"
           },
           "page_id": {
@@ -67149,7 +67314,9 @@
           "created_at",
           "page_id",
           "chosen_suggestion",
-          "parent_move_id"
+          "parent_move_id",
+          "kind",
+          "character_id"
         ],
         "title": "StoryMove",
         "type": "object"
@@ -67401,6 +67568,13 @@
             "title": "Blocks",
             "type": "array"
           },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/StoryChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "chapter": {
             "title": "Chapter",
             "type": "integer"
@@ -67465,7 +67639,8 @@
           "created_at",
           "suggested_moves",
           "source_job_id",
-          "parent_page_id"
+          "parent_page_id",
+          "changes"
         ],
         "title": "StoryPage",
         "type": "object"
@@ -67653,6 +67828,9 @@
             "title": "Read Settings",
             "type": "object"
           },
+          "state": {
+            "$ref": "#/components/schemas/StoryState"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -67703,7 +67881,8 @@
           "moves",
           "versions",
           "characters",
-          "notes"
+          "notes",
+          "state"
         ],
         "title": "StoryProject",
         "type": "object"
@@ -68110,6 +68289,97 @@
           "text"
         ],
         "title": "StorySpeechSentence",
+        "type": "object"
+      },
+      "StoryState": {
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/StoryCharacterState"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/StoryFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "characters",
+          "facts"
+        ],
+        "title": "StoryState",
+        "type": "object"
+      },
+      "StoryStateEdit": {
+        "additionalProperties": false,
+        "description": "The writer's correction of the story's record (ST-8): a character's \"now\" line or a discovered fact\nrewritten, pinned or unpinned, or removed. It is recorded on the run's newest page.",
+        "properties": {
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "character",
+              "world"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
+          "removed": {
+            "default": false,
+            "title": "Removed",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "StoryStateEdit",
         "type": "object"
       },
       "StoryVersion": {
@@ -106690,6 +106960,56 @@
           }
         },
         "summary": "Plan Story Speech"
+      }
+    },
+    "/api/story/projects/{project_id}/state": {
+      "post": {
+        "description": "Correct the story's record of its cast and world (ST-8): a \"now\" line or a discovered fact rewritten,\npinned or removed, on the run's newest page.",
+        "operationId": "edit_story_state_api_story_projects__project_id__state_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryStateEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Story State"
       }
     },
     "/api/story/projects/{project_id}/trash": {

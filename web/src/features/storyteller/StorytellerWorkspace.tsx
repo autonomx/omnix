@@ -274,13 +274,11 @@ export function StorytellerWorkspace({ module }: { module: OmnixModuleDefinition
                 <StoryVersions disabled={createJobMutation.isPending} onCompare={(version) => setComparingId(version.id)} onRestore={library.restoreVersion} versions={project?.versions ?? []} />
               </>
             ),
-            characters: <StoryCharactersPanel onFeedback={setSaveFeedback} project={project} replaceCharacters={projects.replaceCharacters} />,
+            characters: <StoryCharactersPanel editState={projects.editState} onFeedback={setSaveFeedback} project={project} replaceCharacters={projects.replaceCharacters} />,
             world: (
               <StoryWorldPanel
                 choosePreset={async (projectId, presetId) => style.apply(await library.choosePreset(projectId, presetId))}
-                onFeedback={setSaveFeedback}
-                project={project}
-                replaceNotes={projects.replaceNotes}
+                editState={projects.editState} onFeedback={setSaveFeedback} project={project} replaceNotes={projects.replaceNotes}
               />
             ),
             audio: (

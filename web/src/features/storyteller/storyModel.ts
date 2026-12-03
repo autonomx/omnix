@@ -37,7 +37,27 @@ export interface StoryGenerationRequest {
   chapters?: number | null;
   /** The blocks of one page a rewrite, expand or dialogue job reworks, rather than the whole story (ST-6.2). */
   selection?: StorySelectionRange | null;
+  /** How long an interactive page should be (ST-7.1); none asks for the usual page. */
+  replyLength?: StoryReplyLength | null;
+  /** The cast character the player plays in an interactive story (ST-7.2). */
+  asCharacterId?: string | null;
+  /** What the move is: a line, an action, a note to the narrator, or "narrate on" (ST-7.3). */
+  moveKind?: StoryMoveKind | null;
 }
+
+/** How long the model's reply to a move is (ST-7.1): `auto` lets the moment decide. Matches `prompts.REPLY_LENGTHS`. */
+export type StoryReplyLength = 'auto' | 'line' | 'few' | 'scene' | 'page';
+
+export const replyLengths: Array<{ value: StoryReplyLength; label: string }> = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'line', label: 'A line' },
+  { value: 'few', label: 'A few lines' },
+  { value: 'scene', label: 'A scene' },
+  { value: 'page', label: 'A page' },
+];
+
+/** A move made in an interactive story (ST-7.3). Matches `prompts.MOVE_KINDS`. */
+export type StoryMoveKind = 'say' | 'do' | 'direct' | 'narrate';
 
 /** Blocks `[start, end)` of a page, by their index in the page's blocks, with the text they held when chosen. */
 export type StorySelectionRange = { pageId: string; start: number; end: number; texts: string[] };
@@ -164,7 +184,10 @@ export type StoryJobSettings = { tone: string; writingStyle: string; pageLines: 
  * story so far from its project and writes its page or version there (ST-1.3), so it carries no story text.
  */
 export function storyJobRequest(
-  { values, action, projectId, interactionMode, userResponse, chosenSuggestion, newChapter, beatId, outlineChapters, chapters, selection }: StoryGenerationRequest,
+  {
+    values, action, projectId, interactionMode, userResponse, chosenSuggestion, newChapter, beatId, outlineChapters, chapters, selection,
+    replyLength, asCharacterId, moveKind,
+  }: StoryGenerationRequest,
   settings: StoryJobSettings,
 ): Parameters<typeof omnixApiClient.createJob>[0] {
   return {
@@ -189,6 +212,9 @@ export function storyJobRequest(
       tone: settings.tone,
       writing_style: settings.writingStyle,
       page_lines: settings.pageLines,
+      reply_length: replyLength ?? null,
+      as_character_id: asCharacterId ?? null,
+      move_kind: moveKind ?? null,
     },
     stages: [
       { id: 'write', label: writeStageLabels[action], resource_class: 'gpu:llm', status: 'queued' },

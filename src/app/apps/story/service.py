@@ -19,9 +19,12 @@ from .contracts import (
     StoryProject,
     StoryProjectCreate,
     StoryProjectSummary,
+    StoryStateEdit,
     StoryVersion,
 )
+from .page_contract import clean_line, name_key
 from .repository import PostgresStoryRepository
+from .world_state import FACT_TEXT_MAX, FACT_TITLE_MAX, NOW_MAX, PAGE_CHANGES_MAX, story_state
 
 #: Job actions whose result is a new version of the story rather than a new page (ST-1.6).
 VERSION_ACTIONS = frozenset({"rewrite", "expand", "dialogue", "summarize"})
@@ -79,6 +82,7 @@ def _full_project(repository: PostgresStoryRepository, context: TenantContext, r
     pages = repository.pages(context, row["id"])
     return StoryProject.model_validate({
         **row,
+        "state": story_state([page for page in pages if not page["hidden"]]),
         "page_count": sum(1 for page in pages if not page["hidden"]),
         "word_count": _word_count(pages),
         "pages": pages,
@@ -306,13 +310,102 @@ def restore_version(database: Any, context: TenantContext, project_id: str, vers
 
 def replace_characters(database: Any, context: TenantContext, project_id: str,
                        characters: list[dict[str, Any]]) -> StoryProject:
+    """Save the cast whole. A character left out, suggested or in the cast, was dismissed: it is remembered by
+    its id and name, so the story does not bring it back (ST-8). A character the writer adds again is let back."""
     ids = [character["id"] for character in characters]
     if len(ids) != len(set(ids)):
         raise StoryConflict("story_character_ids_repeat")
     with unit_of_work(database) as work:
         repository = PostgresStoryRepository(work.connection)
-        _require(repository, context, project_id, lock=True)
+        project = _require(repository, context, project_id, lock=True)
+        remembered = list(project.get("dismissed_characters") or [])
+        kept = {key for character in characters for key in _character_keys(character)}
+        updated = [key for key in remembered if key not in kept]
+        for character in repository.characters(context, project_id):
+            if character["id"] not in set(ids):
+                updated.extend(key for key in _character_keys(character) if key not in updated)
+        if updated != remembered:
+            repository.update_project(context, project_id, dismissed_characters=updated[-DISMISSED_MAX:])
         repository.replace_characters(context, project_id, characters)
+        repository.touch_project(context, project_id)
+        project = _full_project(repository, context, _require(repository, context, project_id))
+        work.commit()
+    return project
+
+
+#: Dismissed characters remembered per story (two keys each); the oldest are forgotten first.
+DISMISSED_MAX = 400
+
+
+def _character_keys(character: dict[str, Any]) -> tuple[str, str]:
+    """How a dismissed character is remembered: by its id and by its name."""
+    return f"id:{character['id']}", f"name:{name_key(character['name'])}"
+
+
+def _not_dismissed(project: dict[str, Any], characters: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    remembered = set(project.get("dismissed_characters") or [])
+    return [character for character in characters if not remembered.intersection(_character_keys(character))]
+
+
+#: A suggested character who speaks on this many pages of an interactive run joins the cast (ST-8).
+JOINS_AFTER_PAGES = 2
+
+
+def _join_speakers(repository: PostgresStoryRepository, context: TenantContext, project_id: str) -> None:
+    suggested = {character["id"] for character in repository.characters(context, project_id)
+                 if character["suggested"]}
+    if not suggested:
+        return
+    pages_spoken: dict[str, int] = {}
+    for page in repository.pages(context, project_id, include_hidden=False):
+        for speaker in {block.get("speaker_id") for block in page["blocks"] if block.get("kind") == "dialogue"}:
+            if speaker in suggested:
+                pages_spoken[speaker] = pages_spoken.get(speaker, 0) + 1
+    joined = [character_id for character_id, count in pages_spoken.items() if count >= JOINS_AFTER_PAGES]
+    if joined:
+        repository.accept_characters(context, project_id, joined)
+
+
+def edit_state(database: Any, context: TenantContext, project_id: str, edit: StoryStateEdit) -> StoryProject:
+    """Record the writer's correction of the story's record on the run's newest page (ST-8).
+
+    A character's "now" line can be written for any character of the cast; a fact only edited, pinned or
+    removed once the story has it. A removed fact stays removed on this run.
+    """
+    with unit_of_work(database) as work:
+        repository = PostgresStoryRepository(work.connection)
+        _require(repository, context, project_id, lock=True)
+        pages = repository.pages(context, project_id, include_hidden=False)
+        if not pages:
+            raise StoryConflict("story_state_needs_a_page")
+        state = story_state(pages)
+        change: dict[str, Any] = {"kind": edit.kind, "id": edit.id, "by": "writer"}
+        if edit.kind == "character":
+            if edit.id not in {character["id"] for character in repository.characters(context, project_id)}:
+                raise StoryNotFound("story_character_not_found")
+            text = clean_line(edit.text, NOW_MAX) if edit.text is not None else ""
+        else:
+            if edit.id not in {fact["id"] for fact in state["facts"]}:
+                raise StoryNotFound("story_fact_not_found")
+            text = clean_line(edit.text, FACT_TEXT_MAX) if edit.text is not None else ""
+            title = clean_line(edit.title, FACT_TITLE_MAX) if edit.title is not None else ""
+            if title:
+                change["title"] = title
+        if edit.removed:
+            change["removed"] = True
+        else:
+            if edit.text is not None and not text:
+                raise StoryConflict("story_state_text_required")
+            if text:
+                change["text"] = text
+            if edit.pinned is not None:
+                change["pinned"] = edit.pinned
+            if len(change) == 3:
+                raise StoryConflict("story_state_edit_empty")
+        tip = pages[-1]
+        if len(tip["changes"] or []) >= PAGE_CHANGES_MAX:
+            raise StoryConflict("story_state_page_full")
+        repository.update_page(context, project_id, tip["id"], changes=[*(tip["changes"] or []), change])
         repository.touch_project(context, project_id)
         project = _full_project(repository, context, _require(repository, context, project_id))
         work.commit()
@@ -482,6 +575,7 @@ def job_project(database: Any, context: TenantContext, *, project_id: str | None
 def record_job_result(database: Any, context: TenantContext, *, project_id: str, job_id: str, action: str,
                       interaction_mode: str, title: str | None, pages: list[dict[str, Any]],
                       player_text: str | None, chosen_suggestion: str | None = None, chapter: int | None = None,
+                      move_kind: str = "", character_id: str | None = None,
                       new_characters: list[dict[str, Any]] | None = None,
                       beat_id: str | None = None, selection: dict[str, Any] | None = None) -> dict[str, Any]:
     """Write a story job's pages as a page (draft, continue, a player's move) or a version (ST-1.3, ST-1.6).
@@ -491,6 +585,8 @@ def record_job_result(database: Any, context: TenantContext, *, project_id: str,
     join the cast as suggestions (ST-2.3). A page drafted from a beat of the outline is linked to it
     (ST-5.1). A job that reworked a selection (ST-6.2) passes ``selection``: the page, the range, and the
     original and proposed blocks; its version waits for the writer to accept or reject the change.
+    An interactive move records what kind it was and the character the player played (ST-7.3); a "narrate"
+    move has no text of the player's.
     ``source_job_id`` is unique on pages and versions, so a retried job writes nothing twice.
     """
     if not pages or not all(page.get("blocks") for page in pages):
@@ -522,12 +618,12 @@ def record_job_result(database: Any, context: TenantContext, *, project_id: str,
             repository.append_page(context, project_id, {
                 "id": page_id, "chapter": chapter, "title": heading or "", "blocks": pages[0]["blocks"],
                 "suggested_moves": pages[0].get("suggested_moves") or [], "source_job_id": job_id,
-                "summary": pages[0].get("summary") or "",
+                "summary": pages[0].get("summary") or "", "changes": pages[0].get("changes") or [],
             })
-            if player_text:
+            if player_text or move_kind == "narrate":
                 repository.add_move(context, project_id, {
-                    "id": new_id("move"), "page_id": page_id, "player_text": player_text,
-                    "chosen_suggestion": chosen_suggestion or "",
+                    "id": new_id("move"), "page_id": page_id, "player_text": player_text or "",
+                    "chosen_suggestion": chosen_suggestion or "", "kind": move_kind, "character_id": character_id,
                     "parent_move_id": repository.last_move_id(context, project_id),
                 })
             written = {"page_id": page_id}
@@ -537,9 +633,12 @@ def record_job_result(database: Any, context: TenantContext, *, project_id: str,
                 repository.update_project(context, project_id, outline=project["outline"])
             if not project["title"] and (heading or title):
                 repository.update_project(context, project_id, title=heading or title)
+        new_characters = _not_dismissed(project, new_characters or [])
         if new_characters:
             room = CHARACTERS_MAX - len(repository.characters(context, project_id))
             repository.suggest_characters(context, project_id, new_characters[:max(0, room)])
+        if interaction_mode == "story" and action not in VERSION_ACTIONS:
+            _join_speakers(repository, context, project_id)
         repository.touch_project(context, project_id)
         work.commit()
     return {"project_id": project_id, **written}

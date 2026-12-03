@@ -1,15 +1,21 @@
 import './StoryBible.css';
 import { useState } from 'react';
-import type { StoryCharacter, StoryCharacterInput, StoryNote, StoryNoteInput, StoryProject } from './api/storyClient';
+import type {
+  StoryCharacter, StoryCharacterInput, StoryCharacterState, StoryNote, StoryNoteInput, StoryProject, StoryStateEdit,
+} from './api/storyClient';
 import {
   type CharacterDraft, acceptCharacter, draftOf, emptyCharacterDraft, withCharacter, withWorldNote, withoutCharacter, withoutNote,
 } from './storyBibleModel';
 import type { SaveFeedback } from './storyModel';
 import { StoryPresetsCard } from './StoryPresetsCard';
+import { CharacterNow, DiscoveredCard, type StateEdit, runPageNumbers } from './StoryStateEntries';
+import { storyErrorMessage } from './useStoryJob';
 
 type BibleProps = {
   project: StoryProject | null;
   onFeedback: (feedback: SaveFeedback) => void;
+  /** Corrects the story's own record of its cast and world (ST-8). */
+  editState: (projectId: string, edit: StoryStateEdit) => Promise<unknown>;
 };
 
 /** Saves the story bible. Resolves to whether the save took, so a form keeps the writer's text when it did not. */
@@ -25,7 +31,7 @@ function useBibleSave(onFeedback: (feedback: SaveFeedback) => void) {
       .catch((caught: unknown) => {
         onFeedback({
           kind: 'error',
-          message: caught instanceof Error && caught.message ? caught.message : 'The story bible could not be saved.',
+          message: storyErrorMessage(caught instanceof Error ? caught.message : undefined, 'The story bible could not be saved.'),
         });
         return false;
       })
@@ -36,18 +42,32 @@ function useBibleSave(onFeedback: (feedback: SaveFeedback) => void) {
 
 /**
  * The story bible's cast (ST-2.3), sent with every page so the story keeps its characters. Characters a page
- * proposed wait here as suggestions until the writer accepts or dismisses them. The Characters tab (ST-6.4).
+ * proposed wait here as suggestions until the writer accepts or dismisses them; each character shows where the
+ * story says they stand now (ST-8). The Characters tab (ST-6.4).
  */
-export function StoryCharactersPanel({ project, onFeedback, replaceCharacters }: BibleProps & {
+export function StoryCharactersPanel({ project, onFeedback, replaceCharacters, editState }: BibleProps & {
   replaceCharacters: (projectId: string, characters: StoryCharacterInput[]) => Promise<unknown>;
 }) {
   const { busy, save } = useBibleSave(onFeedback);
   if (!project) return <p className="storyteller-side-empty">Open or start a story to give it a cast.</p>;
-  return <CharactersCard busy={busy} cast={project.characters} onChange={(next) => save(() => replaceCharacters(project.id, next))} />;
+  return (
+    <CharactersCard
+      busy={busy}
+      cast={project.characters}
+      now={{
+        // The record belongs to an interactive run, and a correction is kept on its newest page.
+        canEdit: project.mode === 'interactive' && project.pages.some((page) => !page.hidden),
+        entries: new Map(project.state.characters.map((entry) => [entry.id, entry])),
+        numbers: runPageNumbers(project),
+        onEdit: (edit) => save(() => editState(project.id, edit)),
+      }}
+      onChange={(next) => save(() => replaceCharacters(project.id, next))}
+    />
+  );
 }
 
 /** The world notes the story keeps to and the presets it can be told with (ST-2.3, ST-5.2). The World tab (ST-6.4). */
-export function StoryWorldPanel({ project, onFeedback, replaceNotes, choosePreset }: BibleProps & {
+export function StoryWorldPanel({ project, onFeedback, replaceNotes, choosePreset, editState }: BibleProps & {
   replaceNotes: (projectId: string, notes: StoryNoteInput[]) => Promise<unknown>;
   /** Tells the story with a preset, or with none (``''``). */
   choosePreset: (projectId: string, presetId: string) => Promise<unknown>;
@@ -57,6 +77,12 @@ export function StoryWorldPanel({ project, onFeedback, replaceNotes, choosePrese
   return (
     <div className="storyteller-bible-cards">
       <WorldNotesCard busy={busy} notes={project.notes} onChange={(next) => save(() => replaceNotes(project.id, next))} />
+      <DiscoveredCard
+        busy={busy}
+        facts={project.state.facts}
+        numbers={runPageNumbers(project)}
+        onEdit={(edit) => save(() => editState(project.id, edit))}
+      />
       <StoryPresetsCard
         activeId={project.preset_id}
         busy={busy}
@@ -68,9 +94,11 @@ export function StoryWorldPanel({ project, onFeedback, replaceNotes, choosePrese
   );
 }
 
-function CharactersCard({ busy, cast, onChange }: {
+function CharactersCard({ busy, cast, now, onChange }: {
   busy: boolean;
   cast: StoryCharacter[];
+  /** Where each character stands now, by the story's record (ST-8). */
+  now: { canEdit: boolean; entries: Map<string, StoryCharacterState>; numbers: Map<string, number>; onEdit: StateEdit };
   onChange: (characters: StoryCharacterInput[]) => Promise<boolean>;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -109,6 +137,14 @@ function CharactersCard({ busy, cast, onChange }: {
                 {character.role ? <em>{character.role}</em> : null}
                 {character.aliases.length ? <small>Also called {character.aliases.join(', ')}</small> : null}
                 {character.description ? <span>{character.description}</span> : null}
+                <CharacterNow
+                  busy={busy}
+                  canEdit={now.canEdit}
+                  character={character}
+                  entry={now.entries.get(character.id)}
+                  numbers={now.numbers}
+                  onEdit={now.onEdit}
+                />
               </div>
               <button type="button" disabled={busy} onClick={() => setEditing(character.id)}>Edit {character.name}</button>
               <button type="button" disabled={busy} onClick={() => void onChange(withoutCharacter(cast, character.id))}>Remove {character.name}</button>

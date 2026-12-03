@@ -28,9 +28,42 @@ export function storyRun(project: StoryProject | null | undefined): StoryRunStep
   return visiblePages(project).map((page, index) => ({ page, move: moves.get(page.id) ?? null, number: index + 1 }));
 }
 
-/** A move as the reader shows it: what the player wrote, or the suggestion they chose. */
+/**
+ * A move as the reader shows it: what the player wrote, or the suggestion they chose; "narrate on" has no text, and
+ * a note to the narrator is marked as one, since it is not part of the story.
+ */
 export function moveText(move: StoryMove): string {
-  return move.player_text.trim() || move.chosen_suggestion.trim();
+  const text = move.player_text.trim() || move.chosen_suggestion.trim();
+  if (move.kind === 'direct' && text) return `Note: ${text}`;
+  return text || (move.kind === 'narrate' ? 'Narrate on' : '');
+}
+
+/** A move made in character: a line, an action or a note to the narrator while the player plays one of the cast. */
+export function inCharacter(move: StoryMove | null): boolean {
+  return Boolean(move?.character_id) && (move?.kind === 'say' || move?.kind === 'do' || move?.kind === 'direct');
+}
+
+/**
+ * The run as the reader lays it out (ST-7.5): a page on its own, or a conversation, the pages one after another
+ * that answer moves made in character. Each page keeps its own anchor and number.
+ */
+export type StoryRunSection = { kind: 'page'; step: StoryRunStep } | { kind: 'conversation'; steps: StoryRunStep[] };
+
+export function storyRunSections(run: StoryRunStep[]): StoryRunSection[] {
+  const sections: StoryRunSection[] = [];
+  for (const step of run) {
+    const previous = sections.at(-1);
+    if (!inCharacter(step.move)) sections.push({ kind: 'page', step });
+    else if (previous?.kind === 'conversation') previous.steps.push(step);
+    else sections.push({ kind: 'conversation', steps: [step] });
+  }
+  return sections;
+}
+
+/** The notes the player gave the narrator along the run (ST-7.3): never part of the story, kept beside it. */
+export function directorNotes(run: StoryRunStep[]): Array<{ pageId: string; number: number; text: string }> {
+  return run.flatMap((step) => (step.move?.kind === 'direct' && step.move.player_text.trim()
+    ? [{ pageId: step.page.id, number: step.number, text: step.move.player_text.trim() }] : []));
 }
 
 /** Every hidden page that no page continues from ends a branch; the branch starts where it leaves the run. */

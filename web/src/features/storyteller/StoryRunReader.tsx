@@ -3,10 +3,11 @@
  * page (ST-3.1), the model's suggested moves (ST-3.2), undo and branches (ST-3.4), "writing…" while the
  * page is written (ST-3.5) and "Keep this run" (ST-3.6). A page is read aloud in the cast's voices, the line
  * being heard marked; with "Read new pages aloud" each new page is read as it arrives, and typing a response
- * stops the reading (ST-4.3).
+ * stops the reading (ST-4.3). The player may step in as one of the cast and set how long each reply is; the pages
+ * that answer moves made in character read as one conversation, and the notes given to the narrator stay beside
+ * the story (ST-7).
  */
-import { Button } from '@mantine/core';
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { isJobSettled } from '../../api/jobs';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { OmnixStatusPill } from '../../design/primitives';
@@ -14,8 +15,12 @@ import type { StoryProject } from './api/storyClient';
 import type { NarrateInAudiobook } from './useNarrateInAudiobook';
 import { ManuscriptLines, StoryEmptyState } from './StoryPanels';
 import { manuscriptItems } from './storyProjectModel';
-import { type StoryRunStep, moveText, storyBranches, storyRun } from './storyRunModel';
+import { StoryPlayControls } from './StoryPlayControls';
+import { PageChanges } from './StoryStateEntries';
+import { type StoryRunStep, directorNotes, moveText, storyBranches, storyRun, storyRunSections } from './storyRunModel';
 import { type StoryReadAloud, useStoryReadAloud } from './useStoryReadAloud';
+import type { StoryModeMoveOptions } from './useStoryRequests';
+import { useStoryPlay } from './useStoryPlay';
 
 /** The library calls the reader makes; each returns the project as it now stands. */
 export type StoryRunLibrary = {
@@ -74,7 +79,7 @@ export function StoryModePanel({
   narrate: NarrateInAudiobook;
   library: StoryRunLibrary;
   module: OmnixModuleDefinition;
-  onMove: (moveText: string, options?: { suggested?: boolean }) => void;
+  onMove: (moveText: string, options?: StoryModeMoveOptions) => void;
   /** The job is being created. */
   pending: boolean;
   project: StoryProject | null;
@@ -86,6 +91,9 @@ export function StoryModePanel({
 }) {
   const run = useMemo(() => storyRun(project), [project]);
   const branches = useMemo(() => storyBranches(project), [project]);
+  const sections = useMemo(() => storyRunSections(run), [run]);
+  const notes = useMemo(() => directorNotes(run), [run]);
+  const storyPlay = useStoryPlay(project);
   const last = run.length ? run[run.length - 1] : null;
   const writing = job?.status === 'running';
   // While a page is on its way, the run stays as it is: the page joins the run it was asked for.
@@ -130,49 +138,53 @@ export function StoryModePanel({
         </div>
         <h2>{storyTitle}</h2>
         <div className="storyteller-flourish" aria-hidden="true"><span /><strong>◇</strong><span /></div>
-        {run.length ? run.map((step) => (
-          <StoryRunPage
-            busy={busy}
-            isLast={step === last}
-            key={step.page.id}
-            onContinueFrom={() => openPage(step.page.id, `Back at page ${step.number}. Your next move starts a new branch.`)}
-            onRead={() => aloud.play(step.page.id)}
-            project={project}
-            speaking={aloud.speaking?.pageId === step.page.id ? aloud.speaking.line : null}
-            step={step}
-          />
-        )) : <StoryEmptyState isLoading={isLoading} module={module} />}
+        {run.length ? sections.map((section) => {
+          const page = (step: StoryRunStep) => (
+            <StoryRunPage
+              busy={busy}
+              isLast={step === last}
+              key={step.page.id}
+              onContinueFrom={() => openPage(step.page.id, `Back at page ${step.number}. Your next move starts a new branch.`)}
+              onRead={() => aloud.play(step.page.id)}
+              project={project}
+              speaking={aloud.speaking?.pageId === step.page.id ? aloud.speaking.line : null}
+              step={step}
+            />
+          );
+          if (section.kind === 'page') return <Fragment key={section.step.page.id}>{page(section.step)}</Fragment>;
+          const first = section.steps[0].number;
+          const end = section.steps[section.steps.length - 1].number;
+          return (
+            <section
+              aria-label={first === end ? `Conversation, page ${first}` : `Conversation, pages ${first} to ${end}`}
+              className="story-mode-conversation"
+              key={section.steps[0].page.id}
+            >
+              {section.steps.map(page)}
+            </section>
+          );
+        }) : <StoryEmptyState isLoading={isLoading} module={module} />}
       </div>
       <aside className="story-mode-controls" aria-label="Interactive story mode controls">
         <div className="storyteller-panel-heading">
           <div><p className="eyebrow">Interactive story mode</p><h3>Your next move</h3></div>
           <OmnixStatusPill>{writing ? 'writing…' : busy ? 'continuing' : 'ready'}</OmnixStatusPill>
         </div>
-        <label>
-          Write your response
-          <textarea
-            aria-label="Interactive story mode response"
-            onChange={(event) => {
-              aloud.stop();
-              setResponse(event.target.value);
-            }}
-            placeholder="I examine the glowing door, but keep one hand on the charm."
-            rows={5}
-            value={response}
-          />
-        </label>
-        <Button disabled={busy || !response.trim()} loading={pending} onClick={() => onMove(response)} type="button">
-          Continue with my response
-        </Button>
+        <StoryPlayControls
+          busy={busy}
+          hasRun={Boolean(run.length)}
+          notes={notes}
+          onMove={onMove}
+          onShowPage={showPage}
+          pending={pending}
+          play={storyPlay}
+          project={project}
+          response={response}
+          setResponse={setResponse}
+          stopReading={aloud.stop}
+          suggestions={last?.page.suggested_moves ?? []}
+        />
         <StoryReadAloudControls aloud={aloud} lastPageId={lastPageId} />
-        {last?.page.suggested_moves.length ? (
-          <div className="story-mode-suggestions">
-            <p className="eyebrow">Suggested next moves</p>
-            {last.page.suggested_moves.map((move) => (
-              <button disabled={busy} key={move} type="button" onClick={() => onMove(move, { suggested: true })}>{move}</button>
-            ))}
-          </div>
-        ) : null}
         <div className="story-mode-run-actions">
           <button disabled={busy || !last?.move} onClick={undo} type="button">Undo last move</button>
           <button disabled={busy || !run.length} onClick={keepRun} type="button">Keep this run</button>
@@ -240,6 +252,15 @@ function StoryReadAloudControls({ aloud, lastPageId }: { aloud: StoryReadAloud; 
   );
 }
 
+/** How the move before a page shows on it: a line said in character is already the page's first line. */
+function MoveLine({ project, step }: { project: StoryProject | null; step: StoryRunStep }) {
+  const { move } = step;
+  if (!move || move.kind === 'say' || move.kind === 'direct') return null;
+  if (move.kind === 'narrate') return <p className="story-mode-move"><span>Narrated on</span></p>;
+  const name = move.kind === 'do' ? project?.characters.find((character) => character.id === move.character_id)?.name : null;
+  return <p className="story-mode-move"><span>{name ?? 'Your move'}</span> {moveText(move)}</p>;
+}
+
 function StoryRunPage({ busy, isLast, onContinueFrom, onRead, project, speaking, step }: {
   busy: boolean;
   isLast: boolean;
@@ -253,8 +274,9 @@ function StoryRunPage({ busy, isLast, onContinueFrom, onRead, project, speaking,
   const lines = manuscriptItems(project, [step.page]).filter((item) => item.kind === 'narration' || item.kind === 'dialogue');
   return (
     <article aria-label={`Page ${step.number}`} className="story-mode-page" id={pageAnchor(step.page.id)}>
-      {step.move ? <p className="story-mode-move"><span>Your move</span> {moveText(step.move)}</p> : null}
+      <MoveLine project={project} step={step} />
       <ManuscriptLines items={lines} speaking={speaking} />
+      <PageChanges changes={step.page.changes} number={step.number} project={project} />
       <button aria-label={`Read page ${step.number} aloud`} className="story-mode-read-page" onClick={onRead} type="button">
         Read aloud
       </button>

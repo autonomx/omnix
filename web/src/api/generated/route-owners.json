@@ -546,6 +546,7 @@
     "POST /api/story/projects/{project_id}/restore": "story",
     "POST /api/story/projects/{project_id}/speech-audio": "story",
     "POST /api/story/projects/{project_id}/speech-plan": "story",
+    "POST /api/story/projects/{project_id}/state": "story",
     "POST /api/story/projects/{project_id}/trash": "story",
     "POST /api/story/projects/{project_id}/undo": "story",
     "POST /api/story/projects/{project_id}/versions": "story",

@@ -33,14 +33,19 @@ export type Character = { id: string; name: string; aliases: string[]; descripti
 export type Note = { id: string; kind: string; title: string; body: string; tone: string; writing_style: string; created_at: string; updated_at: string };
 export type Beat = { id: string; text: string; page_id: string | null };
 export type OutlineChapter = { chapter: number; title: string; beats: Beat[] };
-export type Move = { id: string; page_id: string | null; player_text: string; chosen_suggestion: string; parent_move_id: string | null; created_at: string };
+export type Change = { kind: 'character' | 'world'; id: string; title: string; text: string; by: 'story' | 'writer'; pinned: boolean | null; removed: boolean };
+export type State = {
+  characters: Array<{ id: string; now: string; page_id: string | null; pinned: boolean }>;
+  facts: Array<{ id: string; title: string; text: string; page_id: string | null; pinned: boolean }>;
+};
+export type Move = { id: string; page_id: string | null; player_text: string; chosen_suggestion: string; parent_move_id: string | null; created_at: string; kind: string; character_id: string | null };
 
-export function page(id: string, text: string, { chapter = 1, position = 1, title = '', blocks, parent = null, moves = [] }: {
-  chapter?: number; position?: number; title?: string; blocks?: Block[]; parent?: string | null; moves?: string[];
+export function page(id: string, text: string, { chapter = 1, position = 1, title = '', blocks, parent = null, moves = [], changes = [] }: {
+  chapter?: number; position?: number; title?: string; blocks?: Block[]; parent?: string | null; moves?: string[]; changes?: Change[];
 } = {}) {
   return {
     id, chapter, position, title, hidden: false, source_job_id: null as string | null, created_at: now,
-    parent_page_id: parent, suggested_moves: moves,
+    parent_page_id: parent, suggested_moves: moves, changes,
     blocks: blocks ?? text.split('\n\n').map((paragraph): Block => ({ kind: 'narration', text: paragraph, speaker_id: null, attribution: null })),
   };
 }
@@ -49,7 +54,12 @@ export function character(id: string, name: string, overrides: Partial<Character
   return { id, name, aliases: [], description: '', traits: [], role: '', suggested: false, ...overrides };
 }
 
-export function project(id: string, overrides: Partial<{ title: string; premise: string; mode: string; pages: Page[]; characters: Character[]; notes: Note[]; moves: Move[]; outline: OutlineChapter[] }> = {}) {
+/** A change the story recorded on a page (ST-8). */
+export function change(kind: Change['kind'], id: string, text: string, title = ''): Change {
+  return { kind, id, title, text, by: 'story', pinned: null, removed: false };
+}
+
+export function project(id: string, overrides: Partial<{ title: string; premise: string; mode: string; pages: Page[]; characters: Character[]; notes: Note[]; moves: Move[]; outline: OutlineChapter[]; state: State }> = {}) {
   return {
     id,
     title: overrides.title ?? 'The Glass Orchard',
@@ -70,6 +80,7 @@ export function project(id: string, overrides: Partial<{ title: string; premise:
     characters: overrides.characters ?? [],
     notes: overrides.notes ?? [],
     moves: overrides.moves ?? [],
+    state: overrides.state ?? ({ characters: [], facts: [] } as State),
   };
 }
 
@@ -78,17 +89,17 @@ export function words(item: Project) {
 }
 
 export function summary(item: Project) {
-  const { pages, versions, characters, notes, moves, ...rest } = item;
-  void versions; void characters; void notes; void moves;
+  const { pages, versions, characters, notes, moves, state, ...rest } = item;
+  void versions; void characters; void notes; void moves; void state;
   return { ...rest, page_count: pages.length, word_count: words(item) };
 }
 
 export function detail(item: Project) {
-  return { ...summary(item), pages: item.pages, versions: item.versions.map(({ pages, ...rest }) => (void pages, rest)), characters: item.characters, notes: item.notes, moves: item.moves };
+  return { ...summary(item), pages: item.pages, versions: item.versions.map(({ pages, ...rest }) => (void pages, rest)), characters: item.characters, notes: item.notes, moves: item.moves, state: item.state };
 }
 
-export function move(id: string, pageId: string, text: string): Move {
-  return { id, page_id: pageId, player_text: text, chosen_suggestion: '', parent_move_id: null, created_at: now };
+export function move(id: string, pageId: string, text: string, { kind = '', characterId = null }: { kind?: string; characterId?: string | null } = {}): Move {
+  return { id, page_id: pageId, player_text: text, chosen_suggestion: '', parent_move_id: null, created_at: now, kind, character_id: characterId };
 }
 
 export const visibleOf = (item: Project) => item.pages.filter((entry) => !entry.hidden);
@@ -166,6 +177,21 @@ export function storyServer({ projects = [project('project-1')], legacyJobs = []
       }
       if (rest === 'characters' && method === 'PUT') {
         item.characters = body.characters as Character[];
+        return Response.json(detail(item));
+      }
+      if (rest === 'state' && method === 'POST') {
+        // The writer's correction of the story's record (ST-8), applied to the record as the server's replay would.
+        const edit = body as { kind: Change['kind']; id: string; title?: string; text?: string; pinned?: boolean; removed?: boolean };
+        const tip = item.pages.filter((entry) => !entry.hidden).at(-1);
+        tip?.changes.push({ kind: edit.kind, id: edit.id, title: edit.title ?? '', text: edit.text ?? '', by: 'writer', pinned: edit.pinned ?? null, removed: Boolean(edit.removed) });
+        if (edit.kind === 'character') {
+          const others = item.state.characters.filter((entry) => entry.id !== edit.id);
+          const current = item.state.characters.find((entry) => entry.id === edit.id);
+          item.state.characters = edit.removed ? others : [...others, { id: edit.id, now: edit.text ?? current?.now ?? '', page_id: tip?.id ?? null, pinned: edit.pinned ?? current?.pinned ?? false }];
+        } else {
+          item.state.facts = edit.removed ? item.state.facts.filter((fact) => fact.id !== edit.id) : item.state.facts.map((fact) => (fact.id === edit.id
+            ? { ...fact, text: edit.text ?? fact.text, title: edit.title || fact.title, pinned: edit.pinned ?? fact.pinned } : fact));
+        }
         return Response.json(detail(item));
       }
       if (rest === 'notes' && method === 'PUT') {
@@ -307,8 +333,18 @@ export function storyServer({ projects = [project('project-1')], legacyJobs = []
             moves: interactive ? ['Follow the lantern', 'Call out'] : [],
           })];
         }
-        if (interactive && payload.user_response) {
-          target.moves.push({ ...move(`${id}-move`, `${id}-page`, String(payload.user_response)), chosen_suggestion: String(payload.chosen_suggestion ?? '') });
+        const kind = String(payload.move_kind ?? '');
+        const characterId = typeof payload.as_character_id === 'string' ? payload.as_character_id : null;
+        if (interactive && kind === 'say' && characterId) {
+          // A line said in character opens its page, spoken by that character (ST-7.2).
+          const written = target.pages.at(-1);
+          if (written) written.blocks = [{ kind: 'dialogue', text: `“${String(payload.user_response)}”`, speaker_id: characterId, attribution: null }, ...written.blocks];
+        }
+        if (interactive && (payload.user_response || kind === 'narrate')) {
+          target.moves.push({
+            ...move(`${id}-move`, `${id}-page`, String(payload.user_response ?? ''), { kind, characterId }),
+            chosen_suggestion: String(payload.chosen_suggestion ?? ''),
+          });
         }
         if (!target.title) target.title = 'A Titled Story';
       };

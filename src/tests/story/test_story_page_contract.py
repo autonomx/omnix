@@ -12,6 +12,8 @@ from app.apps.story.page_contract import (
     SUMMARY_MAX,
     StoryPageReply,
     check_page,
+    page_contract,
+    spoken_line,
     tagged_text,
 )
 from app.providers.base import ChatMessage, ChatResponse, ProviderConfig
@@ -194,3 +196,53 @@ def test_tagged_text_marks_each_speaker():
                         {"kind": "dialogue", "speaker_id": "mara", "text": "“Hello.”"},
                         {"kind": "dialogue", "text": "“Who?”"}]) == (
         "Dusk.\n\n[mara] “Hello.”\n\n“Who?”")
+
+
+def test_the_players_line_is_spoken_by_the_character_they_play():
+    """ST-7.2: a line typed without quotes is quoted; one with a dialogue tag keeps the tag as narration."""
+    assert spoken_line("  I won't go back.\x07 ", "mara") == [
+        {"kind": "dialogue", "speaker_id": "mara", "text": "“I won't go back.”"}]
+    assert spoken_line('"No," I say, stepping back.', "mara") == [
+        {"kind": "dialogue", "speaker_id": "mara", "text": '"No,"'},
+        {"kind": "narration", "text": "I say, stepping back."}]
+    assert spoken_line("   ", "mara") == []
+
+
+def test_a_page_never_keeps_a_line_for_the_played_character():
+    """ST-7.2: the line goes whatever the model called the speaker, and its dialogue tag goes with it."""
+    reply = StoryPageReply.model_validate({**PAGE, "blocks": [
+        *PAGE["blocks"],
+        {"kind": "dialogue", "speaker_id": "Mara", "text": '"No," Mara said, turning.'},
+        {"kind": "dialogue", "speaker_id": "the courier", "text": "“Go on.”"},
+    ]})
+    page = check_page(reply, CAST)
+    kept = check_page(reply, CAST, without="mara")
+    assert [block.get("speaker_id") for block in kept.blocks] == [None, None, "wren"]
+    assert "Mara said" not in tagged_text(kept.blocks)
+    assert kept.suggested_moves == page.suggested_moves and kept.new_characters == page.new_characters
+
+
+def test_a_short_reply_is_capped_and_a_page_only_of_the_players_lines_is_asked_for_again():
+    """ST-7.4: each reply length has its token budget; ST-7.2: the model may not answer for the player."""
+    assert page_contract() is STORY_PAGE_CONTRACT and page_contract("scene") is STORY_PAGE_CONTRACT
+    assert page_contract("line").max_tokens == 1_024 and page_contract("few").max_tokens == 2_048
+    played = {"id": "mara", "name": "Mara Vell", "aliases": ["the courier"]}
+    contract = page_contract("auto", played, CAST)
+    assert contract.max_tokens == STORY_PAGE_CONTRACT.max_tokens
+    only_mara = json.dumps({"blocks": [{"kind": "dialogue", "speaker_id": "the courier", "text": "“Fine.”"}]})
+    answer = json.dumps({"blocks": [{"kind": "dialogue", "speaker_id": "tobin", "text": "“Good.”"}]})
+    provider = FakeProvider([(only_mara, "stop"), (answer, "stop")])
+    reply = StructuredOutputGateway(provider).generate(
+        [ChatMessage(role="user", content="Answer her.")], contract=contract, retry_budget=STORY_PAGE_BUDGET)
+    assert reply.blocks[0].speaker_id == "tobin" and len(provider.calls) == 2
+
+
+def test_a_page_of_the_players_lines_under_another_name_is_asked_for_again():
+    """The contract finds the played character's lines as the page check does, so it never saves an empty page."""
+    contract = page_contract("line", CAST[0], CAST)
+    only_mara = json.dumps({"blocks": [{"kind": "dialogue", "speaker_id": "Mara", "text": '"Fine," Mara said.'}]})
+    answer = json.dumps({"blocks": [{"kind": "dialogue", "speaker_id": "tobin", "text": "“Good.”"}]})
+    provider = FakeProvider([(only_mara, "stop"), (answer, "stop")])
+    reply = StructuredOutputGateway(provider).generate(
+        [ChatMessage(role="user", content="Answer her.")], contract=contract, retry_budget=STORY_PAGE_BUDGET)
+    assert reply.blocks[0].speaker_id == "tobin" and len(provider.calls) == 2

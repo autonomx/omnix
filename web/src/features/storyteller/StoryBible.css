@@ -127,4 +127,38 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
+
+  /* The story's own record (ST-8): where a character stands now, under what the writer wrote of them. */
+  .storyteller-state-now {
+    border-left: 2px solid color-mix(in srgb, var(--accent-violet-540) 45%, transparent);
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    padding-left: 0.55rem;
+  }
+
+  .storyteller-state-now p em {
+    font-size: 0.72rem;
+    font-style: normal;
+    letter-spacing: 0.04em;
+    margin-right: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .storyteller-state-now small,
+  .storyteller-bible-list span small {
+    color: var(--fg-slate-730);
+    margin-left: 0.3rem;
+  }
+
+  .storyteller-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+  }
+
+  .storyteller-bible-card button[aria-pressed='true'] {
+    border-color: color-mix(in srgb, var(--accent-violet-540) 70%, transparent);
+  }
 }

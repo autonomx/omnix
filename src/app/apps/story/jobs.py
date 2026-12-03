@@ -5,7 +5,8 @@ from app.providers.model_route import model_name_of
 from app.providers.catalog import provider_id_of
 
 import logging
-from typing import Any
+from dataclasses import dataclass, replace
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,21 +22,34 @@ from .outline import (
     check_outline,
     outline_text,
 )
-from .page_contract import STORY_PAGE_BUDGET, STORY_PAGE_CONTRACT, CheckedPage, check_page, tagged_text
+from .page_contract import (
+    STORY_PAGE_BUDGET,
+    CheckedPage,
+    check_page,
+    name_key,
+    page_contract,
+    spoken_line,
+    tagged_text,
+)
 from .podcast_script import script_json, write_podcast_script
 from .prompts import (
     MANUSCRIPT_MAX_CHARS,
+    MOVE_KINDS,
     PAGE_ACTIONS,
     PAGE_LINES_MAX,
     PAGE_LINES_MIN,
     RECENT_MAX_CHARS,
+    REPLY_LENGTHS,
+    SHORT_REPLY_LENGTHS,
     StoryPrompt,
     build_outline_prompt,
     build_story_prompt,
     interactive_context,
     planned_context,
+    summary_due,
     text_tail,
 )
+from .world_state import same_facts, story_state
 
 _LOG = logging.getLogger(__name__)
 
@@ -67,6 +81,11 @@ class StoryGenerateInput(BaseModel):
     outline_chapters: int | None = None
     # A page drafted from this beat of the project's outline (ST-5.1).
     beat_id: str | None = None
+    # How long an interactive reply is (ST-7.1); none is the usual page.
+    reply_length: Literal["auto", "line", "few", "scene", "page"] | None = None
+    # The cast character the player plays in an interactive story (ST-7.2), and what their move is (ST-7.3).
+    as_character_id: str | None = Field(default=None, max_length=200)
+    move_kind: Literal["say", "do", "direct", "narrate"] | None = None
 
 
 class PodcastGenerateInput(BaseModel):
@@ -232,6 +251,7 @@ def _render_page(job_id: str, payload: dict[str, Any], *, provider_id: str | Non
         new_chapter = bool(project["last_chapter"]) and chapter > project["last_chapter"]
 
     cast = list(project["characters"])
+    move = _player_move(payload, cast) if interaction_mode == "story" else None
     prompt_values = dict(
         premise=premise, action=action, interaction_mode=interaction_mode,
         title=requested_title or project["project"]["title"] or None,
@@ -241,14 +261,19 @@ def _render_page(job_id: str, payload: dict[str, Any], *, provider_id: str | Non
         writing_style=_text(payload.get("writing_style")), chapter=chapter, new_chapter=new_chapter,
         page_lines=_page_lines(payload.get("page_lines")), notes=project["notes"], style_notes=style_notes,
         beat=_beat_text(*planned) if planned is not None else None,
+        # How the cast and world stand on the run so far, as the story recorded it (ST-8). Only a run has one: a
+        # writing job reworks pages anywhere in the story, where the run's latest state would be out of place.
+        state=story_state(project["pages"]) if interaction_mode == "story" else None,
     )
     # The project's own pages are the story so far; a job queued before projects carried its text.
     stored = project["pages"]
-    if interaction_mode == "story":
+    if move is not None:
         # An interactive page is written from a summary and the last pages, never the whole run (ST-3.3).
         summary, story_text = interactive_context(stored)
         story_text = story_text or text_tail(_text(payload.get("source_text")) or "", RECENT_MAX_CHARS) or None
         prompt_values["summary"] = summary
+        prompt_values.update(user_response=move.text, reply_length=move.reply_length, played=move.played,
+                             move_kind=move.kind or None, ask_summary=summary_due(stored, short=move.short))
     else:
         story_text = text_tail("\n\n".join(tagged_text(page["blocks"]) for page in stored)
                                or _text(payload.get("source_text")) or "", MANUSCRIPT_MAX_CHARS) or None
@@ -297,11 +322,24 @@ def _render_page(job_id: str, payload: dict[str, Any], *, provider_id: str | Non
             proposed.extend(checked.new_characters)
             cast.extend(checked.new_characters)
     else:
+        played = move.played if move is not None else None
+        asked = move is not None and bool(prompt_values.get("ask_summary", True))
         checked, resolved_model = _write_page(
             build_story_prompt(**prompt_values, source_text=story_text, cast=cast),
-            cast, provider_id=provider_id, model_id=model_id)
-        pages.append({"title": checked.title or "", "blocks": checked.blocks,
-                      "suggested_moves": checked.suggested_moves, "summary": checked.summary})
+            cast, provider_id=provider_id, model_id=model_id,
+            reply_length=move.reply_length if move is not None else None, played=played, ask_summary=asked,
+            dismissed=project["project"].get("dismissed_characters") or [],
+            facts=(prompt_values["state"] or {}).get("facts") or [])
+        # The player's line opens the page, spoken by the character they play (ST-7.2); the page holds no line
+        # the model gave that character.
+        opening = spoken_line(move.text or "", str(played["id"])) if played and move and move.kind == "say" else []
+        # An interactive page keeps a summary and changes only when it was asked for them: one the model offered
+        # on a short reply would start the next summary after it and lose the changes of the pages before (ST-8).
+        keeps_summary = move is None or asked
+        pages.append({"title": checked.title or "", "blocks": [*opening, *checked.blocks],
+                      "suggested_moves": checked.suggested_moves,
+                      "summary": checked.summary if keeps_summary else "",
+                      "changes": checked.changes if asked else []})
         proposed.extend(checked.new_characters)
     is_version = action in service.VERSION_ACTIONS
     # A story the model gave no title stays untitled, so a later page is still asked for one; "Untitled story"
@@ -310,7 +348,9 @@ def _render_page(job_id: str, payload: dict[str, Any], *, provider_id: str | Non
     ref = service.record_job_result(
         database, context, project_id=project_id, job_id=job_id, action=action,
         interaction_mode=interaction_mode, title=title, pages=pages,
-        player_text=_text(payload.get("user_response")) if interaction_mode == "story" else None,
+        player_text=(move.text or "") if move is not None else None,
+        move_kind=move.kind if move is not None else "",
+        character_id=str(move.played["id"]) if move is not None and move.played else None,
         chosen_suggestion=_text(payload.get("chosen_suggestion")), chapter=chapter, new_characters=proposed,
         beat_id=planned[1]["id"] if planned is not None else None,
         selection=changed,
@@ -445,11 +485,55 @@ def _generate(prompt: StoryPrompt, contract: Any, budget: Any, *, what: str, pro
 
 
 def _write_page(prompt: StoryPrompt, cast: list[dict[str, Any]], *, provider_id: str | None,
-                model_id: str | None) -> tuple[CheckedPage, str | None]:
-    """One page from the model through the structured gateway, checked against the cast (ST-2.1, ST-2.2)."""
-    reply, model = _generate(prompt, STORY_PAGE_CONTRACT, STORY_PAGE_BUDGET, what="page",
-                             provider_id=provider_id, model_id=model_id)
-    return check_page(reply, cast), model
+                model_id: str | None, reply_length: str | None = None,
+                played: dict[str, Any] | None = None, ask_summary: bool = False, dismissed: list[str] | None = None,
+                facts: list[dict[str, Any]] | None = None) -> tuple[CheckedPage, str | None]:
+    """One page from the model through the structured gateway, checked against the cast (ST-2.1, ST-2.2), within
+    its reply length's token budget (ST-7.4). A dismissed character may not come back, and a change to a fact the
+    run has keeps that fact's id (ST-8)."""
+    reply, model = _generate(prompt, page_contract(reply_length, played, cast, ask_summary=ask_summary),
+                             STORY_PAGE_BUDGET, what="page", provider_id=provider_id, model_id=model_id)
+    checked = check_page(reply, cast, without=str(played["id"]) if played else None, dismissed=dismissed or ())
+    return replace(checked, changes=same_facts(checked.changes, facts or [], name_key)), model
+
+
+@dataclass(frozen=True, slots=True)
+class _PlayerMove:
+    """An interactive job's move: its text, what kind it is, the character played, and the reply's length."""
+
+    text: str | None
+    kind: str
+    played: dict[str, Any] | None
+    reply_length: str | None
+
+    @property
+    def short(self) -> bool:
+        """A reply to a line of a conversation, which skips the rolling summary (ST-7.4)."""
+        return self.reply_length in SHORT_REPLY_LENGTHS or (
+            self.reply_length == "auto" and self.played is not None and self.kind in {"say", "direct"})
+
+
+def _player_move(payload: dict[str, Any], cast: list[dict[str, Any]]) -> _PlayerMove:
+    """The move an interactive job answers (ST-7.2, ST-7.3). A character the cast lacks fails the job; a line or an
+    action without a character is a move made as the player."""
+    reply_length = _text(payload.get("reply_length"))
+    kind = _text(payload.get("move_kind")) or ""
+    kind = kind if kind in MOVE_KINDS else ""
+    character_id = _text(payload.get("as_character_id"))
+    played = None
+    if character_id is not None:
+        # Only the story's own cast is played, never a character the model only suggested.
+        played = next((character for character in cast
+                       if str(character["id"]) == character_id and not character.get("suggested")), None)
+        if played is None:
+            raise ValueError("story_character_not_found")
+    if kind in {"say", "do"} and played is None:
+        kind = ""
+    text = None if kind == "narrate" else _text(payload.get("user_response"))
+    if kind in {"say", "do", "direct"} and text is None:
+        raise ValueError("story_move_text_required")
+    return _PlayerMove(text=text, kind=kind, played=played,
+                       reply_length=reply_length if reply_length in REPLY_LENGTHS else None)
 
 
 def _stop_if_cancelled(run: JobRun[Any] | None) -> None:

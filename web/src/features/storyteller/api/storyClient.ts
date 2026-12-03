@@ -22,6 +22,11 @@ export type StoryVoiceCast = components['schemas']['StoryVoiceCast'];
 export type StoryCastVoice = components['schemas']['StoryCastVoice'];
 export type StoryOutlineChapter = components['schemas']['StoryOutlineChapter'];
 export type StoryOutlineChapterInput = components['schemas']['StoryOutlineChapterInput'];
+export type StoryChange = components['schemas']['StoryChange'];
+export type StoryState = components['schemas']['StoryState'];
+export type StoryCharacterState = components['schemas']['StoryCharacterState'];
+export type StoryFact = components['schemas']['StoryFact'];
+export type StoryStateEdit = components['schemas']['StoryStateEdit'];
 export type StoryExportFormat = 'epub' | 'docx' | 'pdf';
 
 const project = (projectId: string) => ({ params: { path: { project_id: projectId } } });
@@ -96,6 +101,10 @@ export const storyApiClient = {
   /** Replaces the cast whole: a suggestion the writer has not accepted is sent back with `suggested: true`. */
   async replaceCharacters(projectId: string, characters: StoryCharacterInput[]): Promise<StoryProject> {
     return sendGatewayCall(() => api.PUT('/api/story/projects/{project_id}/characters', { ...project(projectId), body: { characters } }));
+  },
+  /** Corrects the story's record of its cast and world (ST-8), on the run's newest page. */
+  async editState(projectId: string, edit: StoryStateEdit): Promise<StoryProject> {
+    return sendGatewayCall(() => api.POST('/api/story/projects/{project_id}/state', { ...project(projectId), body: edit }));
   },
   async replaceNotes(projectId: string, notes: StoryNoteInput[]): Promise<StoryProject> {
     return sendGatewayCall(() => api.PUT('/api/story/projects/{project_id}/notes', { ...project(projectId), body: { notes } }));

@@ -2,9 +2,17 @@ import type { UseMutationResult } from '@tanstack/react-query';
 import type { StoryProject } from './api/storyClient';
 import type { ChapterChoice } from './useChapterChoice';
 import {
-  SaveFeedback, StoryActionMode, StoryGenerationRequest, StoryGenerationResult, StoryQuickActionMode, StorySelectionAction,
-  StorySelectionRange, StorytellerFormValues, premiseMaxChars,
+  SaveFeedback, StoryActionMode, StoryGenerationRequest, StoryGenerationResult, StoryMoveKind, StoryQuickActionMode,
+  StoryReplyLength, StorySelectionAction, StorySelectionRange, StorytellerFormValues, premiseMaxChars,
 } from './storyModel';
+
+/** How a move is made: chosen from the suggestions, in character, and how long the reply should be (ST-7). */
+export type StoryModeMoveOptions = {
+  suggested?: boolean;
+  kind?: StoryMoveKind | null;
+  characterId?: string | null;
+  replyLength?: StoryReplyLength | null;
+};
 
 type StoryRequestsOptions = {
   createJobMutation: UseMutationResult<StoryGenerationResult, Error, StoryGenerationRequest>;
@@ -74,14 +82,22 @@ export function useStoryRequests({
     submitFollowUp(action, { selection });
   };
 
-  /** A player's move; with no story selected it begins a new interactive one. */
-  const submitStoryModeMove = (moveText: string, { suggested = false }: { suggested?: boolean } = {}) => {
+  /**
+   * A player's move; with no story selected it begins a new interactive one. In character it is a line, an action
+   * or a note to the narrator (ST-7.3); "narrate on" carries no text.
+   */
+  const submitStoryModeMove = (moveText: string, {
+    suggested = false, kind = null, characterId = null, replyLength = null,
+  }: StoryModeMoveOptions = {}) => {
     const response = moveText.trim();
-    if (!response) return;
+    if (!response && kind !== 'narrate') return;
     submitFollowUp('continue', {
       interactionMode: 'story',
-      userResponse: response,
-      chosenSuggestion: suggested ? response : null,
+      userResponse: response || null,
+      chosenSuggestion: suggested && response ? response : null,
+      moveKind: kind,
+      asCharacterId: characterId,
+      replyLength,
     });
   };
 

@@ -26,6 +26,7 @@ from .contracts import (
     StorySpeechPlan,
     StorySpeechPlanRequest,
     StorySpeechSentence,
+    StoryStateEdit,
     StoryVersion,
     StoryVersionCreate,
     StoryVoiceCast,
@@ -161,6 +162,13 @@ def reject_story_selection(project_id: str, version_id: str) -> StoryProject:
 @router.put("/api/story/projects/{project_id}/characters", response_model=StoryProject)
 def replace_story_characters(project_id: str, request: StoryCharactersReplace) -> StoryProject:
     return _call(service.replace_characters, project_id, [character.model_dump() for character in request.characters])
+
+
+@router.post("/api/story/projects/{project_id}/state", response_model=StoryProject)
+def edit_story_state(project_id: str, request: StoryStateEdit) -> StoryProject:
+    """Correct the story's record of its cast and world (ST-8): a "now" line or a discovered fact rewritten,
+    pinned or removed, on the run's newest page."""
+    return _call(service.edit_state, project_id, request)
 
 
 @router.put("/api/story/projects/{project_id}/notes", response_model=StoryProject)

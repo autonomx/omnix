@@ -7,9 +7,10 @@ cleaned, and every text field stays data: nothing here is ever followed as an in
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.providers.structured import StructuredContract, StructuredRetryBudget, StructuredSemanticError
 
 from .contracts import CHARACTERS_MAX
+from .world_state import FACT_TEXT_MAX, FACT_TITLE_MAX, NOW_MAX, STORY_CHANGES_MAX
 
 #: Characters one page may propose; more than this are dropped and their lines are unverified.
 NEW_CHARACTERS_MAX = 4
@@ -50,6 +52,17 @@ class NewCharacterReply(BaseModel):
     description: str = ""
 
 
+class StoryChangeReply(BaseModel):
+    """What a page changed for a character (their id) or the world (a title), in one sentence (ST-8)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    kind: Literal["character", "world"] = "world"
+    id: str = ""
+    title: str = ""
+    text: str = ""
+
+
 class StoryPageReply(BaseModel):
     """One page: never a whole story, so a reply is not cut off by its token limit."""
 
@@ -60,6 +73,7 @@ class StoryPageReply(BaseModel):
     new_characters: list[NewCharacterReply] = Field(default_factory=list)
     suggested_moves: list[str] = Field(default_factory=list)
     summary: str | None = None
+    changes: list[StoryChangeReply] = Field(default_factory=list)
 
 
 def _has_text(reply: StoryPageReply) -> None:
@@ -95,6 +109,7 @@ class CheckedPage:
     new_characters: list[dict[str, Any]] = field(default_factory=list)
     suggested_moves: list[str] = field(default_factory=list)
     summary: str = ""
+    changes: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def unverified(self) -> int:
@@ -127,6 +142,11 @@ def _key(value: object) -> str:
     return _clean_line(value, NAME_MAX).casefold()
 
 
+#: A name as the cast matches it, and an id as a page makes one: to remember a dismissed character (ST-8).
+name_key = _key
+character_slug = _slug
+
+
 _QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”")
 _WORD = re.compile(r"\w")
 
@@ -154,8 +174,17 @@ def _spoken_parts(text: str) -> list[tuple[str, str]]:
             if (kind == "dialogue" and piece.strip()) or (kind == "narration" and _WORD.search(piece))]
 
 
-def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]]) -> CheckedPage:
-    """The page the reply describes, with each line's speaker decided against ``cast``."""
+def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]], *,
+               without: str | None = None, dismissed: Sequence[str] = ()) -> CheckedPage:
+    """The page the reply describes, with each line's speaker decided against ``cast``.
+
+    ``without`` is the id of the character the player plays (ST-7.2): only the player speaks for them, so a line
+    the model gave them is left out whole, its dialogue tag with it, however the model named the speaker.
+
+    ``dismissed`` holds the ``id:`` and ``name:`` keys of characters the writer dismissed (ST-8): the page may not
+    bring them back, so their lines stay unverified and nothing is recorded for them.
+    """
+    refused = set(dismissed)
     cast_ids = {str(character["id"]): str(character["id"]) for character in cast}
     ids = dict(cast_ids)
     names: dict[str, str] = {}
@@ -171,6 +200,8 @@ def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]]) -> Chec
         name = _clean_line(item.name, NAME_MAX)
         raw_id = item.id.strip()
         if not name:
+            continue
+        if f"name:{_key(name)}" in refused or f"id:{raw_id}" in refused or f"id:{_slug(raw_id or name)}" in refused:
             continue
         existing = cast_ids.get(raw_id) or names.get(_key(name))
         if existing:
@@ -207,6 +238,8 @@ def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]]) -> Chec
         speaker_id = speaker(item.speaker_id)
         # Unknown speakers are kept as the model named them, for the writer to see, and flagged.
         named = _slug(item.speaker_id)
+        if without and (speaker_id or named) == without:
+            continue
         line = ({"speaker_id": speaker_id} if speaker_id
                 else {**({"speaker_id": named} if named else {}), "attribution": UNVERIFIED})
         for kind, piece in _spoken_parts(text):
@@ -220,7 +253,73 @@ def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]]) -> Chec
             moves.append(text)
     return CheckedPage(title=_clean_line(reply.title, TITLE_MAX) or None, blocks=blocks,
                        new_characters=new_characters, suggested_moves=moves[:SUGGESTED_MOVES_MAX],
-                       summary=_clean_line(reply.summary, SUMMARY_MAX))
+                       summary=_clean_line(reply.summary, SUMMARY_MAX),
+                       changes=_checked_changes(reply.changes, speaker))
+
+
+def _checked_changes(changes: Sequence[StoryChangeReply], speaker: Any) -> list[dict[str, Any]]:
+    """The changes a page proposed (ST-8), kept only when they name what they change: a character of the cast
+    or of this page, or a world entry with a title. One entry per character or fact; the last one counts."""
+    kept: dict[tuple[str, str], dict[str, Any]] = {}
+    for change in changes:
+        if change.kind == "character":
+            character_id = speaker(change.id)
+            text = _clean_line(change.text, NOW_MAX)
+            if character_id and text:
+                kept[("character", character_id)] = {"kind": "character", "id": character_id, "text": text,
+                                                     "by": "story"}
+        else:
+            title = _clean_line(change.title, FACT_TITLE_MAX)
+            text = _clean_line(change.text, FACT_TEXT_MAX)
+            # A title in another script has no slug: it gets an id from its letters instead.
+            fact_id = _slug(title) or (f"fact-{hashlib.sha256(_key(title).encode()).hexdigest()[:12]}" if title else "")
+            if fact_id and text:
+                kept[("world", fact_id)] = {"kind": "world", "id": fact_id, "title": title, "text": text,
+                                            "by": "story"}
+    return list(kept.values())[-STORY_CHANGES_MAX:]
+
+
+def spoken_line(text: str, speaker_id: str) -> list[dict[str, Any]]:
+    """A line the player speaks as one of the story's characters, as the page's blocks (ST-7.2).
+
+    The player's words are kept as typed (cleaned and capped): a line with quotes and words around them is
+    split like the model's, and a line without quotes is put in quotation marks.
+    """
+    line = _clean_text(text, BLOCK_TEXT_MAX)
+    if not line:
+        return []
+    if not any(mark in line for mark in ('"', "“", "”")):
+        line = f"“{line}”"
+    return [{"kind": "dialogue", "speaker_id": speaker_id, "text": piece} if kind == "dialogue"
+            else {"kind": "narration", "text": piece} for kind, piece in _spoken_parts(line)]
+
+
+#: A reply's token budget by its length (ST-7.4): a short reply is capped, so it comes back fast and a runaway
+#: one is cut off and asked for again rather than read for a minute. JSON and the summary fit in each.
+REPLY_MAX_TOKENS = {"line": 1_024, "few": 2_048}
+#: A short reply that also brings the summary and the story's changes up to date (ST-8) needs this much.
+SUMMARY_REPLY_MIN_TOKENS = 2_048
+
+
+def page_contract(reply_length: str | None = None, played: Mapping[str, Any] | None = None,
+                  cast: Sequence[Mapping[str, Any]] = (), *,
+                  ask_summary: bool = False) -> StructuredContract[StoryPageReply]:
+    """The page contract for one reply: capped by its length, and, when the player plays a character,
+    refusing a page with nothing left once that character's lines are taken out (it is asked for again).
+    The lines are found as ``check_page`` finds them, against ``cast``."""
+    if played is None and reply_length not in REPLY_MAX_TOKENS:
+        return STORY_PAGE_CONTRACT
+    played_id = str(played["id"]) if played is not None else ""
+
+    def validate(reply: StoryPageReply) -> None:
+        _has_text(reply)
+        if played is not None and not check_page(reply, cast, without=played_id).blocks:
+            raise StructuredSemanticError("story page speaks only for the player's character")
+
+    max_tokens = REPLY_MAX_TOKENS.get(reply_length or "", STORY_PAGE_CONTRACT.max_tokens)
+    if ask_summary:
+        max_tokens = max(max_tokens, SUMMARY_REPLY_MIN_TOKENS)
+    return replace(STORY_PAGE_CONTRACT, semantic_validator=validate, max_tokens=max_tokens)
 
 
 def tagged_text(blocks: Sequence[Mapping[str, Any]]) -> str:

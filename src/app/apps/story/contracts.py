@@ -39,6 +39,22 @@ class StoryBlock(BaseModel):
         return CONTROL_CHARS.sub("", value)
 
 
+class StoryChange(BaseModel):
+    """What a page changed (ST-8): a character's "now" line, or a fact of the world the story discovered.
+
+    ``by`` is "story" for the model's change and "writer" for the writer's correction, which may also pin an
+    entry or remove it.
+    """
+
+    kind: Literal["character", "world"]
+    id: str
+    title: str = ""
+    text: str = ""
+    by: Literal["story", "writer"] = "story"
+    pinned: bool | None = None
+    removed: bool = False
+
+
 class StoryPage(BaseModel):
     id: str
     chapter: int
@@ -51,6 +67,8 @@ class StoryPage(BaseModel):
     source_job_id: str | None = None
     # The page this one continued from; the visible run is one chain of them (ST-3.4).
     parent_page_id: str | None = None
+    # What this page changed for the cast and the world (ST-8).
+    changes: list[StoryChange] = Field(default_factory=list)
     created_at: str
 
 
@@ -60,6 +78,11 @@ class StoryMove(BaseModel):
     player_text: str
     chosen_suggestion: str = ""
     parent_move_id: str | None = None
+    # What the move was (ST-7.3): "" for a move made as the player, "say" (the line opens its page), "do",
+    # "direct" (a note to the narrator, never part of the story) or "narrate" (the narrator went on alone).
+    kind: Literal["", "say", "do", "direct", "narrate"] = ""
+    # The cast character the player played in this move, if any (ST-7.2).
+    character_id: str | None = None
     created_at: str
 
 
@@ -184,6 +207,45 @@ class StoryProjectSummary(BaseModel):
     updated_at: str
 
 
+class StoryCharacterState(BaseModel):
+    """Where a character stands on the run so far, as the story recorded it (ST-8)."""
+
+    id: str
+    now: str
+    # The page that last changed it.
+    page_id: str | None = None
+    pinned: bool = False
+
+
+class StoryFact(BaseModel):
+    """A place, thing or fact the story itself established (ST-8)."""
+
+    id: str
+    title: str
+    text: str
+    page_id: str | None = None
+    pinned: bool = False
+
+
+class StoryState(BaseModel):
+    characters: list[StoryCharacterState] = Field(default_factory=list)
+    facts: list[StoryFact] = Field(default_factory=list)
+
+
+class StoryStateEdit(BaseModel):
+    """The writer's correction of the story's record (ST-8): a character's "now" line or a discovered fact
+    rewritten, pinned or unpinned, or removed. It is recorded on the run's newest page."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["character", "world"]
+    id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
+    title: str | None = Field(default=None, max_length=80)
+    text: str | None = Field(default=None, max_length=300)
+    pinned: bool | None = None
+    removed: bool = False
+
+
 class StoryProject(StoryProjectSummary):
     read_settings: dict[str, Any] = Field(default_factory=dict)
     outline: list[StoryOutlineChapter] = Field(default_factory=list)
@@ -194,6 +256,8 @@ class StoryProject(StoryProjectSummary):
     versions: list[StoryVersionSummary] = Field(default_factory=list)
     characters: list[StoryCharacter] = Field(default_factory=list)
     notes: list[StoryNote] = Field(default_factory=list)
+    # How the cast and world stand at the end of the visible run (ST-8).
+    state: StoryState = Field(default_factory=StoryState)
 
 
 class StoryProjectList(BaseModel):

@@ -224,7 +224,17 @@ NODES = [
          "keyed by job id so a retry adds nothing; a Generate of several chapters appends one page per chapter, each "
          "opening the next from the story so far and keyed by job id and chapter number, so a retry writes only the "
          "rest). An interactive page is written from the run's latest rolling "
-         "summary, its last two pages and the bible (prompts.interactive_context), so the prompt stays the same size; "
+         "summary, the pages since it (at least the last two) and the bible (prompts.interactive_context), so the "
+         "prompt stays bounded; a move is free or made as a cast character the player plays (a line, an action, a "
+         "note to the narrator, or narrate on: omnix_story_moves.kind and character_id), with a reply length that "
+         "caps the page's tokens, and the narrator never speaks for the played character (page_contract.page_contract, "
+         "check_page without=); a short reply skips the rolling summary until one is due (prompts.summary_due); "
+         "the story keeps its own record of the cast and world beside the writer's text (story/world_state.py): with "
+         "the summary, a page records what it changed (omnix_story_pages.changes: a character's now line, a fact "
+         "discovered), the state is those changes replayed along the visible run and goes with every page, the "
+         "writer corrects, pins or removes an entry on the run's newest page (POST .../state), a suggested character "
+         "who speaks on two pages joins the cast and a dismissed one is not proposed again "
+         "(omnix_story_projects.dismissed_characters); "
          "the visible run is one chain of parent_page_id, so undo and Continue from here hide pages and never delete "
          "them, and Keep this run saves a kept_run version. A project can carry a plan (story/outline.py: chapters "
          "of beats kept in the project's outline; an outline job plans it, the writer edits it, and a beat is drafted "
@@ -625,24 +635,24 @@ FLOWS = [
          S("web_media", "The image renders"),
      ]},
     {"id": "interactive_story", "name": "Interactive story move", "trigger": "Player makes a move in Storyteller's story mode",
-     "summary": "A move is a generic story.generate job on the project. The worker writes one page from the run's latest summary, its last two pages and the bible, checks it, and commits the page (its parent is the run's tip), the move and the new summary before the job completes. The reader follows the job on /events and polls only while that stream is closed.",
+     "summary": "A move is a generic story.generate job on the project: free, or made as a cast character the player plays (a line, an action, a note to the narrator, or narrate on), with a reply length. The worker writes one page from the run's latest summary, the pages since it (at least the last two) and the bible with the story's record of the cast and world, checks it, keeps the played character's lines to the player, and commits the page (its parent is the run's tip), the move and any new summary and changes before the job completes; a short reply skips the summary and changes until one is due. The reader follows the job on /events and polls only while that stream is closed.",
      "steps": [
-         S("web_media", "Story mode reader: a typed or suggested move", files=["web/src/features/storyteller/StoryRunReader.tsx", "web/src/features/storyteller/useStoryRequests.ts"]),
+         S("web_media", "Story mode reader: a typed or suggested move, as the player or in character, with the reply length", files=["web/src/features/storyteller/StoryRunReader.tsx", "web/src/features/storyteller/StoryPlayControls.tsx", "web/src/features/storyteller/useStoryPlay.ts", "web/src/features/storyteller/useStoryRequests.ts"]),
          S("web_api", "POST /api/jobs with type story.generate, the project id and the move (createJob)", files=["web/src/features/storyteller/useStoryJob.ts"]),
          S("gateway", "Generic kernel jobs route", files=[A + "composition/gateway/kernel_routes/core_jobs_routes.py"]),
          S("story", "_story_submission caps the premise; the job's resource class is gpu:llm", files=[A + "apps/story/feature.py"]),
          S("jobs", "Story job row"),
          S("persistence", "Job row committed"),
          S("worker", "The llm pool claims the job", frm="jobs", files=[A + "composition/worker_runtime/pools.py"]),
-         S("story", "run_story_job loads the project; interactive_context picks the newest summary and the last two pages", frm="worker",
+         S("story", "run_story_job loads the project; _player_move reads the move; interactive_context picks the newest summary and the pages since it; summary_due decides whether this page brings it up to date; world_state.story_state replays the run's changes into each character's now line and the discovered facts for the bible", frm="worker",
            files=[A + "apps/story/jobs.py", A + "apps/story/prompts.py"]),
-         S("providers", "StructuredOutputGateway writes one page per call; a cut-off reply is asked for again", files=[A + "providers/structured/gateway.py", A + "apps/story/page_contract.py"]),
-         S("persistence", "check_page checks speakers against the cast; record_job_result commits the page, its move and summary, then the job completes",
+         S("providers", "StructuredOutputGateway writes one page per call within the reply length's token cap; a cut-off reply, or one only of the played character's lines, is asked for again", files=[A + "providers/structured/gateway.py", A + "apps/story/page_contract.py"]),
+         S("persistence", "check_page checks speakers against the cast and keeps only the changes that name a character or a fact; a line said in character opens the page and the model's lines for that character are dropped; record_job_result commits the page, its move (kind, character), summary and changes, skips dismissed characters and lets a suggested one who spoke on two pages join the cast, then the job completes",
            frm="story", files=[A + "apps/story/page_contract.py", A + "apps/story/service.py", A + "apps/story/repository.py"]),
          S("events", "job.running, then job.completed on /events", frm="jobs"),
          S("web_events", "useJobEventRefresh refetches the tracked job; the project refetches when it settles", frm="events",
            files=["web/src/events/useJobEvents.ts", "web/src/features/storyteller/useStoryJob.ts"]),
-         S("web_media", "The reader shows the run with the new page after the move, scrolled to it", files=["web/src/features/storyteller/storyRunModel.ts"]),
+         S("web_media", "The reader shows the run with the new page after the move, scrolled to it, with what it changed under it; in-character pages read as one conversation and notes to the narrator sit beside the story; the Characters and World tabs show the record", files=["web/src/features/storyteller/storyRunModel.ts", "web/src/features/storyteller/StoryStateEntries.tsx"]),
      ]},
     {"id": "story_to_audiobook", "name": "Narrate a story in Audiobook", "trigger": "Writer presses Narrate in Audiobook (writing mode or a kept run)",
      "summary": "Apps do not import each other, so the web client relays: Storyteller builds the import from the story's pages and cast, Audiobook creates a project from it and runs its normal steps; Find speakers trusts a line's speaker when the story named a cast member and sends the rest to review.",

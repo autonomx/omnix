@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { omnixApiClient } from '../../api/client';
 import {
   type StoryBlock, type StoryCharacterInput, type StoryNoteInput, type StoryOutlineChapterInput, type StoryProject, type StoryProjectSummary,
+  type StoryStateEdit,
   storyApiClient,
 } from './api/storyClient';
 import { importLegacyStories, storyImportDone } from './storyImport';
@@ -113,6 +114,8 @@ export function useStoryProjects() {
       applied(await storyApiClient.replaceCharacters(projectId, characters)),
     replaceNotes: async (projectId: string, notes: StoryNoteInput[]) =>
       applied(await storyApiClient.replaceNotes(projectId, notes)),
+    /** A correction of the story's record of its cast and world (ST-8). */
+    editState: async (projectId: string, edit: StoryStateEdit) => applied(await storyApiClient.editState(projectId, edit)),
     /** The plan as the writer left it (ST-5.1). */
     replaceOutline: async (projectId: string, chapters: StoryOutlineChapterInput[]) =>
       applied(await storyApiClient.replaceOutline(projectId, chapters)),

@@ -7,16 +7,17 @@ from typing import Any
 from app.persistence.tenant import TenantContext
 
 _PROJECT_COLUMNS = ("id", "title", "premise", "mode", "tone", "writing_style", "read_settings", "origin_kind",
-                    "origin_ref", "outline", "outline_source_job_id", "preset_id", "deleted_at", "created_at",
-                    "updated_at")
+                    "origin_ref", "outline", "outline_source_job_id", "preset_id", "dismissed_characters", "deleted_at",
+                    "created_at", "updated_at")
 _PAGE_COLUMNS = ("id", "chapter", "position", "title", "blocks", "suggested_moves", "hidden", "source_job_id",
-                 "parent_page_id", "summary", "created_at")
-_MOVE_COLUMNS = ("id", "page_id", "player_text", "chosen_suggestion", "parent_move_id", "created_at")
+                 "parent_page_id", "summary", "changes", "created_at")
+_MOVE_COLUMNS = ("id", "page_id", "player_text", "chosen_suggestion", "parent_move_id", "kind", "character_id",
+                 "created_at")
 _VERSION_COLUMNS = ("id", "version_number", "kind", "title", "source_job_id", "created_at", "selection")
 _CHARACTER_COLUMNS = ("id", "name", "aliases", "description", "traits", "role", "suggested")
 _NOTE_COLUMNS = ("id", "kind", "title", "body", "tone", "writing_style", "created_at", "updated_at")
 #: Project columns stored as JSONB.
-_PROJECT_JSON = frozenset({"read_settings", "outline"})
+_PROJECT_JSON = frozenset({"read_settings", "outline", "dismissed_characters"})
 _TIMES = ("created_at", "updated_at", "deleted_at")
 
 
@@ -94,7 +95,7 @@ class PostgresStoryRepository:
 
     def update_project(self, context: TenantContext, project_id: str, **values: Any) -> bool:
         allowed = {"title", "premise", "mode", "tone", "writing_style", "read_settings", "outline",
-                   "outline_source_job_id", "preset_id"}
+                   "outline_source_job_id", "preset_id", "dismissed_characters"}
         assignments, parameters = ["updated_at = clock_timestamp()"], []
         for key, value in values.items():
             if key not in allowed:
@@ -160,20 +161,21 @@ class PostgresStoryRepository:
         row = self.connection.execute(
             """INSERT INTO omnix_story_pages
                    (id, workspace_id, project_id, chapter, position, title, blocks, suggested_moves, source_job_id,
-                    parent_page_id, summary)
+                    parent_page_id, summary, changes)
                SELECT %s, %s, %s, %s,
                       coalesce((SELECT max(position) + 1 FROM omnix_story_pages
                                  WHERE workspace_id = %s AND project_id = %s AND chapter = %s), 0),
                       %s, %s::jsonb, %s::jsonb, %s,
                       (SELECT id FROM omnix_story_pages WHERE workspace_id = %s AND project_id = %s AND NOT hidden
                         ORDER BY chapter DESC, position DESC, created_at DESC, id DESC LIMIT 1),
-                      %s
+                      %s, %s::jsonb
                ON CONFLICT (source_job_id) DO NOTHING
                RETURNING id""",
             (page["id"], context.workspace_id, project_id, int(page["chapter"]),
              context.workspace_id, project_id, int(page["chapter"]),
              page.get("title", ""), json.dumps(page["blocks"]), json.dumps(page.get("suggested_moves") or []),
-             page.get("source_job_id"), context.workspace_id, project_id, page.get("summary") or ""),
+             page.get("source_job_id"), context.workspace_id, project_id, page.get("summary") or "",
+             json.dumps(page.get("changes") or [])),
         ).fetchone()
         return row is not None
 
@@ -187,8 +189,8 @@ class PostgresStoryRepository:
     def update_page(self, context: TenantContext, project_id: str, page_id: str, **values: Any) -> bool:
         assignments, parameters = [], []
         for key, value in values.items():
-            if key == "blocks":
-                assignments.append("blocks = %s::jsonb")
+            if key in {"blocks", "changes"}:
+                assignments.append(f"{key} = %s::jsonb")
                 parameters.append(json.dumps(value))
             elif key in {"title", "hidden"}:
                 assignments.append(f"{key} = %s")
@@ -235,10 +237,12 @@ class PostgresStoryRepository:
     def add_move(self, context: TenantContext, project_id: str, move: dict[str, Any]) -> None:
         self.connection.execute(
             """INSERT INTO omnix_story_moves
-                   (id, workspace_id, project_id, page_id, player_text, chosen_suggestion, parent_move_id)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                   (id, workspace_id, project_id, page_id, player_text, chosen_suggestion, parent_move_id, kind,
+                    character_id)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (move["id"], context.workspace_id, project_id, move.get("page_id"), move["player_text"],
-             move.get("chosen_suggestion", ""), move.get("parent_move_id")),
+             move.get("chosen_suggestion", ""), move.get("parent_move_id"), move.get("kind") or "",
+             move.get("character_id")),
         )
 
     def moves(self, context: TenantContext, project_id: str) -> list[dict[str, Any]]:
@@ -363,6 +367,14 @@ class PostgresStoryRepository:
                 (context.workspace_id, project_id, character["id"], character["name"],
                  character.get("description", "")),
             )
+
+    def accept_characters(self, context: TenantContext, project_id: str, character_ids: list[str]) -> None:
+        """Make suggested characters part of the cast (ST-8)."""
+        self.connection.execute(
+            "UPDATE omnix_story_characters SET suggested = FALSE, updated_at = clock_timestamp() "
+            "WHERE workspace_id = %s AND project_id = %s AND id = ANY(%s) AND suggested",
+            (context.workspace_id, project_id, character_ids),
+        )
 
     def notes(self, context: TenantContext, project_id: str) -> list[dict[str, Any]]:
         rows = self.connection.execute(

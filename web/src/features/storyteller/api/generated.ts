@@ -274,6 +274,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/story/projects/{project_id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit Story State
+         * @description Correct the story's record of its cast and world (ST-8): a "now" line or a discovered fact rewritten,
+         *     pinned or removed, on the run's newest page.
+         */
+        post: operations["edit_story_state_api_story_projects__project_id__state_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/story/projects/{project_id}/trash": {
         parameters: {
             query?: never;
@@ -946,6 +967,45 @@ export interface components {
              */
             voice_revision: string;
         };
+        /**
+         * StoryChange
+         * @description What a page changed (ST-8): a character's "now" line, or a fact of the world the story discovered.
+         *
+         *     ``by`` is "story" for the model's change and "writer" for the writer's correction, which may also pin an
+         *     entry or remove it.
+         */
+        StoryChange: {
+            /**
+             * By
+             * @default story
+             * @enum {string}
+             */
+            by: "story" | "writer";
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "character" | "world";
+            /** Pinned */
+            pinned: boolean | null;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
         /** StoryCharacter */
         StoryCharacter: {
             /** Aliases */
@@ -998,6 +1058,23 @@ export interface components {
             /** Traits */
             traits?: string[];
         };
+        /**
+         * StoryCharacterState
+         * @description Where a character stands on the run so far, as the story recorded it (ST-8).
+         */
+        StoryCharacterState: {
+            /** Id */
+            id: string;
+            /** Now */
+            now: string;
+            /** Page Id */
+            page_id: string | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+        };
         /** StoryCharactersReplace */
         StoryCharactersReplace: {
             /** Characters */
@@ -1012,6 +1089,25 @@ export interface components {
             deleted: boolean;
             /** Id */
             id: string;
+        };
+        /**
+         * StoryFact
+         * @description A place, thing or fact the story itself established (ST-8).
+         */
+        StoryFact: {
+            /** Id */
+            id: string;
+            /** Page Id */
+            page_id: string | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
         /**
          * StoryImportItem
@@ -1068,6 +1164,8 @@ export interface components {
         };
         /** StoryMove */
         StoryMove: {
+            /** Character Id */
+            character_id: string | null;
             /**
              * Chosen Suggestion
              * @default
@@ -1077,6 +1175,12 @@ export interface components {
             created_at: string;
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @default
+             * @enum {string}
+             */
+            kind: "" | "say" | "do" | "direct" | "narrate";
             /** Page Id */
             page_id: string | null;
             /** Parent Move Id */
@@ -1198,6 +1302,8 @@ export interface components {
         StoryPage: {
             /** Blocks */
             blocks: components["schemas"]["StoryBlock"][];
+            /** Changes */
+            changes: components["schemas"]["StoryChange"][];
             /** Chapter */
             chapter: number;
             /** Created At */
@@ -1284,6 +1390,7 @@ export interface components {
             read_settings: {
                 [key: string]: unknown;
             };
+            state: components["schemas"]["StoryState"];
             /** Title */
             title: string;
             /** Tone */
@@ -1463,6 +1570,38 @@ export interface components {
             speaker_id?: string;
             /** Text */
             text: string;
+        };
+        /** StoryState */
+        StoryState: {
+            /** Characters */
+            characters: components["schemas"]["StoryCharacterState"][];
+            /** Facts */
+            facts: components["schemas"]["StoryFact"][];
+        };
+        /**
+         * StoryStateEdit
+         * @description The writer's correction of the story's record (ST-8): a character's "now" line or a discovered fact
+         *     rewritten, pinned or unpinned, or removed. It is recorded on the run's newest page.
+         */
+        StoryStateEdit: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "character" | "world";
+            /** Pinned */
+            pinned?: boolean | null;
+            /**
+             * Removed
+             * @default false
+             */
+            removed?: boolean;
+            /** Text */
+            text?: string | null;
+            /** Title */
+            title?: string | null;
         };
         /** StoryVersion */
         StoryVersion: {
@@ -2139,6 +2278,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StorySpeechPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_story_state_api_story_projects__project_id__state_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryStateEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryProject"];
                 };
             };
             /** @description Validation Error */

@@ -30,12 +30,24 @@ const failureMessages: Record<string, string> = {
   story_beat_not_found: 'That beat is no longer in the plan.',
   story_project_not_found: 'The story is no longer there.',
   story_project_in_trash: 'The story is in the trash. Restore it to write in it.',
+  story_character_not_found: 'That character is no longer in the cast.',
+  story_fact_not_found: 'The story no longer has that fact here: it was removed, or the move that found it was undone.',
+  story_state_needs_a_page: 'The story needs a page before its record can be corrected.',
+  story_state_page_full: 'This page holds as many corrections as it can. Make a move, then correct again.',
+  story_state_text_required: 'Write the text before saving it.',
+  story_state_edit_empty: 'Nothing was changed.',
+  story_move_text_required: 'Write what your character says or does, or the note, before sending it.',
 };
 
-/** A job's failure as the writer reads it: a known code is explained, and an unknown bare code is not shown raw. */
+/** A story error as the writer reads it: a known code is explained, and an unknown bare code is not shown raw. */
+export function storyErrorMessage(error: string | undefined, fallback: string): string {
+  if (!error) return fallback;
+  return failureMessages[error] ?? (/^[a-z]+(?:_[a-z]+)+$/.test(error) ? fallback : error);
+}
+
+/** A job's failure as the writer reads it. */
 export function jobFailureMessage(error?: string): string {
-  if (!error) return 'The story job did not finish.';
-  return failureMessages[error] ?? (/^[a-z]+(?:_[a-z]+)+$/.test(error) ? 'The story job did not finish.' : error);
+  return storyErrorMessage(error, 'The story job did not finish.');
 }
 
 /** What a settled job did, in the writer's words; null when the manuscript itself shows it. */
