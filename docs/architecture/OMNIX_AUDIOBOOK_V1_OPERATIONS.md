@@ -66,6 +66,16 @@ the browser is only a view of that state and polls it.
   `/api/audiobook/projects/{project_id}/exports/{export_id}/report` checks
   source reconstruction, asset checksums, manifest references, and render
   provenance. Treat a failed check as a corrupted or incomplete export.
+- The speech model sometimes finishes a passage and keeps generating a few
+  seconds of faint noise, clicks or mumbling (`take_check.py`). Each take is
+  transcribed by the STT service that is already running. If more than 2 s of
+  audio follows the last transcribed word, the take is generated up to twice
+  more, and the take with the shortest tail is kept. The render diagnostics
+  record `speech_tail_seconds` and `run_on_retries`. A reused take that was
+  never measured is checked before reuse, and a run-on take is generated
+  again. Rendering a chapter again therefore repairs takes made before this
+  check. When the STT service is down, or its timed engine does not fit in
+  VRAM, takes are kept unchecked.
 
 ## Capacity and diagnostics
 

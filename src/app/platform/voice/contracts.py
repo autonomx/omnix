@@ -38,7 +38,7 @@ if TYPE_CHECKING:
         DEFAULT_VOICE, as_wav, castable_voices, library_voices, match_voices, pcm_of, render_key, split_sentences,
     )
     from .speech_service import SpeechCache, neutral_voice, sentence_key, speak_sentence, speech_plan
-    from .transcription import transcribe_timed_audio
+    from .transcription import running_service_timed_transcript, transcribe_timed_audio
     from .transcripts import TranscriptDocument, export_transcript, speaker_sample_spans
     from .watermarking import mark as watermark_render
 
@@ -120,6 +120,7 @@ _TOOLS = {
     "export_transcript": ("transcripts", "export_transcript"),
     "speaker_sample_spans": ("transcripts", "speaker_sample_spans"),
     "transcribe_timed_audio": ("transcription", "transcribe_timed_audio"),
+    "running_service_timed_transcript": ("transcription", "running_service_timed_transcript"),
     "AudioServiceClient": ("audio_service", "AudioServiceClient"),
     "AudioServiceUnavailable": ("audio_service", "AudioServiceUnavailable"),
     "AudioToolRequestError": ("audio_service", "AudioToolRequestError"),
@@ -219,6 +220,7 @@ __all__ = [
     "export_transcript",
     "integrated_loudness",
     "normalize_loudness",
+    "running_service_timed_transcript",
     "speaker_sample_spans",
     "time_stretch",
     "transcribe_timed_audio",

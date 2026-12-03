@@ -22,6 +22,7 @@ from app.apps.audiobook.render_service import (
     concatenate_preview_audio,
     _complete_span_preview,
     _synthesize,
+    checked_cached_render,
     usable_cached_render,
 )
 from app.apps.audiobook.speech_budget import speech_token_budget
@@ -276,7 +277,12 @@ def test_preview_processes_all_segments_and_combines_cached_and_generated_audio(
     monkeypatch.setattr("app.apps.audiobook.render_service._save_render", save)
     completed = []
     monkeypatch.setattr("app.apps.audiobook.render_service._complete_span_preview", lambda *args, **kwargs: completed.extend(kwargs["refs"]))
+    checked = []
+    monkeypatch.setattr("app.apps.audiobook.render_service.speech_tail_seconds",
+                        lambda audio, duration, language: checked.append(language) or 0.2)
     assert run_preview_once(None, None, local_tenant_context(), worker_id="worker")
+    # The generated take is checked for speech past its text; the cached one has no audio to read here.
+    assert checked == ["en"]
     assert [request["text"] for request in calls] == ["Second segment."]
     assert calls[0]["parameters"]["parity_mode"] is False
     # Each request is bounded by its text's speech budget, not the provider's global cap.
@@ -407,7 +413,8 @@ def test_synthesis_is_bounded_by_its_text_and_retries_a_runaway_in_parity_mode(d
     assert [request["parameters"]["parity_mode"] for request in requests] == sent_parity
     assert all(request["parameters"]["max_new_tokens"] == budget for request in requests)
     assert all(request["parameters"]["instruct"] == "calm" for request in requests)
-    assert duration == pytest.approx(1.0) and bounds == {"token_budget": budget, "runaway_retries": retries}
+    assert duration == pytest.approx(1.0) and bounds == {
+        "token_budget": budget, "runaway_retries": retries, "run_on_retries": 0, "speech_tail_seconds": None}
     # Provenance records what was actually sent, including the retry's parity decode.
     assert response["generation_parameters_used"]["parity_mode"] is sent_parity[-1]
     assert "instruct" not in response["generation_parameters_used"]
@@ -447,3 +454,78 @@ def test_cached_runaway_renders_are_generated_again():
     assert usable_cached_render(None, budget) is None
     assert usable_cached_render({"duration_seconds": 1.4}, budget) == {"duration_seconds": 1.4}
     assert usable_cached_render({"duration_seconds": 162.9}, budget) is None
+
+
+def _take_provider(durations: list[float]):
+    requests = []
+
+    def generate(batch):
+        requests.extend(batch)
+        return [{"success": True, "audio": _wav_seconds(durations[len(requests) - 1]),
+                 "take": len(requests)}]
+
+    return SimpleNamespace(generate_audio_batch=generate), requests
+
+
+def _tails_by_duration(tails: dict[float, float | None]):
+    def check(audio, duration, language):
+        assert language == "en" and audio[:4] == b"RIFF"
+        return tails[round(duration, 1)]
+    return check
+
+
+def test_a_take_that_runs_on_past_its_text_is_generated_again_and_the_shortest_tail_kept():
+    provider, requests = _take_provider([6.0, 5.0, 2.0])
+    response, _audio, duration, _rate, bounds = _synthesize(
+        provider, _unit("Perugius stopped moving."), "voice", {"parity_mode": False},
+        take_check=_tails_by_duration({6.0: 4.5, 5.0: 3.1, 2.0: 0.3}),
+    )
+    assert len(requests) == 3 and all(request["parameters"]["parity_mode"] is False for request in requests)
+    assert response["take"] == 3 and duration == pytest.approx(2.0)
+    assert bounds["run_on_retries"] == 2 and bounds["speech_tail_seconds"] == 0.3
+
+
+def test_run_on_retries_stop_at_their_limit_and_keep_the_best_checked_take():
+    provider, requests = _take_provider([6.0, 4.0, 7.0, 1.0])
+    response, _audio, _duration, _rate, bounds = _synthesize(
+        provider, _unit("Perugius stopped moving."), "voice", {"parity_mode": False},
+        take_check=_tails_by_duration({6.0: 4.5, 4.0: 2.6, 7.0: None, 1.0: 0.1}),
+    )
+    # An unchecked retry never replaces a measured take; the fourth take is never asked for.
+    assert len(requests) == 3 and response["take"] == 2
+    assert bounds["run_on_retries"] == 2 and bounds["speech_tail_seconds"] == 2.6
+
+
+@pytest.mark.parametrize("tail", [None, 0.0, 2.0])
+def test_takes_that_end_with_their_text_or_cannot_be_checked_are_kept(tail):
+    provider, requests = _take_provider([1.0])
+    *_, bounds = _synthesize(provider, _unit("he began."), "voice", {"parity_mode": False},
+                             take_check=lambda *_: tail)
+    assert len(requests) == 1
+    assert bounds["run_on_retries"] == 0 and bounds["speech_tail_seconds"] == tail
+
+
+def test_cached_takes_are_checked_once_for_speech_past_their_text(tmp_path):
+    blobs = LocalBlobStore(tmp_path / "blobs")
+    audio = base64.b64decode(_wav_seconds(5.0))
+    stored = blobs.put_bytes("audiobook/render/take.wav", audio)
+    cached = {"id": "ab:render:old", "duration_seconds": 5.0, "storage_key": "audiobook/render/take.wav",
+              "audio_checksum": stored["checksum_sha256"], "diagnostics": {}}
+    seen = []
+
+    def check(tail):
+        def measure(data, duration, language):
+            seen.append((data == audio, duration, language))
+            return tail
+        return measure
+
+    assert checked_cached_render(cached, blobs, "en", check(4.0)) is None
+    assert checked_cached_render(cached, blobs, "en", check(0.4)) is cached
+    assert checked_cached_render(cached, blobs, "en", check(None)) is cached
+    assert seen == [(True, 5.0, "en")] * 3
+    # A take measured when it was generated, or with no audio to read, is not checked again.
+    measured = {**cached, "diagnostics": {"speech_tail_seconds": 2.4}}
+    assert checked_cached_render(measured, blobs, "en", check(9.0)) is measured
+    assert checked_cached_render({**cached, "storage_key": None}, blobs, "en", check(9.0)) is not None
+    assert checked_cached_render(None, blobs, "en", check(9.0)) is None
+    assert len(seen) == 3

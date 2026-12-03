@@ -252,6 +252,44 @@ def transcribe_timed_audio(audio: bytes, filename: str, *, language: str = "", d
     return TranscriptDocument.model_validate(result["document"]).normalized()
 
 
+def running_service_timed_transcript(audio: bytes, filename: str, *, language: str = "",
+                                     timeout: float = 60.0) -> Any:
+    """A timed ``TranscriptDocument`` from the STT service already running, or None when it cannot give one now.
+
+    For checks that may go without (a render worker checking its own takes): it
+    never starts an STT server, never retries, and treats every failure (service
+    down, timed engine not installed or not fitting in VRAM) as no answer.
+    Speakers are not labelled.
+    """
+    import logging
+
+    from app.runtime.config import get_runtime_config
+    from app.runtime.http_client import shared_http_client
+    from app.security.service_token import service_headers
+
+    from .transcripts import TranscriptDocument
+
+    endpoint = get_runtime_config().stt
+    if endpoint is None:
+        return None
+    try:
+        response = shared_http_client("stt-service").post(
+            endpoint.url.removesuffix("/transcribe") + "/transcribe/timed",
+            files={"file": ("speech.wav", speech_wav_16k(audio, filename), "application/octet-stream")},
+            data={"language": language, "diarize": "false", "speakers": "0"},
+            headers=service_headers(), timeout=timeout, retry=False,
+        )
+        if response.status_code != 200:
+            return None
+        data = response.json()
+        if data.get("ok") is False:
+            return None
+        return TranscriptDocument.model_validate(data).normalized()
+    except Exception as exc:  # an unchecked take is the fallback, never a failed render
+        logging.getLogger(__name__).info("timed transcription from the running STT service failed: %s", exc)
+        return None
+
+
 def save_transcript_document(job_id: str, job_store: Any, source: Any, document: Any) -> Any:
     """Store a ``TranscriptDocument`` as the job's ``transcript`` asset, the source audio as its parent."""
     from app.assets import AssetRecord, AssetType, default_asset_store

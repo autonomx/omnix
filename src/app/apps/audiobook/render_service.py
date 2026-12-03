@@ -33,6 +33,7 @@ from .render_cache import find_valid_render
 from .render_planner import RenderUnit, load_chapter_units
 from .model_identity import assert_model_revision
 from .speech_budget import CODEC_STEPS_PER_SECOND, exhausted_speech_budget, speech_token_budget
+from .take_check import RUN_ON_RETRIES, TakeCheck, run_on, speech_tail_seconds
 
 
 _LOG = logging.getLogger(__name__)
@@ -209,39 +210,93 @@ def usable_cached_render(cached: dict[str, Any] | None, budget: int,
     return cached
 
 
+def checked_cached_render(cached: dict[str, Any] | None, blobs: BlobStore, language: str,
+                          take_check: TakeCheck | None = None) -> dict[str, Any] | None:
+    """A cached render, unless a check of its audio finds it ran on past its text (``take_check``).
+
+    A take that was checked when it was generated is not checked again, nor one whose
+    audio cannot be read here. Renders are immutable, so an older take is checked each
+    time it is reused, until a generated take with the same key supersedes it.
+    """
+    if cached is None or take_check is None:
+        return cached
+    if (cached.get("diagnostics") or {}).get("speech_tail_seconds") is not None or not cached.get("storage_key"):
+        return cached
+    audio = blobs.read_bytes(cached["storage_key"], expected_checksum=cached["audio_checksum"])
+    tail = take_check(audio, float(cached["duration_seconds"]), language)
+    if run_on(tail):
+        _LOG.warning("cached render %s runs on %.1f s past its text; generating it again", cached["id"], tail)
+        return None
+    return cached
+
+
+def _reusable_render(database: PostgresDatabase, context: TenantContext, blobs: BlobStore, key: str,
+                     unit: RenderUnit, settings: dict[str, Any]) -> dict[str, Any] | None:
+    """The cached render to reuse for ``key``, if any; its audio is checked outside any transaction."""
+    with unit_of_work(database) as work:
+        cached = usable_cached_render(find_valid_render(work.connection, context, blobs, key),
+                                      unit_token_budget(unit, settings), codec_steps_per_second(settings))
+        work.rollback()
+    return checked_cached_render(cached, blobs, unit.language, speech_tail_seconds)
+
+
+def _generate(provider: Any, text: str, unit: RenderUnit, speaker: str, parameters: dict[str, Any],
+              progress_callback: Any) -> dict[str, Any]:
+    generate_with_progress = getattr(provider, "generate_audio_with_progress", None)
+    if progress_callback is not None and callable(generate_with_progress):
+        return generate_with_progress(
+            text, speaker=speaker, language=unit.language,
+            progress_callback=progress_callback, **parameters,
+        )
+    return provider.generate_audio_batch([{
+        "text": text, "speaker": speaker, "language": unit.language, "parameters": parameters,
+    }])[0]
+
+
 def _synthesize(
     provider: Any, unit: RenderUnit, speaker: str, settings: dict[str, Any], *,
-    progress_callback: Any = None,
+    progress_callback: Any = None, take_check: TakeCheck | None = None,
 ) -> tuple[dict[str, Any], bytes, float, int, dict[str, Any]]:
     """Generate one unit within its token budget; a runaway is retried once in parity mode.
 
-    The budget and the retry are runtime safety bounds, not part of the render identity:
-    audio that ends on its own is the same with or without them.
+    With ``take_check``, a take that runs on past its text (``take_check.run_on``) is
+    generated again up to ``RUN_ON_RETRIES`` times and the take with the shortest tail
+    is kept. The budget and the retries are runtime safety bounds, not part of the
+    render identity: audio that ends on its own is the same with or without them.
     """
     text = unit.speech_plan.tts_input_text.strip()
     budget = unit_token_budget(unit, settings)
     rate = codec_steps_per_second(settings)
     bounded = {**settings, "max_new_tokens": budget, "instruct": unit.delivery}
     attempts = [bounded] if settings.get("parity_mode") else [bounded, {**bounded, "parity_mode": True}]
+    run_on_retries = 0
     for retries, parameters in enumerate(attempts):
-        generate_with_progress = getattr(provider, "generate_audio_with_progress", None)
-        if progress_callback is not None and callable(generate_with_progress):
-            response = generate_with_progress(
-                text, speaker=speaker, language=unit.language,
-                progress_callback=progress_callback, **parameters,
-            )
-        else:
-            response = provider.generate_audio_batch([{
-                "text": text, "speaker": speaker, "language": unit.language, "parameters": parameters,
-            }])[0]
+        response = _generate(provider, text, unit, speaker, parameters, progress_callback)
         audio, duration, sample_rate = decode_pcm_wav(response)
-        if not exhausted_speech_budget(duration, budget, rate):
-            if not isinstance(response.get("generation_parameters_used"), dict):
-                sent = {key: value for key, value in parameters.items() if key != "instruct"}
-                response = {**response, "generation_parameters_used": sent}
-            return response, audio, duration, sample_rate, {"token_budget": budget, "runaway_retries": retries}
-        _LOG.warning("speech model ran out its %s-step budget for span %s (parity_mode=%s)",
-                     budget, unit.span_id, parameters.get("parity_mode"))
+        if exhausted_speech_budget(duration, budget, rate):
+            _LOG.warning("speech model ran out its %s-step budget for span %s (parity_mode=%s)",
+                         budget, unit.span_id, parameters.get("parity_mode"))
+            continue
+        tail = take_check(audio, duration, unit.language) if take_check is not None else None
+        while run_on(tail) and run_on_retries < RUN_ON_RETRIES:
+            run_on_retries += 1
+            _LOG.warning("take for span %s runs on %.1f s past its text; generating it again (%s/%s)",
+                         unit.span_id, tail, run_on_retries, RUN_ON_RETRIES)
+            candidate = _generate(provider, text, unit, speaker, parameters, progress_callback)
+            candidate_audio, candidate_duration, candidate_rate = decode_pcm_wav(candidate)
+            if exhausted_speech_budget(candidate_duration, budget, rate):
+                continue
+            candidate_tail = take_check(candidate_audio, candidate_duration, unit.language)
+            if candidate_tail is not None and candidate_tail < tail:
+                response, audio, duration, sample_rate, tail = (
+                    candidate, candidate_audio, candidate_duration, candidate_rate, candidate_tail)
+        if not isinstance(response.get("generation_parameters_used"), dict):
+            sent = {key: value for key, value in parameters.items() if key != "instruct"}
+            response = {**response, "generation_parameters_used": sent}
+        return response, audio, duration, sample_rate, {
+            "token_budget": budget, "runaway_retries": retries,
+            "run_on_retries": run_on_retries, "speech_tail_seconds": tail,
+        }
     raise RenderFailure(
         f"The speech model did not finish “{text[:60]}” within {budget / rate:.0f} s, "
         "even after a retry in parity mode. Edit or remove this passage in Quotes, then render again.",
@@ -495,6 +550,7 @@ def _render_claimed(
             assert_model_revision(payload["provider_id"], payload["model_id"],
                                   payload["model_revision"])
             speaker = _voice_for(unit, profiles, payload["provider_id"])
+            cached = _reusable_render(database, context, blobs, key, unit, settings)
             with unit_of_work(database) as work:
                 current = work.jobs.get_job(context, job_id)
                 if current["status"] == "cancel_requested":
@@ -508,9 +564,6 @@ def _render_claimed(
                 ):
                     work.commit()
                     return True
-                cached = usable_cached_render(find_valid_render(work.connection, context, blobs, key),
-                                              unit_token_budget(unit, settings),
-                                              codec_steps_per_second(settings))
                 if cached is not None:
                     completed += 1
                     cache_hits += 1
@@ -548,10 +601,8 @@ def _render_claimed(
                 if not busy:
                     break
                 time.sleep(0.5)
+            cached = _reusable_render(database, context, blobs, key, unit, settings)
             with unit_of_work(database) as work:
-                cached = usable_cached_render(find_valid_render(work.connection, context, blobs, key),
-                                              unit_token_budget(unit, settings),
-                                              codec_steps_per_second(settings))
                 if cached is not None:
                     completed += 1
                     cache_hits += 1
@@ -569,7 +620,7 @@ def _render_claimed(
             started_at = time.perf_counter()
             with generation_class("offline"):
                 response, audio, duration, sample_rate, bounds = _synthesize(
-                    provider, unit, speaker, settings,
+                    provider, unit, speaker, settings, take_check=speech_tail_seconds,
                     progress_callback=_generation_progress_callback(
                         database, context, job_id=job_id, worker_id=worker_id,
                         lease_token=token, completed=completed,
@@ -806,10 +857,8 @@ def _preview_claimed(
                     return True
                 work.jobs.renew_lease(context, job_id=job_id, worker_id=worker_id,
                                       lease_token=token, lease_seconds=JOB_LEASE_SECONDS)
-                cached = usable_cached_render(find_valid_render(work.connection, context, blobs, key),
-                                              unit_token_budget(unit, settings),
-                                              codec_steps_per_second(settings))
                 work.commit()
+            cached = _reusable_render(database, context, blobs, key, unit, settings)
             if cached is not None:
                 refs.append({"render_id": cached["id"], "audio_asset_id": cached["audio_asset_id"]})
                 continue
@@ -817,7 +866,8 @@ def _preview_claimed(
             before_gpu = _gpu_memory_bytes()
             started_at = time.perf_counter()
             with generation_class("preview"):
-                response, audio, duration, sample_rate, bounds = _synthesize(provider, unit, speaker, settings)
+                response, audio, duration, sample_rate, bounds = _synthesize(provider, unit, speaker, settings,
+                                                                             take_check=speech_tail_seconds)
             wall_seconds = time.perf_counter() - started_at
             _voice_for(unit, profiles, payload["provider_id"])
             refs.append(_save_render(

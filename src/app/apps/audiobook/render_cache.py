@@ -32,7 +32,7 @@ def find_valid_render(
 ) -> dict[str, Any] | None:
     rows = connection.execute(
         """
-        SELECT id, audio_asset_id, audio_checksum, duration_seconds, sample_rate
+        SELECT id, audio_asset_id, audio_checksum, duration_seconds, sample_rate, diagnostics
           FROM omnix_audiobook_renders
          WHERE workspace_id = %s AND render_key = %s AND status = 'completed'
          ORDER BY created_at DESC, id DESC
@@ -49,5 +49,6 @@ def find_valid_render(
         asset = {key: str(stored[key]) for key in
                  ("id", "module", "lifecycle_status", "checksum_sha256", "storage_provider", "storage_key")}
         if valid_render_blob(render, asset, blobs):
-            return render
+            return {**render, "storage_key": asset["storage_key"],
+                    "diagnostics": row[5] if isinstance(row[5], dict) else {}}
     return None
