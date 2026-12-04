@@ -7,6 +7,7 @@ import {
   type CharacterDraft, draftOf, emptyCharacterDraft, withCharacter, withWorldNote, withoutCharacter, withoutNote,
 } from './storyBibleModel';
 import type { SaveFeedback } from './storyModel';
+import { AddEntry, EntryTool, RemoveTool } from './StoryBibleParts';
 import { StoryPresetsCard } from './StoryPresetsCard';
 import { CharacterNow, DiscoveredCard, type StateEdit, runPageNumbers } from './StoryStateEntries';
 import { storyErrorMessage } from './useStoryJob';
@@ -108,7 +109,7 @@ function CharactersCard({ busy, cast, now, onChange }: {
       {cast.length ? (
         <ul className="storyteller-bible-list">
           {cast.map((character) => (editing === character.id ? (
-            <li key={character.id}>
+            <li className="storyteller-bible-entry" key={character.id}>
               <CharacterForm
                 busy={busy}
                 initial={draftOf(character)}
@@ -118,28 +119,47 @@ function CharactersCard({ busy, cast, now, onChange }: {
               />
             </li>
           ) : (
-            <li key={character.id}>
-              <div>
-                <strong>{character.name}</strong>
-                {character.role ? <em>{character.role}</em> : null}
-                {character.aliases.length ? <small>Also called {character.aliases.join(', ')}</small> : null}
-                {character.description ? <span>{character.description}</span> : null}
-                <CharacterNow
-                  busy={busy}
-                  canEdit={now.canEdit}
-                  character={character}
-                  entry={now.entries.get(character.id)}
-                  numbers={now.numbers}
-                  onEdit={now.onEdit}
-                />
+            <li className="storyteller-bible-entry" key={character.id}>
+              <div className="storyteller-bible-entry-head">
+                <div className="storyteller-bible-entry-title">
+                  <strong>{character.name}</strong>
+                  {character.role ? <em className="storyteller-bible-tag">{character.role}</em> : null}
+                </div>
+                <div className="storyteller-bible-tools">
+                  <EntryTool busy={busy} label={`Edit ${character.name}`} onClick={() => setEditing(character.id)}>Edit</EntryTool>
+                  <RemoveTool
+                    busy={busy}
+                    name={character.name}
+                    note="The story won't bring them back."
+                    onRemove={() => void onChange(withoutCharacter(cast, character.id))}
+                  />
+                </div>
               </div>
-              <button type="button" disabled={busy} onClick={() => setEditing(character.id)}>Edit {character.name}</button>
-              <button type="button" disabled={busy} onClick={() => void onChange(withoutCharacter(cast, character.id))}>Remove {character.name}</button>
+              {character.aliases.length ? <small className="storyteller-bible-aliases">Also called {character.aliases.join(', ')}</small> : null}
+              {character.description ? <p className="storyteller-bible-text">{character.description}</p> : null}
+              <CharacterNow
+                busy={busy}
+                canEdit={now.canEdit}
+                character={character}
+                entry={now.entries.get(character.id)}
+                numbers={now.numbers}
+                onEdit={now.onEdit}
+              />
             </li>
           )))}
         </ul>
       ) : <p>No characters yet. Add one, or let the story bring them in.</p>}
-      <CharacterForm busy={busy} initial={emptyCharacterDraft} label="Add character" onSubmit={(draft) => onChange(withCharacter(cast, draft))} />
+      <AddEntry label="New character">
+        {(close) => (
+          <CharacterForm
+            busy={busy}
+            initial={emptyCharacterDraft}
+            label="Add character"
+            onCancel={close}
+            onSubmit={async (draft) => { const saved = await onChange(withCharacter(cast, draft)); if (saved) close(); return saved; }}
+          />
+        )}
+      </AddEntry>
     </section>
   );
 }
@@ -148,9 +168,9 @@ function CharacterForm({ busy, initial, label, onSubmit, onCancel }: {
   busy: boolean;
   initial: CharacterDraft;
   label: string;
-  /** Resolves to whether the save took; the form clears only then. */
+  /** Resolves to whether the save took; the form closes only then, so the writer's text stays when it did not. */
   onSubmit: (draft: CharacterDraft) => Promise<boolean>;
-  onCancel?: () => void;
+  onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(initial);
   const field = (key: keyof CharacterDraft) => ({
@@ -163,7 +183,7 @@ function CharacterForm({ busy, initial, label, onSubmit, onCancel }: {
       aria-label={label}
       onSubmit={(event) => {
         event.preventDefault();
-        void onSubmit(draft).then((saved) => { if (saved && !onCancel) setDraft(emptyCharacterDraft); });
+        void onSubmit(draft);
       }}
     >
       <input aria-label="Character name" maxLength={120} placeholder="Name" {...field('name')} />
@@ -172,7 +192,7 @@ function CharacterForm({ busy, initial, label, onSubmit, onCancel }: {
       <textarea aria-label="Character description" maxLength={2000} placeholder="Who they are" rows={2} {...field('description')} />
       <div>
         <button type="submit" disabled={busy || !draft.name.trim()}>{label}</button>
-        {onCancel ? <button type="button" onClick={onCancel}>Cancel</button> : null}
+        <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
@@ -191,7 +211,7 @@ function WorldNotesCard({ busy, notes, onChange }: {
       {world.length ? (
         <ul className="storyteller-bible-list">
           {world.map((note) => (editing === note.id ? (
-            <li key={note.id}>
+            <li className="storyteller-bible-entry" key={note.id}>
               <NoteForm
                 busy={busy}
                 initial={note}
@@ -201,15 +221,29 @@ function WorldNotesCard({ busy, notes, onChange }: {
               />
             </li>
           ) : (
-            <li key={note.id}>
-              <div><strong>{note.title || 'Untitled note'}</strong>{note.body ? <span>{note.body}</span> : null}</div>
-              <button type="button" disabled={busy} onClick={() => setEditing(note.id)}>Edit {note.title || 'note'}</button>
-              <button type="button" disabled={busy} onClick={() => void onChange(withoutNote(notes, note.id))}>Remove {note.title || 'note'}</button>
+            <li className="storyteller-bible-entry" key={note.id}>
+              <div className="storyteller-bible-entry-head">
+                <div className="storyteller-bible-entry-title"><strong>{note.title || 'Untitled note'}</strong></div>
+                <div className="storyteller-bible-tools">
+                  <EntryTool busy={busy} label={`Edit ${note.title || 'note'}`} onClick={() => setEditing(note.id)}>Edit</EntryTool>
+                  <EntryTool busy={busy} label={`Remove ${note.title || 'note'}`} onClick={() => void onChange(withoutNote(notes, note.id))}>Remove</EntryTool>
+                </div>
+              </div>
+              {note.body ? <p className="storyteller-bible-text">{note.body}</p> : null}
             </li>
           )))}
         </ul>
       ) : <p>Places, rules and history the story must keep to.</p>}
-      <NoteForm busy={busy} label="Add note" onSubmit={(title, body) => onChange(withWorldNote(notes, title, body))} />
+      <AddEntry label="New note">
+        {(close) => (
+          <NoteForm
+            busy={busy}
+            label="Add note"
+            onCancel={close}
+            onSubmit={async (title, body) => { const saved = await onChange(withWorldNote(notes, title, body)); if (saved) close(); return saved; }}
+          />
+        )}
+      </AddEntry>
     </section>
   );
 }
@@ -218,9 +252,9 @@ function NoteForm({ busy, initial, label, onSubmit, onCancel }: {
   busy: boolean;
   initial?: { title: string; body: string };
   label: string;
-  /** Resolves to whether the save took; the form clears only then. */
+  /** Resolves to whether the save took; the form closes only then. */
   onSubmit: (title: string, body: string) => Promise<boolean>;
-  onCancel?: () => void;
+  onCancel: () => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
@@ -230,14 +264,14 @@ function NoteForm({ busy, initial, label, onSubmit, onCancel }: {
       aria-label={label}
       onSubmit={(event) => {
         event.preventDefault();
-        void onSubmit(title, body).then((saved) => { if (saved && !onCancel) { setTitle(''); setBody(''); } });
+        void onSubmit(title, body);
       }}
     >
       <input aria-label="Note title" maxLength={200} placeholder="Title" value={title} onChange={(event) => setTitle(event.currentTarget.value)} />
       <textarea aria-label="Note text" maxLength={20000} placeholder="What the story must keep to" rows={3} value={body} onChange={(event) => setBody(event.currentTarget.value)} />
       <div>
         <button type="submit" disabled={busy || !(title.trim() || body.trim())}>{label}</button>
-        {onCancel ? <button type="button" onClick={onCancel}>Cancel</button> : null}
+        <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );

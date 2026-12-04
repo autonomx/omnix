@@ -236,8 +236,10 @@ NODES = [
          "the story keeps its own record of the cast and world beside the writer's text (story/world_state.py): with "
          "the summary, a page records what it changed (omnix_story_pages.changes: a character's now line, a fact "
          "discovered), the state is those changes replayed along the visible run and goes with every page, the "
-         "writer corrects, pins or removes an entry on the run's newest page (POST .../state), and a character the "
-         "writer removed is not brought back "
+         "writer corrects, pins or removes an entry on the run's newest page (POST .../state), a character's change "
+         "may carry the name the story revealed, which the cast entry takes with its old name as an alias unless "
+         "the writer named it (omnix_story_characters.name_locked), and a character the writer removed is not "
+         "brought back "
          "(omnix_story_projects.dismissed_characters); "
          "the visible run is one chain of parent_page_id, so undo and Continue from here hide pages and never delete "
          "them, and Keep this run saves a kept_run version; continuing from a selected line (POST "
@@ -654,7 +656,7 @@ FLOWS = [
          S("story", "run_story_job loads the project; _player_move reads the move; interactive_context picks the newest summary and the pages since it; summary_due decides whether this page brings it up to date; world_state.story_state replays the run's changes into each character's now line and the discovered facts for the bible", frm="worker",
            files=[A + "apps/story/jobs.py", A + "apps/story/prompts.py"]),
          S("providers", "StructuredOutputGateway writes one page per call within the reply length's token cap; a cut-off reply, or one only of the played character's lines, is asked for again", files=[A + "providers/structured/gateway.py", A + "apps/story/page_contract.py"]),
-         S("persistence", "check_page checks speakers against the cast and keeps only the changes that name a character or a fact; a line said in character opens the page, an action is retold before the reply keeping the played character's lines only in the player's words, and the model's other lines for that character are dropped; a short reply is cut to its length's blocks; record_job_result commits the page, its move (kind, character), summary and changes, adds the characters it introduced to the cast unless the writer dismissed them, then the job completes",
+         S("persistence", "check_page checks speakers against the cast and keeps only the changes that name a character or a fact; a line said in character opens the page, an action is retold before the reply keeping the played character's lines only in the player's words, and the model's other lines for that character are dropped; a short reply is cut to its length's blocks; record_job_result commits the page, its move (kind, character), summary and changes, adds the characters it introduced to the cast unless the writer dismissed them, renames a character whose name the page revealed (not one the writer named), then the job completes",
            frm="story", files=[A + "apps/story/page_contract.py", A + "apps/story/service.py", A + "apps/story/repository.py"]),
          S("events", "job.running, then job.completed on /events", frm="jobs"),
          S("web_events", "useJobEventRefresh refetches the tracked job; the project refetches when it settles", frm="events",

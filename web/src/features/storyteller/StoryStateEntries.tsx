@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import type { StoryChange, StoryCharacter, StoryCharacterState, StoryFact, StoryProject, StoryStateEdit } from './api/storyClient';
+import { EntryTool, PageChip } from './StoryBibleParts';
 import { storyRun } from './storyRunModel';
 
 /** Sends a correction; resolves to whether it took, so a form keeps the writer's text when it did not. */
@@ -13,11 +14,6 @@ export type StateEdit = (edit: StoryStateEdit) => Promise<boolean>;
 /** The visible run's page numbers by page id, to say which page last changed an entry. */
 export function runPageNumbers(project: StoryProject | null): Map<string, number> {
   return new Map(storyRun(project).map((step) => [step.page.id, step.number]));
-}
-
-function PageMark({ numbers, pageId }: { numbers: Map<string, number>; pageId: string | null | undefined }) {
-  const number = pageId ? numbers.get(pageId) : undefined;
-  return number ? <small>p. {number}</small> : null;
 }
 
 function StateForm({ busy, initialText, initialTitle, label, onCancel, onSubmit, textLabel }: {
@@ -80,32 +76,39 @@ export function CharacterNow({ busy, canEdit, character, entry, numbers, onEdit 
   if (!entry) {
     return canEdit ? (
       <div className="storyteller-state-actions">
-        <button type="button" disabled={busy} onClick={() => setEditing(true)}>Set where {name} stands</button>
+        <EntryTool busy={busy} label={`Set where ${name} stands`} onClick={() => setEditing(true)}>Set where they stand</EntryTool>
       </div>
     ) : null;
   }
   return (
-    <div className="storyteller-state-now">
-      <p><em>Now</em> {entry.now} <PageMark numbers={numbers} pageId={entry.page_id} /></p>
-      <div className="storyteller-state-actions">
-        <button type="button" disabled={busy || !canEdit} onClick={() => setEditing(true)}>Edit where {name} stands</button>
-        <button
-          aria-pressed={entry.pinned}
-          title="A pinned line is kept as it is until you change it"
-          type="button"
-          disabled={busy || !canEdit}
-          onClick={() => void onEdit({ kind: 'character', id: character.id, pinned: !entry.pinned })}
-        >
-          Pin where {name} stands
-        </button>
-        <button
-          type="button"
-          disabled={busy || !canEdit}
-          onClick={() => void onEdit({ kind: 'character', id: character.id, removed: true })}
-        >
-          Clear where {name} stands
-        </button>
+    <div className={`storyteller-state-now${entry.pinned ? ' pinned' : ''}`}>
+      <div className="storyteller-state-now-head">
+        <em>Now</em>
+        {entry.pinned ? <span className="storyteller-bible-tag">Pinned</span> : null}
+        <PageChip number={entry.page_id ? numbers.get(entry.page_id) : undefined} />
+        {canEdit ? (
+          <div className="storyteller-bible-tools">
+            <EntryTool busy={busy} label={`Edit where ${name} stands`} onClick={() => setEditing(true)}>Edit</EntryTool>
+            <EntryTool
+              busy={busy}
+              label={`Pin where ${name} stands`}
+              onClick={() => void onEdit({ kind: 'character', id: character.id, pinned: !entry.pinned })}
+              pressed={entry.pinned}
+              title="A pinned line is kept as it is until you change it"
+            >
+              {entry.pinned ? 'Unpin' : 'Pin'}
+            </EntryTool>
+            <EntryTool
+              busy={busy}
+              label={`Clear where ${name} stands`}
+              onClick={() => void onEdit({ kind: 'character', id: character.id, removed: true })}
+            >
+              Clear
+            </EntryTool>
+          </div>
+        ) : null}
       </div>
+      <p>{entry.now}</p>
     </div>
   );
 }
@@ -127,7 +130,7 @@ export function DiscoveredCard({ busy, facts, numbers, onEdit }: {
       {facts.length ? (
         <ul className="storyteller-bible-list">
           {facts.map((fact) => (editing === fact.id ? (
-            <li key={fact.id}>
+            <li className="storyteller-bible-entry" key={fact.id}>
               <StateForm
                 busy={busy}
                 initialText={fact.text}
@@ -139,25 +142,30 @@ export function DiscoveredCard({ busy, facts, numbers, onEdit }: {
               />
             </li>
           ) : (
-            <li key={fact.id}>
-              <div>
-                <strong>{fact.title}</strong>
-                {fact.pinned ? <em>Pinned</em> : null}
-                <span>{fact.text} <PageMark numbers={numbers} pageId={fact.page_id} /></span>
+            <li className={`storyteller-bible-entry${fact.pinned ? ' pinned' : ''}`} key={fact.id}>
+              <div className="storyteller-bible-entry-head">
+                <div className="storyteller-bible-entry-title">
+                  <strong>{fact.title}</strong>
+                  {fact.pinned ? <span className="storyteller-bible-tag">Pinned</span> : null}
+                  <PageChip number={fact.page_id ? numbers.get(fact.page_id) : undefined} />
+                </div>
+                <div className="storyteller-bible-tools">
+                  <EntryTool busy={busy} label={`Edit ${fact.title}`} onClick={() => setEditing(fact.id)}>Edit</EntryTool>
+                  <EntryTool
+                    busy={busy}
+                    label={`Pin ${fact.title}`}
+                    onClick={() => void onEdit({ kind: 'world', id: fact.id, pinned: !fact.pinned })}
+                    pressed={fact.pinned}
+                    title="A pinned fact is always sent with the story and kept as it is"
+                  >
+                    {fact.pinned ? 'Unpin' : 'Pin'}
+                  </EntryTool>
+                  <EntryTool busy={busy} label={`Remove ${fact.title}`} onClick={() => void onEdit({ kind: 'world', id: fact.id, removed: true })}>
+                    Remove
+                  </EntryTool>
+                </div>
               </div>
-              <button type="button" disabled={busy} onClick={() => setEditing(fact.id)}>Edit {fact.title}</button>
-              <button
-                aria-pressed={fact.pinned}
-                title="A pinned fact is always sent with the story and kept as it is"
-                type="button"
-                disabled={busy}
-                onClick={() => void onEdit({ kind: 'world', id: fact.id, pinned: !fact.pinned })}
-              >
-                Pin {fact.title}
-              </button>
-              <button type="button" disabled={busy} onClick={() => void onEdit({ kind: 'world', id: fact.id, removed: true })}>
-                Remove {fact.title}
-              </button>
+              <p className="storyteller-bible-text">{fact.text}</p>
             </li>
           )))}
         </ul>
@@ -175,7 +183,8 @@ export function PageChanges({ number, project, changes }: { number: number; proj
     <ul aria-label={`What changed on page ${number}`} className="story-page-changes">
       {story.map((change) => (
         <li key={`${change.kind}:${change.id}`}>
-          <strong>{change.kind === 'character' ? names.get(change.id) ?? change.id : change.title}</strong> {change.text}
+          <strong>{change.kind === 'character' ? names.get(change.id) ?? change.id : change.title}</strong>
+          {change.name ? ` Revealed as ${change.name}.` : null} {change.text}
         </li>
       ))}
     </ul>

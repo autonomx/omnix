@@ -45,19 +45,30 @@ describe('The story keeps a record of its cast and world', () => {
     expect(screen.queryByRole('list', { name: 'What changed on page 2' })).not.toBeInTheDocument();
   });
 
+  it("says so under the page when the story reveals a character's name", async () => {
+    storyServer({ projects: [project('project-1', {
+      mode: 'interactive',
+      characters: [character('woman', 'Vera', { aliases: ['Woman in the Charcoal Coat'] })],
+      pages: [page('p1', 'She told him her name.', { changes: [change('character', 'woman', 'In the alley.', '', 'Vera')] })],
+    })] });
+    renderStoryteller();
+    const changed = await screen.findByRole('list', { name: 'What changed on page 1' });
+    expect(within(changed).getByText('Vera').closest('li')).toHaveTextContent('Vera Revealed as Vera. In the alley.');
+  });
+
   it("shows where a character stands now, and the writer's correction is sent and shown", async () => {
     const server = storyServer({ projects: [evolving()] });
     renderStoryteller();
     await screen.findByText('Night fell.');
     fireEvent.click(screen.getByRole('tab', { name: 'Characters' }));
     const cast = screen.getByRole('region', { name: 'Characters' });
-    expect(within(cast).getByText('At the ford.', { exact: false })).toHaveTextContent('Now At the ford. p. 1');
+    expect(within(cast).getByText('At the ford.').closest('.storyteller-state-now')).toHaveTextContent(/^Now\s*p\. 1.*At the ford\.$/);
 
     fireEvent.click(within(cast).getByRole('button', { name: 'Edit where Mara stands' }));
     fireEvent.change(within(cast).getByLabelText('Where Mara stands now'), { target: { value: 'Hiding in the mill.' } });
     fireEvent.click(within(cast).getByRole('button', { name: 'Save where Mara stands' }));
     await waitFor(() => expect(lastEdit(server)).toEqual({ kind: 'character', id: 'mara', text: 'Hiding in the mill.' }));
-    expect(await within(cast).findByText('Hiding in the mill.', { exact: false })).toHaveTextContent('p. 2');
+    expect((await within(cast).findByText('Hiding in the mill.')).closest('.storyteller-state-now')).toHaveTextContent('p. 2');
     // A character the story has no line for yet can be given one.
     fireEvent.click(within(cast).getByRole('button', { name: 'Set where Tobin stands' }));
     expect(within(cast).getByLabelText('Where Tobin stands now')).toHaveValue('');

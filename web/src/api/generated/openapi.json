@@ -66726,6 +66726,11 @@
             "title": "Kind",
             "type": "string"
           },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
           "pinned": {
             "anyOf": [
               {
@@ -66758,6 +66763,7 @@
           "id",
           "title",
           "text",
+          "name",
           "by",
           "pinned",
           "removed"

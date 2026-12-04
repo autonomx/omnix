@@ -224,7 +224,10 @@ _REPLY_CHANGES = (
     "after <summary> (all of them when there is none) and on this page, in at most six entries. "
     '{"kind": "character", "id": "<an id from <cast> or new_characters>", "text": "..."} says in one sentence '
     "where that character now is and how they stand: their condition, what they know, how they stand with the "
-    'others. {"kind": "world", "title": "...", "text": "..."} names a place, thing or fact the story established '
+    "others. When the story reveals the real name of a character of <cast> known so far by a description (the "
+    'woman in the grey coat says she is Vera), add "name": "Vera" to that character\'s entry: only a name the '
+    "story has made plain, never a guess, an alias or a nickname. "
+    '{"kind": "world", "title": "...", "text": "..."} names a place, thing or fact the story established '
     "or changed, with one sentence about it; use the title it has in <discovered> when it is there. Leave out "
     "what did not change; otherwise an empty list."
 )

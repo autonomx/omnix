@@ -43,6 +43,23 @@ def test_a_page_keeps_only_the_changes_it_can_name():
     assert len(check_page(many, CAST).changes) == STORY_CHANGES_MAX
 
 
+def test_a_change_may_carry_the_name_the_story_revealed():
+    """Owner 2026-12-04: a character known by a description is named on the page that reveals it; a name alone is
+    a change, and the "now" line of a name-only change leaves the record as it was."""
+    reply = StoryPageReply.model_validate({"blocks": [{"text": "Rain."}], "changes": [
+        {"kind": "character", "id": "tobin", "name": "  Tobin Ash\x07 ", "text": "Says his name at last."},
+        {"kind": "character", "id": "mara", "name": "Mara the Bold"},
+        {"kind": "character", "id": "mara", "name": "", "text": ""},
+    ]})
+    changes = check_page(reply, CAST).changes
+    assert changes[0] == {"kind": "character", "id": "tobin", "text": "Says his name at last.", "by": "story",
+                          "name": "Tobin Ash"}
+    # The last entry for a character counts, as for any change: an empty one is dropped, so the name stays.
+    assert changes[1] == {"kind": "character", "id": "mara", "text": "", "by": "story", "name": "Mara the Bold"}
+    state = story_state([_page("p1", _story("character", "mara", "At the ford.")), _page("p2", changes[1])])
+    assert [(entry["id"], entry["now"]) for entry in state["characters"]] == [("mara", "At the ford.")]
+
+
 def test_a_short_reply_that_carries_the_summary_has_room_for_it():
     assert page_contract("line").max_tokens == 1_024
     assert page_contract("line", ask_summary=True).max_tokens == 2_048

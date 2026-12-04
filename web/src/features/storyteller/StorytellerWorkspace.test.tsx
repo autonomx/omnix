@@ -450,21 +450,29 @@ describe('StorytellerWorkspace', () => {
     // A character a page introduced is in the cast at once (owner, 2026-12-04), to edit or remove like any other.
     expect(await screen.findByRole('button', { name: 'Edit Ghost' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Suggested characters' })).not.toBeInTheDocument();
+    // Removing asks first: the story will not bring them back.
     fireEvent.click(screen.getByRole('button', { name: 'Remove Ghost' }));
+    expect(server.calls('PUT', /^\/api\/story\/projects\/project-1\/characters$/)).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, remove Ghost' }));
     // Each save finishes (its buttons come back) before the next change, which builds on the saved cast.
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove Ghost' })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Tobin' })).toBeEnabled());
     expect(server.store.get('project-1')?.characters.map((entry) => entry.id)).toEqual(['mira', 'tobin']);
 
+    // The form to add one opens when asked for, and closes once the character is saved.
+    expect(screen.queryByRole('form', { name: 'Add character' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'New character' }));
     const add = screen.getByRole('form', { name: 'Add character' });
     fireEvent.change(within(add).getByLabelText('Character name'), { target: { value: 'Old Wren' } });
     fireEvent.change(within(add).getByLabelText('Also called'), { target: { value: 'Wren, the keeper' } });
     fireEvent.click(within(add).getByRole('button', { name: 'Add character' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Old Wren' })).toBeEnabled());
+    expect(screen.queryByRole('form', { name: 'Add character' })).not.toBeInTheDocument();
     expect(server.store.get('project-1')?.characters).toHaveLength(3);
     expect(server.store.get('project-1')?.characters[2]).toMatchObject({ id: 'old-wren', name: 'Old Wren', aliases: ['Wren', 'the keeper'] });
 
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }));
     const note = screen.getByRole('form', { name: 'Add note' });
     fireEvent.change(within(note).getByLabelText('Note title'), { target: { value: 'The orchard' } });
     fireEvent.change(within(note).getByLabelText('Note text'), { target: { value: 'Fruit holds one memory each.' } });
@@ -487,6 +495,7 @@ describe('StorytellerWorkspace', () => {
     renderStoryteller();
     fireEvent.click(await screen.findByRole('tab', { name: /Characters/ }));
     await screen.findByRole('button', { name: 'Edit Mira' });
+    fireEvent.click(screen.getByRole('button', { name: 'New character' }));
     const add = screen.getByRole('form', { name: 'Add character' });
     fireEvent.change(within(add).getByLabelText('Character name'), { target: { value: 'Old Wren' } });
     fireEvent.click(within(add).getByRole('button', { name: 'Add character' }));
@@ -546,6 +555,7 @@ describe('StorytellerWorkspace', () => {
     renderStoryteller();
     expect(await screen.findByText('The orchard rang like crystal at sunset.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New preset' }));
     const add = screen.getByRole('form', { name: 'Add preset' });
     fireEvent.change(within(add).getByLabelText('Preset name'), { target: { value: 'Noir' } });
     fireEvent.change(within(add).getByLabelText('Preset tone'), { target: { value: 'Bleak' } });

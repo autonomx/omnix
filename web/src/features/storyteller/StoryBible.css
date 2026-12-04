@@ -40,39 +40,163 @@
     margin: 0;
   }
 
+  /* Buttons of the cards' forms and confirmations; an entry's tools are lighter (below). */
+  .storyteller-bible-card button {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.82rem;
+    min-height: 2.1rem;
+    padding: 0 0.7rem;
+  }
+
+  .storyteller-bible-card button[type='submit'] {
+    background: linear-gradient(135deg, var(--c-cyan-720), var(--accent-violet-540));
+    border-color: transparent;
+    color: var(--c-neutral-1000);
+    font-weight: 600;
+  }
+
+  .storyteller-bible-card button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
   .storyteller-bible-list {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.6rem;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  .storyteller-bible-list li {
-    align-items: start;
+  /* One character, note, fact or preset: its name and tools on one line, then what the story knows of it. */
+  .storyteller-bible-entry {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 3%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+    border-radius: 0.55rem;
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.6rem 0.7rem;
+  }
+
+  .storyteller-bible-entry.pinned {
+    border-color: color-mix(in srgb, var(--accent-violet-540) 50%, transparent);
+  }
+
+  .storyteller-bible-entry-head {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .storyteller-bible-entry-title {
+    align-items: center;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-
-  .storyteller-bible-list li > div {
-    display: grid;
-    flex: 1 1 12rem;
-    gap: 0.15rem;
+    gap: 0.35rem;
     min-width: 0;
+    padding-top: 0.15rem;
   }
 
-  .storyteller-bible-list span,
-  .storyteller-bible-list small {
-    color: var(--fg-slate-730);
-    font-size: 0.82rem;
+  .storyteller-bible-entry-title strong {
+    font-size: 0.95rem;
     overflow-wrap: anywhere;
   }
 
-  .storyteller-bible-list em {
+  .storyteller-bible-card .storyteller-bible-text {
+    color: var(--fg-slate-730);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .storyteller-bible-aliases {
+    color: var(--fg-slate-730);
+    font-size: 0.76rem;
+    font-style: italic;
+    overflow-wrap: anywhere;
+  }
+
+  .storyteller-bible-tag {
+    background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    border-radius: 999px;
     color: var(--fg-violet-920);
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     font-style: normal;
+    letter-spacing: 0.02em;
+    padding: 0.05rem 0.45rem;
+  }
+
+  .storyteller-bible-page {
+    color: var(--fg-slate-730);
+    font-size: 0.72rem;
+  }
+
+  .storyteller-bible-tools {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 0.1rem;
+    justify-content: flex-end;
+  }
+
+  .storyteller-bible-card .storyteller-bible-tool {
+    background: transparent;
+    border-color: transparent;
+    border-radius: 0.4rem;
+    color: var(--fg-slate-730);
+    font-size: 0.76rem;
+    min-height: 1.75rem;
+    padding: 0 0.45rem;
+  }
+
+  .storyteller-bible-card .storyteller-bible-tool:hover:not(:disabled),
+  .storyteller-bible-card .storyteller-bible-tool:focus-visible {
+    background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    color: var(--fg-slate-970-2);
+  }
+
+  .storyteller-bible-card .storyteller-bible-tool[aria-pressed='true'] {
+    color: var(--fg-violet-920);
+  }
+
+  /* "New character", "New note": the form opens only when wanted. */
+  .storyteller-bible-card .storyteller-bible-add {
+    background: transparent;
+    border-style: dashed;
+    color: var(--fg-slate-730);
+    width: 100%;
+  }
+
+  .storyteller-bible-card .storyteller-bible-add:hover,
+  .storyteller-bible-card .storyteller-bible-add:focus-visible {
+    border-color: color-mix(in srgb, var(--accent-violet-540) 60%, transparent);
+    color: var(--fg-slate-970-2);
+  }
+
+  .storyteller-bible-confirm {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: flex-end;
+  }
+
+  .storyteller-bible-confirm span {
+    color: var(--fg-slate-730);
+    font-size: 0.76rem;
+  }
+
+  .storyteller-bible-card .storyteller-bible-danger {
+    background: color-mix(in srgb, var(--c-red-640) 14%, transparent);
+    border-color: color-mix(in srgb, var(--c-red-640) 55%, transparent);
+    color: var(--fg-red-810);
   }
 
   .storyteller-bible-form {
@@ -97,57 +221,51 @@
     gap: 0.45rem;
   }
 
-  .storyteller-bible button {
-    background: color-mix(in srgb, var(--wash-neutral-1000) 3.5%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
-    border-radius: 0.5rem;
-    color: var(--fg-slate-970-2);
-    cursor: pointer;
-    font-size: 0.82rem;
-    min-height: 2.1rem;
-    padding: 0 0.7rem;
-  }
-
-  .storyteller-bible button[type='submit'] {
-    background: linear-gradient(135deg, var(--c-cyan-720), var(--accent-violet-540));
-  }
-
-  .storyteller-bible button:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
   /* The story's own record (ST-8): where a character stands now, under what the writer wrote of them. */
   .storyteller-state-now {
-    border-left: 2px solid color-mix(in srgb, var(--accent-violet-540) 45%, transparent);
+    background: color-mix(in srgb, var(--accent-violet-540) 7%, transparent);
+    border-left: 2px solid color-mix(in srgb, var(--accent-violet-540) 55%, transparent);
+    border-radius: 0 0.45rem 0.45rem 0;
     display: grid;
-    gap: 0.35rem;
-    margin-top: 0.35rem;
-    padding-left: 0.55rem;
+    gap: 0.2rem;
+    margin-top: 0.1rem;
+    padding: 0.4rem 0.55rem 0.5rem;
   }
 
-  .storyteller-state-now p em {
-    font-size: 0.72rem;
+  .storyteller-state-now.pinned {
+    border-left-color: var(--accent-violet-540);
+  }
+
+  .storyteller-state-now-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .storyteller-state-now-head > em {
+    color: var(--fg-violet-920);
+    font-size: 0.68rem;
     font-style: normal;
-    letter-spacing: 0.04em;
-    margin-right: 0.3rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
-  .storyteller-state-now small,
-  .storyteller-bible-list span small {
-    color: var(--fg-slate-730);
-    margin-left: 0.3rem;
+  .storyteller-state-now-head .storyteller-bible-tools {
+    margin-left: auto;
+  }
+
+  .storyteller-bible-card .storyteller-state-now p {
+    color: var(--fg-slate-970-2);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
   }
 
   .storyteller-state-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
-    margin-top: 0.35rem;
-  }
-
-  .storyteller-bible-card button[aria-pressed='true'] {
-    border-color: color-mix(in srgb, var(--accent-violet-540) 70%, transparent);
   }
 }

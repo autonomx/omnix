@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { StoryNote, StoryNoteInput } from './api/storyClient';
+import { AddEntry, EntryTool } from './StoryBibleParts';
 import { type PresetDraft, emptyPresetDraft, presetDraftOf, withPreset, withoutNote } from './storyBibleModel';
 
 /**
@@ -22,7 +23,7 @@ export function StoryPresetsCard({ busy, notes, activeId, onChange, onUse }: {
       {presets.length ? (
         <ul className="storyteller-bible-list">
           {presets.map((preset) => (editing === preset.id ? (
-            <li key={preset.id}>
+            <li className="storyteller-bible-entry" key={preset.id}>
               <PresetForm
                 busy={busy}
                 initial={presetDraftOf(preset)}
@@ -32,25 +33,39 @@ export function StoryPresetsCard({ busy, notes, activeId, onChange, onUse }: {
               />
             </li>
           ) : (
-            <li key={preset.id}>
-              <div>
-                <strong>{preset.title}</strong>
-                {preset.id === activeId ? <em>In use</em> : null}
-                {preset.tone || preset.writing_style ? <small>{[preset.tone, preset.writing_style].filter(Boolean).join(' · ')}</small> : null}
-                {preset.body ? <span>{preset.body}</span> : null}
+            <li className={`storyteller-bible-entry${preset.id === activeId ? ' pinned' : ''}`} key={preset.id}>
+              <div className="storyteller-bible-entry-head">
+                <div className="storyteller-bible-entry-title">
+                  <strong>{preset.title}</strong>
+                  {preset.id === activeId ? <span className="storyteller-bible-tag">In use</span> : null}
+                </div>
+                <div className="storyteller-bible-tools">
+                  {preset.id === activeId ? (
+                    <EntryTool busy={busy} label={`Stop using ${preset.title}`} onClick={() => void onUse('')}>Stop using</EntryTool>
+                  ) : (
+                    <EntryTool busy={busy} label={`Use ${preset.title}`} onClick={() => void onUse(preset.id)}>Use</EntryTool>
+                  )}
+                  <EntryTool busy={busy} label={`Edit ${preset.title}`} onClick={() => setEditing(preset.id)}>Edit</EntryTool>
+                  <EntryTool busy={busy} label={`Remove ${preset.title}`} onClick={() => void onChange(withoutNote(notes, preset.id))}>Remove</EntryTool>
+                </div>
               </div>
-              {preset.id === activeId ? (
-                <button type="button" disabled={busy} onClick={() => void onUse('')}>Stop using {preset.title}</button>
-              ) : (
-                <button type="button" disabled={busy} onClick={() => void onUse(preset.id)}>Use {preset.title}</button>
-              )}
-              <button type="button" disabled={busy} onClick={() => setEditing(preset.id)}>Edit {preset.title}</button>
-              <button type="button" disabled={busy} onClick={() => void onChange(withoutNote(notes, preset.id))}>Remove {preset.title}</button>
+              {preset.tone || preset.writing_style ? <small className="storyteller-bible-aliases">{[preset.tone, preset.writing_style].filter(Boolean).join(' · ')}</small> : null}
+              {preset.body ? <p className="storyteller-bible-text">{preset.body}</p> : null}
             </li>
           )))}
         </ul>
       ) : <p>A tone, a style and how to tell the story, kept to use again.</p>}
-      <PresetForm busy={busy} initial={emptyPresetDraft} label="Add preset" onSubmit={(draft) => onChange(withPreset(notes, draft))} />
+      <AddEntry label="New preset">
+        {(close) => (
+          <PresetForm
+            busy={busy}
+            initial={emptyPresetDraft}
+            label="Add preset"
+            onCancel={close}
+            onSubmit={async (draft) => { const saved = await onChange(withPreset(notes, draft)); if (saved) close(); return saved; }}
+          />
+        )}
+      </AddEntry>
     </section>
   );
 }
@@ -60,7 +75,7 @@ function PresetForm({ busy, initial, label, onSubmit, onCancel }: {
   initial: PresetDraft;
   label: string;
   onSubmit: (draft: PresetDraft) => Promise<boolean>;
-  onCancel?: () => void;
+  onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(initial);
   const field = (key: keyof PresetDraft) => ({
@@ -73,7 +88,7 @@ function PresetForm({ busy, initial, label, onSubmit, onCancel }: {
       aria-label={label}
       onSubmit={(event) => {
         event.preventDefault();
-        void onSubmit(draft).then((saved) => { if (saved && !onCancel) setDraft(emptyPresetDraft); });
+        void onSubmit(draft);
       }}
     >
       <input aria-label="Preset name" maxLength={200} placeholder="Name" {...field('title')} />
@@ -82,7 +97,7 @@ function PresetForm({ busy, initial, label, onSubmit, onCancel }: {
       <textarea aria-label="Preset instructions" maxLength={20000} placeholder="How the story is told" rows={3} {...field('body')} />
       <div>
         <button type="submit" disabled={busy || !draft.title.trim()}>{label}</button>
-        {onCancel ? <button type="button" onClick={onCancel}>Cancel</button> : null}
+        <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );

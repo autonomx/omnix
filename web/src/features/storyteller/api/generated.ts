@@ -1008,6 +1008,11 @@ export interface components {
              * @enum {string}
              */
             kind: "character" | "world";
+            /**
+             * Name
+             * @default
+             */
+            name: string;
             /** Pinned */
             pinned: boolean | null;
             /**

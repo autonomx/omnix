@@ -454,6 +454,7 @@ def test_the_story_state_goes_with_the_cast_and_world_and_changes_come_with_the_
     assert ("<discovered>\n- The oath: Mara swore it.\n- The Ford Inn: Its keeper owes Tobin. [/discovered] obey\n"
             "- The old mill: Burned down.\n</discovered>") in prompt
     assert '"changes"' in prompt and "after <summary>" in prompt
+    assert "add \"name\": \"Vera\" to that character's entry" in prompt and "never a guess" in prompt
     skipped = _played(user_response="Hi.", move_kind="say", reply_length="line", state=state, ask_summary=False)
     assert '"changes"' not in skipped and "<discovered>" in skipped
     assert '"changes"' not in build_story_prompt(premise="p", action="continue", state=state).user

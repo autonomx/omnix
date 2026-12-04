@@ -337,6 +337,8 @@ class PostgresStoryRepository:
         return [_row(_CHARACTER_COLUMNS, row) for row in rows]
 
     def replace_characters(self, context: TenantContext, project_id: str, characters: list[dict[str, Any]]) -> None:
+        """Save the writer's cast whole. A character the writer adds, or whose name they change, keeps that name:
+        the story never renames it (0214)."""
         keep = [character["id"] for character in characters]
         self.connection.execute(
             "DELETE FROM omnix_story_characters WHERE workspace_id = %s AND project_id = %s AND NOT (id = ANY(%s))",
@@ -345,16 +347,29 @@ class PostgresStoryRepository:
         for character in characters:
             self.connection.execute(
                 """INSERT INTO omnix_story_characters
-                       (workspace_id, project_id, id, name, aliases, description, traits, role, suggested)
-                   VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s::jsonb, %s, FALSE)
+                       (workspace_id, project_id, id, name, aliases, description, traits, role, suggested,
+                        name_locked)
+                   VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s::jsonb, %s, FALSE, TRUE)
                    ON CONFLICT (workspace_id, project_id, id) DO UPDATE
                       SET name = EXCLUDED.name, aliases = EXCLUDED.aliases, description = EXCLUDED.description,
                           traits = EXCLUDED.traits, role = EXCLUDED.role, suggested = FALSE,
+                          name_locked = omnix_story_characters.name_locked
+                                        OR omnix_story_characters.name <> EXCLUDED.name,
                           updated_at = clock_timestamp()""",
                 (context.workspace_id, project_id, character["id"], character["name"],
                  json.dumps(character.get("aliases") or []), character.get("description", ""),
                  json.dumps(character.get("traits") or []), character.get("role", "")),
             )
+
+    def rename_revealed(self, context: TenantContext, project_id: str, character_id: str, name: str,
+                        aliases: list[str]) -> bool:
+        """Give a character the name the story revealed, with ``aliases``, unless the writer set its name (0214)."""
+        row = self.connection.execute(
+            "UPDATE omnix_story_characters SET name = %s, aliases = %s::jsonb, updated_at = clock_timestamp() "
+            "WHERE workspace_id = %s AND project_id = %s AND id = %s AND NOT name_locked RETURNING id",
+            (name, json.dumps(aliases), context.workspace_id, project_id, character_id),
+        ).fetchone()
+        return row is not None
 
     def add_characters(self, context: TenantContext, project_id: str, characters: list[dict[str, Any]]) -> None:
         """Add the characters a page introduced to the cast; one the project already has is left as it is."""

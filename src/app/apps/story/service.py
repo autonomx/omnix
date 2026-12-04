@@ -693,9 +693,38 @@ def record_job_result(database: Any, context: TenantContext, *, project_id: str,
         if new_characters:
             room = CHARACTERS_MAX - len(repository.characters(context, project_id))
             repository.add_characters(context, project_id, new_characters[:max(0, room)])
+        if action not in VERSION_ACTIONS:
+            _take_revealed_names(repository, context, project_id, pages[0].get("changes") or [])
         repository.touch_project(context, project_id)
         work.commit()
     return {"project_id": project_id, **written}
+
+
+#: The most aliases a character keeps (the contract's limit).
+ALIASES_MAX = 20
+
+
+def _take_revealed_names(repository: PostgresStoryRepository, context: TenantContext, project_id: str,
+                         changes: list[dict[str, Any]]) -> None:
+    """A character the page names (its change carries the name the story revealed) takes that name, and the name
+    it had becomes an alias, so its earlier lines stay its own. A name the writer set is kept (the repository
+    refuses), and so is a name another character of the cast already has."""
+    cast = repository.characters(context, project_id)
+    by_id = {character["id"]: character for character in cast}
+    taken = {name_key(character["name"]): character["id"] for character in cast}
+    for change in changes:
+        name = str(change.get("name") or "").strip()
+        character = by_id.get(str(change.get("id") or "")) if change.get("kind") == "character" else None
+        if not name or character is None or name_key(name) == name_key(character["name"]):
+            continue
+        if taken.get(name_key(name), character["id"]) != character["id"]:
+            continue
+        aliases = [character["name"], *(alias for alias in character.get("aliases") or []
+                                        if name_key(alias) not in {name_key(name), name_key(character["name"])})]
+        if repository.rename_revealed(context, project_id, character["id"], name, aliases[:ALIASES_MAX]):
+            taken.pop(name_key(character["name"]), None)
+            taken[name_key(name)] = character["id"]
+            character["name"] = name
 
 
 def _block_key(block: dict[str, Any]) -> tuple[Any, ...]:

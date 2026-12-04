@@ -1045,3 +1045,49 @@ def test_characters_still_waiting_as_suggestions_join_the_cast(two_accounts):
         rows = connection.execute("SELECT id, suggested FROM omnix_story_characters WHERE project_id = %s",
                                   (project.id,)).fetchall()
     assert [tuple(row) for row in rows] == [("mara", False)]
+
+
+def test_a_character_takes_the_name_the_story_reveals_unless_the_writer_named_them(two_accounts):
+    """Owner 2026-12-04: the woman in the charcoal coat says she is Vera, so the cast entry is Vera and the old name
+    an alias (her earlier lines stay hers); a name the writer set or changed is theirs; a name another character
+    has is not taken; a version (a rewrite) renames no one."""
+    from app.apps.story import service
+    from app.apps.story.contracts import StoryProjectCreate
+
+    database, account, _ = two_accounts
+    blocks = [{"kind": "narration", "text": "Rain."}]
+
+    def page(job_id, *changes, action="continue"):
+        service.record_job_result(
+            database, account, project_id=project.id, job_id=job_id, action=action, interaction_mode="story",
+            title=None, pages=[{"blocks": blocks, "changes": list(changes)}], player_text="I wait.")
+
+    def named(character_id, name):
+        return {"kind": "character", "id": character_id, "text": "", "by": "story", "name": name}
+
+    with _as(account):
+        project = service.create_project(database, account, StoryProjectCreate(premise="A ford.", mode="interactive"))
+        service.record_job_result(
+            database, account, project_id=project.id, job_id="job-open", action="draft", interaction_mode="story",
+            title=None, pages=[{"blocks": blocks}], player_text=None,
+            new_characters=[{"id": "woman", "name": "Woman in the Charcoal Coat", "description": "A stranger."},
+                            {"id": "driver", "name": "The Driver", "description": "Waits in a sedan."},
+                            {"id": "clerk", "name": "The Clerk", "description": "Behind the desk."}])
+        # The writer adds Tobin, and renames the clerk: both names are theirs.
+        cast = service.get_project(database, account, project.id).characters
+        service.replace_characters(database, account, project.id, [
+            *[{**character.model_dump(), **({"name": "Old Pell"} if character.id == "clerk" else {})}
+              for character in cast],
+            {"id": "tobin", "name": "Tobin"}])
+        page("job-reveal", named("woman", "Vera"), named("tobin", "Tobias"), named("clerk", "Pell Varn"),
+             named("driver", "Vera"))
+        page("job-rewrite", named("driver", "Sam"), action="rewrite")
+        stored = service.get_project(database, account, project.id)
+
+    by_id = {character.id: character for character in stored.characters}
+    assert (by_id["woman"].name, by_id["woman"].aliases) == ("Vera", ["Woman in the Charcoal Coat"])
+    assert by_id["tobin"].name == "Tobin" and by_id["clerk"].name == "Old Pell"
+    # Vera is taken by the woman, and a rewrite renames no one.
+    assert by_id["driver"].name == "The Driver"
+    # The page keeps the change, name and all, for the reader to show.
+    assert any(change.name == "Vera" for change in stored.pages[1].changes)

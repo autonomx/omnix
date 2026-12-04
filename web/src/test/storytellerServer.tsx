@@ -33,7 +33,7 @@ export type Character = { id: string; name: string; aliases: string[]; descripti
 export type Note = { id: string; kind: string; title: string; body: string; tone: string; writing_style: string; created_at: string; updated_at: string };
 export type Beat = { id: string; text: string; page_id: string | null };
 export type OutlineChapter = { chapter: number; title: string; beats: Beat[] };
-export type Change = { kind: 'character' | 'world'; id: string; title: string; text: string; by: 'story' | 'writer'; pinned: boolean | null; removed: boolean };
+export type Change = { kind: 'character' | 'world'; id: string; title: string; text: string; name: string; by: 'story' | 'writer'; pinned: boolean | null; removed: boolean };
 export type State = {
   characters: Array<{ id: string; now: string; page_id: string | null; pinned: boolean }>;
   facts: Array<{ id: string; title: string; text: string; page_id: string | null; pinned: boolean }>;
@@ -55,8 +55,8 @@ export function character(id: string, name: string, overrides: Partial<Character
 }
 
 /** A change the story recorded on a page (ST-8). */
-export function change(kind: Change['kind'], id: string, text: string, title = ''): Change {
-  return { kind, id, title, text, by: 'story', pinned: null, removed: false };
+export function change(kind: Change['kind'], id: string, text: string, title = '', name = ''): Change {
+  return { kind, id, title, text, name, by: 'story', pinned: null, removed: false };
 }
 
 export function project(id: string, overrides: Partial<{ title: string; premise: string; mode: string; pages: Page[]; characters: Character[]; notes: Note[]; moves: Move[]; outline: OutlineChapter[]; state: State }> = {}) {
@@ -183,7 +183,7 @@ export function storyServer({ projects = [project('project-1')], legacyJobs = []
         // The writer's correction of the story's record (ST-8), applied to the record as the server's replay would.
         const edit = body as { kind: Change['kind']; id: string; title?: string; text?: string; pinned?: boolean; removed?: boolean };
         const tip = item.pages.filter((entry) => !entry.hidden).at(-1);
-        tip?.changes.push({ kind: edit.kind, id: edit.id, title: edit.title ?? '', text: edit.text ?? '', by: 'writer', pinned: edit.pinned ?? null, removed: Boolean(edit.removed) });
+        tip?.changes.push({ kind: edit.kind, id: edit.id, title: edit.title ?? '', text: edit.text ?? '', name: '', by: 'writer', pinned: edit.pinned ?? null, removed: Boolean(edit.removed) });
         if (edit.kind === 'character') {
           const others = item.state.characters.filter((entry) => entry.id !== edit.id);
           const current = item.state.characters.find((entry) => entry.id === edit.id);

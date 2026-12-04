@@ -61,6 +61,8 @@ class StoryChangeReply(BaseModel):
     id: str = ""
     title: str = ""
     text: str = ""
+    #: The name the story revealed for a character known so far by a description (owner, 2026-12-04).
+    name: str = ""
 
 
 class StoryPageReply(BaseModel):
@@ -321,9 +323,10 @@ def _checked_changes(changes: Sequence[StoryChangeReply], speaker: Any) -> list[
         if change.kind == "character":
             character_id = speaker(change.id)
             text = _clean_line(change.text, NOW_MAX)
-            if character_id and text:
+            name = _clean_line(change.name, NAME_MAX)
+            if character_id and (text or name):
                 kept[("character", character_id)] = {"kind": "character", "id": character_id, "text": text,
-                                                     "by": "story"}
+                                                     "by": "story", **({"name": name} if name else {})}
         else:
             title = _clean_line(change.title, FACT_TITLE_MAX)
             text = _clean_line(change.text, FACT_TEXT_MAX)

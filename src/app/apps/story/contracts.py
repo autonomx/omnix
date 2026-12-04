@@ -50,6 +50,8 @@ class StoryChange(BaseModel):
     id: str
     title: str = ""
     text: str = ""
+    #: The name the story revealed for a character, which the cast entry took unless the writer had named it.
+    name: str = ""
     by: Literal["story", "writer"] = "story"
     pinned: bool | None = None
     removed: bool = False
