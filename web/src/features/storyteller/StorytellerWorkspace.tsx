@@ -233,7 +233,6 @@ export function StorytellerWorkspace({ module }: { module: OmnixModuleDefinition
         </main>
         <StorySidePanel
           active={sideTab}
-          badges={{ characters: project?.characters.filter((character) => character.suggested).length }}
           onChange={setSideTab}
           panels={{
             write: (

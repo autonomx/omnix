@@ -1,7 +1,6 @@
 /**
  * The story bible as the cards edit it (ST-2.3): the project's characters, world notes and presets (ST-5.2). The server
- * replaces the cast and the notes whole, so every change sends the full list back, with the suggestions
- * the writer has not answered yet still marked `suggested`.
+ * replaces the cast and the notes whole, so every change sends the full list back.
  */
 import type { StoryCharacter, StoryCharacterInput, StoryNote, StoryNoteInput } from './api/storyClient';
 
@@ -17,7 +16,6 @@ export function characterInput(character: StoryCharacter): StoryCharacterInput {
     description: character.description,
     traits: character.traits,
     role: character.role,
-    suggested: character.suggested,
   };
 }
 
@@ -40,19 +38,16 @@ function fromDraft(draft: CharacterDraft): Pick<StoryCharacterInput, 'name' | 'r
   return { name, role: draft.role.trim().slice(0, 120), aliases: aliases.slice(0, 20), description: draft.description.trim().slice(0, 2_000) };
 }
 
-/** The cast with a character added (a new id) or changed (``id`` given); a changed suggestion stays a suggestion. */
+/** The cast with a character added (a new id) or changed (``id`` given). */
 export function withCharacter(cast: StoryCharacter[], draft: CharacterDraft, id?: string): StoryCharacterInput[] {
   const fields = fromDraft(draft);
   if (!fields.name) return cast.map(characterInput);
   if (id) return cast.map((character) => (character.id === id ? { ...characterInput(character), ...fields } : characterInput(character)));
-  return [...cast.map(characterInput), { id: newCharacterId(fields.name, cast), ...fields, traits: [], suggested: false }];
+  return [...cast.map(characterInput), { id: newCharacterId(fields.name, cast), ...fields, traits: [] }];
 }
 
-export function acceptCharacter(cast: StoryCharacter[], id: string): StoryCharacterInput[] {
-  return cast.map((character) => ({ ...characterInput(character), ...(character.id === id ? { suggested: false } : {}) }));
-}
-
-/** Removing a character, or dismissing a suggestion: their lines stay, flagged, until someone in the cast speaks them. */
+/** Removing a character: their lines stay, flagged, until someone in the cast speaks them, and the story does not
+ * bring them back. */
 export function withoutCharacter(cast: StoryCharacter[], id: string): StoryCharacterInput[] {
   return cast.filter((character) => character.id !== id).map(characterInput);
 }

@@ -19,12 +19,10 @@ const tabs: Array<{ id: StorySideTab; label: string }> = [
  * The writer may fold the panel into a rail of its tabs to give the manuscript the room; a tab chosen there opens
  * it again, whether by a click or the arrow keys. The choice lasts between visits.
  */
-export function StorySidePanel({ active, onChange, panels, badges = {} }: {
+export function StorySidePanel({ active, onChange, panels }: {
   active: StorySideTab;
   onChange: (tab: StorySideTab) => void;
   panels: Record<StorySideTab, ReactNode>;
-  /** A count beside a tab's name, such as the characters a page suggested. */
-  badges?: Partial<Record<StorySideTab, number>>;
 }) {
   const base = useId();
   const [collapsed, fold] = useFolded('omnix.storyteller.sidePanelCollapsed');
@@ -57,7 +55,6 @@ export function StorySidePanel({ active, onChange, panels, badges = {} }: {
         <div className="storyteller-side-tabs" role="tablist" aria-label="Story panel" aria-orientation={collapsed ? 'vertical' : 'horizontal'}>
           {tabs.map((tab, index) => {
             const selected = tab.id === active;
-            const badge = badges[tab.id];
             return (
               <button
                 aria-controls={`${base}-${tab.id}-panel`}
@@ -75,7 +72,6 @@ export function StorySidePanel({ active, onChange, panels, badges = {} }: {
                 onKeyDown={(event) => move(event, index)}
               >
                 {tab.label}
-                {badge ? <span className="storyteller-side-badge" aria-label={`${badge} new`}>{badge}</span> : null}
               </button>
             );
           })}

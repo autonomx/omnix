@@ -24,7 +24,6 @@ export function StoryPageEditor({ pageNumber, blocks, characters, onSave, onCanc
   const [nextKey, setNextKey] = useState(blocks.length);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cast = characters.filter((character) => !character.suggested);
 
   const change = (key: number, patch: Partial<StoryBlock>) =>
     setDraft((current) => current.map((block) => (block.key === key ? { ...block, ...patch } : block)));
@@ -62,7 +61,7 @@ export function StoryPageEditor({ pageNumber, blocks, characters, onSave, onCanc
       <ol>
         {draft.map((block, index) => {
           const label = `Paragraph ${index + 1}`;
-          const speakerKnown = !block.speaker_id || cast.some((character) => character.id === block.speaker_id);
+          const speakerKnown = !block.speaker_id || characters.some((character) => character.id === block.speaker_id);
           return (
             <li className={block.kind === 'dialogue' ? 'dialogue' : undefined} key={block.key}>
               <div className="storyteller-page-editor-row">
@@ -83,7 +82,7 @@ export function StoryPageEditor({ pageNumber, blocks, characters, onSave, onCanc
                     onChange={(event) => change(block.key, { speaker_id: event.target.value || null, attribution: null })}
                   >
                     <option value="">Unknown speaker</option>
-                    {cast.map((character) => <option key={character.id} value={character.id}>{character.name}</option>)}
+                    {characters.map((character) => <option key={character.id} value={character.id}>{character.name}</option>)}
                     {speakerKnown ? null : <option value={block.speaker_id ?? ''}>{block.speaker_id} (not in cast)</option>}
                   </select>
                 ) : null}

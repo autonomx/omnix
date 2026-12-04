@@ -29,7 +29,7 @@ export type Selection = { page_id: string; start: number; end: number; original:
 export type Version = { id: string; kind: string; title: string; version_number: number; source_job_id: string | null; created_at: string; pages: Page[]; selection?: Selection | null };
 export type Project = ReturnType<typeof project>;
 export type Block = { kind: string; text: string; speaker_id: string | null; attribution: string | null };
-export type Character = { id: string; name: string; aliases: string[]; description: string; traits: string[]; role: string; suggested: boolean };
+export type Character = { id: string; name: string; aliases: string[]; description: string; traits: string[]; role: string };
 export type Note = { id: string; kind: string; title: string; body: string; tone: string; writing_style: string; created_at: string; updated_at: string };
 export type Beat = { id: string; text: string; page_id: string | null };
 export type OutlineChapter = { chapter: number; title: string; beats: Beat[] };
@@ -51,7 +51,7 @@ export function page(id: string, text: string, { chapter = 1, position = 1, titl
 }
 
 export function character(id: string, name: string, overrides: Partial<Character> = {}): Character {
-  return { id, name, aliases: [], description: '', traits: [], role: '', suggested: false, ...overrides };
+  return { id, name, aliases: [], description: '', traits: [], role: '', ...overrides };
 }
 
 /** A change the story recorded on a page (ST-8). */

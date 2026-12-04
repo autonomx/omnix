@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { StoryCharacter, StoryNote } from './api/storyClient';
 import {
-  acceptCharacter, newCharacterId, withCharacter, withPreset, withWorldNote, withoutCharacter, withoutNote,
+  newCharacterId, withCharacter, withPreset, withWorldNote, withoutCharacter, withoutNote,
 } from './storyBibleModel';
 
-function character(id: string, name: string, suggested = false): StoryCharacter {
-  return { id, name, aliases: [], description: '', traits: ['brave'], role: '', suggested } as StoryCharacter;
+function character(id: string, name: string): StoryCharacter {
+  return { id, name, aliases: [], description: '', traits: ['brave'], role: '' } as StoryCharacter;
 }
 
 function note(id: string, kind: string, title: string, extra: Partial<StoryNote> = {}): StoryNote {
@@ -21,16 +21,15 @@ describe('storyBibleModel', () => {
     expect(newCharacterId('x'.repeat(90), [])).toHaveLength(40);
   });
 
-  it('sends the whole cast back with every change, suggestions still marked', () => {
-    const cast = [character('mira', 'Mira'), character('tobin', 'Tobin', true)];
+  it('sends the whole cast back with every change', () => {
+    const cast = [character('mira', 'Mira'), character('tobin', 'Tobin')];
     const added = withCharacter(cast, { name: ' Wren ', role: 'keeper', aliases: 'Wren, Old Wren, Wren', description: '' });
-    expect(added.map((entry) => [entry.id, entry.suggested])).toEqual([['mira', false], ['tobin', true], ['wren', false]]);
+    expect(added.map((entry) => entry.id)).toEqual(['mira', 'tobin', 'wren']);
     expect(added[2].aliases).toEqual(['Old Wren']);
     expect(withCharacter(cast, { name: '  ', role: '', aliases: '', description: '' })).toHaveLength(2);
 
     const edited = withCharacter(cast, { name: 'Tobin Ash', role: '', aliases: '', description: 'A smith' }, 'tobin');
-    expect(edited[1]).toMatchObject({ id: 'tobin', name: 'Tobin Ash', description: 'A smith', suggested: true, traits: ['brave'] });
-    expect(acceptCharacter(cast, 'tobin')[1].suggested).toBe(false);
+    expect(edited[1]).toMatchObject({ id: 'tobin', name: 'Tobin Ash', description: 'A smith', traits: ['brave'] });
     expect(withoutCharacter(cast, 'tobin').map((entry) => entry.id)).toEqual(['mira']);
   });
 

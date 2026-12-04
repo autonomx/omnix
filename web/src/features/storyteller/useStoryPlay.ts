@@ -36,9 +36,9 @@ export function readReplyLength(): StoryReplyLength {
   return replyLengths.find((option) => option.value === stored)?.value ?? 'auto';
 }
 
-/** The cast the player may play: the story's characters, not the ones the model only suggested. */
+/** The cast the player may play: every character of the story. */
 export function playableCast(project: StoryProject | null): StoryCharacter[] {
-  return (project?.characters ?? []).filter((character) => !character.suggested);
+  return project?.characters ?? [];
 }
 
 /**

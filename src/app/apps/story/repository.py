@@ -14,7 +14,8 @@ _PAGE_COLUMNS = ("id", "chapter", "position", "title", "blocks", "suggested_move
 _MOVE_COLUMNS = ("id", "page_id", "player_text", "chosen_suggestion", "parent_move_id", "kind", "character_id",
                  "created_at")
 _VERSION_COLUMNS = ("id", "version_number", "kind", "title", "source_job_id", "created_at", "selection")
-_CHARACTER_COLUMNS = ("id", "name", "aliases", "description", "traits", "role", "suggested")
+#: A character a page introduces is in the cast at once (0213): the stored ``suggested`` flag is always false.
+_CHARACTER_COLUMNS = ("id", "name", "aliases", "description", "traits", "role")
 _NOTE_COLUMNS = ("id", "kind", "title", "body", "tone", "writing_style", "created_at", "updated_at")
 #: Project columns stored as JSONB.
 _PROJECT_JSON = frozenset({"read_settings", "outline", "dismissed_characters"})
@@ -345,36 +346,27 @@ class PostgresStoryRepository:
             self.connection.execute(
                 """INSERT INTO omnix_story_characters
                        (workspace_id, project_id, id, name, aliases, description, traits, role, suggested)
-                   VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s::jsonb, %s, %s)
+                   VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s::jsonb, %s, FALSE)
                    ON CONFLICT (workspace_id, project_id, id) DO UPDATE
                       SET name = EXCLUDED.name, aliases = EXCLUDED.aliases, description = EXCLUDED.description,
-                          traits = EXCLUDED.traits, role = EXCLUDED.role, suggested = EXCLUDED.suggested,
+                          traits = EXCLUDED.traits, role = EXCLUDED.role, suggested = FALSE,
                           updated_at = clock_timestamp()""",
                 (context.workspace_id, project_id, character["id"], character["name"],
                  json.dumps(character.get("aliases") or []), character.get("description", ""),
-                 json.dumps(character.get("traits") or []), character.get("role", ""),
-                 bool(character.get("suggested"))),
+                 json.dumps(character.get("traits") or []), character.get("role", "")),
             )
 
-    def suggest_characters(self, context: TenantContext, project_id: str, characters: list[dict[str, Any]]) -> None:
-        """Add characters a page proposed, as suggestions; one the project already has is left as it is."""
+    def add_characters(self, context: TenantContext, project_id: str, characters: list[dict[str, Any]]) -> None:
+        """Add the characters a page introduced to the cast; one the project already has is left as it is."""
         for character in characters:
             self.connection.execute(
                 """INSERT INTO omnix_story_characters
                        (workspace_id, project_id, id, name, description, suggested)
-                   VALUES (%s, %s, %s, %s, %s, TRUE)
+                   VALUES (%s, %s, %s, %s, %s, FALSE)
                    ON CONFLICT (workspace_id, project_id, id) DO NOTHING""",
                 (context.workspace_id, project_id, character["id"], character["name"],
                  character.get("description", "")),
             )
-
-    def accept_characters(self, context: TenantContext, project_id: str, character_ids: list[str]) -> None:
-        """Make suggested characters part of the cast (ST-8)."""
-        self.connection.execute(
-            "UPDATE omnix_story_characters SET suggested = FALSE, updated_at = clock_timestamp() "
-            "WHERE workspace_id = %s AND project_id = %s AND id = ANY(%s) AND suggested",
-            (context.workspace_id, project_id, character_ids),
-        )
 
     def notes(self, context: TenantContext, project_id: str) -> list[dict[str, Any]]:
         rows = self.connection.execute(

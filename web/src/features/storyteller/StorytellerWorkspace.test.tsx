@@ -437,27 +437,24 @@ describe('StorytellerWorkspace', () => {
     expect(markdown).toContain('**stranger (unverified):** Only the wind.');
   });
 
-  it('accepts and dismisses suggested characters, adds one, and adds a world note', async () => {
+  it('lists every character the story brought in, removes one, adds one, and adds a world note', async () => {
     const server = storyServer({
       projects: [project('project-1', {
-        characters: [character('mira', 'Mira', { role: 'lead' }), character('tobin', 'Tobin', { suggested: true }), character('ghost', 'Ghost', { suggested: true })],
+        characters: [character('mira', 'Mira', { role: 'lead' }), character('tobin', 'Tobin'), character('ghost', 'Ghost')],
       })],
     });
     renderStoryteller();
-    // A page's suggestions show as a count on the Characters tab (ST-6.4).
-    const charactersTab = await screen.findByRole('tab', { name: /Characters/ });
-    await within(charactersTab).findByText('2');
+    const charactersTab = await screen.findByRole('tab', { name: 'Characters' });
     fireEvent.click(charactersTab);
     expect(charactersTab).toHaveAttribute('aria-selected', 'true');
-    const suggestions = await screen.findByRole('list', { name: 'Suggested characters' });
-    fireEvent.click(within(suggestions).getByRole('button', { name: 'Accept Tobin' }));
+    // A character a page introduced is in the cast at once (owner, 2026-12-04), to edit or remove like any other.
+    expect(await screen.findByRole('button', { name: 'Edit Ghost' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Suggested characters' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ghost' }));
     // Each save finishes (its buttons come back) before the next change, which builds on the saved cast.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Tobin' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Ghost' }));
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Suggested characters' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove Ghost' })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Tobin' })).toBeEnabled());
     expect(server.store.get('project-1')?.characters.map((entry) => entry.id)).toEqual(['mira', 'tobin']);
-    expect(server.store.get('project-1')?.characters[1].suggested).toBe(false);
 
     const add = screen.getByRole('form', { name: 'Add character' });
     fireEvent.change(within(add).getByLabelText('Character name'), { target: { value: 'Old Wren' } });
@@ -465,7 +462,7 @@ describe('StorytellerWorkspace', () => {
     fireEvent.click(within(add).getByRole('button', { name: 'Add character' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Old Wren' })).toBeEnabled());
     expect(server.store.get('project-1')?.characters).toHaveLength(3);
-    expect(server.store.get('project-1')?.characters[2]).toMatchObject({ id: 'old-wren', name: 'Old Wren', aliases: ['Wren', 'the keeper'], suggested: false });
+    expect(server.store.get('project-1')?.characters[2]).toMatchObject({ id: 'old-wren', name: 'Old Wren', aliases: ['Wren', 'the keeper'] });
 
     fireEvent.click(screen.getByRole('tab', { name: 'World' }));
     const note = screen.getByRole('form', { name: 'Add note' });
@@ -474,7 +471,7 @@ describe('StorytellerWorkspace', () => {
     fireEvent.click(within(note).getByRole('button', { name: 'Add note' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Remove The orchard' })).toBeEnabled());
     expect(server.store.get('project-1')?.notes).toMatchObject([{ kind: 'world', title: 'The orchard', body: 'Fruit holds one memory each.' }]);
-    expect(server.calls('PUT', /^\/api\/story\/projects\/project-1\/characters$/)).toHaveLength(3);
+    expect(server.calls('PUT', /^\/api\/story\/projects\/project-1\/characters$/)).toHaveLength(2);
   });
 
   it('keeps what the writer typed in a bible form when the save fails', async () => {
@@ -932,12 +929,13 @@ describe('StorytellerWorkspace', () => {
     const server = storyServer({
       projects: [project('project-1', {
         title: 'Low Tide',
-        characters: [character('c-mara', 'Mara', { aliases: ['the captain'] }), character('c-ghost', 'Ghost', { suggested: true })],
+        characters: [character('c-mara', 'Mara', { aliases: ['the captain'] }), character('c-ghost', 'Ghost')],
         pages: [
           page('p1', '', { title: 'The Shore', blocks: [
             { kind: 'narration', text: 'The tide went out.', speaker_id: null, attribution: null },
             dialogue('“Hold fast.”', 'c-mara'),
             dialogue('“Boo.”', 'c-ghost'),
+            dialogue('“Who?”', 'c-stranger'),
           ] }),
           page('p2', '', { chapter: 2, blocks: [dialogue('“Who are you?”', 'c-mara', 'unverified')] }),
         ],
@@ -958,12 +956,13 @@ describe('StorytellerWorkspace', () => {
         { title: 'The Shore', blocks: [
           { kind: 'narration', text: 'The tide went out.' },
           { kind: 'dialogue', text: '“Hold fast.”', speaker: 'Mara', unverified: false },
-          // A suggested character is not in the cast yet: Audiobook's classifier decides.
-          { kind: 'dialogue', text: '“Boo.”', speaker: null, unverified: true },
+          { kind: 'dialogue', text: '“Boo.”', speaker: 'Ghost', unverified: false },
+          // A speaker not in the cast: Audiobook's classifier decides.
+          { kind: 'dialogue', text: '“Who?”', speaker: null, unverified: true },
         ] },
         { title: '', blocks: [{ kind: 'dialogue', text: '“Who are you?”', speaker: 'Mara', unverified: true }] },
       ],
-      cast: [{ name: 'Mara', aliases: ['the captain'] }],
+      cast: [{ name: 'Mara', aliases: ['the captain'] }, { name: 'Ghost', aliases: [] }],
     });
   });
 

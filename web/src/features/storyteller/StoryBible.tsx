@@ -4,7 +4,7 @@ import type {
   StoryCharacter, StoryCharacterInput, StoryCharacterState, StoryNote, StoryNoteInput, StoryProject, StoryStateEdit,
 } from './api/storyClient';
 import {
-  type CharacterDraft, acceptCharacter, draftOf, emptyCharacterDraft, withCharacter, withWorldNote, withoutCharacter, withoutNote,
+  type CharacterDraft, draftOf, emptyCharacterDraft, withCharacter, withWorldNote, withoutCharacter, withoutNote,
 } from './storyBibleModel';
 import type { SaveFeedback } from './storyModel';
 import { StoryPresetsCard } from './StoryPresetsCard';
@@ -41,9 +41,9 @@ function useBibleSave(onFeedback: (feedback: SaveFeedback) => void) {
 }
 
 /**
- * The story bible's cast (ST-2.3), sent with every page so the story keeps its characters. Characters a page
- * proposed wait here as suggestions until the writer accepts or dismisses them; each character shows where the
- * story says they stand now (ST-8). The Characters tab (ST-6.4).
+ * The story bible's cast (ST-2.3), sent with every page so the story keeps its characters. A character a page
+ * introduces joins at once, for the writer to edit or remove (a removed one is not brought back); each character
+ * shows where the story says they stand now (ST-8). The Characters tab (ST-6.4).
  */
 export function StoryCharactersPanel({ project, onFeedback, replaceCharacters, editState }: BibleProps & {
   replaceCharacters: (projectId: string, characters: StoryCharacterInput[]) => Promise<unknown>;
@@ -102,25 +102,12 @@ function CharactersCard({ busy, cast, now, onChange }: {
   onChange: (characters: StoryCharacterInput[]) => Promise<boolean>;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
-  const accepted = cast.filter((character) => !character.suggested);
-  const suggested = cast.filter((character) => character.suggested);
   return (
     <section className="storyteller-bible-card" aria-label="Characters">
-      <header><h3>Characters</h3><strong>{accepted.length}</strong></header>
-      {suggested.length ? (
-        <ul className="storyteller-bible-suggestions" aria-label="Suggested characters">
-          {suggested.map((character) => (
-            <li key={character.id}>
-              <div><strong>{character.name}</strong>{character.description ? <span>{character.description}</span> : null}</div>
-              <button type="button" disabled={busy} onClick={() => void onChange(acceptCharacter(cast, character.id))}>Accept {character.name}</button>
-              <button type="button" disabled={busy} onClick={() => void onChange(withoutCharacter(cast, character.id))}>Dismiss {character.name}</button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {accepted.length ? (
+      <header><h3>Characters</h3><strong>{cast.length}</strong></header>
+      {cast.length ? (
         <ul className="storyteller-bible-list">
-          {accepted.map((character) => (editing === character.id ? (
+          {cast.map((character) => (editing === character.id ? (
             <li key={character.id}>
               <CharacterForm
                 busy={busy}
@@ -151,7 +138,7 @@ function CharactersCard({ busy, cast, now, onChange }: {
             </li>
           )))}
         </ul>
-      ) : <p>No characters yet. Add one, or accept those the story suggests.</p>}
+      ) : <p>No characters yet. Add one, or let the story bring them in.</p>}
       <CharacterForm busy={busy} initial={emptyCharacterDraft} label="Add character" onSubmit={(draft) => onChange(withCharacter(cast, draft))} />
     </section>
   );

@@ -98,8 +98,8 @@ def test_a_page_job_keeps_its_speakers_moves_and_proposed_cast(two_accounts):
     assert [(block.kind, block.speaker_id, block.attribution) for block in page.blocks] == [
         ("narration", None, None), ("dialogue", "mara", None), ("dialogue", "ghost", "unverified")]
     assert page.suggested_moves == ["Run", "Hide"]
-    assert [(character.id, character.suggested) for character in stored.characters] == [
-        ("mara", False), ("wren", True)]
+    # A character the page introduced joins the cast at once (owner, 2026-12-04); one it already has stays one.
+    assert [character.id for character in stored.characters] == ["mara", "wren"]
     assert [(page.chapter, page.title) for page in version.pages] == [(1, "One"), (2, "Two")]
 
 
@@ -748,6 +748,10 @@ class _ConversationModel:
         return StoryPageReply.model_validate({
             "blocks": [{"kind": "dialogue", "speaker_id": "tobin", "text": f"“Answer {number}.”"},
                        {"kind": "dialogue", "speaker_id": "mara", "text": "“Words put in her mouth.”"}],
+            # It retells every move, asked or not: only an action is retold, in the player's words (ST-7.3).
+            "retelling": [{"kind": "narration", "text": "Mara steps into the water."},
+                          {"kind": "dialogue", "speaker_id": "mara", "text": "“I step into the water.”"},
+                          {"kind": "dialogue", "speaker_id": "mara", "text": "“Cold,” she says."}],
             # It offers a summary and a change on every page, asked or not; a short reply keeps neither (ST-8).
             "suggested_moves": ["“Why?”"], "summary": f"Summary {number}.",
             "changes": [{"kind": "world", "title": f"Fact {number}", "text": "Seen."}],
@@ -755,9 +759,9 @@ class _ConversationModel:
 
 
 def test_a_player_plays_a_character_in_a_conversation(two_accounts, monkeypatch):
-    """ST-7: the played character's line opens its page in their voice, the model never speaks for them, a note to
-    the narrator stays out of the story, "narrate on" is a move that can be undone, and short replies skip the
-    summary."""
+    """ST-7: the played character's line opens its page in their voice, their action is retold in the player's
+    words before the reply to it, the model never speaks for them otherwise, a note to the narrator stays out of the
+    story, "narrate on" is a move that can be undone, and short replies skip the summary."""
     import app.persistence.database as persistence_database
     from app.apps.story import jobs, service
     from app.apps.story.contracts import StoryProjectCreate
@@ -773,8 +777,7 @@ def test_a_player_plays_a_character_in_a_conversation(two_accounts, monkeypatch)
     with _as(account):
         project = service.create_project(database, account, StoryProjectCreate(premise="A ford.", mode="interactive"))
         service.replace_characters(database, account, project.id,
-                                   [{"id": "mara", "name": "Mara"}, {"id": "tobin", "name": "Tobin"},
-                                    {"id": "ghost", "name": "Ghost", "suggested": True}])
+                                   [{"id": "mara", "name": "Mara"}, {"id": "tobin", "name": "Tobin"}])
         _run_job("job-open", project_id=project.id, interaction_mode="story")
         move("job-say", user_response="I won't cross.", move_kind="say", as_character_id="mara", reply_length="line")
         move("job-direct", user_response="Make Tobin angry.", move_kind="direct", as_character_id="mara",
@@ -784,9 +787,6 @@ def test_a_player_plays_a_character_in_a_conversation(two_accounts, monkeypatch)
         move("job-narrate", move_kind="narrate", as_character_id="mara", reply_length="scene")
         with pytest.raises(ValueError, match="story_character_not_found"):
             move("job-stranger", user_response="Hello.", move_kind="say", as_character_id="nobody")
-        # A character the model only suggested is not the story's yet, so it cannot be played.
-        with pytest.raises(ValueError, match="story_character_not_found"):
-            move("job-ghost", user_response="Boo.", move_kind="say", as_character_id="ghost")
         with pytest.raises(ValueError, match="story_move_text_required"):
             move("job-silent", move_kind="say", as_character_id="mara")
         stored = service.get_project(database, account, project.id)
@@ -795,7 +795,11 @@ def test_a_player_plays_a_character_in_a_conversation(two_accounts, monkeypatch)
     opening, said, directed, done, narrated = [page for page in stored.pages if not page.hidden]
     assert [(block.kind, block.speaker_id, block.text) for block in said.blocks] == [
         ("dialogue", "mara", "“I won't cross.”"), ("dialogue", "tobin", "“Answer 2.”")]
-    assert all(block.speaker_id != "mara" for page in (directed, done, narrated) for block in page.blocks)
+    assert all(block.speaker_id != "mara" for page in (directed, narrated) for block in page.blocks)
+    assert [(block.kind, block.speaker_id, block.text) for block in done.blocks] == [
+        ("narration", None, "Mara steps into the water."), ("dialogue", "mara", "“I step into the water.”"),
+        ("dialogue", "tobin", "“Answer 4.”")]
+    assert ['"retelling"' in prompt for prompt in model.prompts] == [False, False, False, True, False]
     assert "Make Tobin angry." not in [block.text for page in stored.pages for block in page.blocks]
     moves = {move.page_id: move for move in stored.moves}
     assert [(moves[page.id].kind, moves[page.id].character_id, moves[page.id].player_text)
@@ -833,8 +837,8 @@ class _ScriptedModel:
 
 def test_the_world_and_cast_evolve_along_the_run(two_accounts, monkeypatch):
     """ST-8: each page records what it changed; the state follows the visible run (undo rolls it back); the
-    writer corrects, pins and removes, and a removed fact stays removed; a stranger who speaks on two pages joins
-    the cast; a dismissed character is not proposed again; the next page is written from the state."""
+    writer corrects, pins and removes, and a removed fact stays removed; a character the story introduces joins
+    the cast at once; a dismissed character is not brought back; the next page is written from the state."""
     import app.persistence.database as persistence_database
     from app.apps.story import jobs, service
     from app.apps.story.contracts import StoryProjectCreate, StoryStateEdit
@@ -873,7 +877,7 @@ def test_the_world_and_cast_evolve_along_the_run(two_accounts, monkeypatch):
         first = service.get_project(database, account, project.id)
         move("job-cross", "I cross.")
         crossed = service.get_project(database, account, project.id)
-        # The writer dismisses the shape the story proposed, and corrects the record on the newest page.
+        # The writer removes the shape the story introduced, and corrects the record on the newest page.
         service.replace_characters(database, account, project.id,
                                    [character.model_dump() for character in crossed.characters
                                     if character.id != "ghost"])
@@ -887,7 +891,7 @@ def test_the_world_and_cast_evolve_along_the_run(two_accounts, monkeypatch):
             edit(kind="character", id="nobody", text="Here.")
         with pytest.raises(service.StoryConflict, match="story_state_edit_empty"):
             edit(kind="character", id="mara")
-        # The writer removes Wren, who joined on her own, and renames the mill; the story then tries to bring her
+        # The writer removes Wren too, and renames the mill; the story then tries to bring her
         # back and writes about the mill under its new name.
         service.replace_characters(database, account, project.id,
                                    [character.model_dump() for character in waited.characters if character.id != "wren"])
@@ -899,11 +903,10 @@ def test_the_world_and_cast_evolve_along_the_run(two_accounts, monkeypatch):
     with _as(other), pytest.raises(service.StoryNotFound):
         service.edit_state(database, other, project.id, StoryStateEdit(kind="character", id="mara", text="Mine."))
 
-    assert [(c.id, c.suggested) for c in first.characters] == [("mara", False), ("wren", True)]
+    assert [c.id for c in first.characters] == ["mara", "wren"]
     assert [(entry.id, entry.now) for entry in first.state.characters] == [("mara", "At the ford.")]
     assert [(fact.id, fact.text) for fact in first.state.facts] == [("the-ford-inn", "Open.")]
-    # Wren spoke on two pages, so she joined the cast; the shape is only suggested.
-    assert [(c.id, c.suggested) for c in crossed.characters] == [("mara", False), ("wren", False), ("ghost", True)]
+    assert [c.id for c in crossed.characters] == ["mara", "wren", "ghost"]
     assert crossed.state.characters[0].now == "Across the river."
     # The writer's corrections are recorded on the newest page, and the record shows them.
     assert [change.by for change in edited.pages[-1].changes][-2:] == ["writer", "writer"]
@@ -915,7 +918,7 @@ def test_the_world_and_cast_evolve_along_the_run(two_accounts, monkeypatch):
     assert [(fact.id, fact.text) for fact in waited.state.facts] == [("the-mill", "Burned.")]
     assert [(entry.now, entry.pinned) for entry in waited.state.characters] == [("Hiding in the mill.", True)]
     assert "ghost" not in {c.id for c in waited.characters} and "ghost-2" not in {c.id for c in waited.characters}
-    # A character the writer removed stays out even after joining on her own; her line is unverified. A renamed
+    # A character the writer removed stays out when the story brings her back; her line is unverified. A renamed
     # fact is one fact.
     assert "wren" not in {c.id for c in returned.characters}
     assert returned.pages[-1].blocks[0].attribution == "unverified"
@@ -1017,3 +1020,28 @@ def test_the_story_continues_from_a_line_and_keeps_what_it_set_aside(two_account
     assert _texts(trimmed) == ["Chapter one."] and len(trimmed.versions) == 2
     trimmed_copy = next(page for page in trimmed.pages if not page.hidden)
     assert {beat.id: beat.page_id for beat in trimmed.outline[0].beats} == {"beat-1": trimmed_copy.id, "beat-2": None}
+
+
+def test_characters_still_waiting_as_suggestions_join_the_cast(two_accounts):
+    """Migration 0213 (owner, 2026-12-04): a character a page proposed before characters joined at once is in the
+    cast, and can be played and edited like the rest."""
+    from pathlib import Path
+
+    from app.apps.story import service
+    from app.apps.story.contracts import StoryProjectCreate
+    from app.persistence.tenant_scope import system_scope
+
+    database, account, _ = two_accounts
+    with _as(account):
+        project = service.create_project(database, account, StoryProjectCreate(premise="A ford.", mode="interactive"))
+        service.replace_characters(database, account, project.id, [{"id": "mara", "name": "Mara"}])
+    with system_scope("migrations"), database.transaction() as connection:
+        connection.execute("UPDATE omnix_story_characters SET suggested = TRUE WHERE project_id = %s", (project.id,))
+
+    migration = Path(__file__).parents[2] / "app/apps/story/migrations/0213_story_characters_join.sql"
+    with system_scope("migrations"), database.transaction() as connection:
+        connection.execute(migration.read_text(encoding="utf-8"))
+    with system_scope("migrations"), database.transaction() as connection:
+        rows = connection.execute("SELECT id, suggested FROM omnix_story_characters WHERE project_id = %s",
+                                  (project.id,)).fetchall()
+    assert [tuple(row) for row in rows] == [("mara", False)]

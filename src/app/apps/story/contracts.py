@@ -127,8 +127,6 @@ class StoryCharacter(BaseModel):
     description: str = Field(default="", max_length=2_000)
     traits: list[str] = Field(default_factory=list, max_length=20)
     role: str = Field(default="", max_length=120)
-    # A character a page proposed that the writer hasn't accepted yet (ST-2.3).
-    suggested: bool = False
 
 
 class StoryNoteInput(BaseModel):

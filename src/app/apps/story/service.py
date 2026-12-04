@@ -385,7 +385,7 @@ def restore_version(database: Any, context: TenantContext, project_id: str, vers
 
 def replace_characters(database: Any, context: TenantContext, project_id: str,
                        characters: list[dict[str, Any]]) -> StoryProject:
-    """Save the cast whole. A character left out, suggested or in the cast, was dismissed: it is remembered by
+    """Save the cast whole. A character left out was dismissed: it is remembered by
     its id and name, so the story does not bring it back (ST-8). A character the writer adds again is let back."""
     ids = [character["id"] for character in characters]
     if len(ids) != len(set(ids)):
@@ -420,25 +420,6 @@ def _character_keys(character: dict[str, Any]) -> tuple[str, str]:
 def _not_dismissed(project: dict[str, Any], characters: list[dict[str, Any]]) -> list[dict[str, Any]]:
     remembered = set(project.get("dismissed_characters") or [])
     return [character for character in characters if not remembered.intersection(_character_keys(character))]
-
-
-#: A suggested character who speaks on this many pages of an interactive run joins the cast (ST-8).
-JOINS_AFTER_PAGES = 2
-
-
-def _join_speakers(repository: PostgresStoryRepository, context: TenantContext, project_id: str) -> None:
-    suggested = {character["id"] for character in repository.characters(context, project_id)
-                 if character["suggested"]}
-    if not suggested:
-        return
-    pages_spoken: dict[str, int] = {}
-    for page in repository.pages(context, project_id, include_hidden=False):
-        for speaker in {block.get("speaker_id") for block in page["blocks"] if block.get("kind") == "dialogue"}:
-            if speaker in suggested:
-                pages_spoken[speaker] = pages_spoken.get(speaker, 0) + 1
-    joined = [character_id for character_id, count in pages_spoken.items() if count >= JOINS_AFTER_PAGES]
-    if joined:
-        repository.accept_characters(context, project_id, joined)
 
 
 def edit_state(database: Any, context: TenantContext, project_id: str, edit: StoryStateEdit) -> StoryProject:
@@ -656,8 +637,8 @@ def record_job_result(database: Any, context: TenantContext, *, project_id: str,
     """Write a story job's pages as a page (draft, continue, a player's move) or a version (ST-1.3, ST-1.6).
 
     ``pages`` holds one page for a page job and the reworked manuscript for a version; each page has
-    ``blocks`` and may have ``title``, ``chapter`` and ``suggested_moves``. Characters the job proposed
-    join the cast as suggestions (ST-2.3). A page drafted from a beat of the outline is linked to it
+    ``blocks`` and may have ``title``, ``chapter`` and ``suggested_moves``. Characters the job introduced
+    join the cast (owner, 2026-12-04), unless the writer dismissed them. A page drafted from a beat of the outline is linked to it
     (ST-5.1). A job that reworked a selection (ST-6.2) passes ``selection``: the page, the range, and the
     original and proposed blocks; its version waits for the writer to accept or reject the change.
     An interactive move records what kind it was and the character the player played (ST-7.3); a "narrate"
@@ -711,9 +692,7 @@ def record_job_result(database: Any, context: TenantContext, *, project_id: str,
         new_characters = _not_dismissed(project, new_characters or [])
         if new_characters:
             room = CHARACTERS_MAX - len(repository.characters(context, project_id))
-            repository.suggest_characters(context, project_id, new_characters[:max(0, room)])
-        if interaction_mode == "story" and action not in VERSION_ACTIONS:
-            _join_speakers(repository, context, project_id)
+            repository.add_characters(context, project_id, new_characters[:max(0, room)])
         repository.touch_project(context, project_id)
         work.commit()
     return {"project_id": project_id, **written}

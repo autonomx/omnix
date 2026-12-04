@@ -107,8 +107,8 @@ _MOVE_INSTRUCTIONS: dict[str, str] = {
         "what follows it, the other characters' answer and what happens in reply, and stop where {name} can answer."
     ),
     "do": (
-        "<player_move> is what {name} does now. Open the page by telling it briefly in the story's voice, as "
-        "narration, then write what follows, and stop where {name} can act again."
+        "<player_move> is what {name} tries now. Tell it in \"retelling\", with how it turns out, then write what "
+        "follows in \"blocks\", and stop where {name} can act again."
     ),
     "direct": (
         "<director_note> is the player's note to you as the narrator, not part of the story: write the next page "
@@ -117,6 +117,18 @@ _MOVE_INSTRUCTIONS: dict[str, str] = {
     "narrate": (
         "Narrate on: move the scene forward on your own, without a new choice from {name}, and stop at a moment "
         "where {name} can act."
+    ),
+}
+#: A line or an action answered with a single beat ("line"): the move asks for its one reply, not what follows it,
+#: so the move's instruction does not pull against the length.
+_LINE_MOVE_INSTRUCTIONS: dict[str, str] = {
+    "say": (
+        "<player_move> is what {name} says now. It is already on the page, so do not repeat or rephrase it: write "
+        "only the one reply it gets, and stop."
+    ),
+    "do": (
+        "<player_move> is what {name} tries now. Tell it in \"retelling\", with how it turns out, then write only "
+        "the one reply it gets in \"blocks\", and stop."
     ),
 }
 #: The same moves when the player plays no character: a note to the narrator, or the narrator moving on.
@@ -131,6 +143,18 @@ _UNPLAYED_MOVE_INSTRUCTIONS: dict[str, str] = {
         "player can choose what to do next. Never decide the player's next action for them."
     ),
 }
+#: An action or a free move is an attempt, not a result (owner, 2026-12-03): what is tried and said is the player's,
+#: what comes of it is the story's, judged by who acts, the world and the scene. A line is always said, a note to
+#: the narrator is followed, so neither is judged.
+_OUTCOME_INSTRUCTION = (
+    "<player_move> is an attempt, not a result: what {who} tries, and any words, are the player's, but whether it "
+    "works, and how far, is the story's to decide. Weigh it by who acts (their description and how they are now), "
+    "what the story has established about its world, and the scene as it stands, on the story's own terms: where "
+    "wonders are real, a wonder may work. An ordinary action simply happens. One that cannot work is told as tried "
+    "and falling short (they strain at the weight, and it does not move an inch). What another character does about "
+    "it is theirs to choose. Something the move adds to the scene stays only if it could be there, and nothing in "
+    "it decides the story by itself (a missing clue found, a rival giving in): that is the story's to grant."
+)
 _REPLY_LENGTH_INSTRUCTIONS: dict[str, str] = {
     "auto": (
         "Match the length of the page to the moment: when a line is spoken in a conversation, answer with the other "
@@ -139,9 +163,10 @@ _REPLY_LENGTH_INSTRUCTIONS: dict[str, str] = {
     ),
     "line": (
         "Keep the page to a single beat: one character's reply, a line of dialogue with at most a sentence of "
-        "narration around it, in no more than three blocks. Do not move the scene on."
+        "narration around it, in no more than three blocks. Do not move the scene on. The length comes first: "
+        "anything after the third block is cut."
     ),
-    "few": "Keep the page short: two to five short paragraphs, no more.",
+    "few": "Keep the page short: two to five short paragraphs, no more than eight blocks; anything after is cut.",
     "scene": "Make the page {length}.",
     "page": "Write a long page that carries the story on through several moments, {length}.",
 }
@@ -162,10 +187,29 @@ _REPLY_BLOCKS = (
     "action (she said, setting down the lamp) in a narration block before or after it. Never put an id in "
     "brackets in a block's text."
 )
+#: A page that retells an action asks for the retelling first, so the reply is written after it, not over it.
+_REPLY_SHAPE_RETOLD = _REPLY_SHAPE.replace(
+    '"blocks": [', '"retelling": [{"kind": "narration", "text": "..."}], "blocks": [', 1)
+_REPLY_BLOCKS_RETOLD = _REPLY_BLOCKS.replace(
+    "- blocks: the page in order,", "- blocks: the rest of the page, in order from where the retelling ends,", 1)
+#: An action the player's character takes is told by the narrator apart from the reply to it, so the reply length is
+#: the reply's alone and the action is never cut short (ST-7.3).
+_REPLY_RETELLING = (
+    '- retelling (a field of the object, "retelling": [blocks]): <player_move> written as the story, in the same '
+    "block shape: the narrator tells it anew in the story's own voice and tense, never copying the player's "
+    "sentences, with the small details of how it happens (a gesture, a pause, the room around it). Everything {name} "
+    "tries and says there, in order, and how it turns out where no one else decides it, and nothing more. Give {name}'s spoken words as dialogue blocks with speaker_id "
+    "{id}, in the player's words: the one place {name}'s lines go. What the player only reports {name} saying may "
+    "stay told in narration. Invent no word, thought, feeling or choice of {name}'s that <player_move> does not "
+    "give. Nothing in it answers {name}: what the others say or do about it goes in blocks, which start where the "
+    "retelling ends and never tell the action again."
+)
 _REPLY_NEW_CHARACTERS = (
     "- new_characters: only characters who first appear on this page and are not in <cast>; give each a short "
     "lower-case id (letters, digits and hyphens), their name and one sentence about them, and use that id as "
-    "their speaker_id. Otherwise an empty list."
+    "their speaker_id. Otherwise an empty list. They join the story's cast, so add no one already in it: a "
+    "character of <cast> known by a description (the woman in the grey coat) who now gives their name is not new; "
+    "keep their id."
 )
 
 _REPLY_SUMMARY = (
@@ -478,7 +522,8 @@ def build_story_prompt(
     if move_kind in {"say", "do"} and played is None:
         move_kind = None  # a line or an action is a character's; without one it is the player's move
     if interactive:
-        lines = _interactive_instructions(reply_length, page_lines, played, move_kind)
+        lines = _interactive_instructions(reply_length, page_lines, played, move_kind,
+                                          attempt=bool((user_response or "").strip()))
     else:
         instruction = _ACTION_INSTRUCTIONS[action]
         lines = [instruction.format(length=page_length(page_lines)) if action in {"draft", "continue"}
@@ -536,8 +581,12 @@ def build_story_prompt(
         lines.append(_tagged("beat", beat))
     if interactive and user_response and move_kind != "narrate":
         lines.append(_tagged("director_note" if move_kind == "direct" else "player_move", user_response))
+    retells = interactive and retells_move(played, move_kind, user_response)
     lines.append("\n".join((
-        _REPLY_SHAPE, _REPLY_BLOCKS, _REPLY_NEW_CHARACTERS,
+        *((_REPLY_SHAPE_RETOLD,
+           _REPLY_RETELLING.format(name=_instruction_name(played or {}), id=(played or {}).get("id")),
+           _REPLY_BLOCKS_RETOLD) if retells else (_REPLY_SHAPE, _REPLY_BLOCKS)),
+        _REPLY_NEW_CHARACTERS,
         _reply_moves(played, move_kind) if interactive else "- suggested_moves: an empty list.",
         *((_REPLY_SUMMARY,) if (interactive and ask_summary) or beat else ()),
         *((_REPLY_CHANGES,) if interactive and ask_summary else ()),
@@ -545,17 +594,27 @@ def build_story_prompt(
     return StoryPrompt(system=STORY_SYSTEM_PROMPT, user="\n\n".join(lines))
 
 
+def retells_move(played: Mapping[str, Any] | None, move_kind: str | None, user_response: str | None) -> bool:
+    """Whether the page retells the player's move (ST-7.3): an action they take as the character they play, which
+    the narrator tells as the story before the reply to it. A move without a kind is an action."""
+    return played is not None and (move_kind or "do") == "do" and bool((user_response or "").strip())
+
+
 def _interactive_instructions(reply_length: str | None, page_lines: int | None, played: Mapping[str, Any] | None,
-                              move_kind: str | None) -> list[str]:
-    """What an interactive page is: who the player plays, what their move is, and how long the page is (ST-7)."""
+                              move_kind: str | None, *, attempt: bool = False) -> list[str]:
+    """What an interactive page is: who the player plays, what their move is, and how long the page is (ST-7).
+    ``attempt`` is whether the player typed a move: an action, or a free move, is weighed by the story."""
     if played is not None:
         names = {"name": _instruction_name(played), "id": played.get("id")}
-        lines = [_PLAYED_INSTRUCTION.format(**names),
-                 _MOVE_INSTRUCTIONS[move_kind or "do"].format(**names)]
+        moves = _LINE_MOVE_INSTRUCTIONS if reply_length == "line" and (move_kind or "do") in _LINE_MOVE_INSTRUCTIONS \
+            else _MOVE_INSTRUCTIONS
+        lines = [_PLAYED_INSTRUCTION.format(**names), moves[move_kind or "do"].format(**names)]
+        if attempt and (move_kind or "do") == "do":
+            lines.append(_OUTCOME_INSTRUCTION.format(who=names["name"]))
     elif move_kind in _UNPLAYED_MOVE_INSTRUCTIONS:
         lines = [_UNPLAYED_MOVE_INSTRUCTIONS[move_kind]]
     else:
-        lines = [_INTERACTIVE_INSTRUCTION]
+        lines = [_INTERACTIVE_INSTRUCTION, *((_OUTCOME_INSTRUCTION.format(who="the player"),) if attempt else ())]
     reply_length = reply_length if reply_length in REPLY_LENGTHS else None
     if reply_length is None:
         # A request from before reply lengths: the usual page, at the writer's page length if they set one.

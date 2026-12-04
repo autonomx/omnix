@@ -109,7 +109,7 @@ export const storyApiClient = {
       params: { path: { project_id: projectId, version_id: versionId } },
     }));
   },
-  /** Replaces the cast whole: a suggestion the writer has not accepted is sent back with `suggested: true`. */
+  /** Replaces the cast whole: a character left out is dismissed, and the story does not bring it back. */
   async replaceCharacters(projectId: string, characters: StoryCharacterInput[]): Promise<StoryProject> {
     return sendGatewayCall(() => api.PUT('/api/story/projects/{project_id}/characters', { ...project(projectId), body: { characters } }));
   },

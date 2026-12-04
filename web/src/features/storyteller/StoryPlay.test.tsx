@@ -14,7 +14,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const cast = [character('c-mara', 'Mara'), character('c-tobin', 'Tobin'), character('c-ghost', 'Ghost', { suggested: true })];
+const cast = [character('c-mara', 'Mara'), character('c-tobin', 'Tobin'), character('c-ghost', 'Ghost')];
 
 function interactive(overrides: Parameters<typeof project>[1] = {}) {
   return project('project-1', { mode: 'interactive', characters: cast, pages: [page('p1', 'The ford ran high and brown.')], ...overrides });
@@ -37,9 +37,9 @@ describe('Playing a character in an interactive story', () => {
     await screen.findByText('The ford ran high and brown.');
 
     fireEvent.change(within(controls()).getByLabelText('Reply length'), { target: { value: 'line' } });
-    // Only the story's cast can be played, not a character the model only suggested.
+    // Every character of the story can be played, those the story brought in too.
     const stepIn = within(controls()).getByLabelText('Step in as');
-    expect(within(stepIn).queryByRole('option', { name: 'Ghost' })).not.toBeInTheDocument();
+    expect(within(stepIn).getByRole('option', { name: 'Ghost' })).toBeInTheDocument();
     fireEvent.change(stepIn, { target: { value: 'c-mara' } });
     expect(within(controls()).getByText('Mara', { selector: 'strong' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Interactive story mode response'), { target: { value: "I won't cross." } });
@@ -108,6 +108,27 @@ describe('Playing a character in an interactive story', () => {
     expect(within(done).getByText('Tobin')).toBeInTheDocument();
     expect(within(done).getByText('I wade in.')).toBeInTheDocument();
     expect(lastJob(server)).toMatchObject({ move_kind: 'do', as_character_id: 'c-tobin' });
+  });
+
+  it('shows a short action above its page and folds a long one, which the page tells as the story', async () => {
+    const long = `I set the lamp down on the stones, ${'watching the water climb the far bank, '.repeat(4)}and ask Tobin why he came.`;
+    storyServer({
+      projects: [interactive({
+        pages: [page('p1', 'The ford ran high.'), page('p2', 'Tobin shrugged.', { parent: 'p1' }),
+          page('p3', 'Mara set the lamp down. Tobin looked away.', { parent: 'p2' })],
+        moves: [move('m1', 'p2', 'I look away.', { kind: 'do', characterId: 'c-mara' }),
+          move('m2', 'p3', long, { kind: 'do', characterId: 'c-mara' })],
+      })],
+    });
+    renderStoryteller();
+    await screen.findByText('Tobin shrugged.');
+    const short = within(reader()).getByRole('article', { name: 'Page 2' });
+    expect(within(short).getByText('I look away.')).toBeInTheDocument();
+    const folded = within(reader()).getByRole('article', { name: 'Page 3' }).querySelector<HTMLElement>('details.story-mode-move')!;
+    expect(folded).not.toHaveAttribute('open');
+    expect(folded.querySelector('summary')).toHaveTextContent(/^Mara I set the lamp down on the stones, .*…$/);
+    expect(folded.querySelector('summary')!.textContent!.length).toBeLessThan(long.length);
+    expect(within(folded).getByText(long)).toBeInTheDocument();
   });
 
   it('plays on as the character of the newest move made in character, until the player steps out', async () => {

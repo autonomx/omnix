@@ -353,13 +353,26 @@ function StoryReadAloudControls({ aloud, lastPageId }: { aloud: StoryReadAloud; 
   );
 }
 
+/** A typed move longer than this shows folded: the page tells it as the story, so the move is only its record. */
+const MOVE_FOLD_CHARS = 140;
+
 /** How the move before a page shows on it: a line said in character is already the page's first line. */
 function MoveLine({ project, step }: { project: StoryProject | null; step: StoryRunStep }) {
   const { move } = step;
   if (!move || move.kind === 'say' || move.kind === 'direct') return null;
   if (move.kind === 'narrate') return <p className="story-mode-move"><span>Narrated on</span></p>;
   const name = move.kind === 'do' ? project?.characters.find((character) => character.id === move.character_id)?.name : null;
-  return <p className="story-mode-move"><span>{name ?? 'Your move'}</span> {moveText(move)}</p>;
+  const text = moveText(move);
+  if (text.length <= MOVE_FOLD_CHARS) return <p className="story-mode-move"><span>{name ?? 'Your move'}</span> {text}</p>;
+  return (
+    <details className="story-mode-move">
+      <summary>
+        <span>{name ?? 'Your move'}</span>{' '}
+        <em className="story-mode-move-clip">{`${text.slice(0, MOVE_FOLD_CHARS).trimEnd()}…`}</em>
+      </summary>
+      <p>{text}</p>
+    </details>
+  );
 }
 
 /** The page count beside the chapter line: the chapter's share of the run when the run has several chapters. */

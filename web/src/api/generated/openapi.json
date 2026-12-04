@@ -66800,11 +66800,6 @@
             "title": "Role",
             "type": "string"
           },
-          "suggested": {
-            "default": false,
-            "title": "Suggested",
-            "type": "boolean"
-          },
           "traits": {
             "items": {
               "type": "string"
@@ -66820,8 +66815,7 @@
           "aliases",
           "description",
           "traits",
-          "role",
-          "suggested"
+          "role"
         ],
         "title": "StoryCharacter",
         "type": "object"
@@ -66860,11 +66854,6 @@
             "maxLength": 120,
             "title": "Role",
             "type": "string"
-          },
-          "suggested": {
-            "default": false,
-            "title": "Suggested",
-            "type": "boolean"
           },
           "traits": {
             "items": {

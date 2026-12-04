@@ -134,6 +134,19 @@
     text-transform: uppercase;
   }
 
+  /* A long move folds to its first words; opened, it shows whole. */
+  details.story-mode-move summary {
+    cursor: pointer;
+  }
+
+  details.story-mode-move[open] .story-mode-move-clip {
+    display: none;
+  }
+
+  details.story-mode-move p {
+    margin: 0.35rem 0 0;
+  }
+
   /* What a page changed for the cast and the world (ST-8): small, under the page, never part of its text. */
   .story-page-changes {
     border-top: 1px dashed color-mix(in srgb, var(--accent-violet-660) 28%, transparent);

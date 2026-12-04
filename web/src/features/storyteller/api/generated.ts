@@ -1044,11 +1044,6 @@ export interface components {
              * @default
              */
             role: string;
-            /**
-             * Suggested
-             * @default false
-             */
-            suggested: boolean;
             /** Traits */
             traits: string[];
         };
@@ -1070,11 +1065,6 @@ export interface components {
              * @default
              */
             role?: string;
-            /**
-             * Suggested
-             * @default false
-             */
-            suggested?: boolean;
             /** Traits */
             traits?: string[];
         };

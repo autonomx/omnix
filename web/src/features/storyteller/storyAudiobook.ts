@@ -3,7 +3,7 @@
  * with the cast member the story recorded, and the cast as the book's speakers.
  *
  * Audiobook gives a spoken line to its speaker without a model when the speaker is in the cast; a line whose
- * speaker the story could not confirm (unverified, a suggested character, or nobody) goes to its classifier.
+ * speaker the story could not confirm (unverified, or nobody) goes to its classifier.
  */
 import type { AudiobookStoryImport } from '../audiobook';
 import type { StoryPage, StoryProject } from './api/storyClient';
@@ -19,7 +19,7 @@ const castMax = 60;
 const clip = (text: string, max: number) => text.trim().slice(0, max);
 
 export function storyAudiobookImport(project: StoryProject, pages: StoryPage[], options: { title?: string; versionId?: string | null } = {}): AudiobookStoryImport {
-  const cast = (project.characters ?? []).filter((character) => !character.suggested && character.name.trim());
+  const cast = (project.characters ?? []).filter((character) => character.name.trim());
   const names = new Map(cast.map((character) => [character.id, clip(character.name, nameMax)]));
   const chapters: ImportChapter[] = [];
   let chapterNumber: number | null = null;

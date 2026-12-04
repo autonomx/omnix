@@ -69,6 +69,9 @@ class StoryPageReply(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     title: str | None = None
+    #: The player's action told as the story (ST-7.3): asked for only when they act as a character they play. It
+    #: comes before ``blocks`` in the schema, so the reply is written after it.
+    retelling: list[PageBlockReply] = Field(default_factory=list)
     blocks: list[PageBlockReply] = Field(min_length=1)
     new_characters: list[NewCharacterReply] = Field(default_factory=list)
     suggested_moves: list[str] = Field(default_factory=list)
@@ -110,6 +113,7 @@ class CheckedPage:
     suggested_moves: list[str] = field(default_factory=list)
     summary: str = ""
     changes: list[dict[str, Any]] = field(default_factory=list)
+    retelling: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def unverified(self) -> int:
@@ -149,6 +153,41 @@ character_slug = _slug
 
 _QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”")
 _WORD = re.compile(r"\w")
+_WORDS = re.compile(r"\w+")
+#: The most blocks an action is retold in: an action is a few sentences, never a scene.
+RETELLING_BLOCKS_MAX = 12
+#: How much of a retold line must be the player's own words for it to stay: a line in the player's words keeps
+#: them; a line the model made up for their character does not.
+OWN_WORDS_SHARE = 0.8
+#: Words a retelling changes when it turns told speech into spoken ("she'll speak with her lawyer" to "I'll speak
+#: with my lawyer", "asks why she came" to "Why did you come?"): persons, auxiliaries and articles, not counted.
+_GRAMMAR_WORDS = frozenset((
+    "i me my mine myself we us our ours you your yours he him his she her hers they them their theirs "
+    "do does did am is are was were be been will would ll shall should can could have has had a an the").split())
+
+
+#: A paragraph of the reply that tells the retold action over again: most of its telling words (four letters or more)
+#: are the retelling's. Measured on real replies, a repeat shares about three quarters, a paragraph that goes on
+#: from the action a fifth at most.
+RETOLD_AGAIN_SHARE = 0.6
+RETOLD_AGAIN_MIN_WORDS = 8
+
+
+def _telling_words(text: str) -> list[str]:
+    return [word for word in _WORDS.findall(text.casefold()) if len(word) >= 4]
+
+
+def _retold_again(text: str, retold: set[str]) -> bool:
+    """Whether a narration paragraph of the reply tells the retold action again (its words are the retelling's)."""
+    words = _telling_words(text)
+    return len(words) >= RETOLD_AGAIN_MIN_WORDS and sum(word in retold for word in words) >= RETOLD_AGAIN_SHARE * len(words)
+
+
+def _own_words(text: str, move: str) -> bool:
+    """Whether ``text`` is said in the words of the player's ``move``: nearly every word of it is one of theirs."""
+    said = [word for word in _WORDS.findall(text.casefold()) if word not in _GRAMMAR_WORDS]
+    theirs = set(_WORDS.findall(move.casefold()))
+    return bool(said) and sum(word in theirs for word in said) >= OWN_WORDS_SHARE * len(said)
 
 
 def _spoken_parts(text: str) -> list[tuple[str, str]]:
@@ -175,7 +214,7 @@ def _spoken_parts(text: str) -> list[tuple[str, str]]:
 
 
 def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]], *,
-               without: str | None = None, dismissed: Sequence[str] = ()) -> CheckedPage:
+               without: str | None = None, dismissed: Sequence[str] = (), own_words: str | None = None) -> CheckedPage:
     """The page the reply describes, with each line's speaker decided against ``cast``.
 
     ``without`` is the id of the character the player plays (ST-7.2): only the player speaks for them, so a line
@@ -183,6 +222,11 @@ def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]], *,
 
     ``dismissed`` holds the ``id:`` and ``name:`` keys of characters the writer dismissed (ST-8): the page may not
     bring them back, so their lines stay unverified and nothing is recorded for them.
+
+    ``own_words`` is the action the player's character takes, when the reply retells it (ST-7.3): the retelling is
+    the one place that character speaks, and only in the player's words, so a line of theirs there stays when it is
+    said in the words of the action and is left out otherwise, and a paragraph of the reply that tells the action
+    over again is left out. Without it, a retelling is not kept.
     """
     refused = set(dismissed)
     cast_ids = {str(character["id"]): str(character["id"]) for character in cast}
@@ -227,24 +271,36 @@ def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]], *,
             return None
         return proposed.get(raw) or ids.get(raw) or names.get(_key(raw))
 
-    blocks: list[dict[str, Any]] = []
-    for item in reply.blocks[:PAGE_BLOCKS_MAX]:
-        text = _clean_text(item.text, BLOCK_TEXT_MAX)
-        if not text:
-            continue
-        if item.kind == "narration":
-            blocks.append({"kind": "narration", "text": text})
-            continue
-        speaker_id = speaker(item.speaker_id)
-        # Unknown speakers are kept as the model named them, for the writer to see, and flagged.
-        named = _slug(item.speaker_id)
-        if without and (speaker_id or named) == without:
-            continue
-        line = ({"speaker_id": speaker_id} if speaker_id
-                else {**({"speaker_id": named} if named else {}), "attribution": UNVERIFIED})
-        for kind, piece in _spoken_parts(text):
-            blocks.append({"kind": "dialogue", **line, "text": piece} if kind == "dialogue"
-                          else {"kind": "narration", "text": piece})
+    def checked_blocks(items: Sequence[PageBlockReply], own: str | None) -> list[dict[str, Any]]:
+        blocks: list[dict[str, Any]] = []
+        for item in items:
+            text = _clean_text(item.text, BLOCK_TEXT_MAX)
+            if not text:
+                continue
+            if item.kind == "narration":
+                blocks.append({"kind": "narration", "text": text})
+                continue
+            speaker_id = speaker(item.speaker_id)
+            # Unknown speakers are kept as the model named them, for the writer to see, and flagged.
+            named = _slug(item.speaker_id)
+            parts = _spoken_parts(text)
+            if without and (speaker_id or named) == without and not (
+                    own is not None and all(_own_words(piece, own) for kind, piece in parts if kind == "dialogue")):
+                continue
+            line = ({"speaker_id": speaker_id} if speaker_id
+                    else {**({"speaker_id": named} if named else {}), "attribution": UNVERIFIED})
+            for kind, piece in parts:
+                blocks.append({"kind": "dialogue", **line, "text": piece} if kind == "dialogue"
+                              else {"kind": "narration", "text": piece})
+        return blocks
+
+    blocks = checked_blocks(reply.blocks[:PAGE_BLOCKS_MAX], None)
+    retelling = (checked_blocks(reply.retelling, own_words)[:RETELLING_BLOCKS_MAX]
+                 if own_words and without else [])
+    if retelling:
+        # The reply goes on from the action: a paragraph that tells it over again is left out.
+        retold = {word for block in retelling for word in _telling_words(block["text"])}
+        blocks = [block for block in blocks if block["kind"] != "narration" or not _retold_again(block["text"], retold)]
 
     moves: list[str] = []
     for move in reply.suggested_moves:
@@ -254,7 +310,7 @@ def check_page(reply: StoryPageReply, cast: Sequence[Mapping[str, Any]], *,
     return CheckedPage(title=_clean_line(reply.title, TITLE_MAX) or None, blocks=blocks,
                        new_characters=new_characters, suggested_moves=moves[:SUGGESTED_MOVES_MAX],
                        summary=_clean_line(reply.summary, SUMMARY_MAX),
-                       changes=_checked_changes(reply.changes, speaker))
+                       changes=_checked_changes(reply.changes, speaker), retelling=retelling)
 
 
 def _checked_changes(changes: Sequence[StoryChangeReply], speaker: Any) -> list[dict[str, Any]]:
@@ -297,6 +353,17 @@ def spoken_line(text: str, speaker_id: str) -> list[dict[str, Any]]:
 #: A reply's token budget by its length (ST-7.4): a short reply is capped, so it comes back fast and a runaway
 #: one is cut off and asked for again rather than read for a minute. JSON and the summary fit in each.
 REPLY_MAX_TOKENS = {"line": 1_024, "few": 2_048}
+#: The most blocks a short reply keeps: the prompt asks for no more, and a reply that runs on is cut at a paragraph,
+#: so the length the player chose is the length they get.
+REPLY_MAX_BLOCKS = {"line": 3, "few": 8}
+
+
+def within_length(blocks: list[dict[str, Any]], reply_length: str | None) -> list[dict[str, Any]]:
+    """A checked page's blocks within its reply length: the first ``REPLY_MAX_BLOCKS`` of them for a short reply."""
+    limit = REPLY_MAX_BLOCKS.get(reply_length or "")
+    return blocks[:limit] if limit else blocks
+
+
 #: A short reply that also brings the summary and the story's changes up to date (ST-8) needs this much.
 SUMMARY_REPLY_MIN_TOKENS = 2_048
 

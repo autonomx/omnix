@@ -30,6 +30,7 @@ from .page_contract import (
     page_contract,
     spoken_line,
     tagged_text,
+    within_length,
 )
 from .podcast_script import script_json, write_podcast_script
 from .prompts import (
@@ -46,6 +47,7 @@ from .prompts import (
     build_story_prompt,
     interactive_context,
     planned_context,
+    retells_move,
     summary_due,
     text_tail,
 )
@@ -328,11 +330,14 @@ def _render_page(job_id: str, payload: dict[str, Any], *, provider_id: str | Non
             build_story_prompt(**prompt_values, source_text=story_text, cast=cast),
             cast, provider_id=provider_id, model_id=model_id,
             reply_length=move.reply_length if move is not None else None, played=played, ask_summary=asked,
+            retold=move.text if move is not None and retells_move(played, move.kind, move.text) else None,
             dismissed=project["project"].get("dismissed_characters") or [],
             facts=(prompt_values["state"] or {}).get("facts") or [])
         # The player's line opens the page, spoken by the character they play (ST-7.2); the page holds no line
         # the model gave that character.
         opening = spoken_line(move.text or "", str(played["id"])) if played and move and move.kind == "say" else []
+        # An action of theirs is told by the narrator before the reply to it (ST-7.3), in the player's words.
+        opening = opening or checked.retelling
         # An interactive page keeps a summary and changes only when it was asked for them: one the model offered
         # on a short reply would start the next summary after it and lose the changes of the pages before (ST-8).
         keeps_summary = move is None or asked
@@ -487,14 +492,18 @@ def _generate(prompt: StoryPrompt, contract: Any, budget: Any, *, what: str, pro
 def _write_page(prompt: StoryPrompt, cast: list[dict[str, Any]], *, provider_id: str | None,
                 model_id: str | None, reply_length: str | None = None,
                 played: dict[str, Any] | None = None, ask_summary: bool = False, dismissed: list[str] | None = None,
-                facts: list[dict[str, Any]] | None = None) -> tuple[CheckedPage, str | None]:
+                facts: list[dict[str, Any]] | None = None, retold: str | None = None) -> tuple[CheckedPage, str | None]:
     """One page from the model through the structured gateway, checked against the cast (ST-2.1, ST-2.2), within
     its reply length's token budget (ST-7.4). A dismissed character may not come back, and a change to a fact the
-    run has keeps that fact's id (ST-8)."""
+    run has keeps that fact's id (ST-8). ``retold`` is the action the reply retells (ST-7.3); the length is the
+    reply's alone, so the retelling is never cut by it."""
     reply, model = _generate(prompt, page_contract(reply_length, played, cast, ask_summary=ask_summary),
                              STORY_PAGE_BUDGET, what="page", provider_id=provider_id, model_id=model_id)
-    checked = check_page(reply, cast, without=str(played["id"]) if played else None, dismissed=dismissed or ())
-    return replace(checked, changes=same_facts(checked.changes, facts or [], name_key)), model
+    checked = check_page(reply, cast, without=str(played["id"]) if played else None, dismissed=dismissed or (),
+                         own_words=retold)
+    # The model may run past a short length it was asked for; the page keeps what fits (ST-7.4).
+    return replace(checked, blocks=within_length(checked.blocks, reply_length),
+                   changes=same_facts(checked.changes, facts or [], name_key)), model
 
 
 @dataclass(frozen=True, slots=True)
@@ -522,9 +531,7 @@ def _player_move(payload: dict[str, Any], cast: list[dict[str, Any]]) -> _Player
     character_id = _text(payload.get("as_character_id"))
     played = None
     if character_id is not None:
-        # Only the story's own cast is played, never a character the model only suggested.
-        played = next((character for character in cast
-                       if str(character["id"]) == character_id and not character.get("suggested")), None)
+        played = next((character for character in cast if str(character["id"]) == character_id), None)
         if played is None:
             raise ValueError("story_character_not_found")
     if kind in {"say", "do"} and played is None:

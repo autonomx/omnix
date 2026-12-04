@@ -220,20 +220,24 @@ NODES = [
          "narration and dialogue blocks, proposed characters, suggested moves; a cut-off reply is asked for again), with "
          "a per-action prompt from story/prompts.py carrying the story so far and the bible (cast and notes) as quoted "
          "data; each spoken line's speaker is checked against the cast and flagged when unknown, and proposed "
-         "characters are stored as suggestions; it appends a page, or for rewrite/expand/dialogue/summarize a version, "
+         "characters join the cast at once (0213 let those still waiting as suggestions join); it appends a page, or for rewrite/expand/dialogue/summarize a version, "
          "keyed by job id so a retry adds nothing; a Generate of several chapters appends one page per chapter, each "
          "opening the next from the story so far and keyed by job id and chapter number, so a retry writes only the "
          "rest). An interactive page is written from the run's latest rolling "
          "summary, the pages since it (at least the last two) and the bible (prompts.interactive_context), so the "
          "prompt stays bounded; a move is free or made as a cast character the player plays (a line, an action, a "
          "note to the narrator, or narrate on: omnix_story_moves.kind and character_id), with a reply length that "
-         "caps the page's tokens, and the narrator never speaks for the played character (page_contract.page_contract, "
-         "check_page without=); a short reply skips the rolling summary until one is due (prompts.summary_due); "
+         "caps the page's tokens and a short reply's blocks (page_contract.within_length), and the narrator never "
+         "speaks for the played character (page_contract.page_contract, "
+         "check_page without=) except where it retells their action before the reply (prompts.retells_move, "
+         "StoryPageReply.retelling), and there only in the player's own words (check_page own_words=); an action or "
+         "a free move is an attempt whose outcome the story decides by who acts, the world and the scene (prompts "
+         "_OUTCOME_INSTRUCTION); a short reply skips the rolling summary until one is due (prompts.summary_due); "
          "the story keeps its own record of the cast and world beside the writer's text (story/world_state.py): with "
          "the summary, a page records what it changed (omnix_story_pages.changes: a character's now line, a fact "
          "discovered), the state is those changes replayed along the visible run and goes with every page, the "
-         "writer corrects, pins or removes an entry on the run's newest page (POST .../state), a suggested character "
-         "who speaks on two pages joins the cast and a dismissed one is not proposed again "
+         "writer corrects, pins or removes an entry on the run's newest page (POST .../state), and a character the "
+         "writer removed is not brought back "
          "(omnix_story_projects.dismissed_characters); "
          "the visible run is one chain of parent_page_id, so undo and Continue from here hide pages and never delete "
          "them, and Keep this run saves a kept_run version; continuing from a selected line (POST "
@@ -650,7 +654,7 @@ FLOWS = [
          S("story", "run_story_job loads the project; _player_move reads the move; interactive_context picks the newest summary and the pages since it; summary_due decides whether this page brings it up to date; world_state.story_state replays the run's changes into each character's now line and the discovered facts for the bible", frm="worker",
            files=[A + "apps/story/jobs.py", A + "apps/story/prompts.py"]),
          S("providers", "StructuredOutputGateway writes one page per call within the reply length's token cap; a cut-off reply, or one only of the played character's lines, is asked for again", files=[A + "providers/structured/gateway.py", A + "apps/story/page_contract.py"]),
-         S("persistence", "check_page checks speakers against the cast and keeps only the changes that name a character or a fact; a line said in character opens the page and the model's lines for that character are dropped; record_job_result commits the page, its move (kind, character), summary and changes, skips dismissed characters and lets a suggested one who spoke on two pages join the cast, then the job completes",
+         S("persistence", "check_page checks speakers against the cast and keeps only the changes that name a character or a fact; a line said in character opens the page, an action is retold before the reply keeping the played character's lines only in the player's words, and the model's other lines for that character are dropped; a short reply is cut to its length's blocks; record_job_result commits the page, its move (kind, character), summary and changes, adds the characters it introduced to the cast unless the writer dismissed them, then the job completes",
            frm="story", files=[A + "apps/story/page_contract.py", A + "apps/story/service.py", A + "apps/story/repository.py"]),
          S("events", "job.running, then job.completed on /events", frm="jobs"),
          S("web_events", "useJobEventRefresh refetches the tracked job; the project refetches when it settles", frm="events",
@@ -660,7 +664,7 @@ FLOWS = [
     {"id": "story_to_audiobook", "name": "Narrate a story in Audiobook", "trigger": "Writer presses Narrate in Audiobook (writing mode or a kept run)",
      "summary": "Apps do not import each other, so the web client relays: Storyteller builds the import from the story's pages and cast, Audiobook creates a project from it and runs its normal steps; Find speakers trusts a line's speaker when the story named a cast member and sends the rest to review.",
      "steps": [
-         S("web_media", "Narrate in Audiobook: a kept run is saved as a kept_run version first; storyAudiobookImport builds chapters of narration and spoken lines and the non-suggested cast",
+         S("web_media", "Narrate in Audiobook: a kept run is saved as a kept_run version first; storyAudiobookImport builds chapters of narration and spoken lines and the cast",
            files=["web/src/features/storyteller/useNarrateInAudiobook.ts", "web/src/features/storyteller/storyAudiobook.ts"]),
          S("web_api", "POST /api/audiobook/projects/import-story through the audiobook feature's public importStoryToAudiobook", files=["web/src/features/audiobook/index.ts"]),
          S("gateway", "Audiobook routes", files=[A + "apps/audiobook/routes.py"]),
