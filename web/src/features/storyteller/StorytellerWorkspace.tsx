@@ -187,7 +187,6 @@ export function StorytellerWorkspace({ module }: { module: OmnixModuleDefinition
             <StoryModeSwitch mode={workspaceMode} onChange={setWorkspaceMode} />
             {workspaceMode === 'story' ? (
               <StoryModePanel
-                activeChapterLabel={activeChapter?.label ?? `Chapter ${selectedChapter}`}
                 isLoading={projects.isLoading}
                 job={trackedJob}
                 library={projects}
@@ -216,11 +215,13 @@ export function StorytellerWorkspace({ module }: { module: OmnixModuleDefinition
                     chapter={activeChapter?.number ?? selectedChapter}
                     disabled={createJobMutation.isPending}
                     items={items}
+                    job={trackedJob}
                     key={project.id}
                     onAccept={library.acceptSelection}
                     onReject={library.rejectSelection}
                     onRework={requests.reworkSelection}
                     onSavePage={library.savePage}
+                    onCut={library.cutAfterLine}
                     project={project}
                   >
                     {heading}

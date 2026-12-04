@@ -145,3 +145,49 @@ describe('Playing a character in an interactive story', () => {
     expect(within(controls()).getByRole('button', { name: 'Continue with my response' })).toBeInTheDocument();
   });
 });
+
+describe('Chapters in the interactive reader', () => {
+  it('has a tab for each chapter of the run, a heading where each starts, and follows the scroll', async () => {
+    storyServer({
+      projects: [interactive({
+        pages: [page('p1', 'The ford ran high.'), page('p2', 'They crossed at dawn.', { parent: 'p1', chapter: 2, title: 'The Far Bank' }),
+          page('p3', 'Tobin lit a fire.', { parent: 'p2', chapter: 2 })],
+      })],
+    });
+    renderStoryteller();
+    await screen.findByText('Tobin lit a fire.');
+    const tabs = within(reader()).getByRole('navigation', { name: 'Chapters' });
+    const tab = (name: string) => within(tabs).getByRole('button', { name });
+    expect(within(tabs).getAllByRole('button').map((button) => button.textContent)).toEqual(['Chapter 1', 'Chapter 2']);
+    // The reader opens at the newest page, so its chapter is the one shown.
+    expect(tab('Chapter 2')).toHaveAttribute('aria-current', 'true');
+    expect(within(reader()).getByText('2 of 3 pages')).toBeInTheDocument();
+    expect(within(reader()).getByRole('heading', { name: 'Chapter 1' })).toBeInTheDocument();
+    expect(within(reader()).getByRole('heading', { name: 'Chapter 2: The Far Bank' })).toBeInTheDocument();
+
+    const scrollTo = vi.fn();
+    reader().scrollTo = scrollTo;
+    fireEvent.click(tab('Chapter 1'));
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' });
+    expect(tab('Chapter 1')).toHaveAttribute('aria-current', 'true');
+    expect(within(reader()).getByText('1 of 3 pages')).toBeInTheDocument();
+
+    // Scrolling past the start of chapter 2 shows chapter 2 again.
+    Object.defineProperty(within(reader()).getByRole('article', { name: 'Page 2' }), 'offsetTop', { configurable: true, value: 600 });
+    reader().scrollTop = 700;
+    fireEvent.scroll(reader());
+    expect(tab('Chapter 2')).toHaveAttribute('aria-current', 'true');
+    reader().scrollTop = 100;
+    fireEvent.scroll(reader());
+    expect(tab('Chapter 1')).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('has no tabs or chapter headings for a run of one chapter', async () => {
+    storyServer({ projects: [interactive()] });
+    renderStoryteller();
+    await screen.findByText('The ford ran high and brown.');
+    expect(within(reader()).queryByRole('navigation', { name: 'Chapters' })).not.toBeInTheDocument();
+    expect(within(reader()).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    expect(within(reader()).getByText('1 page')).toBeInTheDocument();
+  });
+});

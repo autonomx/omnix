@@ -1,5 +1,6 @@
 import './StorySidePanel.css';
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react';
+import { useFolded } from './useFolded';
 
 export type StorySideTab = 'write' | 'characters' | 'world' | 'audio';
 
@@ -26,11 +27,7 @@ export function StorySidePanel({ active, onChange, panels, badges = {} }: {
   badges?: Partial<Record<StorySideTab, number>>;
 }) {
   const base = useId();
-  const [collapsed, setCollapsed] = useState(storedCollapsed);
-  const fold = (next: boolean) => {
-    setCollapsed(next);
-    storeCollapsed(next);
-  };
+  const [collapsed, fold] = useFolded('omnix.storyteller.sidePanelCollapsed');
   const buttons = useRef(new Map<StorySideTab, HTMLButtonElement>());
   const move = (event: KeyboardEvent, index: number) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -98,22 +95,4 @@ export function StorySidePanel({ active, onChange, panels, badges = {} }: {
       ))}
     </section>
   );
-}
-
-const COLLAPSED_KEY = 'omnix.storyteller.sidePanelCollapsed';
-
-function storedCollapsed(): boolean {
-  try {
-    return window.localStorage.getItem(COLLAPSED_KEY) === 'yes';
-  } catch {
-    return false;
-  }
-}
-
-function storeCollapsed(collapsed: boolean): void {
-  try {
-    window.localStorage.setItem(COLLAPSED_KEY, collapsed ? 'yes' : 'no');
-  } catch {
-    // a private window: the panel stays as it is for the page
-  }
 }

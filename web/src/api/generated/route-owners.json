@@ -542,6 +542,7 @@
     "PUT /api/story/projects/{project_id}/outline": "story",
     "POST /api/story/projects/{project_id}/pages": "story",
     "PATCH /api/story/projects/{project_id}/pages/{page_id}": "story",
+    "POST /api/story/projects/{project_id}/pages/{page_id}/cut": "story",
     "POST /api/story/projects/{project_id}/pages/{page_id}/open": "story",
     "POST /api/story/projects/{project_id}/restore": "story",
     "POST /api/story/projects/{project_id}/speech-audio": "story",

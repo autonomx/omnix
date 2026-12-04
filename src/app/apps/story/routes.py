@@ -18,6 +18,7 @@ from .contracts import (
     StoryNotesReplace,
     StoryOutlineReplace,
     StoryPageCreate,
+    StoryPageCut,
     StoryPageUpdate,
     StoryProject,
     StoryProjectCreate,
@@ -118,6 +119,12 @@ def undo_story_move(project_id: str) -> StoryProject:
 def open_story_page(project_id: str, page_id: str) -> StoryProject:
     """Make the run that ends at this page the story (go back to a move, or open a branch)."""
     return _call(service.open_page, project_id, page_id)
+
+
+@router.post("/api/story/projects/{project_id}/pages/{page_id}/cut", response_model=StoryProject)
+def cut_story_after_line(project_id: str, page_id: str, request: StoryPageCut) -> StoryProject:
+    """Continue the story from a line of this page; what came after is kept as a version or a branch."""
+    return _call(service.cut_after_line, project_id, page_id, block=request.block, text=request.text)
 
 
 @router.get("/api/story/projects/{project_id}/export/{export_format}", response_class=Response)

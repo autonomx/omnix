@@ -925,3 +925,95 @@ def test_the_world_and_cast_evolve_along_the_run(two_accounts, monkeypatch):
     # Undo takes the record back with the pages, the writer's corrections on them included.
     assert [(entry.now, entry.pinned) for entry in rolled_back.state.characters] == [("At the ford.", False)]
     assert [(fact.id, fact.text) for fact in rolled_back.state.facts] == [("the-ford-inn", "Open.")]
+
+
+def test_the_story_continues_from_a_line_and_keeps_what_it_set_aside(two_accounts, monkeypatch):
+    """A cut after a line: an interactive run keeps the rest as a branch, a writing story as a version first."""
+    from fastapi import HTTPException
+
+    from app.apps.story import routes, service
+    from app.apps.story.contracts import StoryPageCut, StoryProjectCreate
+    from app.apps.story.repository import PostgresStoryRepository
+    from app.persistence.unit_of_work import unit_of_work
+
+    database, account, other = two_accounts
+    monkeypatch.setattr(routes, "default_database", lambda: database)
+    story_change = {"kind": "character", "id": "mara", "text": "Soaked.", "by": "story"}
+    writer_change = {"kind": "world", "id": "ford", "title": "The ford", "text": "Deep.", "by": "writer", "pinned": True}
+
+    def write(project_id, job_id, texts, move=None, mode="story", **extra):
+        service.record_job_result(
+            database, account, project_id=project_id, job_id=job_id, action="continue" if move else "draft",
+            interaction_mode=mode, title=None, player_text=move, move_kind="say" if move else "",
+            character_id="mara" if move else None,
+            pages=[{"blocks": [{"kind": "narration", "text": text} for text in texts], **extra}])
+
+    def cut(project_id, page_id, block, text):
+        return routes.cut_story_after_line(project_id, page_id, StoryPageCut(block=block, text=text))
+
+    with _as(account):
+        run = routes.create_story_project(StoryProjectCreate(premise="A ford.", mode="interactive"))
+        write(run.id, "job-0", ["The ford ran high."])
+        write(run.id, "job-1", ["“I won't cross.”", "Tobin laughed.", "The rain came."], "I won't cross.",
+              summary="So far: a refusal.", suggested_moves=["Cross anyway"], changes=[story_change, writer_change])
+        write(run.id, "job-2", ["Night fell."], "I wait.")
+        middle = routes.get_story_project(run.id).pages[1]
+        with pytest.raises(HTTPException) as stale:
+            cut(run.id, middle.id, 1, "Tobin smiled.")
+        cut_run = cut(run.id, middle.id, 1, "Tobin laughed.")
+        # The next page is written from the run as it now stands: the copy carries no summary of the page cut.
+        next_context = service.job_project(database, account, project_id=run.id, job_id="job-3", premise="p",
+                                           mode="interactive", tone=None, writing_style=None)
+        hidden_page = next(page for page in cut_run.pages if page.hidden and page.id == middle.id)
+        with pytest.raises(HTTPException) as gone:
+            cut(run.id, hidden_page.id, 0, "“I won't cross.”")
+        copy = next(page for page in cut_run.pages if not page.hidden and page.id != cut_run.pages[0].id)
+        with pytest.raises(HTTPException) as nothing:
+            cut(run.id, copy.id, 1, "Tobin laughed.")
+        # Opening the branch brings back the page as it was and the page after it.
+        night = next(page for page in cut_run.pages if page.blocks[0].text == "Night fell.")
+        reopened = routes.open_story_page(run.id, night.id)
+
+        story = routes.create_story_project(StoryProjectCreate(title="The Ford"))
+        write(story.id, "job-w0", ["Chapter one.", "Its end."], mode="writing")
+        write(story.id, "job-w1", ["Chapter two."], mode="writing")
+        pages = routes.get_story_project(story.id).pages
+        with unit_of_work(database) as work:
+            PostgresStoryRepository(work.connection).update_project(account, story.id, outline=[
+                {"chapter": 1, "title": "", "beats": [{"id": "beat-1", "text": "One.", "page_id": pages[0].id},
+                                                      {"id": "beat-2", "text": "Two.", "page_id": pages[1].id}]}])
+            work.commit()
+        cut_story = cut(story.id, pages[0].id, 1, "Its end.")
+        trimmed = cut(story.id, pages[0].id, 0, "Chapter one.")
+    with _as(other):
+        with pytest.raises(HTTPException) as refused:
+            cut(story.id, pages[0].id, 0, "Chapter one.")
+
+    assert (stale.value.status_code, stale.value.detail) == (409, "story_page_changed")
+    assert (gone.value.status_code, gone.value.detail) == (404, "story_page_not_found")
+    assert (nothing.value.status_code, nothing.value.detail) == (409, "story_nothing_after_line")
+    assert refused.value.status_code == 404
+    # The run ends at the line: a copy of the page through it, after the opening page, in place of the page cut.
+    assert _texts(cut_run) == ["The ford ran high.", "“I won't cross.”", "Tobin laughed."]
+    assert copy.parent_page_id == cut_run.pages[0].id and copy.suggested_moves == []
+    assert [page["summary"] for page in next_context["pages"]] == ["", ""]
+    assert [change.by for change in copy.changes] == ["writer"]
+    assert [fact.id for fact in cut_run.state.facts] == ["ford"] and cut_run.state.characters == []
+    # The move that led to the page leads to its copy too; the original stays with the branch.
+    moved = [move for move in cut_run.moves if move.player_text == "I won't cross."]
+    assert {move.page_id for move in moved} == {middle.id, copy.id} and {move.kind for move in moved} == {"say"}
+    assert len(cut_run.pages) == 4 and not cut_run.versions
+    assert _texts(reopened) == ["The ford ran high.", "“I won't cross.”", "Tobin laughed.", "The rain came.",
+                                "Night fell."]
+    # A writing story keeps the whole of itself as a version first; the cut page is whole, so no copy is made.
+    assert _texts(cut_story) == ["Chapter one.", "Its end."]
+    assert [(version.kind, version.title) for version in cut_story.versions] == [
+        ("manual", "Before cutting after “Its end.”")]
+    with _as(account):
+        kept = routes.get_story_version(story.id, cut_story.versions[0].id)
+    assert [block.text for page in kept.pages for block in page.blocks] == ["Chapter one.", "Its end.", "Chapter two."]
+    assert {beat.id: beat.page_id for beat in cut_story.outline[0].beats} == {"beat-1": pages[0].id, "beat-2": None}
+    # Cutting into the page makes a copy of it, and the beat drafted into the page is drafted into the copy.
+    assert _texts(trimmed) == ["Chapter one."] and len(trimmed.versions) == 2
+    trimmed_copy = next(page for page in trimmed.pages if not page.hidden)
+    assert {beat.id: beat.page_id for beat in trimmed.outline[0].beats} == {"beat-1": trimmed_copy.id, "beat-2": None}

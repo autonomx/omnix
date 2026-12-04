@@ -314,6 +314,23 @@ class StoryPageUpdate(BaseModel):
         return self
 
 
+class StoryPageCut(BaseModel):
+    """Continue the story from a line: keep a page's blocks through ``block`` and set aside everything after it.
+
+    ``text`` is the line as the writer saw it; the cut is refused when the page has changed since.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    block: int = Field(ge=0, lt=BLOCKS_MAX)
+    text: str = Field(max_length=TEXT_MAX_CHARS)
+
+    @field_validator("text")
+    @classmethod
+    def _without_control_characters(cls, value: str) -> str:
+        return CONTROL_CHARS.sub("", value)
+
+
 class StoryVersionCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")
 

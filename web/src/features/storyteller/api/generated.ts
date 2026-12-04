@@ -195,6 +195,26 @@ export interface paths {
         patch: operations["update_story_page_api_story_projects__project_id__pages__page_id__patch"];
         trace?: never;
     };
+    "/api/story/projects/{project_id}/pages/{page_id}/cut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cut Story After Line
+         * @description Continue the story from a line of this page; what came after is kept as a version or a branch.
+         */
+        post: operations["cut_story_after_line_api_story_projects__project_id__pages__page_id__cut_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/story/projects/{project_id}/pages/{page_id}/open": {
         parameters: {
             query?: never;
@@ -1335,6 +1355,18 @@ export interface components {
              */
             title?: string;
         };
+        /**
+         * StoryPageCut
+         * @description Continue the story from a line: keep a page's blocks through ``block`` and set aside everything after it.
+         *
+         *     ``text`` is the line as the writer saw it; the cut is refused when the page has changed since.
+         */
+        StoryPageCut: {
+            /** Block */
+            block: number;
+            /** Text */
+            text: string;
+        };
         /** StoryPageUpdate */
         StoryPageUpdate: {
             /** Base Blocks */
@@ -2137,6 +2169,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StoryPageUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryProject"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cut_story_after_line_api_story_projects__project_id__pages__page_id__cut_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryPageCut"];
             };
         };
         responses: {

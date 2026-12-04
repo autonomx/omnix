@@ -84,6 +84,21 @@
     margin-right: auto;
   }
 
+  /* "Continue from here", asked: what goes and where it is kept, then the answer. */
+  .storyteller-cut-confirm {
+    align-items: center;
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .storyteller-cut-confirm p {
+    color: var(--fg-slate-890);
+    flex-basis: 100%;
+    margin: 0;
+  }
+
   /* A page open for editing: one row per paragraph, its kind and speaker beside the text. */
   .storyteller-page-editor {
     display: grid;

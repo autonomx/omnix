@@ -1,4 +1,5 @@
 import type { StoryBlock, StoryProjectSummary, StoryVersionSummary } from './api/storyClient';
+import { type StoryCutPoint, cutDone } from './storyCutModel';
 import type { SaveFeedback, StoryLibrarySection } from './storyModel';
 import type { StoryLibraryEntry } from './storyProjectModel';
 import type { useStoryProjects } from './useStoryProjects';
@@ -107,6 +108,11 @@ export function useStoryLibraryActions({ projects, storyTitle, setSaveFeedback, 
         throw new Error(failure(caught, 'The page could not be saved.'));
       }
       setSaveFeedback({ kind: 'saved', message: `Saved page ${pageNumber}.` });
+    },
+    /** Continues the story from a line; the story as it was is kept as a version first. */
+    cutAfterLine: (point: StoryCutPoint, text: string) => {
+      if (!project) return;
+      run(async () => cutDone(await projects.cutAfterLine(project.id, point.pageId, point.block, text)));
     },
     /** The writer's answer to a proposed change (ST-6.2); accepting keeps the page before it as a version. */
     acceptSelection: async (version: StoryVersionSummary, pageNumber: number) => {

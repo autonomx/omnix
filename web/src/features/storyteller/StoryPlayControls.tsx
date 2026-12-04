@@ -35,7 +35,7 @@ function submitLabel(name: string | null, kind: StoryCharacterMove): string {
 }
 
 export function StoryPlayControls({
-  busy, notes, onMove, onShowPage, pending, play, project, response, setResponse, stopReading, suggestions, hasRun,
+  busy, notes, onMove, onShowPage, play, project, response, setResponse, stopReading, suggestions, hasRun,
 }: {
   busy: boolean;
   /** The run has a page to go on from. */
@@ -43,7 +43,6 @@ export function StoryPlayControls({
   notes: Array<{ pageId: string; number: number; text: string }>;
   onMove: (moveText: string, options?: StoryModeMoveOptions) => void;
   onShowPage: (pageId: string) => void;
-  pending: boolean;
   play: StoryPlay;
   project: StoryProject | null;
   response: string;
@@ -122,7 +121,7 @@ export function StoryPlayControls({
           value={response}
         />
       </label>
-      <Button disabled={busy || !response.trim()} loading={pending} onClick={() => send(response, moveKind)} type="button">
+      <Button disabled={busy || !response.trim()} loading={busy} onClick={() => send(response, moveKind)} type="button">
         {submitLabel(name, moveKind)}
       </Button>
       <button className="story-play-narrate-on" disabled={busy || !hasRun} onClick={narrateOn} type="button">

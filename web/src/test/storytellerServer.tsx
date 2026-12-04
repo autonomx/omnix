@@ -268,6 +268,31 @@ export function storyServer({ projects = [project('project-1')], legacyJobs = []
         answered.selection.status = 'accepted';
         return Response.json(detail(item));
       }
+      const cutMatch = rest.match(/^pages\/([^/]+)\/cut$/);
+      if (cutMatch && method === 'POST') {
+        // Continue from a line, as the server does: a writing story is kept as a version first, the page cut is
+        // replaced by a copy through the line with the move that led to it, and the rest is hidden.
+        const visible = visibleOf(item);
+        const at = visible.findIndex((entry) => entry.id === decodeURIComponent(cutMatch[1]));
+        const cutPage = visible[at];
+        const block = Number(body.block);
+        if (!cutPage) return Response.json({ detail: 'story_page_not_found' }, { status: 404 });
+        if (cutPage.blocks[block]?.text !== body.text) return Response.json({ detail: 'story_page_changed' }, { status: 409 });
+        const trimmed = cutPage.blocks.slice(block + 1).some((entry) => entry.text.trim());
+        const setAside = visible.slice(at + (trimmed ? 0 : 1));
+        if (!setAside.length) return Response.json({ detail: 'story_nothing_after_line' }, { status: 409 });
+        if (item.mode !== 'interactive') {
+          item.versions.push({ id: `${item.id}-v${item.versions.length + 1}`, kind: 'manual', title: `Before cutting after “${String(body.text)}”`, version_number: item.versions.length + 1, source_job_id: null, created_at: now, pages: structuredClone(visible) });
+        }
+        for (const entry of setAside) entry.hidden = true;
+        if (trimmed) {
+          const copyId = `${cutPage.id}-cut`;
+          item.pages.push({ ...cutPage, id: copyId, hidden: false, blocks: cutPage.blocks.slice(0, block + 1), suggested_moves: [], changes: cutPage.changes.filter((change) => change.by === 'writer') });
+          const ledHere = item.moves.find((entry) => entry.page_id === cutPage.id);
+          if (ledHere) item.moves.push({ ...ledHere, id: `${ledHere.id}-cut`, page_id: copyId });
+        }
+        return Response.json(detail(item));
+      }
       const openMatch = rest.match(/^pages\/([^/]+)\/open$/);
       if (openMatch) {
         showRunTo(item, decodeURIComponent(openMatch[1]));

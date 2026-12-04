@@ -60,6 +60,37 @@ export function storyRunSections(run: StoryRunStep[]): StoryRunSection[] {
   return sections;
 }
 
+/** A chapter of the run, as the reader's chapter tabs show it: where it starts and how many pages it has. */
+export type StoryRunChapter = {
+  id: string;
+  number: number;
+  label: string;
+  title: string;
+  firstPageId: string;
+  pageCount: number;
+};
+
+/** The run's chapters in order: each starts at the first page of the run that carries its number. */
+export function storyRunChapters(run: StoryRunStep[]): StoryRunChapter[] {
+  const chapters: StoryRunChapter[] = [];
+  for (const { page } of run) {
+    const current = chapters.at(-1);
+    if (current?.number === page.chapter) {
+      current.pageCount += 1;
+      continue;
+    }
+    chapters.push({
+      id: `story-run-chapter-${page.id}`,
+      number: page.chapter,
+      label: `Chapter ${page.chapter}`,
+      title: page.title.trim() || `Chapter ${page.chapter}`,
+      firstPageId: page.id,
+      pageCount: 1,
+    });
+  }
+  return chapters;
+}
+
 /** The notes the player gave the narrator along the run (ST-7.3): never part of the story, kept beside it. */
 export function directorNotes(run: StoryRunStep[]): Array<{ pageId: string; number: number; text: string }> {
   return run.flatMap((step) => (step.move?.kind === 'direct' && step.move.player_text.trim()

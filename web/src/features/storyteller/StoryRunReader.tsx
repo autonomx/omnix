@@ -5,19 +5,25 @@
  * being heard marked; with "Read new pages aloud" each new page is read as it arrives, and typing a response
  * stops the reading (ST-4.3). The player may step in as one of the cast and set how long each reply is; the pages
  * that answer moves made in character read as one conversation, and the notes given to the narrator stay beside
- * the story (ST-7).
+ * the story (ST-7). A run of several chapters has a tab for each, as the manuscript does, and a heading where each
+ * chapter starts; the chapter line follows the reader's scroll. Selecting a line offers to continue the story from it,
+ * setting aside what came after as a branch.
  */
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { Fragment, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { isJobSettled } from '../../api/jobs';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { OmnixStatusPill } from '../../design/primitives';
-import type { StoryProject } from './api/storyClient';
+import type { StoryPage, StoryProject } from './api/storyClient';
 import type { NarrateInAudiobook } from './useNarrateInAudiobook';
-import { ManuscriptLines, StoryEmptyState } from './StoryPanels';
+import { type BlockRange, ContinueFromHere, cutPointOf, selectedBlocks } from './StoryCut';
+import { type StoryCutPoint, cutDone } from './storyCutModel';
+import { ChapterTabs, ManuscriptLines, StoryEmptyState, StoryWritingIndicator } from './StoryPanels';
 import { manuscriptItems } from './storyProjectModel';
 import { StoryPlayControls } from './StoryPlayControls';
 import { PageChanges } from './StoryStateEntries';
-import { type StoryRunStep, directorNotes, moveText, storyBranches, storyRun, storyRunSections } from './storyRunModel';
+import {
+  type StoryBranch, type StoryRunChapter, type StoryRunStep, directorNotes, moveText, storyBranches, storyRun, storyRunChapters, storyRunSections,
+} from './storyRunModel';
 import { type StoryReadAloud, useStoryReadAloud } from './useStoryReadAloud';
 import type { StoryModeMoveOptions } from './useStoryRequests';
 import { useStoryPlay } from './useStoryPlay';
@@ -26,6 +32,7 @@ import { useStoryPlay } from './useStoryPlay';
 export type StoryRunLibrary = {
   undoMove: (projectId: string) => Promise<StoryProject>;
   openPage: (projectId: string, pageId: string) => Promise<StoryProject>;
+  cutAfterLine: (projectId: string, pageId: string, block: number, text: string) => Promise<StoryProject>;
   keepRun: (projectId: string, title: string) => Promise<StoryProject>;
 };
 
@@ -62,16 +69,54 @@ function useReadNewPage({ projectId, busy, jobStatus, lastPageId, autoplay, play
   }, [autoplay, busy, jobStatus, lastPageId, play, projectId]);
 }
 
-/** Scrolls the reader, not the whole workspace, to a page of the run. */
+/** Scrolls the reader, not the whole workspace, to a page of the run, below the tabs and toolbar kept at its top. */
 function scrollReaderTo(reader: HTMLElement | null, pageId: string, behavior: ScrollBehavior): void {
   const page = document.getElementById(pageAnchor(pageId));
-  if (page && reader) reader.scrollTo?.({ top: page.offsetTop, behavior });
+  if (page && reader) reader.scrollTo?.({ top: Math.max(0, page.offsetTop - topHeight(reader)), behavior });
+}
+
+function topHeight(reader: HTMLElement | null): number {
+  return reader?.querySelector<HTMLElement>('.story-mode-reader-top')?.offsetHeight ?? 0;
+}
+
+/** The lines the player has selected in the reader, read when a mouse button or key is let go. */
+function useReaderSelection(reader: RefObject<HTMLDivElement | null>, pageIds: string[]) {
+  const [selection, setSelection] = useState<BlockRange | null>(null);
+  // An undo or another branch can take the selected page away; the toolbar goes with it.
+  const selected = selection && pageIds.includes(selection.pageId) ? selection : null;
+  const read = () => setSelection(reader.current ? selectedBlocks(reader.current) : null);
+  const clear = () => {
+    window.getSelection()?.removeAllRanges();
+    setSelection(null);
+  };
+  return { selected, read, clear };
+}
+
+/**
+ * The chapter the reader is in, following its scroll: the last chapter whose first page has reached the top. A new
+ * page scrolls the reader to it, so the newest chapter is the one shown until the player scrolls back.
+ */
+function useReaderChapter(reader: RefObject<HTMLDivElement | null>, chapters: StoryRunChapter[]) {
+  const [viewed, setViewed] = useState<number | null>(null);
+  const shown = chapters.find((chapter) => chapter.number === viewed) ?? chapters.at(-1) ?? null;
+  const follow = () => {
+    const top = (reader.current?.scrollTop ?? 0) + topHeight(reader.current) + 48;
+    const reached = chapters.filter((chapter) => (document.getElementById(pageAnchor(chapter.firstPageId))?.offsetTop ?? 0) <= top);
+    const current = reached.at(-1) ?? chapters[0];
+    if (current) setViewed(current.number);
+  };
+  const select = (number: number) => {
+    const chapter = chapters.find((entry) => entry.number === number);
+    if (!chapter) return;
+    setViewed(number);
+    scrollReaderTo(reader.current, chapter.firstPageId, 'smooth');
+  };
+  return { shown, follow, select };
 }
 
 export function StoryModePanel({
-  activeChapterLabel, isLoading, job, library, module, narrate, onMove, pending, project, report, response, setResponse, storyTitle,
+  isLoading, job, library, module, narrate, onMove, pending, project, report, response, setResponse, storyTitle,
 }: {
-  activeChapterLabel: string;
   isLoading: boolean;
   /** The story job being followed, if any. */
   job: { status: string } | null;
@@ -99,6 +144,11 @@ export function StoryModePanel({
   // While a page is on its way, the run stays as it is: the page joins the run it was asked for.
   const busy = pending || Boolean(job && !isJobSettled(job.status));
   const reader = useRef<HTMLDivElement>(null);
+  const chapters = useMemo(() => storyRunChapters(run), [run]);
+  const chapter = useReaderChapter(reader, chapters);
+  const chapterStarts = new Map(chapters.length > 1 ? chapters.map((entry) => [entry.firstPageId, entry]) : []);
+  const pages = useMemo(() => run.map((step) => step.page), [run]);
+  const selection = useReaderSelection(reader, pages.map((page) => page.id));
   const showPage = (pageId: string) => scrollReaderTo(reader.current, pageId, 'smooth');
   const lastPageId = last?.page.id;
   useEffect(() => {
@@ -123,6 +173,11 @@ export function StoryModePanel({
       .sort((a, b) => b.version_number - a.version_number)[0];
     return narrate(kept, storyRun(kept).map((step) => step.page), { title: storyTitle, versionId: version?.id });
   });
+  const cut = (point: StoryCutPoint, text: string) => project && report(async () => {
+    selection.clear();
+    aloud.stop();
+    return cutDone(await library.cutAfterLine(project.id, point.pageId, point.block, text));
+  });
   const keepRun = () => project && report(async () => {
     const kept = await library.keepRun(project.id, storyTitle);
     const newest = Math.max(0, ...kept.versions.map((version) => version.version_number));
@@ -131,10 +186,16 @@ export function StoryModePanel({
 
   return (
     <section className="story-mode-panel" aria-label="Interactive story mode">
-      <div className="story-mode-reader" ref={reader}>
+      <div className="story-mode-reader" onKeyUp={selection.read} onMouseUp={selection.read} onScroll={chapter.follow} ref={reader}>
+        <div className="story-mode-reader-top">
+          <ChapterTabs chapters={chapters} selected={chapter.shown?.number} onSelect={chapter.select} />
+          {selection.selected ? (
+            <ReaderSelectionToolbar busy={busy} onClear={selection.clear} onCut={cut} pages={pages} selected={selection.selected} />
+          ) : null}
+        </div>
         <div className="storyteller-manuscript-meta">
-          <span>{activeChapterLabel}</span>
-          <span>{run.length === 1 ? '1 page' : `${run.length} pages`}</span>
+          <span>{chapter.shown?.label ?? 'Chapter 1'}</span>
+          <span>{runPageCount(run.length, chapters.length > 1 ? chapter.shown : null)}</span>
         </div>
         <h2>{storyTitle}</h2>
         <div className="storyteller-flourish" aria-hidden="true"><span /><strong>◇</strong><span /></div>
@@ -142,6 +203,7 @@ export function StoryModePanel({
           const page = (step: StoryRunStep) => (
             <StoryRunPage
               busy={busy}
+              chapter={chapterStarts.get(step.page.id) ?? null}
               isLast={step === last}
               key={step.page.id}
               onContinueFrom={() => openPage(step.page.id, `Back at page ${step.number}. Your next move starts a new branch.`)}
@@ -164,6 +226,7 @@ export function StoryModePanel({
             </section>
           );
         }) : <StoryEmptyState isLoading={isLoading} module={module} />}
+        {busy ? <StoryWritingIndicator follow label={writing ? 'Writing the next page…' : 'Sending your move…'} /> : null}
       </div>
       <aside className="story-mode-controls" aria-label="Interactive story mode controls">
         <div className="storyteller-panel-heading">
@@ -176,7 +239,6 @@ export function StoryModePanel({
           notes={notes}
           onMove={onMove}
           onShowPage={showPage}
-          pending={pending}
           play={storyPlay}
           project={project}
           response={response}
@@ -190,39 +252,78 @@ export function StoryModePanel({
           <button disabled={busy || !run.length} onClick={keepRun} type="button">Keep this run</button>
           <button disabled={busy || !run.length} onClick={narrateRun} type="button">Narrate in Audiobook</button>
         </div>
-        {run.length > 1 ? (
-          <nav className="story-mode-jump" aria-label="Pages of this run">
-            <p className="eyebrow">Pages</p>
-            {run.map((step) => (
-              <button key={step.page.id} onClick={() => showPage(step.page.id)} type="button">
-                {step.number}. {step.move ? moveText(step.move) : step.page.title.trim() || 'Opening'}
-              </button>
-            ))}
-          </nav>
-        ) : null}
-        {branches.length ? (
-          <section className="story-mode-branches" aria-label="Other branches">
-            <p className="eyebrow">Other branches</p>
-            {branches.map((branch) => (
-              <div key={branch.tipId}>
-                <span>
-                  {branch.forkNumber ? `After page ${branch.forkNumber}` : 'From the start'}: {branch.label}
-                  {branch.pageCount > 1 ? ` (${branch.pageCount} pages)` : ''}
-                </span>
-                <button
-                  aria-label={`Open the branch ${branch.label}`}
-                  disabled={busy}
-                  onClick={() => openPage(branch.tipId, 'Opened that branch.')}
-                  type="button"
-                >
-                  Open
-                </button>
-              </div>
-            ))}
-          </section>
-        ) : null}
+        <RunNavigation branches={branches} busy={busy} onOpen={openPage} onShowPage={showPage} run={run} />
       </aside>
     </section>
+  );
+}
+
+/** The lines selected in the reader, and "Continue from here" from the last of them. */
+function ReaderSelectionToolbar({ busy, onClear, onCut, pages, selected }: {
+  busy: boolean;
+  onClear: () => void;
+  onCut: (point: StoryCutPoint, text: string) => void;
+  pages: StoryPage[];
+  selected: BlockRange;
+}) {
+  return (
+    <div aria-label="Selection" className="storyteller-selection-toolbar" role="toolbar">
+      <span>{`Selected on page ${pages.findIndex((page) => page.id === selected.pageId) + 1}`}</span>
+      <ContinueFromHere
+        disabled={busy}
+        interactive
+        key={`${selected.pageId}:${selected.end}`}
+        onCut={onCut}
+        pages={pages}
+        point={cutPointOf(selected)}
+      />
+      <button type="button" onClick={onClear}>Clear</button>
+    </div>
+  );
+}
+
+/** The run's pages to jump to, and the branches beside it to open. */
+function RunNavigation({ branches, busy, onOpen, onShowPage, run }: {
+  branches: StoryBranch[];
+  busy: boolean;
+  onOpen: (pageId: string, message: string) => void;
+  onShowPage: (pageId: string) => void;
+  run: StoryRunStep[];
+}) {
+  return (
+    <>
+      {run.length > 1 ? (
+        <nav className="story-mode-jump" aria-label="Pages of this run">
+          <p className="eyebrow">Pages</p>
+          {run.map((step) => (
+            <button key={step.page.id} onClick={() => onShowPage(step.page.id)} type="button">
+              {step.number}. {step.move ? moveText(step.move) : step.page.title.trim() || 'Opening'}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      {branches.length ? (
+        <section className="story-mode-branches" aria-label="Other branches">
+          <p className="eyebrow">Other branches</p>
+          {branches.map((branch) => (
+            <div key={branch.tipId}>
+              <span>
+                {branch.forkNumber ? `After page ${branch.forkNumber}` : 'From the start'}: {branch.label}
+                {branch.pageCount > 1 ? ` (${branch.pageCount} pages)` : ''}
+              </span>
+              <button
+                aria-label={`Open the branch ${branch.label}`}
+                disabled={busy}
+                onClick={() => onOpen(branch.tipId, 'Opened that branch.')}
+                type="button"
+              >
+                Open
+              </button>
+            </div>
+          ))}
+        </section>
+      ) : null}
+    </>
   );
 }
 
@@ -261,8 +362,16 @@ function MoveLine({ project, step }: { project: StoryProject | null; step: Story
   return <p className="story-mode-move"><span>{name ?? 'Your move'}</span> {moveText(move)}</p>;
 }
 
-function StoryRunPage({ busy, isLast, onContinueFrom, onRead, project, speaking, step }: {
+/** The page count beside the chapter line: the chapter's share of the run when the run has several chapters. */
+function runPageCount(total: number, chapter: StoryRunChapter | null): string {
+  if (chapter) return `${chapter.pageCount} of ${total} pages`;
+  return total === 1 ? '1 page' : `${total} pages`;
+}
+
+function StoryRunPage({ busy, chapter, isLast, onContinueFrom, onRead, project, speaking, step }: {
   busy: boolean;
+  /** The chapter this page opens, when the run has several. */
+  chapter: StoryRunChapter | null;
   isLast: boolean;
   onContinueFrom: () => void;
   onRead: () => void;
@@ -274,6 +383,11 @@ function StoryRunPage({ busy, isLast, onContinueFrom, onRead, project, speaking,
   const lines = manuscriptItems(project, [step.page]).filter((item) => item.kind === 'narration' || item.kind === 'dialogue');
   return (
     <article aria-label={`Page ${step.number}`} className="story-mode-page" id={pageAnchor(step.page.id)}>
+      {chapter ? (
+        <h3 className="story-mode-chapter">
+          {chapter.title === chapter.label ? chapter.label : `${chapter.label}: ${chapter.title}`}
+        </h3>
+      ) : null}
       <MoveLine project={project} step={step} />
       <ManuscriptLines items={lines} speaking={speaking} />
       <PageChanges changes={step.page.changes} number={step.number} project={project} />

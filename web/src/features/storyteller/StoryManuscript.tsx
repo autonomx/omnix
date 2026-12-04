@@ -1,9 +1,12 @@
 import './StoryManuscript.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { isJobSettled } from '../../api/jobs';
 import type { StoryBlock, StoryProject, StoryVersionSummary } from './api/storyClient';
 import { StoryPageEditor } from './StoryPageEditor';
-import { ManuscriptLines } from './StoryPanels';
+import { ManuscriptLines, StoryWritingIndicator } from './StoryPanels';
 import { StoryProposals } from './StoryProposals';
+import { type BlockRange, ContinueFromHere, cutPointOf, selectedBlocks } from './StoryCut';
+import type { StoryCutPoint } from './storyCutModel';
 import type { StorySelectionAction, StorySelectionRange } from './storyModel';
 import { type ManuscriptItem, visiblePages } from './storyProjectModel';
 import { type StoryReadAloud, useStoryReadAloud } from './useStoryReadAloud';
@@ -13,35 +16,6 @@ const reworkActions: Array<{ action: StorySelectionAction; label: string }> = [
   { action: 'expand', label: 'Expand' },
   { action: 'dialogue', label: 'Polish dialogue' },
 ];
-
-/** Blocks `[start, end)` of a page, before the text they hold is read from the page. */
-type BlockRange = Omit<StorySelectionRange, 'texts'>;
-
-/** Whether the range takes in any of the line's text, not only the boundary at its start or end. */
-function takesText(range: Range, line: Element): boolean {
-  if (!range.intersectsNode(line)) return false;
-  const part = document.createRange();
-  part.selectNodeContents(line);
-  if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) part.setStart(range.startContainer, range.startOffset);
-  if (range.compareBoundaryPoints(Range.END_TO_END, part) < 0) part.setEnd(range.endContainer, range.endOffset);
-  return part.toString().trim() !== '';
-}
-
-/**
- * The writer's text selection as blocks of one page; null when it is empty or spans pages. A line counts
- * only when some of its text is selected: a triple-click or a drag to the edge of the next paragraph ends
- * at that paragraph's start, which does not select it.
- */
-function selectedBlocks(root: HTMLElement): BlockRange | null {
-  const selection = window.getSelection();
-  if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
-  const range = selection.getRangeAt(0);
-  const lines = [...root.querySelectorAll<HTMLElement>('[data-block-index][data-page-id]')].filter((line) => takesText(range, line));
-  const pageIds = new Set(lines.map((line) => line.dataset.pageId));
-  if (!lines.length || pageIds.size !== 1) return null;
-  const blocks = lines.map((line) => Number(line.dataset.blockIndex));
-  return { pageId: lines[0].dataset.pageId ?? '', start: Math.min(...blocks), end: Math.max(...blocks) + 1 };
-}
 
 /** The manuscript's lines grouped by the page they come from, in order. */
 function pageGroups(items: ManuscriptItem[]): Array<{ pageId: string; items: ManuscriptItem[] }> {
@@ -56,21 +30,26 @@ function pageGroups(items: ManuscriptItem[]): Array<{ pageId: string; items: Man
 
 /**
  * The writing manuscript (ST-6.1, ST-6.2): each page with its own edit and rework actions, a toolbar that
- * reworks the paragraphs the writer selects, and the proposals waiting for an answer above the text.
+ * reworks the paragraphs the writer selects or continues the story from the last of them, and the proposals waiting
+ * for an answer above the text.
  *
  * The pages may be read aloud as in the interactive reader: the chosen chapter, or from a page on to the end of its
  * chapter, each page read on into the next, the line being heard marked. Stop, or opening a page to edit, ends it.
  */
-export function StoryManuscript({ project, items, chapter, disabled, onRework, onSavePage, onAccept, onReject, children }: {
+export function StoryManuscript({ project, items, chapter, disabled, job, onRework, onSavePage, onAccept, onReject, onCut, children }: {
   project: StoryProject;
   items: ManuscriptItem[];
   /** The chapter chosen in the chapter links, the one "Read this chapter aloud" reads. */
   chapter: number;
   disabled: boolean;
+  /** The story job being followed for this story, if any: while it runs, the manuscript says the model is writing. */
+  job: { status: string } | null;
   onRework: (action: StorySelectionAction, range: StorySelectionRange) => void;
   onSavePage: (pageId: string, pageNumber: number, blocks: StoryBlock[], baseBlocks: StoryBlock[]) => Promise<unknown>;
   onAccept: (version: StoryVersionSummary, pageNumber: number) => Promise<unknown>;
   onReject: (version: StoryVersionSummary) => Promise<unknown>;
+  /** Continues the story from a line, setting aside what comes after it (kept as a version first). */
+  onCut: (point: StoryCutPoint, text: string) => void;
   /** Shown above the pages: the chapter heading. */
   children?: ReactNode;
 }) {
@@ -83,9 +62,12 @@ export function StoryManuscript({ project, items, chapter, disabled, onRework, o
   const selected = selection && pages.some((page) => page.id === selection.pageId && page.blocks.length >= selection.end) ? selection : null;
   const pageNumber = (pageId: string) => pages.findIndex((page) => page.id === pageId) + 1;
   const readSelection = () => setSelected(prose.current ? selectedBlocks(prose.current) : null);
-  const rework = (action: StorySelectionAction, range: BlockRange) => {
+  const clearSelection = () => {
     window.getSelection()?.removeAllRanges();
     setSelected(null);
+  };
+  const rework = (action: StorySelectionAction, range: BlockRange) => {
+    clearSelection();
     const page = pages.find((candidate) => candidate.id === range.pageId);
     if (!page) return;
     // The selected text goes with the job, so a page edited before it runs is not reworked at old indices.
@@ -137,7 +119,15 @@ export function StoryManuscript({ project, items, chapter, disabled, onRework, o
           {reworkActions.map(({ action, label }) => (
             <button disabled={disabled} key={action} type="button" onClick={() => rework(action, selected)}>{`${label} selection`}</button>
           ))}
-          <button type="button" onClick={() => { window.getSelection()?.removeAllRanges(); setSelected(null); }}>Clear</button>
+          <ContinueFromHere
+            disabled={disabled || editing !== null}
+            interactive={false}
+            key={`${selected.pageId}:${selected.end}`}
+            onCut={(point, text) => { clearSelection(); aloud.stop(); onCut(point, text); }}
+            pages={pages}
+            point={cutPointOf(selected)}
+          />
+          <button type="button" onClick={clearSelection}>Clear</button>
         </div>
       ) : null}
       <div className="storyteller-prose" onKeyUp={readSelection} onMouseUp={readSelection} ref={prose}>
@@ -181,6 +171,9 @@ export function StoryManuscript({ project, items, chapter, disabled, onRework, o
           );
         })}
       </div>
+      {job && !isJobSettled(job.status) ? (
+        <StoryWritingIndicator label={job.status === 'running' ? 'The storyteller is writing…' : 'Waiting for the storyteller…'} />
+      ) : null}
       {aloud.speaking ? <ReadingBar aloud={aloud} pageNumber={readingPage ? pageNumber(readingPage) : 0} /> : null}
     </>
   );

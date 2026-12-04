@@ -282,6 +282,81 @@ def open_page(database: Any, context: TenantContext, project_id: str, page_id: s
     return project
 
 
+#: How much of the line a "Before cutting" version's title quotes.
+CUT_TITLE_QUOTE = 40
+
+
+def cut_after_line(database: Any, context: TenantContext, project_id: str, page_id: str, *, block: int,
+                   text: str) -> StoryProject:
+    """Continue the story from a line: keep a visible page's blocks through ``block``, set aside everything after.
+
+    Nothing is deleted. The pages after it are hidden; when the line is not the page's last, the page is hidden too
+    and a copy that ends at the line takes its place, with the move that led to it and the writer's own corrections
+    of the cast and world, but not the story's changes, its summary or its suggested moves, which were written for
+    the whole page. A writing story is kept as a version first; an interactive run keeps what was set aside as a
+    branch that can be opened again (ST-3.4). A beat of the plan drafted into a page set aside is unwritten again,
+    or drafted into the copy when it was the page cut.
+
+    ``text`` is the line as the writer saw it: the cut is refused when the page has changed since.
+    """
+    with unit_of_work(database) as work:
+        repository = PostgresStoryRepository(work.connection)
+        project = _require(repository, context, project_id, lock=True)
+        visible = repository.pages(context, project_id, include_hidden=False)
+        at = next((index for index, page in enumerate(visible) if page["id"] == page_id), None)
+        if at is None:
+            raise StoryNotFound("story_page_not_found")
+        page = visible[at]
+        blocks = page["blocks"] or []
+        if block >= len(blocks) or CONTROL_CHARS.sub("", str(blocks[block].get("text") or "")) != text:
+            raise StoryConflict("story_page_changed")
+        trimmed = any(str(rest.get("text") or "").strip() for rest in blocks[block + 1:])
+        set_aside = visible[at + (0 if trimmed else 1):]
+        if not set_aside:
+            raise StoryConflict("story_nothing_after_line")
+        if project["mode"] != "interactive":
+            quote = " ".join(text.split())
+            quote = quote if len(quote) <= CUT_TITLE_QUOTE else quote[:CUT_TITLE_QUOTE].rstrip() + "…"
+            repository.add_version(context, project_id, {
+                "id": new_id("version"), "kind": "manual", "title": f"Before cutting after “{quote}”",
+                "pages": _snapshot(repository, context, project_id),
+            })
+        for hidden in set_aside:
+            repository.update_page(context, project_id, hidden["id"], hidden=True)
+        copy_id = new_id("page") if trimmed else None
+        if copy_id:
+            # Appended after the pages set aside are hidden, so it continues from the page before the one cut.
+            repository.append_page(context, project_id, {
+                "id": copy_id, "chapter": page["chapter"], "title": page["title"], "blocks": blocks[:block + 1],
+                "changes": [change for change in page["changes"] or [] if change.get("by") == "writer"],
+            })
+            led_here = next((move for move in repository.moves(context, project_id) if move["page_id"] == page_id), None)
+            if led_here:
+                repository.add_move(context, project_id, {
+                    **led_here, "id": new_id("move"), "page_id": copy_id,
+                })
+        _unwrite_beats(repository, context, project, {hidden["id"] for hidden in set_aside},
+                       page_id if copy_id else None, copy_id)
+        repository.touch_project(context, project_id)
+        result = _full_project(repository, context, _require(repository, context, project_id))
+        work.commit()
+    return result
+
+
+def _unwrite_beats(repository: PostgresStoryRepository, context: TenantContext, project: dict[str, Any],
+                   set_aside: set[str], cut_page: str | None, copy_id: str | None) -> None:
+    """The plan's beats drafted into pages set aside are unwritten again; one drafted into the cut page moves to its copy."""
+    outline = project.get("outline") or []
+    changed = False
+    for chapter in outline:
+        for beat in chapter.get("beats") or []:
+            if beat.get("page_id") in set_aside:
+                beat["page_id"] = copy_id if beat["page_id"] == cut_page else None
+                changed = True
+    if changed:
+        repository.update_project(context, project["id"], outline=outline)
+
+
 def restore_version(database: Any, context: TenantContext, project_id: str, version_id: str) -> StoryProject:
     """Make a version the manuscript. The manuscript it replaces is kept as a version first, so nothing is lost."""
     with unit_of_work(database) as work:

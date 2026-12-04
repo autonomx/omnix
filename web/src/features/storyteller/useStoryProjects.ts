@@ -6,6 +6,7 @@ import {
   type StoryStateEdit,
   storyApiClient,
 } from './api/storyClient';
+import { cutFailure } from './storyCutModel';
 import { importLegacyStories, storyImportDone } from './storyImport';
 import { libraryEntry } from './storyProjectModel';
 
@@ -81,6 +82,14 @@ export function useStoryProjects() {
       applied(await storyApiClient.saveVersion(projectId, title, 'kept_run')),
     undoMove: async (projectId: string) => applied(await storyApiClient.undoMove(projectId)),
     openPage: async (projectId: string, pageId: string) => applied(await storyApiClient.openPage(projectId, pageId)),
+    /** Continues the story from a line of a page; what came after stays as a version or a branch. */
+    cutAfterLine: async (projectId: string, pageId: string, block: number, text: string) => {
+      try {
+        return applied(await storyApiClient.cutAfterLine(projectId, pageId, block, text));
+      } catch (caught) {
+        throw new Error(cutFailure(caught));
+      }
+    },
     /** A page as the writer edited it (ST-6.1). */
     updatePage: async (projectId: string, pageId: string, blocks: StoryBlock[], baseBlocks: StoryBlock[]) =>
       applied(await storyApiClient.updatePage(projectId, pageId, blocks, baseBlocks)),

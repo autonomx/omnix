@@ -67682,6 +67682,28 @@
         "title": "StoryPageCreate",
         "type": "object"
       },
+      "StoryPageCut": {
+        "description": "Continue the story from a line: keep a page's blocks through ``block`` and set aside everything after it.\n\n``text`` is the line as the writer saw it; the cut is refused when the page has changed since.",
+        "properties": {
+          "block": {
+            "exclusiveMaximum": 2000,
+            "minimum": 0,
+            "title": "Block",
+            "type": "integer"
+          },
+          "text": {
+            "maxLength": 400000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "block",
+          "text"
+        ],
+        "title": "StoryPageCut",
+        "type": "object"
+      },
       "StoryPageUpdate": {
         "properties": {
           "base_blocks": {
@@ -106779,6 +106801,65 @@
           }
         },
         "summary": "Update Story Page"
+      }
+    },
+    "/api/story/projects/{project_id}/pages/{page_id}/cut": {
+      "post": {
+        "description": "Continue the story from a line of this page; what came after is kept as a version or a branch.",
+        "operationId": "cut_story_after_line_api_story_projects__project_id__pages__page_id__cut_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryPageCut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cut Story After Line"
       }
     },
     "/api/story/projects/{project_id}/pages/{page_id}/open": {

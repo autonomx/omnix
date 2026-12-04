@@ -763,7 +763,7 @@ describe('StorytellerWorkspace', () => {
     expect(within(screen.getByRole('region', { name: 'Other branches' })).getByText('After page 1: I row for the reef')).toBeInTheDocument();
   });
 
-  it('shows "writing…" while the page is written and the page when its job completes', async () => {
+  it('shows "writing…" and where the page will appear while it is written, and the page when its job completes', async () => {
     const emit = jobEvents();
     const server = storyServer({
       holdJobs: true,
@@ -776,16 +776,39 @@ describe('StorytellerWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue with my response' }));
     const controls = screen.getByRole('complementary', { name: 'Interactive story mode controls' });
     expect(await within(controls).findByText('continuing')).toBeInTheDocument();
+    // Where the page will appear, the reader says the move is on its way, then that the page is being written.
+    expect(within(reader).getByRole('status')).toHaveTextContent('Sending your move…');
 
     server.setJobStatus('job-1', 'running');
     emit('job.running', { job_id: 'job-1' });
     expect(await within(controls).findByText('writing…')).toBeInTheDocument();
+    expect(within(reader).getByRole('status')).toHaveTextContent('Writing the next page…');
     expect(screen.getByRole('button', { name: 'Undo last move' })).toBeDisabled();
 
     server.setJobStatus('job-1', 'completed');
     emit('job.completed', { job_id: 'job-1' });
     expect(await within(reader).findByText(/Written by job-1/)).toBeInTheDocument();
     expect(await within(controls).findByText('ready')).toBeInTheDocument();
+    expect(within(reader).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('says under the manuscript that the storyteller is writing while a writing job runs', async () => {
+    const emit = jobEvents();
+    const server = storyServer({ holdJobs: true, projects: [project('project-1', { pages: [page('p1', 'The orchard rang.')] })] });
+    renderStoryteller();
+    const manuscript = await screen.findByRole('region', { name: 'Story manuscript' });
+    await within(manuscript).findByText('The orchard rang.');
+    fireEvent.click(screen.getByRole('button', { name: /Continue story/ }));
+    expect(await within(manuscript).findByRole('status')).toHaveTextContent('Waiting for the storyteller…');
+
+    server.setJobStatus('job-1', 'running');
+    emit('job.running', { job_id: 'job-1' });
+    await waitFor(() => expect(within(manuscript).getByRole('status')).toHaveTextContent('The storyteller is writing…'));
+
+    server.setJobStatus('job-1', 'completed');
+    emit('job.completed', { job_id: 'job-1' });
+    expect((await within(manuscript).findAllByText(/Written by job-1/)).length).toBeGreaterThan(0);
+    expect(within(manuscript).queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('reads each new page aloud once asked to, marks the line being heard, and stops when the player types', async () => {

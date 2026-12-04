@@ -1,5 +1,5 @@
 /** Presentational parts of the story stage: mode switch, versions, actions, outline and text. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import type { StoryVersionSummary } from './api/storyClient';
 import { ManuscriptOutlineChapter, StoryQuickActionMode, StoryWorkspaceMode, quickActions } from './storyModel';
@@ -135,6 +135,31 @@ export function StoryOutline({ chapters, selectedChapter, disabled, onAddChapter
   );
 }
 
+/** A tab for each chapter, in writing mode and in the interactive reader; a story of one chapter has none. */
+export function ChapterTabs({ chapters, selected, onSelect }: {
+  chapters: Array<{ id: string; number: number; label: string; title: string }>;
+  selected?: number;
+  onSelect: (chapterNumber: number, targetId: string) => void;
+}) {
+  if (chapters.length < 2) return null;
+  return (
+    <nav aria-label="Chapters" className="storyteller-chapter-nav">
+      {chapters.map((entry) => (
+        <button
+          aria-current={entry.number === selected ? 'true' : undefined}
+          className={entry.number === selected ? 'active' : ''}
+          key={entry.id}
+          title={entry.title}
+          type="button"
+          onClick={() => onSelect(entry.number, entry.id)}
+        >
+          {entry.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 /**
  * The manuscript's chapter line, reading time and title (ST-6.4). A story of several chapters gets a link to each,
  * kept in view while the writer reads, so the next chapter is one click away.
@@ -149,22 +174,7 @@ export function ManuscriptHeading({ chapter, minutes, title, chapters = [], sele
 }) {
   return (
     <>
-      {chapters.length > 1 && onSelect ? (
-        <nav aria-label="Chapters" className="storyteller-chapter-nav">
-          {chapters.map((entry) => (
-            <button
-              aria-current={entry.number === selected ? 'true' : undefined}
-              className={entry.number === selected ? 'active' : ''}
-              key={entry.id}
-              title={entry.title}
-              type="button"
-              onClick={() => onSelect(entry.number, entry.id)}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </nav>
-      ) : null}
+      {onSelect ? <ChapterTabs chapters={chapters} selected={selected} onSelect={onSelect} /> : null}
       <div className="storyteller-manuscript-meta">
         <span>{chapter}</span>
         <span>{minutes} min read</span>
@@ -204,4 +214,21 @@ export function ManuscriptLines({ items, speaking = null }: { items: ManuscriptI
       </p>
     );
   });
+}
+
+/**
+ * While a story job is on its way: a line where the new text will appear, with dots that pulse while the model works.
+ * With `follow`, it is scrolled into view when it appears, as a new page is.
+ */
+export function StoryWritingIndicator({ follow = false, label }: { follow?: boolean; label: string }) {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (follow) line.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [follow]);
+  return (
+    <div className="storyteller-writing" ref={line} role="status">
+      <span aria-hidden="true" className="storyteller-writing-dots"><i /><i /><i /></span>
+      <span>{label}</span>
+    </div>
+  );
 }

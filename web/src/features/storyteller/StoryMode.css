@@ -94,6 +94,27 @@
     margin: 0 0 1.35rem;
   }
 
+  /* The reader scrolls on its own: its chapter tabs and the selection toolbar stay at its top, one over the other. */
+  .story-mode-reader-top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .story-mode-reader-top .storyteller-chapter-nav,
+  .story-mode-reader-top .storyteller-selection-toolbar {
+    position: static;
+  }
+
+  /* Where a chapter of a run of several starts. */
+  .story-mode-chapter {
+    color: var(--fg-slate-980);
+    font-size: clamp(1.3rem, 2vw, 1.6rem);
+    font-weight: 500;
+    margin: 0.5rem 0 1.2rem;
+    text-align: center;
+  }
+
   .story-mode-page + .story-mode-page {
     border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 16%, transparent);
     margin-top: 1.5rem;

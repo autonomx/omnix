@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { StoryLibrary } from './StoryLibrary';
 import { type StorySideTab, StorySidePanel } from './StorySidePanel';
+import type { StoryLibrarySection } from './storyModel';
 
 function Panel() {
   const [active, setActive] = useState<StorySideTab>('write');
@@ -48,5 +50,48 @@ describe('StorySidePanel', () => {
     expect(screen.getByRole('tab', { name: 'Characters' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Characters' })).toHaveFocus();
     expect(screen.getByText('Cast here')).toBeVisible();
+  });
+});
+
+function Library({ onNewDraft = () => undefined }: { onNewDraft?: () => void }) {
+  const [section, setSection] = useState<StoryLibrarySection>('stories');
+  return (
+    <StoryLibrary
+      activeId={null}
+      activeSection={section}
+      entries={[{ id: 'p1', title: 'Foresight', subtitle: '2,844 words • story', mode: 'writing' }]}
+      libraryView={{ open: false, show: () => undefined }}
+      onNewDraft={onNewDraft}
+      onPurge={() => undefined}
+      onRestore={() => undefined}
+      onSectionChange={setSection}
+      onSelect={() => undefined}
+      onShowTrash={() => setSection('trash')}
+      trashEntries={[]}
+    />
+  );
+}
+
+describe('StoryLibrary', () => {
+  it('folds into a rail of its sections, opens again on the section chosen there, and remembers being folded', () => {
+    const onNewDraft = vi.fn();
+    const { unmount } = render(<Library onNewDraft={onNewDraft} />);
+    const library = () => screen.getByRole('complementary', { name: 'Story library' });
+    expect(within(library()).getAllByText('Foresight')).not.toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the story library' }));
+    expect(within(library()).queryByText('Foresight')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show the story library' })).toHaveAttribute('aria-expanded', 'false');
+    // A new draft can still be started from the rail.
+    fireEvent.click(within(library()).getByRole('button', { name: 'New story draft' }));
+    expect(onNewDraft).toHaveBeenCalledOnce();
+
+    unmount();
+    render(<Library />);
+    expect(screen.getByRole('button', { name: 'Show the story library' })).toBeInTheDocument();
+
+    fireEvent.click(within(library()).getByRole('button', { name: 'Trash' }));
+    expect(screen.getByRole('button', { name: 'Hide the story library' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(library()).getByRole('region', { name: 'Trash library pane' })).toBeInTheDocument();
   });
 });

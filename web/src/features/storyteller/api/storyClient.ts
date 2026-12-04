@@ -69,6 +69,17 @@ export const storyApiClient = {
       params: { path: { project_id: projectId, page_id: pageId } },
     }));
   },
+  /**
+   * Continues the story from a line: keeps the page through block `block` and sets aside everything after it, as a
+   * version of a writing story or a branch of an interactive run. `text` is the line as shown, so a page changed
+   * since is refused.
+   */
+  async cutAfterLine(projectId: string, pageId: string, block: number, text: string): Promise<StoryProject> {
+    return sendGatewayCall(() => api.POST('/api/story/projects/{project_id}/pages/{page_id}/cut', {
+      params: { path: { project_id: projectId, page_id: pageId } },
+      body: { block, text },
+    }));
+  },
   /** Replaces a page's blocks as the writer edited them (ST-6.1); the page keeps its id and place. */
   /** A page's new blocks; the server refuses them when the page no longer holds `baseBlocks` (ST-6.1). */
   async updatePage(projectId: string, pageId: string, blocks: StoryBlock[], baseBlocks: StoryBlock[]): Promise<StoryProject> {

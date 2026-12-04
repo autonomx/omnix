@@ -1,6 +1,11 @@
-/** The library sidebar: writing projects, interactive ones, and the server's trash (ST-1.2). */
+/**
+ * The library sidebar: writing projects, interactive ones, and the server's trash (ST-1.2). Like the story panel on
+ * the other side, it folds into a rail to give the manuscript the room, and the choice lasts between visits.
+ */
+import type { ReactNode } from 'react';
 import { StoryLibrarySection, librarySectionLabel, librarySections } from './storyModel';
 import type { StoryLibraryEntry } from './storyProjectModel';
+import { useFolded } from './useFolded';
 
 export function StoryLibrary({
   entries,
@@ -28,13 +33,41 @@ export function StoryLibrary({
   onRestore: (entry: StoryLibraryEntry) => void;
   onPurge: (entry: StoryLibraryEntry) => void;
 }) {
+  const [collapsed, fold] = useFolded('omnix.storyteller.libraryCollapsed');
   const sectionEntries = activeSection === 'interactive'
     ? entries.filter((entry) => entry.mode === 'interactive')
     : entries.filter((entry) => entry.mode !== 'interactive');
+  const foldButton = (
+    <button
+      aria-expanded={!collapsed}
+      aria-label={collapsed ? 'Show the story library' : 'Hide the story library'}
+      className="storyteller-library-fold"
+      title={collapsed ? 'Show the story library' : 'Hide the story library'}
+      type="button"
+      onClick={() => fold(!collapsed)}
+    >
+      <span aria-hidden="true">{collapsed ? '»' : '«'}</span>
+    </button>
+  );
+  if (collapsed) {
+    return (
+      <LibraryRail
+        activeSection={activeSection}
+        foldButton={foldButton}
+        onNewDraft={onNewDraft}
+        open={(choose) => { choose(); fold(false); }}
+        onSectionChange={onSectionChange}
+        onShowTrash={onShowTrash}
+      />
+    );
+  }
   return (
     <aside className="storyteller-library" aria-label="Story library">
       <div className="storyteller-panel-heading compact">
-        <p className="eyebrow">Library</p>
+        <div className="storyteller-library-title">
+          {foldButton}
+          <p className="eyebrow">Library</p>
+        </div>
         <button aria-label="New story draft" type="button" onClick={onNewDraft}>+</button>
       </div>
       <button
@@ -109,6 +142,41 @@ export function StoryLibrary({
       >
         Trash
       </button>
+    </aside>
+  );
+}
+
+/** The library folded away: a rail of its sections; choosing one opens the library on it. */
+function LibraryRail({ activeSection, foldButton, onNewDraft, open, onSectionChange, onShowTrash }: {
+  activeSection: StoryLibrarySection;
+  foldButton: ReactNode;
+  onNewDraft: () => void;
+  /** Runs the choice, then opens the library. */
+  open: (choose: () => void) => void;
+  onSectionChange: (section: StoryLibrarySection) => void;
+  onShowTrash: () => void;
+}) {
+  const sections = [
+    ...librarySections.map((section) => ({ ...section, choose: () => onSectionChange(section.id) })),
+    { id: 'trash' as const, label: 'Trash', choose: onShowTrash },
+  ];
+  return (
+    <aside className="storyteller-library collapsed" aria-label="Story library">
+      {foldButton}
+      <button aria-label="New story draft" className="storyteller-library-rail-new" type="button" onClick={onNewDraft}>+</button>
+      <nav aria-label="Story library sections">
+        {sections.map((section) => (
+          <button
+            aria-pressed={activeSection === section.id}
+            className={activeSection === section.id ? 'active' : ''}
+            key={section.id}
+            type="button"
+            onClick={() => open(section.choose)}
+          >
+            {section.label}
+          </button>
+        ))}
+      </nav>
     </aside>
   );
 }
