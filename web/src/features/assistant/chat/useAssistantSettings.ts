@@ -10,13 +10,13 @@ import {
 
 /**
  * The assistant's personality, voice and approval settings, saved per browser. A browser with none takes them from the
- * server's profile on its first visit (so the voice setup gave the assistant reaches it) and again on Settings.
+ * server's profile on its first visit (so the voice setup gave the assistant reaches it) and again on Characters, where they are edited.
  */
 export function useAssistantSettings(runtimeConfig: AssistantWorkspaceRuntimeConfig, activeView: AssistantView) {
   const [assistantSettings, setAssistantSettings] = useState<AssistantSettings>(() => loadAssistantSettings(runtimeConfig));
   const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
 
-  const onSettings = activeView === 'settings';
+  const onSettings = activeView === 'characters';
   useEffect(() => {
     void import('./assistantSettingsBootstrap')
       .then(({ bootstrapCentralAssistantSettings }) => bootstrapCentralAssistantSettings())

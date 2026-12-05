@@ -323,7 +323,7 @@ const appImports = {
 const functionLengthBaseline = {
   'src/features/assistant/workspace/live-voice-pcm-session.ts': 762,
   'src/features/assistant/chat/CharacterAvatarPanel.tsx': 349,
-  'src/features/assistant/chat/CharacterManagementPanel.tsx': 309,
+  'src/features/assistant/chat/CharacterManagementPanel.tsx': 304,
   'src/features/image-generation/ImageGenerationWorkspaceMultiModel.tsx': 288,
   'src/features/podcast/PodcastWorkspace.tsx': 298,
   'src/features/rpg/RpgCampaignCharacterStep.tsx': 428,
