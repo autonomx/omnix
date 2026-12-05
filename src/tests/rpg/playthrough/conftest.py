@@ -17,13 +17,13 @@ def model(monkeypatch) -> ScriptedRoleModel:
 @pytest.fixture
 def launch(model, tmp_path, monkeypatch):
     """Start a campaign ("aurelia", "vesper", "starter", or "genesis": a wizard-made new game) and return its
-    playthrough."""
+    playthrough. ``opening`` picks an authored opening of a bundled world by part of its scenario id."""
 
-    def start(world: str, *, gameplay: dict | None = None) -> Playthrough:
+    def start(world: str, *, gameplay: dict | None = None, opening: str = "") -> Playthrough:
         if world == "aurelia":
-            session_id, _ = launch_aurelia(tmp_path, monkeypatch, gameplay=gameplay)
+            session_id, _ = launch_aurelia(tmp_path, monkeypatch, gameplay=gameplay, **({"opening": opening} if opening else {}))
         elif world == "vesper":
-            session_id, _ = launch_vesper(tmp_path, monkeypatch)
+            session_id, _ = launch_vesper(tmp_path, monkeypatch, opening=opening)
         elif world == "starter":
             session_id = new_starter_game(seed=7)
         elif world == "genesis":

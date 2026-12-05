@@ -39,5 +39,18 @@
         ]
       }
     ]
-  }
+  },
+  "quests": [
+    {"id": "ent:quests:clean-signal", "giver_id": "ent:actors:brother-static",
+     "steps": [
+       {"id": "show-static", "summary": "Show Brother Static the glitching licence",
+        "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:brother-static", "about": ["licence", "license"]}]}]},
+       {"id": "see-oren", "summary": "Get a clean licence frame from Oren Pike at Saint Voltage Night Market",
+        "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:saint-voltage-market"},
+                                 {"kind": "talk", "subject": "ent:actors:oren-pike", "about": ["licence frame", "license frame"]}]}]},
+       {"id": "back-to-static", "summary": "Bring the frame back to Brother Static at the Undertone",
+        "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:undertone"},
+                                 {"kind": "talk", "subject": "ent:actors:brother-static", "about": ["frame", "licence", "license"]}]}]}
+     ]}
+  ]
 }

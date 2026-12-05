@@ -737,7 +737,7 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
     return {
         "id": quest_id,
         "quest_id": quest_id,
-        "title": _to_the_hero(clean_text(quest.get("title"))) or _label_from_id(quest_id),
+        "title": _to_the_hero(clean_text(quest.get("title") or quest.get("name"))) or _label_from_id(quest_id),
         "objective": _to_the_hero(clean_text(quest.get("objective"))),
         "hook": _to_the_hero(hook),
         "rewards": [clean_text(reward) for reward in quest.get("rewards") or () if clean_text(reward)],

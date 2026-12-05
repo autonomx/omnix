@@ -29,10 +29,10 @@ EXPECTED_COUNTS = {
     "threats": 6,
     "economy_law": 4,
     "pressures": 5,
-    "quests": 6,
+    "quests": 7,  # with A Clean Signal, the intro quest of Last Call at the Undertone
     "encounter_seeds": 6,
     "opening_threads": 3,
-    "opening_scenarios": 2,
+    "opening_scenarios": 3,  # with Last Call at the Undertone
 }
 
 
@@ -73,7 +73,7 @@ def test_vesper_9_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
         topic_id: len(row["content"]["entities"])
         for topic_id, row in topics.items()
     } == EXPECTED_COUNTS
-    assert sum(EXPECTED_COUNTS.values()) == 96  # 91 of the catalogue, 5 of lore-additions.json
+    assert sum(EXPECTED_COUNTS.values()) == 98  # 91 of the catalogue, 7 of lore-additions.json
 
     for topic_id, row in topics.items():
         content = row["content"]

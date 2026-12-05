@@ -132,11 +132,14 @@ def _group(entity: Mapping[str, Any]) -> dict[str, Any]:
 def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
     places = entity.get("locations") or entity.get("location_ids") or ()
     giver = clean_text(entity.get("giver_id") or entity.get("quest_giver"))
+    tier = clean_text(entity.get("tier"))
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name") or entity.get("title")),
             "summary": clean_text(entity.get("short_summary") or entity.get("description")),
             # Where it goes and who gives it, where the lore says: World Forge drafts its steps from them (EV-6).
             **({"locations": [clean_text(place) for place in places if clean_text(place)]} if isinstance(places, list) else {}),
-            **({"giver_id": giver} if giver else {})}
+            **({"giver_id": giver} if giver else {}),
+            # Its kind, as the lore names it: an intro quest at an opening's place leads that opening's log.
+            **({"tier": tier} if tier else {})}
 
 
 _SHAPES = {"characters": _character, "regions": _region, "bestiary": _creature, "items": _item, "quests": _quest,

@@ -110,6 +110,78 @@
           "image_role": "item"
         }
       ]
+    },
+    "quests": {
+      "entities": [
+        {
+          "id": "ent:quests:clean-signal",
+          "kind": "quest",
+          "name": "A Clean Signal",
+          "tier": "intro",
+          "short_summary": "Brother Static will fix the hero's glitching day licence if they fetch a clean licence frame from Oren Pike's booth at the night market.",
+          "description": "The hero's temporary day licence has started to stutter: doors hesitate, a vending kiosk calls them by someone else's name, and the next Civic Mesh check could mark them unlicensed. Brother Static can reflash the chip at his bench in the Undertone, but only onto a clean frame, and the only honest seller of clean frames in the Sump Levels is Oren Pike, two minutes down the market alley.\n\nOren will hand one over for a name Static vouches for and a small favour owed later. It is an errand, not a fight: the point is the walk, the market, and two people who will remember the hero's face. The glitch itself is stranger than wear, and Static says so when he hears the chip hum in the same key as the Undertone's bass.",
+          "public_truth": "Cheap day licences fail all the time in the Sump Levels, and Brother Static fixes them for anyone who asks politely.",
+          "lived_detail": "Static works at a bench behind the bar with a soldering iron, a votive candle and a radio tuned to nothing; Oren's booth sells frames out of a tackle box under the counter.",
+          "hidden_truth": "The chip's stutter carries a fragment of the Undertone melody, the same signal Brother Static fears a mass vigil will turn into prophecy.",
+          "consequence": "The hero gets a working licence, Brother Static's trust and an introduction to Oren Pike, and hears the first rumours that lead to Black Rain Station.",
+          "stakes": "A working day licence and the hero's first friends in the city",
+          "objectives": [
+            "Show Brother Static the glitching licence",
+            "Get a clean licence frame from Oren Pike at Saint Voltage Night Market",
+            "Bring the frame back to Brother Static at the Undertone"
+          ],
+          "rewards": [
+            "A working day licence",
+            "Brother Static's trust",
+            "An introduction to Oren Pike"
+          ],
+          "giver_id": "ent:actors:brother-static",
+          "group_ids": [],
+          "location_ids": [
+            "ent:places:undertone",
+            "ent:places:saint-voltage-market"
+          ],
+          "image_role": "cover",
+          "image_prompt": "Cyberpunk RPG concept art for A Clean Signal. A mechanic-priest at a cluttered bench behind a nightclub bar, reflashing a cheap identity chip by votive candlelight while bass shakes the pump-chamber walls. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ]
+    },
+    "opening_scenarios": {
+      "entities": [
+        {
+          "id": "ent:opening_scenarios:last-call-at-the-undertone",
+          "kind": "opening_scenario",
+          "name": "Last Call at the Undertone",
+          "short_summary": "A gentle level-one opening in a neutral nightclub, for players new to Vesper-9.",
+          "description": "A gentle level-one opening for players new to Vesper-9. The hero has just arrived in the city on a temporary day licence and spends the night at the Undertone, a nightclub and neutral exchange built in a retired desalination pump chamber, where rival crews drink under the same bass and nobody starts trouble on the floor.\n\nThe hero's licence chip is glitching. Brother Static, the mechanic-priest who keeps the club's radios and regulars running, will fix it if the hero fetches a clean frame from Oren Pike at the night market next door. Along the way the city introduces itself through gossip: the Red Knives' coming strike, the failing seawall, and the voice some people hear in the transit audio and call Moth.",
+          "premise": "Find your feet in Vesper-9: get a failing day licence fixed and meet the people who keep the Sump Levels running.",
+          "public_truth": "The Undertone is neutral ground: crews from every district drink under the same pump-chamber bass, and trouble is taken outside.",
+          "lived_detail": "Music is felt through the floor, regulars lean in close to talk, and Brother Static's repair bench glows behind the bar.",
+          "hidden_truth": "The glitch in the hero's licence hums in the key of the Undertone melody, the signal believers say is Moth's first word.",
+          "consequence": "The hero leaves the night with a working licence, two people who will vouch for them, and rumours that point to Black Rain Station.",
+          "beats": [
+            "Last call",
+            "The glitching licence",
+            "Gossip at the bar",
+            "The market errand",
+            "Oren's price",
+            "Back to the bass"
+          ],
+          "starting_place_id": "ent:places:undertone",
+          "initial_actor_ids": [
+            "ent:actors:brother-static"
+          ],
+          "opening_thread_ids": [],
+          "starting_resources": [
+            "Street clothing",
+            "Temporary day licence (glitching)",
+            "Low-value account",
+            "Role tool"
+          ],
+          "image_role": "cover",
+          "image_prompt": "Cyberpunk RPG concept art for Last Call at the Undertone. A crowded underground club in an industrial pump chamber at closing time, mixed crowd, huge speaker machinery, humid neon haze, a newcomer at the bar beside a mechanic-priest's repair bench. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ]
     }
   }
 }

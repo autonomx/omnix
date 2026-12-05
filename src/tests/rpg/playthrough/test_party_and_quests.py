@@ -86,3 +86,33 @@ def test_an_npc_offers_a_quest_in_conversation(launch, world) -> None:
     # The outcome card says so, whatever the line (the model may phrase the offer as it likes), and a card takes it.
     facts = [fact["text"] for fact in body["outcome"]["presentation"]["facts"]]
     assert f"Offered: {offered[0]}" in facts, facts
+
+
+def test_vesper_last_call_opening_eases_a_new_player_in(launch) -> None:
+    """Vesper-9's gentle opening: the hero starts at the Undertone beside Brother Static with A Clean Signal under
+    way, an errand to the night market and back with no fight in it."""
+    play = launch("vesper", opening="last-call")
+    assert play.location() == "ent:places:undertone"
+    assert "ent:actors:brother-static" in play.present()
+    from app.apps.rpg.world.map_observer_service import observe_campaign_map
+
+    seen = observe_campaign_map(play.map_instance()["map_instance_id"], observer_actor_id=f"player:{play.session_id}")
+    on_map = [actor["actor_id"] for actor in seen["projection"]["actors"]]
+    assert "ent:actors:brother-static" in on_map, on_map  # the people here stand on the map the play screen shows
+    assert "A Clean Signal" in play.quests(), list(play.quests())
+    clean_signal = play.quests()["A Clean Signal"]
+    assert clean_signal["status"] == "active" and clean_signal["objective"] == "Show Brother Static the glitching licence"
+
+    play.turn("I ask Brother Static how things are going.")  # small talk is not the errand
+    assert play.quests()["A Clean Signal"]["objective"] == "Show Brother Static the glitching licence"
+    play.turn("I ask Brother Static to look at my glitching day licence.")
+    assert play.quests()["A Clean Signal"]["objective"] == ("Get a clean licence frame from Oren Pike at Saint Voltage "
+                                                            "Night Market")
+    play.turn("go to Saint Voltage Night Market")
+    assert play.location() == "ent:places:saint-voltage-market"
+    play.turn("I ask Oren Pike for a clean licence frame; Brother Static sent me.")
+    assert play.quests()["A Clean Signal"]["objective"] == "Bring the frame back to Brother Static at the Undertone"
+    play.turn("go to The Undertone")
+    assert play.location() == "ent:places:undertone"
+    play.turn("I tell Brother Static I have the clean frame from Oren.")
+    assert play.quests()["A Clean Signal"]["status"] == "completed"

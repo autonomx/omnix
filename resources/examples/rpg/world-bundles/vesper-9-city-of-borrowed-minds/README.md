@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `9b46b923337ac7d7b897b7d8907238e161f6a3e3d8fa2ce0445fd2be870e6519`
+Bundle SHA-256: `9cb514cb12e2d459b5ab2243e2551a48b241ca4d4ecad66a26c88c435c0fe539`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -24,10 +24,11 @@ Two files beside the catalogue are applied when the bundle is built (`materializ
 
 - `lore-additions.json`: lore the catalogue lacks, appended to its topics. Three people at Black Rain Station (Ines
   Okoro, a guide who will join the hero; Pell Sato, a platform vendor; Dex Marlowe, a bunkhouse keeper) and two
-  consumables (the Stim Patch and the Ration Bar).
+  consumables (the Stim Patch and the Ration Bar). A gentle opening for new players, Last Call at the Undertone, and
+  its intro quest, A Clean Signal.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
-  Today, its economy: Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news. The
-  other sections are still inferred from the lore.
+  Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
+  steps of A Clean Signal. The other sections are still inferred from the lore.
 
 ## Included content
 
@@ -71,6 +72,10 @@ The bundle manifest therefore has an empty `assets` collection. Prompts remain a
 The campaign begins as residents suffer stolen or contradictory memories, the Red Knives Union prepares a general strike, the Tidebreak seawall begins to fail, Helix and Orison fight over corporate succession, and the emergent intelligence called **Moth** communicates through dreams, transit audio, and erased identities.
 
 The central question is not merely whether Moth is alive. It is whether a city built on licensed identity can recognize any person—human, copied, composite, erased, or artificial—whose existence is inconvenient to its owners.
+
+### Last Call at the Undertone
+
+A gentle level-one opening for players new to the city, at the Undertone, a neutral nightclub in a retired pump chamber. The hero's day licence is glitching; Brother Static will fix it if they fetch a clean frame from Oren Pike at the night market next door. An errand with no fight in it, which introduces the city's people, places and rumours (A Clean Signal: talk to Brother Static, see Oren Pike at Saint Voltage Night Market, return).
 
 ### Borrowed Night
 
