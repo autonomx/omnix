@@ -16,6 +16,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
+from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.apps.rpg.rules.dialogue.plan import DialoguePlan, build_plan, line_keeps_the_plan, plan_changes
 from app.prompts import prompt_template
@@ -23,9 +24,12 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "10",
-    "Reply as the speaker in the PLAN, in one or two concise spoken sentences, in their voice and stance. Output "
-    "only the words they say: no name label, narration, JSON or markdown. Share what may_reveal holds, offer what "
+    "rpg.ai_compact_dialogue.plan", "12",
+    "Answer as the speaker in the PLAN, as a small scene at the LENGTH below: first, in the present tense and the "
+    "third person, what they do as they answer (a gesture, a look, what their hands are busy with, the room around "
+    "them), then the words they say, in double quotes, in their voice and stance. Nothing "
+    "after the words; no name label, JSON or markdown; never tell what the hero does, thinks or feels. Share what "
+    "may_reveal holds, offer what "
     "offers_quest or offers_to_tell_for_a_price hold, and name each of wares with its price as written. Asked what to "
     "do or how, point to heros_quests: where each goes on, in the speaker's own words, never quoting a quest's title "
     "(one that is done is done: do not send them back to it). Asked of a place or person, they may tell what "
@@ -36,10 +40,12 @@ _LINE_PROMPT = prompt_template(
     "Never invent a task, item or requirement the PLAN does not hold, and never speak of the plan itself. About "
     "anything else, answer from their role and "
     "background or say they do not know. Keep continuity with "
-    "recent_exchanges without repeating them: no phrase, image or saying of theirs again. " + WORLD_DATA_RULE + "\nPLAYER: {v0}\nPLAN: ",
+    "recent_exchanges without repeating them: no phrase, gesture, image or saying of theirs again. " + WORLD_DATA_RULE + "\nLENGTH: {v1}\nPLAYER: {v0}\nPLAN: ",
 )
-MAX_LINE = 400
-_LINE_OPTIONS = {"temperature": 0.55, "max_tokens": 90, "chat_template_kwargs": {"enable_thinking": False}}
+MAX_LINE = 800  # the spoken words
+MAX_SCENE = 2000  # the whole answer: what they do, then their words
+_LINE_OPTIONS = {"temperature": 0.55, "chat_template_kwargs": {"enable_thinking": False}}  # max_tokens: the style's
+_QUOTED = re.compile('["“]([^"“”]+)["”]')  # straight or curly double quotes
 LINE_TIMEOUT_SECONDS = 20.0  # a person's line: past this the plan's own line answers (RQ-8.8)
 
 
@@ -51,16 +57,32 @@ class DialogueResolution:
     speaker_name: str
     line: str
     written_by_model: bool
+    action: str = ""  # what they do as they answer, told by the narrator before their words (storytelling.md, 1)
 
 
 def _clean(raw: Any, speaker: str) -> str:
     from app.apps.rpg.narration.lore_links import note
 
-    line = note(_s(raw)).strip().strip('"').strip()  # a lore mark is noted for the links, never kept (EV-12)
-    line = re.sub(rf"^\s*{re.escape(speaker)}\s*:\s*", "", line, flags=re.IGNORECASE).strip().strip('"')
+    line = note(_s(raw)).strip()  # a lore mark is noted for the links, never kept (EV-12)
+    line = re.sub(rf"^\s*{re.escape(speaker)}\s*:\s*", "", line, flags=re.IGNORECASE).strip()
     if line[:1] in "{[<" or not re.search(r"[^\W\d_]", line):
         return ""  # JSON, markup or no words at all is no line: the plan's own answers
-    return line[:MAX_LINE]
+    return line[:MAX_SCENE]
+
+
+def _scene(written: str) -> tuple[str, str]:
+    """What they do and what they say, from the answer written as a small scene: the action is what comes before
+    the first quote, the words are the quoted parts (what sits between them, "she adds", is dropped). An answer with
+    no quotes is all words, as the plan's own line and an older model's are."""
+    if written.count('"') % 2 or written.count("“") > written.count("”"):
+        written += '"'  # cut off inside their words (the token budget): what they said so far is still theirs
+    quoted = [part.strip() for part in _QUOTED.findall(written) if part.strip()]
+    if not quoted:
+        return "", written.strip().strip('"“”').strip()[:MAX_LINE]
+    action = written[: _QUOTED.search(written).start()].replace("*", "").strip().rstrip(":,;—- ").strip()
+    if action and action[-1] not in ".!?…":
+        action += "."
+    return (action if re.search(r"[^\W\d_]", action) else ""), " ".join(quoted).rstrip(",;: ")[:MAX_LINE]
 
 
 def _write_line(plan: DialoguePlan, exchanges: list[dict[str, Any]], text: str, *, held: bool = False) -> str:
@@ -72,25 +94,27 @@ def _write_line(plan: DialoguePlan, exchanges: list[dict[str, Any]], text: str, 
     if gateway is None:
         return ""
     context = {**plan.context(), "recent_exchanges": exchanges[-3:]}
-    prompt = _LINE_PROMPT.format(v0=text[:500]) + world_data(context)  # the plan's world text, fenced as data
+    length, max_tokens = DIALOGUE_LENGTHS[current_narration_style()]  # the player's Narration setting
+    options = {**_LINE_OPTIONS, "max_tokens": max_tokens}
+    prompt = _LINE_PROMPT.format(v0=text[:500], v1=length) + world_data(context)  # the plan's world text, as data
     try:
         if narration_draft_active() and not held:  # the line is shown as it is written (Q-12)
-            return _streamed_line(gateway, prompt, plan.speaker_name)
-        raw = gateway.generate(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=_LINE_OPTIONS)
+            return _streamed_line(gateway, prompt, plan.speaker_name, options)
+        raw = gateway.generate(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=options)
     except Exception:
         logger.warning("rpg_dialogue_line_failed speaker=%s", plan.speaker_id, exc_info=True)
         return ""
     return _s(raw)
 
 
-def _streamed_line(gateway: Any, prompt: str, speaker: str) -> str:
+def _streamed_line(gateway: Any, prompt: str, speaker: str, options: dict[str, Any]) -> str:
     """The line as the model writes it, published to the turn's draft as it grows; the whole line is returned."""
     parts: list[str] = []
-    for chunk in gateway.generate_stream(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=_LINE_OPTIONS):
+    for chunk in gateway.generate_stream(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=options):
         parts.append(_s(chunk.get("text")))
         partial = _clean("".join(parts), speaker)
-        if partial:
-            publish_narration_draft(f'{speaker}: "{partial}"')
+        if partial:  # the scene as it grows: what they do, then their words in quotes
+            publish_narration_draft(partial)
     return "".join(parts)
 
 
@@ -207,8 +231,10 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     exchanges = [_d(row) for row in _l(_d(_d(simulation.get("dialogue")).get("exchanges")).get(speaker_id))]
     held = take_held_reply(plan)  # written beside the intent call for this same plan (EV-9)
     written = _clean(held if held is not None else _write_line(plan, exchanges, text), plan.speaker_name)
-    keeps = bool(written) and line_keeps_the_plan(plan, written)
-    line = written if keeps else plan.fallback_line()
+    action, words = _scene(written)
+    # The words name what they must, and neither they nor the action around them gives away a secret.
+    keeps = bool(words) and line_keeps_the_plan(plan, words) and line_keeps_the_plan(plan, written)
+    line, action = (words, action) if keeps else (plan.fallback_line(), "")
     told = [f"{plan.speaker_name} answers ({plan.stance})."]
     if plan.reveals:
         told.append(f"They share: {' '.join(plan.reveals)}")
@@ -221,7 +247,7 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
                                   "", written_by_model=False)
     changes = [*plan_changes(plan), DialogueExchanged(npc_id=speaker_id, name=plan.speaker_name, player_line=text[:500],
                                                       npc_line=line, step=plan.step)]
-    return DialogueResolution(changes, told, speaker_id, plan.speaker_name, line, written_by_model=keeps)
+    return DialogueResolution(changes, told, speaker_id, plan.speaker_name, line, written_by_model=keeps, action=action)
 
 
 __all__ = ["DialogueResolution", "HeldReply", "hold_reply", "resolve_dialogue", "settle_held_reply", "speaker_for",

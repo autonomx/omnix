@@ -1,6 +1,8 @@
 """A person's line is shown as the model writes it, and its prompt carries no secret (roadmap §7 Q-12)."""
 from __future__ import annotations
 
+import pytest
+
 from app.apps.rpg.rules.dialogue.plan import DialoguePlan
 from app.apps.rpg.session.turn import dialogue
 from tests.support.rpg_reading import planned
@@ -19,7 +21,7 @@ def test_the_line_streams_to_the_turns_draft_and_its_prompt_has_no_secret(monkey
     class _Gateway:
         def generate_stream(self, prompt, **_kwargs):
             prompts.append(prompt)
-            yield from ({"text": part} for part in ("Stay ", "close, ", "Earthborn."))
+            yield from ({"text": part} for part in ("Liora ", "smiles. ", '"Stay ', 'close, Earthborn."'))
 
         def generate(self, prompt, **_kwargs):  # pragma: no cover - the streamed path is the one taken
             raise AssertionError("a turn the play screen follows streams its line")
@@ -28,8 +30,9 @@ def test_the_line_streams_to_the_turns_draft_and_its_prompt_has_no_secret(monkey
     monkeypatch.setattr(dialogue, "narration_draft_active", lambda: True)
     monkeypatch.setattr(dialogue, "publish_narration_draft", drafts.append)
 
-    assert dialogue._write_line(_plan(), [], "Liora, is it safe?") == "Stay close, Earthborn."
-    assert drafts[0] == 'Liora Fen: "Stay"' and drafts[-1] == 'Liora Fen: "Stay close, Earthborn."'
+    assert dialogue._write_line(_plan(), [], "Liora, is it safe?") == 'Liora smiles. "Stay close, Earthborn."'
+    # The draft is the small scene as it grows: what she does, then her words (storytelling.md, 1).
+    assert drafts[0] == "Liora" and drafts[-1] == 'Liora smiles. "Stay close, Earthborn."'
     assert "Heronglass" not in prompts[0] and "must_never_reveal" not in prompts[0]
 
 
@@ -63,22 +66,31 @@ def test_what_repeats_a_secret_is_left_out_of_what_the_writer_is_told() -> None:
     assert plan.goals == ("find the lost Earthborn",)
 
 
-def test_the_streamed_line_has_the_lines_own_limits(monkeypatch) -> None:
+@pytest.mark.parametrize(("style", "max_tokens", "length"), [
+    (None, 300, "one or two sentences of what they do"),  # no setting named: Vivid
+    ("brief", 200, "one short sentence of what they do"),
+    ("immersive", 500, "two to four sentences of what they do"),
+])
+def test_the_streamed_line_has_the_lines_own_limits(monkeypatch, style, max_tokens, length) -> None:
+    """The line's budget and the length it is asked for follow the player's Narration setting (storytelling.md, 2)."""
     from app.apps.rpg.foundation import llm_app_gateway
+    from app.apps.rpg.narration.narration_style import narration_style_scope
 
     asked: list[dict] = []
 
     class _Gateway:
         def generate_stream(self, prompt, **kwargs):
-            asked.append(kwargs)
+            asked.append({**kwargs, "prompt": prompt})
             yield {"text": "Stay close."}
 
     monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: _Gateway())
     monkeypatch.setattr(dialogue, "narration_draft_active", lambda: True)
     monkeypatch.setattr(dialogue, "publish_narration_draft", lambda text: None)
-    dialogue._write_line(_plan(), [], "Liora?")
+    with narration_style_scope(style):
+        dialogue._write_line(_plan(), [], "Liora?")
     assert asked[0]["timeout_s"] == dialogue.LINE_TIMEOUT_SECONDS
-    assert asked[0]["provider_options"]["max_tokens"] == 90
+    assert asked[0]["provider_options"]["max_tokens"] == max_tokens
+    assert f"LENGTH: {length}" in asked[0]["prompt"]
     assert asked[0]["provider_options"]["chat_template_kwargs"] == {"enable_thinking": False}
 
 

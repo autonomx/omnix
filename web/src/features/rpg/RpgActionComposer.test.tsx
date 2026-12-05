@@ -4,6 +4,7 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgActionComposer } from './RpgActionComposer';
 import { rpgSessionClient } from './api/rpgSessionClient';
+import { rpgNarrationStyle } from './rpgNarrationStyle';
 import { quickActions } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
@@ -45,7 +46,8 @@ describe('RpgActionComposer', () => {
 
     expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit RPG turn' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument(); // the Campaign Menu switches campaigns
+    // The Campaign Menu switches campaigns: the only choice here is the Narration setting.
+    expect(screen.getAllByRole('combobox').map((box) => box.getAttribute('aria-label'))).toEqual(['Narration']);
     expect(screen.getByRole('textbox', { name: 'Command' })).toHaveAttribute('aria-invalid', 'false');
 
     fireEvent.click(screen.getByRole('button', { name: 'Investigate' }));
@@ -53,6 +55,18 @@ describe('RpgActionComposer', () => {
     expect(onQuickAction).toHaveBeenCalledWith(
       expect.objectContaining({ command: 'Investigate the clawed tracks and torn Northern Watch banner.' }),
     );
+  });
+
+  it('keeps the Narration setting the turns are told at', () => {
+    window.localStorage.removeItem('omnix:rpg:narration-style');
+    renderComposer();
+    const narration = screen.getByRole('combobox', { name: 'Narration' }) as HTMLSelectElement;
+    expect(narration.value).toBe('vivid');
+    expect(Array.from(narration.options).map((option) => option.textContent)).toEqual(['Brief', 'Vivid', 'Immersive']);
+    fireEvent.change(narration, { target: { value: 'immersive' } });
+    expect(window.localStorage.getItem('omnix:rpg:narration-style')).toBe('immersive');
+    expect(rpgNarrationStyle()).toBe('immersive');
+    window.localStorage.removeItem('omnix:rpg:narration-style');
   });
 
   it('sends the turn on Enter and starts a new line on Shift+Enter', () => {

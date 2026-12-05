@@ -264,8 +264,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         answer = resolve_dialogue(session, planned.target_id, text, topics=slots.topics, step=slots.step)
         if answer is None:
             return _not_here(session, simulation, planned.target_id)
-        speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line}
-                  if answer.line else None)
+        speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
+                   "action": answer.action} if answer.line else None)
         return Resolution(timed_changes(session, answer.changes, MINUTES_PER_TICK), answer.lines, minutes=MINUTES_PER_TICK,
                           needs="standard_turn", speech=speech)
     if mechanic == "explore":  # a search for what is hidden here (rules/exploration.py, EV-10): no model call

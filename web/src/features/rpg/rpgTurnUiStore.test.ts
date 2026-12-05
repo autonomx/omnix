@@ -305,6 +305,7 @@ describe('rpgTurnUiStore', () => {
         body: JSON.stringify({ command: 'Buy a meal' }),
       });
       expect(sent[0].get('X-Omnix-Rpg-Turn-Stream')).toBe('1');
+      expect(sent[0].get('X-Omnix-Rpg-Narration-Style')).toBe('vivid'); // no choice made: Vivid
       const told = () => getRpgTurnUiEntries('session:bran').filter((entry) => entry.tone !== 'player');
       expect(told().map((entry) => [entry.messageKind, entry.status])).toEqual([['narration', 'pending'], ['outcome', 'complete']]);
       const source = FakeEventSource.last as FakeEventSource;

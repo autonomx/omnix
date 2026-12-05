@@ -142,6 +142,13 @@ def turn_consequences(document: dict[str, Any],
     return document, changes, lines
 
 
+def _story(lines: list[str]) -> list[str]:
+    """What a turn led to, less the quest notices its What changed card shows (storytelling.md, 4)."""
+    from app.apps.rpg.rules.quest.progress import QuestNotice
+
+    return [line for line in lines if not isinstance(line, QuestNotice)]
+
+
 def run_planned_turn(
     session: dict[str, Any],
     *,
@@ -253,7 +260,9 @@ def run_planned_turn(
             "source": "compact_grounded_dialogue_v1",
             "target_id": speech["speaker_id"],
             # What the exchange led to (a quest's step done, who came and went) is said after the line.
-            "visible_response": {"narration": "", "npc": dict(result["npc"]), "aftermath": " ".join([*seen, *quest_lines])},
+            # What they do as they answer is the narrator's; their words are theirs (storytelling.md, 1).
+            "visible_response": {"narration": str(speech.get("action") or ""), "npc": dict(result["npc"]),
+                                 "aftermath": " ".join([*seen, *_story(quest_lines)])},
             "first_call_grounding_diagnostics": {"provider_called": True, "source": "rpg_turn_pipeline_dialogue_v1"},
         }
     if not resolution.told:
@@ -265,8 +274,10 @@ def run_planned_turn(
         if asks:
             result["clarification"] = planned.question
             result["response_mode"] = resolved["response_mode"] = "clarification"
+        # A quest's progress is on the What changed card; the chat keeps the rest (a question back keeps it all).
+        shown = lines if asks else [*resolution.lines, *seen, *_story(quest_lines)]
         result = publish_fixed_narration(
-            result, session_id=request.session_id, text=" ".join(lines),
+            result, session_id=request.session_id, text=" ".join(shown) or " ".join(lines),
             kind=BeatKind.CLARIFICATION if asks else BeatKind.RESULT,
             purpose=BeatPurpose.CLARIFICATION if asks else BeatPurpose.CONSEQUENCE,
             source=f"rpg_turn_pipeline_{planned.mechanic}_v1")

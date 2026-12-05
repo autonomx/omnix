@@ -182,8 +182,11 @@ def _execute_foreground_rpg_turn(
         "delivery_mode": delivery_mode.value,
         "submission_id": turn.submission_id,
     }
-    with turn_scope("turn.pipeline", turn, fields=fields, trace_id=getattr(request.state, "rpg_trace_id", None),
-                    drafts=bool(named_submission)) as trace:
+    from app.apps.rpg.narration.narration_style import narration_style_scope
+
+    # How much the storyteller writes, the player's setting (storytelling.md, 2): presentation only.
+    with narration_style_scope(request.headers.get("x-omnix-rpg-narration-style")) as style,             turn_scope("turn.pipeline", turn, fields={**fields, "narration_style": style},
+                       trace_id=getattr(request.state, "rpg_trace_id", None), drafts=bool(named_submission)) as trace:
         with rpg_pipeline_span("turn.request_received") as span:
             span["content_length"] = request.headers.get("content-length")
             span["submission_id"] = named_submission or turn.submission_id

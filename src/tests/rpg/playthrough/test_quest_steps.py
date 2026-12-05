@@ -18,7 +18,10 @@ def test_a_branch_of_a_step_completes_the_quest_either_way(launch) -> None:
     rumor = play.quests()["Rumor at the Rusty Flagon"]
     assert rumor["status"] == "completed" and rumor["progress"]["branches"] == [{"stage": 0, "branch": 1}]  # Mira's
     assert int(play.player_state().get("xp") or 0) >= xp + 50
-    assert "Quest complete: Rumor at the Rusty Flagon." in answered["visible_response"]["plain_text"], answered
+    # The completion is the What changed card's; the chat's story leaves the game's notice out (storytelling.md, 4).
+    facts = [fact["text"] for fact in answered["outcome"]["presentation"]["facts"]]
+    assert "Rumor at the Rusty Flagon: complete" in facts, facts
+    assert "Quest complete:" not in answered["visible_response"]["plain_text"], answered["visible_response"]
 
 
 def test_a_quest_of_stages_counts_its_foes_then_asks_for_the_report(launch) -> None:

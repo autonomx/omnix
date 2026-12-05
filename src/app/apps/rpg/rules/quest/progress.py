@@ -107,6 +107,14 @@ def step_ways(step: Mapping[str, Any]) -> list[tuple[list[dict[str, Any]], str]]
     return [([_d(row) for row in _l(step.get("all_of") or step.get("conditions"))], _s(step.get("told")))]
 
 
+class QuestNotice(str):
+    """A quest's progress in the game's own words ("A step: done. Next: …", "Quest complete: …"): the narrator and
+    the journal are told it, and the turn's What changed card shows it, so the chat's story leaves it out
+    (docs/rpg/design/storytelling.md, 4)."""
+
+    __slots__ = ()
+
+
 def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                    rewards: Any) -> tuple[list[StateChange], list[str]]:
     """What this turn did to the hero's stepped quests: stages done, quests completed (``rewards(quest)`` pays
@@ -156,13 +164,13 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             if told:  # what came of the way taken (an ending's branch: the gate made a guarded bridge)
                 lines.append(told)
             if stage < len(steps):  # the last step is told by the quest's completion
-                lines.append(f"{title}: {done}. Next: {following}.")
+                lines.append(QuestNotice(f"{title}: {done}. Next: {following}."))
         if stage >= len(steps) and stage > int(progress.get("stage") or 0):
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
             paid, said = rewards(quest)
             changes.extend(paid)
             changes.extend(giver_thanks(simulation, quest))
-            lines.append(f"Quest complete: {title}." + (f" {said}" if said else ""))
+            lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
     return changes, lines
 
 
@@ -220,5 +228,5 @@ def accepted_step(simulation: Mapping[str, Any], speaker_id: str, step: str) -> 
     return step if step and step in {address for address, _ in open_steps(simulation, speaker_id)} else ""
 
 
-__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "fold_quest_offer", "giver_thanks", "open_steps", "quest_progress",
+__all__ = ["ANYONE", "DONE_REGARD", "FAILED_REGARD", "accepted_step", "fold_quest_offer", "giver_thanks", "open_steps", "QuestNotice", "quest_progress",
            "step_address", "step_ways", "victories"]

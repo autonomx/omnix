@@ -44,7 +44,7 @@ SCRIPT = (
     # The intent call (RQ-3.2): the grammar knows no one called "the bartender"; the model reads the bar's keeper.
     ("Read what the player means", "turn_intent",
      json.dumps({"readings": [{"family": "talk", "target_id": "npc:bran", "confidence": 0.9}]})),
-    ("Reply as the speaker in the PLAN", "dialogue_line", "The moment passes quietly in the room."),
+    ("as the speaker in the PLAN", "dialogue_line", "The moment passes quietly in the room."),
     ("rpg_narration_candidates_v1", "narration_candidates", json.dumps(NARRATION)),
     ("materializes durable, player-safe RPG canon", "canon_dossier",
      json.dumps({"entities": [], "documents": [], "facts": [], "relationships": []})),

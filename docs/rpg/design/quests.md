@@ -47,7 +47,8 @@ next objective, which the log shows), then `QuestStatusChanged` completed with t
 items, and the XP named or 50 per step), or failed when `deadline_hours` have passed since `accepted_at_minute`
 (stamped when the quest becomes active, at the opening for the quest a campaign starts on), with the giver's regard
 −10 (`RegardChanged`). A quest without steps advances by its places, as before (`arrival.py`). On a dialogue turn
-what the exchange led to is said after the person's line (`aftermath`). The starter world authors steps on three
+what the exchange led to is said after the person's line (`aftermath`), less the quest's own notices
+(`QuestNotice`: a step done and the next, a quest complete), which the turn's What changed card shows (storytelling.md, 4). The starter world authors steps on three
 quests (the tavern rumor, ask Bran or Mira; the cellar rats, three then the report; Elara's job, with a day's
 deadline). A quest offered in conversation (RQ-2.2) fails against whoever offered it. Not yet: `fail_conditions`
 beyond the deadline, a pressure below a value, and pressure side quests (part 2).

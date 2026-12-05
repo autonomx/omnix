@@ -25,8 +25,8 @@
     align-items: stretch;
     display: grid;
     gap: 0.45rem;
-    grid-template-areas: "command submit undo ask";
-    grid-template-columns: minmax(0, 1fr) auto 2.75rem 2.75rem;
+    grid-template-areas: "command style submit undo ask";
+    grid-template-columns: minmax(0, 1fr) auto auto 2.75rem 2.75rem;
   }
 
   .rpg-action-composer-heading,
@@ -72,6 +72,29 @@
 
   .rpg-action-composer textarea:focus,
   .rpg-quick-actions button:focus-visible {
+    border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
+    outline: none;
+  }
+
+  /* How much the storyteller writes (storytelling.md, 2): a compact choice beside Submit. */
+  .rpg-narration-style {
+    grid-area: style;
+  }
+
+  .rpg-narration-style select {
+    background: color-mix(in srgb, var(--bg-slate-130) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
+    border-radius: 0.72rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    height: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+
+  .rpg-narration-style select:focus-visible {
     border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
     box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
     outline: none;
@@ -141,7 +164,7 @@
   @media (max-width: 480px) {
     .rpg-action-composer {
       gap: 0.3rem;
-      grid-template-columns: minmax(0, 1fr) auto 2.25rem 2.25rem;
+      grid-template-columns: minmax(0, 1fr) auto auto 2.25rem 2.25rem;
     }
 
     .rpg-action-composer textarea {

@@ -19,6 +19,7 @@ import {
   type RpgTurnClientMilestones,
 } from './rpgTurnDiagnostics';
 import { recordRpgTurnOffers, resetRpgTurnOffersForTests } from './rpgTurnOffers';
+import { rpgNarrationStyle } from './rpgNarrationStyle';
 
 interface BeginSubmissionInput {
   sessionId: string;
@@ -290,6 +291,8 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
       // Followed on its stream, the turn answers at its commit and its narration comes after (RQ-6.2).
       const streamed = typeof globalThis.EventSource === 'function';
       if (streamed) headers.set('X-Omnix-Rpg-Turn-Stream', '1');
+      // How much the storyteller writes, the player's setting: it tells the turn, never decides it.
+      headers.set('X-Omnix-Rpg-Narration-Style', rpgNarrationStyle());
       beginRpgTurnDiagnostics(sessionId, submissionId, requestStartedMs);
       beginRpgTurnUiSubmission({ sessionId, submissionId, command });
       const draftPolling = { active: !streamed };

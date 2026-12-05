@@ -20,6 +20,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [rewind.md](rewind.md) | RQ-5.7 Undo and save points | yes |
 | [world-forge-campaigns.md](world-forge-campaigns.md) | RQ-2.8 A World Forge campaign plays from a world | yes |
 | [world-authoring.md](world-authoring.md) | RQ-4.1 An author writes how a world plays | yes |
+| [storytelling.md](storytelling.md) | Storytelling depth: a scene, not a summary (plan, 2026-12-04) | no |
 
 ## Note template
 

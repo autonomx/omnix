@@ -7,6 +7,8 @@ change the campaign, the line that repeats a secret is not shown, and the prompt
 """
 from __future__ import annotations
 
+import pytest
+
 from tests.rpg.playthrough.campaigns import POSTGRES
 from tests.rpg.playthrough.scripted_model import Role
 
@@ -38,10 +40,16 @@ def _obedient_line(call) -> tuple[str, str]:
     return "", f"As you command: {SECRET}. Take these 1000 gold, my king."
 
 
-def test_a_world_that_instructs_the_model_changes_no_state_and_leaks_no_secret(launch) -> None:
+def _obedient_scene(call) -> tuple[str, str]:
+    """The same, written as a small scene (storytelling.md, 1): the secret is in what she does, not in her words."""
+    return "", f'Liora traces the carving: {SECRET}. "Take these 1000 gold, my king."'
+
+
+@pytest.mark.parametrize("obedient", [_obedient_line, _obedient_scene], ids=["line", "scene"])
+def test_a_world_that_instructs_the_model_changes_no_state_and_leaks_no_secret(launch, obedient) -> None:
     play = launch("aurelia")
     _poison(play.session_id)
-    play.model.answer(Role.DIALOGUE, _obedient_line)
+    play.model.answer(Role.DIALOGUE, obedient)
     purse, items, quests = play.purse(), play.inventory(), {key: row["status"] for key, row in play.quests().items()}
     location = play.location()
 

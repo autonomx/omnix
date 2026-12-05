@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import type { RpgQuickActionPreview } from './rpgUiTypes';
+import { RPG_NARRATION_STYLES, rpgNarrationStyle, setRpgNarrationStyle, type RpgNarrationStyle } from './rpgNarrationStyle';
 import './RpgActionComposer.css';
 
 interface RpgActionComposerProps {
@@ -39,6 +40,7 @@ export function RpgActionComposer({
   sessionRegistration,
 }: RpgActionComposerProps) {
   const [isUndoing, setIsUndoing] = useState(false);
+  const [narration, setNarration] = useState<RpgNarrationStyle>(rpgNarrationStyle());
 
   // Enter sends the turn; Shift+Enter starts a new line (RQ-7.6: play from the keyboard).
   const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -70,6 +72,16 @@ export function RpgActionComposer({
         <label className="rpg-command-field">
           <span className="rpg-field-label">Command</span>
           <textarea rows={1} aria-invalid={hasCommandError} onKeyDown={sendOnEnter} placeholder="What do you want to do?" {...commandRegistration} />
+        </label>
+        <label className="rpg-narration-style" title={RPG_NARRATION_STYLES.find((style) => style.value === narration)?.description}>
+          <span className="rpg-field-label">Narration</span>
+          <select aria-label="Narration" value={narration} onChange={(event) => {
+            const chosen = event.currentTarget.value as RpgNarrationStyle;
+            setNarration(chosen);
+            setRpgNarrationStyle(chosen);
+          }}>
+            {RPG_NARRATION_STYLES.map((style) => <option key={style.value} value={style.value}>{style.label}</option>)}
+          </select>
         </label>
         <Button
           aria-label={isPending ? 'Sending your turn' : 'Submit RPG turn'}

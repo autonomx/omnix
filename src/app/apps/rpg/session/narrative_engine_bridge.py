@@ -137,10 +137,12 @@ def _profile(result: Mapping[str, Any], default: PresentationProfile) -> Present
         or runtime.get("presentation_profile")
         or settings.get("presentation_profile")
     ).casefold()
+    from app.apps.rpg.narration.narration_style import styled_profile
+
     try:
-        return PresentationProfile(value) if value else default
+        return PresentationProfile(value) if value else styled_profile(default)  # the player's Narration setting
     except ValueError:
-        return default
+        return styled_profile(default)
 
 
 def _scene_changes(
@@ -470,6 +472,14 @@ def _adopt_compact_provider_dialogue(
     turn_id = clean_text(result.get("interaction_id")) or clean_text(result.get("turn_id")) or "turn:0"
     request_id = f"dialogue:{session_id}:{turn_id}"
     block_id = f"{request_id}:provider-line"
+    # What the speaker does as they answer, the narrator's, before their words (storytelling.md, 1).
+    action = clean_text(visible.get("narration"))
+    action_id = f"{request_id}:speaker-action"
+    action_blocks = (
+        NarrativeBlock(block_id=action_id, beat_id=f"{request_id}:speaker-action", sequence=0, kind=BeatKind.ACTION,
+                       purpose=BeatPurpose.PHYSICAL_REACTION, speaker_id=None, text=action,
+                       metadata={"source": "compact_grounded_dialogue_v1"}),
+    ) if action else ()
     response = CanonicalNarrativeResponse(
         response_id=f"narrative:{session_id}:{turn_id}:1",
         request_id=request_id,
@@ -477,10 +487,11 @@ def _adopt_compact_provider_dialogue(
         campaign_id=session_id,
         revision=1,
         blocks=(
+            *action_blocks,
             NarrativeBlock(
                 block_id=block_id,
                 beat_id=f"{request_id}:direct-answer",
-                sequence=0,
+                sequence=len(action_blocks),
                 kind=BeatKind.DIALOGUE,
                 purpose=BeatPurpose.DIRECT_ANSWER,
                 speaker_id=speaker_id,
@@ -495,7 +506,7 @@ def _adopt_compact_provider_dialogue(
         ),
         generation=GenerationMetadata(
             source="compact_dialogue_provider",
-            beat_count=1,
+            beat_count=1 + len(action_blocks),
             metadata={
                 "provider_visible_response_adopted": True,
                 "deterministic_fallback_used": False,
@@ -503,12 +514,13 @@ def _adopt_compact_provider_dialogue(
         ),
         delivery=DeliveryMetadata(
             mode=DeliveryMode.BLOCKING,
-            delivered_block_ids=(block_id,),
+            delivered_block_ids=(*(action_id for _ in action_blocks), block_id),
         ),
         metadata={"llm_prose_required": True},
     ).with_content_hash()
     projection = legacy_response_projection(response)
     projected_visible = _mapping(projection.get("visible_response"))
+    # The action is the response's narration, shown before the messages; the messages are the words and after.
     messages = [
         {
             "kind": "npc_dialogue",
@@ -516,14 +528,14 @@ def _adopt_compact_provider_dialogue(
             "speaker_id": speaker_id,
             "text": line,
             "block_id": block_id,
-            "sequence": 0,
-        }
+            "sequence": len(action_blocks),
+        },
     ]
     # What the exchange led to, the game's own words: said after the line, by the narrator.
     aftermath = clean_text(visible.get("aftermath"))
     if aftermath:
         messages.append({"kind": "narration", "speaker": "Omnix (Narrator)", "text": aftermath,
-                         "block_id": f"{request_id}:aftermath", "sequence": 1})
+                         "block_id": f"{request_id}:aftermath", "sequence": len(action_blocks) + 1})
     projected_visible.update(
         {
             "messages": messages,

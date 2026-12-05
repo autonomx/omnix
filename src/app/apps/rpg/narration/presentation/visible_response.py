@@ -123,6 +123,12 @@ def _canonical_visible_response(
         for item in canonical.get("messages", []):
             if not isinstance(item, dict):
                 continue
+            if stripped_text(item.get("kind")) == "narration":  # the narrator's, after a line: kept as narration
+                told = stripped_text(item.get("text"))
+                if told and not _is_player_restatement(told, player_input):
+                    messages.append({"kind": "narration", "speaker_id": None, "speaker": "Omnix (Narrator)",
+                                     "text": told})
+                continue
             speaker = _display_speaker(
                 stripped_text(item.get("speaker") or item.get("speaker_id"))
             )
@@ -149,14 +155,15 @@ def _canonical_visible_response(
             )
         paragraphs = [narration] if narration else []
         paragraphs.extend(
-            f'{message["speaker"]}: "{message["text"]}"'
+            message["text"] if message["kind"] == "narration" else f'{message["speaker"]}: "{message["text"]}"'
             for message in messages
         )
         if not paragraphs:
             continue
         npc = {}
-        if messages:
-            first = messages[0]
+        spoken = [message for message in messages if message["kind"] != "narration"]
+        if spoken:
+            first = spoken[0]
             npc = {
                 "speaker_id": first.get("speaker_id"),
                 "speaker": first["speaker"],

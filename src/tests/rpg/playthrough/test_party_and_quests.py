@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from tests.rpg.playthrough.campaigns import POSTGRES, copper, in_worlds
+from tests.rpg.playthrough.scripted_model import Role
 
 pytestmark = POSTGRES
 
@@ -105,7 +106,21 @@ def test_vesper_last_call_opening_eases_a_new_player_in(launch) -> None:
 
     play.turn("I ask Brother Static how things are going.")  # small talk is not the errand
     assert play.quests()["A Clean Signal"]["objective"] == "Show Brother Static the glitching licence"
-    play.turn("I ask Brother Static to look at my glitching day licence.")
+    # He answers as a small scene (storytelling.md, 1): what he does is the narrator's, his words are his.
+    play.model.answer(Role.DIALOGUE, ("Brother Static", 'Brother Static sets down his rag and tilts the licence '
+                                     'under the bar light: "Dead frame. Oren Pike at the night market can burn you a '
+                                     'clean one."'))
+    answered = play.turn("I ask Brother Static to look at my glitching day licence.")
+    play.model.answers.pop(Role.DIALOGUE)  # a conversation under way writes his reply beside the reading too (EV-9)
+    shown = answered["visible_response"]
+    assert shown["narration"] == "Brother Static sets down his rag and tilts the licence under the bar light."
+    said = [(message["kind"], message["text"]) for message in shown["messages"]]
+    assert said[0] == ("npc_dialogue", "Dead frame. Oren Pike at the night market can burn you a clean one."), said
+    assert all(kind == "narration" for kind, _ in said[1:]), said  # what it led to is the narrator's, not his
+    # The step done and the next are the What changed card's, not the story's (storytelling.md, 4).
+    assert "Next:" not in shown["plain_text"], shown
+    facts = [fact["text"] for fact in answered["outcome"]["presentation"]["facts"]]
+    assert any(fact.startswith("A Clean Signal: step done; next, Get a clean licence frame") for fact in facts), facts
     assert play.quests()["A Clean Signal"]["objective"] == ("Get a clean licence frame from Oren Pike at Saint Voltage "
                                                             "Night Market")
     play.turn("go to Saint Voltage Night Market")
