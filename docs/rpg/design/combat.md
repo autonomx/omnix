@@ -96,5 +96,7 @@ foe not beside the hero closes in, by the map's own paths. Where a foe stands is
 (`combat_state.participants[*].cell`), so rewind, replay and the state hash cover it; the map keeps only its own
 actors, and the grid's view, moves and attacks see the fight's foes standing on it (`foes_on_grid`): a foe blocks the
 way, and out of reach it cannot be struck from the grid. The grid names foes by the fight's names
-(`actor_names`). Not yet: a creature's own movement allowance (it always reaches the hero when a path exists), and
-the people of a place standing on its map after the opening's.
+(`actor_names`). The people of a place stand on its map the same way (`people_on_grid`): who is here is the
+routines' (`present_npc_state`), so the map never stores them; each stands on an open square off the map's edge, picked
+from the map and their id so they keep it between reads, and stands in the hero's way. Not yet: a creature's own
+movement allowance (it always reaches the hero when a path exists).

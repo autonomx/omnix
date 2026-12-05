@@ -29,6 +29,7 @@ from app.apps.rpg.world.tactical_spatial import (
     footprint_distance,
     hero_on_map,
     movement_left,
+    people_on_grid,
 )
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -76,8 +77,9 @@ def grid_move(session_id: str, simulation: Mapping[str, Any], definition: GridMa
     combat = dict(_the_heros_turn(simulation))
     tactical, left = movement_left(combat)
     actor_id = hero_on_map(session_id)
-    try:  # the fight's foes stand in the way; the map keeps only its own actors
-        event, _ = resolve_move_command(definition, foes_on_grid(snapshot, combat), MoveActorCommand(
+    standing = people_on_grid(definition, foes_on_grid(snapshot, combat), simulation)
+    try:  # the fight's foes and the place's people stand in the way; the map keeps only its own actors
+        event, _ = resolve_move_command(definition, standing, MoveActorCommand(
             command_id=command_id, actor_id=actor_id, destination=destination,
             expected_map_state_revision=snapshot.map_state_revision))
         moved = reduce_map_event(snapshot, event)

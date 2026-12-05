@@ -21,6 +21,7 @@ from app.apps.rpg.world.tactical_spatial import (
     foes_take_the_field,
     grid_turn_summary,
     movement_left,
+    people_on_grid,
 )
 from tests.support.routers import include_router_registrar
 
@@ -128,3 +129,25 @@ def test_a_foe_takes_the_square_nearest_the_hero_and_closes_in_when_it_acts() ->
     fallen = _fight(cell=[4, 3], hp=0)
     assert foes_on_grid(hero_only, fallen).actors == hero_only.actors  # a fallen foe leaves the grid
 
+
+def test_the_people_here_stand_on_the_map_where_they_keep_standing() -> None:
+    """The people the routines put at a place stand on its map, off its edge and on open ground, each where the map
+    and their id put them; who is here is the routines', so the map itself keeps only its own actors (combat.md)."""
+    definition = _definition(low_cover=True)
+    hero_only = create_map_instance_snapshot(
+        map_instance_id="campaign:a:map:tactical", campaign_id="campaign:a", location_id="location:tactical",
+        definition=definition, actors=(GridActorPlacement(actor_id="player:a", cell=(3, 2)),))
+    here = {"present_npc_state": {"location_id": "location:tactical", "present_npc_ids": ["npc:static", "npc:oren"]}}
+    seen = people_on_grid(definition, hero_only, here)
+    people = {actor.actor_id: actor.cell for actor in seen.actors if actor.actor_id != "player:a"}
+    assert sorted(people) == ["npc:oren", "npc:static"]
+    for x, y in people.values():
+        assert 0 < x < definition.width - 1 and 0 < y < definition.height - 1  # off the edge, where the ways out are
+        assert (x, y) != (2, 2) and (x, y) != (3, 2)  # not on the cover, nor on the hero
+    assert len(set(people.values())) == 2
+    assert people_on_grid(definition, hero_only, here) == seen  # the same squares at every read
+    assert [actor.actor_id for actor in hero_only.actors] == ["player:a"]  # the map itself is unchanged
+
+    elsewhere = {"present_npc_state": {"location_id": "location:market", "present_npc_ids": ["npc:static"]}}
+    assert people_on_grid(definition, hero_only, elsewhere) == hero_only  # another place's people are not here
+    assert people_on_grid(definition, hero_only, {}) == hero_only

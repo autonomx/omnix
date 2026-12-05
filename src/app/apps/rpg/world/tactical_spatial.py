@@ -168,6 +168,36 @@ def foes_on_grid(snapshot: CampaignMapInstanceSnapshot, combat_state: Mapping[st
     return snapshot.model_copy(update={"actors": (*snapshot.actors, *standing)}) if standing else snapshot
 
 
+def people_on_grid(definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot,
+                   simulation_state: Mapping[str, Any]) -> CampaignMapInstanceSnapshot:
+    """The map as its place's people stand on it: who is here now (the routines' presence, ``present_npc_state``),
+    each on an open square away from the map's edge (its ways out), picked from the map and their id so that they
+    keep it between reads, the next open one when it is taken. Who is here is the routines', so it is never stored
+    on the map (combat.md)."""
+    from app.apps.rpg.foundation.core.determinism import stable_sub_index
+
+    presence = _sections.present_npc_state_of(simulation_state)
+    presence = presence if isinstance(presence, Mapping) else {}
+    if str(presence.get("location_id") or "") != snapshot.location_id:
+        return snapshot
+    on_map = {actor.actor_id for actor in snapshot.actors}
+    people = [str(npc_id) for npc_id in presence.get("present_npc_ids") or () if str(npc_id) and str(npc_id) not in on_map]
+    squares = [(x, y) for y in range(1, definition.height - 1) for x in range(1, definition.width - 1)
+               if effective_is_walkable(definition, snapshot, (x, y))]
+    if not people or not squares:
+        return snapshot
+    taken = {cell for actor in snapshot.actors for cell in actor_footprint_cells(actor)}
+    placed: list[GridActorPlacement] = []
+    for npc_id in sorted(dict.fromkeys(people)):
+        start = stable_sub_index({"map": definition.map_id, "person": npc_id}) % len(squares)
+        cell = next((square for square in (*squares[start:], *squares[:start]) if square not in taken), None)
+        if cell is None:
+            break
+        taken.add(cell)
+        placed.append(GridActorPlacement(actor_id=npc_id, cell=cell))
+    return snapshot.model_copy(update={"actors": (*snapshot.actors, *placed)}) if placed else snapshot
+
+
 def foes_take_the_field(
     definition: GridMapDefinition,
     snapshot: CampaignMapInstanceSnapshot,
@@ -238,6 +268,7 @@ __all__ = [
     "TacticalSpatialPolicy",
     "evaluate_cover",
     "foes_on_grid",
+    "people_on_grid",
     "foes_take_the_field",
     "footprint_distance",
     "grid_turn_summary",
