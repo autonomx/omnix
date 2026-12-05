@@ -30,7 +30,7 @@ def test_the_line_streams_to_the_turns_draft_and_its_prompt_has_no_secret(monkey
     monkeypatch.setattr(dialogue, "narration_draft_active", lambda: True)
     monkeypatch.setattr(dialogue, "publish_narration_draft", drafts.append)
 
-    assert dialogue._write_line(_plan(), [], "Liora, is it safe?") == 'Liora smiles. "Stay close, Earthborn."'
+    assert dialogue._write_line(_plan(), {}, "Liora, is it safe?") == 'Liora smiles. "Stay close, Earthborn."'
     # The draft is the small scene as it grows: what she does, then her words (storytelling.md, 1).
     assert drafts[0] == "Liora" and drafts[-1] == 'Liora smiles. "Stay close, Earthborn."'
     assert "Heronglass" not in prompts[0] and "must_never_reveal" not in prompts[0]
@@ -45,7 +45,7 @@ def test_a_turn_no_one_follows_writes_the_line_in_one_call(monkeypatch) -> None:
 
     monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: _Gateway())
     monkeypatch.setattr(dialogue, "narration_draft_active", lambda: False)
-    assert dialogue._write_line(_plan(), [], "Liora?") == "Stay close."
+    assert dialogue._write_line(_plan(), {}, "Liora?") == "Stay close."
 
 
 
@@ -87,7 +87,7 @@ def test_the_streamed_line_has_the_lines_own_limits(monkeypatch, style, max_toke
     monkeypatch.setattr(dialogue, "narration_draft_active", lambda: True)
     monkeypatch.setattr(dialogue, "publish_narration_draft", lambda text: None)
     with narration_style_scope(style):
-        dialogue._write_line(_plan(), [], "Liora?")
+        dialogue._write_line(_plan(), {}, "Liora?")
     assert asked[0]["timeout_s"] == dialogue.LINE_TIMEOUT_SECONDS
     assert asked[0]["provider_options"]["max_tokens"] == max_tokens
     assert f"LENGTH: {length}" in asked[0]["prompt"]

@@ -26,7 +26,9 @@ true, in a line built from the same plan.
 - **The line.** One model call writes the speaker's answer from the plan and the player's words, as a small scene:
   a sentence or two of what they do, then their words in quotes (`_scene` splits them; the action is the turn's
   narration, the words the speaker's message; storytelling.md, 1). It is checked: an answer that repeats a secret,
-  in the words or the action, or leaves out a ware asked about (prices are the game's), is replaced by the fallback. Sold-out goods are not offered. The older path's dialogue-quality rewrite (a word
+  in the words or the action, or leaves out a ware asked about (prices are the game's), is replaced by the fallback.
+  The writer is told the scene it is said in (`rules/dialogue/scene.py`: what was just said here, earlier talks, what
+  just happened, the mood; storytelling.md, 6), and quoted words in the player's line are the hero's own (5). Sold-out goods are not offered. The older path's dialogue-quality rewrite (a word
   count, stock lines) does not apply to these turns.
 - **Fallback line**, from the plan alone: the fact shared, the quest offered, the wares listed; with nothing to
   say, a neutral beat ("Orik Stonewake considers the question and says nothing useful.").

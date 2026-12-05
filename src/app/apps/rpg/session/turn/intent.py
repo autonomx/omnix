@@ -64,7 +64,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "4",
+    "rpg.turn_intent.readings", "5",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -81,6 +81,11 @@ _PROMPT = prompt_template(
     "(\"give it a rest\" is no rest; \"break a leg\" is no attack). Give no reading for what none of FAMILIES does (a "
     "song, a gesture, a thought). A refusal or a declined offer (\"no thanks\", \"not now\", \"forget it\") is talk, "
     "with the one who offered or is being talked with; so is a remark said aloud (\"I hate this weather\"). "
+    "Words in quotation marks are the hero speaking them: the line is talk, to the person they name or address, "
+    "else the one being talked with, whatever small action goes with them ('\"Rough night?\" I slide onto a stool' "
+    "is talk), unless that action is itself another of FAMILIES ('\"Stand back!\" I swing at the guard' is an "
+    "attack); a question in quotation marks is asked of that person, never recalled as lore; its topics and step are "
+    "read from the quoted words. "
     + WORLD_DATA_RULE + "\nPLAYER: {v0}\nCONTEXT: ",
 )
 

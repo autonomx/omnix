@@ -168,6 +168,7 @@ def writer_payload(
         "forbidden_rules": [
             "Do not add speakers, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
             "Use only each beat's approved_evidence for that beat; never move narrator-only or another speaker's private evidence into dialogue.",
+            "Retell approved_evidence in your own words; never copy its sentences or phrases.",
             "List every factual assertion in that block's claims array with supporting evidence IDs and authority.",
             "Do not choose an action for the player.",
             "Do not reproduce any precomputed, fallback, or legacy response prose.",

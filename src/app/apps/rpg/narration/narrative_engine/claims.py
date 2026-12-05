@@ -167,15 +167,46 @@ def _authority_supported(
     return True
 
 
-def _semantic_support(claim: ClaimAssertion, supporting: Sequence[EvidenceRecord]) -> bool:
-    claim_tokens = _tokens(claim.text)
-    if not claim_tokens:
-        return False
+def _subject_words(entity_ref: str) -> set[str]:
+    """The words of the name an entity id carries ("location:saint_voltage_night_market", "ent:actors:brother-static")."""
+    tail = entity_ref.rsplit(":", 1)[-1]
+    return {word for word in re.split(r"[-_\s]+", tail.casefold()) if len(word) > 2 and word not in _STOPWORDS}
+
+
+def _named(text: str) -> set[str]:
+    """The words a claim writes as a name (capitalized): "Brother Static", not "the static hissed"."""
+    return {word.casefold() for word in re.findall(r"\b[A-Z][a-z']+", text)}
+
+
+def _wording_support(claim_tokens: set[str], supporting: Sequence[EvidenceRecord]) -> bool:
     evidence_tokens = _tokens(" ".join(record.content for record in supporting))
     if not evidence_tokens:
         return False
     overlap = len(claim_tokens.intersection(evidence_tokens))
     return overlap >= min(2, len(claim_tokens)) and overlap / len(claim_tokens) >= 0.2
+
+
+def _semantic_support(claim: ClaimAssertion, supporting: Sequence[EvidenceRecord],
+                      evidence: Sequence[EvidenceRecord] = ()) -> bool:
+    """Whether a claim is about what its cited evidence is about, matched by subject, not wording (owner decision
+    2026-12-05, docs/rpg/design/storytelling.md, 3): the narrator may tell the Undertone as a nightclub in a pump
+    chamber in any words. A claim that names someone or somewhere its evidence is not about, and does not mention,
+    is refused; a claim with no subject in its evidence is held to the wording, as before."""
+    claim_tokens = _tokens(claim.text)
+    if not claim_tokens:
+        return False
+    cited = {ref for record in supporting for ref in record.entity_refs}
+    if not cited:
+        return _wording_support(claim_tokens, supporting)
+    cited_words = set().union(*(_subject_words(ref) for ref in cited))
+    mentioned = _tokens(" ".join(record.content for record in supporting))
+    others = {ref for record in evidence for ref in record.entity_refs}.difference(cited)
+    other_words = set().union(set(), *(_subject_words(ref) for ref in others)).difference(cited_words, mentioned)
+    if _named(claim.text) & other_words:
+        return False  # it speaks of someone or somewhere its evidence is not about
+    if claim_tokens & cited_words or len(cited) == 1:
+        return True  # it names its subject, or its evidence has one subject: the scene it tells
+    return _wording_support(claim_tokens, supporting)
 
 
 def validate_claims(
@@ -253,7 +284,7 @@ def validate_claims(
                     f"State claim {claim.claim_id} has no authoritative ledger entry.",
                     block.block_id,
                 ))
-            if explicit and not _semantic_support(claim, supporting):
+            if explicit and not _semantic_support(claim, supporting, evidence):
                 issues.append(ValidationIssue(
                     "unsupported_claim_text",
                     "Claim text is not semantically supported by its cited evidence.",

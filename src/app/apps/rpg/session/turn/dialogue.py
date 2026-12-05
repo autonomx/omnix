@@ -19,12 +19,13 @@ from app.apps.rpg.narration.narration_drafts import narration_draft_active, publ
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.apps.rpg.rules.dialogue.plan import DialoguePlan, build_plan, line_keeps_the_plan, plan_changes
+from app.apps.rpg.rules.dialogue.scene import scene_context
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "12",
+    "rpg.ai_compact_dialogue.plan", "13",
     "Answer as the speaker in the PLAN, as a small scene at the LENGTH below: first, in the present tense and the "
     "third person, what they do as they answer (a gesture, a look, what their hands are busy with, the room around "
     "them), then the words they say, in double quotes, in their voice and stance. Nothing "
@@ -39,8 +40,11 @@ _LINE_PROMPT = prompt_template(
     "do not call for. "
     "Never invent a task, item or requirement the PLAN does not hold, and never speak of the plan itself. About "
     "anything else, answer from their role and "
-    "background or say they do not know. Keep continuity with "
-    "recent_exchanges without repeating them: no phrase, gesture, image or saying of theirs again. " + WORLD_DATA_RULE + "\nLENGTH: {v1}\nPLAYER: {v0}\nPLAN: ",
+    "background or say they do not know. In PLAYER, words in quotation marks are the hero's own, said to them word "
+    "for word, and the rest is what the hero does as they say them: answer the words, and never repeat or reword "
+    "them. This is one scene, going on: answer in light of this_scene (what was "
+    "just said here, to them and to others present), earlier_with_them and just_happened, in its mood, and repeat "
+    "none of it: no phrase, gesture, image or saying of theirs again. " + WORLD_DATA_RULE + "\nLENGTH: {v1}\nPLAYER: {v0}\nPLAN: ",
 )
 MAX_LINE = 800  # the spoken words
 MAX_SCENE = 2000  # the whole answer: what they do, then their words
@@ -85,7 +89,7 @@ def _scene(written: str) -> tuple[str, str]:
     return (action if re.search(r"[^\W\d_]", action) else ""), " ".join(quoted).rstrip(",;: ")[:MAX_LINE]
 
 
-def _write_line(plan: DialoguePlan, exchanges: list[dict[str, Any]], text: str, *, held: bool = False) -> str:
+def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held: bool = False) -> str:
     """The line the model writes from the plan; ``held``: written beside the intent call, not shown as it grows (it
     may be discarded, EV-9)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
@@ -93,7 +97,7 @@ def _write_line(plan: DialoguePlan, exchanges: list[dict[str, Any]], text: str, 
     gateway = build_app_llm_gateway()
     if gateway is None:
         return ""
-    context = {**plan.context(), "recent_exchanges": exchanges[-3:]}
+    context = {**plan.context(), **scene}  # the plan, and the scene it is said in (storytelling.md, 6)
     length, max_tokens = DIALOGUE_LENGTHS[current_narration_style()]  # the player's Narration setting
     options = {**_LINE_OPTIONS, "max_tokens": max_tokens}
     prompt = _LINE_PROMPT.format(v0=text[:500], v1=length) + world_data(context)  # the plan's world text, as data
@@ -171,18 +175,18 @@ def hold_reply(session: Mapping[str, Any], text: str) -> HeldReply | None:
     if plan is None:
         _HELD.set(None)
         return None
-    exchanges = [_d(row) for row in _l(_d(_d(simulation.get("dialogue")).get("exchanges")).get(speaker_id))]
-    future = _REPLIES.submit(copy_context().run, _write_held, plan, exchanges, text)
+    scene = scene_context(simulation, _d(_sections.runtime_state_of(session)), speaker_id)
+    future = _REPLIES.submit(copy_context().run, _write_held, plan, scene, text)
     held = HeldReply(speaker_id=speaker_id, context=plan.context(), future=future)
     _HELD.set(held)
     return held
 
 
-def _write_held(plan: DialoguePlan, exchanges: list[dict[str, Any]], text: str) -> str:
+def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str) -> str:
     from app.apps.rpg.foundation.model_calls import APART, counted_as
 
     with counted_as(APART):  # counted apart: the turn may discard it (F3)
-        return _write_line(plan, exchanges, text, held=True)
+        return _write_line(plan, scene, text, held=True)
 
 
 def take_held_reply(plan: DialoguePlan) -> str | None:
@@ -228,9 +232,9 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
                        hero=hero) if speaker_id else None)
     if plan is None:
         return None
-    exchanges = [_d(row) for row in _l(_d(_d(simulation.get("dialogue")).get("exchanges")).get(speaker_id))]
+    scene = scene_context(simulation, _d(_sections.runtime_state_of(session)), speaker_id)
     held = take_held_reply(plan)  # written beside the intent call for this same plan (EV-9)
-    written = _clean(held if held is not None else _write_line(plan, exchanges, text), plan.speaker_name)
+    written = _clean(held if held is not None else _write_line(plan, scene, text), plan.speaker_name)
     action, words = _scene(written)
     # The words name what they must, and neither they nor the action around them gives away a secret.
     keeps = bool(words) and line_keeps_the_plan(plan, words) and line_keeps_the_plan(plan, written)

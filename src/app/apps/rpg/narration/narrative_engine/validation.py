@@ -393,9 +393,9 @@ def _validated_fallback(
 
 _REVISION_GUIDANCE = {
     "unsupported_claim_text": (
-        "A claim's text is not supported by its cited evidence. Each claim must restate what its "
-        "approved_evidence says, close to its wording; mood and gesture may color the prose but are "
-        "not claims, and no new facts may appear."
+        "A claim's text is not supported by its cited evidence. Each claim must be about what its "
+        "approved_evidence is about (the place or person it names) and say only what that evidence holds, in your "
+        "own words; mood and gesture may color the prose but are not claims, and no new facts may appear."
     ),
     "claim_scope_mismatch": "Each claim's scope must equal its beat's evidence_scope.",
     "missing_semantic_claim": "Include a claim for every required_claim_id in the beat's claim_contract.",

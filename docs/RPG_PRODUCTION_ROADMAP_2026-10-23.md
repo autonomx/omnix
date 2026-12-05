@@ -877,6 +877,7 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-11 | Through the Claude CLI, Haiku thinks 6-14 s before it writes whatever its settings, out of F1's reach. Which reference does the latency gate use? | Claude Sonnet at low effort through the Claude CLI, the Anthropic API not being configured here. | Accepted (2026-10-26). |
 | Q-12 | A person's line cannot be streamed while the prompt carries the speaker's secrets (the line is checked only after it is written). | The speaker's secrets are not sent to the model (it cannot say what it never sees); the line streams to the play screen as narration does. | Accepted (2026-10-26). |
 | Q-13 | At 1 MB a turn's commit rewrites the whole campaign document (F2). | Store the document in parts, so a turn writes only the sections it changed. | Accepted (2026-10-26). |
+| Q-14 | The narrator recites the world's lore near word for word: its claims are held to their evidence's wording (storytelling.md, 3). | Match a claim by its subject, not its wording: a claim about what its evidence is about passes in any words; one naming someone or somewhere its evidence is not about (and does not mention) is refused, as are the rules' facts the evidence does not hold. The check stays; only how a claim is matched changes. | Accepted (2026-12-05). |
 
 ## 8. Risks
 

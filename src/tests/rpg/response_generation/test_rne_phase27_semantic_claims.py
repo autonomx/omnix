@@ -328,7 +328,7 @@ def test_prose_that_fails_the_checks_is_revised_once_with_the_failed_checks() ->
     assert len(writer.payloads) == 2 and "revision_feedback" not in writer.payloads[0]
     feedback = writer.payloads[1]["revision_feedback"]
     assert [check["code"] for check in feedback["failed_checks"]] == ["unsupported_claim_text"]
-    assert "restate what its approved_evidence says" in feedback["instructions"][0]
+    assert "say only what that evidence holds, in your own words" in feedback["instructions"][0]
     assert result.writer_result.raw_metadata["provider_revision_feedback"] == ["unsupported_claim_text"]
 
 
@@ -364,3 +364,28 @@ def test_a_required_claims_subject_predicate_and_value_are_the_ledgers() -> None
     report = _validate(block, request=_request(claim_id=claim_id, ledger=ledger), plan=_plan(claim_id),
                        evidence=_evidence(AuthorityClass.CONFIRMED_TURN))
     assert not [issue for issue in report.issues if issue.code == "authoritative_claim_mismatch"]
+
+
+def test_a_claim_is_matched_by_its_subject_not_its_wording() -> None:
+    """Owner decision 2026-12-05 (storytelling.md, 3): the narrator may tell what the evidence holds in any words; a
+    claim is held to what its evidence is about."""
+    from app.apps.rpg.narration.narrative_engine.claims import _semantic_support
+
+    club = EvidenceRecord(evidence_id="runtime:scene:current", authority=AuthorityClass.SCENE_OBSERVATION,
+                          visibility=VisibilityClass.PUBLIC, entity_refs=("location:the_undertone",),
+                          content="The Undertone. A nightclub and neutral exchange built around a retired "
+                                  "desalination pump's resonant chamber, beneath the Sumps.")
+    keeper = EvidenceRecord(evidence_id="npc:static", authority=AuthorityClass.SCENE_OBSERVATION,
+                            visibility=VisibilityClass.PUBLIC, entity_refs=("ent:actors:brother-static",),
+                            content="Brother Static keeps the bar.")
+
+    def supported(text: str) -> bool:
+        claim = ClaimAssertion(claim_id="c1", text=text, authority=AuthorityClass.SCENE_OBSERVATION,
+                               evidence_refs=("runtime:scene:current",), scope="narrator")
+        return _semantic_support(claim, (club,), (club, keeper))
+
+    assert supported("Bass rolls up through the floor of the Undertone, an old pump hall turned club.")
+    assert supported("Music hums through the concrete around you.")  # its one subject: the scene it tells
+    assert supported("Below lie the Sumps.")  # a name its evidence mentions
+    assert not supported("Brother Static pours you a drink.")  # someone the cited evidence is not about
+

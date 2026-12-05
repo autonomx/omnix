@@ -68,6 +68,18 @@ stored with the campaign's settings and never changes the rules or the state has
 
 ### 3. The narrator paraphrases lore
 
+**Done 2026-12-05 (owner: yes, roadmap §7 Q-14).** `claims._semantic_support` matches an explicit claim by subject:
+the entities its cited evidence is about (`entity_refs`, whose ids carry their names). A claim that names its
+subject, or cites evidence about a single subject (the scene it tells), passes in any words; one that names someone
+or somewhere the evidence is not about, and does not mention, is refused; evidence with no subject keeps the wording
+check. Unchanged: the authority and scope checks, the rules' facts (`_unsupported_material`: amounts, levels, gains),
+and secrets, which never reach the prompt. The narrator's prompt (`rpg.narrative_provider.system_prompt` v6) and the
+writer's rules ask for the scene in its own words, in the second person, never reusing the evidence's sentences, and
+the revision feedback no longer asks for claims "close to its wording". Haiku (low effort), a look at the Undertone,
+twice: "letting the bass rolling up through the floorboards settle into your chest"; the lore's sentences did not
+recur, and both answers passed the validator. Trade-off: an invented detail about the cited subject itself now
+passes the claim check, as it largely did under two shared words before.
+
 The place and the people present go to the narrator as **source material**, and it is asked for a second-person
 scene in its own words. Claims are checked **by subject** (it may say the Undertone is a nightclub in a pump
 chamber, in any words) rather than by wording. Secrets stay out of the prompt, as now (owner decision Q-12).
@@ -96,6 +108,13 @@ outcome facts), not as narrator turns. The chat reads as continuous fiction; the
 
 ### 5. Lines in quotes are spoken in character
 
+**Done 2026-12-04.** The intent prompt (`rpg.turn_intent.readings` v5) reads words in quotation marks as the hero
+speaking: talk, to the person named or addressed or the one being talked with, unless the action around them is
+another deed ('"Stand back!" I swing at the guard' is an attack); a quoted question is asked of the person, never
+recalled as lore. The dialogue prompt tells the speaker that the quoted words are the hero's own, to answer and never
+reword. Haiku (low effort) read five of five quoted lines as meant, and an unquoted "What do I know about…?" stayed
+a lore check. The chat already shows the hero's line as typed.
+
 A line with quoted speech, such as `"Rough night?" I slide onto the stool`, is the hero speaking: the narration tells
 it as the hero's words and action, and the person answers it. Plain "I ask…" keeps working.
 
@@ -104,6 +123,15 @@ it as the hero's words and action, and the person answers it. Plain "I ask…" k
 - Proof: a quoted line to Brother Static reaches him as speech, and the narration keeps the hero's words as written.
 
 ### 6. Scene continuity
+
+**Done 2026-12-04.** `rules/dialogue/scene.py` (`scene_context`, pure) gives the line's writer `this_scene` (the
+exchanges of the last 8 ticks with anyone still here, oldest first, each saying who answered), `earlier_with_them`
+(two older talks with this speaker), `just_happened` (the game's account of the hero's last two turns, from the
+day's journal) and `mood` (the part of the day and how far the talk has gone). It replaces `recent_exchanges` in the
+dialogue prompt (`rpg.ai_compact_dialogue.plan` v13); nothing is stored. Haiku answered a question about another
+person present, and one about Oren, from what was said in the scene.
+Not yet: the speaker's past gestures (item 1's action) are not kept, so a gesture can recur ("sets down a chipped
+mug" twice). Keeping them changes what an exchange stores, a new document version; raise it before building.
 
 The speaker gets the last few exchanges of this scene and its mood, so a conversation flows instead of restarting.
 `recent_exchanges` exists in the plan; this widens it to the scene (the narrator's last beat as well as the spoken
