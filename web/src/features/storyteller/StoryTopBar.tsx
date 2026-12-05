@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { StoryExportFormat } from './api/storyClient';
 import type { SaveFeedback } from './storyModel';
 
@@ -9,6 +9,9 @@ export const exportChoices: Array<{ format: 'markdown' | StoryExportFormat; labe
   { format: 'docx', label: 'Export Word (DOCX)' },
   { format: 'pdf', label: 'Export PDF' },
 ];
+
+// A premise longer than about two lines folds to two, with More to read the rest.
+const PREMISE_PREVIEW_CHARS = 140;
 
 /**
  * The story's bar above the manuscript (ST-6.4): its title, premise and size, what last happened, and the
@@ -30,12 +33,19 @@ export function StoryTopBar({ title, premise, providerLabel, wordCount, chapterC
   onTrash: () => void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const [premiseOpen, setPremiseOpen] = useState(false);
+  const premiseText = premise || 'A new story draft.';
   return (
     <header className="storyteller-project-header">
       <div className="storyteller-cover" aria-hidden="true" />
       <div className="storyteller-project-copy">
         <h1>{title}</h1>
-        <p>{premise || 'A new story draft.'}</p>
+        <p className="storyteller-project-premise" data-expanded={premiseOpen ? 'true' : 'false'} title={premiseOpen ? undefined : premiseText}>{premiseText}</p>
+        {premiseText.length > PREMISE_PREVIEW_CHARS ? (
+          <button className="storyteller-premise-toggle" type="button" aria-expanded={premiseOpen} onClick={() => setPremiseOpen((open) => !open)}>
+            {premiseOpen ? 'Less' : 'More'}
+          </button>
+        ) : null}
         <p className="storyteller-project-stats">
           <span>{wordCount.toLocaleString()} words</span>
           <span>{chapterCount === 1 ? '1 chapter' : `${chapterCount} chapters`}</span>

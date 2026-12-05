@@ -202,7 +202,7 @@
     align-items: center;
     display: grid;
     gap: 1rem;
-    grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+    grid-template-columns: 3.4rem minmax(min(16rem, 100%), 1fr) auto;
     padding: 0.75rem 1rem;
   }
 
@@ -284,6 +284,36 @@
     border-color: color-mix(in srgb, var(--c-sky-800) 64%, transparent);
   }
 
+  /* The premise folds to two lines; More opens the rest. */
+  .storyteller-project-copy .storyteller-project-premise {
+    -webkit-box-orient: vertical;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .storyteller-project-copy .storyteller-project-premise[data-expanded='true'] {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+  }
+
+  .storyteller-project-copy .storyteller-premise-toggle {
+    background: none;
+    border: 0;
+    color: var(--fg-violet-920);
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.1rem 0;
+  }
+
+  .storyteller-project-copy .storyteller-premise-toggle:hover,
+  .storyteller-project-copy .storyteller-premise-toggle:focus-visible {
+    text-decoration: underline;
+  }
+
   .storyteller-project-copy .storyteller-project-stats {
     color: var(--fg-slate-730);
     display: flex;
@@ -293,9 +323,12 @@
     margin-top: 0.3rem;
   }
 
+  /* The actions wrap before they squeeze the title and premise into a narrow column. */
   .storyteller-project-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.6rem;
+    justify-content: flex-end;
   }
 
   .storyteller-project-actions button {
