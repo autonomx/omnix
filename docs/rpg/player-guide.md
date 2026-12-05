@@ -95,7 +95,8 @@ hardcore campaigns.
 ## Coming back
 
 Leave a campaign for ten minutes or more (close it, or switch away from the tab) and the world moves on while you
-are gone. When you return, the story says what changed.
+are gone. When you return, the story says what changed. Coming back again without having played since adds no
+new line unless something happened meanwhile; the world still moves on.
 
 ## If something goes wrong
 

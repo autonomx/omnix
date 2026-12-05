@@ -35,6 +35,11 @@ one), and the people's whereabouts and presence at the new time (`routines.md`).
 Look and wait move the clock by 10 and 30 minutes and the play screen's time follows; time away moves it by up to two
 hours with no need raised; a clarification takes no time.
 
+A return recaps the time away ("You return to <place>. The world went on while you were away.", then what happened).
+A return whose campaign's last interaction was itself a return (the hero has not acted since) and in which nothing
+happened still moves the world but writes no line, so opening a campaign again and again does not stack the same
+recap in the story (owner decision 2026-12-04).
+
 ## Out of scope
 
 Per-route travel times on the clock (RQ-2.1). Routines that move people by the hour are in `routines.md`.

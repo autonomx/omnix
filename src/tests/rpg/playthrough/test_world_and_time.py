@@ -101,6 +101,33 @@ def test_idle_resume_is_a_turn_with_a_recap(launch, world) -> None:
     assert play.simulation()["tick"] == tick + 12  # an hour away is the most the world catches up on
 
 
+def test_a_return_with_nothing_new_adds_no_line(launch) -> None:
+    """A second return, the hero not having acted since the first and nothing happening meanwhile, moves the world on
+    but adds no recap to the story: the one already there stands. Once the hero acts, the next return recaps again."""
+    play = launch("starter")
+    play.turn("look around")
+
+    def resume(submission: str) -> dict:
+        resumed = play.client.post(f"/api/rpg/sessions/{play.session_id}/resume", json={"elapsed_seconds": 10},
+                                   headers={"x-omnix-rpg-submission-id": submission})
+        assert resumed.status_code == 200, resumed.text[:300]
+        return resumed.json()
+
+    def recaps() -> list[str]:
+        return [row.get("narration", "") for row in play.stored()["runtime_state"]["recent_interactions"]
+                if "while you were away" in row.get("narration", "")]
+
+    assert "while you were away" in resume("resume-1")["visible_response"]["plain_text"]
+    revision, tick = play.revision(), play.simulation()["tick"]
+    again = resume("resume-2")
+    assert not again["visible_response"].get("plain_text") and not again["visible_response"].get("narration")
+    assert play.revision() == revision + 1 and play.simulation()["tick"] == tick + 2  # the world still moved on
+    assert len(recaps()) == 1
+    play.turn("look around")
+    assert "while you were away" in resume("resume-3")["visible_response"]["plain_text"]
+    assert len(recaps()) == 2
+
+
 @pytest.mark.parametrize("world", in_worlds("aurelia"))
 def test_a_night_camped_in_the_wild_is_a_rest(launch, world) -> None:
     play = launch(world)

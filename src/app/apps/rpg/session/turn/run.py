@@ -317,9 +317,12 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     else:
         opening = (f"You return to {place}. The world went on while you were away." if ticks
                    else f"You return to {place}; little time has passed.")
-    recap = " ".join([opening, *seen])
+    # A return with nothing to tell, the hero not having acted since the last return, adds no line: the recap
+    # already in the story stands (the world still moves on).
+    recap = "" if not asked and not seen and _returned_last(session) else " ".join([opening, *seen])
     resolved = {"ok": True, "outcome": "success", "action_type": "world_tick", "semantic_action_type": "world_tick",
-                "semantic_family": "world", "summary": recap, "outcome_lines": [recap], "turn_id": turn_id,
+                "semantic_family": "world", "summary": recap, "outcome_lines": [recap] if recap else [],
+                "turn_id": turn_id,
                 "tick": tick, "source": SOURCE, "response_mode": "world_tick"}
     result: dict[str, Any] = {
         "ok": True, "session": document, "turn_id": turn_id, "tick": tick, "player_input": request.text,
@@ -335,6 +338,14 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
 
     return publish_fixed_narration(result, session_id=request.session_id, text=recap, kind=BeatKind.NARRATION,
                                    purpose=BeatPurpose.CONTINUATION, source="rpg_turn_pipeline_world_tick_v1")
+
+
+def _returned_last(session: Mapping[str, Any]) -> bool:
+    """The campaign's last interaction was itself time passing (a world_tick turn): the hero has not acted since."""
+    from app.apps.rpg.foundation.state.sections import InteractionsSection
+
+    last = _d(InteractionsSection.from_document(session).extensions.get("last_interaction"))
+    return _s(last.get("action_type")) == "world_tick"
 
 
 _TURN_START: ContextVar[dict[str, Any] | None] = ContextVar("RPG_TURN_START", default=None)
