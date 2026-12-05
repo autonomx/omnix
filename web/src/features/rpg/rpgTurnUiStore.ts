@@ -6,6 +6,7 @@ import {
   rpgNarrationEntries,
   rpgTurnChangedDomains,
   rpgTurnEntriesFromPayload,
+  STORYTELLER_WRITING,
   type RpgTurnResponseV2,
   type RpgTurnUiEntry,
   type RpgVisibleResponseV2,
@@ -465,9 +466,11 @@ export function finishRpgTurnNarration(
   const current = getRpgTurnUiEntries(sessionId);
   const at = current.findIndex((entry) => entry.submissionId === submissionId && entry.status === 'pending' && entry.tone !== 'player');
   if (at < 0) return;
+  // A failed narration keeps the game's plain account when one stood in for it.
+  const standIn = current[at].text !== STORYTELLER_WRITING ? current[at].text : '';
   const replacement = narration.length
     ? narration
-    : [{ ...current[at], status: 'complete' as const, text: failure || STORYTELLER_SILENT }];
+    : [{ ...current[at], status: 'complete' as const, text: standIn || failure || STORYTELLER_SILENT }];
   setSessionEntries(sessionId, [...current.slice(0, at), ...replacement, ...current.slice(at + 1)]);
 }
 

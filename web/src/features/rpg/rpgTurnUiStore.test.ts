@@ -321,6 +321,54 @@ describe('rpgTurnUiStore', () => {
     }
   });
 
+  it("puts the narration in place of the game's plain account of a look, and keeps the account if it fails", async () => {
+    class FakeEventSource {
+      static all: FakeEventSource[] = [];
+      listeners: Record<string, ((event: MessageEvent<string>) => void)[]> = {};
+      constructor(public url: string) {
+        FakeEventSource.all.push(this);
+      }
+      addEventListener(name: string, listener: (event: MessageEvent<string>) => void) {
+        (this.listeners[name] ||= []).push(listener);
+      }
+      emit(name: string, data: unknown) {
+        for (const listener of this.listeners[name] || []) listener({ data: JSON.stringify(data) } as MessageEvent<string>);
+      }
+      close() {}
+    }
+    vi.stubGlobal('EventSource', FakeEventSource);
+    let turn = 0;
+    const fetchImpl = vi.fn(async () => {
+      turn += 1;
+      return new Response(JSON.stringify({
+        ok: true, contract_version: 'rpg_turn_response_v2', session_id: 'session:dock', interaction_id: `interaction:${turn}`,
+        // A look commits with the game's plain account; the storyteller's prose follows on the stream.
+        visible_response: { plain_text: 'You look around The Undertone. Here: Brother Static.' },
+        narration: { status: 'pending', stream_path: `/api/rpg/sessions/session:dock/submissions/${turn}/stream` },
+      }), { status: 200 });
+    });
+    installRpgTurnUiFetchInterceptor(fetchImpl as typeof fetch);
+    const look = () => pipelineFetch('/api/rpg/sessions/session%3Adock/turn', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'I look around' }),
+    });
+    const told = () => getRpgTurnUiEntries('session:dock').filter((entry) => entry.tone !== 'player');
+    try {
+      await look();
+      expect(told().map((entry) => [entry.speaker, entry.text, entry.status])).toEqual([
+        ['Omnix (Narrator)', 'You look around The Undertone. Here: Brother Static.', 'pending']]);
+      FakeEventSource.all[0].emit('narration.final', { visible_response: { narration: 'Bass rolls up through the floor.' } });
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([['Bass rolls up through the floor.', 'complete']]);
+
+      await look();
+      FakeEventSource.all[1].emit('error', { message: 'The storyteller is unavailable.' });
+      expect(told().map((entry) => [entry.text, entry.status])).toEqual([
+        ['Bass rolls up through the floor.', 'complete'],
+        ['You look around The Undertone. Here: Brother Static.', 'complete']]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("turns a refused turn's error code into words", async () => {
     const json = (detail: unknown, status = 400) => new Response(JSON.stringify({ detail }), { status });
     expect(await turnFailureMessage(json({ error: 'target_not_found' }))).toBe('There is no one or nothing by that name here.');

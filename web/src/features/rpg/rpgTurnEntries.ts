@@ -59,6 +59,9 @@ export interface RpgTurnResponseV2 {
   narration?: { status?: string; stream_path?: string };
 }
 
+/** The pending narration's words while nothing else stands in for it. */
+export const STORYTELLER_WRITING = 'The storyteller is writing…';
+
 /** What the turn's narration says, as the stream's `narration.final` or the turn's response gives it. */
 export function rpgNarrationEntries(
   sessionId: string,
@@ -126,8 +129,9 @@ export function rpgTurnEntriesFromPayload(
       ...(visible.links?.messages?.[index]?.length && text === message.text ? { links: visible.links.messages[index] } : {}),
     });
   }
-  if (!entries.length) {
-    const fallback = visible.plain_text?.trim() || payload.response?.trim() || payload.content?.trim();
+  const fallback = visible.plain_text?.trim() || payload.response?.trim() || payload.content?.trim();
+  const narrationPending = payload.narration?.status === 'pending';
+  if (!entries.length && !narrationPending) {
     if (fallback) {
       entries.push({
         id: `${interactionId}:response`,
@@ -144,11 +148,12 @@ export function rpgTurnEntriesFromPayload(
       });
     }
   }
-  if (payload.narration?.status === 'pending' && !entries.length) {
-    // The storyteller is still writing: the stream fills this in (RQ-6.2).
+  if (narrationPending && !entries.length) {
+    // The storyteller is still writing: the stream replaces this (RQ-6.2). Until then the game's plain account of
+    // the turn stands in, and it stays if the storyteller fails.
     entries.push({
       id: `${interactionId}:narration`, sessionId, submissionId, interactionId, status: 'pending', avatar: 'O',
-      speaker: 'Omnix (Narrator)', text: 'The storyteller is writing…', tone: 'narrator', messageKind: 'narration',
+      speaker: 'Omnix (Narrator)', text: fallback || STORYTELLER_WRITING, tone: 'narrator', messageKind: 'narration',
       messageIndex: 0,
     });
   }
