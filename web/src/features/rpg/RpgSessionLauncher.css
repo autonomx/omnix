@@ -35,18 +35,7 @@
     color: var(--fg-red-810);
   }
 
-  /*
-   * Theme presets put backdrop-filter on .workspace-card. That makes the card a
-   * containing block for fixed descendants, so the campaign dialog is centered
-   * against the full, scrollable RPG card and can land far below the viewport.
-   * Drop that effect only while the launcher is open so the modal is fixed to
-   * the browser viewport as intended.
-   */
-  :root[data-omnix-theme] .workspace-card:has(.rpg-launcher-modal) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
+  /* The modal is rendered on the page itself (RpgCampaignMenu), so it is fixed to the viewport in every theme. */
   .rpg-launcher-modal {
     position: fixed;
     inset: 0;
@@ -72,9 +61,12 @@
     z-index: 1;
     display: grid;
     gap: 1rem;
+    /* One column no wider than the dialog: no content (a long select, a wide grid) scrolls it sideways. */
+    grid-template-columns: minmax(0, 1fr);
     width: min(1040px, 100%);
     max-height: min(86vh, 920px);
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     padding: clamp(1rem, 2vw, 1.35rem);
     border: 1px solid color-mix(in srgb, var(--accent-violet-810) 28%, transparent);
     border-radius: 24px;

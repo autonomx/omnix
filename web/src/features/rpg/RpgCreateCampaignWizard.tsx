@@ -12,6 +12,7 @@ import {
 import { loadSettingsProfile } from '../settings';
 import { RpgCampaignCharacterStep } from './RpgCampaignCharacterStep';
 import { RpgWorldCampaignCatalog } from './RpgWorldCampaignCatalog';
+import { authoredOpeningCount, needsAdoption, RpgWorldOpeningPreparation, useWorldAdoption } from './RpgWorldOpeningReadiness';
 import { applyRpgWizardDefaults, rpgWizardDefaultsFromSettings } from './rpgWizardDefaults';
 
 interface RpgCreateCampaignWizardProps {
@@ -89,16 +90,29 @@ function releaseIsLaunchReady(release: RpgWorldRelease | undefined): boolean {
   return Boolean(record(record(release?.document).certification).launch_ready);
 }
 
-function scenarioLabel(scenario: RpgScenarioSummary): string {
-  return `${scenario.title}${scenario.description ? ` · ${scenario.description}` : ''}`;
-}
-
 function storeSelectedSession(sessionId: string): void {
   try {
     window.localStorage.setItem(RPG_SELECTED_SESSION_STORAGE_KEY, sessionId);
   } catch {
     // Reload still refreshes the session inventory when storage is unavailable.
   }
+}
+
+/** The world's places by name, for where the hero comes from: its places (or locations) topic's entries. */
+function worldPlaceNames(topics: Array<{ topic_id: string; content: unknown }> | undefined): string[] {
+  const names = (topics ?? [])
+    .filter((topic) => topic.topic_id === 'places' || topic.topic_id === 'locations')
+    .flatMap((topic) => array(record(topic.content).entities))
+    .map((entity) => text(record(entity).name) || text(record(entity).title))
+    .filter(Boolean);
+  return [...new Set(names)].sort((left, right) => left.localeCompare(right));
+}
+
+/** What a world without a published opening still needs, in words. */
+function unpublishedStatus(adoptionNeeded: boolean, openingCount: number): string {
+  if (adoptionNeeded) return 'This world was made in another Omnix. Review and adopt it to play it here.';
+  if (openingCount) return `${openingCount} authored opening${openingCount === 1 ? ' is' : 's are'} ready to prepare for launch.`;
+  return 'This world has no published scenario. Publish an opening before starting a campaign.';
 }
 
 export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
@@ -134,6 +148,9 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
     )),
     [detailQuery.data],
   );
+
+  const openingCount = authoredOpeningCount(detailQuery.data?.topics);
+  const adoptionNeeded = needsAdoption(selectedWorld);
 
   useEffect(() => {
     if (!publishedScenarios.some((scenario) => scenario.id === selectedScenarioId)) {
@@ -189,6 +206,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
     setCatalogError(undefined);
     setView('setup');
   };
+  const adoption = useWorldAdoption(availableWorlds, openCampaignSetup);
 
   const continueCampaign = async (campaignId: string) => {
     setIsContinuing(true);
@@ -270,7 +288,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
   const sourceStatus = detailQuery.isPending
     ? 'Loading published scenarios and immutable releases…'
     : !publishedScenarios.length
-      ? 'This world has no published scenario. Publish an opening before starting a campaign.'
+      ? unpublishedStatus(adoptionNeeded, openingCount)
       : launchReady
         ? `Ready: ${selectedWorld?.title} · ${selectedScenario?.title}`
         : 'The selected scenario does not have a launch-ready certified release.';
@@ -284,10 +302,11 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           isLoading={libraryQuery.isPending || isContinuing}
           onBack={props.onEnterWorld ?? (() => undefined)}
           onContinueCampaign={(campaignId) => void continueCampaign(campaignId)}
-          onNewCampaign={openCampaignSetup}
+          onNewCampaign={adoption.choose}
           scenarios={libraryQuery.data?.scenarios ?? []}
           worlds={availableWorlds}
         />
+        {adoption.dialog}
       </div>
     );
   }
@@ -315,23 +334,32 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
             Change world
           </button>
         </div>
-        <label style={{ display: 'grid', gap: 5, marginTop: 12 }}>
+        <label style={{ display: 'grid', gap: 5, marginTop: 12, minWidth: 0 }}>
           <span>Published scenario</span>
+          {/* Titles only: a select is as wide as its longest option, and a description would stretch the dialog. */}
           <select
             aria-label="Published scenario"
+            className="rpg-scenario-select"
             value={selectedScenarioId}
             disabled={detailQuery.isPending || !publishedScenarios.length}
             onChange={(event) => setSelectedScenarioId(event.currentTarget.value)}
           >
             {!publishedScenarios.length ? <option value="">No published openings available</option> : null}
             {publishedScenarios.map((scenario) => (
-              <option key={scenario.id} value={scenario.id}>{scenarioLabel(scenario)}</option>
+              <option key={scenario.id} value={scenario.id}>{scenario.title}</option>
             ))}
           </select>
         </label>
+        {selectedScenario?.description ? (
+          <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.8, overflowWrap: 'anywhere' }}>{selectedScenario.description}</p>
+        ) : null}
         <p style={{ margin: '10px 0 0', fontSize: 13, opacity: launchReady ? 0.9 : 0.72 }} aria-live="polite">
           {sourceStatus}
         </p>
+        {!detailQuery.isPending && !publishedScenarios.length ? (
+          <RpgWorldOpeningPreparation worldId={selectedWorldId} adoptionNeeded={adoptionNeeded}
+            openingCount={openingCount} onReview={adoption.review} />
+        ) : null}
       </section>
       {launchReady && selectedWorld && selectedScenario ? (
         <RpgCampaignCharacterStep
@@ -341,6 +369,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           publishedWorld={{
             genre: selectedWorld.genre.replace(/[_-]+/g, ' '),
             location: selectedLocationLabel,
+            places: worldPlaceNames(detailQuery.data?.topics),
             scenarioDescription: selectedScenario.description,
             scenarioTitle: selectedScenario.title,
             tone: selectedWorld.tone,
@@ -348,6 +377,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           }}
         />
       ) : null}
+      {adoption.dialog}
     </div>
   );
 }

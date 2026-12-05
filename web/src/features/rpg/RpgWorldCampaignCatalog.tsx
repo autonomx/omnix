@@ -5,6 +5,7 @@ import type {
   RpgWorldSummary,
 } from './api/rpgWorldLibraryClient';
 import { RpgWorldCard } from './RpgWorldCard';
+import { needsAdoption as needsWorldAdoption } from './RpgWorldOpeningReadiness';
 import './RpgWorldCampaignCatalog.css';
 
 interface RpgWorldCampaignCatalogProps {
@@ -86,6 +87,8 @@ export function RpgWorldCampaignCatalog({
           const openingCount = scenarios.filter((scenario) => (
             scenario.world_id === world.id && scenario.status === 'published'
           )).length;
+          // A world made elsewhere is reviewed and adopted before anything in it launches.
+          const needsAdoption = needsWorldAdoption(world);
           return (
             <RpgWorldCard
               key={world.id}
@@ -113,11 +116,13 @@ export function RpgWorldCampaignCatalog({
                     type="button"
                     onClick={() => onNewCampaign(world.id)}
                   >
-                    {openingCount < 1 ? 'Review Setup' : 'New Campaign'}
+                    {needsAdoption ? 'Review & adopt' : openingCount < 1 ? 'Review Setup' : 'New Campaign'}
                   </button>
                 </>
               )}
-              footer={openingCount < 1 ? <small>Publish a scenario before creating a campaign.</small> : null}
+              footer={needsAdoption
+                ? <small>Made in another Omnix: review and adopt it to play.</small>
+                : openingCount < 1 ? <small>Prepare or publish an opening before creating a campaign.</small> : null}
             >
               {worldCampaigns.length ? (
                 <label className="rpg-world-card-campaign-select">

@@ -15,6 +15,8 @@ interface RpgCampaignCharacterStepProps {
   publishedWorld: {
     genre: string;
     location: string;
+    /** The world's places by name: where the hero may come from. */
+    places?: string[];
     scenarioDescription?: string;
     scenarioTitle: string;
     tone: string;
@@ -25,6 +27,19 @@ interface RpgCampaignCharacterStepProps {
 const MOTIVATION_OPTIONS = ['survival', 'knowledge', 'freedom', 'family', 'justice', 'renown'];
 
 const PROFILE_CHALLENGE_OPTIONS = ['cautious', 'restless', 'proud', 'guarded', 'naive', 'impulsive'];
+
+/** Where the hero comes from: one of the world's places (or elsewhere); free text for a world without places. */
+function OriginField({ value, onChange, places }: { value: string; onChange: (value: string) => void; places?: string[] }) {
+  if (!places?.length) {
+    return <input value={value} onChange={(event) => onChange(event.target.value)} placeholder="Where you come from" />;
+  }
+  return (
+    <select aria-label="Origin" value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">Elsewhere (not a place in this world)</option>
+      {places.map((place) => <option key={place} value={place}>{place}</option>)}
+    </select>
+  );
+}
 
 export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publishedWorld }: RpgCampaignCharacterStepProps) {
   const progressTimers = useRef<Array<ReturnType<typeof window.setTimeout>>>([]);
@@ -306,7 +321,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             </label>
             <label>
               <span>Origin</span>
-              <input value={origin} onChange={(event) => setOrigin(event.target.value)} placeholder="Where you come from" />
+              <OriginField value={origin} onChange={setOrigin} places={publishedWorld.places} />
               <small>Where the character came from; different from the starting scene.</small>
             </label>
             <OptionSelect label="Background" value={background} onChange={setBackground} options={backgrounds} detail={selectedBackground.detail} />

@@ -133,7 +133,10 @@ describe('RpgCreateCampaignWizard', () => {
       const path = requestPath(input);
       if (path === '/api/rpg/world-library') return Response.json(libraryPayload());
       if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/library`) {
-        return Response.json(detailPayload());
+        return Response.json({
+          ...detailPayload(),
+          topics: [{ topic_id: 'places', content: { entities: [{ id: 'place:b', name: 'Starfall Grove' }, { id: 'place:a', name: 'Ashen Ford' }] } }],
+        });
       }
       if (
         path === `/api/rpg/scenarios/${encodeURIComponent(scenario.id)}/revisions/1/launch`
@@ -172,6 +175,12 @@ describe('RpgCreateCampaignWizard', () => {
 
     // The hero's name starts empty: the player names them.
     fireEvent.change(within(screen.getByRole('region', { name: 'Create Campaign' })).getByLabelText('Name'), { target: { value: 'Elara' } });
+    // Where the hero comes from is one of the world's places (or elsewhere).
+    const origin = screen.getByRole('combobox', { name: 'Origin' });
+    expect(within(origin).getAllByRole('option').map((option) => option.textContent)).toEqual(
+      ['Elsewhere (not a place in this world)', 'Ashen Ford', 'Starfall Grove'],
+    );
+    fireEvent.change(origin, { target: { value: 'Ashen Ford' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
@@ -183,8 +192,10 @@ describe('RpgCreateCampaignWizard', () => {
     ));
     const launchBody = JSON.parse(String(launchCall?.[1]?.body)) as {
       gameplay: { genre: string; tone: string };
+      player: { background: string };
     };
     expect(launchBody.gameplay).toMatchObject({ genre: world.genre, tone: world.tone });
+    expect(launchBody.player.background).toBe('Ashen Ford');
     expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === '/api/rpg/new-game')).toBe(false);
     expect(await screen.findByRole('dialog', { name: 'Campaign Ready' })).toBeInTheDocument();
     expect(screen.getByText('Session campaign:aurelia:one')).toBeInTheDocument();
@@ -219,5 +230,63 @@ describe('RpgCreateCampaignWizard', () => {
     expect(screen.getByLabelText('Selected campaign world')).toHaveTextContent(world.title);
     expect(screen.queryByLabelText('Campaign setup summary')).not.toBeInTheDocument();
     expect(screen.queryByText('Rusty Flagon Tavern')).not.toBeInTheDocument();
+  });
+
+  it('adopts a shared world and prepares its authored openings from the card, without leaving the launcher', async () => {
+    const sha = 'a'.repeat(64);
+    let adopted = false;
+    let prepared = false;
+    const sharedWorld = () => ({
+      ...world,
+      status: 'draft',
+      metadata: {
+        world_bundle_import: { bundle_sha256: sha },
+        ...(adopted ? { world_adoption: { bundle_sha256: sha } } : {}),
+      },
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = requestPath(input);
+      if (path === '/api/rpg/world-library') {
+        return Response.json({ ...libraryPayload(), worlds: [sharedWorld()], scenarios: prepared ? [scenario] : [] });
+      }
+      if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/adopt` && init?.method === 'POST') {
+        adopted = true;
+        return Response.json({ ok: true, status: 'adopted', reused: false, world_id: world.id, adoption: {} });
+      }
+      if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/prepare-openings-for-launch` && init?.method === 'POST') {
+        prepared = true;
+        return Response.json({ ok: true, world_id: world.id, prepared: [{ scenario_id: scenario.id, title: scenario.title }] });
+      }
+      if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/library`) {
+        return Response.json({
+          ...detailPayload(),
+          world: sharedWorld(),
+          topics: [{ topic_id: 'opening_scenarios', content: { entities: [{ id: 'ent:opening_scenarios:arrival' }] } }],
+          scenarios: prepared ? [scenario] : [],
+          scenario_revisions: prepared ? { [scenario.id]: [scenarioRevision] } : {},
+        });
+      }
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderWizard();
+
+    expect(await screen.findByText('Made in another Omnix: review and adopt it to play.')).toBeInTheDocument();
+    const play = screen.getByRole('button', { name: `New campaign in ${world.title}` });
+    expect(play).toHaveTextContent('Review & adopt');
+    fireEvent.click(play);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Review a shared world' });
+    expect(within(dialog).queryByRole('button', { name: 'Open in editor' })).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('checkbox'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt this world' }));
+
+    expect(await screen.findByText('1 authored opening is ready to prepare for launch.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Review a shared world' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare 1 opening' }));
+
+    const scenarioSelect = screen.getByRole('combobox', { name: 'Published scenario' });
+    await waitFor(() => expect(scenarioSelect).toHaveValue(scenario.id));
+    expect(await screen.findByText(`Ready: ${world.title} · ${scenario.title}`)).toBeInTheDocument();
   });
 });

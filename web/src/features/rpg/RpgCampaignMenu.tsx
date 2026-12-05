@@ -200,7 +200,8 @@ export function RpgCampaignMenu({
     <>
       {campaignMenuHost ? createPortal(campaignMenuBar, campaignMenuHost) : campaignMenuBar}
 
-      {launcherView !== 'closed' ? (
+      {/* On the page itself: an ancestor's backdrop-filter, filter or transform would hold a fixed modal inside it. */}
+      {launcherView !== 'closed' ? createPortal(
         <div className="rpg-launcher-modal" role="dialog" aria-modal="true" aria-label={launcherTitle}>
           <button className="rpg-launcher-backdrop" type="button" aria-label="Close RPG launcher" onClick={closeLauncher} />
           <section ref={setRpgLauncherDialog} className={launcherView === 'campaign_wizard' ? 'rpg-launcher-dialog rpg-launcher-dialog-wide' : 'rpg-launcher-dialog'}>
@@ -296,7 +297,8 @@ export function RpgCampaignMenu({
               </div>
             ) : null}
           </section>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
