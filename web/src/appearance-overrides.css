@@ -263,6 +263,18 @@
     color: var(--omnix-text);
   }
 
+  :root[data-omnix-appearance='light'] .assistant-runtime-card > header strong[data-tone='success'] {
+    color: var(--fg-green-790-2);
+  }
+
+  :root[data-omnix-appearance='light'] .assistant-runtime-card > header strong[data-tone='failure'] {
+    color: var(--fg-red-770);
+  }
+
+  :root[data-omnix-appearance='light'] .assistant-runtime-card > header strong[data-tone='attention'] {
+    color: var(--fg-yellow-920);
+  }
+
   :root[data-omnix-appearance='light'] .assistant-runtime-card > header span,
   :root[data-omnix-appearance='light'] .assistant-runtime-card small,
   :root[data-omnix-appearance='light'] .assistant-runtime-progress > div,

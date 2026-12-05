@@ -582,10 +582,9 @@ def _agent_started_result(
             "profile": retry_source.profile,
         }
     return GeneralizedChatResult(
-        content=(
-            f"Queued {profile_id} Agent run {snapshot.run_id}. "
-            "I'll keep the run durable; send another Agent-mode message to steer it."
-        ),
+        # The run id stays in metadata and the run card's details; the reply says what happens next.
+        # The web shows earlier stored wordings as this one (chatMessageModel.AGENT_RUN_STARTED_TEXT).
+        content="On it. I'm working on this now, and you'll see my progress and the answer below.",
         metadata=result_metadata,
     )
 
