@@ -121,6 +121,18 @@ def test_no_lead_when_the_author_switched_stories_off_in_a_fight_or_after_an_off
     assert note_lead(_sim(_document()), LIORA, offered, pledge=False, topics=[], revision=1) == []
 
 
+def test_a_quest_on_offer_leaves_its_giver_open_to_a_lead_and_one_taken_up_does_not() -> None:
+    from app.apps.rpg.rules.direction import protected
+
+    hook = [c.KnowledgeShared(npc_id=LIORA, fact_id="ferry")]
+    for status, leads in (("available", 1), ("active", 0), ("inactive", 0)):
+        document = _document()
+        quests = _sim(document).setdefault("quest_state", {}).setdefault("quests", [])
+        quests.append({"quest_id": "quest:errand", "status": status, "giver_id": LIORA, "steps": []})
+        assert len(note_lead(_sim(document), LIORA, hook, pledge=False, topics=[], revision=1)) == leads, status
+        assert LIORA in protected(_sim(document))  # the game master still may not move them away
+
+
 # -- the package --------------------------------------------------------------------------------------------------
 
 def test_a_package_folds_in_whole_and_is_held_until_its_giver_is_with_the_hero() -> None:
@@ -191,6 +203,31 @@ def test_a_package_is_refused_whole_when_it_tells_its_truth_early_or_breaks_a_bo
     assert "clashes" in story.fold_story(document, {"lead_id": lead, "package": clash}).refused
     # Nothing of a refused package is in the campaign.
     assert not any(row.get("story") for row in _sim(document)["quest_state"]["quests"])
+
+
+def test_an_ending_the_hero_cannot_reach_refuses_a_story_of_one_chapter() -> None:
+    document, lead = _with_lead(_document())
+    stages = _package()["stages"]
+    won = {**stages[2]["ways"][1], "sets": [{"fact": "won", "value": True}]}
+    both = [*stages[:2], {**stages[2], "ways": [stages[2]["ways"][0], won]}]
+
+    def refused(when: dict, **changed) -> str:
+        endings = [{**_package()["endings"][0], "when": when}, _package()["endings"][1]]
+        package = _package(chapters=1, endings=endings, stages=both, **changed)
+        return story.fold_story(document, {"lead_id": lead, "package": package}).refused
+
+    assert not refused({"returned": True})
+    assert not refused({"found": True, "returned": True, "revealed": True})  # two stages; the engine's own fact
+    # The hero takes one way of the last stage: a give and a win at once is no path.
+    assert refused({"returned": True, "won": True}) == "ending 'The ferry runs' needs two ways of one stage, and the hero takes one"
+    assert refused({"forgotten": True}) == "ending 'The ferry runs' reads forgotten, which nothing in the story sets so"
+    assert refused({"returned": False}) == "ending 'The ferry runs' reads returned, which nothing in the story sets so"
+    beat = {"chance": 1, "sets": [{"fact": "won", "value": True}]}
+    assert not refused({"returned": True, "won": True},
+                       opposition=[{**_package()["opposition"][0], "beats": [beat]}])  # the opposition sets it
+    assert not story.fold_story(document, {"lead_id": lead, "package": _package(  # a later chapter may set it
+        stages=both, endings=[{**_package()["endings"][0], "when": {"returned": True, "won": True}},
+                              _package()["endings"][1]])}).refused
 
 
 def test_the_world_authors_switch_refuses_a_package() -> None:
@@ -391,6 +428,58 @@ def test_the_players_view_shows_a_story_only_as_far_as_the_hero_has_come() -> No
         assert TRUTH not in text and "Keep the debt buried" not in text
         assert [row["status"] for row in rows] == ([status] if status else [])
     assert _row(document, quest_id)["truth"] == TRUTH  # the campaign keeps it; only its view leaves it out
+
+
+def test_a_package_folds_as_a_live_model_writes_it_roads_between_new_places_a_night_step_a_search_and_a_key_as_id() -> None:
+    # Shapes a real model wrote (docs/measurements/rpg-story-quests-2026-12-06.json), each once refused.
+    document, lead = _with_lead(_document())
+    cellar = {"key": "cellar", "name": "Flooded Cellar", "description": "Water to the knee.", "roads": [{"to": "yard"}]}
+    yard = {"key": "yard", "name": "Rope Yard", "description": "Coils of wet rope.",
+            "roads": [{"to": "cellar"}, {"to": VILLAGE, "travel_time": "15 minutes"}]}
+    broker = {**_package()["people"][0], "schedule": [
+        {"from_hour": 8, "to_hour": 20, "location_id": VILLAGE, "activity": "counting coins"},
+        {"from_hour": 20, "to_hour": 8, "location_id": "cellar", "activity": "hiding the books"}]}  # past midnight
+    stages = _package()["stages"]
+    stages[0]["ways"].append({"label": "Search the cellar", "conditions": [
+        {"kind": "reach", "subject": "cellar"}, {"kind": "check", "subject": "search", "target": "cellar"}]})
+    opposition = [{**_package()["opposition"][0], "npc": "npc:broker"}]  # its own key, written as an id
+    stages[1]["ways"][0]["conditions"] = [{"kind": "talk", "subject": "orik-stonewake"}]  # a world's id, no prefix
+    document, changes = _folded(document, lead, _package(places=[cellar, yard], people=[broker], stages=stages,
+                                                         opposition=opposition))
+    world = _sim(document)["world_model"]
+    ids = {row["name"]: place_id for place_id, row in world["locations"].items()
+           if row["name"] in {"Flooded Cellar", "Rope Yard"}}
+    routes = {(route["from"], route["to"]) for route in world["routes"]}
+    assert {(ids["Rope Yard"], VILLAGE), (ids["Flooded Cellar"], ids["Rope Yard"])} <= routes  # one road each way
+    assert world["locations"][ids["Rope Yard"]]["exits"]["flooded cellar"] == ids["Flooded Cellar"]
+    schedule = next(row["schedule"] for row in world["routines"] if row["npc_id"].endswith("tamsin-reed"))
+    assert schedule[1] == {"from_hour": 20, "to_hour": 8, "location_id": ids["Flooded Cellar"],
+                           "activity": "hiding the books"}
+    quest = next(row for row in story.story_quests(_sim(document)))
+    search = quest["steps"][0]["any_of"][1]["all_of"]
+    assert search == [{"reach": ids["Flooded Cellar"]}, {"check": "search"}]  # matched on its kind where it is made
+    assert quest["steps"][1]["all_of"] == [{"talk": ORIK}]
+    assert [change.npc_id for change in changes if isinstance(change, c.GoalAdded)] == [
+        next(npc_id for npc_id in world["npcs"] if npc_id.endswith("tamsin-reed"))]
+    still = _package(places=[{**cellar, "roads": [{"to": "nowhere"}]}])
+    assert "no place" in story.fold_story(_with_lead(_document())[0], {"lead_id": lead, "package": still}).refused
+    unknown = [{**stages[0], "ways": [{"label": "Search", "conditions": [
+        {"kind": "check", "subject": "search", "target": "npc:nobody"}]}]}, *stages[1:]]
+    assert "nothing a check" in story.fold_story(_with_lead(_document())[0],
+                                                  {"lead_id": lead, "package": _package(stages=unknown)}).refused
+    # a check written as its own kind, or named by its skill, is that check
+    named = [{**stages[0], "ways": [
+        {"label": "Haggle", "conditions": [{"kind": "haggle", "subject": "broker"}]},
+        {"label": "Look", "conditions": [{"kind": "check", "subject": "perception", "target": LIORA}]}]}, *stages[1:]]
+    document, _ = _folded(_with_lead(_document())[0], lead, _package(stages=named))
+    ways = story.story_quests(_sim(document))[0]["steps"][0]["any_of"]
+    broker_id = next(npc_id for npc_id in _sim(document)["world_model"]["npcs"] if npc_id.endswith("tamsin-reed"))
+    assert [way["all_of"] for way in ways] == [[{"check": "haggle", "target": broker_id}],
+                                               [{"check": "notice", "target": LIORA}]]
+    # a move written without its name ("whereabouts") is still a move
+    bare = [{**_package()["endings"][0], "effects": [{"npc": "broker", "location": GROVE, "activity": "packing"}]},
+            _package()["endings"][1]]
+    assert not story.fold_story(_with_lead(_document())[0], {"lead_id": lead, "package": _package(endings=bare)}).refused
 
 
 def test_a_package_is_refused_for_an_unknown_name_a_worlds_secret_a_contradiction_or_too_much() -> None:

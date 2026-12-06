@@ -149,6 +149,11 @@ class _Package:
         name = _s(value)
         if anyone and name == "anyone":
             return name
+        if name not in self.keys and name not in self.entries and name.rsplit(":", 1)[-1] in self.keys:
+            name = name.rsplit(":", 1)[-1]  # the package's own key, written as an id ("npc:oren" for "oren")
+        if name not in self.keys and name not in self.entries:  # a world's id without its prefix, when only one ends so
+            whole = [entry_id for entry_id in self.entries if entry_id.rsplit(":", 1)[-1] == name]
+            name = whole[0] if len(whole) == 1 else name
         if name in self.keys:
             entry_id, kind = self.keys[name]
             if kind != family:
@@ -158,6 +163,14 @@ class _Package:
         if row is None or row.get("hidden") is True or row.get("secret") is True or row.get("family") != family:
             raise _Refused(f"{name!r} is no {family} of the world's or the package's")
         return name
+
+    def names(self, value: Any, family: str) -> bool:
+        """Whether ``value`` is an id or key :meth:`ref` takes for ``family``."""
+        try:
+            self.ref(value, family)
+        except _Refused:
+            return False
+        return True
 
     def fact(self, name: Any, *, reading: bool = False) -> str:
         """A story fact's id; reading (a ``fact`` condition, a ``when``), a fact the world holds may be named too."""
@@ -193,10 +206,21 @@ def _text(value: Any, limit: int = 600) -> str:
     return _s(value).strip()[:limit]
 
 
+# A check a model names by its skill ("perception") is the kind of check that skill makes.
+_CHECK_NAMED = {"perception": "notice", "insight": "notice", "persuasion": "persuade", "intimidation": "intimidate",
+                "deception": "deceive", "stealth": "sneak", "athletics": "climb", "investigation": "search",
+                "investigate": "search", "lockpicking": "pick_lock", "lore": "recall_lore", "history": "recall_lore"}
+
+
 def _condition(package: _Package, row: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.checks import CHECK_KINDS
 
-    kind = _s(row.get("kind"))
+    kind = _CHECK_NAMED.get(_s(row.get("kind")), _s(row.get("kind")))
+    if kind in CHECK_KINDS:  # {"kind": "haggle", "subject": "clerk"} is a haggle check made on the clerk
+        row = {**row, "kind": "check", "subject": kind, "target": row.get("target") or row.get("subject")}
+        kind = "check"
+    elif kind == "check":
+        row = {**row, "subject": _CHECK_NAMED.get(_s(row.get("subject")), row.get("subject"))}
     if kind not in _CONDITION_KINDS:
         raise _Refused(f"no condition of the kind {kind!r}")
     subject = row.get("subject")
@@ -219,8 +243,14 @@ def _condition(package: _Package, row: Mapping[str, Any]) -> dict[str, Any]:
         made = {"fact": package.fact(subject, reading=True), "value": _value(row.get("value", True))}
     if kind == "talk" and _l(row.get("about")):
         made["about"] = [_text(word, 60) for word in _l(row.get("about"))[:4] if _s(word)]
-    if kind in {"check", "give"} and _s(row.get("target")):
+    if kind == "give" and _s(row.get("target")):
         made["target"] = package.ref(row.get("target"), "person")
+    if kind == "check" and _s(row.get("target")):
+        if package.names(row.get("target"), "person"):
+            made["target"] = package.ref(row.get("target"), "person")
+        elif not any(package.names(row.get("target"), family) for family in ("place", "item", "creature")):
+            raise _Refused(f"{_s(row.get('target'))!r} is nothing a check is made on")
+        # A check made on a place or a thing is matched on its kind alone: where it is made is the way's reach.
     if kind == "regard":
         made["at_least"] = max(-100, min(100, int(row.get("at_least") or 0)))
     return made
@@ -277,6 +307,26 @@ def _secret_free(package: _Package, texts: Sequence[str], *, truth: str = "") ->
             raise _Refused("its hidden truth comes out before its reveal")
 
 
+def _road_order(package: _Package, rows: list[dict[str, Any]], ids: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
+    """The new places in an order where each joins a place already there. A road runs both ways, so a road to a
+    new place made later is laid from that one; a place none of whose roads reaches the world is left to be refused."""
+    roads = {entry_id: [{**_d(road), "to": package.ref(_d(road).get("to"), "place")} for road in _l(row.get("roads"))]
+             for row, entry_id in zip(rows, ids)}
+    pending, ordered, there = list(zip(rows, ids)), [], set()
+    while pending:
+        row, entry_id = next(((row, entry_id) for row, entry_id in pending
+                              if any(road["to"] not in roads or road["to"] in there for road in roads[entry_id])),
+                             pending[0])
+        pending.remove((row, entry_id))
+        later = [road for road in roads[entry_id] if road["to"] in roads and road["to"] not in there]
+        for road in later:  # laid from the later place, back to this one, unless it has that road already
+            if not any(back["to"] == entry_id for back in roads[road["to"]]):
+                roads[road["to"]].append({**road, "to": entry_id})
+        ordered.append(({**row, "roads": [road for road in roads[entry_id] if road not in later]}, entry_id))
+        there.add(entry_id)
+    return [row for row, _ in ordered], [entry_id for _, entry_id in ordered]
+
+
 def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     """The package's new places, people, items and creatures, in that order, each checked as an invention is
     (``rules/inventions.py``) against the campaign with the package's earlier entries in it."""
@@ -291,6 +341,7 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     ids = {family: [package.new_id(_s(row.get("key")), _s(row.get("name")).strip(),
                                    {"places": "place", "people": "person", "items": "item", "creatures": "creature"}[family])
                     for row in rows[family]] for family in limits}
+    rows["places"], ids["places"] = _road_order(package, rows["places"], ids["places"])
     trial = dict(package.document)
     made: list[InventionAdded] = []
     provenance = {"campaign_id": package.campaign, "source": "game_master", "package": package.quest_id,
@@ -301,7 +352,7 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
             name, text = _s(row.get("name")).strip(), _text(row.get("description"))
             play = {key: value for key, value in row.items() if key not in {"key", "name", "description"}}
             if kind == "place":
-                play["roads"] = [{**_d(road), "to": package.ref(_d(road).get("to"), "place")} for road in _l(play.get("roads"))]
+                play["roads"] = [_d(road) for road in _l(play.get("roads"))]  # resolved, in order (_road_order)
                 shaped = inventions._place(simulation, name, text, play)
             elif kind == "person":
                 play["location_id"] = package.ref(play.get("location_id"), "place")
@@ -412,6 +463,8 @@ def _endings(package: _Package, rows: Sequence[Any]) -> tuple[list[dict[str, Any
                         **({"sets": package.sets(row.get("sets"))} if _l(row.get("sets")) else {})})
         when = {ending_fact(package.quest_id): key}
         for effect in map(_d, _l(row.get("effects"))[:3]):
+            if set(effect) >= {"npc", "location"} and set(effect) <= {"npc", "location", "activity"}:
+                effect = {"whereabouts": effect}  # a move written without its name
             if isinstance(effect.get("whereabouts"), Mapping):
                 moved = _d(effect["whereabouts"])
                 effects.append({"when": when, "whereabouts": {
@@ -428,6 +481,40 @@ def _endings(package: _Package, rows: Sequence[Any]) -> tuple[list[dict[str, Any
             else:
                 raise _Refused("an ending's effect moves a person, a group's standing, or opens a quest")
     return endings, effects
+
+
+def _endings_reachable(quest_id: str, stages: Sequence[Mapping[str, Any]], opposition: Sequence[GoalAdded],
+                       endings: Sequence[Mapping[str, Any]]) -> None:
+    """Every ending but the last can be taken, in a story of one chapter (a later chapter's stages may set more):
+    each story fact its ``when`` reads is set to that value by a way or an opposition beat, and no two of them only by
+    different ways of one stage, of which the hero takes one. The engine's own facts (revealed, ending) are set in
+    play; a world's fact is the world's to change."""
+    from itertools import product
+
+    origins: dict[tuple[str, Any], set[tuple[int, int] | None]] = {}
+    for index, stage in enumerate(stages):
+        for number, way in enumerate([stage] if "all_of" in stage else map(_d, _l(stage.get("any_of")))):
+            for row in map(_d, _l(way.get("sets"))):
+                origins.setdefault((_s(row.get("fact")), row.get("value")), set()).add((index, number))
+    for goal in opposition:
+        for beat in map(_d, _l(_d(goal.goal).get("beats"))):
+            for row in map(_d, _l(beat.get("sets"))):
+                origins.setdefault((_s(row.get("fact")), row.get("value")), set()).add(None)
+    own, engines = story_fact(quest_id, ""), {revealed_fact(quest_id), ending_fact(quest_id)}
+    # A hero's path: one way of each stage (at most MAX_WAYS ** MAX_STAGES of them).
+    paths = list(product(*(range(1 if "all_of" in stage else len(_l(stage.get("any_of")))) for stage in stages)))
+    for ending in endings[:-1]:
+        title, needs = _s(ending.get("title")), []
+        for fact, value in _d(ending.get("when")).items():
+            if not fact.startswith(own) or fact in engines:
+                continue
+            setters = origins.get((fact, value))
+            if not setters:
+                raise _Refused(f"ending {title!r} reads {fact.removeprefix(own)}, which nothing in the story sets so")
+            needs.append(setters)
+        if not any(all(any(origin is None or path[origin[0]] == origin[1] for origin in setters) for setters in needs)
+                   for path in paths):
+            raise _Refused(f"ending {title!r} needs two ways of one stage, and the hero takes one")
 
 
 def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any],
@@ -465,6 +552,8 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
         raise _Refused("someone works against the hero")
     knowledge = _knowledge(package, _l(raw.get("knowledge")), truth)
     endings, effects = _endings(package, _l(raw.get("endings")))
+    if chapters == 1:
+        _endings_reachable(quest_id, stages, opposition, endings)
     fail_when = package.when(raw.get("fail_when")) if _d(raw.get("fail_when")) else {}
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     reward, rewards = _d(raw.get("reward")), budget(simulation, level).quest_reward

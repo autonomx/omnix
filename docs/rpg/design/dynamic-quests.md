@@ -53,7 +53,8 @@ direction section.
 
 **No lead is noted when:**
 - the world's author switched generation off (Q-21);
-- the speaker is protected or hidden from the hero;
+- the speaker is protected (a companion, or someone a quest the hero took up needs; a quest still on offer protects
+  no one here, owner 2026-12-06) or hidden from the hero;
 - the hero is in combat;
 - another lead is pending;
 - the topic id is already an open quest's topic;
@@ -237,6 +238,13 @@ carries the reveal instead.
   after `awaiting_since_minute`, the quest ends with the ending the facts select.
 - **Endings** are tried in order, and the first whose `when` holds is taken. The last one has no `when`, so there is
   always an ending.
+  - In a story of one chapter, the checker refuses an ending (but the last) the hero cannot reach (2026-12-06):
+    - its `when` reads a story fact that no way or opposition beat sets to that value. An unset fact matches no
+      value, so "did not happen" is said by order, not by `false`.
+    - or its facts are set only by different ways of one stage, of which the hero takes one.
+    - The engine's own facts (`revealed`, `ending`) and a world's facts are not judged.
+    - With more chapters to come it is not judged: a later chapter may set the fact.
+    - Replayed over the 26 stories that folded in the live runs, it refuses 5, each with a dead ending.
   - The quest rule emits the chosen ending's `sets` as `FactSet` changes. It does not use a quest-level `sets`, which
     can hold only one outcome.
   - Its fact effects (added with the package, each one's `when` on the ending's facts) then do their work: whereabouts,
@@ -389,7 +397,11 @@ Story text is world text, so it is untrusted data in every prompt.
 Step 3 also changes the intent reading (`pledge`) and adds a prompt. It therefore runs the intent gate, the narration
 gate and the prompt golden. It also adds a **story-quality gate**, which is model-dependent and run when the story
 prompt changes. It scores a fixed set of leads for stakes, choice and surprise (as in the owner playtest rubric,
-RQ-5.0) and checks that no hidden truth appears before its reveal.
+RQ-5.0) and checks that no hidden truth appears before its reveal. It is `scripts/rpg_story_eval.py` (with the
+pledge reading on 30 typed lines); its first run (2026-12-06, `docs/measurements/rpg-story-quests-2026-12-06.json`)
+folds 9 of 10 stories after prompt v2 and four checker fixes, and scores 3.78, 3.67 and 3.78: under the target of 4.
+Three quality passes the same day (15 leads, Vesper-9's included) bring it to 3.8 to 4.0 a score with 10 or 11 of 15
+folding; the judge rarely gives a 5, so the mean of 4 is reached only when no story draws a 3.
 
 ## Scenarios (scripted model, RQ-0.3 suite)
 

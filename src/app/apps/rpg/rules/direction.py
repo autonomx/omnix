@@ -116,15 +116,20 @@ def counted(simulation: Mapping[str, Any], kind: str, *, scene: str = "") -> Dir
                             complication_scene=scene if kind == "complication" else "")
 
 
-def protected(simulation: Mapping[str, Any]) -> set[str]:
+_TAKEN_UP = frozenset({"active", "inactive", "awaiting_chapter", "held"})
+
+
+def protected(simulation: Mapping[str, Any], *, offers: bool = True) -> set[str]:
     """The people the game master may not take from the hero: companions, givers of open quests, and anyone an open
-    quest's step needs."""
+    quest's step needs. With ``offers`` false a quest still on offer protects no one: a story may start with its giver
+    (a lead, ``rules/quest/leads.py``; owner decision 2026-12-06), though the game master still may not move them."""
     from app.apps.rpg.rules.quest.progress import step_ways
     from app.apps.rpg.rules.routines import companions
 
+    statuses = (_TAKEN_UP | {"available"}) if offers else _TAKEN_UP
     found = set(companions(simulation))
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
-        if _s(quest.get("status")) not in {"active", "available", "inactive", "awaiting_chapter", "held"}:
+        if _s(quest.get("status")) not in statuses:
             continue
         found.add(_s(quest.get("giver_id") or quest.get("offered_by")))
         for step in map(_d, _l(quest.get("steps"))):

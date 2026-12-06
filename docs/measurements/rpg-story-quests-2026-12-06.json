@@ -1,0 +1,6015 @@
+{
+ "schema_version": 1,
+ "measurement": "RPG game master stories (dynamic quests, step 3 gates)",
+ "measured_on": "2026-12-06",
+ "provider": {
+  "route": "claude_cli",
+  "model": "haiku",
+  "effort": "low"
+ },
+ "world": "aurelia (Starfall Village, after talking to Orik)",
+ "elapsed_s": 620.6,
+ "notes": [
+  "Vesper-9 as bundled has no routines and no knowledge: no lead can name anyone there, so no story was written for it.",
+  "Leads are on people a lead may name (not protected). In the village Brindle Gearwing, Captain Rhea Sunward and Miri Kestrel give available world quests, so pledges to them note no lead.",
+  "The judge is the same model as the writer (Haiku, effort low); its scores are a first reading, not the owner's rubric.",
+  "The chapter part gives a one-chapter story a second chapter, so the chapter call is measured.",
+  "Quality passes (same day): Vesper-9 now has routines and knowledge (5 leads there); leads no longer treat a giver of a quest still on offer as protected. Quality settles at 3.8-4.0 per axis (pass 2: 3.8/3.9/4.0; pass 3: 3.82/4.0/3.73) with 10-11 of 15 folding; the judge gives 4 to most stories and almost never 5, so a mean of 4 asks that no story draw a 3. A story call now takes 47-57 s median, up to 90 s."
+ ],
+ "stories": {
+  "leads": 10,
+  "written": 10,
+  "failed": 0,
+  "errors": [],
+  "folded": 9,
+  "fold_rate": [
+   0.596,
+   0.982
+  ],
+  "refusals": {
+   "… clashes with an entry the world has": 1
+  },
+  "call_ms": {
+   "median": 38614.0,
+   "max": 50589.3
+  },
+  "reply_chars_median": 9684,
+  "prompt_secret_leaks": 0,
+  "truth_in_player_view": 0,
+  "secrets_in_player_view": 0
+ },
+ "chapters": {
+  "tried": 3,
+  "folded": 2,
+  "refusals": [
+   "no check 'craft'"
+  ]
+ },
+ "pledge": {
+  "lines": 30,
+  "intent_called": 30,
+  "http_errors": 0,
+  "precision": 1.0,
+  "precision_95": [
+   0.796,
+   1.0
+  ],
+  "recall": 1.0,
+  "recall_95": [
+   0.796,
+   1.0
+  ],
+  "false_pledges": [],
+  "missed": [],
+  "leads_noted": 4,
+  "leads_on_negatives": 0
+ },
+ "quality": {
+  "judged": 9,
+  "judge_failed": 0,
+  "means": {
+   "stakes": 3.78,
+   "choice": 3.67,
+   "surprise": 3.78
+  },
+  "errand_lists": 0,
+  "passed": false
+ },
+ "history": {
+  "prompt v1 (as committed in 80733a77a4)": {
+   "leads": 6,
+   "folded": 0,
+   "refusals": {
+    "unreadable: TypeError": 1,
+    "no check …": 3,
+    "… is no place of the world's or the package's": 2
+   }
+  },
+  "prompt v2 (typed example)": {
+   "leads": 10,
+   "folded": 0,
+   "refusals": {
+    "… clashes with an entry the world has": 1,
+    "a place joins the roads: it needs a road to one of the world's places": 4,
+    "… is no person": 3,
+    "a step of their day is not an hour range at one of the world's places": 2
+   }
+  },
+  "prompt v2 + checker fixes, round 1": {
+   "leads": 10,
+   "folded": 4,
+   "refusals": {
+    "a chapter has … to … stages": 2,
+    "… clashes with an entry the world has": 1,
+    "… is no person of the world's or the package's": 1,
+    "… is no place of the world's or the package's": 2
+   }
+  },
+  "quality pass 1 (CHOICES/STAKES/SURPRISE; Aurelia 10 + Vesper-9 5 leads; 60 s limit)": {
+   "leads": 15,
+   "folded": 5,
+   "fold_rate_95": [
+    0.152,
+    0.583
+   ],
+   "refusals": {
+    "… is no creature": 4,
+    "no condition of the kind …": 1,
+    "its hidden truth comes out before its reveal": 3,
+    "… is no item of the world's or the package's": 1,
+    "… clashes with an entry the world has": 1
+   },
+   "call_ms": {
+    "median": 37895.3,
+    "max": 59813.7
+   },
+   "chapters_folded": "0 of 3",
+   "quality": {
+    "stakes": 4.0,
+    "choice": 3.8,
+    "surprise": 4.0
+   },
+   "judged": 5
+  },
+  "quality pass 2 (defeat/hold/truth-sentence rules, diverging example, check aliases; 90 s limit)": {
+   "leads": 15,
+   "folded": 10,
+   "fold_rate_95": [
+    0.417,
+    0.848
+   ],
+   "refusals": {
+    "an ending's effect moves a person, a group's standing, or opens a quest": 2,
+    "its hidden truth comes out before its reveal": 3
+   },
+   "call_ms": {
+    "median": 46928.2,
+    "max": 74925.0
+   },
+   "chapters_folded": "0 of 3",
+   "quality": {
+    "stakes": 3.8,
+    "choice": 3.9,
+    "surprise": 4.0
+   },
+   "judged": 10
+  },
+  "quality pass 3 (bare moves read, the hero's own risk, distinct facts per way, chapter adds nothing)": {
+   "leads": 15,
+   "folded": 11,
+   "fold_rate_95": [
+    0.48,
+    0.891
+   ],
+   "refusals": {
+    "its hidden truth comes out before its reveal": 2,
+    "it names a secret of the world's": 1
+   },
+   "call_ms": {
+    "median": 57418.9,
+    "max": 90047.9
+   },
+   "chapters_folded": "2 of 3",
+   "quality": {
+    "stakes": 3.82,
+    "choice": 4.0,
+    "surprise": 3.73
+   },
+   "judged": 11
+  },
+  "quality pass 4 (certain losses, clues, every fact read; 120 s limit): cut short": {
+   "leads_written": 11,
+   "folded": 8,
+   "note": "Docker Desktop died of commit exhaustion mid-run (a playthrough suite ran beside it); not judged"
+  }
+ },
+ "rows": {
+  "setup": {
+   "http": [
+    200,
+    200
+   ],
+   "present": [
+    "npc:brindle-gearwing",
+    "npc:captain-rhea-sunward",
+    "npc:orik-stonewake"
+   ],
+   "at": "location:aurelia:starfall-village"
+  },
+  "stories": [
+   {
+    "world": "aurelia",
+    "npc": "npc:orik-stonewake",
+    "topic": "goal:orik-stonewake-goal-1",
+    "kind": "pledge",
+    "lead": "lead:2:npc:orik-stonewake",
+    "ms": 31202.8,
+    "call_ms": 31201.0,
+    "error": "",
+    "prompt_chars": 14237,
+    "reply_chars": 8177,
+    "job": "story:lead:2:npc:orik-stonewake",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Stones That Stopped Singing",
+     "premise": "Orik Stonewake asks the Earthborn to walk Starfall Village's ward line before the echo beasts gather on the March roads.",
+     "stakes": "If the village wards fall, the echo wolves will pour through Starfall Village, and the families who sheltered the newly arrived will be lost.",
+     "truth": "Wenna Dask has been loosening the ward stones at the quarry and selling replacement charms to the village, paid by a broker who wants Starfall to depend on her.",
+     "keeper": "wenna",
+     "reveal_stage": 1,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "wenna",
+       "name": "Wenna Dask",
+       "description": "A stone-seller who supplies the village's ward charms. Brisk, warm, and always first to offer help after a scare.",
+       "role": "stone-seller and charm-maker",
+       "location_id": "location:aurelia:starfall-village",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 18,
+         "location_id": "location:aurelia:starfall-village",
+         "activity": "selling charms from her stall by the well"
+        },
+        {
+         "from_hour": 19,
+         "to_hour": 6,
+         "location_id": "ward-quarry",
+         "activity": "working the quarry face after dark"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "ward-quarry",
+       "name": "Ward Quarry",
+       "description": "An open cut in the hills above Starfall, where the grey ward stone is cut and left to cure. Dust hangs in the air and the cut walls ring when struck.",
+       "roads": [
+        {
+         "to": "location:aurelia:starfall-village",
+         "travel_time": "40 minutes"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "cracked_ward_stone",
+       "name": "Cracked Ward Stone",
+       "description": "A grey ward stone with a hairline fracture that hums faintly out of tune.",
+       "type": "quest",
+       "location_id": "ward-quarry"
+      },
+      {
+       "key": "sealing_salt",
+       "name": "Sealing Salt",
+       "description": "A pouch of mason's salt that binds a cracked ward stone back into its frame.",
+       "type": "tool",
+       "location_id": "location:aurelia:starfall-village"
+      }
+     ],
+     "creatures": [],
+     "stages": [
+      {
+       "summary": "Orik says the ward stones have been humming wrong since the new cut came in, and the echo wolves are circling the roads. Find out what is wrong with the wards.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "ask Orik what changed in the wards",
+         "told": "Orik rubs his jaw and says the new stones from the quarry came in cloudy, and he has not trusted them since. He asks you to find out where the bad cut came from.",
+         "sets": [
+          {
+           "fact": "noticed_cracks",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:orik-stonewake",
+           "about": [
+            "ward",
+            "stones"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "walk the ward line with your eyes open",
+         "told": "You walk the stone line and find three posts humming a half-step flat. Wenna's wagon of fresh charms is parked near the north post, and its wheels are still grey with quarry dust.",
+         "sets": [
+          {
+           "fact": "noticed_cracks",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "notice"
+          }
+         ]
+        },
+        {
+         "label": "follow the quarry road",
+         "told": "The road to the quarry is churned with fresh wagon tracks, and a broken cord from a ward-sling lies in the ditch. Someone has been working late.",
+         "sets": [
+          {
+           "fact": "quarry_visited",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "ward-quarry"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The truth about the stones comes out. Wenna Dask has been cutting the ward stone so it fails, and she has a buyer who wants the village dependent on her.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "confront Wenna with the cracked stone",
+         "told": "You set the cracked stone on her counter. Wenna's smile falters, and then she admits she loosened the cores on the last three cuts so the village would need her charms. A broker in grey coats pays her in copper for every failed post.",
+         "sets": [
+          {
+           "fact": "wenna_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "cracked_ward_stone",
+           "target": "wenna"
+          }
+         ]
+        },
+        {
+         "label": "press Wenna until she talks",
+         "told": "Wenna holds out for a long time, then breaks. She says she only meant to sell more charms. The broker's name is in a ledger she keeps under the counter, and she admits the stones were loosened on purpose.",
+         "sets": [
+          {
+           "fact": "wenna_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "wenna"
+          }
+         ]
+        },
+        {
+         "label": "search Wenna's stall while she is away",
+         "told": "Under a false bottom you find a ledger of broker payments and a tally of which posts were cut to fail. The handwriting is hers.",
+         "sets": [
+          {
+           "fact": "wenna_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "sneak"
+          },
+          {
+           "kind": "talk",
+           "subject": "wenna",
+           "about": [
+            "ledger"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Restore the failing ward posts before the echo wolves reach the village, or drive them off at the quarry.",
+       "deadline_hours": 12,
+       "ways": [
+        {
+         "label": "bind the cracked posts with sealing salt",
+         "told": "Orik works the salt into the cracked posts, one by one, and the hum settles back into a steady note. The ward line holds.",
+         "sets": [
+          {
+           "fact": "ward_sealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "sealing_salt",
+           "target": "npc:orik-stonewake"
+          }
+         ]
+        },
+        {
+         "label": "drive the echo wolves off the quarry road",
+         "told": "The wolves come down the quarry road in a silver tide. You stand in the ditch and hold them until they break and run back into the hills.",
+         "sets": [
+          {
+           "fact": "wolves_driven_off",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "defeat",
+           "subject": "creature:echo-wolf"
+          }
+         ]
+        },
+        {
+         "label": "hold the north post with Captain Rhea",
+         "told": "Captain Rhea Sunward sets her guard in a line at the north post. Her voice carries over the wind. The echo wolves hit the line and fall back, and the post stays standing.",
+         "sets": [
+          {
+           "fact": "ward_sealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "companion",
+           "subject": "npc:captain-rhea-sunward"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "npc:orik-stonewake",
+       "text": "The ward stone holds when it is cut clean and cured. Cloudy stone means a bad core, and a bad core fails on the first hard night.",
+       "topics": [
+        "ward",
+        "stones"
+       ],
+       "shares": "freely"
+      },
+      {
+       "npc": "npc:brindle-gearwing",
+       "text": "I can read a ledger's ink if you bring me the pages. Brokers always write in the same grey ink.",
+       "topics": [
+        "ledger"
+       ],
+       "shares": "when_trusted"
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "wenna",
+       "summary": "Wenna Dask is loosening the ward cores to sell charms and keep a broker paid. She will warn her buyer, move her stock, and try to burn the evidence if the hero gets close.",
+       "beats": [
+        {
+         "when": {
+          "noticed_cracks": true
+         },
+         "sets": [
+          {
+           "fact": "wenna_warned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "ward-quarry",
+          "activity": "loosening the cores of the last cut stones after dark"
+         },
+         "rumour": "Wenna Dask has been seen at the quarry after dark, working late with a grey-coated man.",
+         "chance": 0.6
+        },
+        {
+         "when": {
+          "wenna_warned": true
+         },
+         "sets": [
+          {
+           "fact": "ledger_burned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "location:aurelia:starfall-village",
+          "activity": "burning papers behind the charm stall"
+         },
+         "rumour": "Smoke was seen over Wenna's stall before dawn, and someone heard a ledger burning.",
+         "chance": 0.4
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "ledger_burned": true,
+      "ward_sealed": false,
+      "wolves_driven_off": false
+     },
+     "endings": [
+      {
+       "title": "The Wards Hold",
+       "when": {
+        "wenna_exposed": true,
+        "ward_sealed": true
+       },
+       "told": "The ward line settles into a steady note. Wenna is taken under the captain's guard, the broker's name goes to the Wayfarers' Guild, and Starfall Village sleeps through the night for the first time in a month.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:wayfarers-guild",
+          "delta": 5
+         }
+        },
+        {
+         "whereabouts": {
+          "npc": "wenna",
+          "location": "location:aurelia:starfall-village",
+          "activity": "held under the captain's guard"
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Wolves at the Well",
+       "when": {
+        "wolves_driven_off": true,
+        "wenna_exposed": true
+       },
+       "told": "The echo wolves break off the quarry road and scatter into the hills. Wenna's ledger reaches the guard, and the broker's grey coats vanish from the March roads.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:rootbound-covenant",
+          "delta": 2
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Stones Go Silent",
+       "told": "The wards fail on the third night. The echo wolves pour into Starfall Village, and the stalls by the well are left empty. Orik sits in his inn with cold hands and says nothing for a long time."
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 110
+     }
+    },
+    "stats": {
+     "title": "The Stones That Stopped Singing",
+     "chapters": 1,
+     "stages": 3,
+     "ways": [
+      3,
+      3,
+      3
+     ],
+     "new": {
+      "people": 1,
+      "places": 1,
+      "items": 2,
+      "creatures": 0
+     },
+     "opposition": 1,
+     "endings": 3,
+     "reward": {
+      "xp": 60,
+      "copper": 110
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:orik-stonewake",
+    "topic": "goal:orik-stonewake-goal-2",
+    "kind": "pledge",
+    "lead": "lead:2:npc:orik-stonewake",
+    "ms": 38616.6,
+    "call_ms": 38614.0,
+    "error": "",
+    "prompt_chars": 14256,
+    "reply_chars": 10189,
+    "job": "story:lead:2:npc:orik-stonewake",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Memory That Burned",
+     "premise": "Orik Stonewake, the innkeeper of Starfall Village, says the Memory Loom in Moonroot Ruins stole his daughter's memory. He asks the hero to bring it back, and a broker in the salt market offers a way into the sealed vault.",
+     "stakes": "If the hero fails, the Memory Loom wakes beneath Moonroot and begins drawing memories from the March villages, and Orik's grief hardens into a feud that splits Starfall Village.",
+     "truth": "Orik's daughter Maren was never robbed. She gave her memory to the Loom willingly, to hold the seal that keeps it asleep. Elyra Moonroot has kept this secret so Orik would not learn that the seal depends on his child's sacrifice.",
+     "keeper": "npc:elyra-moonroot",
+     "reveal_stage": 2,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "maren",
+       "name": "Maren Stonewake",
+       "description": "A young woman who is a trapped memory in the vault, present as a faint figure who remembers her father but not herself.",
+       "role": "trapped memory",
+       "location_id": "memory-vault",
+       "schedule": [
+        {
+         "from_hour": 0,
+         "to_hour": 24,
+         "location_id": "memory-vault",
+         "activity": "keeps the seal from within"
+        }
+       ]
+      },
+      {
+       "key": "sable",
+       "name": "Sable Quin",
+       "description": "A memory broker with a clean coat and a ledger of buyers who trade in forgotten routes.",
+       "role": "memory broker",
+       "location_id": "salt-market",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 20,
+         "location_id": "salt-market",
+         "activity": "sells routes and rumours from a canvas stall"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "memory-vault",
+       "name": "Sealed Memory Vault",
+       "description": "A flooded chamber beneath Moonroot Ruins where glass threads hum around a dormant loom and a seal of pale light.",
+       "roads": [
+        {
+         "to": "location:aurelia:moonroot-ruins",
+         "travel_time": "40 minutes"
+        }
+       ]
+      },
+      {
+       "key": "salt-market",
+       "name": "Salt Market",
+       "description": "A covered market in Starfall Village where brokers trade maps, charms and favours.",
+       "roads": [
+        {
+         "to": "location:aurelia:starfall-village",
+         "travel_time": "10 minutes"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "memory-lantern",
+       "name": "Memory Lantern",
+       "description": "A brass lantern whose flame shows a single remembered scene when held up in the vault.",
+       "type": "quest",
+       "location_id": "memory-vault"
+      },
+      {
+       "key": "loom-seal",
+       "name": "Loom Seal",
+       "description": "A disk of pale light that locks the Loom in place. Removing it wakes the machine.",
+       "type": "quest",
+       "location_id": "memory-vault"
+      }
+     ],
+     "creatures": [
+      {
+       "key": "loom-hound",
+       "name": "Loom Hound",
+       "description": "A glass-furred hound that patrols the vault and reflects the memories of anyone who looks at it too long.",
+       "level": 1,
+       "hp": 12,
+       "damage_max": 4,
+       "defense": 10
+      }
+     ],
+     "stages": [
+      {
+       "summary": "Orik describes the night the Loom took his daughter's memory and asks the hero to help bring it back.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "press Orik for the whole story",
+         "told": "Orik talks until his voice breaks. He describes Maren laughing at the mill wheel and then looking at him as if he were a stranger. He insists the Loom did this to her.",
+         "sets": [
+          {
+           "fact": "heard_orik",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:orik-stonewake",
+           "about": [
+            "daughter",
+            "loom"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "steady Orik with a persuasive word",
+         "told": "Orik sits down and admits he has not slept since the night she forgot him. He agrees to tell you what he knows about the Ruins.",
+         "sets": [
+          {
+           "fact": "orik_trusts_hero",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "npc:orik-stonewake"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Find a way into the sealed vault beneath Moonroot Ruins, either through a broker, through Elyra, or through the drains.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "bargain with Sable for the vault route",
+         "told": "Sable unrolls a map of drainage tunnels and names a price. The route is yours, but Sable will tell the Glass Synod where you are going.",
+         "sets": [
+          {
+           "fact": "vault_route",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "sable",
+           "about": [
+            "vault"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "haggle",
+           "target": "sable"
+          }
+         ]
+        },
+        {
+         "label": "ask Elyra for the way in",
+         "told": "Elyra studies you for a long time, then draws the route in the dust. She warns that the seal is not a lock, and that she will not say more until you have seen the vault.",
+         "sets": [
+          {
+           "fact": "vault_route",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:elyra-moonroot",
+           "about": [
+            "vault",
+            "loom"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "sneak through the drainage tunnels",
+         "told": "You crawl through cold water and reach the vault door without a guard seeing you. The bells rung by the tunnel grates echo through the market above.",
+         "sets": [
+          {
+           "fact": "vault_route",
+           "value": true
+          },
+          {
+           "fact": "sable_alerted",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "sneak",
+           "target": "sable"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Enter the vault, face the seal and learn what the Loom truly holds.",
+       "deadline_hours": 12,
+       "ways": [
+        {
+         "label": "take Elyra's word at the seal",
+         "told": "Elyra tells you the seal is held by a living memory. The vault's light shows Maren, who was never robbed. She offered her memory to the Loom so the machine would sleep. Elyra kept this from Orik to spare him, and because the seal is failing.",
+         "sets": [
+          {
+           "fact": "daughter_truth",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:elyra-moonroot",
+           "about": [
+            "maren",
+            "seal"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "hold the lantern up to the seal",
+         "told": "The lantern flame shows a scene of Maren on the vault steps, speaking calmly and giving her memory to the Loom. The light makes it clear she chose this.",
+         "sets": [
+          {
+           "fact": "daughter_truth",
+           "value": true
+          },
+          {
+           "fact": "memory_lantern_lit",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "hold",
+           "subject": "memory-lantern"
+          },
+          {
+           "kind": "check",
+           "subject": "recall_lore",
+           "target": "maren"
+          }
+         ]
+        },
+        {
+         "label": "search the vault for records",
+         "told": "Behind the loom's casing you find a scratched ledger. Each entry in Elyra's hand records a memory 'given to hold the seal,' and the last entry is Maren's name.",
+         "sets": [
+          {
+           "fact": "daughter_truth",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "search",
+           "target": "npc:elyra-moonroot"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Decide what to do with the seal and the memory before the Loom or the broker decides for you.",
+       "deadline_hours": 6,
+       "ways": [
+        {
+         "label": "give the memory-lantern to Orik",
+         "told": "Orik holds the lantern and sees Maren choose to save the village. He weeps, then asks you to take him to the seal so he can speak to her.",
+         "sets": [
+          {
+           "fact": "orik_told",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "memory-lantern",
+           "target": "npc:orik-stonewake"
+          }
+         ]
+        },
+        {
+         "label": "hold the loom seal in place",
+         "told": "You take the seal in both hands and steady it. The vault dims, and the Loom goes quiet again, though the light in the seal is weaker than before.",
+         "sets": [
+          {
+           "fact": "loom_sealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "hold",
+           "subject": "loom-seal"
+          }
+         ]
+        },
+        {
+         "label": "fight the Loom Hound guarding the seal",
+         "told": "The hound lunges from the glass and forces you back. When it falls, the seal shudders and the vault lights flare.",
+         "sets": [
+          {
+           "fact": "loom_stirred",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "defeat",
+           "subject": "loom-hound"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "npc:orik-stonewake",
+       "text": "The Loom took Maren's memory the night the mill bell rang twice. She has not known him since.",
+       "topics": [
+        "daughter",
+        "loom"
+       ],
+       "shares": "freely"
+      },
+      {
+       "npc": "sable",
+       "text": "The vault's drainage route runs under the old mill, and the grate there has been left unlocked.",
+       "topics": [
+        "vault"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      },
+      {
+       "npc": "npc:elyra-moonroot",
+       "text": "The seal is a memory, not a lock. Whoever holds it holds the Loom's sleep.",
+       "topics": [
+        "seal",
+        "loom"
+       ],
+       "shares": "when_trusted"
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "sable",
+       "summary": "Sable sells map routes to the Glass Synod and wants to profit from any entry into the Moonroot vault.",
+       "beats": [
+        {
+         "when": {
+          "vault_route": true
+         },
+         "sets": [
+          {
+           "fact": "sable_alerted",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "salt-market",
+          "activity": "sells the vault route to the Glass Synod"
+         },
+         "rumour": "A broker in the Salt Market is selling Moonroot routes to the Glass Synod.",
+         "chance": 0.6
+        },
+        {
+         "when": {
+          "sable_alerted": true
+         },
+         "sets": [
+          {
+           "fact": "loom_stirred",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "memory-vault",
+          "activity": "sends a hound to wake the Loom"
+         },
+         "rumour": "Bells are ringing under Moonroot, and the glass hounds are restless.",
+         "chance": 0.5
+        },
+        {
+         "when": {
+          "loom_stirred": true
+         },
+         "sets": [
+          {
+           "fact": "loom_awakened",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "memory-vault",
+          "activity": "tears the seal from the Loom"
+         },
+         "rumour": "The Memory Loom has woken beneath Moonroot.",
+         "chance": 0.4
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "loom_awakened": true
+     },
+     "endings": [
+      {
+       "title": "A Father Told the Truth",
+       "when": {
+        "daughter_truth": true,
+        "orik_told": true
+       },
+       "told": "Orik sees his daughter's choice and says her name aloud at the seal. The Loom stays quiet, and Starfall Village begins to mend.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:rootbound-covenant",
+          "delta": 5
+         }
+        },
+        {
+         "whereabouts": {
+          "npc": "npc:orik-stonewake",
+          "location": "location:aurelia:starfall-village",
+          "activity": "tells Maren's story at the inn each night"
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Seal Holds",
+       "when": {
+        "loom_sealed": true
+       },
+       "told": "You hold the seal until the vault stops trembling. Elyra thanks you quietly, but the light is weaker, and someone will need to renew it.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:rootbound-covenant",
+          "delta": 3
+         }
+        },
+        {
+         "opens": "quest:hollow-meridian"
+        }
+       ]
+      },
+      {
+       "title": "The Broker's Price",
+       "when": {
+        "sable_alerted": true
+       },
+       "told": "Sable has already sold your route. The Glass Synod arrives at the vault before you leave, and the story of the Loom spreads through the March.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:glass-synod",
+          "delta": 4
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Loom Wakes",
+       "told": "The Loom wakes beneath Moonroot. Its threads pull at the memories of every village in the March, and Orik can only watch as his daughter's name fades from the glass.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:ashen-remnant",
+          "delta": 5
+         }
+        }
+       ]
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 120
+     }
+    },
+    "stats": {
+     "title": "The Memory That Burned",
+     "chapters": 1,
+     "stages": 4,
+     "ways": [
+      2,
+      3,
+      3,
+      3
+     ],
+     "new": {
+      "people": 2,
+      "places": 2,
+      "items": 2,
+      "creatures": 1
+     },
+     "opposition": 1,
+     "endings": 4,
+     "reward": {
+      "xp": 60,
+      "copper": 120
+     }
+    },
+    "refused": "'The Memory That Burned' clashes with an entry the world has",
+    "folded": false
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:orik-stonewake",
+    "topic": "goal:orik-stonewake-goal-3",
+    "kind": "pledge",
+    "lead": "lead:2:npc:orik-stonewake",
+    "ms": 27174.9,
+    "call_ms": 27148.1,
+    "error": "",
+    "prompt_chars": 14231,
+    "reply_chars": 7997,
+    "job": "story:lead:2:npc:orik-stonewake",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Mason's Mark",
+     "premise": "Orik Stonewake, the innkeeper who once laid portal stones, asks you to find out why the new keystones bought for Starfall Village's gate are cracking. He wants the trade in honest craft put right before someone is hurt.",
+     "stakes": "If the faulty keystones are set into the gate, the gate may fall on travellers and the village loses its trade road. Tobin Marl's cheap stone may spread to other gates across the March.",
+     "truth": "Twenty years ago Orik cut the bad keystones himself to pay for his daughter's care, and stamped them with his own mason's mark. Tobin Marl has been reselling those same stones, still bearing that mark, as honest work.",
+     "keeper": "npc:orik-stonewake",
+     "reveal_stage": 1,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "tobin-marl",
+       "name": "Tobin Marl",
+       "description": "A smooth stone-broker who buys cut stone from the quarries at a discount and sells it to village works as certified masonry. He is charming, careful, and never carries the stock himself.",
+       "role": "stone-broker",
+       "location_id": "quarry-cut",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 18,
+         "location_id": "quarry-cut",
+         "activity": "counting stone and arguing over weights"
+        },
+        {
+         "from_hour": 19,
+         "to_hour": 23,
+         "location_id": "location:aurelia:starfall-village",
+         "activity": "drinking at the inn and buying rounds for the gate crew"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "quarry-cut",
+       "name": "Quarry Cut",
+       "description": "An open quarry on the March road where stone is cut, stacked, and stamped. Old crates of unmarked blocks sit under tarps.",
+       "roads": [
+        {
+         "to": "location:aurelia:starfall-village",
+         "travel_time": "40 minutes"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "cut-ledger",
+       "name": "Cut Ledger",
+       "description": "A broker's ledger listing every block bought from the quarry, with the dates and the marks stamped on each lot.",
+       "type": "quest",
+       "location_id": "quarry-cut"
+      },
+      {
+       "key": "mason-mark",
+       "name": "Orik's Mason Mark",
+       "description": "A small iron stamp bearing the mark Orik Stonewake used on his honest work, now worn smooth.",
+       "type": "tool",
+       "location_id": "location:aurelia:starfall-village"
+      }
+     ],
+     "creatures": [],
+     "stages": [
+      {
+       "summary": "The gate keystone in Starfall Village is cracked after only a season. Orik asks you to learn where the stone came from and whether the mason's mark on it is genuine.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "examine the cracked keystone at the gate",
+         "told": "You find a hairline split running through the keystone, and the mark on its face is sharper than any honest stonework would leave after one season.",
+         "sets": [
+          {
+           "fact": "crack_seen",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "location:aurelia:starfall-village"
+          },
+          {
+           "kind": "check",
+           "subject": "notice",
+           "target": "npc:orik-stonewake"
+          }
+         ]
+        },
+        {
+         "label": "ask the stone-broker where the keystone was bought",
+         "told": "Tobin Marl names the quarry without blinking and says the lot was certified honest, though he avoids the question of who certified it.",
+         "sets": [
+          {
+           "fact": "broker_met",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "tobin-marl",
+           "about": [
+            "keystone",
+            "quarry"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "haggle for a sample block from the broker's stock",
+         "told": "Marl sells you a block cheaply and lets slip that the stamped marks come in lots from one old source.",
+         "sets": [
+          {
+           "fact": "sample_bought",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "haggle",
+           "target": "tobin-marl"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Orik's old mark is found on the bad stone. Someone must press him on it, and the search at the quarry turns up the broker's ledger that ties the lots to his past.",
+       "deadline_hours": 48,
+       "ways": [
+        {
+         "label": "press Orik about the mark on the stone",
+         "told": "Orik goes quiet, then admits he cut the keystones himself long ago, to pay for care his daughter needed, and that he has watched his mark travel with stone he never sold honestly.",
+         "sets": [
+          {
+           "fact": "orik_confessed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "mason-mark",
+           "target": "npc:orik-stonewake"
+          },
+          {
+           "kind": "talk",
+           "subject": "npc:orik-stonewake",
+           "about": [
+            "mark",
+            "truth"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "search the quarry for the broker's records",
+         "told": "Under the tarps you find a ledger tying every marked lot to a single cutting date, and to a debt paid off by a private purse.",
+         "sets": [
+          {
+           "fact": "ledger_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "quarry-cut"
+          },
+          {
+           "kind": "check",
+           "subject": "search",
+           "target": "tobin-marl"
+          }
+         ]
+        },
+        {
+         "label": "steal the broker's ledger from his cart",
+         "told": "The ledger slides from Marl's cart unnoticed, and its dates match the marks on the gate stone.",
+         "sets": [
+          {
+           "fact": "ledger_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "sneak",
+           "target": "tobin-marl"
+          },
+          {
+           "kind": "reach",
+           "subject": "quarry-cut"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The truth is known. Tobin Marl must be stopped from selling the marked stone, and the gate must be made honest before the next caravan crosses.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "expose the broker before the village",
+         "told": "The ledger read aloud at the inn turns the gate crew against Marl, and the stone sales stop that night.",
+         "sets": [
+          {
+           "fact": "broker_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "tobin-marl",
+           "about": [
+            "ledger"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "tobin-marl"
+          }
+         ]
+        },
+        {
+         "label": "have Orik re-cut the gate keystone himself",
+         "told": "Orik works the old tools through the night and sets a true stone in the gate, and the village sees honest work done in the open.",
+         "sets": [
+          {
+           "fact": "gate_repaired",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "mason-mark",
+           "target": "npc:orik-stonewake"
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "npc:orik-stonewake"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "tobin-marl",
+       "text": "The best stone comes from the old lots, and the old lots carry marks nobody checks anymore.",
+       "topics": [
+        "keystone",
+        "quarry"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      },
+      {
+       "npc": "npc:orik-stonewake",
+       "text": "I cut the first bad stone myself, and I know the mark well enough to know whose it is.",
+       "topics": [
+        "mark",
+        "truth"
+       ],
+       "shares": "when_trusted"
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "tobin-marl",
+       "summary": "Tobin Marl wants the cheap stone to keep selling under old marks. If the crack is traced to him, he will try to bury the ledger and push the bad keystone into the gate before anyone checks it.",
+       "beats": [
+        {
+         "when": {
+          "crack_seen": true
+         },
+         "sets": [
+          {
+           "fact": "keystone_swapped",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "location:aurelia:starfall-village",
+          "activity": "quietly swapping the cracked keystone for a cheaper block"
+         },
+         "rumour": "The gate crew were seen hauling stone in the dark and not saying why.",
+         "chance": 0.6
+        },
+        {
+         "when": {
+          "ledger_found": true
+         },
+         "sets": [
+          {
+           "fact": "ledger_burned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "quarry-cut",
+          "activity": "burning the old ledgers in the cutting shed"
+         },
+         "rumour": "Smoke rose from the quarry shed the same night the carts went out.",
+         "chance": 0.5
+        },
+        {
+         "when": {
+          "keystone_swapped": true
+         },
+         "sets": [
+          {
+           "fact": "gate_collapsed",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "location:aurelia:starfall-village",
+          "activity": "watching the gate that his stone is failing"
+         },
+         "rumour": "A caravan nearly lost its wagon at the gate after the stone gave way.",
+         "chance": 0.5
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "gate_collapsed": true
+     },
+     "endings": [
+      {
+       "title": "The Honest Keystone",
+       "when": {
+        "orik_confessed": true
+       },
+       "told": "Orik stands before the village and owns the old mark, and the gate is re-cut in his name. The stone-trade in Starfall keeps its honest word, and the crew carries the lesson of the craft back to the other gates.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:wayfarers-guild",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Quiet Market",
+       "told": "The gate is patched and the mark is quietly forgotten. Tobin Marl keeps selling his stone under old names, and the village pretends not to know what it bought."
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 100
+     }
+    },
+    "stats": {
+     "title": "The Mason's Mark",
+     "chapters": 1,
+     "stages": 3,
+     "ways": [
+      3,
+      3,
+      2
+     ],
+     "new": {
+      "people": 1,
+      "places": 1,
+      "items": 2,
+      "creatures": 0
+     },
+     "opposition": 1,
+     "endings": 2,
+     "reward": {
+      "xp": 60,
+      "copper": 100
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:hollis-brask",
+    "topic": "goal:hollis-brask-goal-1",
+    "kind": "pledge",
+    "lead": "lead:2:npc:hollis-brask",
+    "ms": 50591.1,
+    "call_ms": 50589.3,
+    "error": "",
+    "prompt_chars": 14258,
+    "reply_chars": 8828,
+    "job": "story:lead:2:npc:hollis-brask",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Ledger Under the Furnace",
+     "premise": "Hollis Brask's foundry fires are dying as aether shards run short, and his crown contract now hangs on the shortfall.",
+     "stakes": "If the fires go cold, the crown cancels Hollis's contract and Valecourt's foundries fall idle through the winter.",
+     "truth": "Tobin Marrow, the factor who signs for the foundry's shard casks, has been skimming shards and selling them to Sabel Varn, an Ashen Remnant broker. He forges the cask tallies so the shortage looks like Hollis's fault and the crown will cancel his contract.",
+     "keeper": "tobin",
+     "reveal_stage": 2,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "tobin",
+       "name": "Tobin Marrow",
+       "description": "A narrow, nervous shard-factor who keeps the foundry's cask tallies and guards the strongbox like a sleeping dog.",
+       "role": "shard factor",
+       "location_id": "location:aurelia:valecourt",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 20,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "keeps the cask tallies at the foundry counter"
+        },
+        {
+         "from_hour": 20,
+         "to_hour": 8,
+         "location_id": "sluice",
+         "activity": "sleeps beside the strongbox in the sluice"
+        }
+       ]
+      },
+      {
+       "key": "sabel",
+       "name": "Sabel Varn",
+       "description": "A brisk Ashen Remnant broker who buys anything that glows and asks no questions about where it came from.",
+       "role": "shard broker",
+       "location_id": "location:aurelia:valecourt",
+       "schedule": [
+        {
+         "from_hour": 9,
+         "to_hour": 18,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "trades shards in the foundry market"
+        },
+        {
+         "from_hour": 18,
+         "to_hour": 9,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "counts payments in a rented back room"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "sluice",
+       "name": "The Sluice Cellar",
+       "description": "A damp cellar beneath the foundry where empty shard casks are stacked behind a false wall and an iron strongbox sits in the dark.",
+       "roads": [
+        {
+         "to": "location:aurelia:valecourt",
+         "travel_time": "10 minutes"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "ledger",
+       "name": "Two-Hand Cask Ledger",
+       "description": "A bound book of cask numbers and shard weights, written in two hands. One hand is a broker's shorthand.",
+       "type": "quest",
+       "location_id": "sluice"
+      }
+     ],
+     "creatures": [
+      {
+       "key": "ashen-smelter-hound",
+       "name": "Ashen Smelter Hound",
+       "description": "A lean, heat-scarred hound bred in the Ashen East smelters to guard shard casks.",
+       "level": 1,
+       "hp": 10,
+       "damage_max": 4,
+       "defense": 10
+      }
+     ],
+     "stages": [
+      {
+       "summary": "Hollis's stores are half-empty, yet the tallies say every cask was delivered and signed for.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "walk the stores with Hollis",
+         "told": "Hollis walks you through the shard tallies. Every cask is signed for, yet half are empty, and the signature is one he has never seen before.",
+         "sets": [
+          {
+           "fact": "shortage_understood",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:hollis-brask",
+           "about": [
+            "shards",
+            "casks"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "search the sluice for empty casks",
+         "told": "Behind a false wall under the foundry, empty casks are stacked high. One still carries a broker's tag from the Ashen side.",
+         "sets": [
+          {
+           "fact": "sluice_searched",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "sluice"
+          },
+          {
+           "kind": "check",
+           "subject": "search"
+          }
+         ]
+        },
+        {
+         "label": "ask Cassia what the engine draws",
+         "told": "Cassia shrugs. The royal gate engine has its own shard line and has not touched the foundry's stores.",
+         "sets": [
+          {
+           "fact": "engine_cleared",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "shards"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The casks were signed for by Tobin Marrow, who guards the books and will not hand them over.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "persuade Tobin to open the books",
+         "told": "Tobin's hands tremble, but he slides the cask tallies across the counter and warns you not to say whose name you saw.",
+         "sets": [
+          {
+           "fact": "books_seen",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "tobin",
+           "about": [
+            "books",
+            "casks"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "tobin"
+          }
+         ]
+        },
+        {
+         "label": "pick the strongbox after dark",
+         "told": "The strongbox gives way. Inside lies a ledger written in two hands, one of them a broker's shorthand.",
+         "sets": [
+          {
+           "fact": "ledger_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "sluice"
+          },
+          {
+           "kind": "check",
+           "subject": "pick_lock"
+          }
+         ]
+        },
+        {
+         "label": "study the broker's cask tag",
+         "told": "The tag names a broker, Sabel Varn, but the tag alone proves nothing about the tallies.",
+         "sets": [
+          {
+           "fact": "sabel_named",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "fact",
+           "subject": "sluice_searched"
+          },
+          {
+           "kind": "check",
+           "subject": "recall_lore"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Tobin is the keeper. The ledger shows he has been selling shards to Sabel and forging tallies to blame Hollis.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "confront Tobin with the ledger",
+         "told": "Tobin breaks. For months he has skimmed shards for Sabel and forged tallies so the crown would blame Hollis and cancel the contract.",
+         "sets": [
+          {
+           "fact": "truth_revealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "hold",
+           "subject": "ledger"
+          },
+          {
+           "kind": "talk",
+           "subject": "tobin",
+           "about": [
+            "ledger",
+            "casks"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "let Brindle trace the courier",
+         "told": "Brindle traces the courier's route to the Ashen Quay. The forged cask numbers match Tobin's handwriting, not Hollis's, and the shards were sold, not lost.",
+         "sets": [
+          {
+           "fact": "truth_revealed",
+           "value": true
+          },
+          {
+           "fact": "courier_traced",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "companion",
+           "subject": "npc:brindle-gearwing"
+          },
+          {
+           "kind": "hold",
+           "subject": "ledger"
+          }
+         ]
+        },
+        {
+         "label": "press Tobin through Cassia's gate authority",
+         "told": "Cassia reads the tallies aloud. Tobin's false numbers collapse under her questions, and he admits he signed the casks himself.",
+         "sets": [
+          {
+           "fact": "truth_revealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "ledger"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "intimidate",
+           "target": "tobin"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Sabel moves the last cask to the Ashen Quay at dawn. Stop the handoff or make the ledger reach the crown.",
+       "deadline_hours": 12,
+       "ways": [
+        {
+         "label": "meet Sabel and bargain",
+         "told": "Sabel offers the last shards for a sealed signature. She will walk away if you let her keep her name off the ledger.",
+         "sets": [
+          {
+           "fact": "sabel_bargained",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "sabel",
+           "about": [
+            "shards"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "sabel"
+          }
+         ]
+        },
+        {
+         "label": "seize the consignment by force",
+         "told": "The smelter hound guarding the cask goes down under your blows, and the last shards are yours.",
+         "sets": [
+          {
+           "fact": "consignment_seized",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "defeat",
+           "subject": "ashen-smelter-hound"
+          }
+         ]
+        },
+        {
+         "label": "hand the ledger to Hollis for the crown",
+         "told": "Hollis carries the ledger to the crown's clerk before dawn, and the contract is saved.",
+         "sets": [
+          {
+           "fact": "crown_notified",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "ledger",
+           "target": "npc:hollis-brask"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "tobin",
+       "text": "Ask who signs for the sluice casks.",
+       "topics": [
+        "casks",
+        "sluice"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "sabel",
+       "summary": "An Ashen Remnant broker who has bought stolen shards for months and will burn any paper that names her.",
+       "beats": [
+        {
+         "when": {
+          "ledger_found": true
+         },
+         "sets": [
+          {
+           "fact": "ledger_burned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "sluice",
+          "activity": "burns the cask ledgers under the foundry"
+         },
+         "rumour": "Smoke was seen rising from the foundry cellar, and a broker's men were seen carrying paper out.",
+         "chance": 0.6
+        },
+        {
+         "when": {
+          "truth_revealed": true
+         },
+         "sets": [
+          {
+           "fact": "last_cask_moved",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "location:aurelia:cinderhold",
+          "activity": "moves the last cask toward the Ashen Quay"
+         },
+         "rumour": "A broker has hired carters for a night run to the Ashen Quay.",
+         "chance": 0.4
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "ledger_burned": true
+     },
+     "endings": [
+      {
+       "title": "The Fires Hold",
+       "when": {
+        "truth_revealed": true,
+        "crown_notified": true
+       },
+       "told": "Tobin is taken to the crown's cells, the contract is restored, and the foundry fires burn through the shortage.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "Ashen Bargain",
+       "when": {
+        "sabel_bargained": true
+       },
+       "told": "The shards go to the Ashen Quay under a sealed signature. The fires burn, but the crown learns of the trade and watches Hollis closely.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:ashen-remnant",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "Cold Hearth",
+       "told": "The fires die. Hollis folds his foundry, and the crown's contract goes to the Glass Synod.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": -5
+         }
+        }
+       ]
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 120
+     }
+    },
+    "stats": {
+     "title": "The Ledger Under the Furnace",
+     "chapters": 1,
+     "stages": 4,
+     "ways": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "new": {
+      "people": 2,
+      "places": 1,
+      "items": 1,
+      "creatures": 1
+     },
+     "opposition": 1,
+     "endings": 3,
+     "reward": {
+      "xp": 60,
+      "copper": 120
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:hollis-brask",
+    "topic": "goal:hollis-brask-goal-2",
+    "kind": "pledge",
+    "lead": "lead:2:npc:hollis-brask",
+    "ms": 31423.4,
+    "call_ms": 31398.6,
+    "error": "",
+    "prompt_chars": 14248,
+    "reply_chars": 10093,
+    "job": "story:lead:2:npc:hollis-brask",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Blade Unfinished",
+     "premise": "Hollis Brask, foundry master of Valecourt, has promised the Ashen Oathblade a new blade. The forge needs an ashen shard from Cinderhold to finish it, and the shard supply has dried up. He asks you to fetch one and to keep the foundry's fires lit.",
+     "stakes": "If the shard is lost or the blade is never forged, Valecourt's foundries go cold, the crown's contracts collapse, and the Ashen Oathblade goes unanswered while the Ashen Remnant gains ground at the border.",
+     "truth": "Hollis has been quietly selling the foundry's shards to the Ashen Remnant to keep the fires burning. Sabra, the shift foreman, keeps the true tally in a hidden ledger. The shard shortage is a lie Hollis tells the crown, and Assessor Pell is closing in on the missing count.",
+     "keeper": "sabra-holt",
+     "reveal_stage": 2,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "sabra-holt",
+       "name": "Sabra Holt",
+       "description": "A hard-eyed shift foreman who has run the forge yard's tallies for twenty years. She is loyal to the fires more than to any master, and she keeps a second, private tally in her apron pocket.",
+       "role": "shift foreman and tally keeper",
+       "location_id": "forge-yard",
+       "schedule": [
+        {
+         "from_hour": 6,
+         "to_hour": 18,
+         "location_id": "forge-yard",
+         "activity": "counting shards and checking the furnaces"
+        },
+        {
+         "from_hour": 18,
+         "to_hour": 23,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "drinking alone at the foundry gate"
+        }
+       ]
+      },
+      {
+       "key": "assessor-pell",
+       "name": "Assessor Pell",
+       "description": "A thin, precise crown auditor who arrived with the new supply contracts. He wants the numbers to balance and will ruin anyone who stands between him and a clean audit.",
+       "role": "crown assessor",
+       "location_id": "location:aurelia:valecourt",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 20,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "auditing foundry contracts at the crown office"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "forge-yard",
+       "name": "Valecourt Forge Yard",
+       "description": "A walled yard of cooling troughs, stacked ash crates and furnace stacks that never fully go dark. The tally shed sits beside the gate.",
+       "roads": [
+        {
+         "to": "location:aurelia:valecourt",
+         "travel_time": "10 minutes"
+        },
+        {
+         "to": "cinderhold",
+         "travel_time": "2 hours"
+        }
+       ]
+      },
+      {
+       "key": "cinderhold",
+       "name": "Cinderhold Shard Fields",
+       "description": "Volcanic plains where war machines sleep beneath glass. Shards can be pried from the cooled slag if you know where to dig.",
+       "roads": [
+        {
+         "to": "forge-yard",
+         "travel_time": "2 hours"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "ashen-shard",
+       "name": "Ashen Shard",
+       "description": "A dark, humming fragment of cooled aether glass. It is the heart the Oathblade blade needs.",
+       "type": "quest",
+       "location_id": "cinderhold"
+      },
+      {
+       "key": "tally-book",
+       "name": "Holt's Tally Book",
+       "description": "A cracked ledger of shard counts, dated and initialled. The real numbers are written in the margins.",
+       "type": "quest",
+       "location_id": "forge-yard"
+      }
+     ],
+     "creatures": [
+      {
+       "key": "glass-wyrmling",
+       "name": "Glass Wyrmling",
+       "description": "A small serpent that grew out of the slag, its scales like cracked glass. It guards the freshest shard seams.",
+       "level": 1,
+       "hp": 12,
+       "damage_max": 4,
+       "defense": 10
+      }
+     ],
+     "stages": [
+      {
+       "summary": "Hollis needs a shard and the shortage makes no sense. Find out where the shards are going, or get one yourself.",
+       "deadline_hours": 48,
+       "ways": [
+        {
+         "label": "ask Hollis where the shards went",
+         "told": "Hollis waves off the question with a practised smile, but he admits the shard stock is thinner than the crown's ledgers claim.",
+         "sets": [
+          {
+           "fact": "shortage_questioned",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:hollis-brask",
+           "about": [
+            "shard",
+            "shortage"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "search the tally shed",
+         "told": "Among the ash crates you find Holt's tally book, its margins marked with figures that don't match the official counts.",
+         "sets": [
+          {
+           "fact": "ledger_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "search",
+           "target": "sabra-holt"
+          }
+         ]
+        },
+        {
+         "label": "ride to Cinderhold and dig a shard yourself",
+         "told": "You work a shard free from the cooled slag. It hums in your hand and the forge yard's furnaces flare when you return.",
+         "sets": [
+          {
+           "fact": "shard_in_hand",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "cinderhold"
+          },
+          {
+           "kind": "check",
+           "subject": "search",
+           "target": "sabra-holt"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "A shard can be taken from Cinderhold, but the wyrmling that guards the seams must be dealt with or bargained around.",
+       "deadline_hours": 36,
+       "ways": [
+        {
+         "label": "slay the glass wyrmling",
+         "told": "The wyrmling dies in a spray of glass, and you pry a shard from its nest.",
+         "sets": [
+          {
+           "fact": "shard_in_hand",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "defeat",
+           "subject": "glass-wyrmling"
+          }
+         ]
+        },
+        {
+         "label": "sneak past the seam",
+         "told": "You slip between the wyrmling's coils and lift a shard from the seam without waking it.",
+         "sets": [
+          {
+           "fact": "shard_in_hand",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "sneak",
+           "target": "glass-wyrmling"
+          }
+         ]
+        },
+        {
+         "label": "haggle with Assessor Pell for a shard from the crown's stock",
+         "told": "Pell sells you a sealed shard at a crown price, and makes a careful note of your name.",
+         "sets": [
+          {
+           "fact": "shard_in_hand",
+           "value": true
+          },
+          {
+           "fact": "pell_noticed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "haggle",
+           "target": "assessor-pell"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Sabra Holt's private tally reveals that the shards were never short. They have been sold out of the foundry to buyers in the Ashen Remnant.",
+       "deadline_hours": 36,
+       "ways": [
+        {
+         "label": "press Sabra about the margins",
+         "told": "Sabra stares at the furnace glow for a long time, then admits that Hollis has been selling shards to the Remnant under the crown's contracts, and that she has been keeping the true count so someone would know.",
+         "sets": [
+          {
+           "fact": "truth_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "sabra-holt",
+           "about": [
+            "ledger",
+            "margins",
+            "shard"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "sabra-holt"
+          }
+         ]
+        },
+        {
+         "label": "threaten Sabra into silence",
+         "told": "Sabra gives up the truth in a rush of anger, though her hands shake as she tells you the Remnant has been paying in gold.",
+         "sets": [
+          {
+           "fact": "truth_exposed",
+           "value": true
+          },
+          {
+           "fact": "sold_to_remnant",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "intimidate",
+           "target": "sabra-holt"
+          }
+         ]
+        },
+        {
+         "label": "take the tally book to Pell",
+         "told": "Pell reads the margins and smiles thinly, already drafting the report that will close the foundry and hang Hollis.",
+         "sets": [
+          {
+           "fact": "truth_exposed",
+           "value": true
+          },
+          {
+           "fact": "pell_noticed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "tally-book",
+           "target": "assessor-pell"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Hollis must either confess and forge the blade with the shard in hand, or hide the truth and keep the crown's favour.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "give the shard to Hollis for the blade",
+         "told": "Hollis takes the shard in trembling hands and begins the forging. The Oathblade will be honoured, though the forge still bears its secret.",
+         "sets": [
+          {
+           "fact": "blade_forged",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "ashen-shard",
+           "target": "npc:hollis-brask"
+          }
+         ]
+        },
+        {
+         "label": "confront Hollis with the tally",
+         "told": "Hollis sits down heavily, admits everything, and agrees to forge the blade in full view of the crown's assessor.",
+         "sets": [
+          {
+           "fact": "blade_forged",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:hollis-brask",
+           "about": [
+            "tally",
+            "ledger"
+           ]
+          },
+          {
+           "kind": "fact",
+           "subject": "truth_exposed"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "sabra-holt",
+       "text": "The margins of Holt's book show shards leaving the yard at night, each one matched to a Remnant courier's seal.",
+       "topics": [
+        "ledger",
+        "margins",
+        "shard"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      },
+      {
+       "npc": "npc:hollis-brask",
+       "text": "The shards are gone, and the crown's auditors will see the truth soon enough. Keep the fires lit until then.",
+       "topics": [
+        "shard",
+        "shortage"
+       ],
+       "shares": "when_trusted"
+      },
+      {
+       "npc": "assessor-pell",
+       "text": "The crown counts every shard, and the crown is not patient with foundries that cannot account for them.",
+       "topics": [
+        "shard",
+        "contracts"
+       ],
+       "shares": "never"
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "assessor-pell",
+       "summary": "Pell is building a case against the foundry. He wants the missing shards accounted for and will punish whoever hides them.",
+       "beats": [
+        {
+         "when": {
+          "ledger_found": true
+         },
+         "sets": [
+          {
+           "fact": "ledger_burned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "forge-yard",
+          "activity": "seizing the tally shed on a crown warrant"
+         },
+         "rumour": "Crown men were seen carrying crates out of the tally shed at dusk.",
+         "chance": 0.6
+        },
+        {
+         "when": {
+          "pell_noticed": true
+         },
+         "sets": [
+          {
+           "fact": "shard_taken",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "location:aurelia:valecourt",
+          "activity": "impounding the foundry's shard stock under a crown seal"
+         },
+         "rumour": "The crown has frozen the foundry's shard stock pending audit.",
+         "chance": 0.4
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "shard_taken": true,
+      "sold_to_remnant": false
+     },
+     "endings": [
+      {
+       "title": "The Oath Forged True",
+       "when": {
+        "blade_forged": true,
+        "truth_exposed": true
+       },
+       "told": "The Ashen Oathblade's new blade is forged in the open. Hollis confesses before the crown's assessor, the foundry is reformed under Sabra's tally, and the fires of Valecourt burn honestly once more.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Oath Bought in Ash",
+       "when": {
+        "blade_forged": true,
+        "sold_to_remnant": true
+       },
+       "told": "The blade is forged, but the Remnant's gold has paid for it. Hollis keeps his foundry and his secret, and the Ashen Remnant gains a blade worthy of their oath.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:ashen-remnant",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "Fires Banked in Silence",
+       "told": "The shard is gone, the foundry's fires are banked low, and the blade remains unfinished. The Oathblade waits, and the truth sleeps in the margins of a cracked ledger."
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 110
+     }
+    },
+    "stats": {
+     "title": "The Blade Unfinished",
+     "chapters": 1,
+     "stages": 4,
+     "ways": [
+      3,
+      3,
+      3,
+      2
+     ],
+     "new": {
+      "people": 2,
+      "places": 2,
+      "items": 2,
+      "creatures": 1
+     },
+     "opposition": 1,
+     "endings": 3,
+     "reward": {
+      "xp": 60,
+      "copper": 110
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:cassia-venn",
+    "topic": "goal:cassia-venn-goal-1",
+    "kind": "pledge",
+    "lead": "lead:2:npc:cassia-venn",
+    "ms": 41359.9,
+    "call_ms": 41357.8,
+    "error": "",
+    "prompt_chars": 14242,
+    "reply_chars": 8579,
+    "job": "story:lead:2:npc:cassia-venn",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Stall Beneath Valecourt",
+     "premise": "Cassia Venn, warden of the royal gate engine, asks you to find out why the engine keeps stalling. The gauges, the records, and the people who keep them do not agree with one another.",
+     "stakes": "If the royal gate engine stalls for good, the Meridian Crown loses its hold on the gate, the March roads go unguarded, and the shortage of aether gets worse for every foundry and village that depends on it.",
+     "truth": "Cassia Venn has been routing the engine's aether through a relay vault into the Hollow Meridian. She believed Archon Malrec would stop pressing on the gate if he was fed, and she meant to cut the siphon later. Each stall is the siphon pulling harder.",
+     "keeper": "npc:cassia-venn",
+     "reveal_stage": 1,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "gantry-clerk",
+       "name": "Oren Quill",
+       "description": "A thin, careful clerk who logs every aether draw in a ledger he does not fully understand. He is more frightened than corrupt.",
+       "role": "gantry clerk",
+       "location_id": "relay-vault",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 20,
+         "location_id": "relay-vault",
+         "activity": "logs aether draws"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "relay-vault",
+       "name": "Relay Vault",
+       "description": "A cold steel chamber under the foundry where aether draws are recorded and rerouted north.",
+       "roads": [
+        {
+         "to": "location:aurelia:valecourt",
+         "travel_time": "15 minutes"
+        }
+       ]
+      },
+      {
+       "key": "meridian-spur",
+       "name": "Meridian Spur",
+       "description": "An old iron rail spur running north out of Valecourt toward the Hollow Meridian.",
+       "roads": [
+        {
+         "to": "location:aurelia:hollow-meridian",
+         "travel_time": "1 day"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "draw-ledger",
+       "name": "Draw Ledger",
+       "description": "A bound ledger listing every aether draw from the gate core, each one signed in Cassia's hand.",
+       "type": "quest",
+       "location_id": "relay-vault"
+      },
+      {
+       "key": "seal-token",
+       "name": "Foundry Seal Token",
+       "description": "A brass token stamped with the foundry's mark, good for opening sealed trade doors.",
+       "type": "tool",
+       "location_id": "location:aurelia:valecourt"
+      }
+     ],
+     "creatures": [
+      {
+       "key": "relay-hound",
+       "name": "Steam Hound",
+       "description": "A brass-and-steam guard beast left to patrol the relay vault after hours.",
+       "level": 1,
+       "hp": 10,
+       "damage_max": 4,
+       "defense": 10
+      }
+     ],
+     "stages": [
+      {
+       "summary": "Cassia Venn asks you to find the cause of the stalls. The engine hall, the draw records, and the coolant pipes each point somewhere different.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "read the draw gauges in the engine hall",
+         "told": "The gauges show the core pulling far more aether than the coils return, and the excess runs south under the foundry toward a relay vault.",
+         "sets": [
+          {
+           "fact": "engine_inspected",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "location:aurelia:valecourt"
+          },
+          {
+           "kind": "check",
+           "subject": "notice",
+           "target": "npc:cassia-venn"
+          }
+         ]
+        },
+        {
+         "label": "press Cassia for the draw records",
+         "told": "Cassia's hands shake as she admits the draws are logged in a vault she does not control, and asks you not to read the last page.",
+         "sets": [
+          {
+           "fact": "draws_asked",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "draws",
+            "records"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "npc:cassia-venn"
+          }
+         ]
+        },
+        {
+         "label": "follow the coolant lines to the relay vault",
+         "told": "Beneath the foundry pipes a steel door is stamped RELAY. Behind it a thin clerk looks up from his ledger.",
+         "sets": [
+          {
+           "fact": "relay_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "relay-vault"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The truth comes out. The relay clerk, the vault's guard beast, and Cassia herself each hold a piece of the siphon, and each can be turned.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "get the clerk to open the draw ledger",
+         "told": "Oren admits Cassia signed every siphon order herself, and the aether runs north along the Meridian Spur to the Hollow Meridian, where Malrec feeds on it.",
+         "sets": [
+          {
+           "fact": "ledger_found",
+           "value": true
+          },
+          {
+           "fact": "relay_revealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "gantry-clerk",
+           "about": [
+            "ledger",
+            "siphon"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "gantry-clerk"
+          }
+         ]
+        },
+        {
+         "label": "trade the foundry seal for the clerk's silence",
+         "told": "Oren takes the seal token, slides the ledger across the desk, and whispers that the siphon was never meant to be permanent.",
+         "sets": [
+          {
+           "fact": "ledger_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "seal-token",
+           "target": "gantry-clerk"
+          }
+         ]
+        },
+        {
+         "label": "fight your way into the vault",
+         "told": "Steam hounds guard the vault floor. Once the last one is down, the draw ledger lies open in a drawer, and the true route north is plain on its pages.",
+         "sets": [
+          {
+           "fact": "ledger_found",
+           "value": true
+          },
+          {
+           "fact": "relay_revealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "relay-vault"
+          },
+          {
+           "kind": "defeat",
+           "subject": "relay-hound"
+          }
+         ]
+        },
+        {
+         "label": "confront Cassia with the siphon",
+         "told": "Cassia breaks down and confesses. She routed the aether herself to keep Malrec from forcing the gate, and she believed she could cut the siphon once the crown no longer needed it.",
+         "sets": [
+          {
+           "fact": "relay_revealed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "siphon",
+            "meridian"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The ledger and the siphon are in your hands. Decide whether the engine is saved quietly, whether Cassia answers to the crown, or whether the siphon keeps running.",
+       "deadline_hours": 12,
+       "ways": [
+        {
+         "label": "return the ledger to Cassia and shut the siphon",
+         "told": "Cassia closes the relay valve herself. The engine steadies for the first time in months, and the hum under the foundry stops.",
+         "sets": [
+          {
+           "fact": "engine_fixed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "location:aurelia:valecourt"
+          },
+          {
+           "kind": "give",
+           "subject": "draw-ledger",
+           "target": "npc:cassia-venn"
+          }
+         ]
+        },
+        {
+         "label": "deliver the ledger to Princess Seraphine",
+         "told": "Seraphine reads the ledger in silence, then sends her guards to the gate for Cassia.",
+         "sets": [
+          {
+           "fact": "cassia_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "draw-ledger",
+           "target": "npc:seraphine-valecourt"
+          }
+         ]
+        },
+        {
+         "label": "ask Brask to close the siphon for the foundry's sake",
+         "told": "Brask refuses. His furnaces need the shards the siphon brings, and he says the engine can stall for all he cares.",
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:hollis-brask",
+           "about": [
+            "siphon",
+            "relay"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "npc:cassia-venn",
+       "text": "The siphon was ordered under your own seal, and the Hollow Meridian is the only place its aether goes.",
+       "topics": [
+        "siphon",
+        "draws"
+       ],
+       "shares": "when_trusted"
+      },
+      {
+       "npc": "gantry-clerk",
+       "text": "The steam hounds sleep in the afternoons, and the vault door opens from the inside if you know the bell code.",
+       "topics": [
+        "relay-hound",
+        "vault"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "npc:hollis-brask",
+       "summary": "Brask buys the diverted aether to keep his foundry fires lit through the shard shortage, and will burn any ledger that names his buyers.",
+       "beats": [
+        {
+         "when": {
+          "ledger_found": true
+         },
+         "sets": [
+          {
+           "fact": "ledger_burned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "location:aurelia:valecourt",
+          "activity": "feeds the draw ledger into the foundry furnace"
+         },
+         "rumour": "Smoke from the foundry smelled of paper all night.",
+         "chance": 0.5
+        },
+        {
+         "when": {
+          "relay_revealed": true
+         },
+         "move": {
+          "location": "relay-vault",
+          "activity": "posts guards at the relay vault door"
+         },
+         "rumour": "Brask has doubled the guards on the relay vault.",
+         "chance": 0.6
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "ledger_burned": true
+     },
+     "endings": [
+      {
+       "title": "The Engine Holds",
+       "when": {
+        "engine_fixed": true
+       },
+       "told": "The royal gate engine steadies. The siphon is sealed, the Meridian Spur goes quiet, and the Crown credits the warden's honesty.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "Cassia in Irons",
+       "when": {
+        "cassia_exposed": true
+       },
+       "told": "Seraphine has Cassia taken from the gate. Lesser hands keep the engine running, and the Crown quietly owes the Wayfarers' Guild a favour.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:wayfarers-guild",
+          "delta": 3
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Siphon Runs On",
+       "told": "The stalls pause for a season, then the draw climbs again. The Hollow Meridian grows warmer with every breath stolen from the gate.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:ashen-remnant",
+          "delta": 2
+         }
+        }
+       ]
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 110
+     }
+    },
+    "stats": {
+     "title": "The Stall Beneath Valecourt",
+     "chapters": 1,
+     "stages": 3,
+     "ways": [
+      3,
+      4,
+      3
+     ],
+     "new": {
+      "people": 1,
+      "places": 2,
+      "items": 2,
+      "creatures": 1
+     },
+     "opposition": 1,
+     "endings": 3,
+     "reward": {
+      "xp": 60,
+      "copper": 110
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:cassia-venn",
+    "topic": "sealed-core",
+    "kind": "reveal",
+    "lead": "lead:2:npc:cassia-venn",
+    "ms": 26501.9,
+    "call_ms": 26477.0,
+    "error": "",
+    "prompt_chars": 14316,
+    "reply_chars": 9684,
+    "job": "story:lead:2:npc:cassia-venn",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Voices in the Gate",
+     "premise": "Cassia Venn, warden of the royal gate engine in Valecourt, has been hearing a crowd murmur inside the sealed core at night. She asks an Earthborn outsider to listen where the crown forbids it, and to decide what the voices are before the crown decides for her.",
+     "stakes": "If the engine is shut down or the sealed core is opened by force, the voices may go silent for good, and the royal gates that bind the March to the capital may fail with them. Someone in Valecourt will also be asked to answer for it.",
+     "truth": "The sealed core is not a power crystal. It holds the remembered minds of Earthborn arrivals who were drawn through the gates and absorbed to keep the engine turning. The crown has known this for years and has been feeding it new arrivals. The voices are those people, asking to be let go.",
+     "keeper": "npc:cassia-venn",
+     "reveal_stage": 2,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "crown-sealer",
+       "name": "Edric Hallam",
+       "description": "A cold, precise royal sealer who enforces the order sealing the engine core. He believes the crown's silence keeps the realm steady and that outsiders are a danger to it.",
+       "role": "royal seal agent",
+       "location_id": "location:aurelia:valecourt",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 20,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "inspecting seals along the royal roads"
+        },
+        {
+         "from_hour": 20,
+         "to_hour": 8,
+         "location_id": "engine-hall",
+         "activity": "walking the sealed gallery with a lantern"
+        }
+       ]
+      },
+      {
+       "key": "tamsin-hob",
+       "name": "Tamsin Hob",
+       "description": "A young foundry hand at Hollis Brask's forge who runs messages for the night shift. She has heard the same murmuring through the pipes and is frightened of it.",
+       "role": "foundry runner",
+       "location_id": "location:aurelia:valecourt",
+       "schedule": [
+        {
+         "from_hour": 6,
+         "to_hour": 18,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "carrying coal and messages around the foundries"
+        },
+        {
+         "from_hour": 18,
+         "to_hour": 6,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "sleeping in the foundry loft"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "engine-hall",
+       "name": "The Gate Engine Hall",
+       "description": "A vaulted chamber where brass rings turn slowly around a sealed iron core. Warm air rises from the grates, and at night a faint murmuring comes through the metal.",
+       "roads": [
+        {
+         "to": "location:aurelia:valecourt",
+         "travel_time": "20 minutes"
+        },
+        {
+         "to": "sealed-gallery",
+         "travel_time": "5 minutes"
+        }
+       ]
+      },
+      {
+       "key": "sealed-gallery",
+       "name": "The Sealed Gallery",
+       "description": "A narrow catwalk above the core with royal wax seals stamped on every rivet. Old maintenance logs are stacked in a niche beside a listening tube.",
+       "roads": [
+        {
+         "to": "engine-hall",
+         "travel_time": "5 minutes"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "seal-ring",
+       "name": "Royal Seal Ring",
+       "description": "A heavy gold ring bearing the crown's sigil. It opens the lower seals on the core without breaking them.",
+       "type": "quest",
+       "location_id": "engine-hall"
+      },
+      {
+       "key": "listening-tube",
+       "name": "Brass Listening Tube",
+       "description": "A long brass tube used by wardens to hear the core through the iron. Through it, the murmuring becomes clear words and names.",
+       "type": "tool",
+       "location_id": "sealed-gallery"
+      }
+     ],
+     "creatures": [],
+     "stages": [
+      {
+       "summary": "Cassia asks for a listener. The voices come only after midnight, and the crown's sealers patrol the engine hall. The hero must decide how to get near the core.",
+       "deadline_hours": 36,
+       "ways": [
+        {
+         "label": "ask Cassia to show you the night logs",
+         "told": "Cassia unlocks a drawer of night logs. Each page lists the hours the core was heard, with the same words written again and again beside them.",
+         "sets": [
+          {
+           "fact": "heard_voices",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "voices",
+            "logs"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "bribe Tamsin Hob to carry word of the murmuring",
+         "told": "Tamsin has heard the same voices through the pipes for weeks. She tells you which hour the sealers change watch and where the gallery door sticks.",
+         "sets": [
+          {
+           "fact": "heard_voices",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "tamsin-hob",
+           "about": [
+            "voices"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "tamsin-hob"
+          }
+         ]
+        },
+        {
+         "label": "slip into the engine hall through the foundry tunnels",
+         "told": "You crawl through the coal chutes and reach the hall's grate just as the watch changes. The murmuring is loud enough to hear words, though not yet to understand them.",
+         "sets": [
+          {
+           "fact": "core_entered",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "sneak"
+          },
+          {
+           "kind": "reach",
+           "subject": "engine-hall"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "You must get inside the sealed gallery and hear the core clearly. Edric Hallam walks the catwalk at night, and the seal ring is the only way past the lower wax.",
+       "deadline_hours": 36,
+       "ways": [
+        {
+         "label": "take the seal ring from the crown sealer",
+         "told": "Edric is careful but not careless. You take the ring when he turns to check the rivets, and the lower seals give way to its sigil.",
+         "sets": [
+          {
+           "fact": "core_entered",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "pick_lock",
+           "target": "crown-sealer"
+          },
+          {
+           "kind": "hold",
+           "subject": "seal-ring"
+          }
+         ]
+        },
+        {
+         "label": "persuade Edric the core needs an outside inspection",
+         "told": "Edric is unmoved by pleading but hears your argument about the engine stalling. He grants you one hour in the gallery with his lantern in hand.",
+         "sets": [
+          {
+           "fact": "core_entered",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "crown-sealer"
+          },
+          {
+           "kind": "reach",
+           "subject": "sealed-gallery"
+          }
+         ]
+        },
+        {
+         "label": "use the listening tube at the gallery's edge",
+         "told": "Through the brass tube the murmuring resolves into names, lists of places and years. The voices are not random; they are repeating the same plea.",
+         "sets": [
+          {
+           "fact": "voices_decoded",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "hold",
+           "subject": "listening-tube"
+          },
+          {
+           "kind": "reach",
+           "subject": "sealed-gallery"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The names you heard are the names of Earthborn arrivals from the March. Cassia has held this secret for a long time. She must now choose whether to tell you the whole truth or defend the crown's order.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "press Cassia with the names from the tube",
+         "told": "Cassia's hands shake as she reads the names. She admits the core was built to remember, and that the crown has sent arrivals down to feed it. She asks you to hear the rest before you act.",
+         "sets": [
+          {
+           "fact": "truth_known",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "names",
+            "core"
+           ]
+          },
+          {
+           "kind": "fact",
+           "subject": "voices_decoded"
+          }
+         ]
+        },
+        {
+         "label": "confront Edric with what the core holds",
+         "told": "Edric denies it and calls the names fabrications. But his lantern shakes, and he admits the seals were placed to keep the crown from hearing its own debts.",
+         "sets": [
+          {
+           "fact": "truth_known",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "intimidate",
+           "target": "crown-sealer"
+          },
+          {
+           "kind": "fact",
+           "subject": "core_entered"
+          }
+         ]
+        },
+        {
+         "label": "break the lower seals before anyone can stop you",
+         "told": "The wax cracks and the core falls silent. In the stillness you understand that the voices were the only things keeping the engine's memory alive, and the gate's hum begins to fail.",
+         "sets": [
+          {
+           "fact": "core_sealed_shut",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "hold",
+           "subject": "seal-ring"
+          },
+          {
+           "kind": "give",
+           "subject": "seal-ring",
+           "target": "crown-sealer"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "npc:cassia-venn",
+       "text": "The engine's core is older than the crown's seal. Listen at night and you may hear it remembering, but the wardens have agreed never to write down what it says.",
+       "topics": [
+        "voices",
+        "engine",
+        "logs"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      },
+      {
+       "npc": "npc:hollis-brask",
+       "text": "Shard shortages mean the core has been fed more often this year. I have not asked why, and I would not advise you to.",
+       "topics": [
+        "core",
+        "shards"
+       ],
+       "shares": "when_trusted"
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "crown-sealer",
+       "summary": "Edric Hallam enforces the royal seal on the engine core and will stop anyone he believes threatens the crown's order, including a foreign hero who has been inside the gallery.",
+       "beats": [
+        {
+         "when": {
+          "core_entered": true
+         },
+         "sets": [
+          {
+           "fact": "sealed_off",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "sealed-gallery",
+          "activity": "doubling the lantern watch on the catwalk"
+         },
+         "rumour": "The crown's sealer has tightened the watch on the gate engine and is asking questions about outsiders.",
+         "chance": 0.6
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "core_sealed_shut": true
+     },
+     "endings": [
+      {
+       "title": "The Voices Released",
+       "when": {
+        "truth_known": true
+       },
+       "told": "You persuade Cassia and the crown's sealers to open the core's lower chambers. The murmuring rises, then softens, and the names are read aloud in Valecourt's square. The Earthborn names are finally given back, and the engine turns on with a new, honest keeper.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:wayfarers-guild",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Seal Holds",
+       "when": {
+        "sealed_off": true
+       },
+       "told": "Edric's watch closes the gallery and you are escorted out before dawn. The engine keeps humming, and the voices fall quiet for now, but the names remain in the logs where only the crown can read them.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": 3
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Silent Gate",
+       "told": "The core goes quiet and the gate engine stutters on the royal roads. Some say the voices are gone forever. Others say the Earthborn who were held in the iron have finally stopped asking to be heard."
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 100
+     }
+    },
+    "stats": {
+     "title": "The Voices in the Gate",
+     "chapters": 1,
+     "stages": 3,
+     "ways": [
+      3,
+      3,
+      3
+     ],
+     "new": {
+      "people": 2,
+      "places": 2,
+      "items": 2,
+      "creatures": 0
+     },
+     "opposition": 1,
+     "endings": 3,
+     "reward": {
+      "xp": 60,
+      "copper": 100
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:seraphine-valecourt",
+    "topic": "goal:seraphine-valecourt-goal-2",
+    "kind": "pledge",
+    "lead": "lead:2:npc:seraphine-valecourt",
+    "ms": 33105.3,
+    "call_ms": 33103.5,
+    "error": "",
+    "prompt_chars": 14256,
+    "reply_chars": 10171,
+    "job": "story:lead:2:npc:seraphine-valecourt",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Stalled Engine",
+     "premise": "Princess Seraphine Valecourt asks you to witness the royal Meridian engine as it stalls again. The Crown's levy writ is due, and she needs an Earthborn outsider to see what the court will not.",
+     "stakes": "If the engine stays dark, the Crown will declare emergency rule, seize the foundries, and march on the Free Marches. Civil war follows, and the chance of peace in Valecourt ends with it.",
+     "truth": "The stalls were never accidents. Cassia Venn has been pulling the governor pin on the Lord Constable's written order, so the engine fails on schedule and the Crown can claim emergency powers.",
+     "keeper": "npc:cassia-venn",
+     "reveal_stage": 2,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "constable",
+       "name": "Lord Constable Edric Varn",
+       "description": "A hard-faced crown levy-master who believes the Free Marches are already at war with the throne. He carries the levy writ and trusts no reformer.",
+       "role": "crown levy-master",
+       "location_id": "location:aurelia:valecourt",
+       "schedule": [
+        {
+         "from_hour": 8,
+         "to_hour": 18,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "drafting levy orders in the high court"
+        },
+        {
+         "from_hour": 18,
+         "to_hour": 23,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "dining with crown envoys"
+        }
+       ]
+      },
+      {
+       "key": "ashen-envoy",
+       "name": "Sable Dunmire",
+       "description": "A soot-stained courier of the Ashen Remnant who speaks softly and bargains hard. She wants the levy stopped, or the Remnant will rise.",
+       "role": "Ashen Remnant courier",
+       "location_id": "location:aurelia:valecourt",
+       "schedule": [
+        {
+         "from_hour": 6,
+         "to_hour": 22,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "waiting in the foundry yards for a crown reply"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "engine-hall",
+       "name": "Gate Engine Hall",
+       "description": "A vaulted hall beneath Valecourt where the royal gate engine hums through brass governors. The air tastes of ozone and hot oil.",
+       "roads": [
+        {
+         "to": "location:aurelia:valecourt",
+         "travel_time": "10 minutes"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "governor-pin",
+       "name": "Governor Pin",
+       "description": "A short iron pin that locks the engine's governor. Whoever holds it decides when the engine turns.",
+       "type": "quest",
+       "location_id": "engine-hall"
+      },
+      {
+       "key": "levy-writ",
+       "name": "Levy Writ",
+       "description": "A sealed crown order declaring emergency levy on the foundries and Free Marches holdings, signed in the Constable's hand.",
+       "type": "quest",
+       "location_id": "location:aurelia:valecourt"
+      }
+     ],
+     "creatures": [],
+     "stages": [
+      {
+       "summary": "The engine has stalled twice this week. Seraphine needs to know why before the levy writ is read in the high court.",
+       "deadline_hours": 48,
+       "ways": [
+        {
+         "label": "question Cassia Venn about the stall",
+         "told": "Cassia admits the governor failed at a bad hour. She will not say who last touched it, and her hands stay busy with the brass.",
+         "sets": [
+          {
+           "fact": "engine_questioned",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "engine",
+            "stall"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "search the engine hall",
+         "told": "Among soot and cold brass you find a governor housing with its lock tampered, though the pin itself has been taken.",
+         "sets": [
+          {
+           "fact": "engine_inspected",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "engine-hall"
+          },
+          {
+           "kind": "check",
+           "subject": "search",
+           "target": "engine-hall"
+          }
+         ]
+        },
+        {
+         "label": "borrow a gauge from Hollis Brask",
+         "told": "Hollis lends a pressure gauge with a grumble. The readings show the governor was throttled by hand, not by failing metal.",
+         "sets": [
+          {
+           "fact": "engine_inspected",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:hollis-brask",
+           "about": [
+            "gauge",
+            "governor"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The Constable's levy writ is in motion. Its terms will decide whether the foundries are seized before the engine can be restored.",
+       "deadline_hours": 36,
+       "ways": [
+        {
+         "label": "copy the levy writ from the clerk's desk",
+         "told": "You copy the writ word for word. It orders the foundries sealed until the engine is 'secured by crown hand.'",
+         "sets": [
+          {
+           "fact": "writ_taken",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "sneak",
+           "target": "constable"
+          }
+         ]
+        },
+        {
+         "label": "ask the Constable for the writ",
+         "told": "Varn studies you, then hands over a copy. He mentions the engine's fault with the quiet tone of a man who already knows the answer.",
+         "sets": [
+          {
+           "fact": "writ_taken",
+           "value": true
+          },
+          {
+           "fact": "constable_warned",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "constable",
+           "about": [
+            "writ",
+            "engine"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "constable"
+          }
+         ]
+        },
+        {
+         "label": "trade a favour with Sable Dunmire for the writ",
+         "told": "Sable passes you a copy of the writ in exchange for a promise to carry word of the Remnant's peace terms.",
+         "sets": [
+          {
+           "fact": "writ_taken",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "ashen-envoy",
+           "about": [
+            "levy",
+            "writ"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Cassia Venn has been holding the governor pin all along. The Constable's writ and her silence tell the same story: the stall was ordered, and the reform was meant to fail.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "press Cassia for the pin",
+         "told": "Cassia's hands stop moving. She admits the Constable ordered her to lift the pin at each levy hour, so the Crown could call the engine dead. She gives you the pin rather than watch the engine die for nothing.",
+         "sets": [
+          {
+           "fact": "pin_found",
+           "value": true
+          },
+          {
+           "fact": "truth_known",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "npc:cassia-venn"
+          },
+          {
+           "kind": "talk",
+           "subject": "npc:cassia-venn",
+           "about": [
+            "pin",
+            "constable"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "show Cassia the levy writ",
+         "told": "Cassia reads the writ and sees her own name in the margin, beside the levy hour. She confesses to pulling the pin under orders and offers the governor key as proof.",
+         "sets": [
+          {
+           "fact": "pin_found",
+           "value": true
+          },
+          {
+           "fact": "truth_known",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "levy-writ",
+           "target": "npc:cassia-venn"
+          }
+         ]
+        },
+        {
+         "label": "take the pin by force",
+         "told": "You corner Cassia in the engine hall and take the pin. She does not resist, but the Constable's men will know by nightfall.",
+         "sets": [
+          {
+           "fact": "pin_found",
+           "value": true
+          },
+          {
+           "fact": "constable_warned",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "intimidate",
+           "target": "npc:cassia-venn"
+          },
+          {
+           "kind": "reach",
+           "subject": "engine-hall"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The pin is in hand. Seraphine must choose whether to restore the engine by her own hand or let the Crown call it dead.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "give the governor pin to Seraphine",
+         "told": "Seraphine turns the pin in her palm and does not hide her anger. She sends a runner to the high court to halt the levy before dawn.",
+         "sets": [
+          {
+           "fact": "pin_returned",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "governor-pin",
+           "target": "npc:seraphine-valecourt"
+          }
+         ]
+        },
+        {
+         "label": "confront the Constable with the truth",
+         "told": "Varn does not deny it. He says the Crown will never let a reformer hold the engine, and he warns that the levy will proceed without the pin.",
+         "sets": [
+          {
+           "fact": "constable_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "constable",
+           "about": [
+            "pin",
+            "truth"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "constable"
+          }
+         ]
+        },
+        {
+         "label": "restart the engine yourself",
+         "told": "The engine turns with a roar. The levy is still signed, but the Crown cannot call the engine dead.",
+         "sets": [
+          {
+           "fact": "pin_returned",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "hold",
+           "subject": "governor-pin"
+          },
+          {
+           "kind": "reach",
+           "subject": "engine-hall"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "npc:hollis-brask",
+       "text": "A governor throttled by hand leaves scoring on the lock plate. Check the plate before you trust any gauge.",
+       "topics": [
+        "gauge",
+        "governor"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      },
+      {
+       "npc": "npc:cassia-venn",
+       "text": "The pin only moves when someone with a crown key lifts it. Ask who holds such keys before you accuse anyone.",
+       "topics": [
+        "pin",
+        "engine"
+       ],
+       "shares": "when_trusted"
+      },
+      {
+       "npc": "constable",
+       "text": "The levy is signed. Everything after the signature is a matter of crown hand, not of who lifts a pin.",
+       "topics": [
+        "writ",
+        "levy"
+       ],
+       "shares": "never"
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "constable",
+       "summary": "Lord Constable Edric Varn wants the engine declared dead so the Crown can seize the foundries and end the reform.",
+       "beats": [
+        {
+         "when": {
+          "engine_inspected": true
+         },
+         "sets": [
+          {
+           "fact": "constable_warned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "engine-hall",
+          "activity": "sending guards to seal the engine hall"
+         },
+         "rumour": "Crown guards have sealed the Gate Engine Hall to all but levy officers.",
+         "chance": 0.6
+        },
+        {
+         "when": {
+          "pin_found": true
+         },
+         "sets": [
+          {
+           "fact": "pin_lost",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "location:aurelia:valecourt",
+          "activity": "ordering the governor pin seized from the hall"
+         },
+         "rumour": "A crown order has demanded the governor pin be surrendered to the high court.",
+         "chance": 0.5
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "pin_lost": true
+     },
+     "endings": [
+      {
+       "title": "The Engine Turns",
+       "when": {
+        "pin_returned": true
+       },
+       "told": "The engine hums back to life beneath Valecourt. Seraphine halts the levy, and the Crown must answer to the court for the stalls. The foundries stay lit, and the Free Marches stand down.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": 5
+         }
+        },
+        {
+         "standing": {
+          "group": "faction:free-marches",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "Crown and Court Divided",
+       "when": {
+        "constable_exposed": true
+       },
+       "told": "Varn's plot comes to light in the high court. The Crown splits between hardliners and reformers, and the levy is suspended pending a trial. Peace holds, but only just, and Seraphine must govern a court that now distrusts its own.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": -3
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Shuttered Engine",
+       "told": "The engine stays dark. The Constable's levy is enforced, the foundries are sealed, and the Free Marches march. You leave Valecourt knowing the stalls were ordered, and that the war they started is now unstoppable."
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 120
+     }
+    },
+    "stats": {
+     "title": "The Stalled Engine",
+     "chapters": 1,
+     "stages": 4,
+     "ways": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "new": {
+      "people": 2,
+      "places": 1,
+      "items": 2,
+      "creatures": 0
+     },
+     "opposition": 1,
+     "endings": 3,
+     "reward": {
+      "xp": 60,
+      "copper": 120
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:seraphine-valecourt",
+    "topic": "goal:seraphine-valecourt-goal-3",
+    "kind": "pledge",
+    "lead": "lead:2:npc:seraphine-valecourt",
+    "ms": 39918.5,
+    "call_ms": 39916.7,
+    "error": "",
+    "prompt_chars": 14282,
+    "reply_chars": 9699,
+    "job": "story:lead:2:npc:seraphine-valecourt",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Quota Under the Engine",
+     "premise": "Princess Seraphine Valecourt asks the Earthborn to find out why newcomers from Earth keep arriving in Starfall March, and why the numbers have climbed this season.",
+     "stakes": "If the hero fails, the arrivals continue unexplained, the crown keeps its quiet bargains, and more Earthborn are pulled into Aurelia without anyone asking who is paying for them.",
+     "truth": "Archon Malrec bargained with the crown's Meridian engine: each retuned pull drags an Earthborn through the gate as fuel for the sealed core. Cassia Venn has been tuning the engine to Malrec's quota to keep the gate from stalling, and the crown's repair funds depend on the quota being met.",
+     "keeper": "npc:cassia-venn",
+     "reveal_stage": 2,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "broker",
+       "name": "Dorin Vask",
+       "description": "A thin, quick-handed smuggler who sells passage and false arrival papers from the drowned docks. He keeps a ledger of every name he moves and values it above coin.",
+       "role": "gate-passage smuggler",
+       "location_id": "sump",
+       "schedule": [
+        {
+         "from_hour": 18,
+         "to_hour": 6,
+         "location_id": "sump",
+         "activity": "counting passage fees and sorting the night's cargo"
+        },
+        {
+         "from_hour": 6,
+         "to_hour": 18,
+         "location_id": "location:aurelia:valecourt",
+         "activity": "buying lamp oil and bribing dockmasters"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "sump",
+       "name": "The Drowned Sump",
+       "description": "Flooded dock cellars beneath Valecourt's lower bridges, where old gate-cargo is unloaded at night and passage papers change hands by lamplight.",
+       "roads": [
+        {
+         "to": "location:aurelia:valecourt",
+         "travel_time": "35 minutes"
+        }
+       ]
+      },
+      {
+       "key": "vault",
+       "name": "The Under-Engine",
+       "description": "A vaulted gallery beneath the royal gate engine, lined with humming resonance coils and logbooks that record every pull the engine has made.",
+       "roads": [
+        {
+         "to": "location:aurelia:valecourt",
+         "travel_time": "10 minutes"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "tally",
+       "name": "The Gate Tally",
+       "description": "A water-stained ledger listing each Earthborn name, the date of its pull, and a number beside it that is the engine's quota count.",
+       "type": "quest",
+       "location_id": "sump"
+      }
+     ],
+     "creatures": [],
+     "stages": [
+      {
+       "summary": "The first signs of the rise appear in three places: the guild's arrival book, the gate scars near Starfall, and rumours of a quiet passage trade in Valecourt's lower bridges.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "read the arrival book with Miri Kestrel",
+         "told": "Miri's book shows nineteen Earthborn this month, up from three, and nearly all were pulled in during the engine's night cycles.",
+         "sets": [
+          {
+           "fact": "noticed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "miri-kestrel",
+           "about": [
+            "arrivals"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "study the gate scars with Brindle Gearwing",
+         "told": "Brindle reads the scars and finds they are fresh, cut in the rhythm of an engine pulse rather than a natural tear.",
+         "sets": [
+          {
+           "fact": "scars_read",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "brindle-gearwing",
+           "about": [
+            "scars"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "recall_lore",
+           "target": "brindle-gearwing"
+          }
+         ]
+        },
+        {
+         "label": "follow the passage rumours to the Drowned Sump",
+         "told": "The dockhands are nervous and ask too many questions, but a name is given: Dorin Vask, who handles the night cargo.",
+         "sets": [
+          {
+           "fact": "noticed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "sump"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Dorin Vask keeps the arrival ledger and will not part with it cheaply. The hero must get the tally, by bargaining, stealth, or force carried by a companion.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "haggle with Dorin Vask for the tally",
+         "told": "After a long argument over the price, Dorin slides the Gate Tally across the table and asks you never to say his name at the palace.",
+         "sets": [
+          {
+           "fact": "tally_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "broker",
+           "about": [
+            "tally"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "haggle",
+           "target": "broker"
+          }
+         ]
+        },
+        {
+         "label": "sneak into the ledger room",
+         "told": "You slip past the night watch and find the tally in a locked drawer, its pages still damp.",
+         "sets": [
+          {
+           "fact": "tally_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "sump"
+          },
+          {
+           "kind": "check",
+           "subject": "sneak",
+           "target": "broker"
+          }
+         ]
+        },
+        {
+         "label": "let Vael Ardyn break the door",
+         "told": "Vael does not speak; he simply lifts the bolted hatch and the dockhands scatter. The tally is waiting on the shelf.",
+         "sets": [
+          {
+           "fact": "tally_found",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "companion",
+           "subject": "vael-ardyn"
+          },
+          {
+           "kind": "reach",
+           "subject": "sump"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The tally's numbers match the engine's pull logs. The keeper of the engine, Cassia Venn, is confronted in the Under-Engine, and the truth about the quota surfaces.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "ask Cassia Venn about the core",
+         "told": "Cassia admits the engine was retuned at Malrec's request. Each pull drags an Earthborn through to feed the sealed core, and the crown's repair money is tied to meeting the quota. She did it to keep the gate from stalling and tearing the Grove apart.",
+         "sets": [
+          {
+           "fact": "quota_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "cassia-venn",
+           "about": [
+            "core",
+            "engine"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "cassia-venn"
+          }
+         ]
+        },
+        {
+         "label": "confront Cassia with the tally",
+         "told": "Cassia reads the names in silence, then confirms each number matches a pull she ordered. She does not deny it, and her hands shake as she closes the book.",
+         "sets": [
+          {
+           "fact": "quota_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "tally",
+           "target": "cassia-venn"
+          }
+         ]
+        },
+        {
+         "label": "search the Under-Engine logs",
+         "told": "The engine's logbooks show a second column of numbers, marked with the sigil of the Hollow Meridian, beside every quota count.",
+         "sets": [
+          {
+           "fact": "quota_exposed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "vault"
+          },
+          {
+           "kind": "check",
+           "subject": "search",
+           "target": "cassia-venn"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The hero must decide what the crown hears. The tally can go to Princess Seraphine, the engine can be shut down, or the quota can be bargained with the crown.",
+       "deadline_hours": 36,
+       "ways": [
+        {
+         "label": "take the tally to Princess Seraphine",
+         "told": "Seraphine reads the tally twice, then sends for her council seal. She promises an inquiry, but it will take weeks, and the engine keeps running in the meantime.",
+         "sets": [
+          {
+           "fact": "report_made",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "tally",
+           "target": "seraphine-valecourt"
+          }
+         ]
+        },
+        {
+         "label": "break the quota seals in the engine",
+         "told": "The resonance coils go dark one by one. The gate's pull stops, and Cassia weeps quietly as the Under-Engine falls silent.",
+         "sets": [
+          {
+           "fact": "engine_sabotaged",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "vault"
+          },
+          {
+           "kind": "check",
+           "subject": "pick_lock",
+           "target": "cassia-venn"
+          }
+         ]
+        },
+        {
+         "label": "bargain the quota with the crown",
+         "told": "Seraphine agrees to hold the repair money, but only if the quota is cut in half and reviewed each season. It is a compromise that will still cost lives.",
+         "sets": [
+          {
+           "fact": "crown_signed",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "seraphine-valecourt",
+           "about": [
+            "quota"
+           ]
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "seraphine-valecourt"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "npc:cassia-venn",
+       "text": "The engine has been drawing more pulls than the crown admits, and I know which side of the gate the pulls come from.",
+       "topics": [
+        "engine",
+        "core"
+       ],
+       "shares": "when_trusted"
+      },
+      {
+       "npc": "npc:miri-kestrel",
+       "text": "The arrival book's entries after the new year are all marked with a small bridge sigil I have never seen before.",
+       "topics": [
+        "arrivals"
+       ],
+       "shares": "for_price",
+       "price_copper": 30
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "broker",
+       "summary": "Dorin Vask sells passage to whoever pays, and he will burn anything that could hang him for the trade.",
+       "beats": [
+        {
+         "when": {
+          "noticed": true
+         },
+         "sets": [
+          {
+           "fact": "broker_warned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "sump",
+          "activity": "moving the tally to a hidden cask"
+         },
+         "rumour": "The Sump's passage man is nervous and has doubled his dockhands.",
+         "chance": 0.5
+        },
+        {
+         "when": {
+          "tally_found": true
+         },
+         "sets": [
+          {
+           "fact": "tally_burned",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "sump",
+          "activity": "burning the tally ledger in a brazier"
+         },
+         "rumour": "A smoke plume rose over the Sump at dusk, and the passage trade has gone quiet.",
+         "chance": 0.6
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "tally_burned": true
+     },
+     "endings": [
+      {
+       "title": "The Engine Goes Dark",
+       "when": {
+        "engine_sabotaged": true
+       },
+       "told": "The gate's pull stops at last, and no new Earthborn come through Starfall March. The crown is furious, and the repair funds are withdrawn.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": -5
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Princess Knows",
+       "when": {
+        "report_made": true
+       },
+       "told": "Seraphine opens an inquiry into the quota, and the Hollow Meridian's name is spoken in the royal council for the first time. The hero is given a path toward the sealed way.",
+       "effects": [
+        {
+         "opens": "quest:hollow-meridian"
+        }
+       ]
+      },
+      {
+       "title": "The Quota Stands",
+       "when": {
+        "crown_signed": true
+       },
+       "told": "The crown agrees to cut the quota and review it each season. The pulls slow, but they do not stop, and Cassia keeps her post.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:meridian-crown",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Pull Goes On",
+       "told": "The hero's findings are filed away, and the engine keeps its schedule. Each night a few more Earthborn wake in the Grove with no one to explain where they are."
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 100
+     }
+    },
+    "stats": {
+     "title": "The Quota Under the Engine",
+     "chapters": 1,
+     "stages": 4,
+     "ways": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "new": {
+      "people": 1,
+      "places": 2,
+      "items": 1,
+      "creatures": 0
+     },
+     "opposition": 1,
+     "endings": 4,
+     "reward": {
+      "xp": 60,
+      "copper": 100
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   },
+   {
+    "world": "aurelia",
+    "npc": "npc:naia-of-the-open-hand",
+    "topic": "goal:naia-of-the-open-hand-goal-1",
+    "kind": "pledge",
+    "lead": "lead:2:npc:naia-of-the-open-hand",
+    "ms": 42231.7,
+    "call_ms": 42206.3,
+    "error": "",
+    "prompt_chars": 14258,
+    "reply_chars": 8311,
+    "job": "story:lead:2:npc:naia-of-the-open-hand",
+    "prompt_secrets": [],
+    "failed": false,
+    "package": {
+     "title": "The Thinning Road",
+     "premise": "Naia of the Open Hand, saint of the Road Between, has sent word that the gate scars around Starfall March are thinning, and strangers are crossing in at night. Liora asks the hero to find out who is opening the way and why.",
+     "stakes": "If the Road Between falls silent, the worlds begin to consume each other. Starfall's fields, its people, and the new arrivals will be pulled into the gaps.",
+     "truth": "The seal at the Stillgate is held by Naia's own memories of her family. Each year she has forgotten one more, and the seal has thinned where her memories ran out. She needs a Gatebearer to take the binding and has chosen the hero, while Ossian sells the thinned gaps for profit.",
+     "keeper": "npc:naia-of-the-open-hand",
+     "reveal_stage": 2,
+     "chapters": 1,
+     "people": [
+      {
+       "key": "ossian",
+       "name": "Ossian Thale",
+       "description": "A soft-spoken gap broker with ink-stained gloves who sells passage through the thinned scars to anyone who can pay.",
+       "role": "gap broker",
+       "location_id": "stillgate",
+       "schedule": [
+        {
+         "from_hour": 18,
+         "to_hour": 6,
+         "location_id": "stillgate",
+         "activity": "sells crossings from a folding table beside the seal"
+        },
+        {
+         "from_hour": 6,
+         "to_hour": 18,
+         "location_id": "location:aurelia:starfall-village",
+         "activity": "recruits porters at the inn"
+        }
+       ]
+      }
+     ],
+     "places": [
+      {
+       "key": "stillgate",
+       "name": "The Stillgate",
+       "description": "A ring of grey stones where the Road Between runs thin. Silver thread is tied to the stones, and the air hums like a held breath.",
+       "roads": [
+        {
+         "to": "location:aurelia:starfall-village",
+         "travel_time": "2 hours"
+        },
+        {
+         "to": "location:aurelia:moonroot-ruins",
+         "travel_time": "4 hours"
+        }
+       ]
+      }
+     ],
+     "items": [
+      {
+       "key": "seal-thread",
+       "name": "Seal Thread",
+       "description": "A length of silver thread cut from the Stillgate seal. It is warm to the touch and carries a faint family name in its weave.",
+       "type": "quest",
+       "location_id": "location:aurelia:starfall-village"
+      }
+     ],
+     "creatures": [],
+     "stages": [
+      {
+       "summary": "Strangers have been crossing through the scars near Starfall Village at night. Find out who is selling the way and where it leads.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "ask Orik what the scars remember",
+         "told": "Orik traces a crossing mark on the bar and names Ossian Thale, a broker who sells passage at the Stillgate.",
+         "sets": [
+          {
+           "fact": "broker_named",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "talk",
+           "subject": "npc:orik-stonewake",
+           "about": [
+            "gate",
+            "scars"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "search the scorched rings at the village edge",
+         "told": "A coin-stamped sigil is burned into the scorched earth, the mark of a broker's toll.",
+         "sets": [
+          {
+           "fact": "broker_named",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "check",
+           "subject": "search"
+          },
+          {
+           "kind": "reach",
+           "subject": "location:aurelia:starfall-village"
+          }
+         ]
+        },
+        {
+         "label": "drive off the echo wolves guarding the scar",
+         "told": "The echo wolves fall back from the scar, and a torn toll ticket lies in the grass bearing Ossian's name.",
+         "sets": [
+          {
+           "fact": "scar_cleared",
+           "value": true
+          },
+          {
+           "fact": "broker_named",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "defeat",
+           "subject": "creature:echo-wolf"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Follow the crossings to the Stillgate, where Ossian holds the way and the seal hums under his table.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "bargain with Ossian for passage",
+         "told": "Ossian names a price, then lets slip that the bound stones at the seal carry an old family name woven in silver.",
+         "sets": [
+          {
+           "fact": "gate_located",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "stillgate"
+          },
+          {
+           "kind": "talk",
+           "subject": "ossian",
+           "about": [
+            "passage",
+            "seal"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "sneak past the wardens to the seal",
+         "told": "You slip between the wardens and find the bound stones, their threads faded where a name should be.",
+         "sets": [
+          {
+           "fact": "gate_located",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "stillgate"
+          },
+          {
+           "kind": "check",
+           "subject": "sneak"
+          }
+         ]
+        },
+        {
+         "label": "trade the seal thread for passage",
+         "told": "Ossian weighs the silver thread, smiles, and marks your name in his ledger as a paying customer.",
+         "sets": [
+          {
+           "fact": "gate_located",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "give",
+           "subject": "seal-thread",
+           "target": "ossian"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "The keeper of the Road Between steps out of the seal to speak with you about what holds it shut.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "ask Naia what holds the seal",
+         "told": "Naia tells you the seal is held by her own memories, one forgotten each year, and that the Road is thinning where her family has faded.",
+         "sets": [
+          {
+           "fact": "truth_known",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "stillgate"
+          },
+          {
+           "kind": "talk",
+           "subject": "npc:naia-of-the-open-hand",
+           "about": [
+            "seal",
+            "binding"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "press Naia until she confesses",
+         "told": "Naia's composure breaks. She admits the binding costs her a memory each year, and that she has been choosing whom to forget.",
+         "sets": [
+          {
+           "fact": "truth_known",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "stillgate"
+          },
+          {
+           "kind": "check",
+           "subject": "persuade",
+           "target": "npc:naia-of-the-open-hand"
+          }
+         ]
+        },
+        {
+         "label": "shatter the seal to end the crossings",
+         "told": "The bound stones crack and the crossings stop at once, but the gaps begin to widen across the March.",
+         "sets": [
+          {
+           "fact": "seal_broken",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "stillgate"
+          },
+          {
+           "kind": "check",
+           "subject": "intimidate",
+           "target": "npc:naia-of-the-open-hand"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "summary": "Choose whether to take the binding from Naia or stand against Ossian at the Stillgate.",
+       "deadline_hours": 24,
+       "ways": [
+        {
+         "label": "take the binding from Naia",
+         "told": "Naia pins the silver thread to your wrist. The seal settles, and her face softens as she forgets a name you never learn.",
+         "sets": [
+          {
+           "fact": "seal_bound",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "hold",
+           "subject": "seal-thread"
+          },
+          {
+           "kind": "talk",
+           "subject": "npc:naia-of-the-open-hand",
+           "about": [
+            "binding"
+           ]
+          }
+         ]
+        },
+        {
+         "label": "drive Ossian's wardens from the seal",
+         "told": "The wardens scatter under your blows, and the seal stops humming for the first time in weeks.",
+         "sets": [
+          {
+           "fact": "gate_held",
+           "value": true
+          }
+         ],
+         "conditions": [
+          {
+           "kind": "reach",
+           "subject": "stillgate"
+          },
+          {
+           "kind": "defeat",
+           "subject": "creature:echo-wolf"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "knowledge": [
+      {
+       "npc": "npc:orik-stonewake",
+       "text": "Crossings come through the scars at night. A broker named Ossian Thale sells passage at the Stillgate.",
+       "topics": [
+        "gate",
+        "scars",
+        "passage"
+       ],
+       "shares": "freely"
+      },
+      {
+       "npc": "npc:naia-of-the-open-hand",
+       "text": "The seal holds because someone remembers what it costs. Ask me again once you have seen the stones.",
+       "topics": [
+        "seal",
+        "binding"
+       ],
+       "shares": "when_trusted"
+      }
+     ],
+     "opposition": [
+      {
+       "npc": "ossian",
+       "summary": "Ossian profits from the thinned seal and will sell the open gap to anyone who pays, even if the Road collapses.",
+       "beats": [
+        {
+         "when": {
+          "gate_located": true
+         },
+         "sets": [
+          {
+           "fact": "gap_sold",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "stillgate",
+          "activity": "sells the thinned seal to the highest bidder"
+         },
+         "rumour": "Ossian Thale is selling Stillgate passage to anyone with coin.",
+         "chance": 0.6
+        },
+        {
+         "when": {
+          "truth_known": true
+         },
+         "sets": [
+          {
+           "fact": "wardens_called",
+           "value": true
+          }
+         ],
+         "move": {
+          "location": "stillgate",
+          "activity": "gathers wardens to hold the seal for himself"
+         },
+         "rumour": "Ossian has called his wardens to the Stillgate and is refusing all travelers.",
+         "chance": 0.4
+        }
+       ]
+      }
+     ],
+     "fail_when": {
+      "seal_broken": true
+     },
+     "endings": [
+      {
+       "title": "The Bound Road",
+       "when": {
+        "seal_bound": true
+       },
+       "told": "Naia's binding settles into your wrist and the seal holds. The Road Between runs steady again, and the Rootbound Covenant remembers the Gatebearer who chose to carry the memory.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:rootbound-covenant",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Open Gap",
+       "when": {
+        "gap_sold": true
+       },
+       "told": "Ossian's customers pour through the thinned seal. The March fills with strangers and the Glass Synod buys every crossing they can find.",
+       "effects": [
+        {
+         "standing": {
+          "group": "faction:glass-synod",
+          "delta": 5
+         }
+        }
+       ]
+      },
+      {
+       "title": "The Silent Road",
+       "told": "The Stillgate goes quiet and the Road Between fades to nothing. Starfall's fields are left to the gaps, and no one remembers what was lost."
+      }
+     ],
+     "reward": {
+      "xp": 60,
+      "copper": 80
+     }
+    },
+    "stats": {
+     "title": "The Thinning Road",
+     "chapters": 1,
+     "stages": 4,
+     "ways": [
+      3,
+      3,
+      3,
+      2
+     ],
+     "new": {
+      "people": 1,
+      "places": 1,
+      "items": 1,
+      "creatures": 0
+     },
+     "opposition": 1,
+     "endings": 3,
+     "reward": {
+      "xp": 60,
+      "copper": 80
+     }
+    },
+    "refused": "",
+    "folded": true,
+    "truth_in_view": false,
+    "secrets_in_view": [],
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2"
+   }
+  ],
+  "chapters": [
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "planned": 1,
+    "job": "chapter:gm:rpg_GYGaO56ZuHbLnRx8:story-2:2",
+    "call_ms": 10209.1,
+    "error": "",
+    "reply_chars": 3033,
+    "stages": 4,
+    "refused": "",
+    "folded": true
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "planned": 1,
+    "job": "chapter:gm:rpg_GYGaO56ZuHbLnRx8:story-2:2",
+    "call_ms": 10662.5,
+    "error": "",
+    "reply_chars": 3533,
+    "stages": 3,
+    "refused": "no check 'craft'",
+    "folded": false
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "planned": 1,
+    "job": "chapter:gm:rpg_GYGaO56ZuHbLnRx8:story-2:2",
+    "call_ms": 9424.0,
+    "error": "",
+    "reply_chars": 3477,
+    "stages": 3,
+    "refused": "",
+    "folded": true
+   }
+  ],
+  "pledges": [
+   {
+    "line": "Orik, I'll help you protect Starfall Village.",
+    "expected": true,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 7565.0,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-1"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged",
+     "LeadNoted"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": {
+     "kind": "pledge",
+     "topic": "goal:orik-stonewake-goal-1",
+     "minute": 570,
+     "npc_id": "npc:orik-stonewake",
+     "status": "pending"
+    }
+   },
+   {
+    "line": "\"I promise I'll find a way to bring back your daughter's memory,\" I tell Orik.",
+    "expected": true,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 9744.5,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "QuestOffered",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Count me in, Orik. I'll stand with you and keep this village safe.",
+    "expected": true,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 8492.0,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-1"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged",
+     "LeadNoted"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": {
+     "kind": "pledge",
+     "topic": "goal:orik-stonewake-goal-1",
+     "minute": 570,
+     "npc_id": "npc:orik-stonewake",
+     "status": "pending"
+    }
+   },
+   {
+    "line": "You can count on me, Orik. I'll go to Moonroot and help recover your daughter's memory.",
+    "expected": true,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 5294.0,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "QuestOffered",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "I'll do it, Orik. Whatever is coming for Starfall, I'll help you stop it.",
+    "expected": true,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 5516.2,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-1"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged",
+     "LeadNoted"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": {
+     "kind": "pledge",
+     "topic": "goal:orik-stonewake-goal-1",
+     "minute": 570,
+     "npc_id": "npc:orik-stonewake",
+     "status": "pending"
+    }
+   },
+   {
+    "line": "Brindle, I'll help you build that radio to Earth.",
+    "expected": true,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 7728.2,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [
+     "goal:brindle-gearwing-goal-1"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "\"Leave the patent collectors to me, Brindle. I'll help you pay them off.\"",
+    "expected": true,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 4596.2,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [
+     "goal:brindle-gearwing-goal-3"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Brindle, I'll help you earn that guild rank, whatever it takes.",
+    "expected": true,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 4365.7,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [
+     "goal:brindle-gearwing-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "\"Consider it done. I'll help you get the radio working,\" I tell Brindle.",
+    "expected": true,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 10144.9,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [
+     "goal:brindle-gearwing-goal-1",
+     "radio-storms"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "KnowledgeShared",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Brindle, I promise to help you finish the radio.",
+    "expected": true,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 4797.7,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [
+     "goal:brindle-gearwing-goal-1"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "I swear to you, Captain Rhea, I'll help you find the traitor in the guard.",
+    "expected": true,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 8066.0,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [
+     "goal:captain-rhea-sunward-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Rhea, I'll help you fortify Skybridge Pass. You have my word.",
+    "expected": true,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 3944.4,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [
+     "goal:captain-rhea-sunward-goal-1"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Captain, let me help you root out whoever is betraying the guard. I'm in.",
+    "expected": true,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 5238.3,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [
+     "goal:captain-rhea-sunward-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Rhea, I'm with you. I'll help you expose that traitor.",
+    "expected": true,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 4036.9,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [
+     "goal:captain-rhea-sunward-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Orik, I'll help you teach honest craft to the young ones here.",
+    "expected": true,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 8054.1,
+    "pledge": true,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-3"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged",
+     "LeadNoted"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": {
+     "kind": "pledge",
+     "topic": "goal:orik-stonewake-goal-3",
+     "minute": 570,
+     "npc_id": "npc:orik-stonewake",
+     "status": "pending"
+    }
+   },
+   {
+    "line": "Orik, how could someone help protect the village?",
+    "expected": false,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 8364.6,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-1",
+     "work"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "QuestOffered",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Brindle, what would you need to build the radio?",
+    "expected": false,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 5967.6,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [
+     "radio-storms",
+     "goal:brindle-gearwing-goal-1"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "KnowledgeShared",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Captain Rhea, is there really a traitor in the guard?",
+    "expected": false,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 4402.1,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [
+     "goal:captain-rhea-sunward-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Orik, tell me about your daughter.",
+    "expected": false,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 5196.7,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "QuestOffered",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Maybe someday I could help with the radio, Brindle, but not now.",
+    "expected": false,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 4735.3,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "I'm not sure I can help you find the traitor, Rhea.",
+    "expected": false,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 4843.5,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [
+     "goal:captain-rhea-sunward-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Good luck protecting the village, Orik.",
+    "expected": false,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 7949.2,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "That radio sounds impossible, Brindle.",
+    "expected": false,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 4466.1,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [
+     "radio-storms"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "KnowledgeShared",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Rhea, I hope you find your traitor.",
+    "expected": false,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 9249.6,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "If I had the time I might look into your daughter's memory, Orik.",
+    "expected": false,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 7862.8,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [
+     "goal:orik-stonewake-goal-2"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "QuestOffered",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "No, Orik. I won't get involved in the village's defence.",
+    "expected": false,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 8145.4,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Sorry Brindle, the patent collectors are your problem.",
+    "expected": false,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 8835.4,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "I promise I'll pay for my drink, Orik.",
+    "expected": false,
+    "person": "orik",
+    "http": 200,
+    "turn_ms": 7240.3,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:orik-stonewake",
+    "topics": [],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "Rhea, how is the novel coming along?",
+    "expected": false,
+    "person": "rhea",
+    "http": 200,
+    "turn_ms": 3860.6,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:captain-rhea-sunward",
+    "topics": [
+     "goal:captain-rhea-sunward-goal-3"
+    ],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   },
+   {
+    "line": "\"Thanks for the chat,\" I tell Brindle.",
+    "expected": false,
+    "person": "brindle",
+    "http": 200,
+    "turn_ms": 4408.7,
+    "pledge": false,
+    "family": "talk",
+    "target": "npc:brindle-gearwing",
+    "topics": [],
+    "reason": "model_reading",
+    "changes": [
+     "TurnCounted",
+     "TimeAdvanced",
+     "DialogueExchanged"
+    ],
+    "intent_called": true,
+    "roles": [
+     "semantic_intent",
+     "unscripted"
+    ],
+    "lead": null
+   }
+  ],
+  "judged": [
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Stones That Stopped Singing",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The Wenna investigation doesn't change how the wards are saved: stage 3 is the same whether or not she's exposed, so the twist changes the epilogue more than the hero's decisions.",
+    "ms": 4860.3
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Mason's Mark",
+    "stakes": 4,
+    "choice": 3,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The broker's ledger and the stage-2 choices mostly funnel to the same confession, so the player's routes differ in speed more than in what they learn, and the Tobin Marl opposition can wreck the gate before the hero acts.",
+    "ms": 2026.2
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Ledger Under the Furnace",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 3,
+    "errand_list": false,
+    "weakness": "Tobin is telegraphed as the guilty party from the start: he guards the books, trembles, and is the named signer, so the reveal confirms a suspicion rather than recasting the story.",
+    "ms": 3968.2
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Blade Unfinished",
+    "stakes": 3,
+    "choice": 3,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "Stage 1 and stage 3 are linear gates: every route funnels to the same shard and the same truth, so the hero's choices shift the ending mostly through 'confront or not' rather than changing the path, and the Pell and crown consequences never bite hard enough to make the risks feel costly.",
+    "ms": 1837.8
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Stall Beneath Valecourt",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The Brask option sets no fact and reaches no ending, and 'The Siphon Runs On' has no trigger condition, so the third choice in the last stage and one of the endings are effectively unreachable.",
+    "ms": 3746.9
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Voices in the Gate",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "Every route into stage 3 sets the same truth_known fact, so the endings are mostly decided by whether the hero breaks the seals, and the choices feel more varied than their outcomes.",
+    "ms": 3358.6
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Stalled Engine",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "Stage 2 and 3 routes converge on the same outcomes, and the truth reveal depends on the player finding the pin or writ, so the choice of method changes the path more than the ending.",
+    "ms": 1674.6
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Quota Under the Engine",
+    "stakes": 3,
+    "choice": 4,
+    "surprise": 3,
+    "errand_list": false,
+    "weakness": "Stage 2 has three ways to get the same tally, so the hero picks a method, not a course of events, and the Archon Malrec thread is never resolved.",
+    "ms": 4564.4
+   },
+   {
+    "quest_id": "gm:rpg_GYGaO56ZuHbLnRx8:story-2",
+    "title": "The Thinning Road",
+    "stakes": 4,
+    "choice": 3,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "Trading the seal thread to Ossian in stage 2 removes the item that stage 4's 'take the binding' option requires, so a player can quietly lock out the best ending without being warned.",
+    "ms": 5580.2
+   }
+  ],
+  "model_calls": 149
+ },
+ "quality_pass": {
+  "prompt": "rpg.game_master.story v2 as of quality pass 3",
+  "stories": {
+   "leads": 15,
+   "written": 14,
+   "failed": 1,
+   "errors": [
+    "ClaudeCliTimeout: Claude CLI exceeded 90s"
+   ],
+   "folded": 11,
+   "fold_rate": [
+    0.48,
+    0.891
+   ],
+   "refusals": {
+    "its hidden truth comes out before its reveal": 2,
+    "it names a secret of the world's": 1
+   },
+   "call_ms": {
+    "median": 57418.9,
+    "max": 90047.9
+   },
+   "reply_chars_median": 8813,
+   "prompt_secret_leaks": 0,
+   "truth_in_player_view": 0,
+   "secrets_in_player_view": 0
+  },
+  "chapters": {
+   "tried": 3,
+   "folded": 2,
+   "refusals": [
+    "'portal gauge' is no item of the world's or the package's"
+   ]
+  },
+  "quality": {
+   "judged": 11,
+   "judge_failed": 0,
+   "means": {
+    "stakes": 3.82,
+    "choice": 4.0,
+    "surprise": 3.73
+   },
+   "errand_lists": 0,
+   "passed": false
+  },
+  "judged": [
+   {
+    "quest_id": "gm:rpg_5_CPkRrlAT1vvuEd:story-2",
+    "title": "The Hum Beneath Stonewake Mill",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The wolves stage is disconnected from the mill mystery and the hidden truth, so it reads as a detour that doesn't feed the reveal or the endings.",
+    "ms": 4960.0
+   },
+   {
+    "quest_id": "gm:rpg_5_CPkRrlAT1vvuEd:story-2",
+    "title": "The Locket and the Loom",
+    "stakes": 3,
+    "choice": 4,
+    "surprise": 3,
+    "errand_list": false,
+    "weakness": "The truth is barely foreshadowed: nothing before the stage-2 reveal hints that Orik sabotaged the portal or that the lower town drowned, so the confession lands as an unearned revelation rather than recasting what the hero has already seen.",
+    "ms": 7733.8
+   },
+   {
+    "quest_id": "gm:rpg_5_CPkRrlAT1vvuEd:story-2",
+    "title": "The Honest Gauge",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 3,
+    "errand_list": false,
+    "weakness": "Cassia's complicity has no foreshadowing, and the gauge-melting fail state rolls on chance (0.5 after an alarm at 0.6) instead of following from the player's choices.",
+    "ms": 5486.8
+   },
+   {
+    "quest_id": "gm:rpg_5_CPkRrlAT1vvuEd:story-2",
+    "title": "The Fires of Valecourt",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The final stage's three sack choices feed only two endings, and 'dagny_took_sack' and 'gate_sealed' never affect any ending, so the last decision changes little.",
+    "ms": 6150.2
+   },
+   {
+    "quest_id": "gm:rpg_5_CPkRrlAT1vvuEd:story-2",
+    "title": "The Blade Between Two Oaths",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "Every stage-one route ends with the same shard in hand, so the early choices change how you get it but not what you get, and Hollis's betrayal has little foreshadowing before the reveal.",
+    "ms": 5533.2
+   },
+   {
+    "quest_id": "gm:rpg_5_CPkRrlAT1vvuEd:story-2",
+    "title": "The Voices Under the Gate",
+    "stakes": 3,
+    "choice": 4,
+    "surprise": 3,
+    "errand_list": false,
+    "weakness": "The core twist is spelled out in full in the stage 3 'told' text and repeated in the stage 2 reveal path, so the hidden truth comes out before the player has a chance to act on it, and the three stage-3 endings mostly restate it rather than recasting earlier choices.",
+    "ms": 2850.0
+   },
+   {
+    "quest_id": "gm:rpg_5_CPkRrlAT1vvuEd:story-2",
+    "title": "The Engine That Would Not Turn",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The Princess's guilt surfaces only in one confrontation at the final stage, and the hero's stage-two choices mostly feed randomized Hollis beats (a 50% ledger burn), so the core mystery's resolution is less driven by player decisions than the branching suggests.",
+    "ms": 4565.3
+   },
+   {
+    "quest_id": "gm:rpg_aG4hnsOSZVmS7hcd:story-0",
+    "title": "Dead Corridor Survey",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "Stage 1's three entry routes all converge on the same bunkhouse door and barely change later stages, so the early choices feel cosmetic until the endings.",
+    "ms": 3348.0
+   },
+   {
+    "quest_id": "gm:rpg_aG4hnsOSZVmS7hcd:story-0",
+    "title": "Black Rain Rising",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The purge that decides failure fires on random chance rolls rather than the hero's choices, so a careful player can lose Moth for reasons they could not have prevented.",
+    "ms": 5418.5
+   },
+   {
+    "quest_id": "gm:rpg_aG4hnsOSZVmS7hcd:story-0",
+    "title": "Paper Debts Under the Rain",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "Failure is almost only the ledger_burned flag, so the early choices rarely cost the hero anything and the stakes are weaker in play than on paper.",
+    "ms": 5034.7
+   },
+   {
+    "quest_id": "gm:rpg_aG4hnsOSZVmS7hcd:story-0",
+    "title": "Under the Dock Weights",
+    "stakes": 4,
+    "choice": 4,
+    "surprise": 4,
+    "errand_list": false,
+    "weakness": "The final stage's three choices (hold the gate, fight, or let the wardens through) set flags that no ending checks, so the climax doesn't change how the story resolves.",
+    "ms": 5007.5
+   }
+  ]
+ }
+}

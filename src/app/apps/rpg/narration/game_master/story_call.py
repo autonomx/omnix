@@ -25,31 +25,80 @@ from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_dat
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
-STORY_TIMEOUT_SECONDS = 60.0  # the direction call's limit, tuned once measured
+# A story is written by a job after the turn commits, so no one waits on it: measured 2026-12-06 on Haiku (effort
+# low), a package takes 25-90 s, so the direction call's 60 s cut the longest ones off.
+STORY_TIMEOUT_SECONDS = 120.0
 STORY_MAX_TOKENS = 6000  # a package is far larger than a direction's
 _PACKAGE_SHAPE = (
-    "{{\"title\", \"premise\", \"stakes\", \"truth\", \"keeper\", \"reveal_stage\", \"chapters\", "
-    "\"people\": [{{\"key\", \"name\", \"description\", \"role\", \"location_id\", \"schedule\"}}], "
-    "\"places\": [{{\"key\", \"name\", \"description\", \"roads\": [{{\"to\", \"travel_time\"}}]}}], "
-    "\"items\": [{{\"key\", \"name\", \"description\", \"type\", \"location_id\"}}], "
-    "\"creatures\": [{{\"key\", \"name\", \"description\", \"level\", \"hp\", \"damage_max\", \"defense\"}}], "
-    "\"stages\": [{{\"summary\", \"deadline_hours\", \"ways\": [{{\"label\", \"told\", \"sets\": [{{\"fact\", \"value\", "
-    "\"told\"}}], \"conditions\": [{{\"kind\", \"subject\", \"target\", \"about\", \"count\", \"value\", "
-    "\"at_least\"}}]}}]}}], "
-    "\"knowledge\": [{{\"npc\", \"text\", \"topics\", \"shares\", \"price_copper\", \"trust_needed\"}}], "
-    "\"opposition\": [{{\"npc\", \"summary\", \"beats\": [{{\"when\", \"sets\", \"move\": {{\"location\", "
-    "\"activity\"}}, \"rumour\", \"chance\"}}]}}], "
-    "\"fail_when\", \"endings\": [{{\"title\", \"when\", \"told\", \"sets\", \"effects\": [{{\"whereabouts\": "
-    "{{\"npc\", \"location\", \"activity\"}}}} or {{\"standing\": {{\"group\", \"delta\"}}}} or {{\"opens\"}}]}}], "
-    "\"reward\": {{\"xp\", \"copper\"}}}}"
+    "{{\"title\": \"The Ledger Under the Mill\", \"premise\": \"what the hero is drawn into\", \"stakes\": \"what is lost "
+    "if the hero fails\", \"truth\": \"the hidden truth\", \"keeper\": \"npc id or a new person's key\", "
+    "\"reveal_stage\": 2, \"chapters\": 1, "
+    "\"people\": [{{\"key\": \"clerk\", \"name\": \"Tamsin Reed\", \"description\": \"...\", \"role\": \"night clerk\", "
+    "\"location_id\": \"place id or key\", \"schedule\": [{{\"from_hour\": 8, \"to_hour\": 20, \"location_id\": "
+    "\"place id or key\", \"activity\": \"...\"}}]}}], "
+    "\"places\": [{{\"key\": \"cellar\", \"name\": \"...\", \"description\": \"...\", \"roads\": [{{\"to\": \"place id or "
+    "key\", \"travel_time\": \"20 minutes\"}}]}}], "
+    "\"items\": [{{\"key\": \"ledger\", \"name\": \"...\", \"description\": \"...\", \"type\": \"quest\", \"location_id\": "
+    "\"place id or key\"}}], "
+    "\"creatures\": [{{\"key\": \"...\", \"name\": \"...\", \"description\": \"...\", \"level\": 2, \"hp\": 20, "
+    "\"damage_max\": 6, \"defense\": 11}}], "
+    "\"stages\": [{{\"summary\": \"...\", \"deadline_hours\": 24, \"ways\": [{{\"label\": \"bribe the night clerk\", "
+    "\"told\": \"...\", \"sets\": [{{\"fact\": \"clerk_bribed\", \"value\": true}}], \"conditions\": [{{\"kind\": \"talk\", "
+    "\"subject\": \"clerk\", \"about\": [\"ledger\"]}}, {{\"kind\": \"check\", \"subject\": \"persuade\", \"target\": "
+    "\"clerk\"}}]}}, {{\"label\": \"trade the seal for it\", \"told\": \"...\", \"sets\": [{{\"fact\": "
+    "\"seal_traded\", \"value\": true}}], \"conditions\": [{{\"kind\": \"give\", "
+    "\"subject\": \"item id or key\", \"target\": \"clerk\"}}]}}]}}], "
+    "\"knowledge\": [{{\"npc\": \"npc id or key\", \"text\": \"...\", \"topics\": [\"ledger\"], \"shares\": \"for_price\", "
+    "\"price_copper\": 30}}], "
+    "\"opposition\": [{{\"npc\": \"npc id or key\", \"summary\": \"...\", \"beats\": [{{\"when\": {{\"clerk_bribed\": true}}, "
+    "\"sets\": [{{\"fact\": \"ledger_burned\", \"value\": true}}], \"move\": {{\"location\": \"place id or key\", "
+    "\"activity\": \"...\"}}, \"rumour\": \"...\", \"chance\": 1}}]}}], "
+    "\"fail_when\": {{\"ledger_burned\": true}}, "
+    "\"endings\": [{{\"title\": \"...\", \"when\": {{\"seal_traded\": true}}, \"told\": \"...\", \"effects\": "
+    "[{{\"standing\": {{\"group\": \"group id\", \"delta\": 5}}}}]}}, {{\"title\": \"...\", \"when\": "
+    "{{\"clerk_bribed\": true}}, \"told\": \"...\"}}, {{\"title\": \"...\", \"told\": \"...\"}}], "
+    "\"reward\": {{\"xp\": 50, \"copper\": 120}}}}"
+)
+_TYPES = (
+    "The example shows each field's type: reveal_stage counts stages from 0; chapters is a number (1 to 4); "
+    "when and fail_when are objects of fact names and values, never sentences; about and topics are lists of words; "
+    "a beat's chance is 0.1 to 1, and 1 for a beat that loses the story (one setting a fail_when fact): a loss follows "
+    "from what the hero chose, never from chance alone; an effect is {{\"whereabouts\": {{\"npc\", \"location\", \"activity\"}}}}, "
+    "{{\"standing\": {{\"group\", \"delta\"}}}} or {{\"opens\": a quest id from WORLD's quests}}. A check's target, when it has one, is the person it is made on; a give's subject is the thing, its target the "
+    "person. A defeat's subject is a creature (the package's or WORLD's bestiary), never a person: a person is overcome "
+    "by a check (intimidate, deceive) or a talk. A hold or give names an item; a story fact is read by a condition of "
+    "kind fact. PROTECTED people (the hero's companions and quest givers) are never "
+    "the opposition. An item lies "
+    "at a place: its location_id is a place, never a person. The title and a new entry's name are ones the world does "
+    "not use; use the world's own entry by its id instead. The premise and stakes never give the truth away: plant a "
+    "clue to it in a stage before the reveal stage. Write the truth as sentences of eight words or more, each saying "
+    "who did what and why; before the reveal stage no line may repeat most of a truth sentence's words, not even to "
+    "deny it, or the package is refused. "
 )
 _PROMPT = prompt_template(
-    "rpg.game_master.story", "1",
+    "rpg.game_master.story", "2",
     "You are the game master of a role-playing campaign. The hero's conversation gave a LEAD: write the short story "
     "it becomes, told as a quest the hero can play. Make it a story, not an errand list: a cast who want different "
     "things, at least one person working against the hero, a hidden truth one cast person (the keeper) holds that "
     "comes out at one stage, several ways through each stage (talk, a check, a place, a thing given or held, a fight), "
     "and endings that change the world. The first chapter has 3 to 5 stages; a long story may plan up to 4 chapters. "
+    "STAKES: name who or what in WORLD is lost or changed if the hero fails, and by when (a stage's deadline_hours); "
+    "the hero risks something too: their own safety (a fight with a creature, a fail_when), an ally's trust, or a "
+    "group's standing. "
+    "CHOICES: a stage's ways are different bargains, not different roads to the same place: each costs or risks "
+    "something its own way (an ally's trust, a favour owed, a thing given up, a fight with a creature), and sets its "
+    "own fact "
+    "(clerk_bribed, seal_traded): no two ways of a stage set the same fact. Those facts change what comes after: an opposition beat answers one, and the endings "
+    "need different ones, so how the hero got through decides how it ends. Endings are tried in order and the first "
+    "whose when holds is taken: list the most particular first, and give 2 or 3 that differ in who wins and what the "
+    "hero gave up. The hero takes one way of each stage, so an ending never needs the facts of two ways of one stage. "
+    "A when reads only what a way or a beat sets: a fact nothing set matches no value, so for what did not happen "
+    "list that ending later. "
+    "SURPRISE: the hidden truth turns the premise around (the one who asked is part of it, the enemy "
+    "had a reason, the thing sought is not what it seemed), never just a name the hero was missing. CLUES: before "
+    "the reveal stage, a person's knowledge or a way's told line shows a detail that does not fit the premise, "
+    "without saying the truth. Every fact a way sets is read later (by a beat, a later way's fact condition, or an "
+    "ending), the last stage's facts by the endings. "
     "Use the world's own people, places and things by their ids in WORLD where they fit; add at most 3 people, 2 "
     "places, 2 items and 1 creature, each with a short key the rest of the package names it by. A condition's kind "
     "is one of reach, talk, hold, give, defeat, check, companion, fact or regard; its subject is an id or a key "
@@ -59,16 +108,23 @@ _PROMPT = prompt_template(
     "opposition's beats read them in when; fail_when names the facts that lose the story. Every ending but the last "
     "has a when; the last has none. The hidden truth appears only in truth and in the reveal stage's told lines. "
     "Knowledge shares is freely, for_price, when_trusted or never. Keep the reward within BUDGETS. Never write the "
-    "hero's choices for them. Reply with JSON only: " + _PACKAGE_SHAPE + ". " + WORLD_DATA_RULE + "\nCONTEXT: ",
+    "hero's choices for them. Reply with JSON only, shaped as this example: " + _PACKAGE_SHAPE + ". " + _TYPES
+    + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _CHAPTER = prompt_template(
-    "rpg.game_master.chapter", "1",
+    "rpg.game_master.chapter", "2",
     "You are the game master of a role-playing campaign. A story quest has reached the end of a chapter: write its "
     "next chapter from what the hero chose (STORY's stages done and the facts that hold). 3 to 5 stages, each with "
     "a summary and ways through, each way with a short public label, a told line, the facts it sets and its "
     "conditions (kind reach, talk, hold, give, defeat, check, companion, fact or regard; the subject an id in WORLD). "
-    "The story's facts are short names. Never write the hero's choices for them. Reply with JSON only: "
-    "{{\"stages\": [{{\"summary\", \"deadline_hours\", \"ways\": [{{\"label\", \"told\", \"sets\", \"conditions\"}}]}}]}}. "
+    "The story's facts are short names. A chapter adds no one and nothing: every id is WORLD's or STORY's own. "
+    "Each way sets its own fact, and the hero's earlier facts change which ways are open or what they cost. Never "
+    "write the hero's choices for them. Reply with JSON only: "
+    "{{\"stages\": [{{\"summary\": \"...\", \"deadline_hours\": 24, \"ways\": [{{\"label\": \"...\", \"told\": \"...\", "
+    "\"sets\": [{{\"fact\": \"gate_opened\", \"value\": true}}], \"conditions\": [{{\"kind\": \"reach\", \"subject\": "
+    "\"place id\"}}]}}]}}]}}. about is a list of words; a check's subject names its kind (persuade, intimidate, "
+    "deceive, haggle, sneak, climb, pick_lock, recall_lore, search, notice) and its target the person it is made on; "
+    "a give's subject is the thing, its target the person; a defeat's subject is a creature, never a person. "
     + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 
@@ -124,13 +180,15 @@ def _lead_view(simulation: Mapping[str, Any], lead: Mapping[str, Any]) -> dict[s
 def _context(document: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.narration.game_master.direction_call import _palette, _state
     from app.apps.rpg.rules.budgets import budget
+    from app.apps.rpg.rules.direction import protected
 
     simulation = _d(_sections.simulation_state_of(document))
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     world = _d(_sections.world_model_of(simulation))
     return {"WORLD": {**_palette(simulation),
                       "groups": {group_id: _s(_d(row).get("name")) for group_id, row in _d(world.get("groups")).items()}},
-            "STATE": _state(document), "BUDGETS": budget(simulation, level).model_dump(mode="json")}
+            "STATE": _state(document), "BUDGETS": budget(simulation, level).model_dump(mode="json"),
+            "PROTECTED": sorted(protected(simulation))}
 
 
 def _record(session_id: str, document: Mapping[str, Any], proposal_id: str, kind: str,

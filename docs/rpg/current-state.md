@@ -87,8 +87,26 @@ shared piece of knowledge its author marked as a story hook, notes a lead; a job
 story as a package (cast, places, things, a hidden truth one person keeps, stages with several ways, an opposition with
 its own goals, endings with effects, up to four chapters), checked all or nothing and kept in the campaign that made it.
 It is offered when its giver is with the hero; the player sees only its stages done and the current one's ways, never
-its truth before its reveal. A world's author may switch the stories off (How It Plays). Not run: the model-dependent
-gates (intent with the `pledge` slot, narration, story quality).
+its truth before its reveal. A world's author may switch the stories off (How It Plays). Measured with the live model
+(2026-12-06, Haiku at low effort, `scripts/rpg_story_eval.py`,
+[rpg-story-quests-2026-12-06.json](../measurements/rpg-story-quests-2026-12-06.json)): the reading's `pledge` is right
+on 30 of 30 typed lines (promises, near-misses, questions, refusals; precision and recall 1.0, lower bound 0.80). As
+committed, no story folded (0 of 6: the prompt named the package's fields but not their shapes); with prompt v2 (a
+typed example) and four checker fixes (roads between two new places, a step past midnight, a check made on a place, an
+id written without its prefix or a key written as an id), 9 of 10 fold, a story call takes 39 s (median; 51 s most, the
+limit is 60 s), and no prompt held a secret nor any player view a truth. 2 of 3 next chapters fold. The judge (the
+same model) scores the folded stories 3.78 on stakes, 3.67 on choice and 3.78 on surprise, under the 4 the gate asks:
+the ways of a stage tend to reach the same outcome. Then (owner, same day): Vesper-9's bundle gained each person's
+routine (their lore's goal) and knowledge (what they say openly, and the trouble they are in now as a hook; no hidden
+truth), so leads start there; a quest still on offer no longer protects its giver from a lead (`protected(...,
+offers=False)`; the game master still may not move them). Three quality passes on 15 leads (10 Aurelia, 5 Vesper-9)
+reworded the prompt (stakes the hero shares, ways that cost differently and set their own facts, endings that read
+them, a truth that turns the premise, defeat only of creatures) and taught the checker three readings (a check written
+as its kind or named by its skill, a move written without its name): quality settles at 3.8 to 4.0 a score (3.82, 4.0,
+3.73 on the last whole pass), 11 of 15 fold, 2 of 3 chapters. Under 4 still: the judge gives most stories 4 and almost
+never 5, so a mean of 4 asks that none draw a 3. A story call now takes 57 s median (90 s at most), so its limit is
+120 s (it is a job after the turn; no one waits on it). A fourth pass was cut short (8 of 11 folded, not judged) when
+Docker Desktop ran out of memory. Not run: the intent and narration benchmarks.
 
 ## Proposed, not decided
 

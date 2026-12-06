@@ -428,8 +428,8 @@
     "version": "1"
   },
   "rpg.game_master.chapter": {
-    "sha256": "4643308e87eecbde7e5a40de95d373d680ba995bd181656155b53a3d7c1770ea",
-    "version": "1"
+    "sha256": "15668cbf7f9353512a3573fa5d31b5905ef21582bf7fdc672b7dce799a8eb74c",
+    "version": "2"
   },
   "rpg.game_master.direction": {
     "sha256": "afa95bbc7b9077a0ae0a3e94ae7c342d77e43d6a8fa5f72015ffc25a01dd25be",
@@ -440,8 +440,8 @@
     "version": "1"
   },
   "rpg.game_master.story": {
-    "sha256": "51b7bedf4202455f11dd52435ac776a2eb63d45b0674b8b80ad5a3e1d7668998",
-    "version": "1"
+    "sha256": "aee9d7d07f4a030b7e53d911a032299ff37ee29e97578860c83383cfc8593020",
+    "version": "2"
   },
   "rpg.lore_review.consistency": {
     "sha256": "c8a85667e16a7f454687221333195e027870f90709f9f25723b3a9c6270ea8c1",

@@ -4,7 +4,8 @@ A lead comes only from what the rules already decided, never from anyone's wordi
 of the speaker's topics the reading named (a goal of theirs, or something they know), or the dialogue plan shared a
 piece of knowledge its author (or an earlier story) marked as a **hook**. The turn that makes it records it
 (``LeadNoted``); a story job is queued for it after that turn commits. At most one lead a turn, a pledge before a
-reveal, and none at all while another is pending, in a fight, to someone protected or hidden, on a topic an open
+reveal, and none at all while another is pending, in a fight, to someone protected (a companion, or someone a quest
+the hero took up needs: a quest still on offer protects no one here) or hidden, on a topic an open
 quest already has, when the plan offered one of the world's quests (it does for a goal one of them answers), when the
 world's author switched stories off, or past the limits (``rules/quest/story.py``).
 """
@@ -59,7 +60,8 @@ def note_lead(simulation: Mapping[str, Any], npc_id: str, changes: Sequence[Stat
     if not npc_id or not generation_on(simulation) or pending_lead(simulation) is not None:
         return []
     person = world_entries(simulation).get(npc_id)
-    if person is None or person.get("hidden") is True or person.get("secret") is True or npc_id in protected(simulation):
+    if (person is None or person.get("hidden") is True or person.get("secret") is True
+            or npc_id in protected(simulation, offers=False)):
         return []
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return []
