@@ -165,7 +165,7 @@ world-metadata keys) and the maps are derived. Travel and entering stay the trav
 
 ## Phases
 
-All four phases are built (2026-12-05, uncommitted).
+All four phases are built (2026-12-05; committed d11f6dec3a).
 
 - Phase 1: `world/map_atlas.py`, `map_geography.py`, `map_atlas_assembler.py`, `map_interior_assembler.py`,
   `map_drawn.py`, `genesis/worlds/map_atlas_source.py`, the routes in `edge/api/feature_routes/rpg_map_routes.py`;
@@ -226,7 +226,7 @@ weapon-laden coat check; the shrine's star pool), about 22 s and $0.05 a place a
 Sonnet at high effort drew finer detail that does not show at map size, at twice the time; Opus was no better and
 tried to letter a sign. The layout was the weak part: it dropped the big centrepieces (the shrine's pool in every run).
 
-**Phases** (all built 2026-12-05, uncommitted).
+**Phases** (all built 2026-12-05; committed d11f6dec3a).
 
 1. **Layout:** `map_interior_assembler.InteriorPlan` (rooms, the front room first; pieces against the back wall, a
    side wall, free-standing, or `center`). A room's centrepieces are placed first, nearest its middle; a plan's

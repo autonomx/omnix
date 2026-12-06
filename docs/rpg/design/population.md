@@ -5,7 +5,7 @@ full one when the hero gets involved), Q-26 (a town is peopled when the hero fir
 world's, copied per campaign; authored people stay; a world setting for how many, by default by the town's size) and
 Q-27 (a city world's district is its town; homes are abstract; made per install; the World Forge route), Q-28 (the
 app's default chat model, no setting of its own) and Q-29 (made sellers may sell plain new goods). Built 2026-12-06
-(uncommitted; "As built" below); its spike ran the same day.
+(committed d11f6dec3a; "As built" below); its spike ran the same day.
 Revised after a review the same day: the review's blockers are answered in the rules below; its file references are
 kept where they decide the build.
 
@@ -182,7 +182,7 @@ Gates per roadmap §6: RPG suites, playthroughs (an arrival peoples a town; buyi
 two campaigns share a town's people and diverge; the hero leaves before the people are ready and still gets them; a
 rewind past the fold), the published-world golden, F2, and the model-dependent gates for the new prompt.
 
-## As built (2026-12-06, uncommitted)
+## As built (2026-12-06, d11f6dec3a)
 
 - Code: `rules/population.py` (checks, prices, slices, the fold, deepening, crowd lines), `world/population_unit.py`
   (the unit from the atlas, the digest), `genesis/worlds/population_authoring.py` (the job body, the World Forge
