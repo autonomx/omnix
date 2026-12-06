@@ -18,6 +18,7 @@ import {
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   type ISeriesPrimitive,
+  type ITimeScaleApi,
   type LineData,
   type Logical,
   type MouseEventParams,
@@ -135,6 +136,48 @@ export function constrainZoomOutRange(
   const anchorRatio = (anchor - nextRange.from) / nextWidth;
   const from = anchor - maxWidth * anchorRatio;
   return { from, to: from + maxWidth };
+}
+
+const WHEEL_LINE_PIXELS = 33;
+
+/** A wheel delta in pixels: Firefox reports mouse-wheel steps in lines (about 3 a notch), not pixels (about 100). */
+export function wheelDeltaPixels(delta: number, deltaMode: number, pageSize: number): number {
+  if (deltaMode === 1) return delta * WHEEL_LINE_PIXELS;
+  if (deltaMode === 2) return delta * pageSize;
+  return delta;
+}
+
+export type WheelGesture = { axis: 'pan' | 'zoom'; at: number };
+const WHEEL_GESTURE_GAP_MS = 200;
+
+/**
+ * Whether a wheel event pans or zooms time. A gesture keeps the axis it starts with until the wheel
+ * pauses: a trackpad's vertical scroll carries sideways drift, and panning on it moved the chart
+ * left and right mid-zoom. A new gesture pans only when it is mostly sideways.
+ */
+export function wheelGestureAxis(previous: WheelGesture | null, deltaX: number, deltaY: number, at: number): WheelGesture {
+  if (previous && at - previous.at >= 0 && at - previous.at < WHEEL_GESTURE_GAP_MS) return { axis: previous.axis, at };
+  return { axis: Math.abs(deltaX) > Math.abs(deltaY) ? 'pan' : 'zoom', at };
+}
+
+/**
+ * The exact, fractional logical position under x. `coordinateToLogical` rounds up to a whole bar, and a
+ * zoom anchored on that rounded bar shifts the chart sideways by up to a bar per wheel step (jitter).
+ * Bars map to coordinates linearly, so two neighbouring whole bars give the exact position.
+ */
+export function fractionalLogicalAtCoordinate(
+  timeScale: Pick<ITimeScaleApi<Time>, 'logicalToCoordinate'>,
+  range: LogicalRange,
+  x: number,
+): number | null {
+  if (!Number.isFinite(x)) return null;
+  const base = Math.round(range.from);
+  const start = timeScale.logicalToCoordinate(base as Logical);
+  const next = timeScale.logicalToCoordinate((base + 1) as Logical);
+  if (start === null || next === null) return null;
+  const spacing = next - start;
+  if (!Number.isFinite(spacing) || spacing <= 0) return null;
+  return base + (x - start) / spacing;
 }
 
 function timestamp(value: string): UTCTimestamp {
@@ -1608,15 +1651,22 @@ export class TradingChartAdapter {
     this.assertActive();
     const timeScale = this.chart.timeScale();
     const range = timeScale.getVisibleLogicalRange();
-    const anchor = timeScale.coordinateToLogical(x);
+    const anchor = range ? fractionalLogicalAtCoordinate(timeScale, range, x) : null;
     if (!range || anchor === null || !Number.isFinite(deltaY)) return;
     const normalizedDelta = Math.max(-0.35, Math.min(0.35, deltaY / 500));
     const factor = Math.exp(normalizedDelta);
-    const nextRange: LogicalRange = {
-      from: anchor - (anchor - range.from) * factor,
-      to: anchor + (range.to - anchor) * factor,
+    // Scale the visible edges, half a bar outside `from` and `to`, about the anchor: that is what keeps
+    // the point under the pointer still. Scaling `from` and `to` themselves drifted it on every step.
+    const edges = { from: range.from - 0.5, to: range.to + 0.5 };
+    const nextEdges: LogicalRange = {
+      from: anchor - (anchor - edges.from) * factor,
+      to: anchor + (edges.to - anchor) * factor,
     };
-    timeScale.setVisibleLogicalRange(constrainZoomOutRange(nextRange, this.maxZoomOutRange, anchor));
+    const maxEdges = this.maxZoomOutRange
+      ? { from: this.maxZoomOutRange.from - 0.5, to: this.maxZoomOutRange.to + 0.5 }
+      : null;
+    const constrained = constrainZoomOutRange(nextEdges, maxEdges, anchor);
+    timeScale.setVisibleLogicalRange({ from: constrained.from + 0.5, to: constrained.to - 0.5 });
   }
 
   panTimeByPixels(deltaX: number): void {
@@ -1784,6 +1834,22 @@ export class TradingChartAdapter {
     const priceScaleWidth = this.chart.priceScale(this.priceScaleSide).width();
     if (!Number.isFinite(x) || width <= 0 || priceScaleWidth <= 0) return false;
     return this.priceScaleSide === 'right' ? x >= width - priceScaleWidth : x <= priceScaleWidth;
+  }
+
+  /** Whether a y coordinate relative to the chart element is on the time axis along the bottom. */
+  isTimeScaleCoordinate(y: number): boolean {
+    this.assertActive();
+    const height = this.chart.chartElement().getBoundingClientRect().height;
+    const timeScaleHeight = this.chart.timeScale().height();
+    if (!Number.isFinite(y) || height <= 0 || timeScaleHeight <= 0) return false;
+    return y >= height - timeScaleHeight && y <= height;
+  }
+
+  /** Default bar spacing and right offset, scrolled to the latest bar: the time axis's double-click reset. */
+  resetTimeScale(): void {
+    this.assertActive();
+    this.chart.timeScale().resetTimeScale();
+    this.notifyViewportChange();
   }
 
   setPriceScaleAutoScale(autoScale: boolean): void {

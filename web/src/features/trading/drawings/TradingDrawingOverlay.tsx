@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { TradingChartAdapter } from '../chart/chartAdapter';
+import { wheelDeltaPixels, type TradingChartAdapter } from '../chart/chartAdapter';
 import type { CoreIndicatorId } from '../indicators/coreIndicators';
 import type { TradingAlertIndicatorId } from '../tradingTypes';
 import {
@@ -138,7 +138,7 @@ function zoomOnWheel(adapter: TradingChartAdapter | null, event: React.WheelEven
   const bounds = event.currentTarget.getBoundingClientRect();
   event.preventDefault();
   event.stopPropagation();
-  adapter.zoomAtCoordinate(event.clientX - bounds.left, event.deltaY);
+  adapter.zoomAtCoordinate(event.clientX - bounds.left, wheelDeltaPixels(event.deltaY, event.deltaMode, bounds.height));
 }
 
 /** The pointer in pane pixels. */

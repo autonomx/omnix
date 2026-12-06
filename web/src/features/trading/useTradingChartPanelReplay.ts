@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { wheelDeltaPixels, wheelGestureAxis, type WheelGesture } from './chart/chartAdapter';
 import { useTradingCommand } from './commands/useTradingCommands';
 import { replayBarAtClock, replayClockForBar, replayVisibleCount } from './replayClock';
 import { TradingChartPanelProps } from './tradingChartPanelModel';
@@ -147,6 +148,7 @@ function useChartWheelZoom({ adapter, adapterRef, hostRef }: Pick<ChartReplayInp
     // React delegates wheel events through a passive listener in this setup.
     // Use a native non-passive listener because chart zoom intentionally
     // consumes the wheel event so the page does not scroll underneath it.
+    let gesture: WheelGesture | null = null;
     const handleChartWheel = (event: WheelEvent) => {
       const targetAdapter = adapterRef.current;
       if (!targetAdapter) return;
@@ -155,19 +157,22 @@ function useChartWheelZoom({ adapter, adapterRef, hostRef }: Pick<ChartReplayInp
       const bounds = host.getBoundingClientRect();
       const x = event.clientX - bounds.left;
       const y = event.clientY - bounds.top;
+      const deltaX = wheelDeltaPixels(event.deltaX, event.deltaMode, bounds.width);
+      const deltaY = wheelDeltaPixels(event.deltaY, event.deltaMode, bounds.height);
       if (targetAdapter.isPriceScaleCoordinate(x)) {
-        targetAdapter.zoomPriceScaleAtCoordinate(y, event.deltaY);
+        targetAdapter.zoomPriceScaleAtCoordinate(y, deltaY);
         return;
       }
-      if (event.deltaX !== 0) {
-        targetAdapter.panTimeByPixels(-event.deltaX);
+      gesture = wheelGestureAxis(gesture, deltaX, deltaY, event.timeStamp);
+      if (gesture.axis === 'pan') {
+        targetAdapter.panTimeByPixels(-deltaX);
         return;
       }
       if (event.shiftKey) {
-        targetAdapter.zoomPriceScaleAtCoordinate(y, event.deltaY);
+        targetAdapter.zoomPriceScaleAtCoordinate(y, deltaY);
         return;
       }
-      targetAdapter.zoomAtCoordinate(x, event.deltaY);
+      targetAdapter.zoomAtCoordinate(x, deltaY);
     };
 
     host.addEventListener('wheel', handleChartWheel, { capture: true, passive: false });
