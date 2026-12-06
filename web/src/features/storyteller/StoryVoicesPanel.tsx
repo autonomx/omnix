@@ -4,7 +4,7 @@
  * is kept with the project; only the castable voices are ever given to a part automatically.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { storyApiClient, type StoryProject, type StoryVoiceCast } from './api/storyClient';
+import { storyApiClient, type StoryProject, type StoryVoiceCast, type StoryVoiceOption } from './api/storyClient';
 
 const voicesKey = (project: StoryProject) => ['story', 'voices', project.id, project.characters.map((character) => character.id).join(',')];
 
@@ -63,8 +63,6 @@ export function StoryVoicesPanel({ project }: { project: StoryProject | null }) 
     </section>
   );
 }
-
-type StoryVoiceOption = StoryVoiceCast['voices'][number];
 
 /** The voices the server may give a part, then the rest of the library, which only the writer may pick. */
 function VoiceOptions({ voices }: { voices: StoryVoiceOption[] }) {

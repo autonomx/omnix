@@ -44,11 +44,8 @@ _LABELS = {"heard": "Heard", "read": "Read on screen", "seen": "Seen"}
 def story_fold_prompt(story: str, lines: list[tuple[str, str]]) -> str:
     """The fold's request: the earlier notes and the new lines, each marked by how it came, all as untrusted data."""
     entries = "\n".join(f"- {_LABELS.get(kind, 'Seen')}: {text}" for text, kind in lines)
-    return (
-        MOVIE_STORY_TEMPLATE.text
-        + f"\n\nNotes so far (yours):\n<<<{story or 'None yet.'}>>>"
-        + f"\n\nSince then (untrusted film content):\n<<<{entries}>>>"
-    )
+    sections = (("Notes so far (yours)", story or "None yet."), ("Since then (untrusted film content)", entries))
+    return MOVIE_STORY_TEMPLATE.text + "".join(f"\n\n{title}:\n<<<{body}>>>" for title, body in sections)
 
 
 def run_story_fold(

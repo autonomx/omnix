@@ -19,6 +19,7 @@ export type StoryMove = components['schemas']['StoryMove'];
 export type StoryImportItem = components['schemas']['StoryImportItem'];
 export type StoryImportResult = components['schemas']['StoryImportResult'];
 export type StoryVoiceCast = components['schemas']['StoryVoiceCast'];
+export type StoryVoiceOption = components['schemas']['StoryVoiceOption'];
 export type StoryCastVoice = components['schemas']['StoryCastVoice'];
 export type StoryOutlineChapter = components['schemas']['StoryOutlineChapter'];
 export type StoryOutlineChapterInput = components['schemas']['StoryOutlineChapterInput'];
