@@ -1,0 +1,186 @@
+/* The Voices panel (RpgVoicesPanel.tsx): the Read aloud setting, then one card per speaker. */
+@layer features {
+  .rpg-voices {
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .rpg-voices-reading {
+    align-items: center;
+    background: color-mix(in srgb, var(--accent-violet-660) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 24%, transparent);
+    border-radius: 0.75rem;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    padding: 0.65rem 0.8rem;
+  }
+
+  .rpg-voices-reading > div {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .rpg-voices-reading strong {
+    color: var(--fg-slate-970-2);
+    font-size: 0.92rem;
+  }
+
+  .rpg-voices-reading span {
+    color: var(--fg-slate-730);
+    font-size: 0.8rem;
+  }
+
+  .rpg-voices-intro,
+  .rpg-voices-empty {
+    color: var(--fg-slate-730);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  .rpg-voices-note {
+    border-left: 3px solid var(--fg-yellow-770);
+    color: var(--fg-slate-870);
+    font-size: 0.8rem;
+    margin: 0;
+    padding: 0.2rem 0 0.2rem 0.6rem;
+  }
+
+  .rpg-voices-status {
+    font-size: 0.8rem;
+    margin: 0;
+  }
+
+  .rpg-voices-status-done {
+    color: var(--fg-violet-810);
+  }
+
+  .rpg-voices-status-error {
+    color: var(--fg-red-720);
+  }
+
+  .rpg-voices-cast {
+    display: grid;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-voices-member {
+    align-items: center;
+    background: color-mix(in srgb, var(--bg-slate-150-2) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--fg-slate-730) 16%, transparent);
+    border-radius: 0.75rem;
+    display: grid;
+    gap: 0.4rem 0.7rem;
+    grid-template-columns: auto minmax(7rem, 11rem) minmax(0, 1fr);
+    padding: 0.55rem 0.7rem;
+  }
+
+  .rpg-voices-badge {
+    align-items: center;
+    background: color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
+    border-radius: 50%;
+    color: var(--fg-slate-970-2);
+    display: inline-flex;
+    font-size: 0.85rem;
+    font-weight: 700;
+    height: 2rem;
+    justify-content: center;
+    width: 2rem;
+  }
+
+  .rpg-voices-member[data-narrator='true'] .rpg-voices-badge {
+    background: var(--accent-violet-660);
+  }
+
+  .rpg-voices-who {
+    display: grid;
+    gap: 0.2rem;
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .rpg-voices-who label {
+    color: var(--fg-slate-970-2);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 100%;
+  }
+
+  .rpg-voices-tag {
+    border-radius: 999px;
+    font-size: 0.7rem;
+    padding: 0.05rem 0.45rem;
+  }
+
+  .rpg-voices-tag-auto {
+    background: color-mix(in srgb, var(--fg-slate-730) 16%, transparent);
+    color: var(--fg-slate-870);
+  }
+
+  .rpg-voices-tag-player {
+    background: color-mix(in srgb, var(--accent-violet-660) 26%, transparent);
+    color: var(--fg-violet-810);
+  }
+
+  .rpg-voices-tag-none {
+    background: color-mix(in srgb, var(--fg-yellow-770) 20%, transparent);
+    color: var(--fg-yellow-770);
+  }
+
+  .rpg-voices-choice {
+    align-items: center;
+    display: flex;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .rpg-voices-choice select {
+    appearance: none;
+    background:
+      linear-gradient(45deg, transparent 50%, var(--fg-slate-730) 50%) calc(100% - 0.95rem) 55% / 0.35rem 0.35rem no-repeat,
+      linear-gradient(135deg, var(--fg-slate-730) 50%, transparent 50%) calc(100% - 0.6rem) 55% / 0.35rem 0.35rem no-repeat,
+      var(--bg-slate-130);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 28%, transparent);
+    border-radius: 0.55rem;
+    color: var(--fg-slate-970-2);
+    flex: 1 1 auto;
+    font: inherit;
+    font-size: 0.85rem;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.4rem 1.6rem 0.4rem 0.6rem;
+    text-overflow: ellipsis;
+  }
+
+  .rpg-voices-choice select:hover,
+  .rpg-voices-choice select:focus-visible {
+    border-color: var(--accent-violet-660);
+  }
+
+  .rpg-voices-member[aria-busy='true'] select {
+    opacity: 0.7;
+  }
+
+  .rpg-voices-choice .rpg-speak {
+    flex: none;
+    height: 2rem;
+    margin-left: 0;
+    width: 2rem;
+  }
+
+  /* A narrow screen: the voice goes under the name. */
+  @media (max-width: 720px) {
+    .rpg-voices-member {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .rpg-voices-choice {
+      grid-column: 1 / -1;
+    }
+  }
+}

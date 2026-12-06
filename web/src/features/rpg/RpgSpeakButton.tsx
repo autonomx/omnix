@@ -5,12 +5,14 @@
 import { stopSpeaking, useRpgSpeaking, useVoiceAutoplay } from './rpgVoices';
 import './RpgSpeakButton.css';
 
-export function RpgSpeakButton({ lineKey, onPlay, speaker }: { lineKey: string; onPlay: () => void; speaker: string }) {
+export function RpgSpeakButton({ lineKey, onPlay, speaker, what = 'words' }: {
+  lineKey: string; onPlay: () => void; speaker: string; what?: 'voice' | 'words';
+}) {
   const speaking = useRpgSpeaking();
   const phase = speaking?.keys.includes(lineKey) ? speaking.phase : null;
   const label = phase === 'loading'
-    ? `Preparing ${speaker}'s words: press to stop`
-    : phase === 'playing' ? `Stop ${speaker}'s words` : `Play ${speaker}'s words`;
+    ? `Preparing ${speaker}'s ${what}: press to stop`
+    : phase === 'playing' ? `Stop ${speaker}'s ${what}` : `Play ${speaker}'s ${what}`;
   return (
     <button aria-label={label} className="rpg-speak" data-phase={phase ?? 'idle'}
       onClick={() => (phase ? stopSpeaking() : onPlay())} title={label} type="button">

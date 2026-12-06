@@ -37,17 +37,36 @@ describe('RpgVoicesPanel', () => {
     render(<RpgVoicesPanel />);
     const liora = await screen.findByLabelText('Liora Fen');
     expect(voiceAutoplay()).toBe(false);
-    expect(screen.getByRole('checkbox', { name: 'Read each new line aloud when it is ready' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Read aloud' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: "Play Liora Fen's voice" })).toBeInTheDocument();
+    // Both parts were given the same voice automatically: the panel says why, and how to tell them apart.
+    expect(screen.getByText(/some parts\s+share one/)).toBeInTheDocument();
     // The castable voices, then the rest of the library: a clone of one's own may be chosen by hand.
     expect(within(liora).getByRole('group', { name: 'Cast automatically' })).toBeInTheDocument();
     expect(within(liora).getByRole('group', { name: 'Your library' })).toHaveTextContent('my-clone');
     expect(screen.getAllByText('Matched to the part')).toHaveLength(2);
     fireEvent.change(liora, { target: { value: 'my-clone' } });
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Voice chosen.'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent("Liora Fen's voice chosen."));
     expect(puts).toEqual([{ url: '/api/rpg/sessions/campaign:test/voices/npc:liora-fen', body: { voice_id: 'my-clone' } }]);
     expect(screen.getByText('Your choice')).toBeInTheDocument();
     expect(screen.getByLabelText('Liora Fen')).toHaveValue('my-clone');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Read each new line aloud when it is ready' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }));
     expect(voiceAutoplay()).toBe(true);
+  });
+
+  it('says when a choice could not be saved, and does not stay saving', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = (typeof input === 'object' && 'method' in input ? (input as Request).method : init?.method) ?? 'GET';
+      if (method === 'PUT') throw new TypeError('the network went away');
+      return new Response(JSON.stringify(CAST), { status: 200 });
+    }));
+
+    render(<RpgVoicesPanel />);
+    const liora = await screen.findByLabelText('Liora Fen');
+    fireEvent.change(liora, { target: { value: 'calm' } });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The voice could not be saved.'));
+    expect(screen.queryByText('Saving…')).not.toBeInTheDocument();
+    expect(liora).toBeEnabled();
   });
 });
