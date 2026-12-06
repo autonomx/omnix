@@ -431,6 +431,10 @@
     "sha256": "15668cbf7f9353512a3573fa5d31b5905ef21582bf7fdc672b7dce799a8eb74c",
     "version": "2"
   },
+  "rpg.game_master.deepen": {
+    "sha256": "19b4786b68d41074d4a997669469d5e25d1fcda55a49a5b0cc8b7b60a42701f7",
+    "version": "1"
+  },
   "rpg.game_master.direction": {
     "sha256": "afa95bbc7b9077a0ae0a3e94ae7c342d77e43d6a8fa5f72015ffc25a01dd25be",
     "version": "3"
@@ -585,6 +589,18 @@
   },
   "rpg.worlds_generation_first_pass_provider.targeted_instruction": {
     "sha256": "b9e4e58ff92403a891f4cb4a9da415ccd5206175664e32058b69b720d9dd13ea",
+    "version": "1"
+  },
+  "rpg.worlds_map_atlas.system": {
+    "sha256": "2c7bc8ae029613209e7f4fa236c4e3bb112d73dc85fc9d957df6b40dd0013d91",
+    "version": "1"
+  },
+  "rpg.worlds_map_interior.system": {
+    "sha256": "952d68e04356df8d12333fef93312100f4f7ad5edf010479b1e88645d2529f7d",
+    "version": "2"
+  },
+  "rpg.worlds_population.system": {
+    "sha256": "ac59b4213c15f476e699bf67b3cbad667c01ee019e26c7a8190bc59382024010",
     "version": "1"
   },
   "rpg.worlds_providers_single_pass.prompt": {

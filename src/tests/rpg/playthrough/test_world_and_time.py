@@ -160,6 +160,76 @@ def test_the_world_map_is_the_worlds_own_and_its_journeys_are_turns(launch) -> N
     assert play.turn_count() == turns + 1
 
 
+def test_the_drawn_maps_open_from_the_world_down_and_change_nothing(launch) -> None:
+    """docs/rpg/design/maps.md: the maps go from the world to where the hero is; looking at any of them changes
+    nothing; a room opens only where the hero is or has been (owner, 2026-12-05)."""
+    play = launch("aurelia")
+    base = f"/api/rpg/sessions/{play.session_id}"
+    before, turns = play.stored(), play.turn_count()
+    chain = play.client.get(f"{base}/map-chain").json()["chain"]
+    assert chain == ["world:generated:atlas", "region:generated:region:starfall-march"]  # the grove is a site
+    world = play.client.get(f"{base}/maps/world:generated:atlas").json()["definition"]
+    assert world["level"] == "world" and world["terrain"]["rows"] and world["art_style"]
+    town = play.client.get(f"{base}/maps/settlement:generated:location:aurelia:starfall-village").json()["definition"]
+    guild = next(item for item in town["objects"] if item["location_id"] == "location:aurelia:wayfarer-guild")
+    assert guild["label"] == "Wayfarers' Guild" and guild["child_map_id"].startswith("interior:generated:")
+    refused = play.client.get(f"{base}/maps/{guild['child_map_id']}")
+    assert refused.status_code == 403 and refused.json()["detail"]["error"] == "map_not_visited"
+    assert play.client.get(f"{base}/maps/{guild['child_map_id']}/overlay").status_code == 403
+    far = play.client.get(f"{base}/maps/settlement:generated:location:aurelia:valecourt")  # a town not yet heard of
+    assert far.status_code == 403 and far.json()["detail"]["error"] == "map_not_known"
+    served = play.client.get(f"{base}/maps/world:generated:atlas")
+    assert served.headers["cache-control"] == "private, no-cache"  # revalidated: an adopted atlas redraws it
+    overlay = play.client.get(f"{base}/maps/settlement:generated:location:aurelia:starfall-village/overlay").json()
+    assert overlay["overlay"]["availability"] == "ready" and not overlay["overlay"]["capabilities"]
+    # Opening a child map is browsing; "enter" is not an action on a drawn map (going there is travel, a turn).
+    entered = play.client.post(f"{base}/maps/world:generated:atlas/map-actions", json={
+        "action": "enter", "target_object_id": "region:region:starfall-march",
+        "definition_revision": world["definition_revision"], "overlay_revision": 0})
+    assert entered.status_code == 409 and entered.json()["detail"]["error"] == "map_action_not_available"
+    assert play.stored() == before and play.turn_count() == turns
+
+
+def test_a_worlds_atlas_is_proposed_from_its_lore_previewed_and_adopted(launch, monkeypatch) -> None:
+    """docs/rpg/design/maps.md, phase 3: the author asks for the world's maps from its lore, sees them, adopts them,
+    and the world's campaigns draw from them; a world with no model to ask is told so."""
+    from app.apps.rpg.genesis.worlds import map_atlas_authoring
+
+    play = launch("aurelia")
+    world_id = play.stored()["state"]["world_binding"]["world_id"]
+    atlas = f"/api/rpg/worlds/{world_id}/map-atlas"
+    base = f"/api/rpg/sessions/{play.session_id}"
+    before = play.client.get(f"{base}/maps/world:generated:atlas").json()["definition_revision"]
+    state = play.client.get(atlas).json()
+    assert state["adopted"] is None and state["proposal"] is None and state["derived"]["regions"]
+
+    def unavailable(digest):
+        raise map_atlas_authoring.AtlasProposalUnavailable("no_route")
+
+    monkeypatch.setattr(map_atlas_authoring, "model_proposer", unavailable)
+    refused = play.client.post(f"{atlas}/proposal")
+    assert refused.status_code == 503 and refused.json()["detail"]["error"] == "map_atlas_model_unavailable"
+
+    monkeypatch.setattr(map_atlas_authoring, "model_proposer", lambda digest: {
+        "art_style": "cyber", "sea": "around",
+        "regions": [{"id": row["id"], "terrain": "desert", "position": "center"} for row in digest["regions"]],
+        "places": [], "_route": {"provider": "test", "model": "atlas"}})
+    proposed = play.client.post(f"{atlas}/proposal")
+    assert proposed.status_code == 200, proposed.text[:300]
+    assert proposed.json()["proposal"]["atlas"]["art_style"] == "cyber"
+    preview = play.client.get(f"{atlas}/maps/world:generated:atlas")
+    assert preview.status_code == 200 and preview.json()["definition"]["art_style"] == "cyber"
+    assert play.client.get(f"{atlas}/maps/region:generated:nowhere").status_code == 404
+
+    adopted = play.client.post(f"{atlas}/adopt").json()
+    assert adopted["proposal"] is None and adopted["adopted"]["art_style"] == "cyber"
+    world = play.client.get(f"{base}/maps/world:generated:atlas").json()
+    assert world["definition"]["art_style"] == "cyber" and world["definition_revision"] != before
+    again = play.client.post(f"{atlas}/adopt")
+    assert again.status_code == 409 and again.json()["detail"]["error"] == "map_atlas_proposal_missing"
+    assert play.client.get("/api/rpg/worlds/world:missing/map-atlas").status_code == 404
+
+
 def test_the_worlds_people_keep_their_day(launch) -> None:
     """RQ-2.7: routines run on the one clock. Away from the hero, people are where their day puts them; someone in
     the scene with the hero stays until their day turns, and the hero sees who comes and goes."""
@@ -228,3 +298,141 @@ def test_a_wizard_campaign_without_world_forge_sets_out_in_the_starter_world(lau
     assert stored["runtime_state"]["creation_progress"]["stage"] == "ready_first_turn"
     play.turn("go to the market")  # travel on the pipeline: the world model's roads
     assert play.location() == "location:market-road:market-square"
+
+
+def test_a_city_worlds_places_open_their_own_maps(launch) -> None:
+    """Vesper-9 is one city: its regions are districts and its places venues, with no towns. Its maps are drawn in
+    its own style from its lore (it was a village of nameless landmarks, with an opening's rooms in a region named
+    "World"), and each venue opens its own map once the hero has been in it (owner report, 2026-12-05)."""
+    play = launch("vesper", opening="last-call")
+    base = f"/api/rpg/sessions/{play.session_id}"
+    market = "interior:generated:ent:places:saint-voltage-market"
+    chain = play.client.get(f"{base}/map-chain").json()["chain"]
+    assert chain == ["world:generated:atlas", "region:generated:ent:regions:sump-levels",
+                     "interior:generated:ent:places:undertone"]
+    world = play.client.get(f"{base}/maps/world:generated:atlas").json()["definition"]
+    assert world["art_style"] == "cyber"
+    assert all(item["child_map_id"].startswith("region:generated:ent:regions:") for item in world["objects"]
+               if item.get("child_map_id"))
+    district = play.client.get(f"{base}/maps/region:generated:ent:regions:sump-levels").json()["definition"]
+    child = {item.get("location_id"): item.get("child_map_id") for item in district["objects"]}
+    assert child["ent:places:saint-voltage-market"] == market and "ent:places:undertone:interior" in child
+    refused = play.client.get(f"{base}/maps/{market}")
+    assert refused.status_code == 403 and "map_not_visited" in refused.text
+
+    play.turn("go to Saint Voltage Night Market")
+    assert play.location() == "ent:places:saint-voltage-market"
+    assert play.client.get(f"{base}/map-chain").json()["chain"][-1] == market
+    inside = play.client.get(f"{base}/maps/{market}").json()["definition"]
+    assert inside["level"] == "interior" and inside["parent_map_id"] == "region:generated:ent:regions:sump-levels"
+
+
+def _stand_in_designer(monkeypatch) -> list[dict]:
+    """The design model replaced by a stand-in that answers at once on the request's thread: a dance floor, or a
+    stage when asked for a change. Returns the digests it was shown."""
+    from app.apps.rpg.genesis.worlds import map_interior_authoring as authoring
+
+    asked: list[dict] = []
+
+    def designer(digest):
+        asked.append(dict(digest))
+        stage = "Stage" if digest.get("change") else "Dance floor"
+        return {"size": "medium", "front": {"label": stage, "floor": "dance", "furniture": [
+            {"kind": "speaker_stack", "label": "Speakers", "cells": [1, 2], "where": "side"},
+            {"kind": "counter", "label": "Bar", "cells": [4, 1], "where": "back"}]},
+            "new_pieces": [{"id": "speaker_stack", "label": "Speaker stack", "cells": [1, 2], "shapes": [
+                {"type": "rect", "x": 0.1, "y": 0.1, "w": 0.8, "h": 1.8, "fill": "metal.dark"},
+                {"type": "circle", "cx": 0.5, "cy": 0.6, "r": 0.3, "fill": "metal.base"},
+                {"type": "circle", "cx": 0.5, "cy": 1.4, "r": 0.3, "fill": "metal.base"}]}],
+            "_route": {"provider": "test", "model": "stand-in"}}
+
+    monkeypatch.setattr(authoring, "model_designer", designer)
+    monkeypatch.setattr(authoring, "design_model_available", lambda: True)
+    monkeypatch.setattr(authoring, "_DESIGNERS", type("Now", (), {"submit": staticmethod(lambda run, *args: run(*args))}))
+    authoring.forget_interior_designs()
+    return asked
+
+
+def test_a_venue_is_designed_from_its_description_and_redesigned_for_one_campaign_only(launch, monkeypatch) -> None:
+    """The Undertone, a club the fixed plans drew as an inn (roadmap §7 Q-16): its inside is designed from its
+    description the first time it is drawn; a player may have it redesigned for their campaign with a note, and undo
+    it. The model here is a stand-in; the check, the layout and the store are the real ones."""
+    asked = _stand_in_designer(monkeypatch)
+    play = launch("vesper", opening="last-call")
+    base = f"/api/rpg/sessions/{play.session_id}"
+    club = "interior:generated:ent:places:undertone"
+    turns = play.turn_count()
+
+    first = play.client.get(f"{base}/maps/{club}").json()["definition"]  # asks for the design (here: at once)
+    assert first["design"] == "pending" and len(asked) == 1 and "Undertone" in asked[0]["place"]["name"]
+    designed = play.client.get(f"{base}/maps/{club}").json()["definition"]
+    assert designed["design"] == "designed" and [piece["kind"] for piece in designed["pieces"]] == ["piece:speaker_stack"]
+    assert [label["text"] for label in designed["labels"]][0] == "Dance floor" and not designed.get("design_undo")
+
+    redesign = play.client.post(f"{base}/maps/{club}/interior-design/redesign",
+                                json={"instructions": "a stage at the back"})
+    assert redesign.status_code == 200, redesign.text
+    assert asked[-1]["change"] == "a stage at the back" and asked[-1]["current"]["front"]["label"] == "Dance floor"
+    redesigned = play.client.get(f"{base}/maps/{club}").json()["definition"]
+    assert redesigned["labels"][0]["text"] == "Stage" and redesigned["design_undo"] is True
+    assert play.client.post(f"{base}/maps/{club}/interior-design/undo").status_code == 200
+    undone = play.client.get(f"{base}/maps/{club}").json()["definition"]
+    assert undone["labels"][0]["text"] == "Dance floor" and not undone.get("design_undo")
+    assert undone["definition_revision"] == designed["definition_revision"]
+    again = play.client.post(f"{base}/maps/{club}/interior-design/undo")
+    assert again.status_code == 409 and "nothing_to_undo" in again.text
+    # A map that is not a building's inside is not redesigned.
+    region = play.client.post(f"{base}/maps/region:generated:ent:regions:sump-levels/interior-design/redesign", json={})
+    assert region.status_code == 409 and "not_designable" in region.text
+    assert play.turn_count() == turns  # designing and redesigning are not turns
+
+
+def test_a_worlds_author_previews_a_places_design_and_redesigns_it_for_the_worlds_campaigns(launch, monkeypatch) -> None:
+    """The author's preview in World Forge (Q-16): a building's inside is designed the first time the author opens
+    it, the design its campaigns share; the author may redesign it with a note, for every campaign that has not
+    redesigned it itself, and undo it. The model here is a stand-in."""
+    from app.apps.rpg.genesis.worlds import map_interior_authoring as authoring
+
+    asked = _stand_in_designer(monkeypatch)
+    play = launch("vesper", opening="last-call")
+    world_id = play.stored()["state"]["world_binding"]["world_id"]
+    club = "interior:generated:ent:places:undertone"
+    preview = f"/api/rpg/worlds/{world_id}/map-atlas/maps/{club}"
+    campaign = f"/api/rpg/sessions/{play.session_id}/maps/{club}"
+
+    def drawn(url: str) -> dict:
+        response = play.client.get(url, params={"which": "adopted"} if url == preview else None)
+        assert response.status_code == 200, response.text[:300]
+        return response.json()["definition"]
+
+    first = drawn(preview)  # the author's first look asks for the world's design (here: at once)
+    assert first["design"] == "pending" and len(asked) == 1 and "Undertone" in asked[0]["place"]["name"]
+    designed = drawn(preview)
+    assert designed["design"] == "designed" and designed["labels"][0]["text"] == "Dance floor"
+    assert not designed.get("design_undo")
+    shared = drawn(campaign)  # the campaign draws the world's design: nothing more is asked
+    assert shared["design"] == "designed" and shared["labels"][0]["text"] == "Dance floor" and len(asked) == 1
+
+    redesign = play.client.post(f"{preview}/interior-design/redesign", params={"which": "adopted"},
+                                json={"instructions": "a stage at the back"})
+    assert redesign.status_code == 200, redesign.text
+    assert redesign.json()["world_id"] == world_id and asked[-1]["change"] == "a stage at the back"
+    redesigned = drawn(preview)
+    assert redesigned["labels"][0]["text"] == "Stage" and redesigned["design_undo"] is True
+    seen = drawn(campaign)  # the campaign follows the world's design, and its player cannot undo the author's
+    assert seen["labels"][0]["text"] == "Stage" and not seen.get("design_undo")
+
+    assert play.client.post(f"{preview}/interior-design/undo", params={"which": "adopted"}).status_code == 200
+    assert drawn(preview)["labels"][0]["text"] == drawn(campaign)["labels"][0]["text"] == "Dance floor"
+    again = play.client.post(f"{preview}/interior-design/undo", params={"which": "adopted"})
+    assert again.status_code == 409 and again.json()["detail"]["error"] == "nothing_to_undo"
+    region = play.client.post(f"/api/rpg/worlds/{world_id}/map-atlas/maps/region:generated:ent:regions:sump-levels"
+                              "/interior-design/redesign", params={"which": "adopted"}, json={})
+    assert region.status_code == 409 and region.json()["detail"]["error"] == "not_designable"
+    missing = play.client.post(f"/api/rpg/worlds/{world_id}/map-atlas/maps/interior:generated:nowhere"
+                               "/interior-design/redesign", params={"which": "adopted"}, json={})
+    assert missing.status_code == 404
+    monkeypatch.setattr(authoring, "design_model_available", lambda: False)
+    authoring.forget_interior_designs()
+    refused = play.client.post(f"{preview}/interior-design/redesign", params={"which": "adopted"}, json={})
+    assert refused.status_code == 503 and refused.json()["detail"]["error"] == "no_design_model"

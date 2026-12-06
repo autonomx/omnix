@@ -31,6 +31,7 @@ class RpgGameMasterJobInput(BaseModel):
 DIRECTION_PRIORITY, AREA_PRIORITY, AREA_HERE_PRIORITY = 5, 8, 7
 STORY_PRIORITY = 6  # a story for a lead, or a chapter: before the direction, after the areas the hero heads to
 AREA_START_PRIORITY = 9  # at launch, the area the hero starts in: the first turns' searches read it
+PEOPLE_PRIORITY = 8  # a town's people, made or given on arrival: with the areas ahead (population.md, 2)
 
 
 def enqueue_game_master(session_id: str, revision: int, why: str, *, job_store: Any = None,
@@ -64,7 +65,12 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         changes = {str(row.get("type")) for row in rows}
         if "location_changed" in changes or turn_count_of(document) <= 1:
             fill_areas_ahead(session_id, document, revision)
+        # A town's people: on arriving, on the first turn, after a rewind (it may have undone their fold), and while
+        # the town the hero stands in is only partly folded in (population.md, 2 and 4).
+        if changes & {"location_changed", "revision_restored"} or turn_count_of(document) <= 1 or _partly_peopled(document):
+            queue_people(session_id, document, revision)
         queue_stories(session_id, rows, document, revision)
+        queue_deepening(session_id, rows, document, revision)
     except Exception:
         logger.warning("rpg_game_master_enqueue_failed session=%s", session_id, exc_info=True)
 
@@ -93,6 +99,48 @@ def queue_stories(session_id: str, rows: list[Mapping[str, Any]], document: Mapp
                                     priority=STORY_PRIORITY)
     except Exception:
         logger.warning("rpg_game_master_story_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_people(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """The job that gives the campaign the people of the town its hero arrived in (population.md, 2), unless it
+    has them all already; which places make a town is the job's to read (world metadata a turn never reads)."""
+    try:
+        from app.apps.rpg.foundation.state import access as sections
+        from app.apps.rpg.rules.population import complete, peopled
+        from app.apps.rpg.rules.routines import hero_location
+
+        simulation = sections.simulation_state_of(document) or {}
+        unit = peopled(simulation, hero_location(simulation))
+        if unit and complete(simulation, unit):
+            return
+        enqueue_game_master(session_id, revision, "people", key=f"{JOB_TYPE}:people:{session_id}:{revision}",
+                            priority=PEOPLE_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_people_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def _partly_peopled(document: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.population import complete, peopled
+    from app.apps.rpg.rules.routines import hero_location
+
+    simulation = sections.simulation_state_of(document) or {}
+    unit = peopled(simulation, hero_location(simulation))
+    return bool(unit) and not complete(simulation, unit)
+
+
+def queue_deepening(session_id: str, rows: list[Mapping[str, Any]], document: Mapping[str, Any], revision: int) -> None:
+    """A job for each light person the turn involved the hero with (population.md, 6), once a campaign and person."""
+    try:
+        from app.apps.rpg.foundation.state import access as sections
+        from app.apps.rpg.rules.population import deepen_triggers
+
+        for npc_id in deepen_triggers(sections.simulation_state_of(document) or {}, rows):
+            # By the revision too: a deepening undone by a rewind, or whose call failed, is asked again.
+            enqueue_game_master(session_id, revision, f"deepen:{npc_id}",
+                                key=f"{JOB_TYPE}:deepen:{session_id}:{npc_id}:{revision}", priority=STORY_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_deepen_enqueue_failed session=%s", session_id, exc_info=True)
 
 
 def fill_areas_ahead(session_id: str, document: Mapping[str, Any], revision: int, *, at_launch: bool = False) -> None:
@@ -139,11 +187,23 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
     try:
         document = load_session_from_postgres(request.session_id) or {}
         if document and request.why.startswith("fill:"):
+            from app.apps.rpg.genesis.worlds.population_authoring import town_places
             from app.apps.rpg.narration.game_master.area_call import fill_area
 
-            report = fill_area(request.session_id, document, request.why.removeprefix("fill:"), revision=request.revision)
+            report = fill_area(request.session_id, document, request.why.removeprefix("fill:"), revision=request.revision,
+                               townsfolk_at=town_places(document))
             if report.get("reason") == "the model failed":  # an area is filled once a campaign: try again
                 raise RuntimeError("the game master's area fill failed")
+        elif document and request.why == "people":
+            from app.apps.rpg.genesis.worlds.population_authoring import people_for_arrival
+
+            report = people_for_arrival(request.session_id, document, request.revision)
+        elif document and request.why.startswith("deepen:"):
+            from app.apps.rpg.narration.game_master.deepen_call import deepen
+
+            report = deepen(request.session_id, document, request.why.removeprefix("deepen:"), revision=request.revision)
+            if report.get("reason") == "the model failed":  # tried again, as an area fill is
+                raise RuntimeError("the game master's deepening failed")
         elif document and request.why.startswith(("story:", "chapter:")):
             from app.apps.rpg.narration.game_master.story_call import write_chapter, write_story
 
@@ -165,5 +225,6 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
         "proposed": int(report.get("proposed") or 0), "dropped": list(report.get("dropped") or ())},))
 
 
-__all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_stories", "run_game_master_job",
+__all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_deepening", "queue_people",
+           "queue_stories", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

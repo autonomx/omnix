@@ -64,6 +64,8 @@ FOLD_IN_OWNERS = {
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
+    "population": "app.apps.rpg.rules.population:fold_population",
+    "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -100,6 +102,18 @@ def _section(path: tuple[str, ...]) -> str:
             if path[: len(prefix)] == tuple(prefix) and len(prefix) > length:
                 owner, length = name, len(prefix)
     return owner
+
+
+def _peopled(here: str) -> c.PopulationFolded:
+    """A town's made person, a trader at the hero's place, folded in (population.md)."""
+    person = {"id": "pop:00000000:wren", "name": "Wren Tallow", "location_id": here, "light": True}
+    return c.PopulationFolded(unit_id=here, anchor=here, places=[here], digest="d1", slice=0, slice_count=1,
+                              people=[{"npc": person, "routine": {"npc_id": person["id"], "schedule": [], "goals": []},
+                                       "provider": {"provider_id": person["id"], "provider_name": "Wren Tallow",
+                                                    "location_id": here, "service_kinds": ["drink"]},
+                                       "offers": [{"offer_id": "pop:00000000:wren:ale", "label": "Ale",
+                                                   "service_kind": "drink", "price": {"copper": 3}}]}],
+                              crowd={here: {"evening": 12}})
 
 
 def _examples(doc: dict) -> list:
@@ -193,6 +207,8 @@ def _examples(doc: dict) -> list:
         (c.KnowledgeAdded(npc_id=npc, facts=[{"fact_id": "story:x:1", "text": "A clerk saw it.", "shares": "freely"}]),
          doc),
         (c.FactEffectsAdded(quest_id="gm:c:story", effects=[{"when": {"quest:gm:c:story:ending": "e1"}}]), doc),
+        (_peopled(here), doc),
+        (c.PersonDeepened(npc_id="pop:00000000:wren"), reduce(doc, [_peopled(here)])[0]),
         (c.LevelChoiceMade(choice="attribute", attribute="strength", value=12),
          reduce(doc, [c.LevelReached(level=2, xp=0, xp_to_next=200, choices_pending=1)])[0]),
     ]

@@ -75,8 +75,10 @@ def _wanted(simulation: Mapping[str, Any], area_id: str) -> dict[str, int]:
             if kind != "service" and count - _held(simulation, area_id, kind) > 0}
 
 
-def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
-    """The entries that pass code's checks before they are stored, and why the others did not."""
+def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]], *,
+            townsfolk_at: frozenset[str] = frozenset()) -> tuple[list[dict[str, Any]], list[str]]:
+    """The entries that pass code's checks before they are stored, and why the others did not. A person at one of
+    ``townsfolk_at`` (a town's places, peopled on arrival: population.md, 4) is left to the town."""
     from app.apps.rpg.rules.consequences import names_a_secret_here
     from app.apps.rpg.rules.inventions import _known_names
 
@@ -90,7 +92,9 @@ def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]
         why = ("no kind the area still wants" if wanted.get(kind, 0) <= 0 else
                "no name" if kind not in {"rumour", "lore"} and not name else
                "its name clashes with the world's" if name and name.casefold() in names else
-               "it names a secret" if any(text and names_a_secret_here(simulation, text) for text in texts) else "")
+               "it names a secret" if any(text and names_a_secret_here(simulation, text) for text in texts) else
+               "the town there is peopled on arrival" if kind == "person"
+               and _s(_d(row.get("play")).get("location_id")) in townsfolk_at else "")
         if why:
             dropped.append(f"{kind or '?'}: {why}")
             continue
@@ -109,7 +113,8 @@ def _parse(raw: str) -> list[dict[str, Any]]:
     return [_d(row) for row in _l(_d(payload).get("entries"))]
 
 
-def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, revision: int) -> dict[str, Any]:
+def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, revision: int,
+              townsfolk_at: frozenset[str] = frozenset()) -> dict[str, Any]:
     """Ask the game master to fill in ``area_id``, check what it writes, and store what passes as proposals."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.narration.game_master.direction_call import _palette
@@ -140,7 +145,7 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
     except Exception:
         logger.warning("rpg_game_master_area_failed session=%s area=%s", session_id, area_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
-    kept, dropped = checked(document, area_id, _parse(_s(raw)))
+    kept, dropped = checked(document, area_id, _parse(_s(raw)), townsfolk_at=townsfolk_at)
     proposals = [Proposal(proposal_id=f"area:{session_id}:{area_id}:{index}", kind="gm_area", source="area",
                           after_revision=revision, reason=f"filling in {area_id}",
                           payload={"area_id": area_id, "entry": row})

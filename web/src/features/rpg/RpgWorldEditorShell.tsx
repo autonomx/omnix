@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
+import { populationSettings } from './RpgWorldPopulationPanel';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -21,6 +22,7 @@ import { RpgWorldImagesPanel } from './RpgWorldImagesPanel';
 import { RpgWorldPlaySectionsPanel } from './RpgWorldPlaySectionsPanel';
 import { RpgLoreReviewPanel } from './RpgLoreReviewPanel';
 import { RpgWorldScenarioAuthoringPanel } from './RpgWorldScenarioAuthoringPanel';
+import { RpgWorldDrawnMaps } from './RpgWorldDrawnMaps';
 import { RpgWorldVisualMapPanel } from './RpgWorldVisualMapPanel';
 import './RpgWorldFinalizedDesign.css';
 import './RpgWorldCompletionDesign.css';
@@ -55,13 +57,16 @@ interface WorldSettings {
 // The dedicated pages that need only the world: images, the map, how it plays (RQ-4.1) and its scenarios.
 const WORLD_PANELS: Record<string, (worldId: string, settings: WorldSettings) => ReactNode> = {
   images: (worldId) => <RpgWorldImagesPanel worldId={worldId} />,
-  map: (worldId) => <RpgWorldVisualMapPanel worldId={worldId} />,
+  // The maps drawn in code from the world's atlas first (docs/rpg/design/maps.md), then its picture atlas.
+  map: (worldId) => <><RpgWorldDrawnMaps key={worldId} worldId={worldId} /><RpgWorldVisualMapPanel worldId={worldId} /></>,
   play: (worldId, { world, saving, onSaveWorld }) => (
     <RpgWorldPlaySectionsPanel
       worldId={worldId}
       storyQuests={(world.metadata as Record<string, unknown> | undefined)?.story_quests !== false}
       storyQuestsSaving={saving}
       onStoryQuests={(on) => onSaveWorld({ metadata: { story_quests: on } })}
+      population={populationSettings(world.metadata as Record<string, unknown> | undefined)}
+      onPopulation={(population) => onSaveWorld({ metadata: { population } })}
     />
   ),
   review: (worldId) => <RpgLoreReviewPanel worldId={worldId} />,

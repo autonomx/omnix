@@ -5,11 +5,12 @@ from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from fastapi import APIRouter
 
 import json
+import logging
 from typing import Any, cast
 
 from fastapi import HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.world.map_actions import MapActionError, MapActionRequest, apply_map_action, map_action_error_payload
 from app.apps.rpg.world.map_living_overlay import project_living_map_markers
@@ -56,6 +57,60 @@ class RpgMapOverlayResponse(BaseModel):
     overlay: dict[str, Any]
 
 
+class RpgMapChainResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    session_id: str
+    location_id: str
+    chain: list[str]
+
+
+class RpgWorldPopulationResponse(BaseModel):
+    """A world's made people by town (docs/rpg/design/population.md): what its author sees in World Forge."""
+
+    model_config = ConfigDict(extra="allow")
+
+    ok: bool
+    world_id: str
+    units: list[dict[str, Any]] = []
+
+
+class RpgWorldPopulationRegenerateBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    unit_id: str = Field(min_length=1, max_length=300)
+
+
+class RpgWorldMapAtlasResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    ok: bool
+    world_id: str
+    adopted: dict[str, Any] | None
+    proposal: dict[str, Any] | None
+    derived: dict[str, Any]
+
+
+class RpgInteriorRedesignRequestBody(_TypedRequestModel):
+    """What the player would like different about the place (optional; at most 300 characters are sent)."""
+
+    instructions: str = _typed_field(default="", max_length=2000)
+
+
+class RpgInteriorDesignResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    ok: bool
+    map_id: str
+    location_id: str
+    design: str
+
+
+class RpgWorldInteriorDesignResponse(RpgInteriorDesignResponse):
+    world_id: str
+
+
 class RpgMapActionResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -74,7 +129,10 @@ class RpgMapActionResponse(BaseModel):
 
 _ROUTE_SENTINEL = "_omnix_rpg_map_routes_registered"
 MAP_DEFINITION_CACHE_CONTROL = "public, max-age=3600, immutable"
+# A drawn map is one campaign's and changes with its world's atlas: revalidated by its ETag (maps.md).
+DRAWN_MAP_DEFINITION_CACHE_CONTROL = "private, no-cache"
 MAP_OVERLAY_CACHE_CONTROL = "no-store"
+_LOGGER = logging.getLogger(__name__)
 _ALLOWED_ACTIONS = {"travel", "inspect", "enter", "talk", "trade"}
 
 
@@ -96,7 +154,12 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
     ) -> Response:
         repository = default_map_repository()
         if session_id:
-            repository = _session_repository(_load_session_or_404(session_id))
+            session = _load_session_or_404(session_id)
+            drawn = _drawn_definition(session, map_id)
+            if drawn is not None:
+                return _definition_response(drawn, request, known_definition_revision,
+                                            cache_control=DRAWN_MAP_DEFINITION_CACHE_CONTROL)
+            repository = _session_repository(session)
         try:
             definition = repository.get(map_id)
         except MapDefinitionNotFound as exc:
@@ -115,6 +178,10 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         known_definition_revision: str | None = Query(default=None),
     ) -> Response:
         session = _load_session_or_404(session_id)
+        drawn = _drawn_definition(session, map_id)
+        if drawn is not None:
+            return _definition_response(drawn, request, known_definition_revision,
+                                            cache_control=DRAWN_MAP_DEFINITION_CACHE_CONTROL)
         repository = _session_repository(session)
         try:
             definition = repository.get(map_id)
@@ -123,13 +190,28 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         return _definition_response(definition, request, known_definition_revision)
 
     @router.get(
+        "/api/rpg/sessions/{session_id}/map-chain",
+        response_model=RpgMapChainResponse,
+        tags=["rpg-map"],
+    )
+    def rpg_map_chain(session_id: str) -> Response:
+        """The maps from the world down to where the hero is (world, region, town, room) that they may open."""
+        session = _load_session_or_404(session_id)
+        maps = _drawn_maps(session)
+        here = maps.model.current_location_id if maps is not None else ""
+        chain = [map_id for map_id in maps.chain(here) if maps.opens(map_id)] if maps is not None and here else []
+        return JSONResponse({"ok": True, "session_id": session_id, "location_id": here, "chain": chain},
+                            headers={"Cache-Control": MAP_OVERLAY_CACHE_CONTROL})
+
+    @router.get(
         "/api/rpg/sessions/{session_id}/maps/{map_id}/overlay",
         response_model=RpgMapOverlayResponse,
         tags=["rpg-map"],
     )
     def rpg_map_overlay(session_id: str, map_id: str) -> Response:
         session = _load_session_or_404(session_id)
-        definition, overlay = _definition_and_overlay(session, map_id)
+        drawn = _drawn_overlay(session, map_id)
+        definition, overlay = drawn if drawn is not None else _definition_and_overlay(session, map_id)
         overlay_payload = _project_overlay_payload(session, definition, overlay)
         etag = _etag(f"{overlay.definition_revision}:{overlay.overlay_revision}:{overlay.session_turn_index}")
         return JSONResponse({
@@ -149,7 +231,13 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
     def rpg_map_action(session_id: str, map_id: str, request: Request, request_body: RpgMapActionRequestBody) -> Response:
         session = _load_session_or_404(session_id)
         action_request = _map_action_request(request_body.model_dump(exclude_unset=True, by_alias=True))
-        repository = _session_repository(session)
+        drawn = _drawn_maps(session)
+        on_drawn_map = drawn is not None and _drawn_definition(session, map_id) is not None
+        if on_drawn_map and action_request.action == "enter":
+            # Opening a drawn map's child is browsing; going there is travel to its place, a turn (maps.md).
+            raise HTTPException(status_code=409, detail={"ok": False, "error": "map_action_not_available",
+                                                         "map_id": map_id})
+        repository = drawn.repository if on_drawn_map else _session_repository(session)
         try:
             result = apply_map_action(session, map_id, action_request, repository)
         except MapDefinitionNotFound as exc:
@@ -161,19 +249,25 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
                                 detail=stale_refusal(session_id, map_action_error_payload(exc, map_id))) from exc
 
         action_result = dict(result.get("action_result") or {})
+        # The places the travel rule can take the hero to; on a drawn map, a move anywhere else is refused below.
         world_places = ((session.get("simulation_state") or {}).get("world_model") or {}).get("locations") or {}
         destination = str(action_result.get("current_location_id") or action_result.get("target_location_id") or "")
         if (action_request.action in {"travel", "enter"} and not result.get("idempotent") and destination in world_places):
             # A journey in the campaign's own world is a turn (the travel rule moves the hero; the map follows).
             saved = _map_travel_turn(session_id, destination, action_request)
             action_result = {**action_result, "current_location_id": destination, "changed": True}
+        elif on_drawn_map and action_result.get("changed") is True and not result.get("idempotent"):
+            # Nothing on a drawn map changes a campaign but a turn (owner, 2026-12-05).
+            raise HTTPException(status_code=409, detail={"ok": False, "error": "map_action_not_available",
+                                                         "map_id": map_id})
         else:
             # Looking (inspect) or a suggestion changes nothing; a fixture map's moves keep their older record.
             result_session = result.get("session")
             saved = (save_session(result_session, compact=False)
                      if isinstance(result_session, dict) and action_result.get("changed") is True else session)
         active_map_id = str(result.get("map_id") or map_id)
-        definition, overlay = _definition_and_overlay(saved, active_map_id)
+        drawn_view = _drawn_overlay(saved, active_map_id)
+        definition, overlay = drawn_view if drawn_view is not None else _definition_and_overlay(saved, active_map_id)
         overlay_payload = _project_overlay_payload(saved, definition, overlay)
         return JSONResponse({
             "ok": True,
@@ -188,6 +282,178 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
             "game": viewed.get("state", {}),  # the projected sheet: a story's quests redacted
             "overlay": overlay_payload,
         }, headers={"Cache-Control": MAP_OVERLAY_CACHE_CONTROL})
+
+    @router.post(
+        "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/redesign",
+        response_model=RpgInteriorDesignResponse,
+        tags=["rpg-map"],
+    )
+    def rpg_redesign_interior(session_id: str, map_id: str,
+                              request_body: RpgInteriorRedesignRequestBody) -> dict[str, Any]:
+        """A building's inside designed again for this campaign only, with the player's note for the designer (Q-16).
+        The design shown stands until the new one is ready (the map's definition says ``redesigning``)."""
+        session = _load_session_or_404(session_id)
+        maps, location_id = _redesignable(session, map_id)
+        _redesign(session, maps, location_id, request_body.instructions)
+        return {"ok": True, "map_id": map_id, "location_id": location_id, "design": "redesigning"}
+
+    @router.post(
+        "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/undo",
+        response_model=RpgInteriorDesignResponse,
+        tags=["rpg-map"],
+    )
+    def rpg_undo_interior_redesign(session_id: str, map_id: str) -> dict[str, Any]:
+        """The design this campaign's last redesign of the place replaced comes back."""
+        from app.apps.rpg.foundation.state.sections import MetaSection
+        from app.apps.rpg.genesis.worlds.map_interior_authoring import undo_interior_redesign
+
+        session = _load_session_or_404(session_id)
+        _, location_id = _redesignable(session, map_id)
+        if not undo_interior_redesign(scope=f"campaign:{MetaSection.from_document(session).campaign_id}",
+                                      location_id=location_id):
+            raise HTTPException(status_code=409, detail={"ok": False, "error": "nothing_to_undo", "map_id": map_id})
+        return {"ok": True, "map_id": map_id, "location_id": location_id, "design": "designed"}
+
+    _register_world_atlas_routes(router)
+    _register_world_population_routes(router)
+
+
+def _register_world_population_routes(router: APIRouter) -> None:
+    """A world's made people (population.md, World Forge's view): see them by town, and regenerate a town's."""
+    from app.apps.rpg.genesis.worlds import population_authoring as population
+
+    @router.get("/api/rpg/worlds/{world_id}/population", response_model=RpgWorldPopulationResponse, tags=["rpg-world"])
+    def rpg_world_population(world_id: str) -> dict[str, Any]:
+        return {"ok": True, "world_id": world_id, "units": population.world_population(world_id)}
+
+    @router.post("/api/rpg/worlds/{world_id}/population/regenerate", response_model=RpgWorldPopulationResponse,
+                 tags=["rpg-world"])
+    def rpg_regenerate_world_population(world_id: str, request_body: RpgWorldPopulationRegenerateBody) -> dict[str, Any]:
+        """Forget a town's people; the next hero to arrive has them made anew. Campaigns that have them keep theirs."""
+        if not population.regenerate(world_id, request_body.unit_id):
+            raise HTTPException(status_code=409, detail={"ok": False, "error": "population_not_regenerable"})
+        return {"ok": True, "world_id": world_id, "units": population.world_population(world_id)}
+
+
+def _redesignable(session: dict[str, Any], map_id: str) -> tuple[Any, str]:
+    """The drawn maps and the place a redesign is for: a building's or a venue's inside the player may open; 404 for
+    a map that is not one, 403 for a room they have not been in, 409 while it is being designed."""
+    maps = _drawn_maps(session)
+    if maps is None or _drawn_definition(session, map_id) is None:
+        raise HTTPException(status_code=404, detail={"ok": False, "error": "map_definition_not_found", "map_id": map_id})
+    from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
+
+    location_id = maps.redesignable(map_id)
+    if not location_id:
+        error = "design_in_progress" if map_id.removeprefix(INTERIOR_PREFIX) in maps.designing else "not_designable"
+        raise HTTPException(status_code=409, detail={"ok": False, "error": error, "map_id": map_id})
+    return maps, location_id
+
+
+def _redesign(session: dict[str, Any], maps: Any, location_id: str, instructions: str) -> None:
+    from app.apps.rpg.foundation.state.sections import MetaSection
+    from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
+    from app.apps.rpg.genesis.worlds.map_interior_authoring import RedesignRefused, request_interior_redesign
+
+    designs = _interior_designs(session)
+    if designs is None:
+        raise HTTPException(status_code=503, detail={"ok": False, "error": "designs_unavailable"})
+    _, lore = campaign_map_inputs(session)
+    try:
+        request_interior_redesign(
+            scope=f"campaign:{MetaSection.from_document(session).campaign_id}", location_id=location_id,
+            name=maps.names.place(location_id), description=maps.place_text.get(location_id, ""),
+            art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
+            current=designs.designs.get(location_id), change=instructions)
+    except RedesignRefused as exc:
+        status = 503 if str(exc) == "no_design_model" else 409
+        raise HTTPException(status_code=status, detail={"ok": False, "error": str(exc)}) from exc
+
+
+def _register_world_atlas_routes(router: APIRouter) -> None:
+    """A world's map atlas from its lore (docs/rpg/design/maps.md, phase 3): read, propose, adopt, discard, preview."""
+    from app.apps.rpg.genesis.worlds import map_atlas_authoring as atlas
+
+    @router.get("/api/rpg/worlds/{world_id}/map-atlas", response_model=RpgWorldMapAtlasResponse, tags=["rpg-world"])
+    def rpg_world_map_atlas(world_id: str) -> dict[str, Any]:
+        return _atlas_call(lambda: atlas.world_atlas_state(world_id))
+
+    @router.post("/api/rpg/worlds/{world_id}/map-atlas/proposal", response_model=RpgWorldMapAtlasResponse,
+                 tags=["rpg-world"])
+    def rpg_propose_world_map_atlas(world_id: str) -> dict[str, Any]:
+        """Asks the World Forge's model for the world's atlas; what survives the check waits for the author."""
+        return _atlas_call(lambda: atlas.propose_world_atlas(world_id))
+
+    @router.post("/api/rpg/worlds/{world_id}/map-atlas/adopt", response_model=RpgWorldMapAtlasResponse,
+                 tags=["rpg-world"])
+    def rpg_adopt_world_map_atlas(world_id: str) -> dict[str, Any]:
+        return _atlas_call(lambda: atlas.adopt_world_atlas(world_id))
+
+    @router.post("/api/rpg/worlds/{world_id}/map-atlas/discard", response_model=RpgWorldMapAtlasResponse,
+                 tags=["rpg-world"])
+    def rpg_discard_world_map_atlas(world_id: str) -> dict[str, Any]:
+        return _atlas_call(lambda: atlas.discard_world_atlas_proposal(world_id))
+
+    @router.get("/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}", response_model=RpgMapDefinitionResponse,
+                tags=["rpg-world"])
+    def rpg_world_map_atlas_preview(world_id: str, map_id: str,
+                                    which: Literal["proposal", "adopted"] = Query(default="proposal")) -> dict[str, Any]:
+        definition = _atlas_call(lambda: atlas.world_atlas_preview(world_id, map_id, which=which))
+        if definition is None:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "map_definition_not_found", "map_id": map_id})
+        return {"ok": True, "map_id": definition.map_id, "definition_revision": definition.definition_revision,
+                "definition": _payload(definition)}
+
+    @router.post("/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign",
+                 response_model=RpgWorldInteriorDesignResponse, tags=["rpg-world"])
+    def rpg_redesign_world_interior(world_id: str, map_id: str, request_body: RpgInteriorRedesignRequestBody,
+                                    which: Literal["proposal", "adopted"] = Query(default="proposal")) -> dict[str, Any]:
+        """The world's author has a building's inside designed again, with a note for the designer (Q-16): every
+        campaign of the world that has not redesigned the place itself draws the new design once it is ready."""
+        return {**_world_design_call(world_id, map_id, lambda: atlas.redesign_world_interior(
+            world_id, map_id, which=which, instructions=request_body.instructions)), "design": "redesigning"}
+
+    @router.post("/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo",
+                 response_model=RpgWorldInteriorDesignResponse, tags=["rpg-world"])
+    def rpg_undo_world_interior_redesign(world_id: str, map_id: str,
+                                         which: Literal["proposal", "adopted"] = Query(default="proposal")) -> dict[str, Any]:
+        """The design the author's last redesign of a world's place replaced comes back."""
+        return {**_world_design_call(world_id, map_id, lambda: atlas.undo_world_interior_redesign(
+            world_id, map_id, which=which)), "design": "designed"}
+
+
+def _world_design_call(world_id: str, map_id: str, call: Any) -> dict[str, Any]:
+    """An author's redesign or undo of a world's place: a map the preview does not draw is 404; no model (or no
+    store) to ask 503; one being designed, one that is not a building's inside, or nothing to undo 409."""
+    from app.apps.rpg.genesis.worlds.map_atlas_authoring import InteriorNotInWorld
+    from app.apps.rpg.genesis.worlds.map_interior_authoring import RedesignRefused
+
+    def run() -> str:
+        try:
+            return call()
+        except InteriorNotInWorld as exc:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "map_definition_not_found",
+                                                         "map_id": map_id}) from exc
+        except RedesignRefused as exc:
+            status = 503 if str(exc) in {"no_design_model", "designs_unavailable"} else 409
+            raise HTTPException(status_code=status, detail={"ok": False, "error": str(exc), "map_id": map_id}) from exc
+
+    location_id = _atlas_call(run)
+    return {"ok": True, "map_id": map_id, "location_id": location_id, "world_id": world_id}
+
+
+def _atlas_call(call: Any) -> Any:
+    from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasProposalUnavailable, AtlasWorldNotFound
+
+    try:
+        return call()
+    except AtlasWorldNotFound as exc:  # only this: an internal KeyError is a server error, not a missing world
+        raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
+    except AtlasProposalUnavailable as exc:
+        raise HTTPException(status_code=503, detail={"ok": False, "error": "map_atlas_model_unavailable",
+                                                     "reason": str(exc)}) from exc
+    except (ValueError, MapWorldIntegrationError) as exc:
+        raise HTTPException(status_code=409, detail={"ok": False, "error": str(exc) or "map_atlas_unavailable"}) from exc
 
 
 def _map_travel_turn(session_id: str, destination: str, action_request: Any) -> dict[str, Any]:
@@ -214,9 +480,10 @@ def _project_overlay_payload(session: dict[str, Any], definition: Any, overlay: 
     return merge_living_overlay_payload(payload, markers.markers, living)
 
 
-def _definition_response(definition: Any, request: Request, known_revision: str | None) -> Response:
+def _definition_response(definition: Any, request: Request, known_revision: str | None,
+                         cache_control: str = MAP_DEFINITION_CACHE_CONTROL) -> Response:
     etag = _etag(definition.definition_revision)
-    headers = {"Cache-Control": MAP_DEFINITION_CACHE_CONTROL, "ETag": etag}
+    headers = {"Cache-Control": cache_control, "ETag": etag}
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)
     return JSONResponse({
@@ -252,6 +519,102 @@ def _definition_and_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, 
         return definition, overlay
     except MapDefinitionNotFound as exc:
         raise HTTPException(status_code=404, detail={"ok": False, "error": "map_definition_not_found", "map_id": map_id}) from exc
+
+
+def _drawn_maps(session: dict[str, Any]) -> Any:
+    """The campaign's code-drawn maps (docs/rpg/design/maps.md), from its world's atlas and lore; ``None`` when it
+    has no world graph. A world that cannot be read is drawn from the campaign's own graph."""
+    from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
+    from app.apps.rpg.world.map_drawn import drawn_maps
+
+    try:
+        atlas, lore = campaign_map_inputs(session)
+    except Exception:  # noqa: BLE001 - a world's lore is a nicety for the drawing, never a reason to fail it
+        _LOGGER.warning("rpg_map_atlas_unavailable", exc_info=True)
+        atlas, lore = None, None
+    from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places
+
+    designs = _interior_designs(session)
+    try:
+        return drawn_maps(session, atlas=atlas, lore=lore, designs=designs.designs if designs else None,
+                          designing=designs.pending if designs else frozenset(),
+                          settled=designs.settled if designs else frozenset(),
+                          undoable=designs.undoable if designs else frozenset(),
+                          design_key=designs.digest if designs else "",
+                          can_design=designs is not None and can_design_places())
+    except MapWorldIntegrationError as exc:
+        raise HTTPException(status_code=409, detail={"ok": False, "error": exc.code, "reason": exc.detail or exc.code}) from exc
+    except Exception:  # noqa: BLE001 - a drawing that fails leaves the campaign its older maps, never a broken map
+        _LOGGER.warning("rpg_drawn_maps_failed", exc_info=True)
+        return None
+
+
+def _drawn_definition(session: dict[str, Any], map_id: str) -> Any:
+    """A drawn map's definition, refused when it is a room the hero has not been in; ``None`` when not a drawn map."""
+    maps = _drawn_maps(session)
+    try:
+        definition = maps.repository.find(map_id) if maps is not None else None
+    except Exception:  # noqa: BLE001 - as _drawn_maps: the campaign's older map serves instead
+        _LOGGER.warning("rpg_drawn_map_failed map=%s", map_id, exc_info=True)
+        return None
+    if definition is None:
+        return None
+    refused = maps.refusal(map_id)
+    if refused is not None:  # a town the hero does not know, a room they have not been in
+        raise HTTPException(status_code=403, detail={"ok": False, "error": refused, "map_id": map_id})
+    _design_when_first_drawn(session, maps, map_id)
+    return definition
+
+
+def _interior_designs(session: dict[str, Any]) -> Any:
+    """The designs of the campaign's places (Q-16); ``None`` when they cannot be read (the roles' plans draw)."""
+    from app.apps.rpg.foundation.state.sections import MetaSection
+    from app.apps.rpg.genesis.worlds.map_interior_authoring import campaign_interior_designs
+
+    try:
+        return campaign_interior_designs(session, MetaSection.from_document(session).campaign_id)
+    except Exception:  # noqa: BLE001 - designs are a nicety for the drawing, never a reason to fail it
+        _LOGGER.warning("rpg_interior_designs_unavailable", exc_info=True)
+        return None
+
+
+def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) -> None:
+    """A place's inside drawn for the first time without a design is designed from its description, off the request
+    (Q-16); the role's plan stands in until it is ready."""
+    location_id = maps.designable(map_id)
+    if not location_id:
+        return
+    from app.apps.rpg.foundation.state.sections import MetaSection, WorldSection
+    from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
+    from app.apps.rpg.genesis.worlds.map_interior_authoring import request_interior_design
+
+    try:
+        designs = _interior_designs(session)
+        if designs is None or location_id in designs.settled:
+            return
+        _, lore = campaign_map_inputs(session)
+        world_places = frozenset(lore.place_text) if lore is not None else frozenset()
+        scope = designs.scope_of(location_id, world_places)
+        request_interior_design(
+            campaign_id=MetaSection.from_document(session).campaign_id,
+            world_id=WorldSection.from_document(session).world_id, scope=scope, location_id=location_id,
+            name=maps.names.place(location_id), description=maps.place_text.get(location_id, ""),
+            art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library)
+    except Exception:  # noqa: BLE001 - asking for a design never fails the map it was asked from
+        _LOGGER.warning("rpg_interior_design_not_requested map=%s", map_id, exc_info=True)
+
+
+def _drawn_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, Any] | None:
+    """A drawn map with what the hero sees on it: the turn's own overlay where this is their active map and it
+    finds them on it, else the browse overlay (the places they know, where they are; nothing to do)."""
+    definition = _drawn_definition(session, map_id)
+    if definition is None:
+        return None
+    maps = _drawn_maps(session)
+    overlay = project_session_map_overlay(session, map_id, maps.repository)
+    if overlay.availability != "ready":
+        overlay = maps.browse_overlay(session, map_id)
+    return definition, overlay
 
 
 def _map_action_request(raw: object) -> MapActionRequest:

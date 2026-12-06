@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 18
+CURRENT_SCHEMA_VERSION = 19
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -366,6 +366,15 @@ def _to_v18_story_quests(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v19_population(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 19 (docs/rpg/design/population.md): the towns whose made people the campaign folded in, none yet. A
+    person's light mark and a unit's record are only ever written by new changes, so an older campaign holds none."""
+    simulation = _sections.simulation_state_of(document)
+    if isinstance(simulation, dict) and not isinstance(simulation.get("population"), dict):
+        simulation["population"] = {}
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -383,6 +392,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (16, _to_v16_areas),
     (17, _to_v17_tiers),
     (18, _to_v18_story_quests),
+    (19, _to_v19_population),
 )
 
 

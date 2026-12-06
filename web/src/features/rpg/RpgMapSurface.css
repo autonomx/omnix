@@ -5,6 +5,25 @@
     min-width: 0;
   }
 
+  /* The map's trail on the left, a designed building's Redesign on the right; an open note form takes its own line. */
+  .rpg-map-surface-bar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: space-between;
+  }
+
+  .rpg-map-surface-bar .rpg-interior-redesign {
+    justify-items: end;
+    margin-left: auto;
+  }
+
+  .rpg-map-surface-bar .rpg-interior-redesign:has(form) {
+    flex-basis: 100%;
+    justify-items: stretch;
+  }
+
   .rpg-map-canvas-frame {
     aspect-ratio: 16 / 10;
     background: var(--bg-neutral-180);

@@ -42,6 +42,9 @@ FOLD_IN_OWNERS: dict[str, str] = {
     # A story made from a lead, and a story's next chapter (docs/rpg/design/dynamic-quests.md, 3 and 5).
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
+    # A town's made people, a slice a turn, and a light one made full (docs/rpg/design/population.md, 4 and 6).
+    "population": "app.apps.rpg.rules.population:fold_population",
+    "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
 }
 # A turn folds in at most this many of an area's entries, places first, then people, then the rest (EV-10); the
 # others stay pending for the turns after.
@@ -118,8 +121,11 @@ def _capped(proposals: list[Proposal]) -> list[Proposal]:
             break
         taken.append(proposal)
     chosen = {id(proposal) for proposal in taken}
-    return [proposal for proposal in proposals if proposal.kind != "gm_area"] + \
-        [proposal for proposal in area if id(proposal) in chosen]
+    # A town's people come a slice a turn (population.md, 7): the lowest slice of the first unit pending.
+    people = sorted((proposal for proposal in proposals if proposal.kind == "population"),
+                    key=lambda proposal: (proposal.after_revision, int(proposal.payload.get("slice") or 0)))
+    return [proposal for proposal in proposals if proposal.kind not in {"gm_area", "population"}] + \
+        [proposal for proposal in area if id(proposal) in chosen] + people[:1]
 
 
 def pending_proposals(session_id: str, document: Mapping[str, Any]) -> list[Proposal]:

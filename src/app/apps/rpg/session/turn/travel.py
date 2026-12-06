@@ -168,6 +168,9 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     lines = [f"You travel to {name}; the road takes {minutes} minutes."]
     if here:
         lines.append(f"Here: {', '.join(here)}.")
+    from app.apps.rpg.rules.population import crowd_line
+
+    lines += crowd_line(simulation, target, now + minutes)
     return TravelResolution(changes, [*lines, *quest_lines], minutes=minutes, destination=target,
                             quest_lines=quest_lines)
 

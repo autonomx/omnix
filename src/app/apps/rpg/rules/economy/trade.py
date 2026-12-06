@@ -176,7 +176,9 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
                                                 unnamed=True)],
                                 kind="listed")
         return TradeOutcome(lines=["No one here sells that."], refused=True, kind="refused")
-    provider, offer = matches[0]
+    # Several here sell it (a town's made stallholders, population.md): the author's own seller first, else the
+    # first in order; the reading names a seller when the hero speaks to one.
+    provider, offer = min(matches, key=lambda pair: _s(pair[0].get("provider_id")).startswith("pop:"))
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     price, why = price_of(simulation, provider, offer)
     left = stock_left(simulation, offer)

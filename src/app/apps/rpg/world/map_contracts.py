@@ -176,6 +176,115 @@ class MapLabelDefinition:
             raise MapContractError("missing_map_label_text", self.id)
 
 
+TERRAIN_CODES = {
+    "~": "sea",
+    "=": "water",
+    "s": "shore",
+    "p": "plain",
+    "f": "forest",
+    "h": "hills",
+    "m": "mountain",
+    "d": "desert",
+    "v": "volcanic",
+    "w": "swamp",
+    "t": "tundra",
+    "u": "urban",
+    # Inside a building (an interior map's grid).
+    "x": "outside",
+    "#": "wall",
+    ".": "floor",
+    ",": "tile",
+    "k": "carpet",
+    "r": "stone",
+    "y": "yard",
+    "n": "dance",
+}
+# The paints a drawn piece may use: an art style's material shades, its lists by index, and its single colours.
+PIECE_PAINTS = frozenset(
+    {f"{material}.{shade}" for material in ("wood", "metal", "stone", "straw", "wall")
+     for shade in ("light", "base", "dark", "line")}
+    | {f"cloth.{index}" for index in range(5)} | {f"glass.{index}" for index in range(3)}
+    | {f"goods.{index}" for index in range(4)} | {"glow", "flame", "water", "drink", "shadow"}
+)
+# Each shape's numbers, in cells within its piece's box: rect x y w h r; circle cx cy r; ellipse cx cy rx ry rotate;
+# line x1 y1 x2 y2; poly none (its points).
+PIECE_SHAPE_VALUES = {"rect": 5, "circle": 3, "ellipse": 5, "line": 4, "poly": 0}
+
+
+@dataclass(frozen=True)
+class MapPieceShape:
+    """One shape of a drawn piece, in cells within the piece's box, painted by name (``PIECE_PAINTS``)."""
+
+    type: str
+    values: tuple[float, ...] = ()
+    points: tuple[tuple[float, float], ...] = ()
+    fill: str = ""
+    stroke: str = ""
+    width: float = 0.0
+    opacity: float = 1.0
+    closed: bool = True
+
+    def __post_init__(self) -> None:
+        if self.type not in PIECE_SHAPE_VALUES or len(self.values) != PIECE_SHAPE_VALUES[self.type]:
+            raise MapContractError("invalid_piece_shape", self.type)
+        if self.type == "poly" and not 2 <= len(self.points) <= 24:
+            raise MapContractError("invalid_piece_shape_points", self.type)
+        if any(paint and paint not in PIECE_PAINTS for paint in (self.fill, self.stroke)) or not (self.fill or self.stroke):
+            raise MapContractError("invalid_piece_paint", self.type)
+
+
+@dataclass(frozen=True)
+class MapPieceDrawing:
+    """A piece of furniture drawn from shapes (a place's design, docs/rpg/design/maps.md): its kind as the map's
+    furniture names it, its size in cells, the light it casts (reach in cells, its paint), and its shapes."""
+
+    kind: str
+    label: str
+    width: int
+    height: int
+    shapes: tuple[MapPieceShape, ...]
+    light_reach: float = 0.0
+    light_paint: str = ""
+
+    def __post_init__(self) -> None:
+        _require_id(self.kind, "missing_piece_kind")
+        if not (1 <= self.width <= 6 and 1 <= self.height <= 6) or not 1 <= len(self.shapes) <= 40:
+            raise MapContractError("invalid_piece_drawing", self.kind)
+        if self.light_paint and self.light_paint not in PIECE_PAINTS:
+            raise MapContractError("invalid_piece_paint", self.kind)
+
+
+@dataclass(frozen=True)
+class MapTerrain:
+    """A map's land as a coarse grid of terrain codes (``TERRAIN_CODES``), one string per row, plus its rivers.
+
+    The art layer draws the land from it; the assembler that made it placed places and roads on it."""
+
+    cell: int
+    rows: tuple[str, ...]
+    rivers: tuple[tuple[Point, ...], ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.cell <= 0 or not self.rows:
+            raise MapContractError("invalid_map_terrain")
+        width = len(self.rows[0])
+        if width == 0 or any(len(row) != width for row in self.rows):
+            raise MapContractError("ragged_map_terrain")
+        if any(code not in TERRAIN_CODES for row in self.rows for code in row):
+            raise MapContractError("unknown_terrain_code")
+        if any(len(river) < 2 or any(not _is_point(point) for point in river) for river in self.rivers):
+            raise MapContractError("invalid_map_river")
+
+    @property
+    def columns(self) -> int:
+        return len(self.rows[0])
+
+    def code_at(self, x: int, y: int) -> str:
+        column = min(self.columns - 1, max(0, x // self.cell))
+        row = min(len(self.rows) - 1, max(0, y // self.cell))
+        return self.rows[row][column]
+
+
 @dataclass(frozen=True)
 class MapDefinition:
     map_id: str
@@ -189,6 +298,16 @@ class MapDefinition:
     seed: int = 0
     schema_version: int = MAP_SCHEMA_VERSION
     definition_revision: str = ""
+    # Code-drawn maps (docs/rpg/design/maps.md): the land under the map and the art style that draws it.
+    terrain: MapTerrain | None = None
+    art_style: str = ""
+    # A designed interior (maps.md, Q-16): the pieces drawn from its design, and whether a design is on its way.
+    pieces: tuple[MapPieceDrawing, ...] = ()
+    # "", "pending" (being designed: the role's plan stands in), "designed", or "redesigning" (the campaign asked for
+    # a new design: the one shown stands until it is ready).
+    design: str = ""
+    # The campaign's own redesign of this place may be undone (the design shown before it comes back).
+    design_undo: bool = False
 
     def __post_init__(self) -> None:
         _require_id(self.map_id, "missing_map_id")
@@ -199,6 +318,9 @@ class MapDefinition:
         _require_unique((item.id for item in self.objects), "duplicate_map_object_id")
         _require_unique((item.id for item in self.labels), "duplicate_map_label_id")
         _require_unique((item.route_id for item in self.route_geometry), "duplicate_route_geometry_id")
+        _require_unique((item.kind for item in self.pieces), "duplicate_piece_drawing")
+        if self.design not in {"", "pending", "designed", "redesigning"}:
+            raise MapContractError("invalid_map_design_status", self.design)
         for item in self.objects:
             if not self.bounds.contains(item.anchor_point):
                 raise MapContractError("map_object_out_of_bounds", item.id)
@@ -210,6 +332,13 @@ class MapDefinition:
                 raise MapContractError("map_label_out_of_bounds", label.id)
         if self.background and self.background.destination_bounds != self.bounds:
             raise MapContractError("background_bounds_mismatch", self.map_id)
+        if self.terrain is not None:
+            if (self.terrain.columns * self.terrain.cell < self.bounds.width
+                    or len(self.terrain.rows) * self.terrain.cell < self.bounds.height):
+                raise MapContractError("terrain_smaller_than_map", self.map_id)
+            for river in self.terrain.rivers:
+                if any(not self.bounds.contains(point) for point in river):
+                    raise MapContractError("river_out_of_bounds", self.map_id)
 
 @dataclass(frozen=True)
 class MapRouteOverlay:
@@ -226,7 +355,7 @@ class MapRouteOverlay:
 @dataclass(frozen=True)
 class MapMarker:
     id: str
-    kind: Literal["player", "quest", "danger", "event", "npc", "resource"]
+    kind: Literal["player", "quest", "danger", "event", "npc", "resource", "crowd"]  # crowd: unnamed figures
     x: int
     y: int
     object_id: str | None = None

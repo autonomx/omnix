@@ -21,7 +21,10 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [world-forge-campaigns.md](world-forge-campaigns.md) | RQ-2.8 A World Forge campaign plays from a world | yes |
 | [world-authoring.md](world-authoring.md) | RQ-4.1 An author writes how a world plays | yes |
 | [storytelling.md](storytelling.md) | Storytelling depth: a scene, not a summary (plan, 2026-12-04) | no |
+| [maps.md](maps.md) | Maps: world, region, town and interior, drawn in code from a world's atlas (plan, 2026-12-05) | no |
 | [dynamic-quests.md](dynamic-quests.md) | Dynamic quests: a conversation becomes a story quest; quest log management (built 2026-12-06, `80733a77a4`) | no |
+| [director-quests.md](director-quests.md) | Director quests: a player's or author's premise or story becomes a full story quest (plan, 2026-12-06) | no |
+| [population.md](population.md) | Population: a town's people made when the hero first arrives, the world's and copied per campaign (plan, 2026-12-06) | no |
 
 ## Note template
 

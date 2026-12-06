@@ -7,6 +7,7 @@ import {
   type RpgPlaySectionsResponse,
 } from './api/rpgWorldPlaySectionsClient';
 import { PlaySectionRows } from './RpgPlaySectionForm';
+import { RpgWorldPopulationPanel, type RpgPopulationSettings } from './RpgWorldPopulationPanel';
 import { PLAY_SECTIONS, describeFinding, type NameOf, type PlaySectionId } from './rpgPlaySectionFields';
 import './RpgWorldPlaySections.css';
 
@@ -22,6 +23,9 @@ interface RpgWorldPlaySectionsPanelProps {
   storyQuests?: boolean;
   storyQuestsSaving?: boolean;
   onStoryQuests?: (on: boolean) => void;
+  /** The world's made townspeople (population.md): the author's switch and density. */
+  population?: RpgPopulationSettings;
+  onPopulation?: (settings: RpgPopulationSettings) => void;
 }
 
 const QUERY_KEY = 'rpg-world-play-sections';
@@ -52,7 +56,7 @@ function filledFromLore(current: RpgPlaySectionsDraft, drafted: RpgPlaySectionsD
   return [next, filled];
 }
 
-export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQuestsSaving = false, onStoryQuests }: RpgWorldPlaySectionsPanelProps) {
+export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQuestsSaving = false, onStoryQuests, population, onPopulation }: RpgWorldPlaySectionsPanelProps) {
   const queryClient = useQueryClient();
   // A refetch would replace the author's unsaved edits; the page reads again only when it saves or publishes.
   const query = useQuery({ queryKey: [QUERY_KEY, worldId], queryFn: () => rpgWorldPlaySectionsClient.read(worldId), refetchOnWindowFocus: false });
@@ -141,6 +145,9 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
             <small>When the hero promises someone help, or hears something marked as a story hook, the game master may write a short story quest of its own. It stays in that campaign. New campaigns take this setting when they start.</small>
           </span>
         </label>
+      ) : null}
+      {population && onPopulation ? (
+        <RpgWorldPopulationPanel worldId={worldId} settings={population} saving={storyQuestsSaving} onSettings={onPopulation} />
       ) : null}
       {neverPublished ? <p className="rpg-authoring-feedback">Publish the world once (World Generation) before writing how it plays.</p> : null}
       {feedback ? <p className="rpg-authoring-feedback" aria-live="polite">{feedback}</p> : null}

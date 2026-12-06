@@ -31,9 +31,15 @@ def map_content_revision(value: object) -> str:
 
 
 def definition_revision(definition: MapDefinition) -> str:
-    """Hash the definition while excluding its self-referential revision field."""
+    """Hash the definition while excluding its self-referential revision field. A definition without the code-drawn
+    fields (terrain, art style, a design's pieces) hashes as it did before they existed, so its revision does not
+    change."""
 
-    return map_content_revision(replace(definition, definition_revision=""))
+    content = _canonical_value(replace(definition, definition_revision=""))
+    for key, empty in (("terrain", None), ("art_style", ""), ("pieces", []), ("design", ""), ("design_undo", False)):
+        if content.get(key) == empty:
+            content.pop(key)
+    return map_content_revision(content)
 
 
 def with_definition_revision(definition: MapDefinition) -> MapDefinition:

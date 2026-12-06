@@ -39,6 +39,8 @@ from .changes import (
     QuestProgressed,
     QUEST_ENDED,
     FactEffectsAdded,
+    PersonDeepened,
+    PopulationFolded,
     GoalAdded,
     KnowledgeAdded,
     LeadNoted,
@@ -659,6 +661,13 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not isinstance(writer.get(_WORLD + ("npcs", change.npc_id)), dict):
             raise ChangeRejected(f"no person {change.npc_id}")
         _add_knowledge(writer, change.npc_id, [dict(fact) for fact in change.facts])
+    elif isinstance(change, PopulationFolded):
+        _fold_population(writer, change)
+    elif isinstance(change, PersonDeepened):
+        person = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(person, dict) or person.get("light") is not True:
+            raise ChangeRejected(f"{change.npc_id} is no light person")
+        writer.set(_WORLD + ("npcs", change.npc_id), {key: value for key, value in person.items() if key != "light"})
     elif isinstance(change, FactEffectsAdded):
         effects = [dict(row) for row in writer.get(_WORLD + ("fact_effects",)) or () if isinstance(row, dict)]
         writer.set(_WORLD + ("fact_effects",), [*effects, *(dict(row) for row in change.effects)])
@@ -995,6 +1004,44 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
         writer.set(("simulation_state", "campaign_mechanics", "creatures", entry_id), dict(play.get("combat") or {}))
     else:
         writer.set(_WORLD + ("quests", entry_id), dict(change.row))
+
+
+def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
+    """A slice of a town's made people joins the world model (population.md, 4): each person, their day, and for a
+    trader their stall and offers, with the kinds of trade added to the place's services; the unit's record notes
+    the slice (a second fold of it is refused) and, with the first slice, the crowd."""
+    record = dict(writer.get(("simulation_state", "population", change.unit_id)) or {})
+    slices = dict(record.get("slices") or {})
+    if str(change.slice) in slices:
+        raise ChangeRejected(f"slice {change.slice} of {change.unit_id} is folded in already")
+    if record and record.get("digest") != change.digest:
+        raise ChangeRejected(f"{change.unit_id} was peopled from another package")
+    routines = [dict(row) for row in writer.get(_WORLD + ("routines",)) or () if isinstance(row, dict)]
+    added: list[str] = []
+    for made in change.people:
+        npc = dict(made.get("npc") or {})
+        npc_id = str(npc.get("id") or "")
+        if not npc_id or writer.get(_WORLD + ("npcs", npc_id)) is not None:
+            raise ChangeRejected(f"{npc_id or 'a made person'} is already one of the world's people")
+        writer.set(_WORLD + ("npcs", npc_id), npc)
+        routines.append(dict(made.get("routine") or {"npc_id": npc_id, "schedule": [], "goals": []}))
+        added.append(npc_id)
+        provider = made.get("provider")
+        if isinstance(provider, dict):
+            writer.set(_WORLD + ("providers", npc_id), dict(provider))
+            writer.set(_WORLD + ("offers", npc_id), [dict(row) for row in made.get("offers") or () if isinstance(row, dict)])
+            place = str(provider.get("location_id") or "")
+            services = [str(kind) for kind in writer.get(_WORLD + ("locations", place, "services")) or ()]
+            wanted = [str(kind) for kind in provider.get("service_kinds") or () if str(kind) not in services]
+            if wanted and isinstance(writer.get(_WORLD + ("locations", place)), dict):
+                writer.set(_WORLD + ("locations", place, "services"), [*services, *wanted])
+    writer.set(_WORLD + ("routines",), routines)
+    slices[str(change.slice)] = len(added)
+    record.update(anchor=change.anchor, places=list(change.places), digest=change.digest, slices=slices,
+                  slice_count=change.slice_count, people=[*(str(npc) for npc in record.get("people") or ()), *added])
+    if change.slice == 0:
+        record["crowd"] = {place: dict(counts) for place, counts in change.crowd.items()}
+    writer.set(("simulation_state", "population", change.unit_id), record)
 
 
 def _join_roads(writer: _Writer, place_id: str, name: str, roads: Any) -> None:

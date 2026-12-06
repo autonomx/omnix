@@ -801,6 +801,31 @@ class KnowledgeAdded(_Change):
     facts: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class PopulationFolded(_Change):
+    """A slice of a town's made people folded into the campaign (docs/rpg/design/population.md, 4): each person's
+    rows in the world model's shapes (``npc``, ``routine``, and for a trader ``provider`` and ``offers``), and the
+    unit's record (its places, the package's digest, the slice, the crowd with the first slice)."""
+
+    type: Literal["population_folded"] = "population_folded"
+    unit_id: str = Field(min_length=1)
+    anchor: str = ""
+    places: list[str] = Field(default_factory=list)
+    digest: str = Field(min_length=1)
+    slice: int = Field(ge=0)
+    slice_count: int = Field(ge=1)
+    people: list[dict[str, Any]] = Field(default_factory=list)
+    crowd: dict[str, dict[str, int]] = Field(default_factory=dict)
+    skipped: list[str] = Field(default_factory=list)
+
+
+class PersonDeepened(_Change):
+    """A light person made full (population.md, 6): their light mark cleared, their goals, secret and knowledge
+    added beside it."""
+
+    type: Literal["person_deepened"] = "person_deepened"
+    npc_id: str = Field(min_length=1)
+
+
 class FactEffectsAdded(_Change):
     """A story's endings' fact effects, added to the world model's ``fact_effects`` (section 5)."""
 
@@ -822,7 +847,7 @@ StateChange = Annotated[
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
-    | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded,
+    | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

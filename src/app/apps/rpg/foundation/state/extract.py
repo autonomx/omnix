@@ -199,4 +199,6 @@ CHANGE_SECTIONS: dict[str, str] = {
     "lead_noted": "direction", "lead_used": "direction", "quest_added": "quests", "quest_chapter_added": "quests",
     "secret_added": "world", "secret_revealed": "world", "goal_added": "world", "knowledge_added": "world",
     "fact_effects_added": "world",
+    # A town's made people (population.md): the world's rows, and a light person made full.
+    "population_folded": "world", "person_deepened": "world",
 }

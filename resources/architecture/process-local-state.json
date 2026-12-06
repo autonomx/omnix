@@ -1759,6 +1759,24 @@
       "reason": "Serializes this process's threads around the value it guards; it carries nothing across replicas."
     },
     {
+      "path": "src/app/platform/chat/screen_story.py",
+      "symbol": "_lock",
+      "category": "coordination",
+      "reason": "Process-local mutex serializes threads around a watched film's story store; it does not carry durable state across replicas."
+    },
+    {
+      "path": "src/app/platform/chat/screen_story.py",
+      "symbol": "_stories",
+      "category": "coordination",
+      "reason": "A watched film's story so far and its latest dialogue for a chat sharing its screen in movie mode, eight chats at most (the least recently touched dropped); in memory only by design, kept as long as the share lasts, and a restart starts the story again."
+    },
+    {
+      "path": "src/app/platform/chat/screen_story.py",
+      "symbol": "_resets",
+      "category": "coordination",
+      "reason": "When a chat's film was last reset, for two minutes, so sound still being transcribed when the share stopped is not kept; pruned on every reset, and a restart forgets it with the stories."
+    },
+    {
       "path": "src/app/platform/voice/tts_engines.py",
       "symbol": "_SWITCH",
       "category": "coordination",
@@ -1923,6 +1941,57 @@
     {
       "path": "src/app/platform/chat/screen_timeline.py",
       "symbol": "_lock",
+      "category": "cache",
+      "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/map_atlas_source.py",
+      "symbol": "_CACHE",
+      "category": "cache",
+      "reason": "A world's atlas and lore for its campaigns' drawn maps, per workspace and world (docs/rpg/design/maps.md); read from its published revision and metadata, which stay the authority; bounded, expiring after a minute, and dropped for a world by forget_world_map_inputs when its author adopts an atlas.",
+      "max_entries_symbol": "_CACHE_SIZE",
+      "ttl_symbol": "_CACHE_SECONDS",
+      "invalidation": "forget_world_map_inputs"
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/map_atlas_source.py",
+      "symbol": "_CACHE_LOCK",
+      "category": "cache",
+      "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/world/map_drawn.py",
+      "symbol": "_CACHE",
+      "category": "cache",
+      "reason": "A campaign's drawn maps keyed by a hash of everything they are drawn from (the world graph without the hero's position, the atlas, the lore, the places' designs), so a kept drawing is never stale; bounded, expiring, cleared by forget_drawn_maps; a miss draws them again.",
+      "max_entries_symbol": "_CACHE_SIZE",
+      "ttl_symbol": "_CACHE_SECONDS",
+      "invalidation": "forget_drawn_maps"
+    },
+    {
+      "path": "src/app/apps/rpg/world/map_drawn.py",
+      "symbol": "_CACHE_LOCK",
+      "category": "cache",
+      "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/map_interior_authoring.py",
+      "symbol": "_DESIGNERS",
+      "category": "coordination",
+      "reason": "Fixed pool of two designing a place's inside from its description off the request thread; the claim, the design and its failure are durable in PostgreSQL, and a claim left by a lost process is taken again once stale."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/map_interior_authoring.py",
+      "symbol": "_KEPT",
+      "category": "cache",
+      "reason": "A campaign's interior design rows for a few seconds, so the map's overlay polls do not each read them; bounded, expiring; a miss reads them again.",
+      "max_entries_symbol": "_KEPT_SIZE",
+      "ttl_symbol": "_KEPT_SECONDS",
+      "invalidation": "forget_interior_designs"
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/map_interior_authoring.py",
+      "symbol": "_KEPT_LOCK",
       "category": "cache",
       "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
     }

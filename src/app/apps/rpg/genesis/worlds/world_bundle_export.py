@@ -96,7 +96,7 @@ def _world_payload(work: Any, context: Any, world_id: str) -> WorldBundlePayload
         ).fetchall()
 
     return WorldBundlePayload(
-        world={key: value for key, value in world.items() if key != "workspace_id"},
+        world=_exported_world(world),
         topics=tuple(
             {
                 "topic_id": str(row[0]),
@@ -292,3 +292,12 @@ def export_world_bundle(
     store = asset_store or default_asset_store()
     assets = _selected_image_assets(payload, store)
     return build_world_bundle_archive(payload, _asset_rows(assets))
+
+
+def _exported_world(world: dict[str, Any]) -> dict[str, Any]:
+    """The world row as a bundle carries it: not its workspace, nor its author's pending map proposal (only an
+    adopted atlas travels; docs/rpg/design/maps.md)."""
+    exported = {key: value for key, value in world.items() if key != "workspace_id"}
+    if isinstance(exported.get("metadata"), dict):
+        exported["metadata"] = {key: value for key, value in exported["metadata"].items() if key != "map_atlas_proposal"}
+    return exported

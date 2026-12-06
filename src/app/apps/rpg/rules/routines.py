@@ -27,6 +27,7 @@ from app.apps.rpg.foundation.state.changes import FactLearned, StateChange
 from app.apps.rpg.rules.consequences import moved_people
 
 MINUTES_PER_DAY = 24 * 60
+HOME = "home"  # a made person's step at home (rules/population.py)
 BEATS_PER_DAY = 3
 GAME_MASTER_GOAL = "game-master"  # where a person the game master moves is kept, as a beat's move is
 DAYS_AT_ONCE = 3  # the days of beats one stretch of time away rolls (a week's sleep is not a week of story)
@@ -51,8 +52,10 @@ def _step(schedule: list[Any], minute: int) -> int | None:
 
 def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
     places = _d(world_model.get("locations"))
+    # A made person's step at home keeps them in their town, in no place (population.md, 3: home is abstract).
     return {_s(_d(routine).get("npc_id")): [step for step in _l(_d(routine).get("schedule"))
-                                            if _s(_d(step).get("location_id")) in places]
+                                            if _s(_d(step).get("location_id")) in places
+                                            or _s(_d(step).get("location_id")) == HOME]
             for routine in _l(world_model.get("routines")) if _s(_d(routine).get("npc_id"))}
 
 
@@ -124,7 +127,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             activity = _s(step.get("activity")) if _s(step.get("location_id")) == here else _s(kept.get("activity"))
             found[npc_id] = Whereabouts(here, activity)
         elif step:
-            found[npc_id] = Whereabouts(_s(step.get("location_id")), _s(step.get("activity")))
+            place = _s(step.get("location_id"))
+            found[npc_id] = Whereabouts("" if place == HOME else place, _s(step.get("activity")))
         else:
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
@@ -391,6 +395,10 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
         return _s(_d(people.get(npc_id)).get("name")) or npc_id
 
     lines = []
+    # A light made person who trades nothing comes and goes untold (population.md, 7: names on screen).
+    quiet = {npc_id for npc_id, row in people.items() if _d(row).get("light") is True
+             and npc_id not in _d(world_model.get("providers"))}
+    before, after = [npc for npc in before if npc not in quiet], [npc for npc in after if npc not in quiet]
     for npc_id in before:
         if npc_id not in after:
             where = moved_to.get(npc_id)

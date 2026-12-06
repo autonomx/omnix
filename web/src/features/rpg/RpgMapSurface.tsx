@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { applyRpgMapAction } from './api/rpgMapActionClient';
+import { ApiError } from '../../api/errors';
 import {
+  getRpgMapChain,
   getRpgMapDefinition,
   getRpgMapOverlay,
   type RpgMapActionCapability,
@@ -11,22 +13,60 @@ import {
   type RpgMapOverlay,
   type RpgMapOverlayResponse,
 } from './api/rpgMapClient';
-import { RpgMapChildControls, RpgMapHierarchyNav } from './RpgMapHierarchyNav';
+import { RpgMapChildControls, RpgMapHierarchyNav, rpgMapDefinitionQueryKey } from './RpgMapHierarchyNav';
 import { RpgMapViewportSurface } from './RpgMapViewportSurface';
 import './RpgMapSurface.css';
+import { isRedesignableInterior, RpgInteriorRedesign } from './RpgInteriorRedesign';
 
 interface RpgMapSurfaceProps {
   mapId: string;
   sessionId: string;
 }
 
+/**
+ * The map being looked at. It opens at the deepest level that holds the hero (world › region › town › room), and
+ * follows them when a journey moves them; a campaign without drawn maps opens at the map it was given
+ * (docs/rpg/design/maps.md).
+ */
+function useRpgMapView(sessionId: string, mapId: string) {
+  const chainQuery = useQuery({
+    queryKey: ['feature', 'rpg', 'map-chain', sessionId],
+    queryFn: () => getRpgMapChain(sessionId),
+    enabled: Boolean(sessionId),
+    retry: false,
+    staleTime: 0,
+  });
+  const chainSettled = !sessionId || !chainQuery.isPending;
+  const chain = chainQuery.data?.chain;
+  const startMapId = (Array.isArray(chain) ? chain.at(-1) : undefined) || mapId;
+  // The map looked at belongs to its campaign: another campaign's opens at its own chain, never at the last one's map.
+  const [view, setView] = useState({ mapId: '', sessionId });
+  useEffect(() => {
+    if (chainSettled) setView({ mapId: startMapId, sessionId });
+  }, [chainSettled, sessionId, startMapId]);
+  const setViewMapId = useCallback((next: string) => setView({ mapId: next, sessionId }), [sessionId]);
+  return { chain: Array.isArray(chain) ? chain : [], setViewMapId, startMapId, viewMapId: view.sessionId === sessionId ? view.mapId : '' };
+}
+
+/** Fetches a map's definition again when its overlay names another (its world's atlas adopted, a place found). */
+export function useDefinitionFollowsOverlay(
+  definition: { data?: { definition_revision?: string }; refetch: () => unknown },
+  overlayRevision: string | undefined,
+) {
+  const current = definition.data?.definition_revision;
+  const { refetch } = definition;
+  useEffect(() => {
+    if (overlayRevision && current && overlayRevision !== current) void refetch();
+  }, [current, overlayRevision, refetch]);
+}
+
 export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
   const queryClient = useQueryClient();
-  const [viewMapId, setViewMapId] = useState(mapId);
+  const { chain, setViewMapId, startMapId, viewMapId } = useRpgMapView(sessionId, mapId);
   const [activeObjectId, setActiveObjectId] = useState<string | null>(null);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const definitionQuery = useQuery({
-    queryKey: ['feature', 'rpg', 'map-definition', sessionId, viewMapId],
+    queryKey: rpgMapDefinitionQueryKey(sessionId, viewMapId),
     queryFn: () => getRpgMapDefinition(viewMapId, undefined, sessionId),
     enabled: Boolean(sessionId && viewMapId),
     staleTime: Number.POSITIVE_INFINITY,
@@ -71,23 +111,22 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
       setActiveObjectId(null);
       setSelectedObjectId(null);
       void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'replay-inventory'] });
+      // A journey moves the hero: the map follows them to the deepest level that holds them.
+      void queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'map-chain', sessionId] });
     },
   });
-
-  useEffect(() => {
-    setViewMapId(mapId);
-  }, [mapId, sessionId]);
 
   useEffect(() => {
     setActiveObjectId(null);
     setSelectedObjectId(null);
   }, [viewMapId]);
+  useDefinitionFollowsOverlay(definitionQuery, overlayQuery.data?.overlay?.definition_revision);
 
-  if (definitionQuery.isPending || overlayQuery.isPending) {
+  if (!viewMapId || definitionQuery.isPending || overlayQuery.isPending) {
     return <MapStateMessage title="Loading map" detail="Reading the map definition and current session overlay…" />;
   }
   if (definitionQuery.isError) {
-    return <MapStateMessage title="Map definition unavailable" detail={errorMessage(definitionQuery.error)} tone="error" />;
+    return <MapUnavailable error={definitionQuery.error} onBack={viewMapId !== startMapId ? () => setViewMapId(startMapId) : null} />;
   }
   if (overlayQuery.isError) {
     return <MapStateMessage title="Live map state unavailable" detail={errorMessage(overlayQuery.error)} tone="error" />;
@@ -115,7 +154,12 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
     setSelectedObjectId(objectId);
     setActiveObjectId(objectId);
   };
-  const enterCapability: RpgMapActionCapability | null = selectedObject?.child_map_id ? {
+  // A double click opens the place's own map, as its "Open map" button does: browsing, never travel.
+  const openObject = (id: string) => { const child = visible.find((item) => item.id === id)?.child_map_id; if (child) setViewMapId(child); };
+  // On a drawn map, opening a child map is browsing and going there is travel (a turn the overlay offers); only an
+  // older map's hierarchy still enters by switching maps.
+  const drawnMap = Boolean(definition.art_style);
+  const enterCapability: RpgMapActionCapability | null = selectedObject?.child_map_id && !drawnMap ? {
     type: 'enter',
     enabled: overlay.availability === 'ready' && !revisionMismatch,
     target_object_id: selectedObject.id,
@@ -126,7 +170,11 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
 
   return (
     <div className="rpg-map-surface">
-      <RpgMapHierarchyNav definition={definition} onNavigate={setViewMapId} />
+      {/* Redesign sits beside the map's trail, above the map, where it is seen without scrolling past the map. */}
+      <div className="rpg-map-surface-bar">
+        <RpgMapHierarchyNav chain={chain} definition={definition} onNavigate={setViewMapId} sessionId={sessionId} />
+        {isRedesignableInterior(definition) ? <RpgInteriorRedesign definition={definition} sessionId={sessionId} /> : null}
+      </div>
       {revisionMismatch ? (
         <MapStateMessage compact title="Map definition changed" detail="The live overlay references a newer map definition. Refreshing the map before actions are enabled." tone="warning" />
       ) : null}
@@ -140,6 +188,7 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
         activeObjectId={activeObjectId}
         definition={definition}
         onActiveObjectChange={setActiveObjectId}
+        onOpenObject={openObject}
         onSelectObject={selectObject}
         overlay={revisionMismatch ? { ...overlay, availability: 'stale', capabilities: [] } : overlay}
         selectedObjectId={selectedObjectId}
@@ -203,6 +252,11 @@ function SelectedObjectPanel({
         <small>{item.location_id ?? item.id} • {humanizeReason(objectState?.status ?? 'normal')}</small>
       </div>
       {item.tags.length ? <div role="group" className="rpg-map-object-tags" aria-label="Object tags">{item.tags.map((tag) => <span key={tag}>{humanizeReason(tag)}</span>)}</div> : null}
+      {item.child_map_id && !enterCapability ? (
+        <div role="group" className="rpg-map-child-controls" aria-label="Map hierarchy actions">
+          <button className="rpg-secondary-button" onClick={() => onPeek(item.child_map_id!)} type="button">Open map</button>
+        </div>
+      ) : null}
       {item.child_map_id && enterCapability ? (
         <RpgMapChildControls
           canEnter={enterCapability.enabled}
@@ -245,6 +299,24 @@ function AccessibleObjectList({ activeObjectId, definition, onActiveObjectChange
       <ul>{visibleObjects(definition, overlay).map((item) => (
         <li key={item.id}><button aria-pressed={selectedObjectId === item.id} className={activeObjectId === item.id ? 'rpg-map-object-list-active' : undefined} onBlur={() => onActiveObjectChange(null)} onClick={() => onSelectObject(item.id)} onFocus={() => onActiveObjectChange(item.id)} onMouseEnter={() => onActiveObjectChange(item.id)} onMouseLeave={() => onActiveObjectChange(null)} type="button">{item.label || item.location_id || item.id}</button></li>
       ))}</ul>
+    </div>
+  );
+}
+
+/**
+ * A map that cannot be shown: a town the hero has not heard of or a room they have not been in (refused, 403), or
+ * one that failed to load.
+ */
+function MapUnavailable({ error, onBack }: { error: unknown; onBack: (() => void) | null }) {
+  const refused = error instanceof ApiError && error.status === 403;
+  const unknownTown = refused && error.body.includes('map_not_known');
+  const notVisited = refused && error.body.includes('map_not_visited');
+  return (
+    <div className="rpg-map-surface">
+      {unknownTown ? <MapStateMessage title="Not known yet" detail="A town's map opens once you know of it." /> : null}
+      {notVisited ? <MapStateMessage title="Not been inside yet" detail="A place's rooms open once you have been there." /> : null}
+      {unknownTown || notVisited ? null : <MapStateMessage title="Map definition unavailable" detail={errorMessage(error)} tone="error" />}
+      {onBack ? <button className="rpg-secondary-button" onClick={onBack} type="button">Back to where you are</button> : null}
     </div>
   );
 }

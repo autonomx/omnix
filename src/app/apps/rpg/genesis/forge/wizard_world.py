@@ -21,13 +21,13 @@ WIZARD_WORLD_VERSION = "rpg_wizard_world_v2"
 APPROVED_BY = "campaign-wizard"
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
 # How far along each stage is, for the wizard's progress bar.
-STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "opening": 90, "launching": 95,
-                 "launched": 100}
+STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "maps": 85, "opening": 90,
+                 "launching": 95, "launched": 100}
 
 
 @dataclass(frozen=True)
 class WizardWorldStep:
-    stage: str  # world, profile, generating, publishing, opening, launched
+    stage: str  # world, profile, generating, publishing, maps, opening, launched
     waiting: bool = False  # on the library's workers: call again later
     world_id: str = ""
     detail: dict[str, Any] = field(default_factory=dict)
@@ -92,6 +92,12 @@ def advance_wizard_world(
     from app.security.tenant_context import current_tenant
     from app.apps.rpg.genesis.worlds.generation_acceptance import accept_world_generation_candidates
     from app.apps.rpg.genesis.worlds.launch_repair_service import prepare_opening_scenarios_for_launch
+    from app.apps.rpg.genesis.worlds.map_atlas_authoring import (
+        atlas_attempted,
+        atlas_pending,
+        make_world_atlas,
+        mark_world_atlas_pending,
+    )
     from app.apps.rpg.genesis.worlds.library_service import (
         publish_world_library_generation,
         read_world_generation,
@@ -140,6 +146,13 @@ def advance_wizard_world(
             accept_world_generation_candidates(str(run["run_id"]), topic_ids=pending, database=database)
         publish_world_library_generation(str(run["run_id"]), database=database)
         return WizardWorldStep("publishing", world_id=world_id)
+
+    # Its maps from its lore (docs/rpg/design/maps.md), best effort: first marked, so the progress says "maps" while
+    # the model reads; then made, and on to the launch in that same step, so a failure is never tried again.
+    if not atlas_attempted(world) and mark_world_atlas_pending(world_id, database=database):
+        return WizardWorldStep("maps", world_id=world_id)
+    if atlas_pending(world):
+        make_world_atlas(world_id, database=database)
 
     prepared = prepare_opening_scenarios_for_launch(world_id, database=database)  # idempotent: the openings
     opening = _opening(prepared, str(contract.world_options.starting_location or ""))

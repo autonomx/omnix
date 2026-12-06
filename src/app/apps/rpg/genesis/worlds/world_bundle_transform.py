@@ -96,6 +96,7 @@ def _import_metadata(
     bundle_sha256: str,
 ) -> dict[str, Any]:
     result = dict(value or {})
+    result.pop("map_atlas_proposal", None)  # the exporting author's pending map proposal is theirs (maps.md)
     result["world_bundle_import"] = {
         "source_world_id": source_world_id,
         "target_world_id": target_world_id,

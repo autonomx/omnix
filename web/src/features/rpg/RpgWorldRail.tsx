@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgLocalMap } from './rpgLocalMap';
 import { RpgMapDialog } from './RpgMapDialog';
+import { RpgMapThumbnail } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
@@ -79,6 +80,7 @@ export function RpgWorldRail({
   const canOpenLiveMap = !isPreview && Boolean(selectedSessionSummary.id.trim() && (activeMapId || mapInstanceId));
   const [isMapOpen, setIsMapOpen] = useState(false);
   const conditions = worldStateRows.filter((row) => NEAR_CONDITIONS.has(row.label));
+  const mapLabel = <span className="rpg-live-visual-label">{activeMapId ? 'Map ready' : 'No map for this place yet'}</span>;
 
   return (
     <>
@@ -90,7 +92,9 @@ export function RpgWorldRail({
             ) : mapInstanceId ? (
               <RpgTacticalGrid compact heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} />
             ) : (
-              <span className="rpg-live-visual-label">{activeMapId ? 'Region map ready' : 'No map for this place yet'}</span>
+              // Not while the map is open: two drawings of a map on one page would share their SVG ids.
+              isMapOpen ? mapLabel : <RpgMapThumbnail fallback={mapLabel} place={selectedSessionSummary.location}
+                revision={liveSessionQuery.dataUpdatedAt} sessionId={selectedSessionSummary.id.trim()} />
             )}
             {isPreview || !mapInstanceId ? <span className="rpg-map-pin" aria-hidden="true" /> : null}
           </div>

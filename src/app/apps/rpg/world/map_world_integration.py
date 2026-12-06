@@ -80,6 +80,13 @@ def world_graph_source(session: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def region_graph_from_topology(topology: Mapping[str, Any]) -> RpgRegionGraph:
+    """A world revision's places and roads (its ``topology``) as a region graph, for drawing its maps off any
+    campaign (docs/rpg/design/maps.md)."""
+    locations = _locations(topology.get("locations"))
+    return RpgRegionGraph(locations={item.id: item for item in locations}, routes=_routes(topology.get("routes")))
+
+
 def canonical_world_map_model(session: Mapping[str, Any]) -> CanonicalWorldMapModel | None:
     state = _mapping(session.get("state"))
     raw = world_graph_source(session)
@@ -177,10 +184,15 @@ def _build_repository(model: CanonicalWorldMapModel) -> MapDefinitionRepository:
         map_id = _settlement_map_id(node.id)
         if map_id in existing_ids:
             continue
-        assembly = assemble_settlement_map(model.seed, model.graph, node.id, map_id=map_id)
-        definitions.append(_canonical_settlement_definition(model, node, assembly.definition))
+        definitions.append(settlement_definition(model, node))
         existing_ids.add(map_id)
     return MapDefinitionRepository(definitions)
+
+
+def settlement_definition(model: CanonicalWorldMapModel, node: RpgLocationNode) -> MapDefinition:
+    """A settlement's generated map: the assembler's streets and buildings, its centre, routes by the graph's ids."""
+    assembly = assemble_settlement_map(model.seed, model.graph, node.id, map_id=_settlement_map_id(node.id))
+    return _canonical_settlement_definition(model, node, assembly.definition)
 
 
 def resolve_map_id_for_location(

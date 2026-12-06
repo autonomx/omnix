@@ -299,7 +299,9 @@ def _held(simulation: Mapping[str, Any], area_id: str, kind: str) -> int:
         return filled + len(places)
     if kind == "person":
         people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-        return filled + sum(1 for npc_id, person in people.items() if not str(npc_id).startswith("gm:")
+        # A town's made people (population.md, 4) count against no area's budget.
+        return filled + sum(1 for npc_id, person in people.items()
+                            if not str(npc_id).startswith(("gm:", "pop:"))
                             and _s(_d(person).get("location_id")) in places)
     return filled
 
@@ -323,6 +325,11 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
     budget = area_budget(simulation, area_id)
     if kind not in budget:
         return refused(f"an area holds no entry of the kind {kind!r}")
+    if kind == "person":  # a peopled town has its people: the area fill adds none there (population.md, 4)
+        from app.apps.rpg.rules.population import peopled
+
+        if peopled(simulation, _s(_d(entry.get("play")).get("location_id"))):
+            return refused("the town there is peopled already")
     if _held(simulation, area_id, kind) >= budget[kind]:
         return refused(f"{area_id} holds its {budget[kind]} of {kind} already")
     if kind in {"rumour", "lore"}:

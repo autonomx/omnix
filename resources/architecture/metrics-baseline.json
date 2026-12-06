@@ -5064,7 +5064,7 @@
     "boot_imported_modules": {
       "direction": "lower",
       "target": "ratchet",
-      "value": 1912
+      "value": 2042
     },
     "bootstrap_calls_outside_startup": {
       "direction": "lower",

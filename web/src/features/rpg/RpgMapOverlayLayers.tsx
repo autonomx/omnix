@@ -142,6 +142,15 @@ function RoutePath({ geometry, state }: { geometry: RpgMapRouteGeometry; state?:
 }
 
 function MapMarker({ marker }: { marker: RpgMapMarker }) {
+  if (marker.kind === 'crowd') {
+    // An unnamed figure of the place's crowd (population.md): drawn, never named or addressed.
+    return (
+      <g aria-hidden="true" className="rpg-map-marker rpg-map-marker-crowd" data-map-marker-kind="crowd"
+        transform={`translate(${marker.x} ${marker.y})`}>
+        <circle r="40" />
+      </g>
+    );
+  }
   const label = marker.label || humanize(marker.kind);
   return (
     <g

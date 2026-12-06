@@ -168,6 +168,12 @@ role to permission list; `owner` cannot be changed).
 | POST | `/api/rpg/world-sharing/github/device/{flow_id}/poll` | `rpg:author` |
 | PUT | `/api/rpg/world-sharing/github/token` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/adopt` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/map-atlas/adopt` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/map-atlas/discard` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/map-atlas/proposal` | `rpg:author` |
+| POST | `/api/rpg/worlds/{world_id}/population/regenerate` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/share` | `rpg:author` |
 | PUT | `/api/trading/execution/providers/alpaca-iex/credentials` | `trading:control` |
 | PUT | `/api/trading/market-data/providers/coinmarketcap/credentials` | `trading:control` |

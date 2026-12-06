@@ -57,6 +57,8 @@ class _Library:
         monkeypatch.setattr(f"{worlds}.generation_acceptance.accept_world_generation_candidates", record("accept"))
         monkeypatch.setattr(f"{worlds}.launch_repair_service.prepare_opening_scenarios_for_launch",
                             record("prepare", lambda: {"prepared": library.prepared}))
+        monkeypatch.setattr(f"{worlds}.map_atlas_authoring.make_world_atlas", record("maps", False))
+        monkeypatch.setattr(f"{worlds}.map_atlas_authoring.mark_world_atlas_pending", record("mark", True))
 
 
 def _contract() -> CampaignGenesisContract:
@@ -110,10 +112,31 @@ def test_generation_awaited_then_accepted_published_and_launched_from_the_named_
                  "result": {"scenario_revision": {"document": {"starting_location_id": "location:gate"}}}},
                 {"scenario_id": "scenario:mill", "title": "Dawn at the Old Mill",
                  "result": {"scenario_revision": {"document": {"starting_location_id": "location:old-mill"}}}}]
-    ready = _Library(world={"id": "w"}, review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}],
-                     prepared=openings)
+    published = _Library(world={"id": "w"}, review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}],
+                         prepared=openings)
+    step = _step(published, monkeypatch)
+    # Its atlas from its lore: marked first, so the progress says "maps" while the model reads ...
+    assert (step.stage, [name for name, _ in published.calls]) == ("maps", ["mark"])
+    marked = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"atlas": None, "pending": True}}},
+                      review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
+    step = _step(marked, monkeypatch)
+    # ... then made, and on to the launch in the same step (a failed atlas is never retried in a loop).
+    assert step.launched and [name for name, _ in marked.calls] == ["maps", "prepare"]
+
+    ready = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"error": "no_model"}}},
+                     review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
     step = _step(ready, monkeypatch)
+    assert "maps" not in [name for name, _ in ready.calls]  # a failed atlas is not tried again
     assert step.launched and step.detail["launch"]["opened"]["scenario_id"] == "scenario:mill"  # the wizard's place
+
+    unmarked = _Library(world={"id": "w"}, review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}],
+                        prepared=openings)
+    unmarked.install(monkeypatch)
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.map_atlas_authoring.mark_world_atlas_pending",
+                        lambda world_id, database=None: False)
+    step = advance_wizard_world(_contract(), campaign_id=CAMPAIGN, launch=lambda opening: {"opened": opening})
+    # A mark that cannot be written never holds up the launch: the world goes on with its derived maps.
+    assert step.launched and [name for name, _ in unmarked.calls] == ["prepare"]
 
 
 def test_a_failed_generation_is_an_error_not_a_campaign_without_a_world(monkeypatch) -> None:

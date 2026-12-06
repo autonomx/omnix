@@ -1525,6 +1525,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/map-chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Map Chain
+         * @description The maps from the world down to where the hero is (world, region, town, room) that they may open.
+         */
+        get: operations["rpg_map_chain_api_rpg_sessions__session_id__map_chain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/maps/{map_id}": {
         parameters: {
             query?: never;
@@ -1536,6 +1556,47 @@ export interface paths {
         get: operations["rpg_session_map_definition_api_rpg_sessions__session_id__maps__map_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/redesign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Redesign Interior
+         * @description A building's inside designed again for this campaign only, with the player's note for the designer (Q-16).
+         *     The design shown stands until the new one is ready (the map's definition says ``redesigning``).
+         */
+        post: operations["rpg_redesign_interior_api_rpg_sessions__session_id__maps__map_id__interior_design_redesign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Undo Interior Redesign
+         * @description The design this campaign's last redesign of the place replaced comes back.
+         */
+        post: operations["rpg_undo_interior_redesign_api_rpg_sessions__session_id__maps__map_id__interior_design_undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2587,6 +2648,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/map-atlas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Map Atlas */
+        get: operations["rpg_world_map_atlas_api_rpg_worlds__world_id__map_atlas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Adopt World Map Atlas */
+        post: operations["rpg_adopt_world_map_atlas_api_rpg_worlds__world_id__map_atlas_adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Discard World Map Atlas */
+        post: operations["rpg_discard_world_map_atlas_api_rpg_worlds__world_id__map_atlas_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Map Atlas Preview */
+        get: operations["rpg_world_map_atlas_preview_api_rpg_worlds__world_id__map_atlas_maps__map_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Redesign World Interior
+         * @description The world's author has a building's inside designed again, with a note for the designer (Q-16): every
+         *     campaign of the world that has not redesigned the place itself draws the new design once it is ready.
+         */
+        post: operations["rpg_redesign_world_interior_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_redesign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Undo World Interior Redesign
+         * @description The design the author's last redesign of a world's place replaced comes back.
+         */
+        post: operations["rpg_undo_world_interior_redesign_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-atlas/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Propose World Map Atlas
+         * @description Asks the World Forge's model for the world's atlas; what survives the check waits for the author.
+         */
+        post: operations["rpg_propose_world_map_atlas_api_rpg_worlds__world_id__map_atlas_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/map-blueprints": {
         parameters: {
             query?: never;
@@ -2718,6 +2908,43 @@ export interface paths {
         put?: never;
         /** Rpg Publish World Play Sections */
         post: operations["rpg_publish_world_play_sections_api_rpg_worlds__world_id__play_sections_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/population": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Population */
+        get: operations["rpg_world_population_api_rpg_worlds__world_id__population_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/population/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Regenerate World Population
+         * @description Forget a town's people; the next hero to arrive has them made anew. Campaigns that have them keep theirs.
+         */
+        post: operations["rpg_regenerate_world_population_api_rpg_worlds__world_id__population_regenerate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3831,6 +4058,23 @@ export interface components {
             whereabouts?: components["schemas"]["WhereaboutsEffect"] | null;
         };
         /**
+         * FactEffectsAdded
+         * @description A story's endings' fact effects, added to the world model's ``fact_effects`` (section 5).
+         */
+        FactEffectsAdded: {
+            /** Effects */
+            effects?: {
+                [key: string]: unknown;
+            }[];
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "fact_effects_added";
+        };
+        /**
          * FactLearned
          * @description The hero comes to know a fact that holds, by seeing it or being told.
          */
@@ -3915,6 +4159,23 @@ export interface components {
             ];
             /** Terrain Code */
             terrain_code?: string | null;
+        };
+        /**
+         * GoalAdded
+         * @description A goal, with its beats, for one of the world's people (a story's opposition, ``hidden``; section 3).
+         */
+        GoalAdded: {
+            /** Goal */
+            goal?: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "goal_added";
         };
         /**
          * GoalBeat
@@ -5034,6 +5295,11 @@ export interface components {
              */
             quantity: number;
             /**
+             * To Npc
+             * @default
+             */
+            to_npc: string;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -5095,10 +5361,32 @@ export interface components {
             type: "journal_written";
         };
         JsonValue: unknown;
+        /**
+         * KnowledgeAdded
+         * @description What a person knows, in the knowledge section's four sharing modes (section 3).
+         */
+        KnowledgeAdded: {
+            /** Facts */
+            facts?: {
+                [key: string]: unknown;
+            }[];
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "knowledge_added";
+        };
         /** KnowledgeFact */
         KnowledgeFact: {
             /** Fact Id */
             fact_id: string;
+            /**
+             * Hook
+             * @default false
+             */
+            hook: boolean;
             price?: components["schemas"]["Price"] | null;
             /**
              * Shares
@@ -5133,6 +5421,58 @@ export interface components {
              * @enum {string}
              */
             type: "knowledge_shared";
+        };
+        /**
+         * LeadNoted
+         * @description A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or
+         *     heard a hook. Kept in the direction section until a story job's package uses it, or it lapses.
+         */
+        LeadNoted: {
+            /**
+             * Kind
+             * @default pledge
+             * @enum {string}
+             */
+            kind: "pledge" | "reveal";
+            /** Lead Id */
+            lead_id: string;
+            /** Minute */
+            minute: number;
+            /** Npc Id */
+            npc_id: string;
+            /** Topic */
+            topic: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lead_noted";
+        };
+        /**
+         * LeadUsed
+         * @description A lead done with: a story made of it (counted against the day's one new story), its job failed, or it lapsed.
+         */
+        LeadUsed: {
+            /** Day */
+            day?: number | null;
+            /** Lead Id */
+            lead_id: string;
+            /**
+             * Outcome
+             * @default story
+             * @enum {string}
+             */
+            outcome: "story" | "failed" | "lapsed";
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lead_used";
         };
         /** LegacyGenerateTitleRequest */
         LegacyGenerateTitleRequest: core["schemas"]["LegacyGenerateTitleRequest"];
@@ -5646,6 +5986,20 @@ export interface components {
         PasswordLoginRequest: core["schemas"]["PasswordLoginRequest"];
         /** PersistenceInventory */
         PersistenceInventory: core["schemas"]["PersistenceInventory"];
+        /**
+         * PersonDeepened
+         * @description A light person made full (population.md, 6): their light mark cleared, their goals, secret and knowledge
+         *     added beside it.
+         */
+        PersonDeepened: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_deepened";
+        };
         /** PersonWhereabouts */
         PersonWhereabouts: {
             /**
@@ -5741,6 +6095,46 @@ export interface components {
         PodcastResearchResponse: core["schemas"]["PodcastResearchResponse"];
         /** PodcastResearchSource */
         PodcastResearchSource: core["schemas"]["PodcastResearchSource"];
+        /**
+         * PopulationFolded
+         * @description A slice of a town's made people folded into the campaign (docs/rpg/design/population.md, 4): each person's
+         *     rows in the world model's shapes (``npc``, ``routine``, and for a trader ``provider`` and ``offers``), and the
+         *     unit's record (its places, the package's digest, the slice, the crowd with the first slice).
+         */
+        PopulationFolded: {
+            /**
+             * Anchor
+             * @default
+             */
+            anchor: string;
+            /** Crowd */
+            crowd?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Digest */
+            digest: string;
+            /** People */
+            people?: {
+                [key: string]: unknown;
+            }[];
+            /** Places */
+            places?: string[];
+            /** Skipped */
+            skipped?: string[];
+            /** Slice */
+            slice: number;
+            /** Slice Count */
+            slice_count: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "population_folded";
+            /** Unit Id */
+            unit_id: string;
+        };
         /**
          * PreferenceNoted
          * @description A wish of the player's for the story (EV-0's panel): its kind and value; the latest of a kind stands.
@@ -5964,10 +6358,67 @@ export interface components {
             type: "purse_changed";
         };
         /**
+         * QuestAdded
+         * @description A story quest's full row joins the log (both copies), ``held`` until its giver is with the hero. Private: a
+         *     turn's report names it by id only (dynamic-quests.md, 3 and 4).
+         */
+        QuestAdded: {
+            /** Quest */
+            quest?: {
+                [key: string]: unknown;
+            };
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_added";
+        };
+        /**
+         * QuestArchived
+         * @description An ended quest moved out of the quest log, or back (dynamic-quests.md, 7); nothing changes in the world.
+         */
+        QuestArchived: {
+            /**
+             * Archived
+             * @default true
+             */
+            archived: boolean;
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_archived";
+        };
+        /**
+         * QuestChapterAdded
+         * @description A story's next chapter: its stages appended to the row, which runs again from their first (section 5).
+         */
+        QuestChapterAdded: {
+            /** Chapter */
+            chapter: number;
+            /** Quest Id */
+            quest_id: string;
+            /** Steps */
+            steps?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "quest_chapter_added";
+        };
+        /**
          * QuestCondition
          * @description One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when
          *     given), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,
-         *     against ``target`` when named), or have a ``companion`` (someone, or ``anyone``) in the party.
+         *     against ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to
+         *     ``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least
+         *     ``at_least`` (dynamic-quests.md, 8).
          */
         QuestCondition: {
             /**
@@ -5975,6 +6426,11 @@ export interface components {
              * @default []
              */
             about: string[];
+            /**
+             * At Least
+             * @default 0
+             */
+            at_least: number;
             /**
              * Count
              * @default 1
@@ -5984,7 +6440,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reach" | "talk" | "hold" | "defeat" | "check" | "companion";
+            kind: "reach" | "talk" | "hold" | "defeat" | "check" | "companion" | "give" | "fact" | "regard";
             /** Subject */
             subject: string;
             /**
@@ -5992,6 +6448,11 @@ export interface components {
              * @default
              */
             target: string;
+            /**
+             * Value
+             * @default true
+             */
+            value: boolean | number | string;
         };
         /** QuestEffect */
         QuestEffect: {
@@ -6090,13 +6551,18 @@ export interface components {
         };
         /** QuestStatusChanged */
         QuestStatusChanged: {
+            /**
+             * By Log
+             * @default false
+             */
+            by_log: boolean;
             /** Quest Id */
             quest_id: string;
             /**
              * Status
              * @enum {string}
              */
-            status: "available" | "active" | "completed" | "failed";
+            status: "held" | "available" | "active" | "inactive" | "awaiting_chapter" | "completed" | "failed" | "abandoned" | "expired";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -7372,6 +7838,32 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgInteriorDesignResponse */
+        RpgInteriorDesignResponse: {
+            /** Design */
+            design: string;
+            /** Location Id */
+            location_id: string;
+            /** Map Id */
+            map_id: string;
+            /** Ok */
+            ok: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RpgInteriorRedesignRequestBody
+         * @description What the player would like different about the place (optional; at most 300 characters are sent).
+         */
+        RpgInteriorRedesignRequestBody: {
+            /**
+             * Instructions
+             * @default
+             */
+            instructions?: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgLaunchResponse */
         RpgLaunchResponse: {
             /** Creation Job */
@@ -7989,6 +8481,17 @@ export interface components {
             status: "ready" | "invalid";
             /** World Id */
             world_id: string;
+        };
+        /** RpgMapChainResponse */
+        RpgMapChainResponse: {
+            /** Chain */
+            chain: string[];
+            /** Location Id */
+            location_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
         };
         /** RpgMapDefinitionResponse */
         RpgMapDefinitionResponse: {
@@ -10594,6 +11097,21 @@ export interface components {
             targets: components["schemas"]["RpgWorldImageTarget"][];
             world: components["schemas"]["RpgWorldSummary"];
         };
+        /** RpgWorldInteriorDesignResponse */
+        RpgWorldInteriorDesignResponse: {
+            /** Design */
+            design: string;
+            /** Location Id */
+            location_id: string;
+            /** Map Id */
+            map_id: string;
+            /** Ok */
+            ok: boolean;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgWorldLaunchRepairResponse */
         RpgWorldLaunchRepairResponse: {
             /** Certification */
@@ -10661,6 +11179,51 @@ export interface components {
             ok: boolean;
             /** Worlds */
             worlds: components["schemas"]["RpgWorldSummary"][];
+        };
+        /** RpgWorldMapAtlasResponse */
+        RpgWorldMapAtlasResponse: {
+            /** Adopted */
+            adopted: {
+                [key: string]: unknown;
+            } | null;
+            /** Derived */
+            derived: {
+                [key: string]: unknown;
+            };
+            /** Ok */
+            ok: boolean;
+            /** Proposal */
+            proposal: {
+                [key: string]: unknown;
+            } | null;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** RpgWorldPopulationRegenerateBody */
+        RpgWorldPopulationRegenerateBody: {
+            /** Unit Id */
+            unit_id: string;
+        };
+        /**
+         * RpgWorldPopulationResponse
+         * @description A world's made people by town (docs/rpg/design/population.md): what its author sees in World Forge.
+         */
+        RpgWorldPopulationResponse: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Units
+             * @default []
+             */
+            units: {
+                [key: string]: unknown;
+            }[];
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
         };
         /** RpgWorldProfileDomain */
         RpgWorldProfileDomain: {
@@ -11133,6 +11696,48 @@ export interface components {
          *     call's own reply sees them, and only a description, if any, is stored.
          */
         ScreenFrames: core["schemas"]["ScreenFrames"];
+        /**
+         * SecretAdded
+         * @description A story's hidden truth, kept by one of the world's people as a secret of theirs (section 3).
+         */
+        SecretAdded: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /** Secret */
+            secret: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "secret_added";
+        };
+        /**
+         * SecretRevealed
+         * @description A story's hidden truth comes out: the keeper's secret becomes something they share freely (section 4).
+         */
+        SecretRevealed: {
+            /** Fact Id */
+            fact_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /** Secret */
+            secret: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "secret_revealed";
+        };
         /** SelectionRequest */
         SelectionRequest: core["schemas"]["SelectionRequest"];
         /** SelectionSize */
@@ -11451,7 +12056,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["LevelChoiceMade"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["LevelChoiceMade"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -14585,6 +15190,37 @@ export interface operations {
             };
         };
     };
+    rpg_map_chain_api_rpg_sessions__session_id__map_chain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgMapChainResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_session_map_definition_api_rpg_sessions__session_id__maps__map_id__get: {
         parameters: {
             query?: {
@@ -14606,6 +15242,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgMapDefinitionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_redesign_interior_api_rpg_sessions__session_id__maps__map_id__interior_design_redesign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgInteriorRedesignRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgInteriorDesignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_undo_interior_redesign_api_rpg_sessions__session_id__maps__map_id__interior_design_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgInteriorDesignResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16717,6 +17421,236 @@ export interface operations {
             };
         };
     };
+    rpg_world_map_atlas_api_rpg_worlds__world_id__map_atlas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_adopt_world_map_atlas_api_rpg_worlds__world_id__map_atlas_adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_discard_world_map_atlas_api_rpg_worlds__world_id__map_atlas_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_map_atlas_preview_api_rpg_worlds__world_id__map_atlas_maps__map_id__get: {
+        parameters: {
+            query?: {
+                which?: "proposal" | "adopted";
+            };
+            header?: never;
+            path: {
+                world_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgMapDefinitionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_redesign_world_interior_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_redesign_post: {
+        parameters: {
+            query?: {
+                which?: "proposal" | "adopted";
+            };
+            header?: never;
+            path: {
+                world_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgInteriorRedesignRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldInteriorDesignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_undo_world_interior_redesign_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_undo_post: {
+        parameters: {
+            query?: {
+                which?: "proposal" | "adopted";
+            };
+            header?: never;
+            path: {
+                world_id: string;
+                map_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldInteriorDesignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_propose_world_map_atlas_api_rpg_worlds__world_id__map_atlas_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMapAtlasResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_map_blueprints_api_rpg_worlds__world_id__map_blueprints_get: {
         parameters: {
             query?: {
@@ -17000,6 +17934,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgPlaySectionsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_population_api_rpg_worlds__world_id__population_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldPopulationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_regenerate_world_population_api_rpg_worlds__world_id__population_regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgWorldPopulationRegenerateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldPopulationResponse"];
                 };
             };
             /** @description Validation Error */

@@ -18685,6 +18685,37 @@
         "title": "FactEffect",
         "type": "object"
       },
+      "FactEffectsAdded": {
+        "additionalProperties": false,
+        "description": "A story's endings' fact effects, added to the world model's ``fact_effects`` (section 5).",
+        "properties": {
+          "effects": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Effects",
+            "type": "array"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "fact_effects_added",
+            "default": "fact_effects_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "type"
+        ],
+        "title": "FactEffectsAdded",
+        "type": "object"
+      },
       "FactLearned": {
         "additionalProperties": false,
         "description": "The hero comes to know a fact that holds, by seeing it or being told.",
@@ -23468,6 +23499,34 @@
         "title": "GeometryCellPatch",
         "type": "object"
       },
+      "GoalAdded": {
+        "additionalProperties": false,
+        "description": "A goal, with its beats, for one of the world's people (a story's opposition, ``hidden``; section 3).",
+        "properties": {
+          "goal": {
+            "additionalProperties": true,
+            "title": "Goal",
+            "type": "object"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "goal_added",
+            "default": "goal_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "GoalAdded",
+        "type": "object"
+      },
       "GoalBeat": {
         "additionalProperties": false,
         "description": "A step toward a goal (evolution roadmap EV-4, ``rules/routines.py``). Beats are reached in order, each with\n``chance`` a day once its condition holds: the facts of ``when``, a place the hero has been (``visited``), and the\nday of the campaign (``after_day``). It may set facts, move its person (``move``) and send word about\n(``rumour``, told at ``told_at``: by default where its person keeps and the goal's place).",
@@ -28193,6 +28252,11 @@
             "title": "Quantity",
             "type": "integer"
           },
+          "to_npc": {
+            "default": "",
+            "title": "To Npc",
+            "type": "string"
+          },
           "type": {
             "const": "item_removed",
             "default": "item_removed",
@@ -28203,7 +28267,8 @@
         "required": [
           "item_id",
           "type",
-          "quantity"
+          "quantity",
+          "to_npc"
         ],
         "title": "ItemRemoved",
         "type": "object"
@@ -28864,6 +28929,37 @@
         "title": "KillSwitchChange",
         "type": "object"
       },
+      "KnowledgeAdded": {
+        "additionalProperties": false,
+        "description": "What a person knows, in the knowledge section's four sharing modes (section 3).",
+        "properties": {
+          "facts": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "knowledge_added",
+            "default": "knowledge_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "KnowledgeAdded",
+        "type": "object"
+      },
       "KnowledgeFact": {
         "additionalProperties": false,
         "properties": {
@@ -28871,6 +28967,11 @@
             "minLength": 1,
             "title": "Fact Id",
             "type": "string"
+          },
+          "hook": {
+            "default": false,
+            "title": "Hook",
+            "type": "boolean"
           },
           "price": {
             "anyOf": [
@@ -28920,7 +29021,8 @@
           "text",
           "shares",
           "trust_needed",
-          "topics"
+          "topics",
+          "hook"
         ],
         "title": "KnowledgeFact",
         "type": "object"
@@ -28952,6 +29054,111 @@
           "type"
         ],
         "title": "KnowledgeShared",
+        "type": "object"
+      },
+      "LeadNoted": {
+        "additionalProperties": false,
+        "description": "A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or\nheard a hook. Kept in the direction section until a story job's package uses it, or it lapses.",
+        "properties": {
+          "kind": {
+            "default": "pledge",
+            "enum": [
+              "pledge",
+              "reveal"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lead_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Lead Id",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "topic": {
+            "minLength": 1,
+            "title": "Topic",
+            "type": "string"
+          },
+          "type": {
+            "const": "lead_noted",
+            "default": "lead_noted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lead_id",
+          "npc_id",
+          "topic",
+          "minute",
+          "type",
+          "kind"
+        ],
+        "title": "LeadNoted",
+        "type": "object"
+      },
+      "LeadUsed": {
+        "additionalProperties": false,
+        "description": "A lead done with: a story made of it (counted against the day's one new story), its job failed, or it lapsed.",
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "lead_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Lead Id",
+            "type": "string"
+          },
+          "outcome": {
+            "default": "story",
+            "enum": [
+              "story",
+              "failed",
+              "lapsed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "quest_id": {
+            "default": "",
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "lead_used",
+            "default": "lead_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lead_id",
+          "type",
+          "outcome",
+          "quest_id"
+        ],
+        "title": "LeadUsed",
         "type": "object"
       },
       "LegacyGenerateTitleRequest": {
@@ -41909,6 +42116,29 @@
         "title": "PersistenceInventory",
         "type": "object"
       },
+      "PersonDeepened": {
+        "additionalProperties": false,
+        "description": "A light person made full (population.md, 6): their light mark cleared, their goals, secret and knowledge\nadded beside it.",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_deepened",
+            "default": "person_deepened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "PersonDeepened",
+        "type": "object"
+      },
       "PersonWhereabouts": {
         "additionalProperties": false,
         "properties": {
@@ -42440,6 +42670,85 @@
           "url"
         ],
         "title": "PodcastResearchSource",
+        "type": "object"
+      },
+      "PopulationFolded": {
+        "additionalProperties": false,
+        "description": "A slice of a town's made people folded into the campaign (docs/rpg/design/population.md, 4): each person's\nrows in the world model's shapes (``npc``, ``routine``, and for a trader ``provider`` and ``offers``), and the\nunit's record (its places, the package's digest, the slice, the crowd with the first slice).",
+        "properties": {
+          "anchor": {
+            "default": "",
+            "title": "Anchor",
+            "type": "string"
+          },
+          "crowd": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Crowd",
+            "type": "object"
+          },
+          "digest": {
+            "minLength": 1,
+            "title": "Digest",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "slice": {
+            "minimum": 0,
+            "title": "Slice",
+            "type": "integer"
+          },
+          "slice_count": {
+            "minimum": 1,
+            "title": "Slice Count",
+            "type": "integer"
+          },
+          "type": {
+            "const": "population_folded",
+            "default": "population_folded",
+            "title": "Type",
+            "type": "string"
+          },
+          "unit_id": {
+            "minLength": 1,
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "digest",
+          "slice",
+          "slice_count",
+          "type",
+          "anchor"
+        ],
+        "title": "PopulationFolded",
         "type": "object"
       },
       "PortfolioEPerformance": {
@@ -46591,9 +46900,104 @@
         "title": "PushSubscriptionWrite",
         "type": "object"
       },
+      "QuestAdded": {
+        "additionalProperties": false,
+        "description": "A story quest's full row joins the log (both copies), ``held`` until its giver is with the hero. Private: a\nturn's report names it by id only (dynamic-quests.md, 3 and 4).",
+        "properties": {
+          "quest": {
+            "additionalProperties": true,
+            "title": "Quest",
+            "type": "object"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "quest_added",
+            "default": "quest_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "type"
+        ],
+        "title": "QuestAdded",
+        "type": "object"
+      },
+      "QuestArchived": {
+        "additionalProperties": false,
+        "description": "An ended quest moved out of the quest log, or back (dynamic-quests.md, 7); nothing changes in the world.",
+        "properties": {
+          "archived": {
+            "default": true,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "quest_archived",
+            "default": "quest_archived",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "type",
+          "archived"
+        ],
+        "title": "QuestArchived",
+        "type": "object"
+      },
+      "QuestChapterAdded": {
+        "additionalProperties": false,
+        "description": "A story's next chapter: its stages appended to the row, which runs again from their first (section 5).",
+        "properties": {
+          "chapter": {
+            "maximum": 4,
+            "minimum": 2,
+            "title": "Chapter",
+            "type": "integer"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "type": {
+            "const": "quest_chapter_added",
+            "default": "quest_chapter_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "chapter",
+          "type"
+        ],
+        "title": "QuestChapterAdded",
+        "type": "object"
+      },
       "QuestCondition": {
         "additionalProperties": false,
-        "description": "One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when\ngiven), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,\nagainst ``target`` when named), or have a ``companion`` (someone, or ``anyone``) in the party.",
+        "description": "One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when\ngiven), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,\nagainst ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to\n``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least\n``at_least`` (dynamic-quests.md, 8).",
         "properties": {
           "about": {
             "default": [],
@@ -46602,6 +47006,13 @@
             },
             "title": "About",
             "type": "array"
+          },
+          "at_least": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": -100,
+            "title": "At Least",
+            "type": "integer"
           },
           "count": {
             "default": 1,
@@ -46617,7 +47028,10 @@
               "hold",
               "defeat",
               "check",
-              "companion"
+              "companion",
+              "give",
+              "fact",
+              "regard"
             ],
             "title": "Kind",
             "type": "string"
@@ -46632,6 +47046,21 @@
             "default": "",
             "title": "Target",
             "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": true,
+            "title": "Value"
           }
         },
         "required": [
@@ -46639,7 +47068,9 @@
           "subject",
           "about",
           "count",
-          "target"
+          "target",
+          "value",
+          "at_least"
         ],
         "title": "QuestCondition",
         "type": "object"
@@ -46849,6 +47280,11 @@
       "QuestStatusChanged": {
         "additionalProperties": false,
         "properties": {
+          "by_log": {
+            "default": false,
+            "title": "By Log",
+            "type": "boolean"
+          },
           "quest_id": {
             "minLength": 1,
             "title": "Quest Id",
@@ -46856,10 +47292,15 @@
           },
           "status": {
             "enum": [
+              "held",
               "available",
               "active",
+              "inactive",
+              "awaiting_chapter",
               "completed",
-              "failed"
+              "failed",
+              "abandoned",
+              "expired"
             ],
             "title": "Status",
             "type": "string"
@@ -46874,7 +47315,8 @@
         "required": [
           "quest_id",
           "status",
-          "type"
+          "type",
+          "by_log"
         ],
         "title": "QuestStatusChanged",
         "type": "object"
@@ -52402,6 +52844,49 @@
         "title": "RpgImportLegacyCampaignBibleRequestBody",
         "type": "object"
       },
+      "RpgInteriorDesignResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "design": {
+            "title": "Design",
+            "type": "string"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "string"
+          },
+          "map_id": {
+            "title": "Map Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "map_id",
+          "location_id",
+          "design"
+        ],
+        "title": "RpgInteriorDesignResponse",
+        "type": "object"
+      },
+      "RpgInteriorRedesignRequestBody": {
+        "additionalProperties": true,
+        "description": "What the player would like different about the place (optional; at most 300 characters are sent).",
+        "properties": {
+          "instructions": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Instructions",
+            "type": "string"
+          }
+        },
+        "title": "RpgInteriorRedesignRequestBody",
+        "type": "object"
+      },
       "RpgLaunchResponse": {
         "properties": {
           "creation_job": {
@@ -53892,6 +54377,38 @@
           "created_at"
         ],
         "title": "RpgMapBlueprintRevision",
+        "type": "object"
+      },
+      "RpgMapChainResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "chain": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Chain",
+            "type": "array"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "location_id",
+          "chain"
+        ],
+        "title": "RpgMapChainResponse",
         "type": "object"
       },
       "RpgMapDefinitionResponse": {
@@ -60264,6 +60781,40 @@
         "title": "RpgWorldImageTargetsResponse",
         "type": "object"
       },
+      "RpgWorldInteriorDesignResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "design": {
+            "title": "Design",
+            "type": "string"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "string"
+          },
+          "map_id": {
+            "title": "Map Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "map_id",
+          "location_id",
+          "design",
+          "world_id"
+        ],
+        "title": "RpgWorldInteriorDesignResponse",
+        "type": "object"
+      },
       "RpgWorldLaunchRepairResponse": {
         "properties": {
           "certification": {
@@ -60416,6 +60967,103 @@
           "worlds"
         ],
         "title": "RpgWorldListResponse",
+        "type": "object"
+      },
+      "RpgWorldMapAtlasResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "adopted": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adopted"
+          },
+          "derived": {
+            "additionalProperties": true,
+            "title": "Derived",
+            "type": "object"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "adopted",
+          "proposal",
+          "derived"
+        ],
+        "title": "RpgWorldMapAtlasResponse",
+        "type": "object"
+      },
+      "RpgWorldPopulationRegenerateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "unit_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id"
+        ],
+        "title": "RpgWorldPopulationRegenerateBody",
+        "type": "object"
+      },
+      "RpgWorldPopulationResponse": {
+        "additionalProperties": true,
+        "description": "A world's made people by town (docs/rpg/design/population.md): what its author sees in World Forge.",
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "units": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Units",
+            "type": "array"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "units"
+        ],
+        "title": "RpgWorldPopulationResponse",
         "type": "object"
       },
       "RpgWorldProfileDomain": {
@@ -62945,6 +63593,84 @@
           "lines"
         ],
         "title": "ScriptVersionSummary",
+        "type": "object"
+      },
+      "SecretAdded": {
+        "additionalProperties": false,
+        "description": "A story's hidden truth, kept by one of the world's people as a secret of theirs (section 3).",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "default": "",
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "secret": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Secret",
+            "type": "string"
+          },
+          "type": {
+            "const": "secret_added",
+            "default": "secret_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "secret",
+          "type",
+          "quest_id"
+        ],
+        "title": "SecretAdded",
+        "type": "object"
+      },
+      "SecretRevealed": {
+        "additionalProperties": false,
+        "description": "A story's hidden truth comes out: the keeper's secret becomes something they share freely (section 4).",
+        "properties": {
+          "fact_id": {
+            "minLength": 1,
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "default": "",
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "secret": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Secret",
+            "type": "string"
+          },
+          "type": {
+            "const": "secret_revealed",
+            "default": "secret_revealed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "secret",
+          "fact_id",
+          "type",
+          "quest_id"
+        ],
+        "title": "SecretRevealed",
         "type": "object"
       },
       "SelectTtsEngine": {
@@ -75900,8 +76626,10 @@
                   "direction_tracked": "#/components/schemas/DirectionTracked",
                   "entry_met": "#/components/schemas/EntryMet",
                   "experience_gained": "#/components/schemas/ExperienceGained",
+                  "fact_effects_added": "#/components/schemas/FactEffectsAdded",
                   "fact_learned": "#/components/schemas/FactLearned",
                   "fact_set": "#/components/schemas/FactSet",
+                  "goal_added": "#/components/schemas/GoalAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
                   "hp_changed": "#/components/schemas/HpChanged",
@@ -75917,7 +76645,10 @@
                   "item_removed": "#/components/schemas/ItemRemoved",
                   "item_unequipped": "#/components/schemas/ItemUnequipped",
                   "journal_written": "#/components/schemas/JournalWritten",
+                  "knowledge_added": "#/components/schemas/KnowledgeAdded",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
+                  "lead_noted": "#/components/schemas/LeadNoted",
+                  "lead_used": "#/components/schemas/LeadUsed",
                   "level_choice_made": "#/components/schemas/LevelChoiceMade",
                   "level_reached": "#/components/schemas/LevelReached",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
@@ -75925,11 +76656,16 @@
                   "location_changed": "#/components/schemas/LocationChanged",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
                   "needs_changed": "#/components/schemas/NeedsChanged",
+                  "person_deepened": "#/components/schemas/PersonDeepened",
                   "phase_entered": "#/components/schemas/PhaseEntered",
+                  "population_folded": "#/components/schemas/PopulationFolded",
                   "preference_noted": "#/components/schemas/PreferenceNoted",
                   "presence_changed": "#/components/schemas/PresenceChanged",
                   "pressures_moved": "#/components/schemas/PressuresMoved",
                   "purse_changed": "#/components/schemas/PurseChanged",
+                  "quest_added": "#/components/schemas/QuestAdded",
+                  "quest_archived": "#/components/schemas/QuestArchived",
+                  "quest_chapter_added": "#/components/schemas/QuestChapterAdded",
                   "quest_offered": "#/components/schemas/QuestOffered",
                   "quest_place_reached": "#/components/schemas/QuestPlaceReached",
                   "quest_progressed": "#/components/schemas/QuestProgressed",
@@ -75942,6 +76678,8 @@
                   "room_cleared": "#/components/schemas/RoomCleared",
                   "rumour_heard": "#/components/schemas/RumourHeard",
                   "rumour_spread": "#/components/schemas/RumourSpread",
+                  "secret_added": "#/components/schemas/SecretAdded",
+                  "secret_revealed": "#/components/schemas/SecretRevealed",
                   "service_reserved": "#/components/schemas/ServiceReserved",
                   "service_used": "#/components/schemas/ServiceUsed",
                   "site_found": "#/components/schemas/SiteFound",
@@ -76172,6 +76910,42 @@
                 },
                 {
                   "$ref": "#/components/schemas/ItemImproved"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestArchived"
+                },
+                {
+                  "$ref": "#/components/schemas/LeadNoted"
+                },
+                {
+                  "$ref": "#/components/schemas/LeadUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestChapterAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/SecretAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/SecretRevealed"
+                },
+                {
+                  "$ref": "#/components/schemas/GoalAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/KnowledgeAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/FactEffectsAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/PopulationFolded"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonDeepened"
                 }
               ]
             },
@@ -100903,6 +101677,49 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/map-chain": {
+      "get": {
+        "description": "The maps from the world down to where the hero is (world, region, town, room) that they may open.",
+        "operationId": "rpg_map_chain_api_rpg_sessions__session_id__map_chain_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgMapChainResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Map Chain",
+        "tags": [
+          "rpg-map"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/maps/{map_id}": {
       "get": {
         "operationId": "rpg_session_map_definition_api_rpg_sessions__session_id__maps__map_id__get",
@@ -100965,6 +101782,120 @@
           }
         },
         "summary": "Rpg Session Map Definition",
+        "tags": [
+          "rpg-map"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/redesign": {
+      "post": {
+        "description": "A building's inside designed again for this campaign only, with the player's note for the designer (Q-16).\nThe design shown stands until the new one is ready (the map's definition says ``redesigning``).",
+        "operationId": "rpg_redesign_interior_api_rpg_sessions__session_id__maps__map_id__interior_design_redesign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map_id",
+            "required": true,
+            "schema": {
+              "title": "Map Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgInteriorRedesignRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgInteriorDesignResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Redesign Interior",
+        "tags": [
+          "rpg-map"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/maps/{map_id}/interior-design/undo": {
+      "post": {
+        "description": "The design this campaign's last redesign of the place replaced comes back.",
+        "operationId": "rpg_undo_interior_redesign_api_rpg_sessions__session_id__maps__map_id__interior_design_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map_id",
+            "required": true,
+            "schema": {
+              "title": "Map Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgInteriorDesignResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Undo Interior Redesign",
         "tags": [
           "rpg-map"
         ]
@@ -104170,6 +105101,382 @@
         ]
       }
     },
+    "/api/rpg/worlds/{world_id}/map-atlas": {
+      "get": {
+        "operationId": "rpg_world_map_atlas_api_rpg_worlds__world_id__map_atlas_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMapAtlasResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Map Atlas",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-atlas/adopt": {
+      "post": {
+        "operationId": "rpg_adopt_world_map_atlas_api_rpg_worlds__world_id__map_atlas_adopt_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMapAtlasResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Adopt World Map Atlas",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-atlas/discard": {
+      "post": {
+        "operationId": "rpg_discard_world_map_atlas_api_rpg_worlds__world_id__map_atlas_discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMapAtlasResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Discard World Map Atlas",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}": {
+      "get": {
+        "operationId": "rpg_world_map_atlas_preview_api_rpg_worlds__world_id__map_atlas_maps__map_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map_id",
+            "required": true,
+            "schema": {
+              "title": "Map Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "which",
+            "required": false,
+            "schema": {
+              "default": "proposal",
+              "enum": [
+                "proposal",
+                "adopted"
+              ],
+              "title": "Which",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgMapDefinitionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Map Atlas Preview",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign": {
+      "post": {
+        "description": "The world's author has a building's inside designed again, with a note for the designer (Q-16): every\ncampaign of the world that has not redesigned the place itself draws the new design once it is ready.",
+        "operationId": "rpg_redesign_world_interior_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_redesign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map_id",
+            "required": true,
+            "schema": {
+              "title": "Map Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "which",
+            "required": false,
+            "schema": {
+              "default": "proposal",
+              "enum": [
+                "proposal",
+                "adopted"
+              ],
+              "title": "Which",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgInteriorRedesignRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldInteriorDesignResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Redesign World Interior",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo": {
+      "post": {
+        "description": "The design the author's last redesign of a world's place replaced comes back.",
+        "operationId": "rpg_undo_world_interior_redesign_api_rpg_worlds__world_id__map_atlas_maps__map_id__interior_design_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "map_id",
+            "required": true,
+            "schema": {
+              "title": "Map Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "which",
+            "required": false,
+            "schema": {
+              "default": "proposal",
+              "enum": [
+                "proposal",
+                "adopted"
+              ],
+              "title": "Which",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldInteriorDesignResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Undo World Interior Redesign",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-atlas/proposal": {
+      "post": {
+        "description": "Asks the World Forge's model for the world's atlas; what survives the check waits for the author.",
+        "operationId": "rpg_propose_world_map_atlas_api_rpg_worlds__world_id__map_atlas_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMapAtlasResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Propose World Map Atlas",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
     "/api/rpg/worlds/{world_id}/map-blueprints": {
       "get": {
         "operationId": "rpg_world_map_blueprints_api_rpg_worlds__world_id__map_blueprints_get",
@@ -104619,6 +105926,101 @@
           }
         },
         "summary": "Rpg Publish World Play Sections",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/population": {
+      "get": {
+        "operationId": "rpg_world_population_api_rpg_worlds__world_id__population_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldPopulationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Population",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/population/regenerate": {
+      "post": {
+        "description": "Forget a town's people; the next hero to arrive has them made anew. Campaigns that have them keep theirs.",
+        "operationId": "rpg_regenerate_world_population_api_rpg_worlds__world_id__population_regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgWorldPopulationRegenerateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldPopulationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Regenerate World Population",
         "tags": [
           "rpg-world"
         ]

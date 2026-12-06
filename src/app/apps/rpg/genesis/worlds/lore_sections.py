@@ -105,7 +105,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
 
 def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")),
-            "summary": clean_text(entity.get("short_summary") or entity.get("description"))}
+            # Never its hidden truth: a lore world keeps it inside the description (public_text).
+            "summary": clean_text(entity.get("short_summary")) or public_text(entity)}
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:

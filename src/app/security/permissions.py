@@ -235,6 +235,14 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/rpg/world-sharing/github/device"): "rpg:author",
     ("POST", "/api/rpg/world-sharing/github/device/{flow_id}/poll"): "rpg:author",
     ("DELETE", "/api/rpg/world-sharing/github"): "rpg:author",
+    # A world's map atlas from its lore (docs/rpg/design/maps.md) is authoring the world.
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/proposal"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/adopt"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/discard"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/population/regenerate"): "rpg:author",
+    # A world's place redesigned (or the redesign undone) for its campaigns (Q-16) is authoring the world.
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo"): "rpg:author",
     # Credentials and connections.
     ("POST", "/api/assistant/tools/connect/{tool_id}/oauth-client"): "tools:connections:admin",
     # Enabling tools and loosening their approval policy is the workspace

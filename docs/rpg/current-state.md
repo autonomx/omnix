@@ -52,6 +52,10 @@ The four strict xfails in the playthrough suite:
 - Permission to run the web typecheck.
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
+- Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, uncommitted;
+  gates green (RPG unit suite, 188 playthroughs, published-world golden re-recorded for version 19). The build
+  settled three open questions by default (crowd as unnamed figures, author sees and remakes but does not edit, the
+  starting town peopled after the first turn); the owner may overrule them.
 
 ## Open engineering work
 
@@ -78,6 +82,8 @@ and engine warden by day), and the phone's voice named (the Unfinished Call). It
 edits them; its author files are `lore-additions.json` (the game master's palette and maps) and `play-sections.json`
 ([playtest-aurelia-2026-10-26.md](playtest-aurelia-2026-10-26.md#content-added-afterwards-2026-10-29)). Orik's "one free night" for new arrivals is now given (EV-1), and Valecourt and
 Cinderhold have maps (EV-8).
+
+Every world's maps are drawn in code at four levels, world to room (2026-12-05, uncommitted; [maps.md](design/maps.md), §7 Q-15): from the world's adopted atlas when its author has one (the world editor's Map page reads it from the lore with the World Forge's model), else from a plan read from its lore; World Forge reads a new world's atlas in its own launch step (`maps`). Three reviews' findings are fixed (roadmap §11). A city world (Vesper-9) is drawn in its own style with each venue's own map under its district, from lore read in the shape the app publishes. Open: a coast region's own map draws no sea; a world-map region name can sit near a town. A described building's inside is designed from its description by the model (§7 Q-16, uncommitted) the first time it is drawn, stored for the world or the campaign, its new pieces drawn in the art style's materials; until it is ready the role's plan stands in. A player may have a designed inside redesigned for their campaign alone, with an optional note, and undo it once (owner 2026-12-05). World Forge's Map page previews each building's design (opening one designs it), and its author may redesign it for the world's campaigns (a player's own redesign still stands in their campaign). The room the hero is in shows the people present, each moving about a spot of their own from turn to turn, and the hero beside the one they talk to (owner ask 2026-12-06, a read-time projection: nothing stored; maps.md "People in a room"); open: people do not yet walk with a purpose.
 
 The game master's own stories and a quest log the player manages (2026-12-06, `80733a77a4`;
 [dynamic-quests.md](design/dynamic-quests.md), §7 Q-17 to Q-23). The log is searchable and filtered by status; a

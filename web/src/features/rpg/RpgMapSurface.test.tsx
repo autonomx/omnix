@@ -53,6 +53,16 @@ function renderMap() {
   return render(<QueryClientProvider client={client}><RpgMapSurface mapId={definition.map_id} sessionId="session:test" /></QueryClientProvider>);
 }
 
+function installDrawnFetch(artStyle: string) {
+  const drawn = { ...definition, art_style: artStyle, parent_map_id: null };
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const path = requestPath(input);
+    if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: drawn.map_id, definition_revision: drawn.definition_revision, definition: drawn });
+    if (path.includes('/overlay')) return Response.json({ ok: true, map_id: drawn.map_id, definition_revision: drawn.definition_revision, overlay_revision: 2, session_turn_index: 5, overlay: overlay() });
+    return new Response('not found', { status: 404 });
+  }));
+}
+
 function requestPath(input: RequestInfo | URL): string {
   return typeof input === 'string' ? new URL(input, 'http://localhost').pathname : new URL(input.toString()).pathname;
 }
@@ -102,6 +112,32 @@ describe('RpgMapSurface', () => {
     fireEvent.click(object);
     expect(screen.getByRole('region', { name: 'Selected map object' })).toHaveTextContent('occupied');
     expect(screen.getByText('inspect')).toBeInTheDocument();
+  });
+
+  it('shows a map without an art style over its parchment, undrawn', async () => {
+    installFetch();
+    const view = renderMap();
+    await screen.findByRole('img', { name: /interactive map/i });
+    expect(view.container.querySelector('[data-map-layer="map-art"]')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /drawn map/i })).not.toBeInTheDocument();
+  });
+
+  it('draws a settlement in code in its world art style, keeping its objects selectable and its markers', async () => {
+    installDrawnFetch('village');
+    const village = renderMap();
+    await screen.findByRole('img', { name: /interactive map/i });
+    expect(village.container.querySelector('[data-map-art-pack="village"]')).toBeInTheDocument();
+    expect(village.container.querySelector('[data-village-building="inn"]')).toBeInTheDocument();
+    village.unmount();
+    installDrawnFetch('cyber');
+    const view = renderMap();
+    await screen.findByRole('img', { name: /interactive map/i });
+    expect(view.container.querySelector('[data-map-art-pack="cyber"]')).toBeInTheDocument();
+    expect(view.container.querySelector('[data-cyber-building="inn"]')).toBeInTheDocument();
+    expect(view.container.querySelector('.rpg-map-canvas')).toHaveClass('rpg-map-canvas-illustrated', 'rpg-map-canvas-pack-cyber');
+    expect(view.container.querySelector('[data-map-marker-kind="player"]')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'The Frosted Flagon map object' }));
+    expect(screen.getByRole('region', { name: 'Selected map object' })).toHaveTextContent('occupied');
   });
 
   it('renders a truthful unavailable state without a player marker', async () => {
