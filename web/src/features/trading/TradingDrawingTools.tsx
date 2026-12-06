@@ -3,11 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DrawingTool } from './drawings/drawingCommands';
 import { DRAWING_TOOL_DEFINITIONS } from './drawings/tools/registry';
 import { TradingDrawingFavoritesBar, TradingDrawingToolToggles, type FavoriteTool } from './TradingDrawingToolToggles';
+import { TradingIcon, type TradingIconName } from './icons/tradingIcons';
 import './TradingDrawingTools.css';
 
 type DrawingToolItem = {
   label: string;
-  glyph: string;
+  icon: TradingIconName;
   tool?: DrawingTool;
   shortcut?: string;
   /** Marks a catalogue placeholder; a registered tool with the same label makes it available. */
@@ -17,7 +18,7 @@ type DrawingToolItem = {
 type DrawingToolGroup = {
   id: string;
   label: string;
-  glyph: string;
+  icon: TradingIconName;
   items: DrawingToolItem[];
 };
 
@@ -26,239 +27,239 @@ export const drawingToolGroups: DrawingToolGroup[] = [
   {
     id: 'cursor',
     label: 'Cursor',
-    glyph: '↖',
+    icon: 'pointer',
     items: [
-      { label: 'Cross', glyph: '+', tool: 'cursor' },
-      { label: 'Dot', glyph: '•', tool: 'dot' },
-      { label: 'Arrow', glyph: '↗', tool: 'arrow' },
-      { label: 'Demonstration', glyph: '◉', available: false },
-      { label: 'Magic', glyph: '*', available: false },
-      { label: 'Eraser', glyph: '⌫', tool: 'eraser' },
+      { label: 'Cross', icon: 'cross', tool: 'cursor' },
+      { label: 'Dot', icon: 'dot', tool: 'dot' },
+      { label: 'Arrow', icon: 'arrow', tool: 'arrow' },
+      { label: 'Demonstration', icon: 'demonstration', available: false },
+      { label: 'Magic', icon: 'magic', available: false },
+      { label: 'Eraser', icon: 'eraser', tool: 'eraser' },
     ],
   },
   {
     id: 'lines',
     label: 'Lines',
-    glyph: '/',
+    icon: 'trend-line',
     items: [
-      { label: 'Trend line', glyph: '/', tool: 'trend-line', shortcut: 'Alt + T' },
-      { label: 'Ray', glyph: '↗', tool: 'ray' },
-      { label: 'Info line', glyph: '↗', available: false },
-      { label: 'Extended line', glyph: '↗', available: false },
-      { label: 'Trend angle', glyph: '∠', available: false },
-      { label: 'Horizontal line', glyph: '—', tool: 'horizontal-line', shortcut: 'Alt + H' },
-      { label: 'Horizontal ray', glyph: '→', tool: 'horizontal-ray', shortcut: 'Alt + J' },
-      { label: 'Vertical line', glyph: '|', tool: 'vertical-line', shortcut: 'Alt + V' },
-      { label: 'Crossline', glyph: '+', tool: 'crossline', shortcut: 'Alt + C' },
-      { label: 'Price range', glyph: '↕', tool: 'measurement' },
-      { label: 'Date range', glyph: '↔', available: false },
-      { label: 'Date and price range', glyph: '□', available: false },
+      { label: 'Trend line', icon: 'trend-line', tool: 'trend-line', shortcut: 'Alt + T' },
+      { label: 'Ray', icon: 'ray', tool: 'ray' },
+      { label: 'Info line', icon: 'info-line', available: false },
+      { label: 'Extended line', icon: 'extended-line', available: false },
+      { label: 'Trend angle', icon: 'trend-angle', available: false },
+      { label: 'Horizontal line', icon: 'horizontal-line', tool: 'horizontal-line', shortcut: 'Alt + H' },
+      { label: 'Horizontal ray', icon: 'horizontal-ray', tool: 'horizontal-ray', shortcut: 'Alt + J' },
+      { label: 'Vertical line', icon: 'vertical-line', tool: 'vertical-line', shortcut: 'Alt + V' },
+      { label: 'Crossline', icon: 'crossline', tool: 'crossline', shortcut: 'Alt + C' },
+      { label: 'Price range', icon: 'price-range', tool: 'measurement' },
+      { label: 'Date range', icon: 'date-range', available: false },
+      { label: 'Date and price range', icon: 'date-price-range', available: false },
     ],
   },
   {
     id: 'channels',
     label: 'Channels',
-    glyph: '∥',
+    icon: 'parallel-channel',
     items: [
-      { label: 'Parallel channel', glyph: '∥', available: false },
-      { label: 'Regression trend', glyph: '▱', available: false },
-      { label: 'Flat top/bottom', glyph: '=', available: false },
-      { label: 'Disjoint channel', glyph: '⋈', available: false },
+      { label: 'Parallel channel', icon: 'parallel-channel', available: false },
+      { label: 'Regression trend', icon: 'regression-trend', available: false },
+      { label: 'Flat top/bottom', icon: 'flat-top-bottom', available: false },
+      { label: 'Disjoint channel', icon: 'disjoint-channel', available: false },
     ],
   },
   {
     id: 'pitchforks',
     label: 'Pitchforks',
-    glyph: 'Y',
+    icon: 'pitchfork',
     items: [
-      { label: 'Pitchfork', glyph: 'Y', available: false },
-      { label: 'Schiff pitchfork', glyph: 'Y', available: false },
-      { label: 'Modified Schiff pitchfork', glyph: 'Y', available: false },
-      { label: 'Inside pitchfork', glyph: 'Y', available: false },
+      { label: 'Pitchfork', icon: 'pitchfork', available: false },
+      { label: 'Schiff pitchfork', icon: 'schiff-pitchfork', available: false },
+      { label: 'Modified Schiff pitchfork', icon: 'modified-schiff-pitchfork', available: false },
+      { label: 'Inside pitchfork', icon: 'inside-pitchfork', available: false },
     ],
   },
   {
     id: 'fibonacci',
     label: 'Fibonacci',
-    glyph: '≋',
+    icon: 'fib-retracement',
     items: [
-      { label: 'Fib retracement', glyph: '≋', tool: 'fibonacci', shortcut: 'Alt + F' },
-      { label: 'Trend-based fib extension', glyph: '≋', available: false },
-      { label: 'Fib channel', glyph: '≋', available: false },
-      { label: 'Fib time zone', glyph: '║', available: false },
-      { label: 'Fib speed resistance fan', glyph: '⌁', available: false },
-      { label: 'Trend-based fib time', glyph: '⌁', available: false },
-      { label: 'Fib circles', glyph: '◎', available: false },
-      { label: 'Fib spiral', glyph: '@', available: false },
-      { label: 'Fib speed resistance arcs', glyph: '◔', available: false },
-      { label: 'Fib wedge', glyph: '◢', available: false },
-      { label: 'Pitchfan', glyph: 'Y', available: false },
+      { label: 'Fib retracement', icon: 'fib-retracement', tool: 'fibonacci', shortcut: 'Alt + F' },
+      { label: 'Trend-based fib extension', icon: 'fib-extension', available: false },
+      { label: 'Fib channel', icon: 'fib-channel', available: false },
+      { label: 'Fib time zone', icon: 'fib-time-zone', available: false },
+      { label: 'Fib speed resistance fan', icon: 'fib-speed-fan', available: false },
+      { label: 'Trend-based fib time', icon: 'fib-time', available: false },
+      { label: 'Fib circles', icon: 'fib-circles', available: false },
+      { label: 'Fib spiral', icon: 'fib-spiral', available: false },
+      { label: 'Fib speed resistance arcs', icon: 'fib-arcs', available: false },
+      { label: 'Fib wedge', icon: 'fib-wedge', available: false },
+      { label: 'Pitchfan', icon: 'pitchfan', available: false },
     ],
   },
   {
     id: 'gann',
     label: 'Gann',
-    glyph: '#',
+    icon: 'gann-box',
     items: [
-      { label: 'Gann box', glyph: '#', available: false },
-      { label: 'Gann square fixed', glyph: '#', available: false },
-      { label: 'Gann square', glyph: '#', available: false },
-      { label: 'Gann fan', glyph: '⌁', available: false },
+      { label: 'Gann box', icon: 'gann-box', available: false },
+      { label: 'Gann square fixed', icon: 'gann-square-fixed', available: false },
+      { label: 'Gann square', icon: 'gann-square', available: false },
+      { label: 'Gann fan', icon: 'gann-fan', available: false },
     ],
   },
   {
     id: 'chart-patterns',
     label: 'Chart patterns',
-    glyph: '⌁',
+    icon: 'xabcd-pattern',
     items: [
-      { label: 'XABCD pattern', glyph: '⌁', available: false },
-      { label: 'Cypher pattern', glyph: '⌁', available: false },
-      { label: 'Head and shoulders', glyph: '⌁', available: false },
-      { label: 'ABCD pattern', glyph: '⌁', available: false },
-      { label: 'Triangle pattern', glyph: '△', available: false },
-      { label: 'Three drives pattern', glyph: '⌁', available: false },
+      { label: 'XABCD pattern', icon: 'xabcd-pattern', available: false },
+      { label: 'Cypher pattern', icon: 'cypher-pattern', available: false },
+      { label: 'Head and shoulders', icon: 'head-shoulders', available: false },
+      { label: 'ABCD pattern', icon: 'abcd-pattern', available: false },
+      { label: 'Triangle pattern', icon: 'triangle-pattern', available: false },
+      { label: 'Three drives pattern', icon: 'three-drives', available: false },
     ],
   },
   {
     id: 'elliott-waves',
     label: 'Elliott waves',
-    glyph: '123',
+    icon: 'elliott-impulse',
     items: [
-      { label: 'Elliott impulse wave (1·2·3·4·5)', glyph: '123', available: false },
-      { label: 'Elliott correction wave (A·B·C)', glyph: 'ABC', available: false },
-      { label: 'Elliott triangle wave (A·B·C·D·E)', glyph: 'ABCDE', available: false },
-      { label: 'Elliott double combo wave (W·X·Y)', glyph: 'WXY', available: false },
-      { label: 'Elliott triple combo wave (W·X·Y·X·Z)', glyph: 'WXYZ', available: false },
+      { label: 'Elliott impulse wave (1·2·3·4·5)', icon: 'elliott-impulse', available: false },
+      { label: 'Elliott correction wave (A·B·C)', icon: 'elliott-correction', available: false },
+      { label: 'Elliott triangle wave (A·B·C·D·E)', icon: 'elliott-triangle', available: false },
+      { label: 'Elliott double combo wave (W·X·Y)', icon: 'elliott-double-combo', available: false },
+      { label: 'Elliott triple combo wave (W·X·Y·X·Z)', icon: 'elliott-triple-combo', available: false },
     ],
   },
   {
     id: 'cycles',
     label: 'Cycles',
-    glyph: '∿',
+    icon: 'sine-line',
     items: [
-      { label: 'Cyclic lines', glyph: '║', available: false },
-      { label: 'Time cycles', glyph: '∩', available: false },
-      { label: 'Sine line', glyph: '∿', available: false },
+      { label: 'Cyclic lines', icon: 'cyclic-lines', available: false },
+      { label: 'Time cycles', icon: 'time-cycles', available: false },
+      { label: 'Sine line', icon: 'sine-line', available: false },
     ],
   },
   {
     id: 'forecasting',
     label: 'Forecasting',
-    glyph: '⌁',
+    icon: 'long-position',
     items: [
-      { label: 'Long position', glyph: '↗', available: false },
-      { label: 'Short position', glyph: '↘', available: false },
-      { label: 'Position forecast', glyph: '▥', available: false },
-      { label: 'Bars pattern', glyph: '▥', available: false },
-      { label: 'Ghost feed', glyph: '◌', available: false },
-      { label: 'Sector', glyph: '⌒', available: false },
+      { label: 'Long position', icon: 'long-position', available: false },
+      { label: 'Short position', icon: 'short-position', available: false },
+      { label: 'Position forecast', icon: 'position-forecast', available: false },
+      { label: 'Bars pattern', icon: 'bars-pattern', available: false },
+      { label: 'Ghost feed', icon: 'ghost-feed', available: false },
+      { label: 'Sector', icon: 'sector', available: false },
     ],
   },
   {
     id: 'volume-based',
     label: 'Volume-based',
-    glyph: '▥',
+    icon: 'fixed-range-volume-profile',
     items: [
-      { label: 'Anchored VWAP', glyph: '▥', available: false },
-      { label: 'Fixed range volume profile', glyph: '▥', available: false },
-      { label: 'Anchored volume profile', glyph: '▥', available: false },
+      { label: 'Anchored VWAP', icon: 'anchored-vwap', available: false },
+      { label: 'Fixed range volume profile', icon: 'fixed-range-volume-profile', available: false },
+      { label: 'Anchored volume profile', icon: 'anchored-volume-profile', available: false },
     ],
   },
   {
     id: 'measurers',
     label: 'Measurers',
-    glyph: '⌗',
+    icon: 'price-range',
     items: [
-      { label: 'Price range', glyph: '↕', tool: 'measurement' },
-      { label: 'Date range', glyph: '↔', available: false },
-      { label: 'Date and price range', glyph: '□', available: false },
-      { label: 'AI range', glyph: '✧' },
+      { label: 'Price range', icon: 'price-range', tool: 'measurement' },
+      { label: 'Date range', icon: 'date-range', available: false },
+      { label: 'Date and price range', icon: 'date-price-range', available: false },
+      { label: 'AI range', icon: 'ai-range' },
     ],
   },
   {
     id: 'brushes',
     label: 'Brushes',
-    glyph: '⌁',
+    icon: 'brush',
     items: [
-      { label: 'Brush', glyph: '⌁', available: false },
-      { label: 'Highlighter', glyph: '╱', available: false },
+      { label: 'Brush', icon: 'brush', available: false },
+      { label: 'Highlighter', icon: 'highlighter', available: false },
     ],
   },
   {
     id: 'arrows',
     label: 'Arrows',
-    glyph: '➚',
+    icon: 'arrow',
     items: [
-      { label: 'Arrow marker', glyph: '➚', available: false },
-      { label: 'Arrow', glyph: '➚', tool: 'arrow' },
-      { label: 'Arrow mark up', glyph: '△', available: false },
-      { label: 'Arrow mark down', glyph: '▽', available: false },
-      { label: 'Arrow mark left', glyph: '◁', available: false },
-      { label: 'Arrow mark right', glyph: '▷', available: false },
+      { label: 'Arrow marker', icon: 'arrow-marker', available: false },
+      { label: 'Arrow', icon: 'arrow', tool: 'arrow' },
+      { label: 'Arrow mark up', icon: 'arrow-mark-up', available: false },
+      { label: 'Arrow mark down', icon: 'arrow-mark-down', available: false },
+      { label: 'Arrow mark left', icon: 'arrow-mark-left', available: false },
+      { label: 'Arrow mark right', icon: 'arrow-mark-right', available: false },
     ],
   },
   {
     id: 'shapes',
     label: 'Shapes',
-    glyph: '□',
+    icon: 'rectangle',
     items: [
-      { label: 'Rectangle', glyph: '□', tool: 'rectangle', shortcut: 'Alt + Shift + R' },
-      { label: 'Rotated rectangle', glyph: '◇', available: false },
-      { label: 'Path', glyph: '⌁', available: false },
-      { label: 'Circle', glyph: '○', tool: 'circle' },
-      { label: 'Ellipse', glyph: '⬭', tool: 'ellipse' },
-      { label: 'Polyline', glyph: '⌁', available: false },
-      { label: 'Triangle', glyph: '△', available: false },
-      { label: 'Arc', glyph: '⌒', available: false },
-      { label: 'Curve', glyph: '⌁', available: false },
-      { label: 'Double curve', glyph: '⌁', available: false },
+      { label: 'Rectangle', icon: 'rectangle', tool: 'rectangle', shortcut: 'Alt + Shift + R' },
+      { label: 'Rotated rectangle', icon: 'rotated-rectangle', available: false },
+      { label: 'Path', icon: 'path', available: false },
+      { label: 'Circle', icon: 'circle', tool: 'circle' },
+      { label: 'Ellipse', icon: 'ellipse', tool: 'ellipse' },
+      { label: 'Polyline', icon: 'polyline', available: false },
+      { label: 'Triangle', icon: 'triangle', available: false },
+      { label: 'Arc', icon: 'arc', available: false },
+      { label: 'Curve', icon: 'curve', available: false },
+      { label: 'Double curve', icon: 'double-curve', available: false },
     ],
   },
   {
     id: 'text-and-notes',
     label: 'Text and notes',
-    glyph: 'T',
+    icon: 'text',
     items: [
-      { label: 'Text', glyph: 'T', tool: 'text' },
-      { label: 'Note', glyph: '▣', available: false },
-      { label: 'Anchored note', glyph: '▤', available: false },
-      { label: 'Price note', glyph: '$', available: false },
-      { label: 'Pin', glyph: '⌖', available: false },
-      { label: 'Table', glyph: '▦', available: false },
-      { label: 'Callout', glyph: '▱', available: false },
-      { label: 'Comment', glyph: '▭', available: false },
-      { label: 'Price label', glyph: '▱', available: false },
-      { label: 'Signpost', glyph: '☆', available: false },
-      { label: 'Flag mark', glyph: '⚑', available: false },
+      { label: 'Text', icon: 'text', tool: 'text' },
+      { label: 'Note', icon: 'note', available: false },
+      { label: 'Anchored note', icon: 'anchored-note', available: false },
+      { label: 'Price note', icon: 'price-note', available: false },
+      { label: 'Pin', icon: 'pin', available: false },
+      { label: 'Table', icon: 'table', available: false },
+      { label: 'Callout', icon: 'callout', available: false },
+      { label: 'Comment', icon: 'comment', available: false },
+      { label: 'Price label', icon: 'price-label', available: false },
+      { label: 'Signpost', icon: 'signpost', available: false },
+      { label: 'Flag mark', icon: 'flag-mark', available: false },
     ],
   },
   {
     id: 'content',
     label: 'Content',
-    glyph: '▧',
+    icon: 'image',
     items: [
-      { label: 'Image', glyph: '▧', available: false },
-      { label: 'Post', glyph: 'X', available: false },
-      { label: 'Idea', glyph: '♧', available: false },
+      { label: 'Image', icon: 'image', available: false },
+      { label: 'Post', icon: 'post', available: false },
+      { label: 'Idea', icon: 'idea', available: false },
     ],
   },
   {
     id: 'emojis',
     label: 'Emojis',
-    glyph: '☺',
+    icon: 'emoji',
     items: [
-      { label: 'Emoji picker', glyph: '☺', available: false },
-      { label: 'Stickers', glyph: '★', available: false },
-      { label: 'Icons', glyph: '◆', available: false },
+      { label: 'Emoji picker', icon: 'emoji', available: false },
+      { label: 'Stickers', icon: 'stickers', available: false },
+      { label: 'Icons', icon: 'icons', available: false },
     ],
   },
   {
     id: 'eraser',
     label: 'Erase',
-    glyph: '⌫',
+    icon: 'eraser',
     items: [
-      { label: 'Eraser', glyph: '⌫', tool: 'eraser' },
-      { label: 'Remove all drawings', glyph: '⌧', available: false },
+      { label: 'Eraser', icon: 'eraser', tool: 'eraser' },
+      { label: 'Remove all drawings', icon: 'remove-all', available: false },
     ],
   },
 ];
@@ -281,7 +282,7 @@ function favoriteTools(favorites: ReadonlySet<string>): FavoriteTool[] {
   return drawingToolGroups.flatMap((group) => group.items.flatMap((item) => {
     const tool = drawingToolItemTool(item);
     const id = `${group.id}:${item.label}`;
-    return tool && favorites.has(id) ? [{ id, label: item.label, glyph: item.glyph, tool }] : [];
+    return tool && favorites.has(id) ? [{ id, label: item.label, icon: item.icon, tool }] : [];
   }));
 }
 
@@ -298,7 +299,7 @@ function AiRangeToolButton({ selectedTool, onSelect }: { selectedTool: DrawingTo
         title="AI range: drag across the chart, then ask about that span"
         onClick={() => onSelect(active ? 'cursor' : 'ai-range')}
       >
-        <span aria-hidden="true">✧</span>
+        <span aria-hidden="true"><TradingIcon name="ai-range" /></span>
       </button>
     </div>
   );
@@ -375,7 +376,7 @@ export function TradingDrawingTools({
         const active = selectedTool === 'cursor' && isCursorGroup ? true : selectedItem !== undefined;
         const expanded = openGroup === group.id;
         const activeLabel = selectedItem?.label ?? group.label;
-        const activeGlyph = selectedItem?.glyph ?? group.glyph;
+        const activeIcon = selectedItem?.icon ?? group.icon;
         return (
           <div key={group.id} className="trading-drawing-tool-group">
             {isCursorGroup ? (
@@ -397,7 +398,7 @@ export function TradingDrawingTools({
                     setOpenGroup(group.id);
                   }}
                 >
-                  <span aria-hidden="true">{activeGlyph}</span>
+                  <span aria-hidden="true"><TradingIcon name={activeIcon} /></span>
                 </button>
                 <button
                   type="button"
@@ -416,7 +417,7 @@ export function TradingDrawingTools({
                     setOpenGroup(group.id);
                   }}
                 >
-                  <span aria-hidden="true">⌄</span>
+                  <span aria-hidden="true"><TradingIcon name="chevron-down" size={10} /></span>
                 </button>
               </div>
             ) : (
@@ -437,7 +438,7 @@ export function TradingDrawingTools({
                   setOpenGroup(group.id);
                 }}
               >
-                <span aria-hidden="true">{activeGlyph}</span>
+                <span aria-hidden="true"><TradingIcon name={activeIcon} /></span>
               </button>
             )}
             {expanded ? (
@@ -469,7 +470,7 @@ export function TradingDrawingTools({
                           setOpenGroup(null);
                         }}
                       >
-                        <span className="trading-drawing-tool-glyph" aria-hidden="true">{item.glyph}</span>
+                        <span className="trading-drawing-tool-glyph" aria-hidden="true"><TradingIcon name={item.icon} /></span>
                         <span className="trading-drawing-tool-label">{item.label}</span>
                         {item.shortcut ? <span className="trading-drawing-tool-shortcut">{item.shortcut}</span> : null}
                         {!available ? <span className="trading-drawing-tool-soon">Soon</span> : null}
@@ -486,7 +487,7 @@ export function TradingDrawingTools({
                           toggleFavorite(favoriteId);
                         }}
                       >
-                        {favorite ? '★' : '☆'}
+                        <TradingIcon name="star" size={16} filled={favorite} />
                       </button>
                     </div>
                   );
