@@ -1,6 +1,6 @@
 # Dynamic quests: a conversation can become a story worth playing (plan, 2026-12-05)
 
-Status: **built (2026-12-06), uncommitted.** The plan was reviewed in four rounds (2026-12-05/06); the owner's
+Status: **built (2026-12-06), commit `80733a77a4`.** The plan was reviewed in four rounds (2026-12-05/06); the owner's
 decisions are in the roadmap's §7 as Q-17 to Q-23. All four steps of the build order ship together in document
 version 18 (`session/campaign_state._to_v18_story_quests`). The code: `rules/quest/leads.py` (leads),
 `rules/quest/story.py` (the package's checks, the fold, offers and what lapses, endings, the reveal, redaction),

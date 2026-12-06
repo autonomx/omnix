@@ -79,7 +79,7 @@ edits them; its author files are `lore-additions.json` (the game master's palett
 ([playtest-aurelia-2026-10-26.md](playtest-aurelia-2026-10-26.md#content-added-afterwards-2026-10-29)). Orik's "one free night" for new arrivals is now given (EV-1), and Valecourt and
 Cinderhold have maps (EV-8).
 
-The game master's own stories and a quest log the player manages (2026-12-06, uncommitted;
+The game master's own stories and a quest log the player manages (2026-12-06, `80733a77a4`;
 [dynamic-quests.md](design/dynamic-quests.md), §7 Q-17 to Q-23). The log is searchable and filtered by status; a
 quest is set aside, taken up again, abandoned (its giver thinks less of the hero) or archived, each by a card. Steps
 may ask for a thing given to someone, a fact holding, or someone's regard. A promise of help on someone's goal, or a
