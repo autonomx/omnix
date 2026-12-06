@@ -238,6 +238,8 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         add(f"skill:{skill_id}", "skill", _names(str(skill_id).replace("_", " ")), True)
     for quest in _l(_d(_sections.quest_state_of(state)).get("quests")):
         quest = _d(quest)
+        if quest.get("status") == "held":  # a story quest not yet offered: no one has named it to the hero
+            continue
         add(_s(quest.get("quest_id") or quest.get("id")), "quest", _names(quest.get("title")), True)
     for quest_id, quest in _d(world.get("quests")).items():  # the world's, not offered yet: named, to be refused
         add(_s(quest_id), "quest", _names(_d(quest).get("title")), False)

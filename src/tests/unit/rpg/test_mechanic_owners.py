@@ -62,6 +62,8 @@ FOLD_IN_OWNERS = {
     "gm_rumour": "app.apps.rpg.rules.rumours:fold_rumour",
     "gm_invent": "app.apps.rpg.rules.inventions:fold_invention",
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
+    "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
+    "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -176,6 +178,21 @@ def _examples(doc: dict) -> list:
         (c.RoomCleared(site_id="gm:c:cave", room_id="gm:c:cave:room-1"), doc),
         (c.ItemImproved(item_id="item:blade", tier=1, stats={"damage_max": 5}), reduce(doc, [c.ItemAdded(
             item_id="item:blade", name="Blade", fields={"equipment": {"slot": "main_hand", "stats": {"damage_max": 4}}})])[0]),
+        (c.QuestArchived(quest_id="quest:voices-in-the-phone"), doc),
+        (c.LeadNoted(lead_id="lead:1:x", npc_id=npc, topic="goal:x", minute=600), doc),
+        (c.LeadUsed(lead_id="lead:1:x", outcome="story", quest_id="gm:c:story", day=0),
+         reduce(doc, [c.LeadNoted(lead_id="lead:1:x", npc_id=npc, topic="goal:x", minute=600)])[0]),
+        (c.QuestAdded(quest_id="gm:c:story", quest={"title": "A Story", "story": True}), doc),
+        (c.QuestChapterAdded(quest_id="gm:c:story", chapter=2, steps=[{"id": "c2s1", "summary": "Go on"}]),
+         reduce(doc, [c.QuestAdded(quest_id="gm:c:story", quest={"title": "A Story", "story": True}),
+                      c.QuestStatusChanged(quest_id="gm:c:story", status="awaiting_chapter")])[0]),
+        (c.SecretAdded(npc_id=npc, secret="The ledger was forged.", quest_id="gm:c:story"), doc),
+        (c.SecretRevealed(npc_id=npc, secret="The ledger was forged.", quest_id="gm:c:story", fact_id="story:x:truth"),
+         reduce(doc, [c.SecretAdded(npc_id=npc, secret="The ledger was forged.")])[0]),
+        (c.GoalAdded(npc_id=npc, goal={"goal_id": "story-x-1", "summary": "Hide it", "beats": [], "hidden": True}), doc),
+        (c.KnowledgeAdded(npc_id=npc, facts=[{"fact_id": "story:x:1", "text": "A clerk saw it.", "shares": "freely"}]),
+         doc),
+        (c.FactEffectsAdded(quest_id="gm:c:story", effects=[{"when": {"quest:gm:c:story:ending": "e1"}}]), doc),
         (c.LevelChoiceMade(choice="attribute", attribute="strength", value=12),
          reduce(doc, [c.LevelReached(level=2, xp=0, xp_to_next=200, choices_pending=1)])[0]),
     ]

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any
+from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import string_text
 
 SOURCE = "hermes_rpg_context_pack"
@@ -57,6 +57,17 @@ def build_hermes_rpg_context_pack(
 ) -> dict[str, Any]:
     source = _mapping(session)
     state = _first_mapping(source.get("state"), source.get("simulation_state"), source.get("runtime_state"), source)
+
+    def _live_quests(rows: Any) -> Any:
+        """The quests the hero pursues now, a game master's story redacted (dynamic-quests.md, 4): offered, under
+        way or waiting for a chapter; not held, set aside, ended or archived."""
+        from app.apps.rpg.rules.quest.story import public_rows
+
+        if not isinstance(rows, list):
+            return rows
+        return [row for row in public_rows(rows) if not isinstance(row, Mapping)
+                or str(row.get("status") or "active") in {"available", "active", "awaiting_chapter"}
+                and row.get("archived") is not True]
     location = _first_mapping(state.get("location"), state.get("current_location"))
     pack = {
         "ok": True,
@@ -67,7 +78,7 @@ def build_hermes_rpg_context_pack(
         "player_stats": _stable_player_stats(state),
         "inventory": _bounded_list(state.get("inventory"), item_limit),
         "party": _bounded_list(state.get("party"), item_limit),
-        "active_quests": _bounded_list(state.get("active_quests") or state.get("quests"), item_limit),
+        "active_quests": _bounded_list(_live_quests(state.get("active_quests") or state.get("quests")), item_limit),
         "recent_events": _bounded_list(state.get("recent_events") or state.get("events"), item_limit),
         "known_npcs": _bounded_list(state.get("known_npcs") or state.get("npcs"), item_limit),
         "active_combat": _mapping(state.get("combat") or state.get("encounter")),

@@ -29,6 +29,7 @@ class RpgGameMasterJobInput(BaseModel):
 # may head to is filled before the one they stand in, and both before the game master's direction (EV-10's gate: a
 # fill queued behind the direction jobs of a run of short moves was not done by the hero's arrival).
 DIRECTION_PRIORITY, AREA_PRIORITY, AREA_HERE_PRIORITY = 5, 8, 7
+STORY_PRIORITY = 6  # a story for a lead, or a chapter: before the direction, after the areas the hero heads to
 AREA_START_PRIORITY = 9  # at launch, the area the hero starts in: the first turns' searches read it
 
 
@@ -59,12 +60,39 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         why = trigger(result, document)
         if why:
             enqueue_game_master(session_id, revision, why)
-        changes = {str(row.get("type")) for row in (result.get("turn_pipeline") or {}).get("changes") or ()
-                   if isinstance(row, Mapping)}
+        rows = [row for row in (result.get("turn_pipeline") or {}).get("changes") or () if isinstance(row, Mapping)]
+        changes = {str(row.get("type")) for row in rows}
         if "location_changed" in changes or turn_count_of(document) <= 1:
             fill_areas_ahead(session_id, document, revision)
+        queue_stories(session_id, rows, document, revision)
     except Exception:
         logger.warning("rpg_game_master_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_stories(session_id: str, rows: list[Mapping[str, Any]], document: Mapping[str, Any], revision: int) -> None:
+    """The story jobs a committed turn calls for (docs/rpg/design/dynamic-quests.md, 1 and 5): one for a lead it
+    noted, keyed by the lead; one for the next chapter of a story it brought to a chapter's end, keyed by the
+    chapter. Each is its own job, never one with a direction job or another lead's."""
+    try:
+        from app.apps.rpg.foundation.state import access as sections
+
+        quests = {str(row.get("quest_id") or row.get("id")): row
+                  for row in (sections.quest_state_of(sections.simulation_state_of(document) or {}) or {}).get("quests") or ()
+                  if isinstance(row, Mapping)}
+        for row in rows:
+            if row.get("type") == "lead_noted" and row.get("lead_id"):
+                lead = str(row["lead_id"])
+                enqueue_game_master(session_id, revision, f"story:{lead}", key=f"{JOB_TYPE}:story:lead:{session_id}:{lead}",
+                                    priority=STORY_PRIORITY)
+            elif row.get("type") == "quest_status_changed" and row.get("status") == "awaiting_chapter":
+                quest_id = str(row.get("quest_id") or "")
+                chapter = int((quests.get(quest_id) or {}).get("chapter") or 1) + 1
+                enqueue_game_master(session_id, revision, f"chapter:{quest_id}:{chapter}",
+                                    # By the revision too: an undone chapter's end, played again, asks again.
+                                    key=f"{JOB_TYPE}:story:chapter:{session_id}:{quest_id}:{chapter}:{revision}",
+                                    priority=STORY_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_story_enqueue_failed session=%s", session_id, exc_info=True)
 
 
 def fill_areas_ahead(session_id: str, document: Mapping[str, Any], revision: int, *, at_launch: bool = False) -> None:
@@ -116,6 +144,17 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             report = fill_area(request.session_id, document, request.why.removeprefix("fill:"), revision=request.revision)
             if report.get("reason") == "the model failed":  # an area is filled once a campaign: try again
                 raise RuntimeError("the game master's area fill failed")
+        elif document and request.why.startswith(("story:", "chapter:")):
+            from app.apps.rpg.narration.game_master.story_call import write_chapter, write_story
+
+            # One attempt each: a failed story is recorded as failed (its lead used up); a chapter that never comes
+            # is judged by time alone (dynamic-quests.md, 1 and 5).
+            if request.why.startswith("story:"):
+                report = write_story(request.session_id, document, request.why.removeprefix("story:"))
+            else:
+                quest_id, _, chapter = request.why.removeprefix("chapter:").rpartition(":")
+                report = write_chapter(request.session_id, document, quest_id, int(chapter or 0),
+                                       revision=request.revision)
         else:
             report = direct(request.session_id, document, request.why, revision=request.revision) if document else {}
     except Exception as exc:
@@ -126,5 +165,5 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
         "proposed": int(report.get("proposed") or 0), "dropped": list(report.get("dropped") or ())},))
 
 
-__all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "run_game_master_job",
+__all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_stories", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

@@ -134,4 +134,18 @@ describe('RpgWorldPlaySectionsPanel', () => {
     const [saved] = JSON.parse(String(put?.init?.body)).document.quests;
     expect(saved.steps[0].ways[0].conditions[0]).toMatchObject({ kind: 'check', subject: 'persuade' });
   });
+
+  it("switches the game master's stories for the world's new campaigns", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(view())));
+    const switched: boolean[] = [];
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <RpgWorldPlaySectionsPanel worldId="world:aurelia" storyQuests onStoryQuests={(on) => switched.push(on)} />
+      </QueryClientProvider>,
+    );
+    const toggle = await screen.findByRole('checkbox', { name: /Game master’s stories/ });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(switched).toEqual([false]);
+  });
 });

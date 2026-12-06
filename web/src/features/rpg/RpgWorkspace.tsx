@@ -579,7 +579,13 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
       >
         <RpgPlayPanelContent
           heroSummary={heroSummary}
-          journal={{ journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents, worldChanges }}
+          journal={{
+            journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents, worldChanges,
+            // A log action is a turn like any other: the card names the quest and what to do with it.
+            onQuestAction: selectedLiveSessionId && !createJobMutation.isPending
+              ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
+              : undefined,
+          }}
           journalTab={journalTab}
           loadout={loadoutProps}
           loadoutFeedback={{ error: loadoutActionMutation.error, isError: loadoutActionMutation.isError, isPending: loadoutActionMutation.isPending }}

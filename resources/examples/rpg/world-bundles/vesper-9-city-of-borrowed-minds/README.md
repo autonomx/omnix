@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `9cb514cb12e2d459b5ab2243e2551a48b241ca4d4ecad66a26c88c435c0fe539`
+Bundle SHA-256: `44b8a6f4b4cc7e4a2335193287cc4eb0a1e35ca63724e084d2dff64bed721e0c`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -28,7 +28,11 @@ Two files beside the catalogue are applied when the bundle is built (`materializ
   its intro quest, A Clean Signal.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
   Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
-  steps of A Clean Signal. The other sections are still inferred from the lore.
+  steps of every quest: A Clean Signal, and the six contracts (Contract Zero, Borrowed Face, The Last Honest Backup,
+  Strikebreaker Protocol, The City Beneath the Tide, Choir in the Static), each its lore's objectives as steps (reach
+  a place, talk to someone, pass a check) with its choice as branches that leave a world fact. Without steps a
+  contract had no objective to offer and completed by visiting its places. The other sections are still inferred from
+  the lore.
 
 ## Included content
 

@@ -248,9 +248,12 @@ def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                 changes.append(QuestOffered(quest_id=opens, npc_id=giver, quest={**quest, "status": "available"}))
                 lines.append(f"A new quest is open to you: {_s(quest.get('title')) or opens}.")
             # One the log holds is failed; one it does not is never offered (``quest_open``).
-            if closes in logged and _s(logged[closes].get("status")) in {"available", "active"}:
+            closing = _s(logged.get(closes, {}).get("status"))
+            if closes in logged and closing in {"available", "active", "inactive", "awaiting_chapter"}:
                 changes.append(QuestStatusChanged(quest_id=closes, status="failed"))
                 lines.append(f"{_s(logged[closes].get('title')) or closes} is closed to you now.")
+            elif closes in logged and closing == "held":  # never offered: it lapses unseen
+                changes.append(QuestStatusChanged(quest_id=closes, status="expired"))
         if _s(row.get("told")):
             lines.append(_s(row.get("told")))
     return changes, lines
@@ -274,8 +277,13 @@ def _fact_keys(value: Any) -> Iterable[str]:
 
 def authored_outcome(simulation: Mapping[str, Any], fact_id: str) -> bool:
     """Whether ``fact_id`` is one the world's author ties to the hero's deeds: written by a quest's way or ending,
-    or read by a quest's offer or a fact effect. The game master never sets one (EV-0's bounds)."""
+    or read by a quest's offer or a fact effect, or one of a game master's story's own facts (its ways, endings and
+    failure read them: dynamic-quests.md, 2). The game master never sets one (EV-0's bounds)."""
     world = _d(_sections.world_model_of(simulation))
+    stories = {_s(_d(row).get("quest_id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
+               if _d(row).get("story") is True and _s(_d(row).get("quest_id"))}
+    if any(fact_id.startswith(f"quest:{quest_id}:") for quest_id in stories):
+        return True
     return fact_id in set(_fact_keys([_d(world.get("quests")), _l(world.get("fact_effects"))]))
 
 

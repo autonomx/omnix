@@ -75,6 +75,8 @@ def file_inventions(work: Any, context: Any, *, campaign_id: str, document: Mapp
     layer = _d(_d(_sections.lore_layer_of(_d(_sections.simulation_state_of(document)))).get("entries"))
     for entry_id, row in layer.items():
         row = _d(row)
+        if _s(_d(row.get("provenance")).get("package")):  # a story's own cast stays in its campaign (Q-18)
+            continue
         draft = work.rpg_lore_review.file(
             context, world_id=world_id, campaign_id=campaign_id, entry_id=str(entry_id), family=_s(row.get("family")),
             name=_s(row.get("name")), group_key=group_key(_s(row.get("name"))),

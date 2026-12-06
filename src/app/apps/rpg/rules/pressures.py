@@ -30,7 +30,7 @@ PRESSURE_QUEST_EVERY = 24 * 60  # the world's troubles raise a new side quest a 
 HUNT_EASES = 20.0  # a pressure quest's hunt pushes its pressure back by at least this much
 _UNIQUE = {"boss", "legendary", "mythic", "extreme", "deadly"}  # a world's boss is no side quest's quarry
 _FITTING = re.compile(r"\b(guard|guards|captain|watch|warden|guild|registrar|elder|mayor|sheriff|ranger|marshal)\b")
-_OPEN = {"available", "active"}
+_OPEN = {"available", "active", "inactive", "awaiting_chapter"}  # a quest set aside is still open
 ENCOUNTER_FLOOR = 40.0  # above this severity a region's roads hold danger: the chance is the severity above it, in %
 
 

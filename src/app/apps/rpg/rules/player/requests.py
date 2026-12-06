@@ -13,7 +13,10 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionJoined,
     CompanionLeft,
     CompanionOrdered,
+    QUEST_ENDED,
+    QuestArchived,
     QuestStatusChanged,
+    RegardChanged,
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
@@ -58,13 +61,78 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
                       and _s(row.get("title")) == _s(quest.get("title"))), quest)
     title = _s(quest.get("title")) or _quest_id(quest)
     status = _s(quest.get("status"))
-    if status in {"completed", "failed"}:
+    if status == "held":  # a story quest made but not yet offered (dynamic-quests.md, 3): no one has offered it
+        return RequestOutcome(lines=["No such quest is offered to you."], refused=True, minutes=0)
+    if status in QUEST_ENDED:
         return RequestOutcome(lines=[f"{title} is already {status}."], refused=True, minutes=0)
     if status == "active":
         return RequestOutcome(lines=[f"{title} is already among your active quests."], refused=True, minutes=0)
+    if status == "inactive":
+        return RequestOutcome(lines=[f"{title} is set aside in your quest log; set it active to take it up again."],
+                              refused=True, minutes=0)
+    if status != "available":
+        return RequestOutcome(lines=[f"{title} is already under way."], refused=True, minutes=0)
+    if quest.get("story") and _active_stories(quests) >= MAX_ACTIVE_STORIES:
+        return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
     objective = _s(quest.get("objective"))
     return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active")],
                           [f"You take on the quest {title}" + (f": {objective}." if objective else ".")])
+
+
+MAX_ACTIVE_STORIES = 2  # story quests under way at once (dynamic-quests.md, 6); inactive ones do not count
+_STORY_LIMIT = (f"You already have {MAX_ACTIVE_STORIES} of the game master's stories under way; set one aside or "
+                "finish one first.")
+# What each of the log's actions applies to (dynamic-quests.md, 7).
+_LOG_ACTIONS: dict[str, frozenset[str]] = {
+    "inactive": frozenset({"active"}),
+    "active": frozenset({"inactive"}),
+    "abandon": frozenset({"active", "inactive", "awaiting_chapter"}),
+    "archive": QUEST_ENDED,
+    "restore": QUEST_ENDED,
+}
+
+
+def _active_stories(quests: list[dict[str, Any]]) -> int:
+    return sum(1 for row in quests if row.get("story") and row.get("status") == "active")
+
+
+def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> RequestOutcome:
+    """The player's own management of the quest log (dynamic-quests.md, 7): set a quest aside or take it up again,
+    give one up, or archive an ended one. No time passes. Setting a quest aside changes nothing in the world, which
+    keeps running (Q-19); giving one up costs its giver's regard as a failed quest does (Q-20); archiving only tidies
+    the log."""
+    from app.apps.rpg.rules.quest.progress import FAILED_REGARD
+
+    quests = _quests(simulation)
+    quest = next((row for row in quests if _quest_id(row) == quest_id and row.get("status") != "held"), None)
+    if quest is None or action not in _LOG_ACTIONS:
+        return RequestOutcome(lines=["There is no such quest in your log."], refused=True, minutes=0)
+    title = _s(quest.get("title")) or quest_id
+    status = _s(quest.get("status"))
+    archived = quest.get("archived") is True
+    if status not in _LOG_ACTIONS[action] or (action == "archive" and archived) or (action == "restore" and not archived):
+        why = {"inactive": "is not under way", "active": "is not set aside", "abandon": "is not under way",
+               "archive": "has not ended" if status not in QUEST_ENDED else "is already archived",
+               "restore": "is not archived"}[action]
+        return RequestOutcome(lines=[f"{title} {why}."], refused=True, minutes=0)
+    if action == "archive" or action == "restore":
+        return RequestOutcome([QuestArchived(quest_id=quest_id, archived=action == "archive")],
+                              [f"{title} is {'archived' if action == 'archive' else 'back in your quest log'}."], minutes=0)
+    if action == "inactive":
+        return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="inactive", by_log=True)],
+                              [f"You set {title} aside."], minutes=0)
+    if action == "active":
+        if quest.get("story") and _active_stories(quests) >= MAX_ACTIVE_STORIES:
+            return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
+        return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="active", by_log=True)],
+                              [f"You take up {title} again."], minutes=0)
+    changes: list[StateChange] = [QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)]
+    giver = _s(quest.get("giver_id") or quest.get("offered_by"))
+    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(giver))
+    if person:  # the giver notices (Q-20); a quest of the world's own, or of someone gone, only ends
+        changes.append(RegardChanged(npc_id=giver, name=_s(person.get("name")) or giver, delta=FAILED_REGARD,
+                                     reason=f"abandoned:{quest_id}"))
+    return RequestOutcome(changes, [f"You give up {title}."], minutes=0)
 
 
 def practise(simulation: Mapping[str, Any], skill_id: str) -> RequestOutcome:
@@ -121,7 +189,13 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
         active = [f"{_s(quest.get('title'))} ({_s(quest.get('objective'))})" if quest.get("objective") else _s(quest.get("title"))
                   for quest in quests if quest.get("status") == "active"]
         available = [_s(quest.get("title")) for quest in quests if quest.get("status") == "available"]
+        aside = [_s(quest.get("title")) for quest in quests if quest.get("status") == "inactive"]
+        waiting = [_s(quest.get("title")) for quest in quests if quest.get("status") == "awaiting_chapter"]
         lines.append(f"Active quests: {'; '.join(active)}." if active else "You have no active quest.")
+        if aside:
+            lines.append(f"Set aside: {', '.join(aside)}.")
+        if waiting:
+            lines.append(f"Waiting for what comes next: {', '.join(waiting)}.")
         if available:
             lines.append(f"Quests you could take on: {', '.join(available)}.")
     if "skills" in topics:
@@ -178,4 +252,5 @@ def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "") -> Reque
                           [f"{name} will {words}." if stance != "follow" else f"{name} follows your lead."], minutes=0)
 
 
-__all__ = ["ORDERS", "RequestOutcome", "accept_quest", "join", "leave", "order", "practise", "status"]
+__all__ = ["MAX_ACTIVE_STORIES", "ORDERS", "RequestOutcome", "accept_quest", "join", "leave", "manage_quest", "order",
+           "practise", "status"]

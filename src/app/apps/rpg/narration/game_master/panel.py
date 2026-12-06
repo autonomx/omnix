@@ -61,9 +61,12 @@ def known_view(document: Mapping[str, Any]) -> dict[str, Any]:
     told = [_s(_d(fact).get("text")) for row in _l(world.get("knowledge")) for fact in _l(_d(row).get("facts"))
             if _s(_d(fact).get("fact_id")) in {str(fact_id) for ids in _d(_d(simulation.get("dialogue")).get(
                 "known_facts")).values() for fact_id in _l(ids)}]
+    # The world's quests the hero met, and the game master's stories offered or taken, by title and current
+    # objective only (dynamic-quests.md, 4: "what did I promise him?").
     quests = [{"title": _d(row).get("title"), "status": _d(row).get("status"), "objective": _d(row).get("objective")}
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
-              if _s(_d(row).get("quest_id") or _d(row).get("id")) in known]
+              if _s(_d(row).get("quest_id") or _d(row).get("id")) in known
+              or _d(row).get("story") is True and _s(_d(row).get("status")) != "held"]
     here = hero_location(simulation)
     places = _d(world.get("locations"))
     roads = sorted({_s(_d(places.get(end)).get("name")) for start, end in (

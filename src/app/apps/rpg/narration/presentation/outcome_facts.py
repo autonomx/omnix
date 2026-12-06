@@ -82,6 +82,10 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
     """The turn's facts for the outcome card, in the order the rules made them."""
     document = _d(document)
     titles, items = _quest_titles(document), _item_names(document)
+    # A game master's story never offered (dynamic-quests.md, 4) is not shown, even as it expires; its offer is the
+    # offer's own fact.
+    stories = {_s(_d(row).get("quest_id")): _d(row) for row in _l(_d(_sections.quest_state_of(
+        _d(_sections.simulation_state_of(document)))).get("quests")) if _d(row).get("story") is True}
 
     def item(item_id: str) -> str:
         return items.get(item_id) or item_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
@@ -120,6 +124,9 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
         elif isinstance(change, QuestStepCompleted):
             facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: step done"
                                      + (f"; next, {change.next_objective}" if change.next_objective else ""), tone="gain"))
+        elif isinstance(change, QuestStatusChanged) and change.quest_id in stories and (
+                change.status == "available" or stories[change.quest_id].get("offered_at_minute") is None):
+            continue
         elif isinstance(change, QuestStatusChanged):
             words = {"active": "taken on", "completed": "complete", "failed": "failed"}.get(change.status, change.status)
             facts.append(OutcomeFact(kind="quest", text=f"{quest(change.quest_id)}: {words}",

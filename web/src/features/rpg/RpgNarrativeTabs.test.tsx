@@ -88,6 +88,48 @@ describe('RpgNarrativeTabs quests and history', () => {
     expect(panel).toHaveTextContent('Prevent a flood.');
   });
 
+  it('searches and filters the log, and sends its actions as cards', () => {
+    const onQuestAction = vi.fn();
+    renderWithProviders(
+      <RpgNarrativeTabs
+        initialTab="quests"
+        journalDetail={journalDetail}
+        journalEntries={days(1)}
+        logEntries={[]}
+        onQuestAction={onQuestAction}
+        quests={[
+          { icon: '*', id: 'quest:flood', title: 'Black Rain Rising', detail: 'Prevent a flood.', status: 'active', giver: 'Mara' },
+          { icon: '*', id: 'quest:lamp', title: 'The Lamp', detail: 'Light it.', status: 'inactive' },
+          { icon: '*', id: 'quest:old', title: 'Old Debt', detail: 'Paid.', status: 'completed', archived: true },
+        ]}
+        recentEvents={[]}
+      />,
+    );
+    const panel = screen.getByRole('tabpanel', { name: 'Quests' });
+    expect(within(panel).queryByRole('heading', { name: 'Old Debt' })).not.toBeInTheDocument();
+    const views = within(panel).getByRole('group', { name: 'Show quests' });
+    fireEvent.click(within(views).getByRole('button', { name: 'Set aside' }));
+    expect(within(panel).queryByRole('heading', { name: 'Black Rain Rising' })).not.toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Take up again' }));
+    expect(onQuestAction).toHaveBeenLastCalledWith('I take up the quest again The Lamp.',
+      { family: 'quest', target_id: 'quest:lamp', slots: { quest_action: 'active' } });
+
+    fireEvent.click(within(views).getByRole('button', { name: 'All' }));
+    fireEvent.change(within(panel).getByRole('searchbox', { name: 'Search quests' }), { target: { value: 'debt' } });
+    expect(within(panel).getByRole('heading', { name: 'Old Debt' })).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Bring back' }));
+    expect(onQuestAction).toHaveBeenLastCalledWith('I bring back the quest Old Debt.',
+      { family: 'quest', target_id: 'quest:old', slots: { quest_action: 'restore' } });
+
+    fireEvent.change(within(panel).getByRole('searchbox', { name: 'Search quests' }), { target: { value: 'mara' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Abandon' }));
+    expect(within(panel).getByRole('alert')).toHaveTextContent('Mara will think less of you.');
+    expect(onQuestAction).toHaveBeenCalledTimes(2);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Yes, abandon it' }));
+    expect(onQuestAction).toHaveBeenLastCalledWith('I abandon the quest Black Rain Rising.',
+      { family: 'quest', target_id: 'quest:flood', slots: { quest_action: 'abandon' } });
+  });
+
   it('keeps one history in place of three logs, and filters it', () => {
     const logEntries = [
       { time: 'Turn 2', title: 'Completed turn', detail: 'Command: look around' },

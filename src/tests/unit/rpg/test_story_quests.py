@@ -1,0 +1,506 @@
+"""The game master's stories (docs/rpg/design/dynamic-quests.md): a lead from what the rules decided, a package
+checked all or nothing and folded in as ordinary changes, held until its giver is with the hero, its hidden truth
+kept until its reveal, its endings and their effects, its chapters, what lapses, and what leaves the server."""
+from __future__ import annotations
+
+import gzip
+import json
+from pathlib import Path
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.quest import story
+from app.apps.rpg.rules.quest.arrival import quest_rewards
+from app.apps.rpg.rules.quest.leads import lead_id, note_lead
+from app.apps.rpg.rules.quest.progress import quest_progress
+from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
+VILLAGE, GROVE = "location:aurelia:starfall-village", "location:aurelia:arrival-grove"
+LIORA, ORIK = "npc:liora-fen", "npc:orik-stonewake"
+TRUTH = "Orik sold the ferry ledger to the river guild for passage south"
+DAY = 24 * 60
+
+
+def _document(**rules) -> dict:
+    document = upcast_campaign_document(json.loads(gzip.decompress(FIXTURE.read_bytes())))
+    world = document["simulation_state"]["world_model"]
+    world["knowledge"] = [{"npc_id": LIORA, "facts": [
+        {"fact_id": "ferry", "text": "The ferry stopped running last spring.", "shares": "freely", "hook": True},
+        {"fact_id": "weather", "text": "Rain comes in from the west.", "shares": "freely"}]}]
+    world["routines"] = [{"npc_id": LIORA, "goals": [{"goal_id": "find-brother", "summary": "Find her brother"}]}]
+    if rules:
+        document["simulation_state"]["campaign_rules"] = dict(rules)
+    return document
+
+
+def _apply(document: dict, changes: list) -> dict:
+    after, _ = reduce(document, list(changes))
+    return after
+
+
+def _sim(document: dict) -> dict:
+    return document["simulation_state"]
+
+
+def _with_lead(document: dict, revision: int = 5) -> tuple[dict, str]:
+    noted = note_lead(_sim(document), LIORA, [c.KnowledgeShared(npc_id=LIORA, fact_id="ferry")], pledge=False,
+                      topics=[], revision=revision)
+    assert [change.type for change in noted] == ["lead_noted"]
+    return _apply(document, noted), noted[0].lead_id
+
+
+def _package(**changed) -> dict:
+    package = {
+        "title": "The Ferryman's Debt", "premise": "The ferry has not run since spring, and Liora wants to know why.",
+        "stakes": "The village is cut off from the south bank.", "truth": TRUTH, "keeper": ORIK, "chapters": 2,
+        "people": [{"key": "broker", "name": "Tamsin Reed", "description": "A broker who buys debts cheaply.",
+                    "location_id": VILLAGE, "role": "broker",
+                    "schedule": [{"from_hour": 0, "to_hour": 24, "location_id": VILLAGE, "activity": "counting coins"}]}],
+        "items": [{"key": "ledger", "name": "Salt-Stained Ledger", "description": "A water-marked book of accounts.",
+                   "type": "trinket", "location_id": GROVE}],
+        "stages": [
+            {"summary": "Find the ledger", "ways": [{"label": "Search the grove", "conditions": [
+                {"kind": "hold", "subject": "ledger"}], "sets": [{"fact": "found", "value": True}]}]},
+            {"summary": "Ask Orik about it", "ways": [{"label": "Press Orik", "conditions": [
+                {"kind": "talk", "subject": ORIK}], "told": TRUTH}]},
+            {"summary": "Settle the debt", "deadline_hours": 48, "ways": [
+                {"label": "Give the ledger to Liora", "conditions": [{"kind": "give", "subject": "ledger",
+                                                                       "target": LIORA}],
+                 "sets": [{"fact": "returned", "value": True}]},
+                {"label": "Win Tamsin over", "conditions": [{"kind": "regard", "subject": "broker", "at_least": 30}]}]}],
+        "reveal_stage": 1,
+        "opposition": [{"npc": "broker", "summary": "Keep the debt buried", "beats": [
+            {"chance": 0.5, "sets": [{"fact": "warned"}], "rumour": "Someone asks after a water-marked book."}]}],
+        "knowledge": [{"npc": LIORA, "text": "Orik was the last to keep the ferry's accounts.", "shares": "freely"}],
+        "endings": [{"title": "The ferry runs", "when": {"returned": True}, "told": "The ferry runs again by dusk.",
+                     "effects": [{"whereabouts": {"npc": "broker", "location": GROVE, "activity": "packing to leave"}}]},
+                    {"title": "The debt stands", "told": "The ferry stays tied up."}],
+        "reward": {"xp": 40, "copper": 60}}
+    package.update(changed)
+    return package
+
+
+def _folded(document: dict, lead: str, package: dict | None = None) -> tuple[dict, list]:
+    folded = story.fold_story(document, {"lead_id": lead, "package": package or _package()})
+    assert not folded.refused, folded.refused
+    return _apply(document, folded.changes), folded.changes
+
+
+def _row(document: dict, quest_id: str) -> dict:
+    return next(row for row in _sim(document)["quest_state"]["quests"] if row.get("quest_id") == quest_id)
+
+
+def _clock(document: dict, minute: int) -> dict:
+    _sim(document)["environment"]["absolute_minutes"] = minute
+    return document
+
+
+# -- leads --------------------------------------------------------------------------------------------------------
+
+def test_a_lead_comes_from_a_hook_shared_or_a_pledge_on_the_speakers_own_topic() -> None:
+    document = _document()
+    simulation = _sim(document)
+    assert note_lead(simulation, LIORA, [c.KnowledgeShared(npc_id=LIORA, fact_id="weather")], pledge=False,
+                     topics=[], revision=3) == []  # no hook on it
+    pledged = note_lead(simulation, LIORA, [], pledge=True, topics=["goal:find-brother"], revision=3)
+    assert [(change.lead_id, change.kind, change.topic) for change in pledged] == [
+        (lead_id(3, LIORA), "pledge", "goal:find-brother")]
+    assert note_lead(simulation, LIORA, [], pledge=True, topics=["goal:someone-elses"], revision=3) == []
+    document, _ = _with_lead(document)
+    assert note_lead(_sim(document), LIORA, [], pledge=True, topics=["goal:find-brother"], revision=6) == []  # one pending
+
+
+def test_no_lead_when_the_author_switched_stories_off_in_a_fight_or_after_an_offer() -> None:
+    hook = [c.KnowledgeShared(npc_id=LIORA, fact_id="ferry")]
+    assert note_lead(_sim(_document(story_quests=False)), LIORA, hook, pledge=False, topics=[], revision=1) == []
+    fighting = _document()
+    _sim(fighting)["combat_state"] = {"active": True}
+    assert note_lead(_sim(fighting), LIORA, hook, pledge=False, topics=[], revision=1) == []
+    offered = [*hook, c.QuestOffered(quest_id="quest:hollow-meridian", npc_id=LIORA)]
+    assert note_lead(_sim(_document()), LIORA, offered, pledge=False, topics=[], revision=1) == []
+
+
+# -- the package --------------------------------------------------------------------------------------------------
+
+def test_a_package_folds_in_whole_and_is_held_until_its_giver_is_with_the_hero() -> None:
+    document, lead = _with_lead(_document())
+    document, changes = _folded(document, lead)
+    simulation = _sim(document)
+    quest_id = "gm:rpg_JLsRpC3rYtUWXQa5:story-5"
+    assert [change.type for change in changes] == [
+        "invention_added", "invention_added", "secret_added", "goal_added", "knowledge_added", "fact_effects_added",
+        "quest_added", "lead_used", "direction_tracked"]
+    row = _row(document, quest_id)
+    assert row["status"] == "held" and row["story"] is True and row["truth"] == TRUTH and row["giver_id"] == LIORA
+    assert [step["id"] for step in row["steps"]] == ["c1s1", "c1s2", "c1s3"]
+    assert row["steps"][2]["any_of"][0]["all_of"] == [{"give": "gm:rpg_JLsRpC3rYtUWXQa5:salt-stained-ledger",
+                                                       "target": LIORA}]
+    assert row["steps"][0]["sets"] == [{"fact": f"quest:{quest_id}:found", "value": True}]
+    assert TRUTH in simulation["world_model"]["npcs"][ORIK]["secrets"]
+    broker = "gm:rpg_JLsRpC3rYtUWXQa5:tamsin-reed"
+    goal = next(goal for routine in simulation["world_model"]["routines"] if routine["npc_id"] == broker
+                for goal in routine["goals"])
+    assert goal["hidden"] is True and goal["quest_id"] == quest_id and goal["beats"][0]["quest_open"] == quest_id
+    assert simulation["direction"]["leads"][lead]["status"] == "story"
+    assert story.stories_today(simulation) == 1
+    assert story.public_rows(simulation["quest_state"]["quests"]) == [
+        row for row in simulation["quest_state"]["quests"] if row.get("story") is not True]  # held: not shown
+    # Liora is with the hero: the story is offered.
+    changes, lines = story.story_turn(simulation, [])
+    assert [change.type for change in changes] == ["quest_status_changed", "quest_offered"]
+    assert lines == ["Liora Fen has a request: The Ferryman's Debt."]
+    document = _apply(document, changes)
+    shown = story.public_row(_row(document, quest_id))
+    assert shown["status"] == "available" and "truth" not in shown and "keeper_id" not in shown
+    assert shown["steps"] == [{"summary": "Find the ledger", "ways": ["Search the grove"]}]
+    assert TRUTH not in json.dumps(shown)
+
+
+def test_a_second_package_a_failed_job_and_the_days_limit() -> None:
+    document, lead = _with_lead(_document())
+    failed = story.fold_story(document, {"lead_id": lead, "failed": True})
+    assert [(change.type, change.outcome) for change in failed.changes] == [("lead_used", "failed")]
+    done, _ = _folded(document, lead)
+    assert story.fold_story(done, {"lead_id": lead, "package": _package(title="Another")}).refused \
+        == "its lead is not noted, or already used"
+    _sim(done)["direction"]["leads"]["lead:9:" + LIORA] = {"status": "pending", "npc_id": LIORA, "topic": "x",
+                                                            "minute": 540}
+    assert story.fold_story(done, {"lead_id": "lead:9:" + LIORA, "package": _package(title="Another")}).refused \
+        == "the day's new story is made already"
+    assert story.fold_story(document, {"lead_id": "lead:1:nobody", "package": _package()}).refused
+
+
+def test_a_package_is_refused_whole_when_it_tells_its_truth_early_or_breaks_a_bound() -> None:
+    document, lead = _with_lead(_document())
+    early = _package(premise=f"Everyone whispers that {TRUTH}.")
+    assert story.fold_story(document, {"lead_id": lead, "package": early}).refused \
+        == "its hidden truth comes out before its reveal"
+    assert "outside the level's budget" in story.fold_story(
+        document, {"lead_id": lead, "package": _package(reward={"xp": 5000, "copper": 60})}).refused
+    endings = _package()["endings"]
+    assert story.fold_story(document, {"lead_id": lead, "package": _package(endings=endings[::-1])}).refused \
+        == "every ending but the last has a when; the last has none"
+    assert story.fold_story(document, {"lead_id": lead, "package": _package(stages=_package()["stages"][:2])}).refused \
+        == "a chapter has 3 to 5 stages"
+    assert story.fold_story(document, {"lead_id": lead, "package": _package(opposition=[])}).refused \
+        == "someone works against the hero"
+    nowhere = _package(items=[{**_package()["items"][0], "location_id": "location:nowhere"}])
+    assert "no place" in story.fold_story(document, {"lead_id": lead, "package": nowhere}).refused
+    clash = _package(people=[{**_package()["people"][0], "name": "Liora Fen"}])
+    assert "clashes" in story.fold_story(document, {"lead_id": lead, "package": clash}).refused
+    # Nothing of a refused package is in the campaign.
+    assert not any(row.get("story") for row in _sim(document)["quest_state"]["quests"])
+
+
+def test_the_world_authors_switch_refuses_a_package() -> None:
+    document, lead = _with_lead(_document())
+    _sim(document)["campaign_rules"] = {"story_quests": False}
+    assert story.fold_story(document, {"lead_id": lead, "package": _package()}).refused \
+        == "the world's author switched the game master's stories off"
+
+
+# -- in play ------------------------------------------------------------------------------------------------------
+
+def _under_way(minute: int = 600) -> tuple[dict, str]:
+    document, lead = _with_lead(_document())
+    document, _ = _folded(document, lead)
+    quest_id = "gm:rpg_JLsRpC3rYtUWXQa5:story-5"
+    changes, _ = story.story_turn(_sim(document), [])
+    document = _apply(document, changes)
+    document = _apply(document, [c.QuestStatusChanged(quest_id=quest_id, status="active")])
+    _row(document, quest_id)["accepted_at_minute"] = minute
+    return document, quest_id
+
+
+def _progress(document: dict, applied: list) -> tuple[dict, list, list[str]]:
+    simulation = _sim(document)
+    changes, lines = quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest))
+    return (_apply(document, changes) if changes else document), changes, lines
+
+
+def test_the_truth_comes_out_at_its_stage_and_the_ending_follows_the_facts() -> None:
+    document, quest_id = _under_way()
+    ledger = "gm:rpg_JLsRpC3rYtUWXQa5:salt-stained-ledger"
+    _row(document, quest_id)["progress"] = {"stage": 1}
+    document, changes, _ = _progress(document, [c.DialogueExchanged(npc_id=ORIK)])
+    assert [change.type for change in changes if change.type in {"secret_revealed", "knowledge_shared"}] == [
+        "secret_revealed", "knowledge_shared"]
+    simulation = _sim(document)
+    assert TRUTH not in simulation["world_model"]["npcs"][ORIK].get("secrets", [])
+    assert simulation["world_facts"][story.revealed_fact(quest_id)]["value"] is True
+    # The last stage, by giving the ledger to Liora: the first ending, and its effect on Tamsin.
+    document, changes, lines = _progress(document, [c.ItemRemoved(item_id=ledger, quantity=1, to_npc=LIORA)])
+    row = _row(document, quest_id)
+    assert row["status"] == "completed"
+    assert _sim(document)["world_facts"][story.ending_fact(quest_id)]["value"] == "e1"
+    assert "The ferry runs again by dusk." in lines
+
+
+def test_a_chapter_ends_waiting_for_the_next_which_is_appended_or_never_comes() -> None:
+    document, quest_id = _under_way()
+    _row(document, quest_id)["progress"] = {"stage": 2}
+    _sim(document)["relationship_state"] = {"gm:rpg_JLsRpC3rYtUWXQa5:tamsin-reed": {"trust": 40}}  # Tamsin won over
+    document, _, lines = _progress(document, [c.DialogueExchanged(npc_id=LIORA)])
+    row = _row(document, quest_id)
+    assert row["progress"]["branches"][-1] == {"stage": 2, "branch": 1}  # the second way: her regard
+    assert row["status"] == "awaiting_chapter" and row.get("awaiting_since_minute") is not None
+    chapter = [{"summary": f"Stage {n}", "ways": [{"label": "Go", "conditions": [
+        {"kind": "reach", "subject": VILLAGE}]}]} for n in range(3)]
+    assert story.fold_chapter(document, {"quest_id": quest_id, "chapter": 3, "stages": chapter}).refused \
+        == "chapter 3 is not the next"
+    folded = story.fold_chapter(document, {"quest_id": quest_id, "chapter": 2, "stages": chapter})
+    assert not folded.refused, folded.refused
+    added = _row(_apply(document, folded.changes), quest_id)
+    assert added["status"] == "active" and added["chapter"] == 2 and [step["id"] for step in added["steps"]][-3:] == [
+        "c2s1", "c2s2", "c2s3"]
+    # Or the chapter never comes: a day later the story ends as its facts select.
+    late = _clock(document, row["awaiting_since_minute"] + DAY)
+    changes, lines = story.story_turn(_sim(late), [])
+    assert ("quest_status_changed", "completed") in [(change.type, getattr(change, "status", "")) for change in changes]
+    assert "The ferry stays tied up." in lines
+
+
+def test_what_lapses_a_held_story_an_untaken_offer_and_a_lead_with_no_story() -> None:
+    document, lead = _with_lead(_document())
+    lapsed, _ = story.story_turn(_sim(_clock(document, 540 + DAY)), [])
+    assert [(change.type, change.outcome) for change in lapsed] == [("lead_used", "lapsed")]
+    document, lead = _with_lead(_document())
+    document, _ = _folded(document, lead)
+    quest_id = "gm:rpg_JLsRpC3rYtUWXQa5:story-5"
+    _sim(document)["player_state"]["location_id"] = VILLAGE  # away from Liora
+    held, _ = story.story_turn(_sim(_clock(document, 540 + 2 * DAY)), [])
+    assert [(change.type, change.status) for change in held] == [("quest_status_changed", "expired")]
+    document, _ = _with_lead(_document())
+    document, _ = _folded(document, lead)
+    offered = _apply(document, story.story_turn(_sim(document), [])[0])
+    minute = _row(offered, quest_id)["offered_at_minute"]
+    untaken, _ = story.story_turn(_sim(_clock(offered, minute + DAY)), [])
+    assert [(change.type, change.status) for change in untaken] == [("quest_status_changed", "expired")]
+
+
+def test_a_turns_report_carries_a_storys_private_changes_by_type_and_ids_only() -> None:
+    document, lead = _with_lead(_document())
+    _, changes = _folded(document, lead)
+    report = json.dumps([story.public_change(change).model_dump(mode="json") for change in changes])
+    assert TRUTH not in report and "Keep the debt buried" not in report and "Orik was the last" not in report
+    assert "Tamsin Reed" in report  # an invention's name is its change's own; its row and play are not
+    assert story.public_change(c.FactSet(fact_id="quest:gm:x:warned", value=True, known=False)).value == ""
+
+
+def test_a_story_fails_when_its_stages_time_runs_out_or_its_chance_is_gone() -> None:
+    document, quest_id = _under_way(minute=600)
+    _row(document, quest_id)["progress"] = {"stage": 2}  # the stage with 48 hours to it
+    _clock(document, 600 + 47 * 60)
+    still, _, _ = _progress(document, [])
+    assert _row(still, quest_id)["status"] == "active"
+    _clock(document, 600 + 48 * 60)
+    failed, _, lines = _progress(document, [])
+    assert _row(failed, quest_id)["status"] == "failed" and lines[-1].endswith("the time for it ran out.")
+    document, lead = _with_lead(_document())
+    document, _ = _folded(document, lead, _package(fail_when={"warned": True}))
+    gone = story.story_fact(quest_id, "warned")
+    held = _apply(document, [c.FactSet(fact_id=gone, value=True, known=False)])
+    assert [(change.type, change.status) for change in story.story_turn(_sim(held), [])[0]] == [
+        ("quest_status_changed", "expired")]  # offered never: its chance went before its giver came
+    offered = _apply(document, story.story_turn(_sim(document), [])[0])
+    offered = _apply(offered, [c.QuestStatusChanged(quest_id=quest_id, status="active"),
+                               c.FactSet(fact_id=gone, value=True, known=False)])
+    after, _, lines = _progress(offered, [])
+    assert _row(after, quest_id)["status"] == "failed" and lines[-1].endswith("the chance for it is gone.")
+
+
+def test_a_storys_own_cast_is_never_filed_for_the_worlds_review(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.rules.inventions import fold_invention
+    from app.apps.rpg.session import lore_review
+
+    document, lead = _with_lead(_document())
+    document, _ = _folded(document, lead)
+    invented = fold_invention(document, {"family": "person", "name": "Mara Vell", "description": "A ferry hand.",
+                                         "play": {"location_id": VILLAGE}})
+    document = _apply(document, invented.changes)
+    filed: list[str] = []
+    work = SimpleNamespace(
+        world_scenarios=SimpleNamespace(get_world=lambda context, world_id: {"id": world_id}),
+        rpg_lore_review=SimpleNamespace(file=lambda context, **row: filed.append(row["name"]) or row))
+    monkeypatch.setattr(lore_review, "files_drafts", lambda world, guest: True)
+    count = lore_review.file_inventions(work, SimpleNamespace(roles=()), campaign_id="c", document=document,
+                                        folded={"folded": [{"kind": "gm_invent"}]})
+    assert filed == ["Mara Vell"] and count == 1
+
+
+def test_the_story_job_asks_with_no_secret_and_stores_a_proposal_or_a_failure(monkeypatch) -> None:
+    from app.apps.rpg.narration.game_master import story_call
+
+    secret = "she hears the Meridian Gate whisper the protagonist's true Earth name"
+    document, lead = _with_lead(_document())
+    _sim(document)["world_model"]["npcs"][LIORA]["secrets"] = [secret]
+    _sim(document)["world_model"]["knowledge"][0]["facts"][0]["text"] = f"The ferry stopped; {secret}."
+    asked: list[str] = []
+    stored: list[tuple[str, dict]] = []
+
+    class Gateway:
+        def __init__(self, reply: str) -> None:
+            self.reply = reply
+
+        def generate(self, prompt: str, **_: object) -> str:
+            asked.append(prompt)
+            return self.reply
+
+    monkeypatch.setattr(story_call, "_record", lambda session_id, document, proposal_id, kind, payload, reason:
+                        stored.append((kind, payload)) or 1)
+    monkeypatch.setattr("app.apps.rpg.foundation.llm_app_gateway.build_app_llm_gateway",
+                        lambda: Gateway(json.dumps(_package())))
+    assert story_call.write_story("s", document, lead)["reason"] == f"story:{lead}"
+    assert secret not in asked[0] and "protagonist's true Earth name" not in asked[0]
+    assert '"name":"Liora Fen"' in asked[0] and '"about":""' in asked[0]  # whom; the line telling a secret dropped
+    assert stored == [("gm_story", {"lead_id": lead, "package": _package()})]
+    monkeypatch.setattr("app.apps.rpg.foundation.llm_app_gateway.build_app_llm_gateway", lambda: Gateway("no"))
+    story_call.write_story("s", document, lead)
+    assert stored[-1] == ("gm_story", {"lead_id": lead, "failed": True})
+    used = _apply(document, story.fold_story(document, stored[-1][1]).changes)
+    assert story_call.write_story("s", used, lead)["reason"] == "no pending lead"  # an undone or used lead
+
+
+def test_a_committed_turn_queues_a_story_for_its_lead_and_a_chapter_for_a_story_waiting(monkeypatch) -> None:
+    from app.apps.rpg.session.jobs import game_master_job as job
+
+    document, quest_id = _under_way()
+    _row(document, quest_id)["status"] = "awaiting_chapter"
+    asked: list[tuple[str, str, int]] = []
+    monkeypatch.setattr(job, "enqueue_game_master", lambda session_id, revision, why, **kwargs: asked.append(
+        (why, kwargs["key"], kwargs["priority"])))
+    job.queue_stories("s", [{"type": "lead_noted", "lead_id": "lead:7:npc:x"},
+                            {"type": "quest_status_changed", "quest_id": quest_id, "status": "awaiting_chapter"},
+                            {"type": "quest_status_changed", "quest_id": quest_id, "status": "completed"}], document, 7)
+    assert asked == [("story:lead:7:npc:x", "rpg.game_master:story:lead:s:lead:7:npc:x", job.STORY_PRIORITY),
+                     (f"chapter:{quest_id}:2", f"rpg.game_master:story:chapter:s:{quest_id}:2:7", job.STORY_PRIORITY)]
+
+
+def test_the_players_view_shows_a_story_only_as_far_as_the_hero_has_come() -> None:
+    from app.apps.rpg.edge.api.payloads.player_view import player_session_view
+
+    document, quest_id = _under_way()
+    held_doc, lead = _with_lead(_document())
+    held_doc, _ = _folded(held_doc, lead)
+    for viewed, status in ((player_session_view(document), "active"), (player_session_view(held_doc), None)):
+        rows = [row for row in viewed["simulation_state"]["quest_state"]["quests"] if row.get("story")]
+        text = json.dumps(viewed["simulation_state"]["quest_state"])
+        assert TRUTH not in text and "Keep the debt buried" not in text
+        assert [row["status"] for row in rows] == ([status] if status else [])
+    assert _row(document, quest_id)["truth"] == TRUTH  # the campaign keeps it; only its view leaves it out
+
+
+def test_a_package_is_refused_for_an_unknown_name_a_worlds_secret_a_contradiction_or_too_much() -> None:
+    secret = "she hears the Meridian Gate whisper the protagonist's true Earth name"
+    document, lead = _with_lead(_document())
+    _sim(document)["world_model"]["npcs"][LIORA]["secrets"] = [secret]
+
+    def refused(**changed) -> str:
+        return story.fold_story(document, {"lead_id": lead, "package": _package(**changed)}).refused
+
+    assert "no person" in refused(keeper="npc:nobody")
+    assert refused(stakes=f"Liora fears that {secret}.") == "it names a secret of the world's"
+    taken = story.story_fact("gm:rpg_JLsRpC3rYtUWXQa5:story-5", "found")
+    _sim(document)["world_facts"] = {**_sim(document).get("world_facts", {}), taken: {"value": False}}
+    assert refused().startswith("it contradicts")
+    del _sim(document)["world_facts"][taken]
+    four = [{"key": f"p{n}", "name": f"Person {n}", "location_id": VILLAGE} for n in range(4)]
+    assert refused(people=four) == "at most 3 new people"
+    moving = [{"npc": LIORA, "summary": "Lead the hero astray",
+               "beats": [{"move": {"location": GROVE, "activity": "waiting"}}]}]
+    _sim(document)["player_state"]["party_state"] = {"companions": [{"npc_id": LIORA}]}  # she walks with the hero
+    assert refused(opposition=moving) == "an opposition beat moves a protected person"
+
+
+def test_the_oppositions_beats_wait_for_the_quest_to_be_under_way_and_stop_when_it_ends() -> None:
+    from app.apps.rpg.rules import routines
+
+    document, quest_id = _under_way()
+    broker = "gm:rpg_JLsRpC3rYtUWXQa5:tamsin-reed"
+    goal = next(goal for routine in _sim(document)["world_model"]["routines"] if routine["npc_id"] == broker
+                for goal in routine["goals"])
+    beat = {**goal["beats"][0], "chance": 1.0}
+    assert routines._ready(_sim(document), broker, beat, 1)
+    ended = _apply(document, [c.QuestStatusChanged(quest_id=quest_id, status="failed")])
+    assert not routines._ready(_sim(ended), broker, beat, 1)
+    held, lead = _with_lead(_document())
+    held, _ = _folded(held, lead)
+    assert not routines._ready(_sim(held), broker, beat, 1)  # held: not yet the hero's
+
+
+# -- what the review found (2026-12-06) ---------------------------------------------------------------------------
+
+def test_the_game_masters_facts_never_decide_a_storys_own() -> None:
+    from app.apps.rpg.rules.consequences import fold_fact
+
+    document, quest_id = _under_way()
+    for name in ("warned", "returned", "revealed"):
+        assert fold_fact(document, {"fact": story.story_fact(quest_id, name), "value": True}).refused.endswith(
+            "is an outcome the world's author left to the hero")
+
+
+def test_a_number_no_story_holds_is_refused_not_raised() -> None:
+    from app.apps.rpg.narration.game_master.story_call import _parse
+
+    document, lead = _with_lead(_document())
+    for changed in ({"chapters": float("inf")}, {"reveal_stage": 10 ** 400}, {"stages": [
+            {**stage, "deadline_hours": 10 ** 400} for stage in _package()["stages"]]}):
+        assert story.fold_story(document, {"lead_id": lead, "package": _package(**changed)}).refused
+    assert _parse('{"title": "x", "chapters": Infinity}') == {} and _parse('{"chapters": 1e999}') == {}
+    assert _parse('{"title": "x", "chapters": 2}') == {"title": "x", "chapters": 2}
+
+
+def test_a_set_aside_storys_next_chapter_comes_back_set_aside() -> None:
+    document, quest_id = _under_way()
+    document = _apply(document, [c.QuestStatusChanged(quest_id=quest_id, status="inactive"),
+                                 c.QuestStatusChanged(quest_id=quest_id, status="awaiting_chapter")])
+    chapter = [{"summary": f"Stage {n}", "ways": [{"label": "Go", "conditions": [
+        {"kind": "reach", "subject": VILLAGE}]}]} for n in range(3)]
+    folded = story.fold_chapter(document, {"quest_id": quest_id, "chapter": 2, "stages": chapter})
+    row = _row(_apply(document, folded.changes), quest_id)
+    assert row["status"] == "inactive" and "resumes_as" not in row
+
+
+def test_a_story_never_offered_is_not_on_the_outcome_card_as_it_expires() -> None:
+    from app.apps.rpg.narration.presentation.outcome_facts import outcome_facts
+
+    document, lead = _with_lead(_document())
+    document, _ = _folded(document, lead)
+    quest_id = "gm:rpg_JLsRpC3rYtUWXQa5:story-5"
+    expired = [c.QuestStatusChanged(quest_id=quest_id, status="expired")]
+    assert outcome_facts(expired, _apply(document, expired)) == ()
+    assert "Ferryman" not in quest_id  # its id names no part of it
+
+
+def test_a_storys_places_are_named_only_as_the_hero_comes_to_their_stage() -> None:
+    document, quest_id = _under_way()
+    row = _row(document, quest_id)
+    row["steps"][1] = {**row["steps"][1], "all_of": [{"reach": GROVE}]}
+    row["place_names"] = {GROVE: "Arrival Grove"}
+    assert story.public_row(row)["places"] == []
+    row["progress"] = {"stage": 1}
+    assert story.public_row(row)["places"] == ["Arrival Grove"]
+
+
+def test_no_lead_once_the_days_game_master_events_are_used_up() -> None:
+    from app.apps.rpg.rules.direction import EVENTS_PER_DAY, counted
+
+    document = _document()
+    for _ in range(EVENTS_PER_DAY):
+        document = _apply(document, [counted(_sim(document), "fact")])
+    assert note_lead(_sim(document), LIORA, [c.KnowledgeShared(npc_id=LIORA, fact_id="ferry")], pledge=False,
+                     topics=[], revision=3) == []
+
+
+def test_the_newest_leads_are_kept_by_revision_not_by_key_order() -> None:
+    from app.apps.rpg.foundation.state.reducer import LEADS_KEPT
+
+    document = _document()
+    for revision in (99, 1000, *range(2000, 2000 + LEADS_KEPT)):
+        noted = c.LeadNoted(lead_id=lead_id(revision, LIORA), npc_id=LIORA, topic="ferry", kind="reveal", minute=540)
+        document = _apply(document, [noted, c.LeadUsed(lead_id=noted.lead_id, outcome="lapsed")])
+    kept = _sim(document)["direction"]["leads"]
+    assert lead_id(1000, LIORA) not in kept and lead_id(2000 + LEADS_KEPT - 1, LIORA) in kept and len(kept) == LEADS_KEPT

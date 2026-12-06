@@ -106,8 +106,10 @@ def test_world_forge_drafts_quest_steps_goal_beats_and_gear_for_sale() -> None:
     draft = generate_play_sections(_revision({**CANON, "entities": entities}))
     [quest] = draft["quests"]
     assert [step["ways"][0]["conditions"][0] for step in quest["steps"]] == [
-        {"kind": "reach", "subject": "ent:places:market", "about": [], "count": 1, "target": ""},
-        {"kind": "talk", "subject": "ent:actors:mara", "about": [], "count": 1, "target": ""}]
+        {"kind": "reach", "subject": "ent:places:market", "about": [], "count": 1, "target": "", "value": True,
+         "at_least": 0},
+        {"kind": "talk", "subject": "ent:actors:mara", "about": [], "count": 1, "target": "", "value": True,
+         "at_least": 0}]
     [mara] = [row for row in draft["routines"] if row["npc_id"] == "ent:actors:mara"]
     assert mara["goals"][0]["beats"][0]["rumour"] == "Mara Vey is said to be working to find her past."
     goods = [offer for provider in draft["economy"]["providers"] for offer in provider["sells"]]

@@ -18,6 +18,10 @@ import './RpgWorldPlaySections.css';
 
 interface RpgWorldPlaySectionsPanelProps {
   worldId: string;
+  /** Whether the game master may make its own stories in this world's campaigns (dynamic-quests.md, Q-21). */
+  storyQuests?: boolean;
+  storyQuestsSaving?: boolean;
+  onStoryQuests?: (on: boolean) => void;
 }
 
 const QUERY_KEY = 'rpg-world-play-sections';
@@ -48,7 +52,7 @@ function filledFromLore(current: RpgPlaySectionsDraft, drafted: RpgPlaySectionsD
   return [next, filled];
 }
 
-export function RpgWorldPlaySectionsPanel({ worldId }: RpgWorldPlaySectionsPanelProps) {
+export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQuestsSaving = false, onStoryQuests }: RpgWorldPlaySectionsPanelProps) {
   const queryClient = useQueryClient();
   // A refetch would replace the author's unsaved edits; the page reads again only when it saves or publishes.
   const query = useQuery({ queryKey: [QUERY_KEY, worldId], queryFn: () => rpgWorldPlaySectionsClient.read(worldId), refetchOnWindowFocus: false });
@@ -124,6 +128,20 @@ export function RpgWorldPlaySectionsPanel({ worldId }: RpgWorldPlaySectionsPanel
         </div>
         <span>{status}</span>
       </div>
+      {onStoryQuests ? (
+        <label className="rpg-play-story-switch">
+          <input
+            checked={storyQuests}
+            disabled={storyQuestsSaving}
+            type="checkbox"
+            onChange={(event) => onStoryQuests(event.currentTarget.checked)}
+          />
+          <span>
+            <strong>Game master’s stories</strong>
+            <small>When the hero promises someone help, or hears something marked as a story hook, the game master may write a short story quest of its own. It stays in that campaign. New campaigns take this setting when they start.</small>
+          </span>
+        </label>
+      ) : null}
       {neverPublished ? <p className="rpg-authoring-feedback">Publish the world once (World Generation) before writing how it plays.</p> : null}
       {feedback ? <p className="rpg-authoring-feedback" aria-live="polite">{feedback}</p> : null}
       {conflict ? <button className="rpg-secondary-button" type="button" onClick={() => void reload()}>Reload the saved draft</button> : null}

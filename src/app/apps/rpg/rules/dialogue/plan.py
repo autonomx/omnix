@@ -142,7 +142,8 @@ def _goals(world: Mapping[str, Any], npc_id: str, topics: frozenset[str]) -> lis
     """What the speaker is after (the world's routines author it, routines.md): the goals the line asks about first,
     then the most pressing."""
     goals = [_d(goal) for routine in _l(world.get("routines")) if _s(_d(routine).get("npc_id")) == npc_id
-             for goal in _l(_d(routine).get("goals")) if _s(_d(goal).get("summary"))]
+             for goal in _l(_d(routine).get("goals")) if _s(_d(goal).get("summary"))
+             and _d(goal).get("hidden") is not True]  # a story's opposition does not say what it is after
     return sorted(goals, key=lambda goal: (_goal_id(goal) not in topics, -int(goal.get("priority") or 1)))
 
 
@@ -238,14 +239,19 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
                 found.extend(_s(place) for place in _l(quest.get("locations")))
             elif condition.get("companion") and _s(condition["companion"]) != ANYONE:
                 found.append(_s(_d(people.get(_s(condition["companion"]))).get("location_id")))
+            elif condition.get("give") and condition.get("target"):  # where to find whom it goes to
+                where = now.get(_s(condition["target"]))
+                found.append(where.location_id if where else _s(_d(people.get(_s(condition["target"]))).get("location_id")))
     return list(dict.fromkeys("here" if place == hero else _s(_d(places.get(place)).get("name")) or place
                               for place in found if place))
 
 
-def _settled_now(simulation: Mapping[str, Any], speaker_id: str, step: str) -> tuple[dict[str, Any], ...]:
+def _settled_now(simulation: Mapping[str, Any], speaker_id: str,
+                 step: str) -> tuple[tuple[dict[str, Any], ...], tuple[str, ...]]:
     """The quest steps the line to the speaker does, judged by the quest rules as if it were said, with the step its
     reading answers (EV-3; the playtest: told what should become of the engine, the princess asked to be told it at
-    the engine)."""
+    the engine); and the secrets of the speaker's that the line brings out (a story's reveal, dynamic-quests.md, 4)."""
+    from app.apps.rpg.foundation.state.changes import SecretRevealed
     from app.apps.rpg.rules.quest.progress import quest_progress
 
     changes, _ = quest_progress(simulation, [DialogueExchanged(npc_id=speaker_id, step=step)], lambda quest: ([], ""))
@@ -262,7 +268,8 @@ def _settled_now(simulation: Mapping[str, Any], speaker_id: str, step: str) -> t
         settled.append({"quest": _s(quest.get("title")), "done": did,
                         **({"quest_complete": True} if change.quest_id in done and not change.next_objective
                            else {"next": change.next_objective} if change.next_objective else {})})
-    return tuple(settled)
+    revealed = tuple(change.secret for change in changes if isinstance(change, SecretRevealed) and change.npc_id == speaker_id)
+    return tuple(settled), revealed
 
 
 def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speaker_id: str, name: str,
@@ -278,7 +285,7 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
     found: list[dict[str, Any]] = []
     for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
         quest = _d(quest)
-        if quest.get("status") not in {"active", "completed"}:
+        if quest.get("status") not in {"active", "inactive", "completed"}:
             continue
         locations = [_s(place) for place in _l(quest.get("locations"))]
         told = f"{_s(quest.get('title'))} {_s(quest.get('objective'))}".casefold()
@@ -417,14 +424,16 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
             new_quests[quest_id] = quest
     hero_quests = _hero_quests(simulation, world, speaker_id, name, here)
     common = _common_knowledge(world, topics, speaker_id)
-    settled = _settled_now(simulation, speaker_id, step)
+    settled, revealed = _settled_now(simulation, speaker_id, step)
     on_sale: list[dict[str, Any]] = []
     offers = [_d(offer) for offer in _l(_d(world.get("offers")).get(speaker_id))
               if _s(_d(offer).get("label")) and stock_left(simulation, _d(offer)) != 0]
     wanted = [offer for offer in offers if offer_key(offer) in asked]
     if wanted or WARES in asked:  # asked about some of them ("what does a room cost"), those; else all of them
         on_sale = wanted or offers
-    secrets = tuple(_s(secret) for secret in _l(npc.get("secrets")) if _s(secret).strip())
+    # A story's keeper says its truth in their own voice on the line that brings it out (dynamic-quests.md, 4).
+    secrets = tuple(_s(secret) for secret in _l(npc.get("secrets")) if _s(secret).strip() and _s(secret) not in revealed)
+    reveals.extend(secret for secret in revealed if secret not in reveals)
     sayable_news = [row for row in news_here(simulation, routines.hero_location(simulation))
                     if not _names_a_secret(_s(row.get("text")), secrets)] if NEWS in asked else []
     heard, news = tell(simulation, sayable_news, source=speaker_id)

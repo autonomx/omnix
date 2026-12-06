@@ -101,6 +101,10 @@ class RpgReplayPersistenceAdapter:
 
             manifest = raw_manifest if isinstance(raw_manifest := session.get("manifest"), dict) else {}
             state = raw_state if isinstance(raw_state := session.get("state"), dict) else {}
+            if isinstance(state.get("quests"), list):  # a game master's story as its player may see it
+                from app.apps.rpg.rules.quest.story import public_rows
+
+                state = {**state, "quests": public_rows(state["quests"])}
             metadata = raw_metadata if isinstance(raw_metadata := state.get("metadata"), dict) else {}
             session_id = manifest.get("session_id") or manifest.get("id") or state.get("session_id") or ""
             if not session_id:

@@ -81,7 +81,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
         places = [_s(place) for place in _l(quest.get("locations"))]
         visited = [_s(place) for place in _l(quest.get("visited_locations"))]
-        if (not quest_id or quest.get("status") != "active" or location_id not in places or location_id in visited
+        if (not quest_id or quest.get("status") not in {"active", "inactive"} or location_id not in places or location_id in visited
                 or _l(quest.get("steps"))):  # a quest of steps advances by them (progress.py)
             continue
         changes.append(QuestPlaceReached(quest_id=quest_id, location_id=location_id))
@@ -100,7 +100,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
             changes.extend(items)
             received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount), *(item.name for item in items)]
             lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else ""))
-            # The experience the quest names, else a hundred for each of its places (progression.md).
+            # The experience the quest names, else QUEST_STEP_XP (50) for each of its places (progression.md).
             named = sum(int(amount) for reward in rewards
                         for amount in re.findall(r"(\d+)\s*(?:xp|experience)", reward.lower()))
             earned += named or progression.QUEST_STEP_XP * max(1, len(places))

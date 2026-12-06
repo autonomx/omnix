@@ -329,11 +329,19 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
   const roots = getSessionRecords(session);
   const quests = firstArray(...roots.flatMap((root) => [root.quests, root.active_quests, root.objectives, recordValue(root.journal)?.quests]));
   if (!quests.length) return [];
-  return quests.map((quest, index) => {
+  return quests.flatMap((quest, index) => {
     const record = recordValue(quest) ?? { title: quest };
+    // A story the game master made but no one has offered yet is not the hero's to see (dynamic-quests.md, 3).
+    if (firstString(record.status) === 'held') return [];
     const title = firstString(record.title, record.name, record.id) ?? `Quest ${index + 1}`;
     const detail = firstString(record.detail, record.description, record.objective, record.next_step, record.summary) ?? '';
-    return { icon: questIcon(record.status), title, detail, status: firstString(record.status) };
+    const id = firstString(record.quest_id, record.id);
+    const giver = firstString(record.giver_name, record.offered_by_name);
+    return [{
+      icon: questIcon(record.status), title, detail, status: firstString(record.status),
+      ...(id ? { id } : {}), ...(record.archived === true ? { archived: true } : {}),
+      ...(record.story === true ? { story: true } : {}), ...(giver ? { giver } : {}),
+    }];
   });
 }
 

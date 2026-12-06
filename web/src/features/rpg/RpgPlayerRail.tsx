@@ -16,9 +16,12 @@ interface RpgPlayerRailProps {
   survival: RpgSurvivalPreview;
 }
 
+// Not named beside the story: ended, set aside by the player (Q-19), or not yet offered.
+const offTheGoalLine = ['completed', 'failed', 'abandoned', 'expired', 'inactive', 'held'];
+
 /** The quest to name beside the story: the first one under way, else the first still open. */
 export function currentGoal(quests: RpgQuestPreview[]): RpgQuestPreview | undefined {
-  const open = quests.filter((quest) => !['completed', 'failed', 'abandoned'].includes(quest.status?.toLowerCase() ?? ''));
+  const open = quests.filter((quest) => !quest.archived && !offTheGoalLine.includes(quest.status?.toLowerCase() ?? ''));
   return open.find((quest) => quest.status?.toLowerCase() === 'active') ?? open[0];
 }
 

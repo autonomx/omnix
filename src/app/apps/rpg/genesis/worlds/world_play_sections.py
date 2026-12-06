@@ -34,9 +34,10 @@ world (``play_section_authoring``) that each publication writes into the new rev
 """
 from __future__ import annotations
 
-from typing import Any, Literal, Mapping
+import re
+from typing import Annotated, Any, Literal, Mapping, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, model_validator
 
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
@@ -124,7 +125,19 @@ class RoutineStep(_Section):
         return self
 
 
-FactValue = bool | int | str
+def _fact_value(raw: Any) -> Any:
+    """The world editor writes a fact's value as text: ``true``/``false`` and whole numbers are what they say, so
+    a value written ``true`` matches a fact that holds ``True``."""
+    if isinstance(raw, str):
+        word = raw.strip()
+        if word in {"true", "false"}:
+            return word == "true"
+        if re.fullmatch(r"-?\d+", word):
+            return int(word)
+    return raw
+
+
+FactValue = Annotated[bool | int | str, BeforeValidator(_fact_value)]
 _FACT_ID = r"^[a-z0-9][a-z0-9_:.-]*$"
 
 
@@ -188,6 +201,8 @@ class KnowledgeFact(_Section):
     price: Price | None = None
     trust_needed: int = Field(default=0, ge=0, le=100)
     topics: tuple[str, ...] = ()
+    # Shared, it may start a game master's story (docs/rpg/design/dynamic-quests.md, 1): kept only when set.
+    hook: bool = Field(default=False, exclude_if=lambda hook: not hook)
 
     @model_validator(mode="after")
     def _priced(self) -> "KnowledgeFact":
@@ -279,20 +294,24 @@ class BestiaryPlay(BaseModel):
     weakness_effect: Literal["stun", "damage", "morale"] | None = None  # what using its weakness does
 
 
-ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion"]
-_CONDITION_KINDS: tuple[str, ...] = ("reach", "talk", "hold", "defeat", "check", "companion")
+ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard"]
+_CONDITION_KINDS: tuple[str, ...] = get_args(ConditionKind)
 
 
 class QuestCondition(_Section):
     """One thing a quest's step asks: ``reach`` a place, ``talk`` to someone (about one of ``about``'s words, when
     given), ``hold`` an item, ``defeat`` ``count`` of a creature, pass a ``check`` (its kind, ``rules/checks.py``,
-    against ``target`` when named), or have a ``companion`` (someone, or ``anyone``) in the party."""
+    against ``target`` when named), have a ``companion`` (someone, or ``anyone``) in the party, ``give`` an item (to
+    ``target`` when named), have a world ``fact`` hold ``value``, or be thought of by someone (``regard``) at least
+    ``at_least`` (dynamic-quests.md, 8)."""
 
     kind: ConditionKind
     subject: str = Field(min_length=1, max_length=120)
     about: tuple[str, ...] = ()
     count: int = Field(default=1, ge=1, le=50)
     target: str = ""
+    value: FactValue = True  # a ``fact`` condition's value
+    at_least: int = Field(default=0, ge=-100, le=100)  # a ``regard`` condition's least regard
 
 
 class QuestWay(_Section):
@@ -448,7 +467,9 @@ def _condition_play(condition: Mapping[str, Any]) -> dict[str, Any]:
             **({"about": [str(word) for word in (about if isinstance(about, (list, tuple)) else [about]) if word]}
                if about else {}),
             **({"count": condition["count"]} if condition.get("count") else {}),
-            **({"target": str(condition["target"])} if condition.get("target") else {})}
+            **({"target": str(condition["target"])} if condition.get("target") else {}),
+            **({"value": condition["value"]} if kind == "fact" and "value" in condition else {}),
+            **({"at_least": condition["at_least"]} if kind == "regard" and condition.get("at_least") else {})}
 
 
 def _step_play(step: Mapping[str, Any]) -> dict[str, Any]:
@@ -480,7 +501,9 @@ def quest_play_of(row: Mapping[str, Any]) -> dict[str, Any]:
 def _condition_canon(condition: QuestCondition) -> dict[str, Any]:
     return {condition.kind: condition.subject, **({"about": list(condition.about)} if condition.about else {}),
             **({"count": condition.count} if condition.kind == "defeat" and condition.count > 1 else {}),
-            **({"target": condition.target} if condition.kind == "check" and condition.target else {})}
+            **({"target": condition.target} if condition.kind in {"check", "give"} and condition.target else {}),
+            **({"value": condition.value} if condition.kind == "fact" else {}),
+            **({"at_least": condition.at_least} if condition.kind == "regard" else {})}
 
 
 def quest_canon_fields(play: QuestPlay) -> dict[str, Any]:
@@ -629,7 +652,7 @@ def play_section_findings(
                 unknown.append(f"play_section_unknown_item:bestiary:{drop.item_id}")
     known = {"reach": (location_ids, "place"), "talk": (npc_ids, "person"), "hold": (item_ids, "item"),
              "defeat": (creature_ids, "creature"), "companion": (npc_ids | {ANYONE}, "person"),
-             "check": (set(CHECK_KINDS), "check")}
+             "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person")}
     group_ids = _ids(canon, "groups") | {str(_mapping(row).get("id") or "") for row in _rows(canon.get("factions"))}
     for effect in sections.fact_effects:
         seller = next((getattr(effect, kind).provider for kind in ("price", "waive", "closes")
@@ -664,6 +687,10 @@ def play_section_findings(
                     unknown.append(f"play_section_unknown_{what}:quests:{condition.subject}")
                 if condition.target and condition.target not in npc_ids | location_ids | item_ids | creature_ids:
                     unknown.append(f"play_section_unknown_target:quests:{condition.target}")
+                if condition.kind == "give" and condition.target and condition.target not in npc_ids:
+                    unknown.append(f"play_section_unknown_person:quests:{condition.target}")
+                if condition.kind == "fact" and not re.match(_FACT_ID, condition.subject):
+                    unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
     return tuple(sorted(set((*findings, *unknown))))
 
 

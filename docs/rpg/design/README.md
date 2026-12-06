@@ -21,6 +21,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [world-forge-campaigns.md](world-forge-campaigns.md) | RQ-2.8 A World Forge campaign plays from a world | yes |
 | [world-authoring.md](world-authoring.md) | RQ-4.1 An author writes how a world plays | yes |
 | [storytelling.md](storytelling.md) | Storytelling depth: a scene, not a summary (plan, 2026-12-04) | no |
+| [dynamic-quests.md](dynamic-quests.md) | Dynamic quests: a conversation becomes a story quest; quest log management (built 2026-12-06, uncommitted) | no |
 
 ## Note template
 

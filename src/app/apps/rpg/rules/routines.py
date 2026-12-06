@@ -217,7 +217,15 @@ def _ready(simulation: Mapping[str, Any], npc_id: str, beat: Mapping[str, Any], 
         return False
     if _s(beat.get("visited")) and _s(beat.get("visited")) not in visited(simulation):
         return False
+    if _s(beat.get("quest_open")) and not _quest_open(simulation, _s(beat["quest_open"])):
+        return False  # a story's opposition acts only while the hero has the quest (dynamic-quests.md, 5)
     return not (isinstance(beat.get("move"), Mapping) and npc_id in protected(simulation))
+
+
+def _quest_open(simulation: Mapping[str, Any], quest_id: str) -> bool:
+    return any(_s(_d(row).get("quest_id") or _d(row).get("id")) == quest_id
+               and _s(_d(row).get("status")) in {"active", "inactive", "awaiting_chapter"}
+               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")))
 
 
 def _home(simulation: Mapping[str, Any], npc_id: str) -> str:
@@ -271,11 +279,18 @@ def daily_beats(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     lines: list[str] = []
     since: dict[str, Any] = {}  # the facts the beats of earlier days set: a later beat may wait on them
     done: dict[tuple[str, str], list[str]] = {}
+    from app.apps.rpg.rules.quest.story import STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY
+
     for day in range(max(first, last - DAYS_AT_ONCE + 1), last + 1):
         taken = 0
+        # A story's opposition has its own allowance: not starved by the world's beats, nor starving them (section 5).
+        stories: dict[str, int] = {}
         for npc_id, goal in goals(simulation):
-            if taken >= BEATS_PER_DAY:
-                break
+            story = _s(goal.get("quest_id"))
+            if story and (sum(stories.values()) >= STORY_BEATS_PER_DAY or stories.get(story, 0) >= STORY_BEATS_PER_STORY):
+                continue
+            if not story and taken >= BEATS_PER_DAY:
+                continue
             key = (npc_id, _s(goal.get("goal_id")))
             if done.get(key) and done[key][-1].startswith(f"{day}:"):
                 continue  # one beat of a goal a day
@@ -291,7 +306,10 @@ def daily_beats(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
             done.setdefault(key, []).append(f"{day}:{_s(beat.get('id'))}")
             changes += made
             lines += said
-            taken += 1
+            if story:
+                stories[story] = stories.get(story, 0) + 1
+            else:
+                taken += 1
     return changes, lines
 
 
@@ -303,8 +321,8 @@ def fold_beat(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
     simulation = _d(_sections.simulation_state_of(document))
     npc_id, goal_id = _s(payload.get("npc_id")), _s(payload.get("goal_id"))
-    goal = next((row for person, row in goals(simulation) if person == npc_id and _s(row.get("goal_id")) == goal_id),
-                None)
+    goal = next((row for person, row in goals(simulation) if person == npc_id and _s(row.get("goal_id")) == goal_id
+                 and row.get("hidden") is not True), None)  # a story's opposition keeps its own pace
     if goal is None:
         return refused("no such goal with beats")
     beat = next_beat(simulation, npc_id, goal)

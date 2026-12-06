@@ -45,11 +45,25 @@ const GROUPS: Array<{ id: RpgAuthoringGroup; label: string }> = [
 
 const DEDICATED_SECTIONS = ['advanced', 'generation', 'images', 'map', 'play', 'scenarios'];
 
+// The world's own settings a dedicated page shows (the game master's stories, dynamic-quests.md Q-21).
+interface WorldSettings {
+  world: RpgWorldSummary;
+  saving: boolean;
+  onSaveWorld: (changes: Record<string, unknown>) => void;
+}
+
 // The dedicated pages that need only the world: images, the map, how it plays (RQ-4.1) and its scenarios.
-const WORLD_PANELS: Record<string, (worldId: string) => ReactNode> = {
+const WORLD_PANELS: Record<string, (worldId: string, settings: WorldSettings) => ReactNode> = {
   images: (worldId) => <RpgWorldImagesPanel worldId={worldId} />,
   map: (worldId) => <RpgWorldVisualMapPanel worldId={worldId} />,
-  play: (worldId) => <RpgWorldPlaySectionsPanel worldId={worldId} />,
+  play: (worldId, { world, saving, onSaveWorld }) => (
+    <RpgWorldPlaySectionsPanel
+      worldId={worldId}
+      storyQuests={(world.metadata as Record<string, unknown> | undefined)?.story_quests !== false}
+      storyQuestsSaving={saving}
+      onStoryQuests={(on) => onSaveWorld({ metadata: { story_quests: on } })}
+    />
+  ),
   review: (worldId) => <RpgLoreReviewPanel worldId={worldId} />,
   scenarios: (worldId) => <RpgWorldScenarioAuthoringPanel worldId={worldId} />,
 };
@@ -397,7 +411,9 @@ export function RpgWorldEditorShell({
                 worldId={worldId}
               />
             ) : WORLD_PANELS[selectedSection.id] ? (
-              WORLD_PANELS[selectedSection.id](worldId)
+              WORLD_PANELS[selectedSection.id](worldId, {
+                world: currentWorld, saving: updateWorld.isPending, onSaveWorld: (changes) => updateWorld.mutate(changes),
+              })
             ) : (
               <RpgWorldAuthoringPage
                 error={pageQuery.error instanceof Error ? pageQuery.error.message : undefined}

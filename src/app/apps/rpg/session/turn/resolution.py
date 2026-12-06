@@ -19,7 +19,7 @@ from app.apps.rpg.rules.checks import check
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.interactions.items import drop_item, equip_item, give_item, pick_up, unequip_item, use_item
-from app.apps.rpg.rules.player.requests import accept_quest, join, leave, order, practise, status
+from app.apps.rpg.rules.player.requests import accept_quest, join, leave, manage_quest, order, practise, status
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.waiting import wait_for
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -242,7 +242,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                           refused=outcome.refused, told=not outcome.refused)
     if mechanic in {"quest", "practice", "status", "party", "order"}:
         if mechanic == "quest":
-            asked = accept_quest(simulation, planned.target_id)
+            asked = (manage_quest(simulation, planned.target_id, slots.quest_action) if slots.quest_action
+                     else accept_quest(simulation, planned.target_id))
         elif mechanic == "practice":
             asked = practise(simulation, planned.target_id)
         elif mechanic == "status":
@@ -254,8 +255,9 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             if ordered is None:
                 return None  # spoken to someone who takes no orders: it is talk, the older path's
             asked = ordered
-        # Asking where one stands, or giving an order, is said by the game; the rest is told to the narrator.
-        quiet = mechanic in {"status", "order"} or asked.refused
+        # Asking where one stands, giving an order, or tending the quest log, is said by the game; the rest is told
+        # to the narrator.
+        quiet = mechanic in {"status", "order"} or bool(slots.quest_action) or asked.refused
         return Resolution(timed_changes(session, asked.changes, asked.minutes), asked.lines, minutes=asked.minutes,
                           refused=asked.refused, needs=None if quiet else "standard_turn", told=not quiet)
     if mechanic == "talk":
@@ -266,8 +268,13 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             return _not_here(session, simulation, planned.target_id)
         speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
                    "action": answer.action} if answer.line else None)
-        return Resolution(timed_changes(session, answer.changes, MINUTES_PER_TICK), answer.lines, minutes=MINUTES_PER_TICK,
-                          needs="standard_turn", speech=speech)
+        from app.apps.rpg.rules.quest.leads import note_lead
+
+        # What was said may start a game master's story (dynamic-quests.md, 1): judged by the rules, not the words.
+        lead = note_lead(simulation, answer.speaker_id, answer.changes, pledge=slots.pledge, topics=slots.topics,
+                         revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0))
+        return Resolution(timed_changes(session, [*answer.changes, *lead], MINUTES_PER_TICK), answer.lines,
+                          minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech)
     if mechanic == "explore":  # a search for what is hidden here (rules/exploration.py, EV-10): no model call
         from app.apps.rpg.rules.exploration import explore
 

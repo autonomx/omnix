@@ -37,6 +37,7 @@ def player_session_view(session: Any) -> Any:
         view["state"] = {key: value for key, value in view["state"].items() if key not in _PRIVATE_STATE}
         view["state"] = _with_pack_actions(view["state"], simulation)
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
+    _redact_quests(view)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
@@ -44,6 +45,19 @@ def player_session_view(session: Any) -> Any:
     view["here"] = _here(simulation)
     view["needs"] = _needs(simulation)
     return view
+
+
+def _redact_quests(view: dict[str, Any]) -> None:
+    """Both copies of the quest log, a game master's story as its player may see it: held ones left out, and of the
+    rest only the stages done and the current one by its ways' labels (dynamic-quests.md, 4)."""
+    from app.apps.rpg.rules.quest.story import public_rows
+
+    state = view.get("state")
+    if isinstance(state, Mapping) and isinstance(state.get("quests"), list):
+        view["state"] = {**state, "quests": public_rows(state["quests"])}
+    quest_state = view["simulation_state"].get("quest_state")
+    if isinstance(quest_state, Mapping) and isinstance(quest_state.get("quests"), list):
+        view["simulation_state"]["quest_state"] = {**quest_state, "quests": public_rows(quest_state["quests"])}
 
 
 def _here(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
@@ -93,7 +107,10 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) 
 def with_player_session_view(payload: dict[str, Any]) -> dict[str, Any]:
     """A route's payload with its campaign, if it has one, as the player may see it."""
     if isinstance(payload, dict) and isinstance(payload.get("session"), Mapping):
-        return {**payload, "session": player_session_view(payload["session"])}
+        session = player_session_view(payload["session"])
+        # The sheet beside it (``game``) is the projected session's, so its quests are the redacted rows.
+        game = ({"game": session.get("state", {})} if "game" in payload and isinstance(session, Mapping) else {})
+        return {**payload, "session": session, **game}
     return payload
 
 

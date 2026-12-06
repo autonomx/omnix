@@ -39,6 +39,9 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "gm_rumour": "app.apps.rpg.rules.rumours:fold_rumour",
     "gm_invent": "app.apps.rpg.rules.inventions:fold_invention",  # part 2: what the story needs and the world lacks
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",  # an area's detail, filled in ahead (EV-10)
+    # A story made from a lead, and a story's next chapter (docs/rpg/design/dynamic-quests.md, 3 and 5).
+    "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
+    "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
 }
 # A turn folds in at most this many of an area's entries, places first, then people, then the rest (EV-10); the
 # others stay pending for the turns after.
@@ -86,7 +89,7 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
             continue
         try:
             answer = owner(document, proposal.payload)
-        except (ValidationError, ValueError, TypeError) as exc:  # a payload its rule cannot read
+        except (ValidationError, ValueError, TypeError, ArithmeticError) as exc:  # a payload its rule cannot read
             dropped.append((proposal, f"unreadable: {type(exc).__name__}"))
             continue
         if answer.refused:

@@ -16,6 +16,8 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+    /* Its own layer: the header's z-index orders it among the rails, never above the app's top bar and its menus. */
+    isolation: isolate;
     margin: 0;
     min-height: 0;
     position: relative;
@@ -47,6 +49,10 @@
     background: color-mix(in srgb, var(--bg-indigo-210) 82%, transparent);
     box-shadow: 0 10px 30px color-mix(in srgb, var(--c-neutral-0) 18%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-neutral-1000) 5%, transparent);
     backdrop-filter: blur(14px);
+    /* The blur makes the bar its own layer; lifted above the rails (the map card) so the More menu opens over them,
+       and kept under the play panels (30) and dialogs. */
+    position: relative;
+    z-index: 25;
   }
 
   .rpg-campaign-menu-host {
@@ -259,6 +265,40 @@
   .rpg-list-stack {
     display: grid;
     gap: 0.52rem;
+  }
+
+  /* The quest log's search, views and per-quest actions (dynamic-quests.md, 7). */
+  .rpg-quest-tools {
+    display: grid;
+    gap: 0.42rem;
+  }
+
+  .rpg-quest-search {
+    background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+    border-radius: 0.5rem;
+    color: inherit;
+    font: inherit;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .rpg-quest-tools .rpg-history-filters,
+  .rpg-quest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.34rem;
+  }
+
+  .rpg-quest-tools .rpg-history-filters button[aria-pressed='true'] {
+    border-color: var(--accent-violet-660);
+  }
+
+  .rpg-quest-entry small {
+    opacity: 0.75;
+  }
+
+  .rpg-quest-confirm {
+    font-weight: 600;
   }
 
   .rpg-list-row,

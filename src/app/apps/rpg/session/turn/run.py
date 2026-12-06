@@ -125,10 +125,13 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import quest_rewards
     from app.apps.rpg.rules.quest.progress import quest_progress
+    from app.apps.rpg.rules.quest.story import story_turn
 
     changes: list[StateChange] = []
     lines: list[str] = []
     for step in (lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
+                 # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
+                 lambda simulation: story_turn(simulation, [*applied, *changes]),
                  lambda simulation: consequences(simulation, [*applied, *changes]),
                  lambda simulation: ([], epilogue(simulation, [*applied, *changes])),
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],

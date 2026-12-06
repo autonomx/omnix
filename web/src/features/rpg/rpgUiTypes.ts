@@ -48,6 +48,14 @@ export interface RpgQuestPreview {
   title: string;
   detail: string;
   status?: string;
+  /** The quest's id, which the log's actions name (dynamic-quests.md, 7). */
+  id?: string;
+  /** Moved out of the log by the player; still found by search. */
+  archived?: boolean;
+  /** One of the game master's stories rather than the world's own quests. */
+  story?: boolean;
+  /** Who gave it and where it goes, by name, for search. */
+  giver?: string;
 }
 
 /** Who is here and where the paths lead, by name (the player view's). */

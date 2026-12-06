@@ -228,8 +228,8 @@ def _loadout_as_turn(session_id: str, *, command: str, action: dict[str, Any], p
         "session_id": session_id,
         "status": "ready",
         "event": {"title": title, "detail": str(answer.get("detail") or ""), "kind": kind},
-        "session": player_session_view(saved),
-        "game": saved.get("state", {}),
+        "session": (viewed := player_session_view(saved)),
+        "game": viewed.get("state", {}),  # the projected sheet: a story's quests redacted
     }
 
 

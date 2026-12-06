@@ -41,6 +41,7 @@ class ItemRemoved(_Change):
     type: Literal["item_removed"] = "item_removed"
     item_id: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1)
+    to_npc: str = ""  # whom it was given to, when it was (a quest's ``give`` step; dynamic-quests.md, 8)
 
 
 class ItemDropped(_Change):
@@ -145,10 +146,29 @@ class NeedsChanged(_Change):
     fatigue: int = 0
 
 
+# A quest's statuses (dynamic-quests.md): ``held`` a story quest made but not yet offered, ``inactive`` set aside by
+# the player (the world keeps running), ``awaiting_chapter`` a story waiting for its next chapter, ``abandoned`` given
+# up after taking it on, ``expired`` an offer that lapsed.
+QuestStatus = Literal["held", "available", "active", "inactive", "awaiting_chapter", "completed", "failed",
+                      "abandoned", "expired"]
+QUEST_STATUSES: tuple[str, ...] = get_args(QuestStatus)
+QUEST_TAKEN = frozenset({"active", "inactive", "awaiting_chapter"})  # taken on and not yet ended
+QUEST_ENDED = frozenset({"completed", "failed", "abandoned", "expired"})
+
+
 class QuestStatusChanged(_Change):
     type: Literal["quest_status_changed"] = "quest_status_changed"
     quest_id: str = Field(min_length=1)
-    status: Literal["available", "active", "completed", "failed"]
+    status: QuestStatus
+    by_log: bool = False  # the player's own management of the quest log, not an event of the story
+
+
+class QuestArchived(_Change):
+    """An ended quest moved out of the quest log, or back (dynamic-quests.md, 7); nothing changes in the world."""
+
+    type: Literal["quest_archived"] = "quest_archived"
+    quest_id: str = Field(min_length=1)
+    archived: bool = True
 
 
 class QuestPlaceReached(_Change):
@@ -700,6 +720,95 @@ class JournalWritten(_Change):
     journal: dict[str, Any] = Field(default_factory=dict)
 
 
+# -- the game master's stories (docs/rpg/design/dynamic-quests.md) ---------------------------------------------------
+
+LeadKind = Literal["pledge", "reveal"]
+LeadOutcome = Literal["story", "failed", "lapsed"]
+
+
+class LeadNoted(_Change):
+    """A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or
+    heard a hook. Kept in the direction section until a story job's package uses it, or it lapses."""
+
+    type: Literal["lead_noted"] = "lead_noted"
+    lead_id: str = Field(min_length=1, max_length=200)
+    npc_id: str = Field(min_length=1)
+    topic: str = Field(min_length=1)
+    kind: LeadKind = "pledge"
+    minute: int = Field(ge=0)
+
+
+class LeadUsed(_Change):
+    """A lead done with: a story made of it (counted against the day's one new story), its job failed, or it lapsed."""
+
+    type: Literal["lead_used"] = "lead_used"
+    lead_id: str = Field(min_length=1, max_length=200)
+    outcome: LeadOutcome = "story"
+    quest_id: str = ""
+    day: int | None = Field(default=None, ge=0)  # the day a story made of it counts against
+
+
+class QuestAdded(_Change):
+    """A story quest's full row joins the log (both copies), ``held`` until its giver is with the hero. Private: a
+    turn's report names it by id only (dynamic-quests.md, 3 and 4)."""
+
+    type: Literal["quest_added"] = "quest_added"
+    quest_id: str = Field(min_length=1)
+    quest: dict[str, Any] = Field(default_factory=dict)
+
+
+class QuestChapterAdded(_Change):
+    """A story's next chapter: its stages appended to the row, which runs again from their first (section 5)."""
+
+    type: Literal["quest_chapter_added"] = "quest_chapter_added"
+    quest_id: str = Field(min_length=1)
+    chapter: int = Field(ge=2, le=4)
+    steps: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class SecretAdded(_Change):
+    """A story's hidden truth, kept by one of the world's people as a secret of theirs (section 3)."""
+
+    type: Literal["secret_added"] = "secret_added"
+    npc_id: str = Field(min_length=1)
+    secret: str = Field(min_length=1, max_length=600)
+    quest_id: str = ""
+
+
+class SecretRevealed(_Change):
+    """A story's hidden truth comes out: the keeper's secret becomes something they share freely (section 4)."""
+
+    type: Literal["secret_revealed"] = "secret_revealed"
+    npc_id: str = Field(min_length=1)
+    secret: str = Field(min_length=1, max_length=600)
+    quest_id: str = ""
+    fact_id: str = Field(min_length=1)  # the knowledge entry it becomes, shared with the hero
+
+
+class GoalAdded(_Change):
+    """A goal, with its beats, for one of the world's people (a story's opposition, ``hidden``; section 3)."""
+
+    type: Literal["goal_added"] = "goal_added"
+    npc_id: str = Field(min_length=1)
+    goal: dict[str, Any] = Field(default_factory=dict)
+
+
+class KnowledgeAdded(_Change):
+    """What a person knows, in the knowledge section's four sharing modes (section 3)."""
+
+    type: Literal["knowledge_added"] = "knowledge_added"
+    npc_id: str = Field(min_length=1)
+    facts: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class FactEffectsAdded(_Change):
+    """A story's endings' fact effects, added to the world model's ``fact_effects`` (section 5)."""
+
+    type: Literal["fact_effects_added"] = "fact_effects_added"
+    quest_id: str = Field(min_length=1)
+    effects: list[dict[str, Any]] = Field(default_factory=list)
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -712,7 +821,8 @@ StateChange = Annotated[
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | InventionAdded | AreaDetailed | SiteFound
-    | RoomCleared | ItemImproved,
+    | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
+    | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

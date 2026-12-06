@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 17
+CURRENT_SCHEMA_VERSION = 18
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -347,6 +347,25 @@ def _to_v17_tiers(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v18_story_quests(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 18 (docs/rpg/design/dynamic-quests.md): the game master's leads and the day's new stories, none yet;
+    every quest in the log, both copies, not archived. A quest's new statuses, its story fields and a knowledge
+    entry's ``hook`` are only ever written by new changes, so an older campaign holds none of them."""
+    simulation = _sections.simulation_state_of(document)
+    if isinstance(simulation, dict):
+        direction = simulation.get("direction")
+        if isinstance(direction, dict):
+            direction.setdefault("leads", {})
+            direction.setdefault("stories", {})
+        quest_state = _sections.quest_state_of(simulation)
+        for rows in ((quest_state.get("quests") if isinstance(quest_state, dict) else None),
+                     _safe_dict(document.get("state")).get("quests")):
+            for row in rows if isinstance(rows, list) else ():
+                if isinstance(row, dict):
+                    row.setdefault("archived", False)
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -363,6 +382,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (15, _to_v15_lore_layer),
     (16, _to_v16_areas),
     (17, _to_v17_tiers),
+    (18, _to_v18_story_quests),
 )
 
 

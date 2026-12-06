@@ -131,3 +131,50 @@ def test_vesper_last_call_opening_eases_a_new_player_in(launch) -> None:
     assert play.location() == "ent:places:undertone"
     play.turn("I tell Brother Static I have the clean frame from Oren.")
     assert play.quests()["A Clean Signal"]["status"] == "completed"
+
+
+def test_vesper_contracts_are_played_by_steps(launch) -> None:
+    """Vesper-9's contracts were lore alone: Oren Pike offered Contract Zero with no objective to name ("what the
+    thing actually asks of you isn't something I've got to lay out yet") and it would have completed by walking to
+    its two places. Each has steps now, so the offer says what it asks and talking terms moves it on."""
+    play = launch("vesper", opening="last-call")
+    play.turn("go to Saint Voltage Night Market")
+    assert play.location() == "ent:places:saint-voltage-market"
+    play.turn("I ask Oren Pike about Contract Zero.")
+    offered = play.quests()["Contract Zero"]
+    assert offered["offered_by"] == "ent:actors:oren-pike", offered
+    assert offered["objective"].startswith("Hear Oren Pike's terms: erase the dead identity"), offered
+    play.turn("I accept the quest Contract Zero.")
+    assert play.quests()["Contract Zero"]["status"] == "active"
+    play.turn("I ask Oren Pike about his terms for Contract Zero.")
+    assert play.quests()["Contract Zero"]["objective"] == ("Get into the automated legal office sealed beneath "
+                                                           "Black Rain Station")
+
+
+def test_the_quest_log_sets_aside_takes_up_and_abandons_by_card(launch) -> None:
+    """The quest log's actions are cards (dynamic-quests.md, 7): setting a quest aside keeps it running off the
+    screen, taking it up again brings it back, and giving it up ends it where its giver notices (Q-19, Q-20)."""
+    play = launch("vesper", opening="last-call")
+    quest = play.quests()["A Clean Signal"]
+    quest_id = str(quest.get("quest_id") or quest.get("id"))
+    giver = str(quest.get("giver_id") or quest.get("offered_by") or "")
+
+    def log(action: str) -> dict:
+        response = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn", json={
+            "command": f"{action} A Clean Signal",
+            "card": {"family": "quest", "target_id": quest_id, "slots": {"quest_action": action}}})
+        assert response.status_code == 200, response.text[:300]
+        return response.json()
+
+    log("inactive")
+    assert play.quests()["A Clean Signal"]["status"] == "inactive"
+    log("active")
+    assert play.quests()["A Clean Signal"]["status"] == "active"
+    before = (play.simulation().get("relationship_state") or {}).get(giver) or {}
+    log("abandon")
+    assert play.quests()["A Clean Signal"]["status"] == "abandoned"
+    if giver in ((play.simulation().get("world_model") or {}).get("npcs") or {}):
+        after = (play.simulation().get("relationship_state") or {}).get(giver) or {}
+        assert after != before, (before, after)  # the giver noticed
+    log("archive")
+    assert play.quests()["A Clean Signal"].get("archived") is True

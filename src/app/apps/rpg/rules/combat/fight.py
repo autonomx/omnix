@@ -655,7 +655,7 @@ def _met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> bool:
     kind = _s(enemy.get("definition_id"))
     for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
         quest = _d(quest)
-        if quest.get("status") != "active" or here not in {_s(place) for place in _l(quest.get("locations"))}:
+        if quest.get("status") not in {"active", "inactive"} or here not in {_s(place) for place in _l(quest.get("locations"))}:
             continue
         if any(_s(_d(campaign_creature_definition(simulation, ref)).get("definition_id")) == kind
                for ref in _defeats(quest.get("steps"))):

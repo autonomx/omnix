@@ -3,6 +3,9 @@ from __future__ import annotations
 from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
 
+# Quests that are not the hero's to pursue now: ended, set aside, or a story not yet offered (dynamic-quests.md).
+_NOT_LIVE = frozenset({"complete", "completed", "failed", "abandoned", "expired", "inactive", "held"})
+
 
 def _safe_str(value: Any) -> str:
     if value is None:
@@ -72,7 +75,7 @@ def _active_objectives(state: dict[str, Any]) -> list[str]:
     quest_objectives: list[str] = []
     for raw_quest in quests:
         quest = _safe_dict(raw_quest)
-        if _safe_str(quest.get("status")).casefold() in {"complete", "completed", "failed"}:
+        if _safe_str(quest.get("status")).casefold() in _NOT_LIVE or quest.get("archived") is True:
             continue
         objectives = _safe_list(quest.get("objectives"))
         active = next(

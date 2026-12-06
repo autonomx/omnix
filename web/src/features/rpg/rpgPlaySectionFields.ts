@@ -186,6 +186,8 @@ const FACTS: PlayRows = {
     { key: 'price', label: 'Price (for a price)', kind: 'price', nullable: true },
     { key: 'trust_needed', label: 'Trust needed (0–100)', kind: 'number', min: 0, max: 100 },
     { key: 'topics', label: 'Topics (comma separated)', kind: 'tags' },
+    // Shared, it may start a game master's story (dynamic-quests.md, 1).
+    { key: 'hook', label: 'A story hook', kind: 'bool' },
     { key: 'fact_id', label: 'Fact id', kind: 'text' },
   ],
   blank: (siblings) => ({ fact_id: nextId('fact', siblings, 'fact_id'), text: '', shares: 'freely', price: null,
@@ -299,6 +301,7 @@ const BESTIARY: PlayRows = {
 /** What a quest condition's subject is chosen from, by the condition's kind (a check names its kind instead). */
 export const CONDITION_SUBJECTS: Record<string, RefKind | null> = {
   reach: 'places', talk: 'people', hold: 'items', defeat: 'creatures', companion: 'people', check: null,
+  give: 'items', regard: 'people', fact: null,
 };
 
 /** The checks a step may ask (``rules/checks.py``). */
@@ -310,6 +313,7 @@ export const CHECK_KINDS: Array<[string, string]> = [
 
 const CONDITION_VERBS: Record<string, string> = {
   reach: 'Reach', talk: 'Talk to', hold: 'Hold', defeat: 'Defeat', check: 'Pass a check to', companion: 'Travel with',
+  give: 'Give', fact: 'Have', regard: 'Be thought well of by',
 };
 
 function conditionText(row: PlayRow, name: NameOf): string {
@@ -319,21 +323,27 @@ function conditionText(row: PlayRow, name: NameOf): string {
     : kind === 'companion' && row.subject === 'anyone' ? 'a companion' : name(row.subject);
   const count = kind === 'defeat' && Number(row.count ?? 1) > 1 ? `${String(row.count)} × ` : '';
   const about = kind === 'talk' && Array.isArray(row.about) && row.about.length ? ` about ${row.about.join(' / ')}` : '';
-  return `${CONDITION_VERBS[kind] ?? 'Do'} ${count}${subject}${about}`;
+  if (kind === 'fact') return `Have ${text(row.subject, 'a fact')} = ${String(row.value ?? true)}`;
+  if (kind === 'regard') return `Be thought of by ${subject} at least ${String(row.at_least ?? 0)}`;
+  const to = kind === 'give' && row.target ? ` to ${name(row.target)}` : '';
+  return `${CONDITION_VERBS[kind] ?? 'Do'} ${count}${subject}${about}${to}`;
 }
 
 const CONDITIONS: PlayRows = {
   fields: [
     { key: 'kind', label: 'What it asks', kind: 'select', options: [
       ['reach', 'Reach a place'], ['talk', 'Talk to someone'], ['hold', 'Hold an item'], ['defeat', 'Defeat a creature'],
-      ['check', 'Pass a check'], ['companion', 'Travel with a companion'],
+      ['check', 'Pass a check'], ['companion', 'Travel with a companion'], ['give', 'Give an item'],
+      ['fact', 'Have a world fact hold'], ['regard', 'Be thought well of by someone'],
     ] },
     { key: 'subject', label: 'Of', kind: 'subject', by: 'kind' },
     { key: 'about', label: 'About (talk: any of these words, comma separated)', kind: 'tags' },
     { key: 'count', label: 'How many (defeat)', kind: 'number', min: 1, max: 50 },
-    { key: 'target', label: 'Against (check)', kind: 'ref', refs: ['people', 'creatures', 'places', 'items'], optional: 'Whoever is there' },
+    { key: 'target', label: 'Against (check) or to (give)', kind: 'ref', refs: ['people', 'creatures', 'places', 'items'], optional: 'Whoever is there' },
+    { key: 'value', label: 'Value (fact)', kind: 'text' },
+    { key: 'at_least', label: 'At least (regard, -100 to 100)', kind: 'number', min: -100, max: 100 },
   ],
-  blank: () => ({ kind: 'reach', subject: '', about: [], count: 1, target: '' }),
+  blank: () => ({ kind: 'reach', subject: '', about: [], count: 1, target: '', value: 'true', at_least: 0 }),
   title: conditionText,
   add: 'Add condition',
 };

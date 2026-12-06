@@ -98,3 +98,47 @@ def test_a_way_taken_tells_what_came_of_it() -> None:
     assert _quest(document)["status"] == "completed" and _quest(document)["progress"]["branches"] == [
         {"stage": 0, "branch": 1}]
     assert lines[0] == "The gate becomes a guarded bridge." and lines[1].startswith("Quest complete: The Gate.")
+
+
+def test_give_fact_and_regard_steps_each_complete_a_stage() -> None:
+    """dynamic-quests.md, 8: an item handed to someone, a world fact holding a value, a person's regard."""
+    from app.apps.rpg.foundation.state.changes import ItemRemoved
+
+    errand = {"quest_id": "quest:errand", "title": "Errand", "status": "active", "giver_id": "npc:bran", "steps": [
+        {"id": "give", "summary": "Give Bran the key", "all_of": [{"give": "item:key", "target": "npc:bran"}]},
+        {"id": "fact", "summary": "Have the gate open", "all_of": [{"fact": "gate:open", "value": True}]},
+        {"id": "trust", "summary": "Win Bran over", "all_of": [{"regard": "npc:bran", "at_least": 20}]},
+        {"id": "last", "summary": "Go home", "all_of": [{"reach": "loc:home"}]}]}
+    document, _, _ = _advance(_document(errand), [ItemRemoved(item_id="item:key")])  # used, not given
+    assert (_quest(document).get("progress") or {}).get("stage", 0) == 0
+    document, _, _ = _advance(document, [ItemRemoved(item_id="item:key", to_npc="npc:other")])  # to someone else
+    assert (_quest(document).get("progress") or {}).get("stage", 0) == 0
+    document, _, _ = _advance(document, [ItemRemoved(item_id="item:key", to_npc="npc:bran")])
+    assert _quest(document)["progress"]["stage"] == 1
+
+    document["simulation_state"]["world_facts"] = {"gate:open": {"value": False}}
+    document, _, _ = _advance(document, [])
+    assert _quest(document)["progress"]["stage"] == 1
+    document["simulation_state"]["world_facts"] = {"gate:open": {"value": True}}
+    document["simulation_state"]["relationship_state"] = {"npc:bran": {"trust": 19}}
+    document, _, _ = _advance(document, [])
+    assert _quest(document)["progress"]["stage"] == 2  # the gate is open; Bran is not won over yet
+    document["simulation_state"]["relationship_state"] = {"npc:bran": {"trust": 20}}
+    document, _, _ = _advance(document, [])
+    assert _quest(document)["progress"]["stage"] == 3 and _quest(document)["objective"] == "Go home"
+
+
+def test_the_editor_writes_give_fact_and_regard_conditions_as_the_quest_rule_reads_them() -> None:
+    from app.apps.rpg.genesis.worlds.world_play_sections import QuestPlay, quest_canon_fields, quest_play_of
+
+    play = QuestPlay(id="quest:errand", steps=[{"summary": "s", "ways": [{"conditions": [
+        {"kind": "give", "subject": "item:key", "target": "npc:bran"},
+        {"kind": "fact", "subject": "gate:open", "value": "false"},  # the editor writes a value as text
+        {"kind": "regard", "subject": "npc:bran", "at_least": 20}]}]}])
+    canon = quest_canon_fields(play)
+    assert canon["steps"][0]["all_of"] == [{"give": "item:key", "target": "npc:bran"},
+                                          {"fact": "gate:open", "value": False}, {"regard": "npc:bran", "at_least": 20}]
+    back = quest_play_of({"id": "quest:errand", **canon})["steps"][0]["ways"][0]["conditions"]
+    assert back == [{"kind": "give", "subject": "item:key", "target": "npc:bran"},
+                    {"kind": "fact", "subject": "gate:open", "value": False},
+                    {"kind": "regard", "subject": "npc:bran", "at_least": 20}]

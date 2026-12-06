@@ -184,8 +184,8 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
             "session_turn_index": overlay.session_turn_index,
             "idempotent": bool(result.get("idempotent")),
             "action_result": action_result,
-            "session": player_session_view(saved),
-            "game": saved.get("state", {}),
+            "session": (viewed := player_session_view(saved)),
+            "game": viewed.get("state", {}),  # the projected sheet: a story's quests redacted
             "overlay": overlay_payload,
         }, headers={"Cache-Control": MAP_OVERLAY_CACHE_CONTROL})
 

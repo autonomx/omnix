@@ -142,7 +142,7 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
     relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))
     trust = int(relation.get("trust") or relation.get("score") or 0)
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust))
-    changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity)]
+    changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity, to_npc=recipient_id)]
     if warmed:
         changes.append(RegardChanged(npc_id=recipient_id, name=person, delta=warmed, reason=f"gift:{_id(item)}"))
     return ItemOutcome(changes, [f"You give {given} to {person}."])

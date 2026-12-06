@@ -627,6 +627,11 @@ def launch_published_scenario(
     )
     if prepare is not None:
         session = prepare(session)
+    if _record(world.get("metadata")).get("story_quests") is False:
+        # Its author switched the game master's stories off (Q-21): the campaign keeps the setting it was made with.
+        simulation = _record(session.get("simulation_state"))
+        simulation["campaign_rules"] = {**_record(simulation.get("campaign_rules")), "story_quests": False}
+        session["simulation_state"] = simulation
     state = _record(session.get("state"))
     manifest = _record(session.get("manifest"))
     saved = sessions.save_created(session)["session"]

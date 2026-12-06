@@ -79,6 +79,17 @@ edits them; its author files are `lore-additions.json` (the game master's palett
 ([playtest-aurelia-2026-10-26.md](playtest-aurelia-2026-10-26.md#content-added-afterwards-2026-10-29)). Orik's "one free night" for new arrivals is now given (EV-1), and Valecourt and
 Cinderhold have maps (EV-8).
 
+The game master's own stories and a quest log the player manages (2026-12-06, uncommitted;
+[dynamic-quests.md](design/dynamic-quests.md), §7 Q-17 to Q-23). The log is searchable and filtered by status; a
+quest is set aside, taken up again, abandoned (its giver thinks less of the hero) or archived, each by a card. Steps
+may ask for a thing given to someone, a fact holding, or someone's regard. A promise of help on someone's goal, or a
+shared piece of knowledge its author marked as a story hook, notes a lead; a job asks the default model for a short
+story as a package (cast, places, things, a hidden truth one person keeps, stages with several ways, an opposition with
+its own goals, endings with effects, up to four chapters), checked all or nothing and kept in the campaign that made it.
+It is offered when its giver is with the hero; the player sees only its stages done and the current one's ways, never
+its truth before its reveal. A world's author may switch the stories off (How It Plays). Not run: the model-dependent
+gates (intent with the `pledge` slot, narration, story quality).
+
 ## Proposed, not decided
 
 Raised in review on 2026-10-26; none is a work package yet.
@@ -95,7 +106,7 @@ owner's questions, is [RPG_EVOLUTION_ROADMAP_2026-10-29.md](../RPG_EVOLUTION_ROA
 what landed and what of each gate is still to run. Every package is built (2026-10-30); the model-dependent gates
 of all of them are not yet run. The campaign document is at version 17 (12: what the hero
 knows; 13: the game master's bookkeeping; 14: goals' beats and rumours; 15: the lore layer; 16: areas and exploring;
-17: gear tiers). Migrations 0187 to 0192 (proposals, the game master's panel, the lore review queue, the voice cast,
+17: gear tiers; 18, 2026-12-06: the game master's stories and the quest log's actions). Migrations 0187 to 0192 (proposals, the game master's panel, the lore review queue, the voice cast,
 a campaign's own map definitions, the spoken-audio cache).
 
 - **Consequences** (EV-1, built 2026-10-29). A decision writes facts other rules read (group standing, a person's

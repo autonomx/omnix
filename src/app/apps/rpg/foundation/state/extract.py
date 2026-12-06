@@ -29,6 +29,7 @@ from .changes import (
     NeedsChanged,
     PresenceChanged,
     PurseChanged,
+    QUEST_STATUSES,
     QuestPlaceReached,
     QuestStatusChanged,
     SkillProgressed,
@@ -39,7 +40,7 @@ from .changes import (
 from .sections import InventoryStack
 from .view import CampaignStateView
 
-_QUEST_STATUSES = {"available", "active", "completed", "failed"}
+_QUEST_STATUSES = set(QUEST_STATUSES)
 
 
 def _key(item: InventoryStack) -> str:
@@ -177,7 +178,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "item_unequipped": "inventory", "hp_changed": "player", "experience_gained": "player",
     "skill_progressed": "player", "location_changed": "location", "presence_changed": "npcs",
     "time_advanced": "time", "turn_counted": "time", "needs_changed": "survival",
-    "quest_status_changed": "quests", "quest_place_reached": "quests", "companion_joined": "party",
+    "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
     "companion_left": "party", "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "conditions_changed": "player",
@@ -194,4 +195,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "phase_entered": "combat", "guard_set": "combat", "direction_tracked": "direction", "preference_noted": "direction",
     "beat_advanced": "npcs", "rumour_spread": "world", "rumour_heard": "world", "invention_added": "world",
     "area_detailed": "world", "site_found": "world", "room_cleared": "world", "item_improved": "inventory",
+    # The game master's stories (dynamic-quests.md): leads are its bookkeeping; the rest is the story's world.
+    "lead_noted": "direction", "lead_used": "direction", "quest_added": "quests", "quest_chapter_added": "quests",
+    "secret_added": "world", "secret_revealed": "world", "goal_added": "world", "knowledge_added": "world",
+    "fact_effects_added": "world",
 }

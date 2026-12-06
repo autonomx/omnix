@@ -60,7 +60,7 @@ def meaningful(applied: Iterable[StateChange], *, before_present: Iterable[str] 
     for change in applied:
         if isinstance(change, (FactSet, QuestOffered, QuestStepCompleted, CombatStarted)) or _beat(change):
             return True
-        if isinstance(change, QuestStatusChanged) and change.status in {"active", "completed", "failed"}:
+        if isinstance(change, QuestStatusChanged) and change.status in {"active", "completed", "failed"} and not change.by_log:
             return True
         if isinstance(change, CombatAdvanced) and change.combat_state.get("round") == 1 \
                 and change.combat_state.get("active") is True:
@@ -124,12 +124,13 @@ def protected(simulation: Mapping[str, Any]) -> set[str]:
 
     found = set(companions(simulation))
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
-        if _s(quest.get("status")) not in {"active", "available"}:
+        if _s(quest.get("status")) not in {"active", "available", "inactive", "awaiting_chapter", "held"}:
             continue
         found.add(_s(quest.get("giver_id") or quest.get("offered_by")))
         for step in map(_d, _l(quest.get("steps"))):
             for way, _ in step_ways(step):
-                found.update(_s(condition.get("talk") or condition.get("companion")) for condition in way)
+                found.update(_s(condition.get("talk") or condition.get("companion") or condition.get("regard")
+                                or (condition.get("give") and condition.get("target"))) for condition in way)
     return {npc for npc in found if npc and npc != "anyone"}
 
 

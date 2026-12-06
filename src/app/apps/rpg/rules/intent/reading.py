@@ -75,6 +75,11 @@ class ReadingSlots(BaseModel):
     choice: str = ""  # a level's choice: "attribute:<name>", "ability:<id>" or "skills:<one>,<other>"
     topics: tuple[str, ...] = ()  # what a line asks a person about: ids of the topics they may be asked of
     step: str = ""  # the open quest step a line answers: "<quest id>|<step id>|<way>" (EV-3)
+    # The hero promises to help with one of ``topics`` (a goal of the person's, or something they know): a lead
+    # for a game master's story (dynamic-quests.md, 1).
+    pledge: bool = False
+    # What the hero does with a quest of the log (dynamic-quests.md, 7); unset is taking on one offered.
+    quest_action: Literal["", "inactive", "active", "abandon", "archive", "restore"] = ""
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
 
 

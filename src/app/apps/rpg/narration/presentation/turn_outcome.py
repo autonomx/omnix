@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.foundation.state.changes import parse_changes
 from app.apps.rpg.foundation.state.extract import CHANGE_SECTIONS, changes_between
 from app.apps.rpg.narration.presentation.outcome_facts import OutcomeFact, Suggestion, outcome_facts
+from app.apps.rpg.rules.quest.story import public_change
 from app.apps.rpg.foundation.state import access as _sections
 
 TURN_OUTCOME_FORMAT: Final = "rpg_turn_outcome_v1"
@@ -149,7 +150,8 @@ def build_turn_outcome(
             source=_first(sources, "source"),
         ),
         planned_action=str(planned["mechanic"]) if planned.get("mechanic") else None,
-        applied_changes=tuple(changes),
+        # A game master's story's private changes are reported by type and ids only (dynamic-quests.md, 4).
+        applied_changes=tuple(public_change(change) for change in changes),
         action_result=dict(planned["action_result"]) if isinstance(planned.get("action_result"), Mapping) else None,
         world_events=tuple(dict(event) for event in events[:12]),
         narration=NarrationReference(

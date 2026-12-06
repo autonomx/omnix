@@ -76,6 +76,9 @@ function LeverInput({ value, onChange, context }: { value: unknown; onChange: (n
 function SubjectInput({ kind, value, onChange, context }: { kind: unknown; value: unknown; onChange: (next: string) => void; context: FormContext }) {
   const refs = CONDITION_SUBJECTS[String(kind ?? '')];
   const current = typeof value === 'string' ? value : '';
+  if (kind === 'fact') {  // a world fact names itself (``quest:id:revealed``); there is no list to choose from
+    return <input aria-label="Fact" type="text" value={current} onChange={(event) => onChange(event.currentTarget.value)} />;
+  }
   if (!refs) {
     return (
       <select aria-label="Check" value={current} onChange={(event) => onChange(event.currentTarget.value)}>

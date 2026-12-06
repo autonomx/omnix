@@ -5,7 +5,9 @@ A world may author a quest's ``steps``: stages done in order, each a set of cond
 says what came of it, told when it is taken). A condition is one of ``reach`` a place,
 ``talk`` to someone (with ``about``: about what the step asks, which the reading judges by meaning and names as the
 step it answers, EV-3), ``hold`` an item, ``defeat`` a creature (``count`` of them), pass a ``check`` (its kind, and
-a target when named), or have a ``companion`` (someone named, or ``anyone``) in the party. Progress is judged after every turn, against the campaign as the turn leaves it and the turn's
+a target when named), have a ``companion`` (someone named, or ``anyone``) in the party, ``give`` an item to someone
+(``target``, when named), have a world ``fact`` hold a ``value``, or be thought of by someone (``regard``) at least
+``at_least`` (dynamic-quests.md, 8). Progress is judged after every turn, against the campaign as the turn leaves it and the turn's
 own changes: a stage done advances the quest, the last one completes it and pays its rewards. A quest with a
 ``deadline_hours`` fails when the time since it was taken up runs out, and its giver trusts the hero less. A quest
 with no steps advances by its places, as before (``arrival.py``). Pure: it returns the changes.
@@ -19,6 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
     CombatAdvanced,
     DialogueExchanged,
+    ItemRemoved,
     QuestProgressed,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -26,9 +29,12 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.quest import story
 from app.apps.rpg.foundation.state import access as _sections
 
 FAILED_REGARD = -10  # a quest failed costs its giver's trust (quests.md)
+# The statuses a quest runs in: set aside by the player, it still runs, for the world keeps going (Q-19).
+_RUNNING = frozenset({"active", "inactive"})
 ANYONE = "anyone"  # a ``companion`` condition any companion meets
 DONE_REGARD = 10  # and one done earns it (the playtest: the captain's contract finished, her regard unmoved)
 
@@ -89,6 +95,16 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         target = _s(condition.get("target"))
         return any(isinstance(change, CheckResolved) and change.kind == _s(condition["check"])
                    and change.band != "failure" and (not target or change.target_id == target) for change in applied)
+    if condition.get("give"):  # handed to someone this turn: to ``target`` when it names them (dynamic-quests.md, 8)
+        target = _s(condition.get("target"))
+        return any(isinstance(change, ItemRemoved) and change.item_id == _s(condition["give"]) and change.to_npc
+                   and (not target or change.to_npc == target) for change in applied)
+    if condition.get("fact"):  # a world fact holds a value (true when none is named)
+        wanted = condition.get("value", True)
+        return _d(_d(_sections.world_facts_of(simulation)).get(_s(condition["fact"]))).get("value") == wanted
+    if condition.get("regard"):  # the person thinks at least this well of the hero
+        relation = _d(_d(simulation.get("relationship_state")).get(_s(condition["regard"])))
+        return int(relation.get("trust") or relation.get("score") or 0) >= int(condition.get("at_least") or 0)
     return False
 
 
@@ -124,21 +140,24 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
     felled = victories(applied)
     now = routines.clock(simulation)
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    facts = _story_facts(simulation)
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         steps = [_d(step) for step in _l(quest.get("steps"))]
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
-        if not steps or quest.get("status") != "active" or not quest_id:
+        waiting = quest.get("story") is True and quest.get("status") == "awaiting_chapter"
+        if not steps or (quest.get("status") not in _RUNNING and not waiting) or not quest_id:
             continue
         title = _s(quest.get("title")) or quest_id
-        deadline = quest.get("deadline_hours")
-        accepted = quest.get("accepted_at_minute")
-        if deadline and accepted is not None and now >= int(accepted) + int(float(deadline) * 60):
+        failed = _failed(quest, steps, now, facts)
+        if failed:
             changes.append(QuestStatusChanged(quest_id=quest_id, status="failed"))
-            lines.append(f"{title} has failed: the time for it ran out.")
+            lines.append(f"{title} has failed: {failed}.")
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))
             if giver in people:
                 changes.append(RegardChanged(npc_id=giver, name=_s(_d(people[giver]).get("name")) or giver,
                                              delta=FAILED_REGARD, reason=f"failed:{quest_id}"))
+            continue
+        if waiting:  # its next chapter is being written: only its deadlines and failure run (section 5)
             continue
         progress = _d(quest.get("progress"))
         stage = int(progress.get("stage") or 0)
@@ -156,6 +175,13 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             if branch is None:
                 break
             told = ways[branch][1]
+            if quest.get("story") is True:  # what the way taken leaves holds for the ending it may select
+                way = _l(steps[stage].get("any_of"))
+                taken = _d(way[branch]) if way and branch < len(way) else steps[stage]
+                facts.update({_s(_d(row).get("fact")): {"value": _d(row).get("value", True)}
+                              for row in _l(taken.get("sets")) if _s(_d(row).get("fact"))})
+                if story.is_reveal_way(quest, stage):
+                    changes.extend(story.reveal_changes(simulation, quest))
             stage += 1
             following = _s(steps[stage].get("summary")) if stage < len(steps) else ""
             changes.append(QuestStepCompleted(quest_id=quest_id, stage=stage, step_id=_s(steps[stage - 1].get("id")),
@@ -166,12 +192,46 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             if stage < len(steps):  # the last step is told by the quest's completion
                 lines.append(QuestNotice(f"{title}: {done}. Next: {following}."))
         if stage >= len(steps) and stage > int(progress.get("stage") or 0):
+            if quest.get("story") is True and int(quest.get("chapter") or 1) < int(quest.get("chapters") or 1) \
+                    and not story.ending_reached(quest, facts):
+                # A chapter's end, with the story not at an ending: its next chapter is written from here (section 5).
+                changes.append(QuestStatusChanged(quest_id=quest_id, status="awaiting_chapter"))
+                lines.append(QuestNotice(f"{title}: {_s(steps[-1].get('summary')) or 'a chapter'}. "
+                                         "What comes next is still to be seen."))
+                continue
+            if quest.get("story") is True:  # the ending the facts select, its facts and its line (section 5)
+                ended, said_end = story.ending_changes(quest, facts)
+                changes.extend(ended)
+                lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
             paid, said = rewards(quest)
             changes.extend(paid)
             changes.extend(giver_thanks(simulation, quest))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
     return changes, lines
+
+
+def _story_facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {str(fact): dict(_d(row)) for fact, row in _d(_sections.world_facts_of(simulation)).items()}
+
+
+def _failed(quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]], now: int,
+            facts: Mapping[str, Mapping[str, Any]]) -> str:
+    """Why the quest fails now ("" when it does not): its time ran out (a quest's deadline from when it was taken;
+    a story's stage's from its chapter's start), or its ``fail_when`` facts hold (dynamic-quests.md, 5)."""
+    accepted = quest.get("accepted_at_minute")
+    deadline = quest.get("deadline_hours")
+    if deadline and accepted is not None and now >= int(accepted) + int(float(deadline) * 60):
+        return "the time for it ran out"
+    stage = int(_d(quest.get("progress")).get("stage") or 0)
+    started = quest.get("chapter_started_at_minute", accepted)
+    hours = _d(steps[stage]).get("deadline_hours") if stage < len(steps) else None
+    if quest.get("story") is True and hours and started is not None and now >= int(started) + int(float(hours) * 60):
+        return "the time for it ran out"
+    when = _d(quest.get("fail_when"))
+    if when and all(fact in facts and facts[fact].get("value") == value for fact, value in when.items()):
+        return "the chance for it is gone"
+    return ""
 
 
 def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):
@@ -209,9 +269,12 @@ def open_steps(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str
         steps = [_d(step) for step in _l(quest.get("steps"))]
         stage = int(_d(quest.get("progress")).get("stage") or 0)
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
-        if quest.get("status") != "active" or stage >= len(steps) or not quest_id:
+        if quest.get("status") not in _RUNNING or stage >= len(steps) or not quest_id:
             continue
+        labels = [_s(_d(row).get("label")) for row in (_l(steps[stage].get("any_of")) or [steps[stage]])]
         for index, (way, told) in enumerate(step_ways(steps[stage])):
+            if quest.get("story") is True:  # a story's ways are read by their labels; their tellings stay hidden
+                told = labels[index] if index < len(labels) else ""
             talk = next((condition for condition in way if _s(condition.get("talk")) == speaker_id), None)
             if talk is None:
                 continue

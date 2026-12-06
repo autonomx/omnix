@@ -12,6 +12,21 @@
     justify-content: flex-end;
   }
 
+  .rpg-play-story-switch {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .rpg-play-story-switch span {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .rpg-play-story-switch small {
+    opacity: 0.75;
+  }
+
   .rpg-play-toolbar button:disabled {
     cursor: not-allowed;
     filter: saturate(0.3);

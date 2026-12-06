@@ -83,7 +83,8 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
                    for npc_id, row in _d(world.get("npcs")).items()},
         "beats": [{"npc_id": npc_id, "goal_id": _s(goal.get("goal_id")), "goal": _s(goal.get("summary")),
                    "next": _s(next_beat(simulation, npc_id, goal).get("id"))}
-                  for npc_id, goal in goals(simulation) if next_beat(simulation, npc_id, goal)],
+                  for npc_id, goal in goals(simulation)
+                  if goal.get("hidden") is not True and next_beat(simulation, npc_id, goal)],  # a story's opposition is its own
         "places": {place_id: {key: _d(row).get(key) for key in ("name", "description", "region_name")}
                    for place_id, row in _d(world.get("locations")).items()},
         "quests": {quest_id: {key: _d(row).get(key) for key in ("title", "objective", "giver_id")}
@@ -107,8 +108,11 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
         "hero": {"level": _d(_sections.player_state_of(simulation)).get("level"), "at": hero_location(simulation),
                  "companions": companions(simulation)},
         "present": present_now(simulation)[1],
+        # A story quest by its title and current stage only (dynamic-quests.md, 4).
         "quests": [{"id": _s(row.get("quest_id") or row.get("id")), "title": row.get("title"), "status": row.get("status"),
-                    "objective": row.get("objective")} for row in quests],
+                    "objective": row.get("objective")} for row in quests
+                   # set aside by the player, or not yet offered: not the game master's to steer (Q-19)
+                   if _s(row.get("status")) not in {"inactive", "held"} and row.get("archived") is not True],
         "facts": {fact: row.get("value") for fact, row in world_facts(simulation).items()
                   if not fact.startswith("waived:")},
         "turns_without_event": stall(simulation, turns),
