@@ -2,9 +2,11 @@
 
 The narrator and each character get a castable voice, matched to the character's role, description and traits by
 the shared matcher (``match_voices``), ties broken by a draw seeded by the project and the speaker, so a project
-casts the same every time. The writer may choose any voice in the library for anyone, castable or not, and their
-choice wins while its recording is unchanged. A voice given automatically that is no longer castable, or any voice
-whose recording changed, is cast again.
+casts the same every time. A writer who may clone voices may choose any voice in the library for anyone, castable or
+not (a guest chooses among the castable ones: ``offered_voices``), and their choice wins while its recording is
+unchanged. A voice given automatically that is no longer castable, or any voice whose recording changed, is cast
+again. A reader who may not use a stored voice (the install's private clones, for a guest or a viewer) hears a
+castable one in its place, and the stored choice stays (``heard_cast``).
 
 A page is spoken block by block in its speakers' voices through the shared speech service. A line whose speaker is
 not in the cast is spoken in a neutral voice (a castable voice other than the narrator's) and flagged in the plan.
@@ -22,9 +24,11 @@ from app.persistence.tenant import TenantContext
 from app.persistence.unit_of_work import unit_of_work
 from app.platform.voice.contracts import (
     DEFAULT_VOICE,
+    heard_cast,
     library_voices,
     match_voices,
     neutral_voice,
+    offered_voices,
     sentence_key,
     speak_sentence,
 )
@@ -62,8 +66,9 @@ def _castable(voices: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _cast(repository: PostgresStoryRepository, context: TenantContext, project_id: str,
           voices: list[dict[str, Any]]) -> tuple[list[dict[str, str]], dict[str, dict[str, str]]]:
-    """The project's speakers and their voices (``voices`` is the library), casting anyone not cast yet, anyone whose
-    voice went or changed, and anyone given a voice automatically that is no longer castable."""
+    """The project's speakers and their voices as this reader hears them (``voices`` is the whole library), casting
+    anyone not cast yet, anyone whose voice went or changed, and anyone given a voice automatically that is no longer
+    castable."""
     revisions = {row["voice_id"]: row["revision"] for row in voices}
     castable = _castable(voices)
     people = _speakers(repository, context, project_id)
@@ -71,15 +76,17 @@ def _cast(repository: PostgresStoryRepository, context: TenantContext, project_i
     cast = {speaker: row for speaker, row in stored.items()
             if revisions.get(row["voice_id"]) == row["voice_revision"]
             and (row["chosen_by"] == "writer" or any(voice["voice_id"] == row["voice_id"] for voice in castable))}
-    for speaker, row in match_voices(people, castable, cast, _tie_break(project_id)).items():
-        # Only a stale row is replaced over the writer's choice; a speaker with no row yet takes the match
-        # unless the writer chose a voice for them meanwhile.
-        repository.put_voice(context, project_id, speaker, **row, replace=speaker in stored)
+    fresh = match_voices(people, castable, cast, _tie_break(project_id))
+    for speaker, row in fresh.items():
+        # Only the stale row read is replaced over the writer's choice; a speaker with no row yet takes the match
+        # unless the writer chose a voice for them meanwhile. What is stored after is what is returned.
+        repository.put_voice(context, project_id, speaker, **row, replace=stored.get(speaker))
         cast[speaker] = row
-    if set(cast) - set(stored):
+    if fresh:
         cast.update({speaker: row for speaker, row in repository.voice_cast(context, project_id).items()
-                     if speaker in cast and speaker not in stored})
-    return people, cast
+                     if speaker in fresh})
+    # What this reader hears: a stored voice they may not use is replaced for this reading only, never in the cast.
+    return people, heard_cast(people, cast, offered_voices(context.roles), _tie_break(project_id))
 
 
 def _response(project_id: str, people: list[dict[str, str]], cast: dict[str, dict[str, str]],
@@ -100,7 +107,7 @@ def voice_cast(database: Any, context: TenantContext, project_id: str) -> StoryV
         _require(repository, context, project_id, live=False)
         people, cast = _cast(repository, context, project_id, voices)
         work.commit()
-    return _response(project_id, people, cast, voices)
+    return _response(project_id, people, cast, offered_voices(context.roles))
 
 
 class VoiceNotCastable(ValueError):
@@ -109,9 +116,9 @@ class VoiceNotCastable(ValueError):
 
 def choose_voice(database: Any, context: TenantContext, project_id: str, speaker_id: str,
                  voice_id: str) -> StoryVoiceCast:
-    """The writer's choice of any library voice for the narrator or a character."""
-    voices = library_voices()
-    voice = next((row for row in voices if row["voice_id"] == voice_id), None)
+    """The writer's choice of a voice offered to them (``offered_voices``) for the narrator or a character."""
+    offered = offered_voices(context.roles)
+    voice = next((row for row in offered if row["voice_id"] == voice_id), None)
     if voice is None:
         raise VoiceNotCastable("voice_not_castable")
     with unit_of_work(database) as work:
@@ -122,9 +129,9 @@ def choose_voice(database: Any, context: TenantContext, project_id: str, speaker
             raise StoryNotFound("story_speaker_not_found")
         repository.put_voice(context, project_id, speaker_id, voice_id=voice_id, voice_revision=voice["revision"],
                              chosen_by="writer")
-        people, cast = _cast(repository, context, project_id, voices)
+        people, cast = _cast(repository, context, project_id, library_voices())
         work.commit()
-    return _response(project_id, people, cast, voices)
+    return _response(project_id, people, cast, offered)
 
 
 def _voices_of(people: list[dict[str, str]], cast: dict[str, dict[str, str]],

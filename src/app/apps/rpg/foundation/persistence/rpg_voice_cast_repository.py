@@ -1,6 +1,7 @@
 """A campaign's voice cast (evolution roadmap EV-13, migration 0190): who speaks in which voice."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from app.persistence.tenant import TenantContext
@@ -20,9 +21,11 @@ class PostgresRpgVoiceCastRepository:
                 for row in rows}
 
     def put(self, context: TenantContext, campaign_id: str, speaker_id: str, *, voice_id: str, voice_revision: str,
-            chosen_by: str, replace: bool = False) -> None:
+            chosen_by: str, replace: Mapping[str, str] | None = None) -> None:
         """A speaker's voice. A choice replaces one of its rank or below (the player's over the author's over an
-        automatic cast), unless ``replace`` (the stored voice is no longer castable, or has changed)."""
+        automatic cast); ``replace`` is a stale row (its voice gone, changed or no longer castable) replaced whatever
+        its rank, only while it is still the row stored: a choice made since stands."""
+        stale = replace or {}
         self.connection.execute(
             """
             INSERT INTO omnix_rpg_voice_cast (workspace_id, campaign_id, speaker_id, voice_id, voice_revision, chosen_by)
@@ -30,10 +33,13 @@ class PostgresRpgVoiceCastRepository:
             ON CONFLICT (workspace_id, campaign_id, speaker_id) DO UPDATE
                SET voice_id = EXCLUDED.voice_id, voice_revision = EXCLUDED.voice_revision,
                    chosen_by = EXCLUDED.chosen_by, updated_at = CURRENT_TIMESTAMP
-             WHERE %s OR (CASE EXCLUDED.chosen_by WHEN 'player' THEN 3 WHEN 'author' THEN 2 ELSE 1 END)
+             WHERE (%s AND omnix_rpg_voice_cast.voice_id = %s AND omnix_rpg_voice_cast.voice_revision = %s
+                    AND omnix_rpg_voice_cast.chosen_by = %s)
+                OR (CASE EXCLUDED.chosen_by WHEN 'player' THEN 3 WHEN 'author' THEN 2 ELSE 1 END)
                    >= (CASE omnix_rpg_voice_cast.chosen_by WHEN 'player' THEN 3 WHEN 'author' THEN 2 ELSE 1 END)
             """,
-            (context.workspace_id, campaign_id, speaker_id, voice_id, voice_revision, chosen_by, bool(replace)),
+            (context.workspace_id, campaign_id, speaker_id, voice_id, voice_revision, chosen_by, bool(replace),
+             stale.get("voice_id", ""), stale.get("voice_revision", ""), stale.get("chosen_by", "")),
         )
 
 

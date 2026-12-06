@@ -197,6 +197,10 @@ export function buildInteractionStoryMessages(
     const visible = recordValue(event.visible_response);
     const narration = firstString(visible?.narration, event.narration);
     const visibleMessages = firstArray(visible?.messages).map(recordValue).filter(Boolean) as Record<string, unknown>[];
+    const narrationVoices = firstArray(recordValue(visible?.voices)?.narration)
+      .map(recordValue).filter((span): span is Record<string, unknown> => !!span
+        && typeof span.speaker_id === 'string' && typeof span.start === 'number' && typeof span.end === 'number')
+      .map((span) => ({ speaker_id: span.speaker_id as string, start: span.start as number, end: span.end as number }));
     const result: RpgStoryMessagePreview[] = [];
     if (playerInput) {
       result.push({
@@ -220,6 +224,9 @@ export function buildInteractionStoryMessages(
         speaker: 'Omnix (Narrator)',
         text: narration,
         tone: 'narrator',
+        // Read aloud as on the turn it was told: the narrator's voice, a quote inside it in its speaker's.
+        speakerId: 'narrator',
+        ...(narration === firstString(visible?.narration) && narrationVoices.length ? { voices: narrationVoices } : {}),
       });
     }
     visibleMessages.forEach((message, index) => {
@@ -235,6 +242,7 @@ export function buildInteractionStoryMessages(
         speaker: speaker === 'Omnix' ? 'Omnix (Narrator)' : speaker,
         text,
         tone: speaker === 'Omnix' ? 'narrator' : 'npc',
+        speakerId: message.kind === 'narration' ? 'narrator' : firstString(message.speaker_id) ?? '',
       });
     });
     return result;

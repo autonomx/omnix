@@ -70,3 +70,87 @@ def test_who_is_cast_and_how_text_is_spoken() -> None:
     assert [row["speaker_id"] for row in speakers(document)] == [NARRATOR, "npc:orik"]
     assert split_sentences('Rain falls. "Stay," she says! Then? Quiet') == [
         "Rain falls.", '"Stay," she says!', "Then?", "Quiet"]
+
+
+class _RacingCast:
+    """The campaign's voice cast as the repository keeps it (a choice replaces one of its rank or below, or the
+    stale row named by ``replace`` while it is still stored), where the player's choice for Orik commits just after
+    the cast was first read."""
+
+    RANK = {"player": 3, "author": 2, "auto": 1}
+
+    CHOICE = {"voice_id": "my-clone", "voice_revision": "c1", "chosen_by": "player"}
+
+    def __init__(self, rows: dict[str, dict[str, str]] | None = None, choice: dict[str, str] | None = None) -> None:
+        self.rows: dict[str, dict[str, str]] = dict(rows or {})
+        self.choice = choice or self.CHOICE
+        self.reads = 0
+
+    def cast(self, context, campaign_id):
+        self.reads += 1
+        seen = {speaker: dict(row) for speaker, row in self.rows.items()}
+        if self.reads == 1:  # the player chooses while this read's casting is under way
+            self.rows["npc:orik"] = dict(self.choice)
+        return seen
+
+    def put(self, context, campaign_id, speaker, *, voice_id, voice_revision, chosen_by, replace=None):
+        old = self.rows.get(speaker)
+        if old is None or (replace and old == replace) or self.RANK[chosen_by] >= self.RANK[old["chosen_by"]]:
+            self.rows[speaker] = {"voice_id": voice_id, "voice_revision": voice_revision, "chosen_by": chosen_by}
+
+
+def test_a_choice_made_while_the_cast_is_read_is_kept_and_returned(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.session import voice_cast
+    from app.platform.voice import voice_casting
+
+    library = [{**row, "castable": True} for row in VOICES] + [
+        {"voice_id": "my-clone", "name": "my-clone", "description": "", "revision": "c1", "castable": False}]
+    monkeypatch.setattr(voice_casting, "library_voices", lambda root=None: [dict(row) for row in library])
+    store = _RacingCast()
+    document = {"simulation_state": {"world_model": {"npcs": {"npc:orik": {"name": "Orik", "role": "innkeeper"}}},
+                                     "dialogue": {"exchanges": {"npc:orik": [{"player": "hi", "npc": "hello"}]}}}}
+    member = SimpleNamespace(roles=frozenset({"member"}))
+    cast = voice_cast.cast_for(SimpleNamespace(rpg_voice_cast=store), member, "rpg_1", document)
+    assert store.rows["npc:orik"]["chosen_by"] == "player"
+    assert {row["speaker_id"]: row for row in cast}["npc:orik"]["voice_id"] == "my-clone"
+    assert store.rows[NARRATOR]["chosen_by"] == "auto"  # no one chose for the narrator: cast automatically
+
+    # Orik's old choice went stale (its voice recorded again) and the player chooses anew as it is recast: the new
+    # choice stands, and is what is returned.
+    library[-1]["revision"] = "c2"
+    store = _RacingCast({"npc:orik": {"voice_id": "my-clone", "voice_revision": "c1", "chosen_by": "player"}},
+                        choice={"voice_id": "deep", "voice_revision": "r1", "chosen_by": "player"})
+    cast = voice_cast.cast_for(SimpleNamespace(rpg_voice_cast=store), member, "rpg_1", document)
+    assert store.rows["npc:orik"] == {"voice_id": "deep", "voice_revision": "r1", "chosen_by": "player"}
+    assert {row["speaker_id"]: row for row in cast}["npc:orik"] == {
+        "speaker_id": "npc:orik", "name": "Orik", **store.rows["npc:orik"]}
+
+
+def test_a_guest_is_offered_only_the_castable_voices_never_the_librarys_clones(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.session import voice_cast
+    from app.platform.voice import voice_casting
+
+    library = [{**row, "castable": True} for row in VOICES] + [
+        {"voice_id": "my-clone", "name": "my-clone", "description": "", "revision": "c1", "castable": False}]
+    monkeypatch.setattr(voice_casting, "library_voices", lambda root=None: [dict(row) for row in library])
+    guest = SimpleNamespace(roles=frozenset({"guest"}))
+    member = SimpleNamespace(roles=frozenset({"member"}))
+    assert "my-clone" not in {row["voice_id"] for row in voice_cast.offered_voices(guest)}
+    assert "my-clone" in {row["voice_id"] for row in voice_cast.offered_voices(member)}
+    document = {"simulation_state": {"world_model": {"npcs": {"npc:orik": {"name": "Orik", "role": "innkeeper"}}},
+                                     "dialogue": {"exchanges": {"npc:orik": [{"player": "hi", "npc": "hello"}]}}}}
+    store = _RacingCast(choice={"voice_id": "deep", "voice_revision": "r1", "chosen_by": "auto"})
+    work = SimpleNamespace(rpg_voice_cast=store)
+    assert voice_cast.choose(work, guest, "rpg_1", "npc:orik", "my-clone", document) is None
+    # A clone chosen by a member is not spoken for a guest reading the same campaign's cast, and stays chosen.
+    store.rows["npc:orik"] = {"voice_id": "my-clone", "voice_revision": "c1", "chosen_by": "player"}
+    store.reads = 1
+    cast = {row["speaker_id"]: row for row in voice_cast.cast_for(work, guest, "rpg_1", document)}
+    assert cast["npc:orik"]["voice_id"] != "my-clone"
+    assert store.rows["npc:orik"] == {"voice_id": "my-clone", "voice_revision": "c1", "chosen_by": "player"}
+    member_cast = {row["speaker_id"]: row for row in voice_cast.cast_for(work, member, "rpg_1", document)}
+    assert member_cast["npc:orik"]["voice_id"] == "my-clone"

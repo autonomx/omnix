@@ -15,9 +15,12 @@ class RpgVoiceCastEntry(TypedDict, total=False):
 
 
 class RpgCastableVoice(TypedDict, total=False):
+    """A voice in the library: castable ones may be given automatically; any may be chosen by the player."""
+
     voice_id: Required[str]
     name: Required[str]
     description: Required[str]
+    castable: NotRequired[bool]
 
 
 class RpgVoiceCastResponse(TypedDict, total=False):

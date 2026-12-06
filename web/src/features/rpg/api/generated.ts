@@ -6976,8 +6976,13 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
-        /** RpgCastableVoice */
+        /**
+         * RpgCastableVoice
+         * @description A voice in the library: castable ones may be given automatically; any may be chosen by the player.
+         */
         RpgCastableVoice: {
+            /** Castable */
+            castable?: boolean;
             /** Description */
             description: string;
             /** Name */

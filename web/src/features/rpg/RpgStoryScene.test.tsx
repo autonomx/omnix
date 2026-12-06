@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { RpgStoryScene } from './RpgStoryScene';
 import { previewHeroSummary, previewRecentEvents, previewSessionSummary } from './rpgUiPreview';
@@ -69,6 +69,35 @@ describe('RpgStoryScene', () => {
     expect(screen.getByText('Durable message 1')).toBeInTheDocument();
     expect(screen.getByText('Durable message 12')).toBeInTheDocument();
     expect(screen.getByLabelText('Conversation').querySelectorAll('article')).toHaveLength(12);
+  });
+
+  it('offers every line the player did not write to be read aloud, notices too, and a Read aloud switch', () => {
+    window.localStorage.removeItem('omnix:rpg:voice-autoplay');
+    const storyMessages = [
+      { id: 'i:1:player', interactionId: 'i:1', avatar: 'A', speaker: 'Alyndra (You)', text: 'I head home.',
+        tone: 'player' as const },
+      { id: 'i:1:notice:0', interactionId: 'i:1', avatar: 'O', speaker: 'Omnix', text: 'Your trip is behind you.',
+        tone: 'narrator' as const, messageKind: 'notice' },
+      { id: 'i:1:narration', interactionId: 'i:1', avatar: 'O', speaker: 'Omnix (Narrator)', text: 'You return.',
+        tone: 'narrator' as const, messageKind: 'narration', speakerId: 'narrator' },
+    ];
+    renderWithProviders(
+      <RpgStoryScene heroSummary={previewHeroSummary} recentEvents={[]}
+        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-voices', source: 'live' }} storyMessages={storyMessages}>
+        <button type="button">Submit RPG turn</button>
+      </RpgStoryScene>
+    );
+
+    const story = screen.getByRole('log', { name: 'Conversation' });
+    expect(within(story).getAllByRole('button', { name: /^Play .*'s words$/ }).map((button) => button.getAttribute('aria-label')))
+      .toEqual(["Play Omnix's words", "Play Omnix (Narrator)'s words"]);
+    const reading = screen.getByRole('button', { name: 'Read aloud' });
+    expect(reading).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(reading);
+    expect(reading).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('omnix:rpg:voice-autoplay')).toBe('on');
+    fireEvent.click(reading);
+    expect(window.localStorage.getItem('omnix:rpg:voice-autoplay')).toBe('off');
   });
 
   it("shows a turn's outcome card as one chip per fact, gains and losses apart", () => {

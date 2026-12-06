@@ -10,7 +10,8 @@ import {
 import { storyMessageIdentity, useRpgTurnUiMessages } from './rpgTurnUiStore';
 import { RpgLinkedText } from './rpgLoreLinks';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
-import { narrationBlocks, speakResponse, stopSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
+import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
+import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
 import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
@@ -46,33 +47,9 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, r
   const newest = visibleStoryMessages[visibleStoryMessages.length - 1];
   // What moves the end of the story: a new message, or the one being written growing as its words arrive.
   const storyEnd = `${visibleStoryMessages.length}:${newest?.text.length ?? 0}`;
-  // Auto-play (EV-13), when switched on: a response is spoken once it is final ("complete"), and only then; what a
-  // campaign shows when it is opened or switched to (its history, once loaded) is not played again; a notice beside a
-  // response is not its narration.
-  const spoken = useRef<{ session: string; interaction: string } | null>(null);
   const [speech, setSpeech] = useState<RpgSpeechOutcome | ''>('');
-  const finalMessages = visibleStoryMessages.filter((message) => message.tone !== 'player' && message.messageKind !== 'outcome'
-    && ((message as { status?: string }).status ?? 'complete') === 'complete' && message.text.trim()
-    && !String(message.id ?? '').includes(':notice:'));
-  const latest = finalMessages.length ? finalMessages[finalMessages.length - 1].interactionId ?? '' : '';
-  const stillWriting = visibleStoryMessages.some((message) => message.interactionId === latest
-    && (message as { status?: string }).status === 'pending');
-
-  useEffect(() => {
-    const sessionId = selectedSessionSummary.id;
-    if (spoken.current?.session !== sessionId) {
-      if (latest) spoken.current = { session: sessionId, interaction: latest };  // its history: nothing plays
-      return;
-    }
-    if (!latest || stillWriting || latest === spoken.current.interaction) return;
-    spoken.current = { session: sessionId, interaction: latest };
-    if (!voiceAutoplay()) return;
-    void speakResponse(sessionId, finalMessages.filter((message) => message.interactionId === latest)
-      .flatMap((message) => narrationBlocks(message.text, message.voices, message.speakerId ?? 'narrator')))
-      .then((outcome) => setSpeech(outcome));
-  }, [latest, stillWriting, selectedSessionSummary.id]);
-
-  useEffect(() => () => stopSpeaking(), [selectedSessionSummary.id]);  // a campaign left stops speaking
+  const speaking = useRpgSpeaking();
+  useAutoplayNewLines(selectedSessionSummary.id, visibleStoryMessages, setSpeech);
 
   // The story follows its newest words, unless the player has scrolled back to read: then it stays where they are.
   useLayoutEffect(() => {
@@ -102,6 +79,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, r
       <div className="rpg-story-heading">
         <h1 id="rpg-story-scene-title">{selectedSessionSummary.location}</h1>
         {timeLabel ? <p className="rpg-story-time">{timeLabel}</p> : null}
+        {isPreview ? null : <RpgAutoplaySwitch />}
         {/* Live sessions have no scene art yet: no empty placeholder box. */}
         {isPreview ? (
           <div role="img" className="rpg-scene-art rpg-scene-art-has-image" aria-label={`${selectedSessionSummary.location} scene preview`}>
@@ -132,19 +110,17 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, r
           </>
         ) : visibleStoryMessages.length ? (
           visibleStoryMessages.map((message, index) => (
-            <article key={storyMessageIdentity(message, index)} data-interaction-id={message.interactionId}>
+            <article key={storyMessageIdentity(message, index)} data-interaction-id={message.interactionId}
+              className={speaking?.keys.includes(lineKey(message)) ? 'is-speaking' : undefined}>
               <span className={`rpg-avatar rpg-avatar-small${message.tone === 'narrator' ? ' rpg-avatar-omnix' : ''}`}>
                 {message.avatar}
               </span>
               <div>
                 <strong>{message.speaker}</strong>
-                {message.tone !== 'player' && message.messageKind !== 'outcome' && message.speakerId
-                  && ((message as { status?: string }).status ?? 'complete') === 'complete' ? (
-                  <button className="rpg-speak" type="button" aria-label={`Play ${message.speaker}'s words`}
-                    onClick={() => void speakResponse(selectedSessionSummary.id,
-                      narrationBlocks(message.text, message.voices, message.speakerId ?? 'narrator')).then(setSpeech)}>
-                    ▶
-                  </button>
+                {isSpeakable(message) ? (
+                  <RpgSpeakButton lineKey={lineKey(message)} speaker={message.speaker}
+                    onPlay={() => void speakResponse(selectedSessionSummary.id, spokenBlocks(message), [lineKey(message)])
+                      .then(setSpeech)} />
                 ) : null}
                 {message.messageKind === 'outcome' && message.facts?.length ? (
                   <ul className="rpg-outcome-facts" aria-label="What changed">
@@ -199,6 +175,54 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, r
       {children}
     </section>
   );
+}
+
+/**
+ * Auto-play (EV-13), when switched on: every line of a response is spoken once it is final ("complete"), and only
+ * then, its notices too; what a campaign shows when it is opened or switched to (its history, once loaded) is not
+ * played again. Every line the player did not write can be played by hand. A campaign left stops speaking.
+ */
+const NOT_STORY_NOTICES = new Set(['storyteller_unavailable']);
+
+function useAutoplayNewLines(sessionId: string, messages: RpgStoryMessagePreview[],
+  onOutcome: (outcome: RpgSpeechOutcome) => void): void {
+  const spoken = useRef<{ session: string; interaction: string } | null>(null);
+  const finalMessages = messages.filter(isSpeakable);
+  const latest = finalMessages.length ? finalMessages[finalMessages.length - 1].interactionId ?? '' : '';
+  const stillWriting = messages.some((message) => message.interactionId === latest
+    && (message as { status?: string }).status === 'pending');
+
+  useEffect(() => {
+    if (spoken.current?.session !== sessionId) {
+      if (latest) spoken.current = { session: sessionId, interaction: latest };  // its history: nothing plays
+      return;
+    }
+    if (!latest || stillWriting || latest === spoken.current.interaction) return;
+    spoken.current = { session: sessionId, interaction: latest };
+    if (!voiceAutoplay()) return;
+    // A notice that is not the story (the storyteller unavailable, with its help) is not read unasked.
+    const lines = finalMessages.filter((message) => message.interactionId === latest
+      && !NOT_STORY_NOTICES.has(message.messageKind ?? ''));
+    void speakResponse(sessionId, lines.flatMap(spokenBlocks), lines.map(lineKey), { auto: true }).then(onOutcome);
+  }, [latest, stillWriting, sessionId]);
+
+  useEffect(() => () => stopSpeaking(), [sessionId]);
+}
+
+/** A line that can be read aloud: one the player did not write, final, with words (not the outcome card). */
+function isSpeakable(message: RpgStoryMessagePreview): boolean {
+  return message.tone !== 'player' && message.messageKind !== 'outcome' && Boolean(message.text.trim())
+    && ((message as { status?: string }).status ?? 'complete') === 'complete';
+}
+
+/** A line's spoken blocks: the narrator's voice for a line that names no speaker (a notice, the plain account). */
+function spokenBlocks(message: RpgStoryMessagePreview): ReturnType<typeof narrationBlocks> {
+  return narrationBlocks(message.text, message.voices, message.speakerId || 'narrator');
+}
+
+/** What names a line while it is read, so its button and its place in the story show it. */
+function lineKey(message: RpgStoryMessagePreview): string {
+  return String(message.id ?? `${message.interactionId ?? ''}:${message.messageKind ?? ''}:${message.messageIndex ?? 0}`);
 }
 
 function DiagnosticRow({ label, value }: { label: string; value: string | number | undefined }) {

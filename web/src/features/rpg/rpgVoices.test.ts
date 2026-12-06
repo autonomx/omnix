@@ -1,5 +1,6 @@
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { narrationBlocks, speakResponse, stopSpeaking } from './rpgVoices';
+import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, useVoiceAutoplay } from './rpgVoices';
 
 const sink = vi.hoisted(() => ({
   pushed: [] as number[][],
@@ -53,12 +54,20 @@ describe('speakResponse', () => {
       } }), { status: 200, headers: { 'Content-Type': 'application/x-omnix-pcm16', 'X-Omnix-Sample-Rate': '24000' } });
     }));
 
-    const outcome = speakResponse('campaign:test', [{ speakerId: 'narrator', text: 'The grove is quiet. The wind rises.' }]);
+    const speaking = renderHook(() => useRpgSpeaking());
+    let outcome: Promise<string> = Promise.resolve('');
+    act(() => {
+      outcome = speakResponse('campaign:test', [{ speakerId: 'narrator', text: 'The grove is quiet. The wind rises.' }],
+        ['line:1']);
+    });
+    expect(speaking.result.current).toEqual({ auto: false, keys: ['line:1'], phase: 'loading' });
     await vi.waitFor(() => expect(sink.ended).toBe(1));
+    await vi.waitFor(() => expect(speaking.result.current).toEqual({ auto: false, keys: ['line:1'], phase: 'playing' }));
     expect(sentences).toEqual(['The grove is quiet.', 'The wind rises.']);  // both asked for; nothing heard to its end yet
     expect(sink.pushed.flat()).toEqual([1, 2, 3, 4]);
     sink.heard?.();
     expect(await outcome).toBe('played');
+    await vi.waitFor(() => expect(speaking.result.current).toBeNull());
   });
 
   it('is silent when the service cannot speak a sentence, and lets the sink go', async () => {
@@ -102,6 +111,20 @@ describe('speakResponse', () => {
     expect(await stalled).toBe('stopped');
     expect(aborted).toBe(true);
     expect(sink.stopped).toBeGreaterThan(stoppedBefore);
+  });
+});
+
+describe('useVoiceAutoplay', () => {
+  it('is one setting wherever it is shown, kept for the next visit', () => {
+    window.localStorage.removeItem('omnix:rpg:voice-autoplay');
+    const first = renderHook(() => useVoiceAutoplay());
+    const second = renderHook(() => useVoiceAutoplay());
+    expect(first.result.current[0]).toBe(false);
+    act(() => first.result.current[1](true));
+    expect(second.result.current[0]).toBe(true);
+    expect(window.localStorage.getItem('omnix:rpg:voice-autoplay')).toBe('on');
+    act(() => second.result.current[1](false));
+    expect(first.result.current[0]).toBe(false);
   });
 });
 

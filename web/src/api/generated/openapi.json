@@ -51589,7 +51589,12 @@
         "type": "object"
       },
       "RpgCastableVoice": {
+        "description": "A voice in the library: castable ones may be given automatically; any may be chosen by the player.",
         "properties": {
+          "castable": {
+            "title": "Castable",
+            "type": "boolean"
+          },
           "description": {
             "title": "Description",
             "type": "string"

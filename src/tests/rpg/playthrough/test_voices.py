@@ -1,6 +1,6 @@
 """Playthrough: a campaign's voices (evolution roadmap EV-13). Reading the cast casts the narrator and each person
-heard, among the castable voices only and outside the campaign document; the player's choice of a castable voice
-stands, one not castable is refused; a response is planned for speech from its shown text, in its speakers' voices;
+heard, among the castable voices only and outside the campaign document; the player may choose any voice in their
+library (one not castable too, which stays theirs), one not in the library is refused; a response is planned for speech from its shown text, in its speakers' voices;
 a sentence is streamed as it is synthesized, kept once whole, and played from the cache after."""
 from __future__ import annotations
 
@@ -33,6 +33,32 @@ def test_the_cast_is_castable_voices_only_and_the_players_choice_stands(launch) 
         {"speaker_id": "npc:liora-fen", "text": "Stay close. The grove is restless."}]}).json()
     assert planned["segments"] == [{"speaker_id": "npc:liora-fen", "voice_id": choice,
                                     "sentences": ["Stay close.", "The grove is restless."]}]
+
+
+def test_the_player_may_give_anyone_a_voice_of_their_library_and_it_stays(launch, monkeypatch) -> None:
+    from app.platform.voice import voice_casting
+
+    library = [*voice_casting.library_voices(),
+               {"voice_id": "my-clone", "name": "my-clone", "description": "", "castable": False, "revision": "r1"}]
+    monkeypatch.setattr(voice_casting, "library_voices", lambda root=None: [dict(row) for row in library])
+    play = launch("aurelia")
+    play.model.answer(Role.DIALOGUE, ("Liora Fen", "Stay close. The grove is restless."))
+    play.turn("ask Liora Fen what is going on")
+    url = f"/api/rpg/sessions/{play.session_id}/voices"
+    offered = play.client.get(url).json()
+    assert {"voice_id": "my-clone", "name": "my-clone", "description": "", "castable": False} in offered["voices"]
+    assert all(row["voice_id"] != "my-clone" for row in offered["cast"])  # never given out automatically
+    chosen = play.client.put(f"{url}/npc:liora-fen", json={"voice_id": "my-clone"})
+    assert chosen.status_code == 200
+    again = {row["speaker_id"]: row for row in play.client.get(url).json()["cast"]}
+    assert again["npc:liora-fen"]["voice_id"] == "my-clone" and again["npc:liora-fen"]["chosen_by"] == "player"
+    planned = play.client.post(f"/api/rpg/sessions/{play.session_id}/speech-plan", json={"blocks": [
+        {"speaker_id": "npc:liora-fen", "text": "Stay close."}]}).json()
+    assert planned["segments"][0]["voice_id"] == "my-clone"
+    # Recorded again, the voice is no longer the one chosen: the person is cast afresh, from the castable voices.
+    library[-1]["revision"] = "r2"
+    recast = {row["speaker_id"]: row for row in play.client.get(url).json()["cast"]}
+    assert recast["npc:liora-fen"]["chosen_by"] == "auto" and recast["npc:liora-fen"]["voice_id"] != "my-clone"
 
 
 def _stream(spoken: list, pieces: tuple[bytes, ...] = (b"\x00\x01" * 120, b"\x02\x03" * 120), fail_after: int = 0,

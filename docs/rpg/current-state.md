@@ -149,8 +149,11 @@ a campaign's own map definitions, the spoken-audio cache).
   not rerun.
 - **Voices** (EV-13, built 2026-10-30). The castable list (`resources/voice_clones/casting.json`; only two voices
   castable: the library's clones of real people and other works' characters are left off), a deterministic cast kept
-  outside the document, the player's choice, quotes inside narration in their speaker's voice, a play button on each
-  finished response, a Voices tab and auto-play off by default, spoken by sentence from a tenant-scoped audio cache
+  outside the document, the player's choice of any voice in the library (2026-12-05, as a story's writer has; only
+  for a player with `voice:clone`, so a guest chooses among the castable voices and never hears the install's private
+  clones; kept while its recording is the same, never cast automatically), quotes inside narration in their speaker's voice, a play button on every
+  finished line the player did not write, notices too (2026-12-05: it shows when a line is being prepared and read,
+  and stops it), a Voices tab, and a Read aloud switch above the story that reads each new line (off by default), spoken by sentence from a tenant-scoped audio cache
   or streamed from the speech service as it is synthesized, on the CUDA-graph decode, through the read-aloud
   player's worklet. First audio met (2026-11-01, RTX 4090): p50 250 ms, p95 313 ms, no runaway and no wait in
   simulated playback. The speed gate found the route calling a speech route that does not exist, and live speech over

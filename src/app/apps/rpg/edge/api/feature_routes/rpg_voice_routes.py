@@ -1,7 +1,8 @@
 """A campaign's voices (evolution roadmap EV-13): its cast, and the player's choice of a voice for a speaker.
 
 Reading the cast casts anyone first heard or met since, in the campaign's voice cast (outside its document): no turn,
-no model call. Only castable voices are cast or offered.
+no model call. Only castable voices are cast automatically; a player who may clone voices may choose any voice in the
+library, a guest only the castable ones (``voice_cast.offered_voices``).
 """
 from __future__ import annotations
 
@@ -59,11 +60,11 @@ class RpgVoiceChoiceBody(BaseModel):
 
 
 def _response(work: Any, context: Any, session_id: str, document: Any) -> dict[str, Any]:
-    from app.apps.rpg.session.voice_cast import cast_for
-    from app.platform.voice.contracts import castable_voices
+    from app.apps.rpg.session.voice_cast import cast_for, offered_voices
 
     return {"ok": True, "session_id": session_id, "cast": cast_for(work, context, session_id, document),
-            "voices": [{key: row[key] for key in ("voice_id", "name", "description")} for row in castable_voices()]}
+            "voices": [{key: row[key] for key in ("voice_id", "name", "description", "castable")}
+                       for row in offered_voices(context)]}
 
 
 def register_rpg_voice_routes(router: APIRouter, state) -> None:

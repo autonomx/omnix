@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from app.persistence.tenant import TenantContext
@@ -423,9 +424,11 @@ class PostgresStoryRepository:
                 for row in rows}
 
     def put_voice(self, context: TenantContext, project_id: str, speaker_id: str, *, voice_id: str,
-                  voice_revision: str, chosen_by: str, replace: bool = False) -> None:
-        """A speaker's voice. An automatic cast never replaces the writer's choice, unless ``replace`` (the stored
-        voice is no longer castable, or its recording changed)."""
+                  voice_revision: str, chosen_by: str, replace: Mapping[str, str] | None = None) -> None:
+        """A speaker's voice. An automatic cast never replaces the writer's choice, unless ``replace`` is the stale
+        row it was read as (its voice no longer castable, or its recording changed) and that row is still the one
+        stored: a choice the writer makes meanwhile is kept."""
+        stale = replace or {}
         self.connection.execute(
             """INSERT INTO omnix_story_voice_cast (workspace_id, project_id, speaker_id, voice_id, voice_revision,
                                                    chosen_by)
@@ -433,8 +436,11 @@ class PostgresStoryRepository:
                ON CONFLICT (workspace_id, project_id, speaker_id) DO UPDATE
                   SET voice_id = EXCLUDED.voice_id, voice_revision = EXCLUDED.voice_revision,
                       chosen_by = EXCLUDED.chosen_by, updated_at = clock_timestamp()
-                WHERE %s OR EXCLUDED.chosen_by = 'writer' OR omnix_story_voice_cast.chosen_by = 'auto'""",
-            (context.workspace_id, project_id, speaker_id, voice_id, voice_revision, chosen_by, bool(replace)),
+                WHERE (%s AND omnix_story_voice_cast.voice_id = %s AND omnix_story_voice_cast.voice_revision = %s
+                       AND omnix_story_voice_cast.chosen_by = %s)
+                   OR EXCLUDED.chosen_by = 'writer' OR omnix_story_voice_cast.chosen_by = 'auto'""",
+            (context.workspace_id, project_id, speaker_id, voice_id, voice_revision, chosen_by, bool(replace),
+             stale.get("voice_id", ""), stale.get("voice_revision", ""), stale.get("chosen_by", "")),
         )
 
     def speech_audio(self, context: TenantContext, project_id: str, render_key: str) -> bytes | None:

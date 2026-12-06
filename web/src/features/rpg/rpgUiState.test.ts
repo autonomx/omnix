@@ -542,7 +542,8 @@ describe('rpg UI state', () => {
       speaker,
       visible_response: {
         narration: `${speaker} considers the question.`,
-        messages: [{ kind: 'npc_dialogue', speaker, text: line }],
+        voices: { narration: [{ speaker_id: 'npc:bran', start: 0, end: speaker.length }] },
+        messages: [{ kind: 'npc_dialogue', speaker, speaker_id: 'npc:bran', text: line }],
       },
     });
     const state = createRpgWorkspaceState({
@@ -570,6 +571,12 @@ describe('rpg UI state', () => {
       'Bran',
     ]);
     expect(state.storyMessages.map((message) => message.interactionId)).toContain('interaction:79');
+    // Read aloud after a reload as on the turn: each line in its speaker's voice, a quote in narration in its own.
+    const npc = state.storyMessages.find((message) => message.tone === 'npc');
+    const narration = state.storyMessages.find((message) => message.messageKind === 'narration');
+    expect(npc?.speakerId).toBe('npc:bran');
+    expect(narration?.speakerId).toBe('narrator');
+    expect(narration?.voices).toEqual([{ speaker_id: 'npc:bran', start: 0, end: 4 }]);
   });
 
   it('merges canonical mechanic fields without hiding projected player identity', () => {

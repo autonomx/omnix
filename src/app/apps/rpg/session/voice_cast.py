@@ -6,7 +6,11 @@ record) or meets now. How (``auto_cast``): deterministically, seeded by the camp
 castable voices only (``platform/voice/voice_casting.py``, ``match_voices``), the voice whose description shares most words with the
 person's lore (their role, their description), and where the castable list has enough, never one already given to
 someone in the same scene. The world's author may name voices for its people (a person's ``voice``); a castable one
-is kept. The player may choose any castable voice for anyone (``choose``), and their choice wins.
+is kept. A player who may clone voices (``voice:clone``: the library's own people, not a guest) may choose any voice
+in the library for anyone in their campaign (``choose``), as a writer may for a story's parts; anyone else chooses
+among the castable voices. The choice wins and is kept while that voice's recording stays the same; a player
+who may not use it hears a castable voice in its place, and the choice stays. A voice that is not castable is never cast automatically, and never offered to a guest:
+the library is the install's, shared on disk, and its clones are private (``offered_voices``).
 """
 from __future__ import annotations
 
@@ -38,38 +42,63 @@ def auto_cast(campaign_id: str, people: Iterable[Mapping[str, str]], voices: lis
               cast: Mapping[str, Mapping[str, str]]) -> dict[str, dict[str, str]]:
     """The voices for the people not cast yet: the author's where castable, else the best fitting castable voice not
     already heard in the scene, ties broken by a roll seeded by the campaign and the person."""
-    from app.apps.rpg.foundation.core.determinism import rng_for, rng_seed_from_session_id, stable_sub_index
     from app.platform.voice.contracts import match_voices
 
+    return match_voices(people, voices, cast, _tie_break(campaign_id))
+
+
+def _tie_break(campaign_id: str) -> Any:
+    from app.apps.rpg.foundation.core.determinism import rng_for, rng_seed_from_session_id, stable_sub_index
+
     seed = rng_seed_from_session_id(campaign_id)
-    return match_voices(people, voices, cast,
-                        lambda speaker: rng_for(seed, 0, "voice_cast", stable_sub_index(speaker)).random)
+    return lambda speaker: rng_for(seed, 0, "voice_cast", stable_sub_index(speaker)).random
+
+
+def offered_voices(context: Any) -> list[dict[str, Any]]:
+    """The voices this caller may choose by hand: the whole library for one who may clone voices, else the castable
+    ones only (a guest never sees, chooses or hears the library's private clones)."""
+    from app.platform.voice.contracts import offered_voices as offered
+
+    return offered(getattr(context, "roles", ()) or ())
 
 
 def cast_for(work: Any, context: Any, campaign_id: str, document: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The campaign's cast, the people first heard or met since cast now: each speaker with their voice."""
-    from app.platform.voice.contracts import castable_voices
+    """The campaign's cast as this caller hears it, the people first heard or met since cast now: each speaker with
+    their voice. The stored cast is judged against the whole library; a caller who may not use a voice stored for
+    someone (``offered_voices``) hears a castable one in its place, and the stored choice stays."""
+    from app.platform.voice.contracts import heard_cast, library_voices
 
-    voices = castable_voices()
-    revisions = {row["voice_id"]: row["revision"] for row in voices}
+    library = library_voices()
+    castable = [row for row in library if row["castable"]]
+    revisions = {row["voice_id"]: row["revision"] for row in library}
+    castable_ids = {row["voice_id"] for row in castable}
     people = speakers(document)
-    # A voice taken off the castable list, or whose recording changed, is no longer this campaign's: recast it.
-    cast = {speaker: row for speaker, row in work.rpg_voice_cast.cast(context, campaign_id).items()
-            if revisions.get(row.get("voice_id", "")) == row.get("voice_revision")}
-    for speaker, row in auto_cast(campaign_id, people, voices, cast).items():
-        work.rpg_voice_cast.put(context, campaign_id, speaker, **{**row, "replace": True})
+    # A voice gone from the library, or whose recording changed, is no longer this campaign's; nor is one cast
+    # automatically that has been taken off the castable list. The player's own choice stays while its voice does.
+    stored = work.rpg_voice_cast.cast(context, campaign_id)
+    cast = {speaker: row for speaker, row in stored.items()
+            if revisions.get(row.get("voice_id", "")) == row.get("voice_revision")
+            and (row.get("chosen_by") == "player" or row.get("voice_id") in castable_ids)}
+    fresh = auto_cast(campaign_id, people, castable, cast)
+    for speaker, row in fresh.items():
+        # A stale row is replaced only while it is still the one stored, and a speaker with no row yet takes the
+        # automatic voice unless the player chose one meanwhile (every spoken sentence reads the cast, so a choice
+        # can land during playback). What is stored after is what is returned.
+        work.rpg_voice_cast.put(context, campaign_id, speaker, **row, replace=stored.get(speaker))
         cast[speaker] = row
+    if fresh:
+        cast.update({speaker: row for speaker, row in work.rpg_voice_cast.cast(context, campaign_id).items()
+                     if speaker in fresh})
+    cast = heard_cast(people, cast, offered_voices(context), _tie_break(campaign_id))
     return [{"speaker_id": person["speaker_id"], "name": person["name"], **cast.get(person["speaker_id"], {})}
             for person in people]
 
 
 def choose(work: Any, context: Any, campaign_id: str, speaker_id: str, voice_id: str,
            document: Mapping[str, Any]) -> dict[str, str] | None:
-    """The player's choice of a castable voice for someone who speaks in the campaign (None: the voice may not be
-    offered to them, or no such speaker)."""
-    from app.platform.voice.contracts import castable_voices
-
-    voice = next((row for row in castable_voices() if row["voice_id"] == voice_id), None)
+    """The player's choice of a voice offered to them (``offered_voices``) for someone who speaks in their campaign
+    (None: no such voice for them, or no such speaker)."""
+    voice = next((row for row in offered_voices(context) if row["voice_id"] == voice_id), None)
     if voice is None or speaker_id not in {row["speaker_id"] for row in speakers(document)}:
         return None
     work.rpg_voice_cast.put(context, campaign_id, speaker_id, voice_id=voice_id, voice_revision=voice["revision"],
@@ -77,4 +106,4 @@ def choose(work: Any, context: Any, campaign_id: str, speaker_id: str, voice_id:
     return {"voice_id": voice_id, "voice_revision": voice["revision"], "chosen_by": "player"}
 
 
-__all__ = ["NARRATOR", "auto_cast", "cast_for", "choose", "speakers"]
+__all__ = ["NARRATOR", "auto_cast", "cast_for", "choose", "offered_voices", "speakers"]

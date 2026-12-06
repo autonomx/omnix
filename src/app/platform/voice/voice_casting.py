@@ -113,6 +113,32 @@ def library_voices(root: Path | None = None) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda row: (not row["castable"], row["name"].casefold()))
 
 
+def offered_voices(roles: Iterable[str], root: Path | None = None) -> list[dict[str, Any]]:
+    """The voices a person with these roles may choose by hand: the whole library for one who may clone voices
+    (``voice:clone``: the install's own people), else the castable ones only. The library is the install's, one folder
+    on disk shared by every workspace, so a guest never lists, chooses or hears its private clones."""
+    from app.security.permissions import has_permission
+
+    library = library_voices(root)
+    if has_permission(tuple(roles or ()), "voice:clone"):
+        return library
+    return [row for row in library if row["castable"]]
+
+
+def heard_cast(people: Iterable[Mapping[str, str]], cast: Mapping[str, Mapping[str, str]],
+               offered: list[dict[str, Any]],
+               tie_break: Callable[[str], Callable[[], float]]) -> dict[str, dict[str, str]]:
+    """The cast as one reader hears it: each stored voice the reader may use (``offered``), and for a part whose
+    stored voice they may not (a member's private clone, for a guest or a viewer) a castable voice matched for this
+    reading only. The stored cast is the workspace's and is judged against the whole library; a reader never
+    changes it."""
+    allowed = {row["voice_id"] for row in offered}
+    heard = {speaker: dict(row) for speaker, row in cast.items() if row.get("voice_id") in allowed}
+    others = [person for person in people if person["speaker_id"] in cast and person["speaker_id"] not in heard]
+    heard.update(match_voices(others, [row for row in offered if row["castable"]], heard, tie_break))
+    return heard
+
+
 def match_voices(people: Iterable[Mapping[str, str]], voices: list[dict[str, Any]],
                  cast: Mapping[str, Mapping[str, str]],
                  tie_break: Callable[[str], Callable[[], float]]) -> dict[str, dict[str, str]]:
@@ -198,6 +224,6 @@ def pcm_of(audio: bytes) -> tuple[bytes, int]:
 
 
 __all__ = [
-    "DEFAULT_VOICE", "as_wav", "castable_voices", "library_voices", "match_voices", "pcm_of", "render_key",
-    "split_sentences",
+    "DEFAULT_VOICE", "as_wav", "castable_voices", "heard_cast", "library_voices", "match_voices", "offered_voices",
+    "pcm_of", "render_key", "split_sentences",
 ]

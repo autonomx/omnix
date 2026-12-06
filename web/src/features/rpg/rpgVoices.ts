@@ -5,6 +5,7 @@
  * Only text shown as final is spoken; a response still being written has nothing to play. Press to play by default; auto-play is a setting, off until the player switches it on. With the
  * speech service down the text stands, silent, and the play button says so.
  */
+import { useSyncExternalStore } from 'react';
 import { api } from './api/gateway';
 import { openPcmSink, type PcmSink } from '../assistant';
 
@@ -23,20 +24,60 @@ export interface RpgVoiceSpan {
 
 export type RpgSpeechOutcome = 'played' | 'silent' | 'stopped';
 
+/** What is being spoken now: the story lines it reads (their keys), and whether their audio has begun. */
+export interface RpgSpeaking {
+  keys: readonly string[];
+  phase: 'loading' | 'playing';
+  /** Read by auto-play, not by the player's own press. */
+  auto: boolean;
+}
+
+let speaking: RpgSpeaking | null = null;
+let autoplayOn: boolean | null = null;
+const listeners = new Set<() => void>();
+
+function changed(): void {
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function setSpeaking(next: RpgSpeaking | null): void {
+  speaking = next;
+  changed();
+}
+
+/** The lines being spoken now, for their play buttons; null while nothing is. */
+export function useRpgSpeaking(): RpgSpeaking | null {
+  return useSyncExternalStore(subscribe, () => speaking, () => null);
+}
+
+/** The auto-play setting, the same wherever it is shown, and its switch. */
+export function useVoiceAutoplay(): [boolean, (on: boolean) => void] {
+  return [useSyncExternalStore(subscribe, voiceAutoplay, () => false), setVoiceAutoplay];
+}
+
 export function voiceAutoplay(): boolean {
   try {
-    return window.localStorage.getItem(AUTOPLAY_KEY) === 'on';
+    const stored = window.localStorage.getItem(AUTOPLAY_KEY);
+    if (stored !== null) return stored === 'on';
   } catch {
-    return false;
+    // a private window: the setting lasts the page
   }
+  return autoplayOn ?? false;
 }
 
 export function setVoiceAutoplay(on: boolean): void {
+  autoplayOn = on;
   try {
     window.localStorage.setItem(AUTOPLAY_KEY, on ? 'on' : 'off');
   } catch {
     // a private window: the setting lasts the page
   }
+  changed();
 }
 
 /** A narration's text as its spoken blocks: the narrator's, and each quote in its speaker's voice. */
@@ -86,12 +127,23 @@ async function streamSentence(sessionId: string, sentence: { speakerId: string; 
 }
 
 /** Speak ``blocks`` (a finished response's): each in its speaker's voice, sentence by sentence, as one stream heard
- * from its first audio; a new call stops the one before, its requests too. Anything failing leaves the text silent. */
-export async function speakResponse(sessionId: string, blocks: RpgSpokenBlock[]): Promise<RpgSpeechOutcome> {
+ * from its first audio; a new call stops the one before, its requests too. Anything failing leaves the text silent.
+ * ``keys`` name the story lines being read, so their play buttons show it (``useRpgSpeaking``). */
+export async function speakResponse(sessionId: string, blocks: RpgSpokenBlock[],
+  keys: readonly string[] = [], { auto = false }: { auto?: boolean } = {}): Promise<RpgSpeechOutcome> {
   const spoken = blocks.filter((block) => block.text.trim());
   if (!sessionId || !spoken.length) return 'silent';
   const run = ++playing;
   stopCurrent?.();
+  setSpeaking({ auto, keys, phase: 'loading' });
+  try {
+    return await speakRun(sessionId, spoken, run);
+  } finally {
+    if (run === playing) setSpeaking(null);
+  }
+}
+
+async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number): Promise<RpgSpeechOutcome> {
   const requests = new AbortController();
   let sink: PcmSink | null = null;
   stopCurrent = () => {
@@ -113,6 +165,7 @@ export async function speakResponse(sessionId: string, blocks: RpgSpokenBlock[])
     }
     if (!opened) return 'silent';
     sink = opened;
+    setSpeaking(speaking && { ...speaking, phase: 'playing' });
     // Each sentence is asked for when the one before has arrived, not when it has been heard: the service speaks
     // faster than real time, so the stream stays ahead of what is heard.
     for (const segment of segments) {
@@ -135,4 +188,5 @@ export function stopSpeaking(): void {
   playing += 1;
   stopCurrent?.();
   stopCurrent = null;
+  if (speaking) setSpeaking(null);
 }

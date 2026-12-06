@@ -38,9 +38,9 @@ def castable(monkeypatch):
     from app.platform.voice import speech_service, voice_casting
 
     voices = [dict(row) for row in VOICES]
-    monkeypatch.setattr(voice_casting, "library_voices", lambda: voices)
-    monkeypatch.setattr(story_voices, "library_voices", lambda: voices)
-    monkeypatch.setattr(speech_service, "library_voices", lambda: voices)
+    monkeypatch.setattr(voice_casting, "library_voices", lambda root=None: voices)
+    monkeypatch.setattr(story_voices, "library_voices", lambda root=None: voices)
+    monkeypatch.setattr(speech_service, "library_voices", lambda root=None: voices)
     return voices
 
 
@@ -119,6 +119,31 @@ def test_the_writer_may_choose_any_library_voice_but_only_castable_ones_are_give
         cast = _cast(routes.get_story_voices(project_id))
     assert cast["mara"].voice_id == "v-alpha"
     assert (cast["pip"].voice_id, cast["pip"].chosen_by) == ("v-gravel", "auto")
+
+
+def test_a_guest_is_offered_only_the_castable_voices_never_the_librarys_clones(story):
+    from dataclasses import replace
+
+    from fastapi import HTTPException
+
+    from app.apps.story import routes
+    from app.apps.story.contracts import StoryVoiceChoice
+
+    _, account, _, project_id, _ = story
+    with _as(account):
+        routes.choose_story_voice(project_id, "mara", StoryVoiceChoice(voice_id="v-alpha"))
+    with _as(replace(account, roles=frozenset({"guest"}))):
+        offered = routes.get_story_voices(project_id)
+        assert "v-alpha" not in {row.voice_id for row in offered.voices}
+        # The library's private clone is not spoken for a guest, even one a writer chose.
+        assert _cast(offered)["mara"].voice_id != "v-alpha"
+        with pytest.raises(HTTPException) as refused:
+            routes.choose_story_voice(project_id, "pip", StoryVoiceChoice(voice_id="v-alpha"))
+        assert refused.value.status_code == 422
+    # Reading it changed nothing: the writer still hears their choice.
+    with _as(account):
+        kept = _cast(routes.get_story_voices(project_id))["mara"]
+    assert (kept.voice_id, kept.chosen_by) == ("v-alpha", "writer")
 
 
 def test_a_voice_whose_recording_changed_or_went_is_cast_again(story, castable):
@@ -255,3 +280,30 @@ def test_one_account_cannot_read_or_change_anothers_voices_or_audio(story, probe
     assert seen == {account.workspace_id: [3, 1], other.workspace_id: [0, 0]}
     with _as(account):
         assert _cast(routes.get_story_voices(project_id))["pip"].chosen_by == "auto"
+
+
+def test_a_recast_replaces_only_the_stale_row_it_read_never_a_choice_made_meanwhile(story):
+    from app.apps.story.repository import PostgresStoryRepository
+    from app.persistence.unit_of_work import unit_of_work
+
+    database, account, _, project_id, _ = story
+
+    def put(**row):
+        with unit_of_work(database) as work:
+            PostgresStoryRepository(work.connection).put_voice(account, project_id, "mara", **row)
+            work.commit()
+
+    def stored():
+        with unit_of_work(database) as work:
+            return PostgresStoryRepository(work.connection).voice_cast(account, project_id)["mara"]
+
+    with _as(account):
+        put(voice_id="v-alpha", voice_revision="r1", chosen_by="writer")
+        # A reader saw the writer's earlier, now stale, choice; the writer chose again before the recast landed.
+        put(voice_id="v-warm", voice_revision="r1", chosen_by="auto",
+            replace={"voice_id": "v-alpha", "voice_revision": "r0", "chosen_by": "writer"})
+        assert stored() == {"voice_id": "v-alpha", "voice_revision": "r1", "chosen_by": "writer"}
+        # The row it read is still the one stored: the recast replaces it.
+        put(voice_id="v-warm", voice_revision="r1", chosen_by="auto",
+            replace={"voice_id": "v-alpha", "voice_revision": "r1", "chosen_by": "writer"})
+        assert stored() == {"voice_id": "v-warm", "voice_revision": "r1", "chosen_by": "auto"}
