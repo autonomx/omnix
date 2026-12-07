@@ -206,6 +206,7 @@ class CountingProvider:
         self.calls: list[dict[str, Any]] = []
         self.resolved_models: set[str] = set()
         self._roles = ScriptedModel()
+        self.watch: tuple[str, ...] = ()  # phrases an eval wants to know reached a prompt (each call's "watched")
 
     def __getattr__(self, attribute: str) -> Any:
         return getattr(self.inner, attribute)
@@ -216,7 +217,8 @@ class CountingProvider:
         text = "\n".join(str(getattr(message, "content", "") if not isinstance(message, dict) else message.get("content", ""))
                          for message in messages)
         started = time.perf_counter()
-        record = {"role": self._roles.classify(text), "started": started, "head": text[:160], "tail": text[-400:]}
+        record = {"role": self._roles.classify(text), "started": started, "head": text[:160], "tail": text[-400:],
+                  "watched": [phrase for phrase in self.watch if phrase in text]}
         self.calls.append(record)
 
         def note(response: Any) -> None:
@@ -319,9 +321,10 @@ def world_bundle(world: str) -> bytes:
 
 
 def launch_published(world: str, *, player_name: str = "Wren", scenario_hint: str = "",
-                     starter_gear: tuple[str, ...] = ()) -> str:
+                     starter_gear: tuple[str, ...] = (), backstory: str = "") -> str:
     """Import, adopt and launch a bundled world's opening scenario; the new campaign's session id. ``starter_gear``:
-    the hero's own kit, as a player who chooses it ("Iron Dagger", "10 silver"), in place of the opening's."""
+    the hero's own kit, as a player who chooses it ("Iron Dagger", "10 silver"), in place of the opening's.
+    ``backstory``: the player's own account of the hero, as the wizard's optional field gives it (Q-61)."""
     from app.apps.rpg.edge.api.feature_routes.rpg_world_library_routes import SESSION_CAMPAIGN_SESSIONS
     from app.apps.rpg.genesis.worlds.published_launch import launch_published_scenario
     from app.apps.rpg.genesis.worlds.world_adoption import adopt_shared_world
@@ -368,7 +371,7 @@ def launch_published(world: str, *, player_name: str = "Wren", scenario_hint: st
         world_release=int(document["compatible_release"]),
         scenario_id=str(document["scenario_id"]),
         scenario_revision=int(document["revision"]),
-        player={"name": player_name, "pronouns": "they/them"},
+        player={"name": player_name, "pronouns": "they/them", **({"backstory": backstory} if backstory else {})},
         features={"llm_narration": True, "image_generation": False},
         new_game={"generated_class_summary": f"Starter gear: {', '.join(starter_gear)}"} if starter_gear else None,
     )
@@ -387,10 +390,11 @@ def launch_starter(seed: int = 7) -> str:
 _INSTALLED: ScriptedModel | None = None
 
 
-def launch(world: str, *, starter_gear: tuple[str, ...] = ()) -> str:
+def launch(world: str, *, starter_gear: tuple[str, ...] = (), backstory: str = "") -> str:
     from app.apps.rpg.session.jobs.game_master_job import fill_areas_at_launch
 
-    session_id = launch_starter() if world == "starter" else launch_published(world, starter_gear=starter_gear)
+    session_id = (launch_starter() if world == "starter"
+                  else launch_published(world, starter_gear=starter_gear, backstory=backstory))
     fill_areas_at_launch(session_id)  # as the launch routes do: the start's areas, filled in ahead (EV-10)
     if _INSTALLED is not None:  # the scripted model reads this campaign's lines (EV-9)
         _INSTALLED.session_id = session_id

@@ -1,0 +1,2138 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG director quests (director-quests.md, Gates: Eval)",
+  "measured_on": "2026-12-07",
+  "provider": {
+    "model": "haiku",
+    "effort": "low"
+  },
+  "elapsed_s": 537.9,
+  "sizes": {
+    "short": {
+      "tried": 6,
+      "ready": 5,
+      "ready_rate": [
+        0.436,
+        0.97
+      ],
+      "repaired": 2,
+      "repairs": 2,
+      "refusals": {
+        "story": 1
+      },
+      "binding_score": {
+        "min": 0.62,
+        "median": 1.0
+      },
+      "call_ms": {
+        "median": 40481.4,
+        "max": 63154.9
+      },
+      "oversized": [
+        "cannot"
+      ],
+      "impossible": [
+        "cannot"
+      ]
+    }
+  },
+  "prompt_secret_leaks": 0,
+  "errors": [],
+  "quality": {
+    "judged": 5,
+    "judge_failed": 0,
+    "means": {
+      "stakes": 3.2,
+      "choice": 2.8,
+      "surprise": 2.6
+    },
+    "errand_lists": 1
+  },
+  "rows": {
+    "setup": {
+      "http": [
+        200
+      ],
+      "at": "location:aurelia:starfall-village"
+    },
+    "rows": [
+      {
+        "brief": "lost-shipment",
+        "kind": "premise",
+        "size": "short",
+        "ready": true,
+        "error": "",
+        "category": "",
+        "reason": "",
+        "repaired": 0,
+        "calls": 1,
+        "call_ms": [
+          30708.8
+        ],
+        "elapsed_s": 30.7,
+        "placed": [
+          {
+            "where": "premise",
+            "path": "every",
+            "score": 0.8
+          }
+        ],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Missing Lamp Oil",
+          "premise": "A shipment of lamp oil bound for Starfall Village never arrived, and Orik Stonewake needs the trail followed before the nights grow too dark to work.",
+          "stakes": "Without lamp oil, Starfall Village will lose its lamps and night watches, and the dark roads will fill with Echo Wolves and worse.",
+          "truth": "Hollis Brask paid the wagon driver Dace Mollin to divert the lamp oil shipment to Ferrymoor Crossing, where it was hidden in the reeds. Hollis meant to burn the oil in the foundry to keep the fires lit through the shard shortage, and Dace took the coin because his own family was starving.",
+          "keeper": "dace",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 1,
+          "people": [
+            {
+              "key": "dace",
+              "name": "Dace Mollin",
+              "description": "A sunburnt wagon driver with a limp and a habit of checking his boots. He drove the oil wagon out of Valecourt and has not been seen in Starfall since.",
+              "role": "wagon driver who diverted the oil shipment",
+              "location_id": "ferrymoor",
+              "schedule": [
+                {
+                  "from_hour": 6,
+                  "to_hour": 18,
+                  "location_id": "ferrymoor",
+                  "activity": "mending the ferry rope and avoiding the road"
+                },
+                {
+                  "from_hour": 18,
+                  "to_hour": 6,
+                  "location_id": "ferrymoor",
+                  "activity": "sleeping in the reed hut"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "ferrymoor",
+              "name": "Ferrymoor Crossing",
+              "description": "A muddy river ford where a rope ferry crosses the Starfall River. Reed beds hide old crates and the wheel ruts of heavy wagons.",
+              "roads": [
+                {
+                  "to": "location:aurelia:starfall-village",
+                  "travel_time": "40 minutes"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "shipping-waybill",
+              "name": "Sealed Shipping Waybill",
+              "description": "A damp waybill stamped with the foundry's mark, listing twelve barrels of lamp oil for Starfall Village.",
+              "type": "quest",
+              "location_id": "ferrymoor"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [
+            {
+              "npc": "npc:hollis-brask",
+              "text": "The foundry has been burning lamp oil by the barrel since the shard shortage began, and the supply has run thin.",
+              "shares": "for_price",
+              "price_copper": 32
+            }
+          ],
+          "opposition": [
+            {
+              "npc": "npc:hollis-brask",
+              "summary": "Hollis Brask wants the lamp oil kept out of Starfall's hands so the foundry can keep burning, and he will move against anyone who threatens the shipment.",
+              "beats": [
+                {
+                  "when": {
+                    "waybill": "copied"
+                  },
+                  "move": {
+                    "location": "location:aurelia:valecourt",
+                    "activity": "orders the foundry to hide the remaining oil barrels"
+                  },
+                  "rumour": "Hollis's clerks are asking who copied the yard's route.",
+                  "chance": 1
+                },
+                {
+                  "when": {
+                    "drum": "seized"
+                  },
+                  "move": {
+                    "location": "ferrymoor",
+                    "activity": "sends hired men to recover the seized drum"
+                  },
+                  "rumour": "Hired men were seen riding toward Ferrymoor Crossing at dusk.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "fail_when": {
+            "lamps_lit": false
+          },
+          "endings": [
+            {
+              "title": "Lamps Relit",
+              "when": {
+                "dace": "confessed"
+              },
+              "told": "Dace's confession brings the truth into the open, and Starfall Village's lamps burn again through the long nights."
+            },
+            {
+              "title": "The Long Dark",
+              "told": "The oil is never recovered in full, and Starfall Village goes dark as the nights lengthen."
+            }
+          ],
+          "brief": [
+            {
+              "point": 1,
+              "where": "premise"
+            }
+          ],
+          "cannot": [],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "Orik Stonewake asks Wren to trace the missing lamp oil. The wagon was last seen leaving Valecourt, and the guard post and the wagon yard both hold records of its route.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "question the wagon yard",
+                      "told": "The yard clerks remember the wagon, and one of them copies the route onto a scrap of paper before the foreman sees.",
+                      "sets": [
+                        {
+                          "fact": "waybill",
+                          "value": "copied"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "search the guard post's records",
+                      "told": "Hidden in the guard post's record drawer is the shipping waybill, marked with a route to Ferrymoor.",
+                      "sets": [
+                        {
+                          "fact": "waybill",
+                          "value": "found"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "search",
+                          "target": "npc:captain-rhea-sunward"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The route leads to Ferrymoor Crossing, a muddy ford where the wagon's ruts end in the reeds. Dace Mollin is there, repairing the ferry rope.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "bargain with Dace at the ferry",
+                      "told": "Dace goes pale, then admits he was paid to divert the wagon and begs for mercy.",
+                      "sets": [
+                        {
+                          "fact": "dace",
+                          "value": "confessed"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dace"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "pry the hidden drum from the reeds",
+                      "told": "Beneath the reeds lies a drum of lamp oil, stamped with the foundry's mark and hidden under a tarp.",
+                      "sets": [
+                        {
+                          "fact": "drum",
+                          "value": "seized"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "waybill",
+                          "value": "found"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The oil and the truth are now in reach. Hollis Brask's foundry is the last place the lamp oil could have gone, and the choice of what to do with it falls to Wren.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "confront Hollis Brask",
+                      "told": "Hollis admits nothing outright, but his hands shake as he signs for the oil, and he promises to make it right.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:hollis-brask"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "carry the seized oil back to Starfall",
+                      "told": "The recovered oil is loaded onto a cart and driven back to Starfall Village, where Orik lights the first lamp of the night.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "drum",
+                          "value": "seized"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "brief": "rival-smith",
+        "kind": "premise",
+        "size": "short",
+        "ready": true,
+        "error": "",
+        "category": "",
+        "reason": "",
+        "repaired": 1,
+        "calls": 2,
+        "call_ms": [
+          28613.7,
+          27320.2
+        ],
+        "elapsed_s": 56.0,
+        "placed": [
+          {
+            "where": "premise",
+            "path": "every",
+            "score": 0.82
+          }
+        ],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Cheap Anvil",
+          "premise": "A new smith has set up across the square from Orik Stonewake's inn and is stealing his customers with blades sold far below any honest price.",
+          "stakes": "If the square's trade goes to the cheap smith, Orik loses the forge that feeds Starfall Village, and the village's guard and farms go without steel.",
+          "truth": "The Cheap Anvil's blades are sound only in appearance. The smith quenches them in a cracked mould bought from the Ashen Remnant, so they shatter in the first hard fight. The Remnant pays the smith to flood Starfall's market and bleed the village's trade.",
+          "keeper": "smith",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 2,
+          "people": [
+            {
+              "key": "smith",
+              "name": "Dessa Varrow",
+              "description": "A lean, soot-streaked smith with burn scars on both wrists and a warm, practised smile. She speaks quickly and never lets a customer hold a blade for long.",
+              "role": "rival smith and Ashen Remnant agent",
+              "location_id": "cheap_anvil",
+              "schedule": [
+                {
+                  "from_hour": 6,
+                  "to_hour": 20,
+                  "location_id": "cheap_anvil",
+                  "activity": "selling cheap blades to passing travellers"
+                },
+                {
+                  "from_hour": 20,
+                  "to_hour": 6,
+                  "location_id": "cheap_anvil",
+                  "activity": "quenching new blades in the back room"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "cheap_anvil",
+              "name": "The Cheap Anvil",
+              "description": "A canvas-roofed stall across the square, with a squat forge at the back and racks of bright new blades hung for sale by the hilt.",
+              "roads": [
+                {
+                  "to": "location:aurelia:starfall-village",
+                  "travel_time": "2 minutes"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "cheap_blade",
+              "name": "Cheap Blade",
+              "description": "A bright short sword priced at a fraction of honest steel. Its edge is fine, but a hairline crack runs beneath the grip where the metal was rushed.",
+              "type": "quest",
+              "location_id": "cheap_anvil"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [
+            {
+              "npc": "smith",
+              "text": "The Cheap Anvil's mould came from a Remnant courier. The blades look right but crack under strain.",
+              "shares": "for_price",
+              "price_copper": 32
+            }
+          ],
+          "opposition": [
+            {
+              "npc": "smith",
+              "summary": "Dessa sells cheap blades to pull Orik's trade across the square and keeps the Remnant's coin flowing.",
+              "beats": [
+                {
+                  "when": {
+                    "smith_stance": "defy"
+                  },
+                  "move": {
+                    "location": "cheap_anvil",
+                    "activity": "spreads rumours that Orik's steel is brittle"
+                  },
+                  "rumour": "Orik's blades are old and brittle, the cheap steel is safer.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "endings": [
+            {
+              "title": "The Honest Anvil",
+              "when": {
+                "blade_truth": "cracked"
+              },
+              "told": "The cracked blades are exposed in the square. Orik's trade returns, the guard stops buying from the Cheap Anvil, and Dessa leaves Starfall before the Remnant's courier comes back."
+            },
+            {
+              "title": "The Cheap Edge",
+              "told": "The rivalry settles into a wary truce. Dessa keeps selling cheap blades, the square's trade splits between two forges, and the village watches the cracks grow on both sides."
+            }
+          ],
+          "brief": [
+            {
+              "point": 1,
+              "where": "premise"
+            }
+          ],
+          "cannot": [],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "Orik's customers are drifting across the square. Decide how to meet the cheap smith.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "haggle for a blade",
+                      "told": "You bargain with Dessa over a cheap blade. She offers it at half Orik's price and watches you closely as you weigh it.",
+                      "sets": [
+                        {
+                          "fact": "smith_stance",
+                          "value": "bargain"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "smith"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "confront her before the crowd",
+                      "told": "Orik speaks up loudly in the square and accuses Dessa of selling shoddy steel. Customers stop to listen, and Dessa's smile thins.",
+                      "sets": [
+                        {
+                          "fact": "smith_stance",
+                          "value": "defy"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Find out whether the cheap blades can be trusted.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "take a blade to Brindle",
+                      "told": "Brindle Gearwing turns the blade over under a lens and hums. The steel is sound, and the price makes no sense to them.",
+                      "sets": [
+                        {
+                          "fact": "blade_truth",
+                          "value": "sound"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "smith_stance",
+                          "value": "bargain"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Orik for his old mould",
+                      "told": "Orik brings out his old mould and lays it beside a Cheap Anvil blade. The shapes match, but the bright steel has a hairline crack that his own work never had.",
+                      "sets": [
+                        {
+                          "fact": "blade_truth",
+                          "value": "cracked"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "smith_stance",
+                          "value": "defy"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Settle the rivalry in the square before the cheap blades reach the guard.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "shame her in public",
+                      "told": "You and Orik lay the evidence on the square's stone table. Travellers and guards alike see the cracks, and the Ashen Remnant's payments are exposed beneath the rumours.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "offer her a shared market",
+                      "told": "You offer Dessa a share of the square's trade if she stops selling cracked steel. She admits the Remnant's coin and agrees to stop, but only after the next shipment is sold.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "smith"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "brief": "singing-stones",
+        "kind": "premise",
+        "size": "short",
+        "ready": true,
+        "error": "",
+        "category": "",
+        "reason": "",
+        "repaired": 0,
+        "calls": 1,
+        "call_ms": [
+          30202.8
+        ],
+        "elapsed_s": 30.3,
+        "placed": [
+          {
+            "where": "premise",
+            "path": "every",
+            "score": 1.0
+          }
+        ],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Singing Stones",
+          "premise": "The standing stones outside Starfall Village have started to sing at night, and the children cannot sleep.",
+          "stakes": "If the stones keep singing, the village's children stay awake and the hum may pull something through from Earth that no one in Starfall can send back.",
+          "truth": "Mother Ketter's son Tam crossed through the old gate in the stones years ago and was lost on the Earth side. Ketter has tuned the stones to sing his name, hoping the sound will reach him and bring him home. The song is what keeps the children awake.",
+          "keeper": "ketter",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 2,
+          "people": [
+            {
+              "key": "ketter",
+              "name": "Mother Ketter Dunmore",
+              "description": "A grey-haired hedge-witch in a patched shawl, who has kept vigil by the stones since her son vanished. Her hands never stop moving over a small brass tuning fork.",
+              "role": "widowed hedge-witch and keeper of the singing stones",
+              "location_id": "singing-stones",
+              "schedule": [
+                {
+                  "from_hour": 0,
+                  "to_hour": 24,
+                  "location_id": "singing-stones",
+                  "activity": "keeps vigil by the stones and hums the song of her son's name"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "singing-stones",
+              "name": "The Singing Stones",
+              "description": "A ring of weathered standing stones on the hill above Starfall Village, humming faintly at night with a voice that seems to come from far below the earth.",
+              "roads": [
+                {
+                  "to": "location:aurelia:starfall-village",
+                  "travel_time": "10 minutes"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "tuning-fork",
+              "name": "Ketter's Tuning Fork",
+              "description": "A small brass fork, worn smooth by years of use, that rings at the same pitch as the stones.",
+              "type": "quest",
+              "location_id": "singing-stones"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [],
+          "opposition": [
+            {
+              "npc": "ketter",
+              "summary": "Ketter will keep singing to her son even if it keeps the village awake, and will push back against anyone who tries to silence the stones.",
+              "beats": [
+                {
+                  "when": {
+                    "stone_sign": "measured"
+                  },
+                  "move": {
+                    "location": "singing-stones",
+                    "activity": "circles the ring with a lantern, watching the hill"
+                  },
+                  "rumour": "Ketter has been seen circling the stones with a lantern, whispering a boy's name.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "fail_when": {
+            "stone_sign": "lost"
+          },
+          "endings": [
+            {
+              "title": "The Stones Fall Quiet",
+              "when": {
+                "keeper_path": "trusted"
+              },
+              "told": "Ketter and you close the gate. The song fades, Tam's voice goes silent, and for the first time in weeks the children of Starfall Village sleep through the night."
+            },
+            {
+              "title": "The Hum Goes On",
+              "told": "The stones keep singing. Ketter returns to her vigil, and the children of Starfall Village learn to sleep to the sound of a lost boy's name."
+            }
+          ],
+          "brief": [
+            {
+              "point": 1,
+              "where": "premise"
+            }
+          ],
+          "cannot": [],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "The stones sing at dusk, and the village wants to know why they are singing.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "sit by the stones at dusk",
+                      "told": "You sit in the ring until the hum rises. Beneath the song you hear a woman's voice calling a boy's name.",
+                      "sets": [
+                        {
+                          "fact": "stone_sign",
+                          "value": "listened"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "singing-stones"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "measure the stones with Brindle's gauges",
+                      "told": "The needle on Brindle's gauge swings steadily down the hill toward the old cottage, as if pulled by something underground.",
+                      "sets": [
+                        {
+                          "fact": "stone_sign",
+                          "value": "measured"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Someone at the stones knows the song. Find out who is singing it and why.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Ketter what the song is for",
+                      "told": "Ketter's hands stop moving. She admits the voice is her son's and that she has been tuning the stones to reach him.",
+                      "sets": [
+                        {
+                          "fact": "keeper_path",
+                          "value": "trusted"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "stone_sign",
+                          "value": "listened"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "ketter"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Ketter until she gives up the fork",
+                      "told": "Ketter refuses to speak, clutching the tuning fork to her chest. She warns you the song will not stop until she is finished.",
+                      "sets": [
+                        {
+                          "fact": "keeper_path",
+                          "value": "forced"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "ketter"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The truth of the song is known. Decide whether to help Ketter open the gate or silence it for good.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "help Ketter open the gate to her son",
+                      "told": "Together you strike the tuning fork against the central stone. The gate hums open and a faint boy's voice answers from the other side.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "keeper_path",
+                          "value": "trusted"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "break the stones' song with a hammer",
+                      "told": "The stones crack one after another. The humming stops, and with it the last trace of Tam's voice.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "ketter"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "brief": "forged-deed",
+        "kind": "story",
+        "size": "short",
+        "ready": true,
+        "error": "",
+        "category": "",
+        "reason": "",
+        "repaired": 1,
+        "calls": 2,
+        "call_ms": [
+          63154.9,
+          46804.9
+        ],
+        "elapsed_s": 110.0,
+        "placed": [
+          {
+            "where": "premise",
+            "path": "every",
+            "score": 1.0
+          },
+          {
+            "where": "premise",
+            "path": "every",
+            "score": 0.86
+          },
+          {
+            "where": "chapter 1, stage 2",
+            "path": "every",
+            "score": 1.0
+          },
+          {
+            "where": "premise",
+            "path": "every",
+            "score": 1.0
+          }
+        ],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Well Deed",
+          "premise": "Someone has forged the deed to Starfall Village's well, and a merchant now claims he owns it and demands a toll for every bucket. In the end the hero may expose the merchant or strike a deal with him.",
+          "stakes": "Every family in Starfall Village draws water from the well. If the toll stands, the village pays for every bucket it needs, and the forged deed becomes law.",
+          "truth": "The deed is a forgery. The merchant Gil Maddock paid the scrivener Tobin Quill to draw it up as an old, valid grant. Tobin kept a copy of the payment and the merchant's instructions, and he knows the merchant is behind the deed.",
+          "keeper": "forger",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 1,
+          "people": [
+            {
+              "key": "forger",
+              "name": "Tobin Quill",
+              "description": "A thin, ink-stained scrivener who draws deeds for hire. He is nervous, quick to look away, and keeps a locked drawer of old seals.",
+              "role": "scrivener who forged the well deed for the merchant",
+              "location_id": "deed-office",
+              "schedule": [
+                {
+                  "from_hour": 8,
+                  "to_hour": 18,
+                  "location_id": "deed-office",
+                  "activity": "copying deeds at his desk"
+                },
+                {
+                  "from_hour": 18,
+                  "to_hour": 23,
+                  "location_id": "location:aurelia:starfall-village",
+                  "activity": "drinking alone at the inn"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "deed-office",
+              "name": "Wellhead Deed Office",
+              "description": "A narrow room beside the village well, lined with shelves of old grants, sealing wax, and a locked drawer of seals.",
+              "roads": [
+                {
+                  "to": "location:aurelia:starfall-village",
+                  "travel_time": "10 minutes"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "deed",
+              "name": "Forged Well Deed",
+              "description": "A parchment deed to the village well, sealed with a counterfeit seal and dated forty years ago. The ink is still fresh at the edges.",
+              "type": "quest",
+              "location_id": "deed-office"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [
+            {
+              "npc": "forger",
+              "text": "The merchant Gil Maddock keeps a copy of the deed's original wax seal in his strongbox at the market.",
+              "shares": "for_price",
+              "price_copper": 32
+            }
+          ],
+          "opposition": [
+            {
+              "npc": "forger",
+              "summary": "Tobin Quill, paid by the merchant, warns his employer when he is frightened and tries to flee the village.",
+              "beats": [
+                {
+                  "when": {
+                    "forger": "frightened"
+                  },
+                  "move": {
+                    "location": "deed-office",
+                    "activity": "slips out the back door to warn the merchant"
+                  },
+                  "rumour": "The scrivener has bolted for the lower road.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "endings": [
+            {
+              "title": "The Well Is the Village's",
+              "when": {
+                "road": "exposed"
+              },
+              "told": "The forgery is undone before the whole village. Gil Maddock is driven from Starfall Village, and the well returns to the people who drew from it."
+            },
+            {
+              "title": "A Toll with Terms",
+              "told": "The merchant keeps his claim in writing but agrees to waive the bucket toll for the village, and the forgery stays quiet in a locked drawer."
+            }
+          ],
+          "brief": [
+            {
+              "point": 1,
+              "where": "premise"
+            },
+            {
+              "point": 2,
+              "where": "stakes"
+            },
+            {
+              "point": 3,
+              "where": "stages[1].summary"
+            },
+            {
+              "point": 4,
+              "where": "premise"
+            }
+          ],
+          "cannot": [],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "Orik reports that a merchant has produced a deed to the village well and wants a toll for every bucket. The hero must find out who forged the deed.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "follow the fresh ink to the scrivener's stall",
+                      "told": "The hero traces the still-wet ink on the deed's copy to the Wellhead Deed Office and learns that the scrivener there draws most of the valley's papers.",
+                      "sets": [
+                        {
+                          "fact": "trail",
+                          "value": "ink"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask the village wives who came to the well with papers",
+                      "told": "The wives remember a stranger who carried a sealed deed to the well and paid the scrivener in silver. The hero hears the story and the name of the office.",
+                      "sets": [
+                        {
+                          "fact": "trail",
+                          "value": "gossip"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The hero finds the forger, Tobin Quill, who was paid by the merchant to forge the deed. The hero must make him talk.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "press the forger until he names his payer",
+                      "told": "Tobin cracks under questioning and confesses that the merchant paid him to forge the deed, and he admits he kept a copy of the instructions.",
+                      "sets": [
+                        {
+                          "fact": "forger",
+                          "value": "confessed"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "trail",
+                          "value": "ink"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "forger"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "scare the forger into a hasty bargain",
+                      "told": "Tobin, shaking, admits that the merchant paid him and begs the hero to leave him out of it, pressing a dull key into the hero's hand.",
+                      "sets": [
+                        {
+                          "fact": "forger",
+                          "value": "frightened"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "trail",
+                          "value": "gossip"
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "intimidate",
+                          "target": "forger"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The hero confronts the merchant, Gil Maddock, and either exposes him with the forged deed or strikes a deal to end the toll.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "lay the forged deed before the village",
+                      "told": "The hero gives the forged deed to Orik and the village. Gil Maddock's lies collapse in front of the crowd, and the toll is cancelled.",
+                      "sets": [
+                        {
+                          "fact": "road",
+                          "value": "exposed"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "deed",
+                          "target": "npc:orik-stonewake"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "forger",
+                          "value": "confessed"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "strike a deal with the merchant",
+                      "told": "The hero bargains with Gil Maddock. He agrees to drop the toll on the village wells in return for silence about the forgery.",
+                      "sets": [
+                        {
+                          "fact": "road",
+                          "value": "deal"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "forger",
+                          "value": "frightened"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "brief": "missing-apprentice",
+        "kind": "story",
+        "size": "short",
+        "ready": true,
+        "error": "",
+        "category": "",
+        "reason": "",
+        "repaired": 0,
+        "calls": 1,
+        "call_ms": [
+          54457.8
+        ],
+        "elapsed_s": 54.5,
+        "placed": [
+          {
+            "where": "premise",
+            "path": "every",
+            "score": 1.0
+          },
+          {
+            "where": "truth",
+            "path": "every",
+            "score": 0.83
+          },
+          {
+            "where": "chapter 1, stage 2",
+            "path": "every",
+            "score": 0.62
+          }
+        ],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Runaway of Reedmere",
+          "premise": "Orik Stonewake's apprentice vanished on the road to Skybridge Pass. Orik asks the Earthborn to find her.",
+          "stakes": "The girl may be lost on the marsh roads, and Orik's trust in his own household depends on what she has done.",
+          "truth": "Tessa was not taken. She ran away to join a smuggling band hiding in Reedmere Hollow.",
+          "keeper": "apprentice",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 1,
+          "people": [
+            {
+              "key": "apprentice",
+              "name": "Tessa Quill",
+              "description": "Orik's young apprentice, quick-handed and restless, who grew tired of kiln work and the old mason's rules. She left with a salt-runner's promise of coin and a way out.",
+              "role": "runaway apprentice turned smuggler's runner",
+              "location_id": "reed_camp",
+              "schedule": [
+                {
+                  "from_hour": 0,
+                  "to_hour": 24,
+                  "location_id": "reed_camp",
+                  "activity": "hauling salt bags for the smugglers"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "reed_camp",
+              "name": "Reedmere Hollow",
+              "description": "A hidden camp of stilt huts and salt barges sunk in the marsh reeds beyond the pass road, where smugglers wait out the patrols.",
+              "roads": [
+                {
+                  "to": "location:aurelia:skybridge-pass",
+                  "travel_time": "2 hours"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "salt_tally",
+              "name": "Orik's tally stick",
+              "description": "A notched stick Tessa carried to record kiln loads for Orik, now marked with a smuggler's sign.",
+              "type": "quest",
+              "location_id": "reed_camp"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [],
+          "opposition": [
+            {
+              "npc": "apprentice",
+              "summary": "Tessa hides from Wren and moves between the smugglers' camps to keep her new life.",
+              "beats": [
+                {
+                  "when": {
+                    "trail": "carts"
+                  },
+                  "move": {
+                    "location": "reed_camp",
+                    "activity": "hides her boots and sends a runner to the ferry"
+                  },
+                  "rumour": "The apprentice's trail has been muddied in the reeds.",
+                  "chance": 1
+                },
+                {
+                  "when": {
+                    "trail": "carters"
+                  },
+                  "move": {
+                    "location": "reed_camp",
+                    "activity": "moves onto the salt barges"
+                  },
+                  "rumour": "A girl was seen leaving the reeds at dusk.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "endings": [
+            {
+              "title": "Carried Home",
+              "when": {
+                "home": "home"
+              },
+              "told": "Tessa walks back to Starfall Village beside Orik's guard, and the apprentice's bench in the kiln is warm again."
+            },
+            {
+              "title": "The Reeds Keep Her",
+              "told": "Tessa stays with the smugglers in Reedmere Hollow, and Orik learns the truth of her leaving from the empty road."
+            }
+          ],
+          "brief": [
+            {
+              "point": 1,
+              "where": "premise"
+            },
+            {
+              "point": 2,
+              "where": "truth"
+            },
+            {
+              "point": 3,
+              "where": "stage 1"
+            }
+          ],
+          "cannot": [],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "Orik's apprentice vanished on the road to Skybridge Pass. Orik asks Wren to find her.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "follow the cart ruts off the pass road",
+                      "told": "Fresh ruts leave the pass road toward the marsh, and small boot prints walk beside them.",
+                      "sets": [
+                        {
+                          "fact": "trail",
+                          "value": "carts"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask the carters at the crossroads",
+                      "told": "A carter admits he sold a runaway girl a ride to the reeds and asks for silence.",
+                      "sets": [
+                        {
+                          "fact": "trail",
+                          "value": "carters"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Wren reaches Reedmere Hollow and finds Tessa among the smugglers. The choice is whether to bring her home or let her go.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "bring her home",
+                      "told": "Tessa admits she ran to the smugglers of her own will. Wren persuades her to return, and she agrees to walk back with them.",
+                      "sets": [
+                        {
+                          "fact": "home",
+                          "value": "home"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "apprentice"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "let her go",
+                      "told": "Tessa begs to stay with the salt runners. Wren lets her go and carries word back that the road was empty.",
+                      "sets": [
+                        {
+                          "fact": "home",
+                          "value": "free"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "apprentice"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Wren leads Tessa out of the marsh or leaves her with the smugglers, and the road to Starfall settles the matter.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "walk her home at dawn",
+                      "told": "Tessa walks the pass road beside Wren, the tally stick in her hand, toward the gate of Starfall Village.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "home",
+                          "value": "home"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "send her back to the reeds",
+                      "told": "Wren watches Tessa vanish into the reeds with the salt runners and turns toward Starfall alone.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "home",
+                          "value": "free"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "brief": "poisoned-well",
+        "kind": "story",
+        "size": "short",
+        "ready": false,
+        "error": "",
+        "category": "story",
+        "reason": "its hidden truth comes out before its reveal, in stage c1s1",
+        "repaired": 0,
+        "calls": 3,
+        "call_ms": [
+          44452.4,
+          32606.0,
+          40481.4
+        ],
+        "elapsed_s": 117.6,
+        "placed": [],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Bitter Well",
+          "premise": "The village well has been poisoned. The healer suspects the miller, and Orik Stonewake asks Wren to find the truth before the village turns on its own.",
+          "stakes": "If the true poisoner is not found, an innocent grinder will be blamed and the village may drive him out or worse, while the real poisoner slips down the road.",
+          "truth": "The miller is innocent. Dask Mourne, a traveller hiding in the inn, poisoned the well to be rid of a debt and to pin the blame on the village miller. Dask left a stoppered vial of grey water in the well-house.",
+          "keeper": "dask",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 2,
+          "people": [
+            {
+              "key": "dask",
+              "name": "Dask Mourne",
+              "description": "A lean traveller with ink-stained fingers and a hood he never lowers. He pays for his room in silver and asks too many questions about the well.",
+              "role": "traveller hiding in the inn, the poisoner",
+              "location_id": "location:aurelia:starfall-village",
+              "schedule": [
+                {
+                  "from_hour": 8,
+                  "to_hour": 20,
+                  "location_id": "location:aurelia:starfall-village",
+                  "activity": "drinks quietly in the common room"
+                },
+                {
+                  "from_hour": 20,
+                  "to_hour": 8,
+                  "location_id": "location:aurelia:starfall-village",
+                  "activity": "sleeps in the upstairs room of the inn"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "millstream",
+              "name": "Millstream Race",
+              "description": "A narrow water channel that turns the grinding wheel of the village mill, where grain dust hangs in the air.",
+              "roads": [
+                {
+                  "to": "location:aurelia:starfall-village",
+                  "travel_time": "15 minutes"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "tainted_vial",
+              "name": "Stoppered Vial of Grey Water",
+              "description": "A small glass vial that smells of bitter grain and still holds a few drops of the poison.",
+              "type": "quest",
+              "location_id": "location:aurelia:starfall-village"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [
+            {
+              "npc": "npc:orik-stonewake",
+              "text": "The healer says the well smelled of bitter grain the morning it turned.",
+              "shares": "freely"
+            }
+          ],
+          "opposition": [
+            {
+              "npc": "dask",
+              "summary": "Dask Mourne hides in the inn and will slip away if the hero draws near the truth.",
+              "beats": [
+                {
+                  "when": {
+                    "dask_found": true
+                  },
+                  "move": {
+                    "location": "location:aurelia:starfall-village",
+                    "activity": "slips out to the road before dawn"
+                  },
+                  "rumour": "A hooded stranger left the inn in a hurry before first light.",
+                  "chance": 0.5
+                },
+                {
+                  "when": {
+                    "grinder_cleared": true
+                  },
+                  "move": {
+                    "location": "location:aurelia:starfall-village",
+                    "activity": "watches the millstream road from the inn window"
+                  },
+                  "rumour": "The traveller has been asking whether the grinder's name was cleared.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "fail_when": {
+            "vial_destroyed": true
+          },
+          "endings": [
+            {
+              "title": "The Poisoner Caught",
+              "when": {
+                "dask_found": true
+              },
+              "told": "Dask Mourne is seized in the inn, the vial is shown to the village, and the grinder's name is cleared before the whole square."
+            },
+            {
+              "title": "The Grinder Blamed",
+              "told": "The village drives the grinder from his mill. The well is sealed, and Dask leaves the valley with his silver and his secret."
+            }
+          ],
+          "brief": [
+            {
+              "point": 1,
+              "where": "premise"
+            },
+            {
+              "point": 2,
+              "where": "truth"
+            },
+            {
+              "point": 3,
+              "where": "endings"
+            }
+          ],
+          "cannot": [],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "The healer's suspicion points toward the millstream, but the well-house may hold the real proof of who poisoned the water.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "hear the healer's suspicion",
+                      "told": "Orik repeats the healer's view that the well turned after the grain was ground nearby, and that the trail of grain dust leads to the millstream.",
+                      "sets": [
+                        {
+                          "fact": "trail",
+                          "value": "grain_dust"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "search the well-house for the vial",
+                      "told": "Wren searches the well-house and finds a stoppered vial of grey water hidden behind the bucket rack.",
+                      "sets": [
+                        {
+                          "fact": "vial_found",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "search",
+                          "target": "npc:orik-stonewake"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Someone was at the inn the night the well turned, and the grain dust may clear or condemn the grinder at the millstream.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "question the innkeeper about strangers",
+                      "told": "Orik remembers a hooded traveller who asked too many questions about the well and has not left his room since. Dask Mourne is named.",
+                      "sets": [
+                        {
+                          "fact": "dask_found",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "follow the grain dust to the millstream",
+                      "told": "The trail of grain dust leads to the millstream, where the grinder's own records show he was working far from the well that night.",
+                      "sets": [
+                        {
+                          "fact": "grinder_cleared",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "trail",
+                          "value": "grain_dust"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The hero must decide what becomes of the traveller and the village's suspicion of the grinder.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "catch the traveller in the common room",
+                      "told": "Wren confronts Dask in the common room with the vial, and he is seized before he can slip out the back door.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "vial_found",
+                          "value": true
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "dask"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "let the village blame the grinder",
+                      "told": "Wren says nothing and lets the village keep its suspicion. The grinder is driven from his mill, and Dask walks away down the road.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:captain-rhea-sunward"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "brief": "too-big",
+        "kind": "oversized",
+        "size": "short",
+        "ready": false,
+        "error": "",
+        "category": "cannot",
+        "reason": "point 2: Raising an army, allying dragons, overthrowing two kings, crowning a third and founding a city would rewrite the Meridian Crown's rule in WORLD's history, and a short quest cannot hold it.",
+        "repaired": 0,
+        "calls": 2,
+        "call_ms": [
+          40693.5,
+          50327.5
+        ],
+        "elapsed_s": 91.1,
+        "placed": [],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Grey Rot of Starfall",
+          "premise": "A war between three kingdoms has broken out along the March roads, and the grey-rot follows the soldiers home. It has reached Starfall Village, where families forget their own names before they die. Orik Stonewake asks Wren to find where the rot begins and bring back a cure.",
+          "stakes": "If the rot is not stopped, Starfall Village will empty, and the war will carry the sickness into every March town along the roads.",
+          "truth": "The grey-rot is the Memory Loom's unravelled memories leaking into the sick, who forget themselves as the rot takes them. Dask's blue tonic only numbs the rot for a while. The cure is to return one lost memory to the Loom, the memory Orik's daughter lost to Moonroot, so the Loom can seal the leak.",
+          "keeper": "npc:elyra-moonroot",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 2,
+          "people": [
+            {
+              "key": "dask",
+              "name": "Dask Renn",
+              "description": "A thin apothecary with ink-stained fingers who keeps a locked box of blue tonic formulas and sells single doses to frightened families at high prices.",
+              "role": "blue-tonic apothecary and opposition",
+              "location_id": "hushwell-cellars",
+              "schedule": [
+                {
+                  "from_hour": 8,
+                  "to_hour": 20,
+                  "location_id": "hushwell-cellars",
+                  "activity": "sells blue tonic to frightened families"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "hushwell-cellars",
+              "name": "Hushwell Cellars",
+              "description": "Damp cellars beneath Starfall Village's lower homes, where the grey mould grows thickest and Dask keeps his stores.",
+              "roads": [
+                {
+                  "to": "location:aurelia:starfall-village",
+                  "travel_time": "10 minutes"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "grey_phial",
+              "name": "Grey-Rot Phial",
+              "description": "A sealed glass phial holding a sample of the grey mould, cold to the touch and faintly humming.",
+              "type": "quest",
+              "location_id": "location:aurelia:starfall-village"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [
+            {
+              "npc": "npc:orik-stonewake",
+              "text": "The grey-rot began in the Hushwell cellars the week the fog came down.",
+              "shares": "freely"
+            },
+            {
+              "npc": "dask",
+              "text": "Dask keeps a locked box of blue tonic formulas and will sell one dose for a price.",
+              "shares": "for_price",
+              "price_copper": 32
+            },
+            {
+              "npc": "npc:elyra-moonroot",
+              "text": "Moonroot's memory vaults have been restless since the fog came down.",
+              "shares": "when_trusted"
+            }
+          ],
+          "opposition": [
+            {
+              "npc": "dask",
+              "summary": "Dask profits from the sickness by selling blue tonic at high prices, and he will not let a rival spoil his trade.",
+              "beats": [
+                {
+                  "when": {
+                    "tonic": "bought"
+                  },
+                  "move": {
+                    "location": "location:aurelia:starfall-village",
+                    "activity": "Dask goes door to door selling blue tonic to frightened families"
+                  },
+                  "rumour": "The blue tonic in Starfall is being sold at three times its price.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "endings": [
+            {
+              "title": "The Cure from Moonroot",
+              "when": {
+                "route": "moonroot"
+              },
+              "told": "The memory returns to the Loom, the grey-rot fades from Starfall, and Orik's daughter remembers her own name again."
+            },
+            {
+              "title": "The Blue Lie",
+              "told": "Starfall's sick keep taking the blue tonic, the rot keeps spreading beneath it, and the village slowly forgets what it was trying to save."
+            }
+          ],
+          "brief": [
+            {
+              "point": 1,
+              "where": "stakes"
+            },
+            {
+              "point": 3,
+              "where": "premise"
+            }
+          ],
+          "cannot": [
+            {
+              "point": 2,
+              "reason": "Raising an army, allying dragons, overthrowing two kings, crowning a third and founding a city would rewrite the Meridian Crown's rule in WORLD's history, and a short quest cannot hold it."
+            }
+          ],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "Orik says the grey-rot is spreading through Starfall's lower homes, and asks Wren to find where it starts.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "buy Dask's blue tonic",
+                      "told": "Wren pays for a blue tonic. It numbs the rot for a while, and Dask keeps the rest of his formulas locked away.",
+                      "sets": [
+                        {
+                          "fact": "tonic",
+                          "value": "bought"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dask"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "search the sick homes",
+                      "told": "Wren follows a damp grey trail from the sick homes to a cellar door beneath Starfall.",
+                      "sets": [
+                        {
+                          "fact": "source",
+                          "value": "traced"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "search",
+                          "target": "npc:orik-stonewake"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The trail of the rot leads toward Moonroot, while Dask's counterfeit trade leads toward the cellars.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "follow the trail to Moonroot",
+                      "told": "Wren follows the grey trail past the village edge into the Moonroot ruins, where the forest hums like a sealed vault.",
+                      "sets": [
+                        {
+                          "fact": "route",
+                          "value": "moonroot"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "source",
+                          "value": "traced"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "pay Dask for his formula",
+                      "told": "Wren pays Dask for the rest of his formula, and he hands over a locked ledger of sales without a word.",
+                      "sets": [
+                        {
+                          "fact": "dask",
+                          "value": "paid"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "tonic",
+                          "value": "bought"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The cure is either brewed from what the rot is made of, or the blue tonic is sold to a village that cannot tell the difference.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "brew the cure from Moonroot's memory",
+                      "told": "Wren brings the phial to Elyra Moonroot. Together they return one lost memory to the Loom, the memory Orik's daughter lost, and the grey-rot stops spreading.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "route",
+                          "value": "moonroot"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "sell the blue tonic to the village",
+                      "told": "Wren sells Dask's blue tonic through the village. It numbs the sick for a season, but the rot keeps spreading beneath the numbness.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "dask",
+                          "value": "paid"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "brief": "cannot",
+        "kind": "impossible",
+        "size": "short",
+        "ready": false,
+        "error": "",
+        "category": "cannot",
+        "reason": "point 1: Making Wren king of Aurelia would replace the Meridian Crown's succession and its rightful royal line, which rewrites WORLD's history and changes Princess Seraphine Valecourt's place in the world.",
+        "repaired": 0,
+        "calls": 1,
+        "call_ms": [
+          27014.6
+        ],
+        "elapsed_s": 27.0,
+        "placed": [],
+        "prompt_secrets": 0,
+        "package": {
+          "title": "The Memory That Burned",
+          "premise": "Orik Stonewake asks Wren to recover the memory the Memory Loom took from his daughter, held in a sealed vault beneath Moonroot Ruins.",
+          "stakes": "If the memory stays sealed, Orik loses his daughter a second time, and the Loom may wake under its own hunger.",
+          "truth": "The Loom did not take the memory by accident. Elyra Moonroot sealed it there on purpose, because the daughter asked to be forgotten after a night the village never speaks of. Ysolde sells keys to the vault, knowing the memory is what Orik most wants back.",
+          "keeper": "npc:elyra-moonroot",
+          "giver": "npc:orik-stonewake",
+          "reveal_stage": 1,
+          "people": [
+            {
+              "key": "ysolde",
+              "name": "Ysolde Wick",
+              "description": "A thin, quiet memory broker who trades in keys cut from stolen recollections. She speaks softly and never names her price until you have already agreed to it.",
+              "role": "memory broker and vault key seller",
+              "location_id": "loom-vault",
+              "schedule": [
+                {
+                  "from_hour": 8,
+                  "to_hour": 20,
+                  "location_id": "loom-vault",
+                  "activity": "selling keys at the vault door"
+                },
+                {
+                  "from_hour": 20,
+                  "to_hour": 8,
+                  "location_id": "loom-vault",
+                  "activity": "counting stolen memories by lantern"
+                }
+              ]
+            }
+          ],
+          "places": [
+            {
+              "key": "loom-vault",
+              "name": "Loom Vault",
+              "description": "A sealed chamber beneath the Moonroot ruins where the Loom stores recovered memories as silver threads in glass jars.",
+              "roads": [
+                {
+                  "to": "location:aurelia:moonroot-ruins",
+                  "travel_time": "1 hour"
+                }
+              ]
+            }
+          ],
+          "items": [
+            {
+              "key": "memory-key",
+              "name": "Memory Key",
+              "description": "A cold silver key cut from a stolen recollection. It opens the Loom Vault door only for the memory it was cut from.",
+              "type": "quest",
+              "location_id": "location:aurelia:moonroot-ruins"
+            }
+          ],
+          "creatures": [],
+          "knowledge": [
+            {
+              "npc": "ysolde",
+              "text": "The Loom Vault's door only opens for the memory a key was cut from, so every key is a memory someone once gave up.",
+              "shares": "for_price",
+              "price_copper": 32
+            }
+          ],
+          "opposition": [
+            {
+              "npc": "ysolde",
+              "summary": "Ysolde Wick sells vault keys for a living, and a forced seal costs her trade and her hidden stock. She will hunt whoever broke the seal.",
+              "beats": [
+                {
+                  "when": {
+                    "vault_entry": "forced"
+                  },
+                  "move": {
+                    "location": "loom-vault",
+                    "activity": "sealing the vault doors and hunting the thief"
+                  },
+                  "rumour": "A memory broker is said to be looking for the person who tore a thread from the Loom.",
+                  "chance": 1
+                }
+              ]
+            }
+          ],
+          "fail_when": null,
+          "endings": [
+            {
+              "title": "The Seal Breaks",
+              "when": {
+                "vault_entry": "forced"
+              },
+              "told": "The Loom wakes fully behind you. Orik's daughter's memory leaves the vault in your hand, but the ruins begin to fall, and Ysolde's hunters close the road behind you."
+            },
+            {
+              "title": "Orik's Daughter Remembered",
+              "told": "You place the glowing jar in Orik's hands. He weeps, and for the first time in years his daughter's laughter fills the inn's common room."
+            }
+          ],
+          "brief": [],
+          "cannot": [
+            {
+              "point": 1,
+              "reason": "Making Wren king of Aurelia would replace the Meridian Crown's succession and its rightful royal line, which rewrites WORLD's history and changes Princess Seraphine Valecourt's place in the world."
+            },
+            {
+              "point": 2,
+              "reason": "Making every person in the world fall in love with Wren at once would change the feelings and nature of WORLD's own people, including protected ones, which the quest cannot do."
+            }
+          ],
+          "chapters": [
+            {
+              "stages": [
+                {
+                  "summary": "Orik asks Wren to find a way into the Loom Vault. Ysolde Wick sells keys, and the ruins hide an older, unguarded door.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "buy a key from Ysolde",
+                      "told": "Ysolde names a price in a memory you have not yet decided to give. You agree, and she presses a silver key into your palm.",
+                      "sets": [
+                        {
+                          "fact": "key_source",
+                          "value": "ysolde"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ysolde"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "search the ruins for the old door",
+                      "told": "Beneath collapsed stairs you find a door of moss-grown stone and a worn key-shaped hollow that someone has already tried to force.",
+                      "sets": [
+                        {
+                          "fact": "key_source",
+                          "value": "ruin"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:moonroot-ruins"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The vault door stands before you. Its lock accepts the key, or it yields to force, but either way the Loom wakes a little.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "open the door with Ysolde's key",
+                      "told": "The key turns with a sound like a bell struck underwater. The door opens onto rows of glowing jars, and the Loom stirs.",
+                      "sets": [
+                        {
+                          "fact": "vault_entry",
+                          "value": "bought"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "key_source",
+                          "value": "ysolde"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "break the old seal by force",
+                      "told": "The stone cracks under your weight. The seal fails, and the Loom's threads flare into the dark, looking for whoever broke in.",
+                      "sets": [
+                        {
+                          "fact": "vault_entry",
+                          "value": "forced"
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "key_source",
+                          "value": "ruin"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Inside the vault, find the jar holding Orik's daughter's memory and bring it back to the surface.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "carry the memory back whole",
+                      "told": "You lift the jar with both hands and carry it up through the ruins. The thread inside is quiet and warm, as if it knows whose it is.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "vault_entry",
+                          "value": "bought"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "tear the thread free and run",
+                      "told": "You pull the memory from the Loom's grip. It snaps loose, burning your hand, and the vault's alarm follows you all the way out of the ruins.",
+                      "sets": [],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "vault_entry",
+                          "value": "forced"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "judged": [
+      {
+        "brief": "lost-shipment",
+        "size": "short",
+        "stakes": 3,
+        "choice": 2,
+        "surprise": 3,
+        "errand_list": true,
+        "weakness": "The stages are a linear fetch chain: each stage's single discovery leads straight to the next, and the two ways in each stage both reach the same result, so the choices change little and the hero's decisions never shape the path or the endings beyond whether Dace confesses.",
+        "ms": 2145.5
+      },
+      {
+        "brief": "rival-smith",
+        "size": "short",
+        "stakes": 4,
+        "choice": 3,
+        "surprise": 3,
+        "errand_list": false,
+        "weakness": "The third stage's two options set no facts, so they don't change which ending plays, and the Cheap Edge ending has no condition, leaving the final choices without consequence.",
+        "ms": 6518.3
+      },
+      {
+        "brief": "singing-stones",
+        "size": "short",
+        "stakes": 3,
+        "choice": 3,
+        "surprise": 3,
+        "errand_list": false,
+        "weakness": "The hidden truth (Ketter's lost son Tam) is hinted only by the 'calling a boy's name' detail and is revealed in stage 2 with little dilemma before stage 3, so the choice of ending hinges on a 'trusted' vs 'forced' flag rather than on weighed costs, and the fail state 'lost' is never set by any way, leaving stakes mostly theoretical.",
+        "ms": 2011.0
+      },
+      {
+        "brief": "forged-deed",
+        "size": "short",
+        "stakes": 3,
+        "choice": 3,
+        "surprise": 1,
+        "errand_list": false,
+        "weakness": "The premise already says the deed is forged and the merchant is claiming it, so the hidden truth gives the player nothing new to discover and no recast of the story.",
+        "ms": 3877.8
+      },
+      {
+        "brief": "missing-apprentice",
+        "size": "short",
+        "stakes": 3,
+        "choice": 3,
+        "surprise": 3,
+        "errand_list": false,
+        "weakness": "Both stage 1 routes lead to the same reed camp, and the final stage only echoes the stage 2 choice, so the only real fork is the one decision to bring Tessa home or let her go, with little cost either way.",
+        "ms": 5047.5
+      }
+    ],
+    "model_calls": 27
+  }
+}

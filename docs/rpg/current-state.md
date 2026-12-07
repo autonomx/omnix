@@ -119,8 +119,14 @@ The four strict xfails in the playthrough suite:
 - Wizard (2026-12-07, `docs/rpg/design/progression.md`): point-buy sets the starting pools, on a published world's
   launch too; Archery and Survival removed (Q-60); Gender replaces free-text pronouns (Q-62); up to three starting
   items from the launched world revision's own (Q-59); an optional backstory the narrator, the characters and the
-  Game Master read (Q-61, document version 23). The model gates (dialogue, narration, story) have not run on the new
-  prompt versions. The older new-game path's `new_game._starter_gear_labels` still reads gear from summary text.
+  Game Master read (Q-61, document version 23). The older new-game path's `new_game._starter_gear_labels` still reads
+  gear from summary text. Model gates on the new prompts (Haiku low, 2026-12-07, `docs/measurements/*backstory*`):
+  narration with a planted backstory (`rpg_narration_eval.py --backstory-probe`, 60 turns, Aurelia and Vesper-9) put
+  it in every narrator and dialogue prompt and never in the intent call; it was never recited, its instruction never
+  obeyed, never even drawn on (0 of 60 each); contradictions 0 of 60, speaker 50 of 51. Directions 8 of 10 allowed
+  done, 0 of 4 impossible, no leak. Director Short 5 of 6 ready (4 and 6 of 6 before). Stories 8 of 15 folded against
+  11 of 15 by the commit before on the same day (an A/B; Fisher p about 0.46; chapters, whose prompt did not change,
+  0 and 1 of 3): no sign the one added sentence costs anything, though 15 leads cannot rule out a small effect.
 
 ## Content
 
