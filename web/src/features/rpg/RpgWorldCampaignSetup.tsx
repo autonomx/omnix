@@ -7,7 +7,14 @@ import {
   type RpgWorldRelease,
   type RpgWorldRevision,
 } from './api/rpgWorldLibraryClient';
-import { DEFAULT_PRONOUNS, genderOptions, genderPronouns } from './rpgCreateCampaignState';
+import {
+  BACKSTORY_MAX_CHARS,
+  DEFAULT_PRONOUNS,
+  STARTING_ITEM_PICKS,
+  genderOptions,
+  genderPronouns,
+} from './rpgCreateCampaignState';
+import { RpgBackstoryField, RpgStartingItemsPicker, startingItemChoicesFor } from './RpgStartingChoices';
 import './RpgWorldCampaignSetup.css';
 
 interface RpgWorldCampaignSetupProps {
@@ -57,6 +64,32 @@ function matchingRelease(
   ));
 }
 
+/** How far the world's latest World Forge run has got, as the progress panel shows it. */
+function worldForgeProgress(
+  generationRun: { status?: unknown; progress?: unknown; plan?: unknown } | undefined,
+  importedWorld: boolean,
+): { generationPercent: number; generationSummary: string; reviewRequired: boolean } {
+  const progress = record(generationRun?.progress);
+  const targets = stringList(progress.target_topic_ids ?? record(generationRun?.plan).topic_ids);
+  const completed = stringList(progress.accepted_topic_ids);
+  const review = stringList(progress.flagged_topic_ids);
+  const failedOrBlocked = stringList(progress.failed_topic_ids).length + stringList(progress.blocked_topic_ids).length;
+  const active = stringList(progress.active_topic_ids);
+  const explicitPercent = number(progress.percent, -1);
+  const generationPercent = text(generationRun?.status) === 'ready' ? 100 : Math.max(0, Math.min(100, explicitPercent >= 0
+    ? explicitPercent
+    : targets.length ? Math.round((completed.length / targets.length) * 100) : 0));
+  const reviewRequired = text(generationRun?.status) === 'review' && !importedWorld;
+  const message = reviewRequired
+    ? `${review.length} topic${review.length === 1 ? '' : 's'} need review before this world can be published.`
+    : text(progress.message)
+    || (active.length ? `Generating ${active.join(', ')}` : 'Waiting for the next World Forge task');
+  const counts = targets.length
+    ? `${completed.length} accepted, ${review.length} awaiting review, ${failedOrBlocked} failed or blocked. `
+    : '';
+  return { generationPercent, generationSummary: `${counts}${message}`, reviewRequired };
+}
+
 function protagonistOptionLabel(option: Record<string, unknown>, index: number): string {
   return text(option.name)
     || text(option.title)
@@ -77,6 +110,8 @@ export function RpgWorldCampaignSetup({
   const [playerName, setPlayerName] = useState('Alyndra');
   const [pronouns, setPronouns] = useState(DEFAULT_PRONOUNS);
   const [background, setBackground] = useState('World Traveler');
+  const [backstory, setBackstory] = useState('');
+  const [startingItems, setStartingItems] = useState<string[]>([]);
   const [build, setBuild] = useState('balanced_adventurer');
   const [difficulty, setDifficulty] = useState('normal');
   const [worldActivity, setWorldActivity] = useState('living_world');
@@ -133,25 +168,8 @@ export function RpgWorldCampaignSetup({
     text(detailQuery.data?.generation_runs?.[0]?.status),
   );
   const generationRun = detailQuery.data?.generation_runs?.[0];
-  const generationProgress = record(generationRun?.progress);
-  const generationTargets = stringList(
-    generationProgress.target_topic_ids ?? record(generationRun?.plan).topic_ids,
-  );
-  const completedTopics = stringList(generationProgress.accepted_topic_ids);
-  const reviewTopics = stringList(generationProgress.flagged_topic_ids);
-  const failedTopics = stringList(generationProgress.failed_topic_ids);
-  const blockedTopics = stringList(generationProgress.blocked_topic_ids);
-  const activeTopics = stringList(generationProgress.active_topic_ids);
-  const explicitPercent = number(generationProgress.percent, -1);
-  const generationPercent = text(generationRun?.status) === 'ready' ? 100 : Math.max(0, Math.min(100, explicitPercent >= 0
-    ? explicitPercent
-    : generationTargets.length ? Math.round((completedTopics.length / generationTargets.length) * 100) : 0));
   const importedWorld = world?.source_mode === 'imported';
-  const reviewRequired = text(generationRun?.status) === 'review' && !importedWorld;
-  const generationMessage = reviewRequired
-    ? `${reviewTopics.length} topic${reviewTopics.length === 1 ? '' : 's'} need review before this world can be published.`
-    : text(generationProgress.message)
-    || (activeTopics.length ? `Generating ${activeTopics.join(', ')}` : 'Waiting for the next World Forge task');
+  const { generationPercent, generationSummary, reviewRequired } = worldForgeProgress(generationRun, importedWorld);
 
   useEffect(() => {
     if (!scenarios.some((scenario) => scenario.id === scenarioId)) {
@@ -162,6 +180,7 @@ export function RpgWorldCampaignSetup({
   const selectedScenario = scenarios.find((scenario) => scenario.id === scenarioId);
   const selectedRevision = latestScenarioRevision(detailQuery.data?.scenario_revisions[scenarioId] ?? []);
   const selectedRelease = matchingRelease(detailQuery.data?.releases ?? [], selectedRevision);
+  const startingItemChoices = startingItemChoicesFor(detailQuery.data?.revisions, selectedRevision?.world_revision);
   const certification = record(record(selectedRelease?.document).certification);
   const launchReady = Boolean(selectedScenario && selectedRevision && selectedRelease && certification.launch_ready);
   const protagonistOptions = (record(selectedRevision?.document).protagonist_options ?? []) as unknown[];
@@ -243,6 +262,7 @@ export function RpgWorldCampaignSetup({
             name: playerName.trim() || 'Alyndra',
             pronouns: genderPronouns(pronouns),
             background: background.trim() || 'World Traveler',
+            backstory: backstory.trim().slice(0, BACKSTORY_MAX_CHARS),
             build,
           },
           gameplay: {
@@ -255,6 +275,7 @@ export function RpgWorldCampaignSetup({
             combat_lethality: combatLethality,
             companions_enabled: companionsEnabled,
             permadeath,
+            starting_items: startingItems.filter((id) => startingItemChoices.some((item) => item.id === id)),
           },
           features,
         },
@@ -312,7 +333,7 @@ export function RpgWorldCampaignSetup({
                 <section className="rpg-campaign-generation-progress" aria-label="World Forge progress">
                   <div><strong>{reviewRequired ? 'World Forge generation complete' : `World Forge: ${generationPercent}%`}</strong><span>{text(generationRun.status, 'pending')}</span></div>
                   <progress value={generationPercent} max="100">{generationPercent}%</progress>
-                  <p>{generationTargets.length ? `${completedTopics.length} accepted, ${reviewTopics.length} awaiting review, ${failedTopics.length + blockedTopics.length} failed or blocked. ` : ''}{generationMessage}</p>
+                  <p>{generationSummary}</p>
                 </section>
               ) : null}
               <p>{availableOpeningCount ? `${availableOpeningCount} authored opening scenario${availableOpeningCount === 1 ? ' is' : 's are'} available and ready to prepare for launch.` : 'Publish a launch-ready scenario before starting a campaign.'}</p>
@@ -327,7 +348,15 @@ export function RpgWorldCampaignSetup({
                 <label><span>Gender</span><select value={pronouns} onChange={(event) => setPronouns(event.currentTarget.value)}>{genderOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 <label><span>Background</span><input value={background} onChange={(event) => setBackground(event.currentTarget.value)} /></label>
                 <label><span>Build</span><select value={build} onChange={(event) => setBuild(event.currentTarget.value)}><option value="balanced_adventurer">Balanced Adventurer</option><option value="warrior">Warrior</option><option value="ranger">Ranger</option><option value="silver_tongue">Silver Tongue</option></select></label>
+                <RpgBackstoryField className="rpg-campaign-field-wide" value={backstory} onChange={setBackstory} />
               </div>
+              {startingItemChoices.length ? (
+                <>
+                  <h4>Starting items</h4>
+                  <p>Choose up to {STARTING_ITEM_PICKS} things from this world to add to your pack.</p>
+                  <RpgStartingItemsPicker choices={startingItemChoices} picked={startingItems} onChange={setStartingItems} />
+                </>
+              ) : null}
 
               <h4>Gameplay</h4>
               <div className="rpg-campaign-form-grid">

@@ -20,7 +20,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.narration.game_master.story_call import STORY_TIMEOUT_SECONDS, _context, _parse, _secrets
+from app.apps.rpg.narration.game_master.story_call import (
+    STORY_TIMEOUT_SECONDS, _HERO_RULE, _context, _parse, _secrets,
+)
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.quest import director as _director
@@ -50,7 +52,7 @@ _CHOICES = (
     "when every ending reads facts written before it) sets none: its ways differ in what is told. "
 )
 _FIRST = prompt_template(
-    "rpg.game_master.director", "1",
+    "rpg.game_master.director", "2",
     "You are the game master of a role-playing campaign. A DIRECTOR wrote a BRIEF: the premise of a quest, or its "
     "whole story. Write the story it describes as a quest the hero can play, of exactly SIZE: its chapters, stages "
     "a chapter, ways a stage, endings, and at most its new people, places, items and creatures. The BRIEF is binding: "
@@ -73,7 +75,7 @@ _FIRST = prompt_template(
     "of each stage. The truth appears only in truth and from the reveal stage's told lines on. Knowledge shares is "
     "freely, for_price, when_trusted or never. PROTECTED people are never the opposition. Use WORLD's own people, "
     "places and things by their ids where they fit; a new entry's name is one WORLD does not use. Never write the "
-    "hero's choices for them. Reply with JSON only, shaped as this example: "
+    "hero's choices for them. " + _HERO_RULE + "Reply with JSON only, shaped as this example: "
     "{{\"title\": \"...\", \"premise\": \"...\", \"stakes\": \"...\", \"truth\": \"...\", \"keeper\": \"npc id or key\", "
     "\"giver\": \"npc id or key\", \"reveal_stage\": 1, "
     "\"people\": [{{\"key\": \"clerk\", \"name\": \"...\", \"description\": \"...\", \"role\": \"...\", \"location_id\": "

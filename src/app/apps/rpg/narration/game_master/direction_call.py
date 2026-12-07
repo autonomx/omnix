@@ -114,8 +114,9 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
     turns = _sections.turn_count_of(document)
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
     return {
-        "hero": {"level": _d(_sections.player_state_of(simulation)).get("level"), "at": hero_location(simulation),
-                 "companions": companions(simulation)},
+        # Who the hero is (their name, pronouns and the player's own backstory, Q-61), and where they stand now.
+        "hero": {**_sections.hero_of(document), "level": _d(_sections.player_state_of(simulation)).get("level"),
+                 "at": hero_location(simulation), "companions": companions(simulation)},
         "present": present_now(simulation)[1],
         # A story quest by its title and current stage only (dynamic-quests.md, 4).
         "quests": [{"id": _s(row.get("quest_id") or row.get("id")), "title": row.get("title"), "status": row.get("status"),

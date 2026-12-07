@@ -351,6 +351,8 @@ def _request(
             "dialogue_quality_context": quality_context,
             "llm_prose_required": quality_context.get("llm_prose_required") is True,
             "dialogue_speaker_ids": list(dialogue_speaker_ids),
+            # Who the player plays (their name, pronouns and own backstory, Q-61), for the writer's voice only.
+            "hero": _sections.hero_of(_mapping(result.get("session"))),
             **dict(grounding_metadata),
         },
     )

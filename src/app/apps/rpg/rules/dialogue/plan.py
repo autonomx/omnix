@@ -63,7 +63,7 @@ class DialoguePlan:
     offered_rows: dict[str, dict[str, Any]] = field(default_factory=dict)  # an offer's row, when the log has none
     common_knowledge: tuple[dict[str, Any], ...] = ()  # what anyone here may know of the places and people asked of
     settled_now: tuple[dict[str, Any], ...] = ()  # the quest steps the hero's words to them do, as they are said
-    hero: dict[str, str] = field(default_factory=dict)  # the hero's name and pronouns (the playtest: "lass")
+    hero: dict[str, str] = field(default_factory=dict)  # the hero's name, pronouns (the playtest: "lass"), backstory
     wares: tuple[str, ...] = ()  # "Healing Potion for 3 silver"
     ware_names: tuple[str, ...] = ()  # each named in the line, or the line lists them itself
     sells: tuple[str, ...] = ()  # all they have in stock, asked about or not: theirs to offer (rules/dialogue/offers.py)

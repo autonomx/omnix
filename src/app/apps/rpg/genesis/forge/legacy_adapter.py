@@ -152,6 +152,7 @@ def adapt_genesis_payload_to_new_game_payload(payload: dict[str, Any]) -> dict[s
             "pronouns": identity.pronouns,
             "background": identity.background,
             "build": build,
+            "backstory": identity.backstory,
         },
         "primary_capability": primary,
         "secondary_capabilities": secondary_capabilities,

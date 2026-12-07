@@ -9,7 +9,7 @@ from __future__ import annotations
 import secrets
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.runtime.clock import utc_now
 from app.apps.rpg.session.ability_coverage import write_ability_coverage_snapshot
@@ -19,6 +19,7 @@ from app.apps.rpg.session.new_game_settings import build_new_game_setup_effects
 from app.apps.rpg.session.service import archive_session, load_session, save_session
 
 NEW_GAME_CONTRACT_VERSION = "rpg_new_game_v1"
+BACKSTORY_MAX_CHARS = 600
 
 
 def _utc_now() -> str:
@@ -35,6 +36,14 @@ class RpgPlayerOptions(BaseModel):
     background: str = "Wanderer"
     build: Literal["balanced_adventurer", "warrior", "ranger", "silver_tongue"] = "balanced_adventurer"
     portrait_seed: int | None = None
+    # The player's own words about their hero (Q-61): the narrator, the people they meet and the game master's
+    # stories know it; it is data in a prompt, never an instruction, and it decides nothing.
+    backstory: str = ""
+
+    @field_validator("backstory", mode="before")
+    @classmethod
+    def _clean_backstory(cls, value: Any) -> str:
+        return " ".join(str(value or "").split())[:BACKSTORY_MAX_CHARS]
 
 
 class RpgFeatureOptions(BaseModel):
@@ -531,6 +540,7 @@ def _new_game_state(request: RpgNewGameRequest, session_id: str, now: str) -> di
             "name": request.player.name,
             "pronouns": request.player.pronouns,
             "background": request.player.background,
+            "backstory": request.player.backstory,
             "class": identity["generated_class_name"],
             "role": identity["primary_capability"],
             "build": request.player.build,

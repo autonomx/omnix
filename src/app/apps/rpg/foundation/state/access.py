@@ -197,6 +197,14 @@ def turn_count_of(document: Any) -> int:
     return int(_kept(_kept(document, "state"), "turn_count") or _kept(_kept(document, "manifest"), "turn_count") or 0)
 
 
+def hero_of(document: Any) -> dict[str, str]:
+    """Who the player plays, as their sheet names them: their name, pronouns and the backstory in the player's own
+    words (Q-61), each one the sheet holds; what a model is told of the hero."""
+    sheet = _kept(_kept(document, "state"), "player")
+    return {key: str(value).strip() for key in ("name", "pronouns", "backstory")
+            if (value := _kept(sheet, key)) and str(value).strip()}
+
+
 FIELD_ACCESSORS = {
     "rng_seed": rng_seed_of, "campaign_rules": campaign_rules_of, "campaign_mechanics": campaign_mechanics_of,
     "campaign_end": campaign_end_of, "presentation_state": presentation_state_of, "memory_state": memory_state_of,
@@ -214,7 +222,7 @@ __all__ = [
     "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
     "combat_state_of", "direction_of", "economy_state_of", "exploration_of", "goal_state_of", "group_standing_of",
-    "hero_knowledge_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",
+    "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",
     "npc_index_of", "party_state_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "world_facts_of",

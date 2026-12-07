@@ -161,7 +161,8 @@
 
   .rpg-scenario-select,
   .rpg-create-field-grid input,
-  .rpg-create-field-grid select {
+  .rpg-create-field-grid select,
+  .rpg-create-field-grid textarea {
     background: color-mix(in srgb, var(--bg-slate-130) 82%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
     border-radius: 0.72rem;
@@ -204,6 +205,23 @@
 
   .rpg-create-check-row input {
     accent-color: var(--c-sky-750);
+  }
+
+  /* The backstory: a field across the section's whole row. */
+  .rpg-create-field-grid .rpg-create-field-wide {
+    grid-column: 1 / -1;
+  }
+
+  .rpg-create-field-grid textarea {
+    font: inherit;
+    resize: vertical;
+  }
+
+  /* The world's things a new hero may pick for their pack (Q-59). */
+  .rpg-create-section-items > p {
+    color: var(--fg-violet-830);
+    font-size: 0.82rem;
+    margin: 0 0 0.65rem;
   }
 
   .rpg-create-system-row {

@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 22
+CURRENT_SCHEMA_VERSION = 23
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -416,6 +416,14 @@ def _to_v22_directions(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v23_backstory(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 23 (Q-61): the hero's sheet keeps the player's own words about them; a hero made before has none."""
+    sheet = _safe_dict(document.get("state")).get("player")
+    if isinstance(sheet, dict):
+        sheet.setdefault("backstory", "")
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -437,6 +445,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (20, _to_v20_growth_trees),
     (21, _to_v21_settings),
     (22, _to_v22_directions),
+    (23, _to_v23_backstory),
 )
 
 

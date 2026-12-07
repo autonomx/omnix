@@ -150,6 +150,42 @@ describe('RpgWorldCampaignSetup', () => {
     });
   });
 
+  it('sends the backstory and at most three of the world revision starting items', async () => {
+    const choices = ['lantern', 'ration', 'map', 'rope'].map((id) => ({
+      id: `item:${id}`,
+      name: id.charAt(0).toUpperCase() + id.slice(1),
+      type: 'gear',
+      description: '',
+    }));
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, init });
+      if (init?.method === 'POST' && url.includes('/launch')) {
+        return jsonResponse({ ok: true, status: 'ready', session_id: 'campaign:new' });
+      }
+      if (url.includes('/library') && url.includes('/worlds/')) {
+        return jsonResponse({ ...detail, revisions: [{ revision: 3, starting_items: choices }] });
+      }
+      return jsonResponse({ ok: true, worlds: [world], scenarios: [scenario], campaigns: [], generation_runs: [] });
+    }));
+    const onSessionLaunched = vi.fn();
+    renderSetup(onSessionLaunched);
+
+    expect(await screen.findByRole('heading', { name: 'Starting items' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Backstory \(optional\)/), { target: { value: '  Owes the ferryman a favour.  ' } });
+    fireEvent.click(screen.getByLabelText('Lantern'));
+    fireEvent.click(screen.getByLabelText('Ration'));
+    fireEvent.click(screen.getByLabelText('Map'));
+    expect(screen.getByLabelText('Rope')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Launch Campaign' }));
+
+    await waitFor(() => expect(onSessionLaunched).toHaveBeenCalledWith('campaign:new'));
+    const launch = requests.find((request) => request.init?.method === 'POST' && request.url.includes('/launch'));
+    const body = JSON.parse(String(launch?.init?.body));
+    expect(body.player.backstory).toBe('Owes the ferryman a favour.');
+    expect(body.gameplay.starting_items).toEqual(['item:lantern', 'item:ration', 'item:map']);
+  });
+
   it('routes incomplete worlds back to authoring', async () => {
     const onEditWorld = vi.fn();
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {

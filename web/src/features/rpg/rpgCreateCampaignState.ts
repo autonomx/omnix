@@ -21,7 +21,6 @@ export interface BuildTemplate {
   label: string;
   detail: string;
   boosts: Record<string, number>;
-  starterGear: string[];
 }
 
 export interface CreationStage {
@@ -31,6 +30,8 @@ export interface CreationStage {
 
 export interface CampaignCreationSelections {
   background: string;
+  /** The player's own words about their hero (Q-61), optional. */
+  backstory?: string;
   buildKey: BuildKey;
   capabilities: Record<Capability, boolean>;
   characterName: string;
@@ -49,6 +50,8 @@ export interface CampaignCreationSelections {
   relationshipPreset?: string;
   seed: string;
   startingLocation: string;
+  /** The world's things picked for the starting pack, by id (Q-59). */
+  startingItems?: string[];
   stats: Record<string, number>;
   systems: {
     autosave: boolean;
@@ -83,6 +86,11 @@ export function genderLabel(pronouns: string): string {
   return genderOptions.find((option) => option.value === chosen)?.label ?? genderOptions[0].label;
 }
 
+/** How many of the world's things a new hero may pick for their pack, and how long a backstory may be (the server
+ * keeps the same bounds: `STARTING_ITEM_PICKS`, `BACKSTORY_MAX_CHARS`). */
+export const STARTING_ITEM_PICKS = 3;
+export const BACKSTORY_MAX_CHARS = 600;
+
 export const BASE_STAT = 8;
 export const MAX_STAT = 16;
 export const STAT_POOL = 20;
@@ -102,35 +110,30 @@ export const buildTemplates: BuildTemplate[] = [
     label: 'Balanced Adventurer',
     detail: 'Even stats and flexible starter gear.',
     boosts: { strength: 1, agility: 1, endurance: 2, intellect: 1, charisma: 1, perception: 2 },
-    starterGear: ['Travel cloak', 'Iron dagger', 'Trail rations x3', 'Torch x2', '10 silver'],
   },
   {
     key: 'scout',
     label: 'Road Scout',
     detail: 'Recon, ranged shots, ambush detection, and travel safety.',
     boosts: { agility: 4, perception: 4, endurance: 2 },
-    starterGear: ['Shortbow', 'Arrow bundle', 'Bedroll', 'Trail rations x4', '6 silver'],
   },
   {
     key: 'negotiator',
     label: 'Silver-Tongued Agent',
     detail: 'Dialogue, merchant pressure, recruitment, and rumor work.',
     boosts: { charisma: 4, intellect: 2, perception: 2, agility: 1 },
-    starterGear: ['Fine cloak', 'Ledger note', 'Rations x2', '15 silver'],
   },
   {
     key: 'survivor',
     label: 'Hardy Survivor',
     detail: 'HP, wilderness resilience, rests, and dangerous roads.',
     boosts: { endurance: 5, strength: 3, perception: 2 },
-    starterGear: ['Hand axe', 'Field kit', 'Rope coil', 'Rations x5', '5 silver'],
   },
   {
     key: 'scholar',
     label: 'Practical Scholar',
     detail: 'Knowledge, crafting recipes, clues, and ancient records.',
     boosts: { intellect: 4, perception: 4, charisma: 1 },
-    starterGear: ['Field journal', 'Ink kit', 'Old map', 'Torch x2', '8 silver'],
   },
 ];
 
@@ -245,6 +248,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
       background: selections.origin?.trim() || selections.background,
       build: mapBuild(selectedBuild.key),
       portrait_seed: seed,
+      backstory: (selections.backstory ?? '').trim().slice(0, BACKSTORY_MAX_CHARS),
     },
     primary_capability: primary,
     secondary_capabilities: secondary,
@@ -259,8 +263,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
     permadeath: selections.systems.permadeath,
     seed,
     initial_stats: derivedStats,
-    starter_gear: selectedBuild.starterGear,
-    starter_gear_tags: selectedBuild.starterGear,
+    starting_items: [...new Set(selections.startingItems ?? [])].slice(0, STARTING_ITEM_PICKS),
     features: {
       autosave: selections.systems.autosave,
       validator: selections.systems.grounding,

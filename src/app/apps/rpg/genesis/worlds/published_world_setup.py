@@ -640,6 +640,64 @@ def _canon_item(canon: Mapping[str, Any], item_id: str) -> dict[str, Any]:
     return next((row for row in lore_rows(canon, "items") if clean_text(row.get("id")) == item_id), {})
 
 
+def _pack_row(canon: Mapping[str, Any], item_id: str, quantity: int = 1, *, name: str = "") -> dict[str, Any]:
+    """One of the world's items as the hero's pack holds it."""
+    canon_item = _canon_item(canon, item_id)
+    return {
+        "id": item_id,
+        "name": name or clean_text(canon_item.get("name")) or _label_from_id(item_id),
+        "quantity": quantity,
+        "type": clean_text(canon_item.get("type")) or "misc",
+        "description": clean_text(canon_item.get("effect") or canon_item.get("description")),
+        "rarity": clean_text(canon_item.get("rarity")),
+    }
+
+
+# A new hero picks up to this many of the world's own things for their starting pack (Q-59), from a short list of its
+# plain ones: common or uncommon (or of no rarity), never a quest's or one the player may not know of.
+STARTING_ITEM_PICKS = 3
+_STARTING_ITEM_CHOICES = 12
+_STARTING_RARITIES = ("common", "", "uncommon")
+_NOT_STARTING_TYPES = frozenset({"quest", "key", "artifact", "relic", "currency"})
+
+
+def _hidden_item_ids(canon: Mapping[str, Any]) -> set[str]:
+    entities = canon.get("entities")
+    rows = entities.values() if isinstance(entities, Mapping) else entities or ()
+    return {clean_text(_mapping(row).get("id")) for row in rows
+            if clean_text(_mapping(row).get("visibility")) == "hidden_from_player"}
+
+
+def starting_item_choices(canon: Mapping[str, Any]) -> list[dict[str, str]]:
+    """The world's things a new hero may pick for their starting pack (Q-59): its plain items, at most twelve, the
+    commonest first, then by name."""
+    hidden = _hidden_item_ids(canon)
+    rows: dict[str, tuple[int, dict[str, str]]] = {}
+    for row in lore_rows(canon, "items"):
+        item_id, name = clean_text(row.get("id")), clean_text(row.get("name"))
+        rarity, kind = clean_text(row.get("rarity")).casefold(), clean_text(row.get("type")).casefold()
+        if (not item_id or not name or item_id in hidden or item_id in rows or rarity not in _STARTING_RARITIES
+                or kind in _NOT_STARTING_TYPES):
+            continue
+        rows[item_id] = (_STARTING_RARITIES.index(rarity), {
+            "id": item_id, "name": name, "type": kind or "misc",
+            "description": clean_text(row.get("effect") or row.get("description"))})
+    ordered = sorted(rows.values(), key=lambda pair: (pair[0], pair[1]["name"].casefold(), pair[1]["id"]))
+    return [row for _, row in ordered[:_STARTING_ITEM_CHOICES]]
+
+
+def picked_starting_items(canon: Mapping[str, Any], picks: Any) -> list[dict[str, Any]]:
+    """The items a new hero picked from ``starting_item_choices``, as pack rows: one of each, at most
+    ``STARTING_ITEM_PICKS``. A pick the world does not offer is dropped: the player proposes, the world decides."""
+    offered = {row["id"]: row for row in starting_item_choices(canon)}
+    chosen: list[str] = []
+    for pick in picks if isinstance(picks, (list, tuple)) else ():
+        item_id = clean_text(pick)
+        if item_id in offered and item_id not in chosen:
+            chosen.append(item_id)
+    return [_pack_row(canon, item_id, name=offered[item_id]["name"]) for item_id in chosen[:STARTING_ITEM_PICKS]]
+
+
 def opening_kit(
     revision: Any,
     scenario: Any,
@@ -658,13 +716,9 @@ def opening_kit(
         dict(item) for item in inventory if clean_text(item.get("name")).casefold() in equipped]
     worn: list[dict[str, str]] = []
     for row in authored:
-        canon_item = _canon_item(canon, clean_text(row.get("id")))
-        name = clean_text(canon_item.get("name")) or _label_from_id(clean_text(row.get("id")))
-        worn.append({"slot": clean_text(row.get("slot")) or "Gear", "name": name})
-        items.append({"id": clean_text(row.get("id")), "name": name, "quantity": 1,
-                      "type": clean_text(canon_item.get("type")) or "misc",
-                      "description": clean_text(canon_item.get("effect") or canon_item.get("description")),
-                      "rarity": clean_text(canon_item.get("rarity"))})
+        item = _pack_row(canon, clean_text(row.get("id")))
+        worn.append({"slot": clean_text(row.get("slot")) or "Gear", "name": item["name"]})
+        items.append(item)
     for raw in resources.get("inventory") or ():
         item_id = clean_text(raw if isinstance(raw, str) else _mapping(raw).get("id"))
         if not item_id:
@@ -674,15 +728,7 @@ def opening_kit(
         if existing is not None:
             existing["quantity"] = int(existing.get("quantity") or 1) + quantity
             continue
-        canon_item = _canon_item(canon, item_id)
-        items.append({
-            "id": item_id,
-            "name": clean_text(canon_item.get("name")) or _label_from_id(item_id),
-            "quantity": quantity,
-            "type": clean_text(canon_item.get("type")) or "misc",
-            "description": clean_text(canon_item.get("effect") or canon_item.get("description")),
-            "rarity": clean_text(canon_item.get("rarity")),
-        })
+        items.append(_pack_row(canon, item_id, quantity))
     currency = {"gold": 0, "silver": 0, "copper": 0}
     for coin, amount in _mapping(resources.get("currency")).items():
         if coin in currency:
@@ -762,6 +808,7 @@ def _to_the_hero(text: str) -> str:
 
 
 __all__ = [
+    "STARTING_ITEM_PICKS",
     "WORLD_MODEL_SCHEMA",
     "bestiary_mechanics",
     "companion_candidates",
@@ -769,7 +816,9 @@ __all__ = [
     "location_label",
     "opening_kit",
     "opening_quests",
+    "picked_starting_items",
     "published_locations",
     "session_world_model",
+    "starting_item_choices",
     "world_quest_row",
 ]

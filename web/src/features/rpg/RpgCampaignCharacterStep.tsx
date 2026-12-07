@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RpgLaunchResponse, RpgNewGameRequest } from './api/rpgSessionClient';
-import { BASE_STAT, DEFAULT_PRONOUNS, MAX_STAT, STAT_POOL, backgrounds, genderLabel, genderOptions, buildRpgNewGameRequest, buildTemplates, capabilityLabels, initialStats, openingPaces, powerSources, primaryCapabilities, relationshipPresets, statDefinitions, type BuildKey, type Capability, type CreationStageState } from './rpgCreateCampaignState';
+import { BASE_STAT, DEFAULT_PRONOUNS, MAX_STAT, STARTING_ITEM_PICKS, STAT_POOL, backgrounds, genderLabel, genderOptions, buildRpgNewGameRequest, buildTemplates, capabilityLabels, initialStats, openingPaces, powerSources, primaryCapabilities, relationshipPresets, statDefinitions, type BuildKey, type Capability, type CreationStageState } from './rpgCreateCampaignState';
 import './RpgCreateCampaignWizard.css';
-import { BasicSelect, FALLBACK_PROGRESS_STEPS, OptionSelect, PENDING_PROGRESS_STEPS, ProgressModal, SummaryRow, clampProgress, getCreationError, getCreationProgress, getCreationProgressValue, getCreationStatus, normalizeStageIndex } from './RpgCampaignCharacterParts';
+import { BasicSelect, FALLBACK_PROGRESS_STEPS, OptionSelect, PENDING_PROGRESS_STEPS, ProgressModal, StatPointBuy, SummaryRow, SystemToggles, type SystemKey, clampProgress, getCreationError, getCreationProgress, getCreationProgressValue, getCreationStatus, normalizeStageIndex } from './RpgCampaignCharacterParts';
 import type { LaunchResponseWithProgress } from './RpgCampaignCharacterParts';
+import { RpgBackstoryField, RpgStartingItemsPicker, type StartingItemChoice } from './RpgStartingChoices';
 
 /** The character step of the one campaign flow: world → opening → character → play (RQ-7.4). */
 interface RpgCampaignCharacterStepProps {
@@ -17,6 +18,8 @@ interface RpgCampaignCharacterStepProps {
     location: string;
     /** The world's places by name: where the hero may come from. */
     places?: string[];
+    /** The world's things a new hero may pick for their pack (the launched revision's, Q-59). */
+    startingItems?: StartingItemChoice[];
     scenarioDescription?: string;
     scenarioTitle: string;
     tone: string;
@@ -53,6 +56,8 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   const [primaryCapability, setPrimaryCapability] = useState('recon');
   const [powerSource, setPowerSource] = useState('mundane');
   const [origin, setOrigin] = useState('');
+  const [backstory, setBackstory] = useState('');
+  const [startingItems, setStartingItems] = useState<string[]>([]);
   const [motivationPrimary, setMotivationPrimary] = useState('survival');
   const [motivationTarget, setMotivationTarget] = useState('');
   const [flaw, setFlaw] = useState('cautious');
@@ -73,7 +78,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
     knowledge: false,
     support: false,
   });
-  const [systems, setSystems] = useState({
+  const [systems, setSystems] = useState<Record<SystemKey, boolean>>({
     autosave: true,
     companions: true,
     permadeath: false,
@@ -117,6 +122,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
     () =>
       buildRpgNewGameRequest({
         background,
+        backstory,
         buildKey,
         capabilities,
         characterName,
@@ -135,6 +141,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
         seed,
         // A published opening sets the place; the builder's starter-town location is not sent.
         startingLocation: '',
+        startingItems,
         stats,
         systems,
         values,
@@ -142,6 +149,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
       }),
     [
       background,
+      backstory,
       buildKey,
       capabilities,
       characterName,
@@ -158,12 +166,15 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
       pronouns,
       relationshipPreset,
       seed,
+      startingItems,
       stats,
       systems,
       values,
       worldActivity,
     ],
   );
+  const itemChoices = publishedWorld.startingItems ?? [];
+  const pickedItems = itemChoices.filter((item) => startingItems.includes(item.id));
 
   const canCreate = remainingPoints >= 0 && characterName.trim().length > 0 && activeCapabilities.length > 0;
 
@@ -325,8 +336,17 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             </label>
             <OptionSelect label="Background" value={background} onChange={setBackground} options={backgrounds} detail={selectedBackground.detail} />
             <OptionSelect label="Power source" value={powerSource} onChange={setPowerSource} options={powerSources} detail={selectedPower.detail} />
+            <RpgBackstoryField className="rpg-create-field-wide" value={backstory} onChange={setBackstory} />
           </div>
         </div>
+
+        {itemChoices.length ? (
+          <div className="rpg-create-section rpg-create-section-items">
+            <h4>Starting items</h4>
+            <p>Pick up to {STARTING_ITEM_PICKS} of this world's things to add to your starting pack ({startingItems.length}/{STARTING_ITEM_PICKS}).</p>
+            <RpgStartingItemsPicker choices={itemChoices} picked={startingItems} onChange={setStartingItems} />
+          </div>
+        ) : null}
 
         <div className="rpg-create-section rpg-create-section-profile">
           <h4>Profile hooks</h4>
@@ -369,22 +389,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
 
         <div className="rpg-create-section rpg-create-section-stats">
           <h4>Point-buy stats</h4>
-          <p>{remainingPoints} point{remainingPoints === 1 ? '' : 's'} left</p>
-          <div className="rpg-stat-editor-grid">
-            {statDefinitions.map((stat) => (
-              <div className="rpg-stat-editor-row" key={stat.key}>
-                <div>
-                  <strong>{stat.label}</strong>
-                  <small>{stat.detail}</small>
-                </div>
-                <div className="rpg-stat-stepper">
-                  <button aria-label={`Decrease ${stat.label}`} type="button" onClick={() => adjustStat(stat.key, -1)}>-</button>
-                  <span>{stats[stat.key]}</span>
-                  <button aria-label={`Increase ${stat.label}`} type="button" onClick={() => adjustStat(stat.key, 1)}>+</button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <StatPointBuy stats={stats} remainingPoints={remainingPoints} onAdjust={adjustStat} />
         </div>
 
         <div className="rpg-create-section rpg-create-section-story">
@@ -419,26 +424,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
 
         <div className="rpg-create-section rpg-create-section-systems">
           <h4>Supported systems</h4>
-          <div className="rpg-system-toggle-grid">
-            {(
-              [
-                ['autosave', 'Autosave'],
-                ['companions', 'Companions enabled'],
-                ['permadeath', 'Permadeath'],
-                ['grounding', 'Grounding validator'],
-                ['softAudit', 'Background soft audit'],
-                ['narration', 'LLM narration'],
-                ['images', 'Image generation'],
-                ['tts', 'TTS'],
-                ['stt', 'STT'],
-              ] as Array<[keyof typeof systems, string]>
-            ).map(([key, label]) => (
-              <label key={key} className="rpg-create-check-row rpg-create-system-row">
-                <input type="checkbox" checked={systems[key]} onChange={() => toggleSystem(key)} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
+          <SystemToggles systems={systems} onToggle={toggleSystem} />
         </div>
 
         <aside className="rpg-create-summary" aria-label="Campaign setup summary">
@@ -455,15 +441,18 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             <SummaryRow label="Location" value={publishedWorld.location} />
             <SummaryRow label="Opening" value={`${publishedWorld.scenarioTitle} · ${selectedOpeningPace.label}`} />
             <SummaryRow label="Relationship" value={selectedRelationship.label} />
-            <SummaryRow label="Focus" value={`${selectedPrimary.label} + ${activeCapabilities.join(' + ') || 'None selected'}`} />
+            <SummaryRow label="Focus" value={activeCapabilities.length
+              ? [...new Set([selectedPrimary.label, ...activeCapabilities])].join(' + ')
+              : `${selectedPrimary.label} + None selected`} />
             <SummaryRow label="Rules" value={`${difficulty} · ${worldActivity} · ${economyPressure} economy · ${combatLethality} combat`} />
             <SummaryRow label="Seed" value={seed || 'Random visible seed'} />
           </dl>
           <div className="rpg-starter-kit">
-            <strong>Starter gear</strong>
+            <strong>Starting pack</strong>
             <ul>
-              {selectedBuild.starterGear.map((item) => (
-                <li key={item}>{item}</li>
+              <li>The opening's own kit</li>
+              {pickedItems.map((item) => (
+                <li key={item.id}>{item.name}</li>
               ))}
             </ul>
           </div>

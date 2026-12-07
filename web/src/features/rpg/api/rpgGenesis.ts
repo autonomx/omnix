@@ -207,6 +207,7 @@ export function withRpgGenesisContract(request: RpgNewGameRequest = {}): RpgNewG
       background: asString(player.background ?? request.background, 'wanderer'),
       origin: asString(loose.origin ?? player.origin ?? player.background ?? request.background, 'wanderer'),
       power_source: request.power_source ?? null,
+      backstory: typeof player.backstory === 'string' ? player.backstory : '',
     },
     drivers: {
       archetype: asString(player.build, asString(request.generated_class_name, 'balanced_adventurer')),

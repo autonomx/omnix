@@ -116,10 +116,11 @@ The four strict xfails in the playthrough suite:
 - RQ-9.3 documentation exists in `docs/rpg/`; RQ-9.4, the final scorecard, is not written.
 - Pools from attributes (2026-12-06, uncommitted; `docs/rpg/design/progression.md`): the full playthrough suite has
   not run on it (only the two level-up playthroughs).
-- Wizard (2026-12-07): point-buy now sets the starting pools; Archery and Survival removed (Q-60); Gender replaces
-  free-text pronouns (Q-62). Not built: lore-based starting items the player picks (Q-59; the wizard's chosen gear
-  still never reaches the hero, `new_game._starter_gear_labels` reads it from summary text that is one line) and the
-  free-text background for the narrator, the characters and the Game Master's quests (Q-61).
+- Wizard (2026-12-07, `docs/rpg/design/progression.md`): point-buy sets the starting pools, on a published world's
+  launch too; Archery and Survival removed (Q-60); Gender replaces free-text pronouns (Q-62); up to three starting
+  items from the launched world revision's own (Q-59); an optional backstory the narrator, the characters and the
+  Game Master read (Q-61, document version 23). The model gates (dialogue, narration, story) have not run on the new
+  prompt versions. The older new-game path's `new_game._starter_gear_labels` still reads gear from summary text.
 
 ## Content
 

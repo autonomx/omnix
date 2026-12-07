@@ -9670,6 +9670,11 @@ export interface components {
              */
             background?: string;
             /**
+             * Backstory
+             * @default
+             */
+            backstory?: string;
+            /**
              * Build
              * @default balanced_adventurer
              * @enum {string}
@@ -10355,6 +10360,20 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * RpgStartingItemChoice
+         * @description One of the world's things a new hero may pick for their starting pack (``starting_item_choices``).
+         */
+        RpgStartingItemChoice: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
         /** RpgStoredScenarioRevision */
         RpgStoredScenarioRevision: {
             /** Content Hash */
@@ -10408,6 +10427,8 @@ export interface components {
             play_sections?: components["schemas"]["RpgPlaySectionsReadiness"];
             /** Revision */
             revision: number;
+            /** Starting Items */
+            starting_items?: components["schemas"]["RpgStartingItemChoice"][];
             /** Workspace Id */
             workspace_id: string;
             /** World Id */
@@ -12095,6 +12116,8 @@ export interface components {
             play_sections?: components["schemas"]["RpgPlaySectionsReadiness"];
             /** Revision */
             revision: number;
+            /** Starting Items */
+            starting_items?: components["schemas"]["RpgStartingItemChoice"][];
         };
         /** RpgWorldRevisionResponse */
         RpgWorldRevisionResponse: {

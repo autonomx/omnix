@@ -812,12 +812,22 @@ class RpgPlaySectionsReadiness(TypedDict):
     budgets: RpgPlaySectionSource
 
 
+class RpgStartingItemChoice(TypedDict):
+    """One of the world's things a new hero may pick for their starting pack (``starting_item_choices``)."""
+
+    id: str
+    name: str
+    type: str
+    description: str
+
+
 class RpgWorldRevision(TypedDict, total=False):
     revision: Required[float]
     document: Required[dict[str, Any]]
     content_hash: Required[str]
     created_at: Required[str]
     play_sections: NotRequired[RpgPlaySectionsReadiness]  # in the world's detail
+    starting_items: NotRequired[list[RpgStartingItemChoice]]  # in the world's detail (Q-59)
 
 
 class RpgPlaySectionsReadinessView(TypedDict):

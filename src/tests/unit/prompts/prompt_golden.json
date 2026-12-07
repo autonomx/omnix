@@ -372,8 +372,8 @@
     "version": "2"
   },
   "rpg.ai_compact_dialogue.plan": {
-    "sha256": "f944f40e8fb0762aa576d1b6355ecf0c5af3ef5eec9b070c1e4ded3e3e6091d1",
-    "version": "17"
+    "sha256": "f05b98ae3a5d82ba7033e184667c3c2664ac56ad5ad51c806034fae8626d8842",
+    "version": "18"
   },
   "rpg.ai_conversation_prompt_builder.build_npc_conversation_line_prompt": {
     "sha256": "b4d541d7a929afa4e4d44c7207df694029656e8e23001c32d76aa5b0afd74a51",
@@ -456,8 +456,8 @@
     "version": "5"
   },
   "rpg.game_master.director": {
-    "sha256": "ec2b9d0ada67f1b261316473aaa6ea4e4c8f1afc720be677517636fa2a9d0191",
-    "version": "1"
+    "sha256": "710f385e931de486a0228f6c726c58016a42fae5c3f947e5587e7e680e9def2b",
+    "version": "2"
   },
   "rpg.game_master.director_chapter": {
     "sha256": "2b64cca3c1cf45c8b56e43348a558869d2d72411751c43c1e336698ca4627e9c",
@@ -468,8 +468,8 @@
     "version": "1"
   },
   "rpg.game_master.story": {
-    "sha256": "aee9d7d07f4a030b7e53d911a032299ff37ee29e97578860c83383cfc8593020",
-    "version": "2"
+    "sha256": "081ea6be885a845b622cba103260a8a07ef33a7d0399104720e51bd866ddc88f",
+    "version": "3"
   },
   "rpg.lore_review.consistency": {
     "sha256": "c8a85667e16a7f454687221333195e027870f90709f9f25723b3a9c6270ea8c1",
@@ -480,8 +480,8 @@
     "version": "1"
   },
   "rpg.narrative_provider.system_prompt": {
-    "sha256": "fd5c3596d708dfad0816923d92d2c6a882d64547092a67ea2e2884b80a81f676",
-    "version": "6"
+    "sha256": "f8cc0706cb8dddc85023f5cc279e1c20abac24c1374118612ce5f3c20a4e6c27",
+    "version": "7"
   },
   "rpg.npc_dialogue_intelligence.system": {
     "sha256": "43159871a9f6453a0ed96f6e94ddf1b6b2f4ac88ddd0d30fc18f5e814c2aea48",

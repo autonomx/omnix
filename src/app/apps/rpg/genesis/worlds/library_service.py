@@ -21,6 +21,7 @@ from .lifecycle_service import require_world_writable
 from .map_blueprint_authoring import list_map_blueprints
 from .profile_authoring import require_approved_profile
 from .profile_generation_jobs import profile_manifest_run, profile_resolution_from_world
+from .published_world_setup import starting_item_choices
 from .world_play_sections import authorship, parse_play_sections
 
 
@@ -142,7 +143,9 @@ def read_world_detail(
         "map_blueprints": list_map_blueprints(world_id, database=database),
         # Launch readiness of how each revision plays: each section authored by the world or derived (RQ-4.1).
         "revisions": [
-            {**row, "play_sections": authorship(parse_play_sections(dict(row["document"]).get("canon") or {})[0])}
+            {**row, "play_sections": authorship(parse_play_sections(dict(row["document"]).get("canon") or {})[0]),
+             # The world's things a new hero may pick for their pack (Q-59).
+             "starting_items": starting_item_choices(dict(dict(row["document"]).get("canon") or {}))}
             for row in revisions
         ],
         "releases": releases,

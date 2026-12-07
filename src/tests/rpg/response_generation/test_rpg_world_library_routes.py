@@ -124,6 +124,43 @@ def test_published_scenario_launch_route_preserves_fast_launch_contract(monkeypa
     assert captured["scenario_revision"] == 2
 
 
+def test_published_launch_keeps_the_wizards_choices_and_nothing_else(monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_launch(**kwargs):
+        captured.update(kwargs)
+        return {"ok": True, "status": "ready", "session_id": "campaign:published"}
+
+    monkeypatch.setattr(
+        "app.apps.rpg.edge.api.feature_routes.rpg_world_library_routes.launch_published_scenario",
+        fake_launch,
+    )
+    app = FastAPI()
+    include_router_registrar(app, register_rpg_world_routes)
+    client = TestClient(app)
+    stats = {"strength": 10, "agility": 8, "endurance": 18, "intellect": 12, "charisma": 10, "perception": 8}
+
+    response = client.post(
+        "/api/rpg/scenarios/scenario:opening/revisions/2/launch",
+        json={
+            "world_id": "world:test", "world_revision": 3, "world_release": 1, "player": {"name": "Alyndra"},
+            "gameplay": {"difficulty": "harsh", "seed": 482193, "initial_stats": stats,
+                         "starting_items": ["item:rope"], "level": 20, "starting_location": "vault",
+                         "genesis": {"identity": {}}},
+        },
+    )
+
+    assert response.status_code == 200
+    # The stats, seed and picked items reach the new game; a level, a place or the genesis never do.
+    assert captured["new_game"] == {"seed": 482193, "initial_stats": stats, "starting_items": ["item:rope"]}
+    assert captured["gameplay"]["difficulty"] == "harsh"
+    response = client.post(
+        "/api/rpg/scenarios/scenario:opening/revisions/2/launch",
+        json={"world_id": "world:test", "world_revision": 3, "world_release": 1, "gameplay": {"seed": "abc"}},
+    )
+    assert response.status_code == 200 and captured["new_game"] == {}  # a seed that is no number is not kept
+
+
 def test_duplicate_scenario_create_returns_conflict_instead_of_500(monkeypatch) -> None:
     def duplicate_scenario(_contract):
         raise ValueError("scenario_already_exists:scenario:opening")

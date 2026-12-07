@@ -60,7 +60,9 @@ describe('RPG campaign creation state', () => {
     expect(request.player).toMatchObject({ build: 'ranger', name: 'Mira', portrait_seed: 9137, pronouns: 'she/her' });
     expect(request.secondary_capabilities).toEqual(['combat', 'survival']);
     expect(request.initial_stats).toEqual({ strength: 8, agility: 12, endurance: 10, intellect: 8, charisma: 8, perception: 15 });
-    expect(request.starter_gear).toContain('Shortbow');
+    expect(request.starter_gear).toBeUndefined(); // the world's own items are picked instead (Q-59)
+    expect(request.starting_items).toEqual([]);
+    expect((request.player as Record<string, unknown>).backstory).toBe('');
     expect(request.features).toMatchObject({ autosave: true, background_soft_audit: true, image_generation: false, validator: true });
     expect(request.generated_class_summary).toContain('Road Scout');
     expect(request.generated_class_summary).toContain('Opens with Bandit Trail');
@@ -110,6 +112,18 @@ describe('RPG campaign creation state', () => {
     expect(request.generated_class_summary).not.toContain('Pace:');
     expect(request.generated_class_summary).not.toContain('Relationship:');
     expect(request.player).toMatchObject({ build: 'silver_tongue', portrait_seed: null });
+  });
+
+  it('sends the backstory and up to three picked items, once each', () => {
+    const request = buildRpgNewGameRequest({
+      ...baseSelections,
+      backstory: `  Raised by smugglers. ${'x'.repeat(700)}`,
+      startingItems: ['item:rope', 'item:rope', 'item:lantern', 'item:bread', 'item:map'],
+    }) as Record<string, unknown>;
+    const player = request.player as Record<string, unknown>;
+    expect(String(player.backstory).startsWith('Raised by smugglers.')).toBe(true);
+    expect(String(player.backstory)).toHaveLength(600);
+    expect(request.starting_items).toEqual(['item:rope', 'item:lantern', 'item:bread']);
   });
 
   it('sends the chosen gender as the pronouns the game uses', () => {

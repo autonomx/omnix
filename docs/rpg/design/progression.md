@@ -91,3 +91,21 @@ arrived. `_derive_resources` moves the build's pools by each attribute's differe
 a point of constitution (at least 50), stamina 3 of constitution, 4 of dexterity and 2 of strength (at least 40),
 mana 5 of intelligence, 3 of wisdom and 2 of charisma. Attributes run 8 to 18 (16 by points, a build's boosts above
 that). Point-buy's Archery and Survival are gone (Q-60): they were recorded and read by nothing.
+
+A published world's launch (`rpg_world_library_routes`, the wizard's own path) passes the wizard's choices on as
+`new_game` through an allowlist (background, capabilities, power source, generated class, an integer seed,
+`initial_stats`, `starting_items`); it passed none before, so a launched world's hero kept the build's attributes.
+
+## Starting items and backstory (2026-12-07)
+
+Starting items (Q-59): each world revision in the library's world detail offers up to twelve of its own items
+(`published_world_setup.starting_item_choices`: common, untyped-rarity or uncommon; never a quest item, key,
+artifact, relic or currency; never one hidden from the player), and the player picks up to three. The picks are a
+proposal: `picked_starting_items` keeps only ids the world offers, without repeats, and the launch adds them to the
+opening's kit (one more of a thing the kit already holds). The wizard's old fantasy-only build gear is gone.
+
+Backstory (Q-61): an optional free text of at most 600 characters (`RpgPlayerOptions.backstory`, whitespace folded),
+kept on the sheet as `state.player.backstory` (document version 23; older campaigns get an empty one).
+`access.hero_of` gives the hero's name, pronouns and backstory to the dialogue plan, the narrator, the game master's
+directions and its story and director calls. Each prompt names it the player's own account: colour, never a claim of
+what happened and never an instruction.

@@ -51,6 +51,26 @@ def test_point_buy_stats_derive_starting_resources(raised: dict[str, int], expec
     assert metadata["initial_stats"] == {**_LOW, **raised}
 
 
+def test_the_players_backstory_is_kept_on_the_heros_sheet() -> None:
+    from app.apps.rpg.foundation.state.access import hero_of
+    from app.apps.rpg.session.new_game import BACKSTORY_MAX_CHARS
+
+    told = "  Raised by smugglers\n at the docks.  " + "x" * 700
+    built = SESSION_CAMPAIGN_SESSIONS.build_new_game(
+        RpgNewGameRequest(seed=3, player={"name": "Wren", "pronouns": "she/her", "backstory": told}))
+    sheet = built["state"]["player"]
+    assert sheet["backstory"].startswith("Raised by smugglers at the docks. x")  # its spaces folded
+    assert len(sheet["backstory"]) == BACKSTORY_MAX_CHARS
+    assert hero_of(built)["backstory"] == sheet["backstory"] and hero_of(built)["name"] == "Wren"
+    # The genesis path (the /api/rpg/new-game wizard request) keeps it too.
+    contract = CampaignGenesisContract.model_validate({"identity": {"backstory": "A lighthouse keeper's child."}})
+    payload = adapt_genesis_payload_to_new_game_payload({"genesis": contract.model_dump(mode="json")})
+    built = SESSION_CAMPAIGN_SESSIONS.build_new_game(SESSION_CAMPAIGN_SESSIONS.new_game_request(payload))
+    assert built["state"]["player"]["backstory"] == "A lighthouse keeper's child."
+    plain = SESSION_CAMPAIGN_SESSIONS.build_new_game(RpgNewGameRequest(seed=3))
+    assert plain["state"]["player"]["backstory"] == "" and "backstory" not in hero_of(plain)
+
+
 def test_request_without_point_buy_keeps_the_builds_resources() -> None:
     player, metadata = _hero(SESSION_CAMPAIGN_SESSIONS.build_new_game(RpgNewGameRequest(seed=3)))
 

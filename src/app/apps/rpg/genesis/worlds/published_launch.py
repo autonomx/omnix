@@ -25,6 +25,7 @@ from .published_world_setup import (
     location_label,
     opening_kit,
     opening_quests,
+    picked_starting_items,
     session_world_model,
 )
 from .semantic_validation import (
@@ -228,8 +229,10 @@ def _apply_published_opening_state(
     world: Mapping[str, Any],
     present_at_start: tuple[str, ...],
     lead_seed_id: str = "",
+    starting_items: Any = (),
 ) -> None:
-    """Replace the new-game bootstrap with the published world: its place, people, kit, quests and weather."""
+    """Replace the new-game bootstrap with the published world: its place, people, kit, quests and weather;
+    ``starting_items`` are the world's things the player picked for the hero's pack (Q-59), added to the kit."""
 
     location_id = str(scenario.starting_location_id)
     world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
@@ -262,6 +265,16 @@ def _apply_published_opening_state(
     elif not _record(_record(scenario.starting_resources).get("currency")):
         # An opening that names no purse: the build's (the playtest: a hero of Vesper-9 set out with nothing).
         kit = {**kit, "currency": dict(_record(player.get("currency"))) or kit["currency"]}
+    picked = picked_starting_items(_record(getattr(revision, "canon", None)), starting_items)
+    if picked:
+        pack = [dict(item) for item in kit["inventory"]]
+        for item in picked:
+            held = next((row for row in pack if row.get("id") == item["id"]), None)
+            if held is None:
+                pack.append(item)
+            else:
+                held["quantity"] = int(held.get("quantity") or 1) + 1
+        kit = {**kit, "inventory": pack}
     if kit["equipment"]:
         player["equipment"] = kit["equipment"]
     player.update(
@@ -578,6 +591,7 @@ def launch_published_scenario(
         scenario=scenario,
         world=world,
         lead_seed_id=lead_seed_id,
+        starting_items=dict(new_game or {}).get("starting_items") or (),
         present_at_start=tuple(
             actor.actor_id for actor in starting_snapshot.actors if actor.actor_id != protagonist_actor_id
         ),

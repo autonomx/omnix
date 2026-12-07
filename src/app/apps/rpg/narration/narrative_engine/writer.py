@@ -177,6 +177,9 @@ def writer_payload(
     }
     if dialogue_contract:
         payload["dialogue_contract"] = dialogue_contract
+    hero = request.metadata.get("hero")
+    if isinstance(hero, Mapping) and hero:
+        payload["hero"] = {str(key): str(value) for key, value in hero.items()}
     revision = request.metadata.get("narrative_revision_feedback")
     if isinstance(revision, Mapping) and revision:
         payload["revision_feedback"] = dict(revision)

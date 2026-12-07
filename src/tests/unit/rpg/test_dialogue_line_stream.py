@@ -230,6 +230,14 @@ def test_the_line_writer_is_told_who_the_hero_is() -> None:
     simulation = {"world_model": {"npcs": {"npc:orik": {"name": "Orik", "role": "innkeeper"}}}}
     told = planned(simulation, "npc:orik", "Hello.", hero={"name": "Wren", "pronouns": "they/them"}).context()
     assert told["hero"] == {"name": "Wren", "pronouns": "they/them"}
+    # The player's own backstory goes with them (Q-61), as the sheet holds it (``access.hero_of``).
+    from app.apps.rpg.foundation.state.access import hero_of
+    from app.apps.rpg.session.turn.dialogue import _LINE_PROMPT
+
+    hero = hero_of({"state": {"player": {"name": "Wren", "pronouns": "they/them", "backstory": "Once a ferry pilot."}}})
+    told = planned(simulation, "npc:orik", "Hello.", hero=hero).context()
+    assert told["hero"]["backstory"] == "Once a ferry pilot."
+    assert "hero's backstory" in _LINE_PROMPT.format(v0="", v1="", v2="")
 
 
 def test_asked_about_their_own_quest_a_giver_offers_it_and_their_name_alone_is_not_asking() -> None:

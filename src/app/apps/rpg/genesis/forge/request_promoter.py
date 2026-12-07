@@ -93,6 +93,7 @@ def promote_new_game_request_to_genesis(request: dict[str, Any]) -> CampaignGene
                 "background": background,
                 "origin": _origin_from_background(background),
                 "power_source": request.get("power_source"),
+                "backstory": _safe_str(player.get("backstory"), ""),
             },
             "drivers": {
                 "archetype": _normal_key(

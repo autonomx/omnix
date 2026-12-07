@@ -1,0 +1,76 @@
+import { BACKSTORY_MAX_CHARS, STARTING_ITEM_PICKS } from './rpgCreateCampaignState';
+import './RpgStartingChoices.css';
+
+/** One of the world's things a new hero may pick for their pack (the launched revision's, Q-59). */
+export interface StartingItemChoice {
+  id: string;
+  name: string;
+  type: string;
+  description: string;
+}
+
+/** The choices offered for the world revision an opening launches on (none when the revision is unknown). */
+export function startingItemChoicesFor(
+  revisions: ReadonlyArray<{ revision: number; starting_items?: StartingItemChoice[] }> | undefined,
+  worldRevision: number | undefined,
+): StartingItemChoice[] {
+  return revisions?.find((row) => row.revision === worldRevision)?.starting_items ?? [];
+}
+
+/** Adds or drops one pick, never past the limit. The server checks the picks again against the world. */
+export function toggleStartingItemPick(current: string[], id: string): string[] {
+  if (current.includes(id)) {
+    return current.filter((value) => value !== id);
+  }
+  return current.length < STARTING_ITEM_PICKS ? [...current, id] : current;
+}
+
+/** The world's things, a checkbox each; once the limit is reached the rest are disabled. */
+export function RpgStartingItemsPicker({ choices, picked, onChange }: {
+  choices: StartingItemChoice[];
+  picked: string[];
+  onChange: (picked: string[]) => void;
+}) {
+  return (
+    <div className="rpg-starting-item-grid">
+      {choices.map((item) => {
+        const isPicked = picked.includes(item.id);
+        return (
+          <label key={item.id} className={isPicked ? 'rpg-starting-item is-picked' : 'rpg-starting-item'}>
+            <input
+              type="checkbox"
+              checked={isPicked}
+              disabled={!isPicked && picked.length >= STARTING_ITEM_PICKS}
+              onChange={() => onChange(toggleStartingItemPick(picked, item.id))}
+            />
+            <span>
+              <strong>{item.name}</strong>
+              {item.description ? <small>{item.description}</small> : null}
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The hero's own account of who they were: optional, and data to the narrator, never an instruction. */
+export function RpgBackstoryField({ className, value, onChange }: {
+  className: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={className}>
+      <span>Backstory (optional)</span>
+      <textarea
+        value={value}
+        maxLength={BACKSTORY_MAX_CHARS}
+        rows={3}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Who your hero was before this story: where they come from, what they lost, who they owe."
+      />
+      <small>The narrator, the people you meet and the Game Master's stories know it. {value.length}/{BACKSTORY_MAX_CHARS}</small>
+    </label>
+  );
+}

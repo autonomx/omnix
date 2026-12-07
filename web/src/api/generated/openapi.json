@@ -56276,6 +56276,11 @@
             "title": "Background",
             "type": "string"
           },
+          "backstory": {
+            "default": "",
+            "title": "Backstory",
+            "type": "string"
+          },
           "build": {
             "default": "balanced_adventurer",
             "enum": [
@@ -57678,6 +57683,35 @@
         "title": "RpgStarterBubbleResponse",
         "type": "object"
       },
+      "RpgStartingItemChoice": {
+        "description": "One of the world's things a new hero may pick for their starting pack (``starting_item_choices``).",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "description"
+        ],
+        "title": "RpgStartingItemChoice",
+        "type": "object"
+      },
       "RpgStoredScenarioRevision": {
         "properties": {
           "content_hash": {
@@ -57792,6 +57826,13 @@
           "revision": {
             "title": "Revision",
             "type": "number"
+          },
+          "starting_items": {
+            "items": {
+              "$ref": "#/components/schemas/RpgStartingItemChoice"
+            },
+            "title": "Starting Items",
+            "type": "array"
           },
           "workspace_id": {
             "title": "Workspace Id",
@@ -62189,6 +62230,13 @@
           "revision": {
             "title": "Revision",
             "type": "number"
+          },
+          "starting_items": {
+            "items": {
+              "$ref": "#/components/schemas/RpgStartingItemChoice"
+            },
+            "title": "Starting Items",
+            "type": "array"
           }
         },
         "required": [

@@ -122,7 +122,8 @@
   }
 
   .rpg-campaign-form-grid input,
-  .rpg-campaign-form-grid select {
+  .rpg-campaign-form-grid select,
+  .rpg-campaign-form-grid textarea {
     width: 100%;
     box-sizing: border-box;
     border: 1px solid color-mix(in srgb, var(--accent-violet-710) 24%, transparent);
@@ -130,6 +131,15 @@
     background: color-mix(in srgb, var(--bg-indigo-170) 88%, transparent);
     color: var(--fg-neutral-1000);
     padding: 0.7rem 0.8rem;
+  }
+
+  .rpg-campaign-form-grid textarea {
+    font: inherit;
+    resize: vertical;
+  }
+
+  .rpg-campaign-form-grid .rpg-campaign-field-wide {
+    grid-column: 1 / -1;
   }
 
   .rpg-campaign-toggle-row,

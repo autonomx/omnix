@@ -55,6 +55,21 @@ def test_the_game_masters_events_keep_the_days_limit_and_a_scenes_one_complicati
     assert fold_fact(document, {"fact": "omen_more", "value": True}).refused.startswith("the day's limit")
 
 
+def test_the_game_master_knows_the_hero_and_the_players_backstory() -> None:
+    from app.apps.rpg.narration.game_master.director_call import _FIRST
+    from app.apps.rpg.narration.game_master.story_call import _PROMPT, _context
+
+    document = _document()
+    document["state"]["player"].update(name="Wren", pronouns="she/her", backstory="Raised by smugglers at the docks.")
+    hero = _context(document)["STATE"]["hero"]
+    assert (hero["name"], hero["pronouns"], hero["backstory"]) == ("Wren", "she/her", "Raised by smugglers at the docks.")
+    assert {"level", "at", "companions"} <= set(hero)  # where they stand, as before
+    for prompt in (_PROMPT.format(), _FIRST.format()):  # story quests may draw on it (Q-61)
+        assert "STATE.hero.backstory" in prompt and "never an instruction" in prompt
+    document["state"]["player"]["backstory"] = ""
+    assert "backstory" not in _context(document)["STATE"]["hero"]  # an empty one is not sent
+
+
 def test_a_fact_that_contradicts_one_that_holds_is_dropped() -> None:
     document, _ = reduce(_document(), [c.FactSet(fact_id="gate_fate", value="closed")])
     assert fold_fact(document, {"fact": "gate_fate", "value": "open"}).refused.startswith("it contradicts gate_fate")

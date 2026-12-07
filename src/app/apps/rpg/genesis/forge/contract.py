@@ -24,6 +24,7 @@ class GenesisIdentity(BaseModel):
     background: str = "Wanderer"
     origin: str = "unknown_origin"
     power_source: str | None = None
+    backstory: str = ""  # the player's own words about their hero (Q-61)
 
 
 class GenesisMotivation(BaseModel):

@@ -58,6 +58,16 @@ def test_version_four_keeps_its_runtime_and_gains_the_timeline() -> None:
     assert schema_version(upcast) == CURRENT_SCHEMA_VERSION
 
 
+def test_version_23_gives_an_earlier_hero_an_empty_backstory() -> None:
+    document = _historical(22)
+    document["state"]["player"] = {"name": "Wren"}
+    upcast = upcast_campaign_document(document)
+    assert upcast["state"]["player"] == {"name": "Wren", "backstory": ""}
+    told = _historical(22)
+    told["state"]["player"] = {"name": "Wren", "backstory": "A lighthouse keeper's child."}
+    assert upcast_campaign_document(told)["state"]["player"]["backstory"] == "A lighthouse keeper's child."
+
+
 def test_upcasting_is_idempotent_and_a_current_document_loads_as_stored() -> None:
     once = upcast_campaign_document(_historical(1))
     assert upcast_campaign_document(copy.deepcopy(once)) == once

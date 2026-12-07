@@ -135,6 +135,10 @@ describe('RpgCreateCampaignWizard', () => {
       if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/library`) {
         return Response.json({
           ...detailPayload(),
+          revisions: [{ revision: 1, starting_items: [
+            { id: 'item:lantern', name: 'Storm Lantern', type: 'tool', description: 'Burns in any weather.' },
+            { id: 'item:charter', name: 'Ferry Charter', type: 'document', description: '' },
+          ] }],
           topics: [{ topic_id: 'places', content: { entities: [{ id: 'place:b', name: 'Starfall Grove' }, { id: 'place:a', name: 'Ashen Ford' }, { id: 'place:c', name: 'The Drowned Vault', visibility: 'hidden_from_player' }] } }],
         });
       }
@@ -181,6 +185,10 @@ describe('RpgCreateCampaignWizard', () => {
       ['Elsewhere (not a place in this world)', 'Ashen Ford', 'Starfall Grove'],
     );
     fireEvent.change(origin, { target: { value: 'Ashen Ford' } });
+    // The backstory and the picks from the launched revision's things reach the launch (Q-59, Q-61).
+    fireEvent.change(screen.getByLabelText(/Backstory \(optional\)/), { target: { value: 'Raised by lighthouse keepers.' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Storm Lantern/ }));
+    expect(screen.getByLabelText('Campaign setup summary')).toHaveTextContent('Storm Lantern');
     fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
@@ -191,11 +199,14 @@ describe('RpgCreateCampaignWizard', () => {
       requestPath(input) === `/api/rpg/scenarios/${encodeURIComponent(scenario.id)}/revisions/1/launch`
     ));
     const launchBody = JSON.parse(String(launchCall?.[1]?.body)) as {
-      gameplay: { genre: string; tone: string };
-      player: { background: string };
+      gameplay: { genre: string; tone: string; starting_items: string[]; initial_stats: Record<string, number> };
+      player: { background: string; backstory: string };
     };
     expect(launchBody.gameplay).toMatchObject({ genre: world.genre, tone: world.tone });
+    expect(launchBody.gameplay.starting_items).toEqual(['item:lantern']);
+    expect(Object.keys(launchBody.gameplay.initial_stats)).toHaveLength(6);
     expect(launchBody.player.background).toBe('Ashen Ford');
+    expect(launchBody.player.backstory).toBe('Raised by lighthouse keepers.');
     expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === '/api/rpg/new-game')).toBe(false);
     expect(await screen.findByRole('dialog', { name: 'Campaign Ready' })).toBeInTheDocument();
     expect(screen.getByText('Session campaign:aurelia:one')).toBeInTheDocument();

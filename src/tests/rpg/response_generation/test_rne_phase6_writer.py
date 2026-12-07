@@ -42,6 +42,18 @@ def test_writer_payload_contains_only_approved_evidence() -> None:
     assert payload["beats"][0]["sequence"] == 1
 
 
+def test_the_writer_is_told_who_the_hero_is_when_the_sheet_says() -> None:
+    from dataclasses import replace
+
+    request = _request()
+    evidence = bran_fixture_evidence()
+    plan = DeterministicBeatPlanner().plan(request, evidence)
+    assert "hero" not in writer_payload(request, plan, evidence)
+    hero = {"name": "Wren", "pronouns": "she/her", "backstory": "A lighthouse keeper's daughter."}
+    told = replace(request, metadata={**request.metadata, "hero": hero})
+    assert writer_payload(told, plan, evidence)["hero"] == hero
+
+
 def test_a_claim_citing_a_handle_cites_its_evidence() -> None:
     request = _request()
     evidence = bran_fixture_evidence()

@@ -11,6 +11,7 @@ import {
 } from './api/rpgWorldLibraryClient';
 import { loadSettingsProfile } from '../settings';
 import { RpgCampaignCharacterStep } from './RpgCampaignCharacterStep';
+import { startingItemChoicesFor } from './RpgStartingChoices';
 import { RpgWorldCampaignCatalog } from './RpgWorldCampaignCatalog';
 import { authoredOpeningCount, needsAdoption, RpgWorldOpeningPreparation, useWorldAdoption } from './RpgWorldOpeningReadiness';
 import { applyRpgWizardDefaults, rpgWizardDefaultsFromSettings } from './rpgWizardDefaults';
@@ -184,11 +185,8 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
     detailQuery.data?.scenario_revisions[selectedScenarioId] ?? [],
   );
   const selectedRelease = matchingRelease(detailQuery.data?.releases ?? [], selectedScenarioRevision);
-  const selectedLocationLabel = scenarioLocationLabel(
-    detailQuery.data,
-    selectedScenario,
-    selectedScenarioRevision,
-  );
+  const startingItemChoices = startingItemChoicesFor(detailQuery.data?.revisions, selectedScenarioRevision?.world_revision);
+  const selectedLocationLabel = scenarioLocationLabel(detailQuery.data, selectedScenario, selectedScenarioRevision);
   const launchReady = Boolean(
     selectedWorld
     && selectedScenario
@@ -261,6 +259,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           permadeath: request.permadeath,
           seed: request.seed,
           initial_stats: request.initial_stats,
+          starting_items: request.starting_items,
           genesis: request.genesis,
         },
         features: request.features ?? {},
@@ -372,6 +371,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
             genre: selectedWorld.genre.replace(/[_-]+/g, ' '),
             location: selectedLocationLabel,
             places: worldPlaceNames(detailQuery.data?.topics),
+            startingItems: startingItemChoices,
             scenarioDescription: selectedScenario.description,
             scenarioTitle: selectedScenario.title,
             tone: selectedWorld.tone,

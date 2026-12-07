@@ -114,6 +114,11 @@ class RpgWorldLaunchScenarioRequestBody(_TypedRequestModel):
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_world_library_routes_registered"
+# What the creation wizard chose for its hero that the new game keeps under what the world decides
+# (``launch_published_scenario``'s ``new_game``): its stats, seed, class and the world's items it picked; never a level,
+# place or anything else a client may not choose.
+_WIZARD_CHOICES = ("background", "primary_capability", "secondary_capabilities", "power_source",
+                   "generated_class_name", "generated_class_summary", "seed", "initial_stats", "starting_items")
 
 
 def _body(value: object) -> Mapping[str, Any]:
@@ -564,6 +569,7 @@ def register_rpg_world_library_routes(router: APIRouter, state) -> None:
         request: Request, request_body: RpgWorldLaunchScenarioRequestBody,
     ) -> dict[str, Any]:
         payload = dict(_body(request_body.model_dump(exclude_unset=True, by_alias=True)))
+        gameplay = raw if isinstance(raw := payload.get("gameplay"), Mapping) else {}
         try:
             launched = launch_published_scenario(
                 world_id=str(payload.get("world_id") or ""),
@@ -574,13 +580,13 @@ def register_rpg_world_library_routes(router: APIRouter, state) -> None:
                 player=(
                     raw_player if isinstance(raw_player := payload.get("player"), Mapping) else {}
                 ),
-                gameplay=(
-                    raw_gameplay if isinstance(raw_gameplay := payload.get("gameplay"), Mapping) else {}
-                ),
+                gameplay=gameplay,
                 features=(
                     raw_features if isinstance(raw_features := payload.get("features"), Mapping) else {}
                 ),
-                    sessions=SESSION_CAMPAIGN_SESSIONS,
+                new_game={key: gameplay[key] for key in _WIZARD_CHOICES if key in gameplay
+                          and (key != "seed" or (isinstance(gameplay[key], int) and not isinstance(gameplay[key], bool)))},
+                sessions=SESSION_CAMPAIGN_SESSIONS,
             )
         except Exception as exc:
             _raise_domain_error(exc)

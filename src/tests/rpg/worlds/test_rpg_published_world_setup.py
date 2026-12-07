@@ -107,6 +107,45 @@ def test_opening_kit_and_quests() -> None:
     assert quests[0]["visited_locations"] == ["location:strand"] and quests[1]["visited_locations"] == []
 
 
+_ITEM_CANON = {
+    "items": [
+        {"id": "item:rope", "name": "Rope", "type": "tool", "rarity": "common", "effect": "fifty feet of rope"},
+        {"id": "item:lantern", "name": "Lantern", "type": "tool", "rarity": "uncommon", "effect": "a steady light"},
+        {"id": "item:bread", "name": "Bread", "type": "food", "effect": "a day's meal"},
+        {"id": "item:crown", "name": "Sunken Crown", "type": "relic", "rarity": "legendary", "effect": "old power"},
+        {"id": "item:ledger", "name": "Ledger", "type": "quest", "rarity": "common", "effect": "the mill's ledger"},
+    ],
+}
+
+
+def test_starting_item_choices_are_the_worlds_plain_things() -> None:
+    from app.apps.rpg.genesis.worlds.published_world_setup import starting_item_choices
+
+    # Common first, then of no rarity, then uncommon; never a legendary or a quest's thing.
+    assert [row["id"] for row in starting_item_choices(_ITEM_CANON)] == ["item:rope", "item:bread", "item:lantern"]
+    assert starting_item_choices(_ITEM_CANON)[0] == {"id": "item:rope", "name": "Rope", "type": "tool",
+                                                     "description": "fifty feet of rope"}
+    # A world written as lore: its item entities, but none hidden from the player.
+    lore = {"entities": [
+        {"id": "ent:items:stim", "kind": "consumable", "item_type": "potion", "name": "Stim Patch", "rarity": "common",
+         "short_summary": "restores health"},
+        {"id": "ent:items:key", "kind": "item", "name": "Vault Key", "rarity": "common",
+         "visibility": "hidden_from_player"},
+    ]}
+    assert [row["name"] for row in starting_item_choices(lore)] == ["Stim Patch"]
+
+
+def test_picked_starting_items_are_checked_against_the_choices() -> None:
+    from app.apps.rpg.genesis.worlds.published_world_setup import picked_starting_items
+
+    picked = picked_starting_items(_ITEM_CANON, ["item:lantern", "item:crown", "item:lantern", "item:rope",
+                                                 "item:bread", "item:ledger"])
+    # The crown and the ledger are not offered; a pick counts once; at most three.
+    assert [(row["id"], row["quantity"]) for row in picked] == [("item:lantern", 1), ("item:rope", 1), ("item:bread", 1)]
+    assert picked[0]["description"] == "a steady light" and picked[0]["type"] == "tool"
+    assert picked_starting_items(_ITEM_CANON, "item:rope") == []  # not a list: nothing
+
+
 def test_the_registry_uses_the_session_world() -> None:
     simulation = {"world_model": _model(), "player_state": {"location_id": "location:strand"}}
     assert location_registry.current_location_id(simulation) == "location:strand"
