@@ -65,6 +65,24 @@ export interface CampaignCreationSelections {
   worldActivity: string;
 }
 
+/** The hero's gender, as the pronouns the game and its narrator use for them. */
+export const genderOptions: Array<{ value: string; label: string }> = [
+  { value: 'he/him', label: 'Male' },
+  { value: 'she/her', label: 'Female' },
+];
+export const DEFAULT_PRONOUNS = genderOptions[0].value;
+
+/** One of the gender options' pronouns for any pronouns or gender word ("She", "female", "she/her"). */
+export function genderPronouns(value: string | undefined): string {
+  const lowered = (value ?? '').trim().toLowerCase();
+  return lowered.startsWith('she') || lowered.startsWith('her') || lowered.startsWith('f') ? 'she/her' : DEFAULT_PRONOUNS;
+}
+
+export function genderLabel(pronouns: string): string {
+  const chosen = genderPronouns(pronouns);
+  return genderOptions.find((option) => option.value === chosen)?.label ?? genderOptions[0].label;
+}
+
 export const BASE_STAT = 8;
 export const MAX_STAT = 16;
 export const STAT_POOL = 20;
@@ -76,8 +94,6 @@ export const statDefinitions: StatDefinition[] = [
   { key: 'intellect', label: 'Intellect', detail: 'Knowledge checks, puzzle handling, crafting logic.' },
   { key: 'charisma', label: 'Charisma', detail: 'Dialogue leverage, prices, morale, recruitment.' },
   { key: 'perception', label: 'Perception', detail: 'Recon, clues, ambush detection, hidden details.' },
-  { key: 'archery', label: 'Archery', detail: 'Ranged accuracy, combat opening, hunting shots.' },
-  { key: 'survival', label: 'Survival', detail: 'Foraging, weather, resting, wilderness travel.' },
 ];
 
 export const buildTemplates: BuildTemplate[] = [
@@ -85,14 +101,14 @@ export const buildTemplates: BuildTemplate[] = [
     key: 'balanced',
     label: 'Balanced Adventurer',
     detail: 'Even stats and flexible starter gear.',
-    boosts: { strength: 1, agility: 1, endurance: 1, intellect: 1, charisma: 1, perception: 1, archery: 1, survival: 1 },
+    boosts: { strength: 1, agility: 1, endurance: 2, intellect: 1, charisma: 1, perception: 2 },
     starterGear: ['Travel cloak', 'Iron dagger', 'Trail rations x3', 'Torch x2', '10 silver'],
   },
   {
     key: 'scout',
     label: 'Road Scout',
-    detail: 'Recon, archery, ambush detection, and travel safety.',
-    boosts: { agility: 2, perception: 3, archery: 3, survival: 2 },
+    detail: 'Recon, ranged shots, ambush detection, and travel safety.',
+    boosts: { agility: 4, perception: 4, endurance: 2 },
     starterGear: ['Shortbow', 'Arrow bundle', 'Bedroll', 'Trail rations x4', '6 silver'],
   },
   {
@@ -106,14 +122,14 @@ export const buildTemplates: BuildTemplate[] = [
     key: 'survivor',
     label: 'Hardy Survivor',
     detail: 'HP, wilderness resilience, rests, and dangerous roads.',
-    boosts: { endurance: 4, survival: 4, strength: 2 },
+    boosts: { endurance: 5, strength: 3, perception: 2 },
     starterGear: ['Hand axe', 'Field kit', 'Rope coil', 'Rations x5', '5 silver'],
   },
   {
     key: 'scholar',
     label: 'Practical Scholar',
     detail: 'Knowledge, crafting recipes, clues, and ancient records.',
-    boosts: { intellect: 4, perception: 3, charisma: 1, survival: 1 },
+    boosts: { intellect: 4, perception: 4, charisma: 1 },
     starterGear: ['Field journal', 'Ink kit', 'Old map', 'Torch x2', '8 silver'],
   },
 ];
@@ -225,7 +241,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
     starting_location: mapLocation(selections.startingLocation),
     player: {
       name: selections.characterName.trim() || 'Adventurer',
-      pronouns: selections.pronouns.trim() || 'they/them',
+      pronouns: genderPronouns(selections.pronouns),
       background: selections.origin?.trim() || selections.background,
       build: mapBuild(selectedBuild.key),
       portrait_seed: seed,

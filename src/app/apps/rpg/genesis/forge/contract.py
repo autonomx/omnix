@@ -57,8 +57,6 @@ class GenesisInitialStats(BaseModel):
     intellect: int = 10
     charisma: int = 10
     perception: int = 10
-    archery: int = 8
-    survival: int = 8
 
 
 class GenesisStoryOptions(BaseModel):

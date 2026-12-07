@@ -69,8 +69,6 @@ function normalizeStats(value: unknown): Record<string, number> {
     intellect: Number(source.intellect ?? 10),
     charisma: Number(source.charisma ?? 10),
     perception: Number(source.perception ?? 10),
-    archery: Number(source.archery ?? 8),
-    survival: Number(source.survival ?? 8),
   };
 }
 

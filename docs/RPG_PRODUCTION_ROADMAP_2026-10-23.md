@@ -922,6 +922,10 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-56 | May a voice cloned in one account be seen by the other full accounts? | Yes, as the platform voice library already lists every voice: kept as built. | Owner, 2026-12-07 (raised by the review). |
 | Q-57 | A director brief that names a secret is refused at once with the number of the point that names it, so a player could guess at secrets by trying briefs. | Accepted: kept as built (the refusal names the point, never the secret). | Owner, 2026-12-07 (raised by the review). |
 | Q-58 | May a new hero's origin be a place the player has not learned of yet (lore `game_master_canon`)? | Yes: the origin list leaves out only places hidden from the player (`visibility: hidden_from_player`); hiding the unlearned too would leave a world like Vesper-9 with free text only. | Owner, 2026-12-07 (as recommended; raised by the review). |
+| Q-59 | How does the wizard's starting gear meet a world's opening kit? (The wizard's build gear was fantasy-only and never reached the hero.) | The wizard offers a few items drawn from the world's own lore (any genre), and the ones the player picks are added to the starter pack. | Owner, 2026-12-07. |
+| Q-60 | The point-buy "Archery" and "Survival" were recorded but did nothing in play. | Removed: point-buy keeps the six attributes that set checks and starting health, stamina and mana; skills (Marksmanship among them) grow in the ability tree. | Owner, 2026-12-07 (as recommended). |
+| Q-61 | Where does an optional free-text character background take effect? | The narrator and the characters know it, and the Game Master may draw story quests from it. Player text is data in prompts, length-capped. | Owner, 2026-12-07. |
+| Q-62 | Pronouns in the wizard. | A Gender choice, Male or Female, sent as the pronouns the game uses (he/him, she/her). | Owner, 2026-12-07. |
 
 ## 8. Risks
 

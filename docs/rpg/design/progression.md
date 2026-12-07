@@ -81,3 +81,13 @@ reducer grows a pool's most and current together (`_grow_pools`). No document ve
 The play screen: the hero card says when a level's choice waits and opens the Character panel's new Stats tab, which
 lists the six attributes and their modifiers with a Raise button each; Raise plays the `grow` card
 (`attribute:<name>`), with no model call. Abilities and skills are still chosen on their own tabs or in words.
+
+## Starting pools from point-buy (2026-12-07)
+
+The wizard's six attributes (strength, agility, endurance, intellect, charisma, perception: dexterity, constitution,
+intelligence and wisdom on the sheet) reach the new game as the genesis contract's `initial_stats`, a field of the
+request (`new_game._initial_stats_from_request`); they were read from the class summary's text before and never
+arrived. `_derive_resources` moves the build's pools by each attribute's difference from the build's own: health 8
+a point of constitution (at least 50), stamina 3 of constitution, 4 of dexterity and 2 of strength (at least 40),
+mana 5 of intelligence, 3 of wisdom and 2 of charisma. Attributes run 8 to 18 (16 by points, a build's boosts above
+that). Point-buy's Archery and Survival are gone (Q-60): they were recorded and read by nothing.

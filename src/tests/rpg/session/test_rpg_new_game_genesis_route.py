@@ -38,8 +38,6 @@ def _wizard_payload() -> dict[str, object]:
         "intellect": 10,
         "charisma": 11,
         "perception": 14,
-        "archery": 9,
-        "survival": 12,
     }
     starter_gear = ["Travel cloak", "Iron dagger", "Trail rations x3", "Torch x2", "10 silver"]
     genesis = {
@@ -221,7 +219,6 @@ def test_new_game_route_preserves_full_wizard_genesis_payload(monkeypatch, tmp_p
     assert state["player"]["name"] == "Elara"
     assert state["player"]["stats"]["strength"] == 18
     assert state["player"]["stats"]["dexterity"] == 13
-    assert state["skill_progression"]["starting_stats"]["archery"] == {"value": 9, "source": "genesis_contract"}
     assert state["features"]["companions_enabled"] is True
     assert state["features"]["permadeath"] is False
 

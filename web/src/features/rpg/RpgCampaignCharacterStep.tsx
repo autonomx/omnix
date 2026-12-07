@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RpgLaunchResponse, RpgNewGameRequest } from './api/rpgSessionClient';
-import { BASE_STAT, MAX_STAT, STAT_POOL, backgrounds, buildRpgNewGameRequest, buildTemplates, capabilityLabels, initialStats, openingPaces, powerSources, primaryCapabilities, relationshipPresets, statDefinitions, type BuildKey, type Capability, type CreationStageState } from './rpgCreateCampaignState';
+import { BASE_STAT, DEFAULT_PRONOUNS, MAX_STAT, STAT_POOL, backgrounds, genderLabel, genderOptions, buildRpgNewGameRequest, buildTemplates, capabilityLabels, initialStats, openingPaces, powerSources, primaryCapabilities, relationshipPresets, statDefinitions, type BuildKey, type Capability, type CreationStageState } from './rpgCreateCampaignState';
 import './RpgCreateCampaignWizard.css';
 import { BasicSelect, FALLBACK_PROGRESS_STEPS, OptionSelect, PENDING_PROGRESS_STEPS, ProgressModal, SummaryRow, clampProgress, getCreationError, getCreationProgress, getCreationProgressValue, getCreationStatus, normalizeStageIndex } from './RpgCampaignCharacterParts';
 import type { LaunchResponseWithProgress } from './RpgCampaignCharacterParts';
@@ -47,7 +47,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   const progressTimers = useRef<Array<ReturnType<typeof window.setTimeout>>>([]);
   const [isExpanded, setIsExpanded] = useState(true);
   const [characterName, setCharacterName] = useState('');
-  const [pronouns, setPronouns] = useState('they/them');
+  const [pronouns, setPronouns] = useState(DEFAULT_PRONOUNS);
   const [background, setBackground] = useState('wanderer');
   const [buildKey, setBuildKey] = useState<BuildKey>('balanced');
   const [primaryCapability, setPrimaryCapability] = useState('recon');
@@ -317,10 +317,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
               <span>Name</span>
               <input value={characterName} onChange={(event) => setCharacterName(event.target.value)} placeholder="Your hero's name" />
             </label>
-            <label>
-              <span>Pronouns</span>
-              <input value={pronouns} onChange={(event) => setPronouns(event.target.value)} />
-            </label>
+            <OptionSelect label="Gender" value={pronouns} onChange={setPronouns} options={genderOptions} />
             <label>
               <span>Origin</span>
               <OriginField value={origin} onChange={setOrigin} places={publishedWorld.places} />
@@ -448,7 +445,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
           <div>
             <p className="eyebrow">Launch preview</p>
             <h4>{characterName || 'Unnamed'} · {selectedBuild.label}</h4>
-            <p>{pronouns} · {selectedBackground.label} · {selectedPower.label}</p>
+            <p>{genderLabel(pronouns)} · {selectedBackground.label} · {selectedPower.label}</p>
           </div>
           <dl>
             <SummaryRow label="Origin" value={origin || selectedBackground.label} />

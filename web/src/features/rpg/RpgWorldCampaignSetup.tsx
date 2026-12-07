@@ -7,6 +7,7 @@ import {
   type RpgWorldRelease,
   type RpgWorldRevision,
 } from './api/rpgWorldLibraryClient';
+import { DEFAULT_PRONOUNS, genderOptions, genderPronouns } from './rpgCreateCampaignState';
 import './RpgWorldCampaignSetup.css';
 
 interface RpgWorldCampaignSetupProps {
@@ -74,7 +75,7 @@ export function RpgWorldCampaignSetup({
   const [scenarioId, setScenarioId] = useState('');
   const [protagonistOption, setProtagonistOption] = useState('custom');
   const [playerName, setPlayerName] = useState('Alyndra');
-  const [pronouns, setPronouns] = useState('they/them');
+  const [pronouns, setPronouns] = useState(DEFAULT_PRONOUNS);
   const [background, setBackground] = useState('World Traveler');
   const [build, setBuild] = useState('balanced_adventurer');
   const [difficulty, setDifficulty] = useState('normal');
@@ -175,7 +176,7 @@ export function RpgWorldCampaignSetup({
     const option = record(protagonistOptions[Number(value)]);
     const player = record(option.player ?? option.protagonist ?? option);
     setPlayerName(text(player.name, playerName));
-    setPronouns(text(player.pronouns, pronouns));
+    setPronouns(genderPronouns(text(player.pronouns, pronouns)));
     setBackground(text(player.background, text(option.background, background)));
     setBuild(text(player.build, build));
   };
@@ -240,7 +241,7 @@ export function RpgWorldCampaignSetup({
           player: {
             ...selectedOption,
             name: playerName.trim() || 'Alyndra',
-            pronouns: pronouns.trim() || 'they/them',
+            pronouns: genderPronouns(pronouns),
             background: background.trim() || 'World Traveler',
             build,
           },
@@ -323,7 +324,7 @@ export function RpgWorldCampaignSetup({
                 <label><span>Published opening</span><select value={scenarioId} onChange={(event) => setScenarioId(event.currentTarget.value)}>{scenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.title}</option>)}</select></label>
                 <label><span>Character template</span><select value={protagonistOption} onChange={(event) => applyProtagonistOption(event.currentTarget.value)}><option value="custom">Custom protagonist</option>{protagonistOptions.map((option, index) => <option key={`${protagonistOptionLabel(record(option), index)}:${index}`} value={String(index)}>{protagonistOptionLabel(record(option), index)}</option>)}</select></label>
                 <label><span>Name</span><input required value={playerName} onChange={(event) => setPlayerName(event.currentTarget.value)} /></label>
-                <label><span>Pronouns</span><input value={pronouns} onChange={(event) => setPronouns(event.currentTarget.value)} /></label>
+                <label><span>Gender</span><select value={pronouns} onChange={(event) => setPronouns(event.currentTarget.value)}>{genderOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 <label><span>Background</span><input value={background} onChange={(event) => setBackground(event.currentTarget.value)} /></label>
                 <label><span>Build</span><select value={build} onChange={(event) => setBuild(event.currentTarget.value)}><option value="balanced_adventurer">Balanced Adventurer</option><option value="warrior">Warrior</option><option value="ranger">Ranger</option><option value="silver_tongue">Silver Tongue</option></select></label>
               </div>

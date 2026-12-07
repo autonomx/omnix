@@ -110,9 +110,10 @@ STARTING_BUILDS: dict[str, dict[str, Any]] = {
     },
 }
 
-CAMPAIGN_STAT_KEYS = ("strength", "agility", "endurance", "intellect", "charisma", "perception", "archery", "survival")
+CAMPAIGN_STAT_KEYS = ("strength", "agility", "endurance", "intellect", "charisma", "perception")
 CAMPAIGN_STAT_MIN = 8
-CAMPAIGN_STAT_MAX = 16
+# Point-buy tops out at 16 and a build's boosts can add up to 2 more (the wizard's ``applyBuildBoosts``).
+CAMPAIGN_STAT_MAX = 18
 CORE_STAT_MAP = {
     "strength": "strength",
     "agility": "dexterity",
@@ -121,7 +122,6 @@ CORE_STAT_MAP = {
     "charisma": "charisma",
     "perception": "wisdom",
 }
-RPG_ONLY_STAT_KEYS = ("archery", "survival")
 
 # The hero's campaign before a world's opening fills it in (``genesis/worlds/published_launch.py``): the engine has
 # no places, people or quests of its own (roadmap §4.4). The opening gives the place, its story, the quests, the people
@@ -291,24 +291,10 @@ def _normalize_initial_stats(initial_stats: dict[str, Any] | None) -> dict[str, 
     return normalized
 
 
-def _stats_from_summary(summary: str | None) -> dict[str, int]:
-    value = _summary_field(summary, "Stats")
-    if not value:
-        return {}
-    raw_stats: dict[str, Any] = {}
-    for entry in value.split(","):
-        label = entry.strip()
-        if not label:
-            continue
-        key_text, _, value_text = label.replace(":", " ").rpartition(" ")
-        key = _normal_key(key_text, "")
-        if key:
-            raw_stats[key] = value_text.strip()
-    return _normalize_initial_stats(raw_stats)
-
-
 def _initial_stats_from_request(request: RpgNewGameRequest) -> dict[str, int]:
-    return _stats_from_summary(request.generated_class_summary)
+    """The point-buy stats the player chose, as the request carries them (the genesis contract's ``initial_stats``)."""
+    extra = getattr(request, "__pydantic_extra__", None)
+    return _normalize_initial_stats(extra.get("initial_stats") if isinstance(extra, dict) else None)
 
 
 def _resource_snapshot(value: dict[str, Any]) -> dict[str, int]:
@@ -344,19 +330,14 @@ def _player_stat_profile(request: RpgNewGameRequest, build: dict[str, Any]) -> d
     for frontend_key, core_key in CORE_STAT_MAP.items():
         if frontend_key in normalized:
             core_stats[core_key] = normalized[frontend_key]
-    rpg_only_stats = {key: normalized[key] for key in RPG_ONLY_STAT_KEYS if key in normalized}
     source = "new_game_point_buy" if normalized else "build_default"
     resources = _derive_resources(build, core_stats) if normalized else {
         "hp": _resource_snapshot(dict(build["hp"])),
         "stamina": _resource_snapshot(dict(build["stamina"])),
         "mana": _resource_snapshot(dict(build["mana"])),
     }
-    skill_progression = {
-        "starting_stats": {key: {"value": value, "source": source} for key, value in rpg_only_stats.items()}
-    } if rpg_only_stats else {}
     affordance = {
         "core_stats": dict(core_stats),
-        "rpg_only_stats": rpg_only_stats,
         "source": source,
     }
     return {
@@ -364,7 +345,6 @@ def _player_stat_profile(request: RpgNewGameRequest, build: dict[str, Any]) -> d
         "stat_source": source,
         "stats": core_stats,
         "resources": resources,
-        "skill_progression": skill_progression,
         "affordance": affordance,
     }
 
@@ -530,7 +510,7 @@ def _new_game_state(request: RpgNewGameRequest, session_id: str, now: str) -> di
             "created_from_preset": None,
         },
         "character_identity": identity,
-        "skill_progression": stat_profile["skill_progression"],
+        "skill_progression": {},
         "mechanics": {
             "dimension_effects": [],
             "pending_dimension_effects": [],

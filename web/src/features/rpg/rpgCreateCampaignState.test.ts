@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRpgNewGameRequest, initialStats, type CampaignCreationSelections } from './rpgCreateCampaignState';
+import { buildRpgNewGameRequest, genderLabel, genderPronouns, initialStats, type CampaignCreationSelections } from './rpgCreateCampaignState';
 
 const baseSelections: CampaignCreationSelections = {
   background: 'wanderer',
@@ -59,7 +59,7 @@ describe('RPG campaign creation state', () => {
     });
     expect(request.player).toMatchObject({ build: 'ranger', name: 'Mira', portrait_seed: 9137, pronouns: 'she/her' });
     expect(request.secondary_capabilities).toEqual(['combat', 'survival']);
-    expect(request.initial_stats).toMatchObject({ perception: 14 });
+    expect(request.initial_stats).toEqual({ strength: 8, agility: 12, endurance: 10, intellect: 8, charisma: 8, perception: 15 });
     expect(request.starter_gear).toContain('Shortbow');
     expect(request.features).toMatchObject({ autosave: true, background_soft_audit: true, image_generation: false, validator: true });
     expect(request.generated_class_summary).toContain('Road Scout');
@@ -110,5 +110,16 @@ describe('RPG campaign creation state', () => {
     expect(request.generated_class_summary).not.toContain('Pace:');
     expect(request.generated_class_summary).not.toContain('Relationship:');
     expect(request.player).toMatchObject({ build: 'silver_tongue', portrait_seed: null });
+  });
+
+  it('sends the chosen gender as the pronouns the game uses', () => {
+    expect(genderPronouns('she/her')).toBe('she/her');
+    expect(genderPronouns('Female')).toBe('she/her');
+    expect(genderPronouns('He')).toBe('he/him');
+    expect(genderPronouns('')).toBe('he/him');
+    expect(genderLabel('she/her')).toBe('Female');
+    expect(genderLabel('he/him')).toBe('Male');
+    const request = buildRpgNewGameRequest({ ...baseSelections, pronouns: 'Female' }) as Record<string, unknown>;
+    expect(request.player).toMatchObject({ pronouns: 'she/her' });
   });
 });
