@@ -86,13 +86,15 @@ class ExperienceGained(_Change):
 
 
 class SkillProgressed(_Change):
-    """A skill's progress as the rules computed it (level-ups are the rules' decision, not the reducer's)."""
+    """A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and
+    a full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``)."""
 
     type: Literal["skill_progressed"] = "skill_progressed"
     skill_id: str = Field(min_length=1)
     level: int = Field(ge=0)
     xp: int = Field(ge=0)
     xp_to_next: int = Field(ge=1)
+    practiced: int | None = Field(default=None, ge=0, le=5)  # the ranks whose practice is earned
 
 
 class LocationChanged(_Change):
@@ -312,15 +314,52 @@ class RevisionRestored(_Change):
     document: dict[str, Any]
 
 
-class LevelChoiceMade(_Change):
-    """A level's choice made (progression.md): an attribute raised, an ability learned, or two skills a rank."""
+class PointsSpent(_Change):
+    """Points spent on the hero's growth (ability-trees.md): a skill's next rank, an ability, or +1 to an attribute.
+    The rules decided it may be bought; ``points`` is what it costs, and the pools' gains what it adds (a rank that
+    widens a pool, an attribute that counts for the levels already gained)."""
 
-    type: Literal["level_choice_made"] = "level_choice_made"
-    choice: Literal["attribute", "ability", "skills"]
-    attribute: str = ""
-    value: int = 0
+    type: Literal["points_spent"] = "points_spent"
+    kind: Literal["skill", "ability", "attribute"]
+    points: int = Field(ge=1)
+    skill_id: str = ""
+    rank: int = Field(default=0, ge=0, le=5)  # the skill's rank bought
     ability_id: str = ""
-    skills: tuple[str, ...] = ()
+    attribute: str = ""
+    value: int = 0  # the attribute's new score
+    max_hp_gain: int = Field(default=0, ge=0)
+    max_stamina_gain: int = Field(default=0, ge=0)
+    max_mana_gain: int = Field(default=0, ge=0)
+
+
+class PointsRefunded(_Change):
+    """A respec (ability-trees.md): every point spent comes back, the skills fall to the path's free ranks (their
+    practice kept), the bought abilities are forgotten and off the hotbar, the attributes back to their scores
+    before, and the pools lose what those gave."""
+
+    type: Literal["points_refunded"] = "points_refunded"
+    points: int = Field(ge=0)
+    skills: dict[str, int] = Field(default_factory=dict)  # each skill's rank after
+    abilities: tuple[str, ...] = ()  # forgotten
+    attributes: dict[str, int] = Field(default_factory=dict)  # each raised attribute's score after
+    max_hp_loss: int = Field(default=0, ge=0)
+    max_stamina_loss: int = Field(default=0, ge=0)
+    max_mana_loss: int = Field(default=0, ge=0)
+
+
+class AugmentInstalled(_Change):
+    """An augment installed in the hero by a person of the world's installer kind (its item is taken from the pack
+    by the item change that goes with it)."""
+
+    type: Literal["augment_installed"] = "augment_installed"
+    augment_id: str = Field(min_length=1)
+
+
+class AugmentRemoved(_Change):
+    """An augment taken out (its item goes back to the pack by the item change that goes with it)."""
+
+    type: Literal["augment_removed"] = "augment_removed"
+    augment_id: str = Field(min_length=1)
 
 
 class CheckResolved(_Change):
@@ -417,6 +456,8 @@ class QuestOffered(_Change):
     quest_id: str = Field(min_length=1)
     npc_id: str = Field(min_length=1)
     quest: dict[str, Any] = Field(default_factory=dict)
+    # An author's story is paid at the hero's level when it is offered (director-quests.md); not private.
+    reward: dict[str, Any] = Field(default_factory=dict)
 
 
 class CombatStarted(_Change):
@@ -449,6 +490,42 @@ class PreferenceNoted(_Change):
     type: Literal["preference_noted"] = "preference_noted"
     kind: Literal["pace", "danger", "tone", "focus"]
     value: str = Field(min_length=1, max_length=120)
+
+
+class DirectionGiven(_Change):
+    """A direction the player gave the game master, in their own words (game-master-directions.md): it stands until
+    the game master fulfils it or the player withdraws it."""
+
+    type: Literal["direction_given"] = "direction_given"
+    direction_id: str = Field(min_length=1, max_length=80)
+    text: str = Field(min_length=1, max_length=300)
+    turn: int = Field(ge=0)
+
+
+class DirectionWithdrawn(_Change):
+    """A standing direction the player took back."""
+
+    type: Literal["direction_withdrawn"] = "direction_withdrawn"
+    direction_id: str = Field(min_length=1, max_length=80)
+
+
+class DirectionAnswered(_Change):
+    """What came of a direction when the game master's proposals folded in: ``taken_up`` (it still stands),
+    ``done`` (fulfilled: it no longer stands), or ``could_not`` with the reason (it still stands)."""
+
+    type: Literal["direction_answered"] = "direction_answered"
+    direction_id: str = Field(min_length=1, max_length=80)
+    status: Literal["taken_up", "done", "could_not"]
+    turn: int = Field(ge=0)
+    reason: str = Field(default="", max_length=300)
+
+
+class SettingsChanged(_Change):
+    """The campaign's settings the player changed (settings.md, ``rules/settings.py``): each one's new value; the
+    others stand."""
+
+    type: Literal["settings_changed"] = "settings_changed"
+    settings: dict[str, str] = Field(min_length=1)
 
 
 class BeatAdvanced(_Change):
@@ -586,8 +663,10 @@ class LevelReached(_Change):
     xp_to_next: int = Field(ge=1)
     unspent_points: int = Field(default=0, ge=0)
     unspent_skill_points: int = Field(default=0, ge=0)
-    choices_pending: int = Field(default=0, ge=0)  # the levels' choices not yet made (progression.md)
+    points_gained: int = Field(default=0, ge=0)  # the growth points the levels give (ability-trees.md)
     max_hp_gain: int = Field(default=0, ge=0)  # the health the levels add
+    max_stamina_gain: int = Field(default=0, ge=0)  # the stamina they add, for a hero who has stamina
+    max_mana_gain: int = Field(default=0, ge=0)  # the mana they add, for a hero who has mana
 
 
 class DefeatRecorded(_Change):
@@ -842,12 +921,14 @@ StateChange = Annotated[
     | StockTaken | TradeRemembered | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | ResourcesChanged | AbilityUsed | HotbarChanged
-    | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | LevelChoiceMade
+    | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
-    | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened,
+    | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
+    | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
+    | DirectionAnswered,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -24,6 +24,9 @@ interface RpgWorkspaceHeaderProps {
   isPlayerRailCollapsed: boolean;
   isWorldRailCollapsed: boolean;
   module: OmnixModuleDefinition;
+  /** Opens the game master's panel: asking, directing the story, and writing quests (none without a campaign). */
+  onOpenGameMaster?: () => void;
+  onOpenSettings?: () => void;
   onOpenVoices?: () => void;
   onToggleDeveloperTools?: () => void;
   onToggleLiveData: () => void;
@@ -37,12 +40,31 @@ const RPG_PLAY_FOCUS_CLASS = 'rpg-play-focus-mode';
 const RPG_SELECTED_SESSION_STORAGE_KEY = 'omnix:rpg:selected-session-id';
 const RPG_WORLD_LIBRARY_DIALOG_CLASS = 'rpg-launcher-dialog-world-library';
 
+/** A More menu entry that opens one of the play panels (none when the panel cannot open now). */
+function RpgMenuPanelButton({ closeMenu, label, onOpen }: { closeMenu: () => void; label: string; onOpen?: () => void }) {
+  if (!onOpen) return null;
+  return (
+    <button
+      className="rpg-secondary-button"
+      type="button"
+      onClick={() => {
+        closeMenu();
+        onOpen();
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
 export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   const {
     developerTools = false,
     isLiveDataExpanded,
     isPlayerRailCollapsed,
     isWorldRailCollapsed,
+    onOpenGameMaster,
+    onOpenSettings,
     onOpenVoices,
     onToggleDeveloperTools,
     onToggleLiveData,
@@ -138,6 +160,11 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   return (
     <>
       <div className="rpg-workspace-header-content">
+        {onOpenGameMaster ? (
+          <button className="rpg-secondary-button rpg-game-master-entry-control" type="button" onClick={onOpenGameMaster}>
+            Game Master
+          </button>
+        ) : null}
         <button
           className="rpg-secondary-button rpg-world-library-entry-control"
           type="button"
@@ -158,18 +185,8 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           >
             World Lore
           </button>
-          {onOpenVoices ? (
-            <button
-              className="rpg-secondary-button"
-              type="button"
-              onClick={() => {
-                closeMenu();
-                onOpenVoices();
-              }}
-            >
-              Voices
-            </button>
-          ) : null}
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Voices" onOpen={onOpenVoices} />
+          <RpgMenuPanelButton closeMenu={closeMenu} label="Settings" onOpen={onOpenSettings} />
           <button className="rpg-secondary-button rpg-header-toggle" type="button" onClick={() => setIsHidden((value) => !value)}>
             {isHidden ? 'Show header' : 'Hide header'}
           </button>

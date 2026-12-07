@@ -1,0 +1,1897 @@
+{
+ "tree_id": "aurelia_resonance",
+ "version": 2,
+ "source": "world",
+ "power_source": "magic",
+ "pools": {
+  "stamina": {
+   "label": "Stamina"
+  },
+  "power": {
+   "label": "Aether"
+  }
+ },
+ "paths": [
+  {
+   "path_id": "gatewarden",
+   "name": "Gatewarden",
+   "summary": "Blade and Brandfire: the courage that holds a gate.",
+   "capability": "combat",
+   "skills": [
+    "blades",
+    "warding",
+    "brandfire"
+   ]
+  },
+  {
+   "path_id": "wayfarer",
+   "name": "Wayfarer",
+   "summary": "The Guild's road: a bow, a quiet step, and Waystep's tricks of distance.",
+   "capability": "recon",
+   "skills": [
+    "archery",
+    "stealth",
+    "waystep"
+   ]
+  },
+  {
+   "path_id": "weaver",
+   "name": "Weaver",
+   "summary": "Weavecraft and Rootsong: barriers, mending, and the memory of living things.",
+   "capability": "support",
+   "skills": [
+    "weavecraft",
+    "rootsong",
+    "herbcraft"
+   ]
+  },
+  {
+   "path_id": "echoborn",
+   "name": "Echoborn",
+   "summary": "Earth's knowledge made real for a while, and the words to be believed.",
+   "capability": "knowledge",
+   "skills": [
+    "echo_art",
+    "lore",
+    "persuasion"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "skill_id": "blades",
+   "name": "Blades",
+   "role": "weapon",
+   "description": "Sword, spear and axe, as the gate guards drill them.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "critical",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "words": [
+    "sword",
+    "sabre",
+    "blade",
+    "dagger",
+    "knife",
+    "axe",
+    "mace",
+    "club",
+    "spear",
+    "hammer",
+    "staff",
+    "halberd",
+    "flail",
+    "rapier",
+    "longsword",
+    "shortsword",
+    "cudgel",
+    "glaive"
+   ]
+  },
+  {
+   "skill_id": "warding",
+   "name": "Warding",
+   "role": "defense",
+   "description": "Shield, stance and the breath to hold them.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      },
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    }
+   ],
+   "pool": "stamina"
+  },
+  {
+   "skill_id": "brandfire",
+   "name": "Brandfire",
+   "role": "power",
+   "description": "The school of direct force and heat; it feeds on anger and pride.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "cooldown",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 10
+      },
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "pool": "power"
+  },
+  {
+   "skill_id": "archery",
+   "name": "Archery",
+   "role": "weapon",
+   "description": "Bow and sling, as the Guild's scouts shoot them.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "critical",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "words": [
+    "bow",
+    "longbow",
+    "shortbow",
+    "crossbow",
+    "sling",
+    "javelin",
+    "dart",
+    "throwing"
+   ]
+  },
+  {
+   "skill_id": "stealth",
+   "name": "Stealth",
+   "role": "check",
+   "description": "Moving unheard, and the locks along the way.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "sneak",
+    "pick_lock"
+   ]
+  },
+  {
+   "skill_id": "waystep",
+   "name": "Waystep",
+   "role": "power",
+   "description": "The school of movement and spatial tricks; it leaves you homesick.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "cooldown",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 10
+      },
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "pool": "power"
+  },
+  {
+   "skill_id": "weavecraft",
+   "name": "Weavecraft",
+   "role": "power",
+   "description": "The school of barriers, healing and enchantment; it soaks up others' feelings.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "cooldown",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 10
+      },
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "pool": "power"
+  },
+  {
+   "skill_id": "rootsong",
+   "name": "Rootsong",
+   "role": "check",
+   "description": "Hearing what the wild and the ruins remember.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "notice",
+    "search"
+   ]
+  },
+  {
+   "skill_id": "herbcraft",
+   "name": "Fieldcraft",
+   "role": "check",
+   "description": "Climbing, foraging, and keeping alive outdoors.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "climb"
+   ]
+  },
+  {
+   "skill_id": "echo_art",
+   "name": "Echo Art",
+   "role": "power",
+   "description": "Remembered Earth knowledge, manifest for a while as a skill or a tool.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "cooldown",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 10
+      },
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "pool": "power"
+  },
+  {
+   "skill_id": "lore",
+   "name": "Lore",
+   "role": "check",
+   "description": "Aurelia's histories, Houses and old gates.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "recall_lore"
+   ]
+  },
+  {
+   "skill_id": "persuasion",
+   "name": "Persuasion",
+   "role": "check",
+   "description": "Promises, names, and a fair price.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "persuade",
+    "haggle",
+    "deceive"
+   ]
+  }
+ ],
+ "abilities": [
+  {
+   "ability_id": "shield_rush",
+   "name": "Shield Rush",
+   "icon": "⚔",
+   "description": "Drive in behind your shield.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 1,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -12
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "ember_brand",
+   "name": "Ember Brand",
+   "icon": "✹",
+   "description": "Brandfire along the blade: a blow that burns.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 1,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 10
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "brandfire",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -14
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "hold_the_gate",
+   "name": "Hold the Gate",
+   "icon": "▲",
+   "description": "Plant yourself where they must come through.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "defense",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "warding",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -2,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "searing_arc",
+   "name": "Searing Arc",
+   "icon": "☄",
+   "description": "A sweep of fire, wide and bright.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 16
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "ember_brand"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -20
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "pride_of_the_wall",
+   "name": "Pride of the Wall",
+   "icon": "◆",
+   "description": "Pride, for once, keeps you standing.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 3,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "survival",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 18
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "warding",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 18
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -2,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "gatebearer",
+   "name": "Gatebearer",
+   "icon": "✪",
+   "description": "The fire of a gate opening, held in one blow.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 4,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 28
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "brandfire",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -32
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "melee_attack",
+     "amount": 3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "aimed_shot",
+   "name": "Aimed Shot",
+   "icon": "✦",
+   "description": "Take a breath, take aim, take the shot.",
+   "kind": "active",
+   "path_id": "wayfarer",
+   "tier": 1,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "ranged_attack",
+     "amount": 2,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -10
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "trail_sense",
+   "name": "Trail Sense",
+   "icon": "⌕",
+   "description": "Read the road: who passed, and how long ago.",
+   "kind": "active",
+   "path_id": "wayfarer",
+   "tier": 1,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 5
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "stealth",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "local_tracks",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "make_camp",
+   "name": "Make Camp",
+   "icon": "⛺",
+   "description": "A quick, safe camp: a fire, a meal, your breath back.",
+   "kind": "active",
+   "path_id": "wayfarer",
+   "tier": 1,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "survival",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 4,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "stamina",
+     "amount": 12
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "waystep_blink",
+   "name": "Blink",
+   "icon": "↯",
+   "description": "Step through a fold in the world.",
+   "kind": "active",
+   "path_id": "wayfarer",
+   "tier": 2,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "escape",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "waystep",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "stealth",
+     "amount": 3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "volley",
+   "name": "Volley",
+   "icon": "⇶",
+   "description": "Arrows faster than they can count.",
+   "kind": "active",
+   "path_id": "wayfarer",
+   "tier": 2,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 14
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "archery",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -18
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "far_step",
+   "name": "Far Step",
+   "icon": "⇥",
+   "description": "Arrive behind them, bow already drawn.",
+   "kind": "active",
+   "path_id": "wayfarer",
+   "tier": 3,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "mobility",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 18
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "waystep_blink"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "ranged_attack",
+     "amount": 4,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -16
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "road_between",
+   "name": "The Road Between",
+   "icon": "◎",
+   "description": "Walk the road between places, as the saint did.",
+   "kind": "active",
+   "path_id": "wayfarer",
+   "tier": 4,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "mobility",
+   "dimensions": [
+    "access",
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 26
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "waystep",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "narrative",
+     "op": "modify_next_check",
+     "check": "check",
+     "amount": 5,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "access",
+     "op": "unlock_scene_affordance",
+     "affordance": "hidden_route"
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "mending_weave",
+   "name": "Mending Weave",
+   "icon": "✚",
+   "description": "Knit a wound closed with Aether.",
+   "kind": "active",
+   "path_id": "weaver",
+   "tier": 1,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "weavecraft",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 14
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "ward_weave",
+   "name": "Ward Weave",
+   "icon": "◇",
+   "description": "A thin barrier of woven light.",
+   "kind": "active",
+   "path_id": "weaver",
+   "tier": 1,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "defense",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 8
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -2,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "root_memory",
+   "name": "Root Memory",
+   "icon": "❦",
+   "description": "Ask the roots what they saw.",
+   "kind": "active",
+   "path_id": "weaver",
+   "tier": 2,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 10
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "rootsong",
+    "rank": 2
+   },
+   "requires_augment": "starglass_eye",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_context",
+     "strength": 1
+    },
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "local_tracks",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "deep_mending",
+   "name": "Deep Mending",
+   "icon": "✚",
+   "description": "Mend what a quick weave cannot.",
+   "kind": "active",
+   "path_id": "weaver",
+   "tier": 2,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 14
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "mending_weave"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 20
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "thornwall",
+   "name": "Thornwall",
+   "icon": "☘",
+   "description": "Living thorns between you and them.",
+   "kind": "active",
+   "path_id": "weaver",
+   "tier": 3,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "control",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 18
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "rootsong",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -12
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "living_weave",
+   "name": "Living Weave",
+   "icon": "✺",
+   "description": "Every thread of you, made whole.",
+   "kind": "active",
+   "path_id": "weaver",
+   "tier": 4,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 28
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "weavecraft",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 30
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "stamina",
+     "amount": 20
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "remembered_tool",
+   "name": "Remembered Tool",
+   "icon": "⚙",
+   "description": "Call up a tool you remember from Earth; it fades by nightfall.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 1,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "utility",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "narrative",
+     "op": "modify_next_check",
+     "check": "check",
+     "amount": 2,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "earth_knowledge",
+   "name": "Earth Knowledge",
+   "icon": "✧",
+   "description": "Something here looks like something from home.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 1,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 5
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "lore",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_context",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "named_promise",
+   "name": "Named Promise",
+   "icon": "☯",
+   "description": "A promise spoken with your name binds both of you.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 2,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "relationship_building",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_relationship",
+     "relationship": "local_contacts",
+     "amount": 3
+    },
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "schematic",
+   "name": "Impossible Schematic",
+   "icon": "⌘",
+   "description": "A machine you remember, for long enough to open this.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 2,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "access_bypass",
+   "dimensions": [
+    "access",
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "remembered_tool"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "access",
+     "op": "unlock_scene_affordance",
+     "affordance": "mechanism"
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "pick_lock",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "shared_resonance",
+   "name": "Shared Resonance",
+   "icon": "♫",
+   "description": "Your Echo and theirs, in tune for a moment.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 3,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 16
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [
+    "named_promise"
+   ],
+   "requires_skill": {},
+   "requires_augment": "resonant_rune",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 4,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "relationships",
+     "op": "modify_relationship",
+     "relationship": "local_contacts",
+     "amount": 3
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "first_echo",
+   "name": "First Echo",
+   "icon": "✪",
+   "description": "The memory that brought you here, made real.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 4,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "world_influence",
+   "dimensions": [
+    "information",
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 26
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "echo_art",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "narrative",
+     "op": "modify_next_check",
+     "check": "check",
+     "amount": 5,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_route",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  }
+ ],
+ "augments": [
+  {
+   "augment_id": "resonant_rune",
+   "name": "Resonant Rune",
+   "description": "A rune of gate-metal set under the skin; it steadies an Echo.",
+   "value": 1200
+  },
+  {
+   "augment_id": "starglass_eye",
+   "name": "Starglass Lens",
+   "description": "A relic lens worn in place of an eye; it sees Aether moving.",
+   "value": 2000
+  }
+ ],
+ "augment_rules": {
+  "item_kind": "relic",
+  "installer": [
+   "relic mechanic",
+   "portal mason",
+   "warden"
+  ]
+ },
+ "respec": {
+  "service": [
+   "registrar",
+   "guide",
+   "guard captain",
+   "archivist",
+   "saint"
+  ]
+ }
+}

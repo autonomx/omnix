@@ -8,6 +8,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { errorStatus } from '../../api/errors';
 import type { RpgMapDefinition, RpgMapOverlay } from './api/rpgMapClient';
 import { rpgWorldAtlasClient, type RpgWorldAtlasPreviewSource, type RpgWorldAtlasState } from './api/rpgWorldAtlasClient';
 import { InteriorRedesignControls, type InteriorRedesignActions } from './RpgInteriorRedesign';
@@ -67,6 +68,9 @@ function DrawnMapPreview({ onOpen, onTrail, trail, which, worldId }: {
   });
   const definition = query.data?.definition ?? null;
   if (query.isPending) return <p>Drawing the map…</p>;
+  if (query.isError && errorStatus(query.error) === 403) {
+    return <p className="rpg-world-catalog-error">Only the world's authors can preview its maps.</p>;
+  }
   if (query.isError || !definition) return <p className="rpg-world-catalog-error">This map could not be drawn.</p>;
   const open = (objectId: string) => {
     const object = definition.objects.find((item) => item.id === objectId);

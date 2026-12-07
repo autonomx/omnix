@@ -128,7 +128,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             found[npc_id] = Whereabouts(here, activity)
         elif step:
             place = _s(step.get("location_id"))
-            found[npc_id] = Whereabouts("" if place == HOME else place, _s(step.get("activity")))
+            # A made person's home is no place, unless the world has a place by that id: there, it is that place.
+            at_home = place == HOME and HOME not in _d(world.get("locations"))
+            found[npc_id] = Whereabouts("" if at_home else place, _s(step.get("activity")))
         else:
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
@@ -149,7 +151,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("no such person or place in this world")
     if npc_id in protected(simulation):
         return refused("a protected person moves only with the hero")
-    limit = allows(simulation, "move")
+    limit = allows(simulation, "move", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
     # Kept as a beat's move is (``beat_moves``), so the person's day does not take them back at the next hour.
@@ -158,7 +160,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
                                                                 activity=_s(payload.get("activity"))),)),
                    BeatAdvanced(person_id=npc_id, goal_id=GAME_MASTER_GOAL, beat=f"moved:{now}", location_id=place,
                                 activity=_s(payload.get("activity")), source="game_master", at_minute=now),
-                   counted(simulation, "move")])
+                   counted(simulation, "move", answering=_s(payload.get("direction")))])
 
 
 def goals(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
@@ -334,11 +336,11 @@ def fold_beat(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("every beat of that goal is reached")
     if not _ready(simulation, npc_id, beat, clock(simulation) // MINUTES_PER_DAY):
         return refused(f"{_s(beat.get('id'))} is not ready (its condition, or a protected person)")
-    limit = allows(simulation, "beat")
+    limit = allows(simulation, "beat", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
     made, _ = advance(simulation, npc_id, goal, beat, source="game_master")
-    return Folded([*made, counted(simulation, "beat")])
+    return Folded([*made, counted(simulation, "beat", answering=_s(payload.get("direction")))])
 
 
 def present_at(simulation: Mapping[str, Any], location_id: str, minute: int, *, since: int | None = None) -> list[str]:

@@ -49,6 +49,7 @@ from app.apps.rpg.edge.api.web_contracts import (
     RpgSessionMutationResponse,
     RpgTurnDraftResponse,
 )
+from app.apps.rpg.edge.api.web_contracts_settings import RpgSettingsResponse
 from app.apps.rpg.edge.api.route_contracts import (
     TURN_STREAM,
     RpgAbilityCoverageResponse,
@@ -68,6 +69,14 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     card: dict[str, Any] | None = None
     # A wish for the story the game master's panel offered, confirmed (EV-0): its kind and value.
     preference: dict[str, Any] | None = None
+    # The campaign's settings the Settings panel changed (settings.md): each one's new value.
+    settings: dict[str, str] | None = None
+    # A direction for the game master from its panel, in the player's words (``text``), or one taken back
+    # (``withdraw``: its id); game-master-directions.md.
+    direction: dict[str, str] | None = None
+    # The person present the player picked to say a typed line to (their npc id); the line goes to them unless it
+    # names someone else.
+    addressee: str | None = Field(default=None, max_length=200)
     player_input: str | dict[str, Any] | None = None
     text: str | dict[str, Any] | None = None
     message: str | dict[str, Any] | None = None
@@ -93,6 +102,7 @@ class RpgLocalDialogueFixtureRequestBody(_TypedRequestModel):
 _ROUTE_SENTINEL = "_omnix_rpg_session_routes_registered"
 _GENESIS_CONTRACT_VERSION = "rpg_genesis_v2"
 _LOCAL_DIALOGUE_FIXTURE_HEADER = "x-omnix-rpg-live-smoke"
+DIRECTION_COMMAND = "A direction for the game master."  # a direction turn's line (the web sends the same)
 STREAM_APPEAR_SECONDS = 2.0  # how long a stream route waits for the turn to be taken
 
 
@@ -234,11 +244,15 @@ def _loadout_as_turn(session_id: str, *, command: str, action: dict[str, Any], p
 
 
 _PACK_VERBS = {"use": "use", "equip": "equip", "drop": "drop", "unequip": "take off"}
+# The growth tree's choice in the player's words, and the event's title (ability-trees.md).
+_GROWTH_WORDS = {"skill": ("I put a point in {}.", "Rank up {}"), "ability": ("I learn {}.", "Learn {}"),
+                 "attribute": ("I raise my {}.", "Raise {}"), "install": ("I have the {} installed.", "Install {}"),
+                 "remove": ("I have the {} taken out.", "Remove {}"), "respec": ("I ask to be retrained.", "Respec")}
 
 
 def _loadout_turn(session_id: str, request: Any) -> dict[str, Any]:
     """The play screen's loadout action as its turn: a pack action (the item rule's), an ability used (the ability
-    rule's, in a fight or not), one learned (a level's choice), or a hotbar slot set or cleared."""
+    rule's, in a fight or not), the hero's growth (points spent, an augment, a respec), or a hotbar slot set or cleared."""
     action = request.action
     if action in _PACK_VERBS:
         if not request.item_name:
@@ -256,10 +270,15 @@ def _loadout_turn(session_id: str, request: Any) -> dict[str, Any]:
             action={"type": "ability", "ability": ability, "target": str(request.target or "")},
             title=f"Use {name or ability}", kind="ability")
     name = str(request.ability_name or ability)
-    if action == "unlock_ability":
+    if action in {"unlock_ability", "grow"}:  # the growth tree (ability-trees.md): points spent, or a service
+        choice = str(request.choice or "") if action == "grow" else f"ability:{ability}"
+        if not choice:
+            raise HTTPException(status_code=422, detail={"ok": False, "error": "choice_required"})
+        said, titled = _GROWTH_WORDS.get(choice.partition(":")[0], ("I grow {}.", "Grow {}"))
+        label = str(request.ability_name or choice.partition(":")[2].replace("_", " ")).strip()
         return _loadout_as_turn(
-            session_id, command=f"I learn {name}.", prefix="learn", action={"type": "learn", "ability": ability},
-            title=f"Learn {name}", kind="ability_progression")
+            session_id, command=said.format(label), prefix="grow", action={"type": "grow", "choice": choice},
+            title=titled.format(label).strip(), kind="ability_progression")
     slot = str(request.hotbar_slot if request.hotbar_slot is not None else "")
     cleared = action == "remove_hotbar"
     if not cleared and not ability:
@@ -363,15 +382,26 @@ def _with_ability_coverage(
     return payload
 
 
+def _with_growth_view(payload: dict[str, Any]) -> dict[str, Any]:
+    """The tree view's model (ability-trees.md, Q-45): every node owned, buyable or locked with its needs, as the
+    rules decide them; read from the whole campaign, before the player's view trims it."""
+    from app.apps.rpg.rules.player.growth_view import growth_view
+
+    session = payload.get("session")
+    if isinstance(session, dict):
+        payload["growth"] = growth_view(session)
+    return payload
+
+
 def _with_rpg_response_surface(
     payload: dict[str, Any],
 ) -> dict[str, Any]:
     from app.apps.rpg.edge.api.payloads.player_view import with_player_session_view
 
     # The campaign leaves the server as its player may see it (no world secrets, no private canon).
-    return with_player_session_view(_with_ability_coverage(
+    return with_player_session_view(_with_growth_view(_with_ability_coverage(
         _with_environment_snapshot(payload)
-    ))
+    )))
 
 
 def _foreground_turn_command(payload: Any) -> str:
@@ -525,12 +555,25 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         raw_payload = request_body.model_dump(exclude_unset=True, by_alias=True)
         card = raw_payload.pop("card", None)
         preference = raw_payload.pop("preference", None)
+        settings = raw_payload.pop("settings", None)
+        direction = raw_payload.pop("direction", None)
+        addressee = str(raw_payload.pop("addressee", None) or "").strip()
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,
                 action={"turn_kind": "structured_action", "type": "preference",
                         "kind": str(preference.get("kind") or ""), "value": str(preference.get("value") or "")})
+        if isinstance(direction, dict) and direction:
+            # A fixed line, whatever the client sent: the player's words stay out of the journal and later prompts.
+            return await execute_foreground_rpg_turn(
+                session_id=session_id, command=DIRECTION_COMMAND, request=http_request,
+                action={"turn_kind": "structured_action", "type": "direction",
+                        "text": str(direction.get("text") or "")[:400], "withdraw": str(direction.get("withdraw") or "")[:80]})
+        if isinstance(settings, dict) and settings:
+            return await execute_foreground_rpg_turn(
+                session_id=session_id, command=command, request=http_request,
+                action={"turn_kind": "structured_action", "type": "settings", "settings": dict(settings)})
         if isinstance(card, dict) and card:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,
@@ -539,6 +582,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
             session_id=session_id,
             command=command,
             request=http_request,
+            action={"turn_kind": "player_text", "addressee": addressee} if addressee else None,
         )
 
     @router.post(
@@ -575,6 +619,20 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
             request=http_request,
             action={"turn_kind": "structured_action", "type": "rewind", "save_point": name},
         )
+
+    @router.get("/api/rpg/sessions/{session_id}/settings", tags=["rpg-session"],
+                responses=documented(RpgSettingsResponse))
+    def rpg_campaign_settings(session_id: str) -> dict[str, Any]:
+        """The campaign's settings, by group, with each one's options (settings.md); changing them is a turn."""
+        from app.apps.rpg.foundation.state import access as _sections
+        from app.apps.rpg.rules.contracts import settings_catalog as catalog
+        from app.apps.rpg.session.persistence.session_records import load_session_from_postgres
+
+        document = load_session_from_postgres(session_id)
+        if document is None:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found"})
+        simulation = _sections.simulation_state_of(document)
+        return {"ok": True, "session_id": session_id, **catalog(simulation if isinstance(simulation, dict) else {})}
 
     @router.get("/api/rpg/sessions/{session_id}/save-points", tags=["rpg-session"],
                 responses=documented(RpgSavePointsResponse))

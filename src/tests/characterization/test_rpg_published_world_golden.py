@@ -43,7 +43,7 @@ STEPS: tuple[str | tuple[str, tuple[int, int]], ...] = (
     "I greet Liora Fen and ask her where I am",
     "I ask Liora Fen to join my party as a companion.",
     "I accept the quest Voices in the Phone.",
-    "Practice swordsmanship with a careful training drill.",
+    "Practice blades with a careful training drill.",  # the world's sword skill (ability-trees.md)
     "go to Starfall Village",
     "look around",
     "I ask Orik Stonewake what he thinks of the newcomers.",

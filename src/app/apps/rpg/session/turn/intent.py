@@ -53,9 +53,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "practice": ("practise a skill", frozenset({"skill"})),
     "party": ("invite someone into the party, or part ways (parting)", frozenset({"person"})),
     "order": ("give a companion a standing order", frozenset({"person"})),
-    "status": ("ask how the hero stands", frozenset({""})),
+    "status": ("ask how the hero stands: their health, level, what they carry, quests or skills",
+               frozenset({""})),
     "ability": ("use one of the hero's abilities", frozenset({"ability"})),
-    "grow": ("make the level's choice that waits", frozenset({""})),
+    "grow": ("spend the hero's growth points (a skill's rank, an ability, an attribute), or ask someone here to "
+             "install or remove an augment or to retrain the hero (respec)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in", frozenset({""})),
     "check": ("try something risky: persuade, intimidate, deceive, haggle, sneak, climb, pick a lock, recall "
               "lore, search, notice", frozenset({"", "person", "creature", "item", "place"})),
@@ -64,7 +66,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "6",
+    "rpg.turn_intent.readings", "8",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -78,10 +80,20 @@ _PROMPT = prompt_template(
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
     "target's weaknesses in SCENE, when an attack uses it). When the line is unclear and no reading fits, "
-    "question is the one short question to ask the player, and question_about the family it is about. Idioms and figures of speech mean what they mean "
+    "question is the one short question to ask the player, and question_about the family it is about; it asks only "
+    "what the line leaves open (which of SCENE is meant, or what the hero means to do) and never supposes that "
+    "anything not in SCENE is here (no \"the broth he slid over\"). Idioms and figures of speech mean what they mean "
     "(\"give it a rest\" is no rest; \"break a leg\" is no attack). Give no reading for what none of FAMILIES does (a "
     "song, a gesture, a thought). A refusal or a declined offer (\"no thanks\", \"not now\", \"forget it\") is talk, "
     "with the one who offered or is being talked with; so is a remark said aloud (\"I hate this weather\"). "
+    "A question about what is to be had here (\"what is there to eat?\", \"what do we have to drink?\") while "
+    "someone here is being talked with is talk, asked of them, not status: status is the hero asking about their "
+    "own health, level, pack, quests or skills (\"what am I carrying?\"). A person's topics are only those the line "
+    "plainly asks of: their wares when it asks what they sell or what something costs, not whatever they happen "
+    "to have. While someone here is being talked with, a line said to them (\"you\", their name) that asks for, "
+    "asks after or acts on something not in SCENE (a dish or drink they spoke of, a thing they mentioned: \"can I "
+    "have that broth you offered?\", \"I eat the stew you set out\") is talk with them, asked of them: they answer "
+    "whether it can be had. It is no question back to the player, and no free action. "
     "Words in quotation marks are the hero speaking them: the line is talk, to the person they name or address, "
     "else the one being talked with, whatever small action goes with them ('\"Rough night?\" I slide onto a stool' "
     "is talk), unless that action is itself another of FAMILIES ('\"Stand back!\" I swing at the guard' is an "
@@ -124,15 +136,25 @@ def _scene_rows(scene: SceneView) -> list[dict[str, Any]]:
 
 
 def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -> list[str]:
-    """The choices a waiting level offers, as a reading names them (``rules/player/progression.choose``)."""
-    from app.apps.rpg.rules.player.progression import ATTRIBUTES, _learnable
+    """What the hero's growth offers a reading to name (ability-trees.md): with points waiting, each skill's next
+    rank, each ability not yet known and each attribute (the rule says what one still needs); and the services
+    someone here could do (an augment installed or removed, a respec)."""
+    from app.apps.rpg.rules.player import tree as growth_tree
+    from app.apps.rpg.rules.player.progression import ATTRIBUTES
+    from app.apps.rpg.rules.player.services import service_choices
 
     player = _d(_sections.player_state_of(simulation))
-    if int(player.get("level_choices_pending") or 0) <= 0:
+    state = _d(document.get("state"))
+    tree = _d(state.get("ability_tree"))
+    if not growth_tree.is_growth_tree(tree):
         return []
-    return [*(f"attribute:{name}" for name in ATTRIBUTES),
-            *(f"ability:{_s(row.get('ability_id'))}" for row in _learnable(document)),
-            *(f"skills:<one>,<other> of {', '.join(sorted(_d(player.get('skills'))))}",)]
+    offered: list[str] = []
+    if int(player.get("unspent_points") or 0) > 0:
+        known = {_s(item) for item in _l(_d(state.get("ability_state")).get("unlocked"))}
+        offered += [f"skill:{skill_id}" for skill_id in sorted(_d(player.get("skills")))]
+        offered += [f"ability:{ability_id}" for ability_id in growth_tree.abilities(tree) if ability_id not in known]
+        offered += [f"attribute:{name}" for name in ATTRIBUTES]
+    return [*offered, *service_choices(document)]
 
 
 def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
@@ -164,11 +186,8 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
         kept.pop("order")
     if kept.get("status"):
         kept["status"] = tuple(topic for topic in kept["status"] if topic in STATUS_TOPICS)
-    if kept.get("choice") and choices is not None:  # else the level rule refuses what it does not offer
-        kind, _, value = str(kept["choice"]).partition(":")
-        offered = {choice.partition(":")[0] for choice in choices}
-        if kind not in offered or (kind != "skills" and kept["choice"] not in choices):
-            kept.pop("choice")
+    if kept.get("choice") and choices is not None and kept["choice"] not in choices:
+        kept.pop("choice")  # the growth rule refuses what it does not offer
     person = next((entity for entity in scene.entities if entity.entity_id == target and entity.kind == "person"), None)
     asked_of = scene.entity(scene.focus_id) if person is None and scene.focus_id else person
     if kept.get("topics"):

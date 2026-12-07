@@ -1,10 +1,10 @@
 """Checks outside a fight (RQ-5.2; docs/rpg/design/checks.md): try something, see the roll, and fail forward.
 
-Pure and seeded: ``check`` reads the campaign and returns the changes. The roll is d20 + the skill's rank + the
-attribute's modifier + the situation's (+2 from someone who trusts the hero, -2 from someone wary of them, less the
-hero's condition penalties) against the difficulty: what the world sets for the target, else moderate. The margin
-decides: a strong success, a success, a success at a cost, or a failure with a consequence; a natural 20 is at
-least a success and a natural 1 at most a success at a cost. Trying the same thing again on the same target, in the
+Pure and seeded: ``check`` reads the campaign and returns the changes. The roll is d20 + what the hero's skill for
+it gives (its ranks' check effects; ability-trees.md) + the attribute's modifier + the situation's (+2 from someone
+who trusts the hero, -2 from someone wary of them, less the hero's condition penalties) against the difficulty: what
+the world sets for the target, else moderate. The margin decides: a strong success, a success, a success at a cost,
+or a failure with a consequence; a natural 20 is at least a success and a natural 1 at most a success at a cost. Trying the same thing again on the same target, in the
 same place within two hours, is harder.
 """
 from __future__ import annotations
@@ -22,19 +22,19 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 from app.apps.rpg.rules.player import progression
+from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.foundation.state import access as _sections
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
 RETRY_PENALTY, RETRY_WINDOW_TICKS = 2, 12  # the same try again, here, within two hours (a tick is 10 minutes)
 MINUTES = 10
-# The skill and the attribute each kind of check rests on.
+# The attribute each kind of check rests on; the skill is the hero's own that covers it (ability-trees.md).
 _RESTS_ON = {
-    "persuade": ("persuasion", "charisma"), "intimidate": ("intimidation", "strength"),
-    "deceive": ("persuasion", "charisma"), "haggle": ("persuasion", "charisma"), "sneak": ("stealth", "dexterity"), "climb": ("athletics", "strength"),
-    "pick_lock": ("stealth", "dexterity"), "recall_lore": ("investigation", "intelligence"),
-    "search": ("investigation", "wisdom"), "notice": ("investigation", "wisdom"),
+    "persuade": "charisma", "intimidate": "strength", "deceive": "charisma", "haggle": "charisma", "sneak": "dexterity",
+    "climb": "strength", "pick_lock": "dexterity", "recall_lore": "intelligence", "search": "wisdom", "notice": "wisdom",
 }
-CHECK_KINDS = tuple(_RESTS_ON)  # what a quest's step may ask a check of (world_play_sections.QuestCondition)
+# What a quest's step may ask a check of (world_play_sections.QuestCondition), and a world's check skills cover.
+CHECK_KINDS = growth_tree.CHECK_KINDS
 _XP_SCALE = {5: 0.2, 10: 0.5, 13: 1.0, 16: 1.5, 19: 2.0, 22: 3.0}
 SKILL_XP = 10  # a success at moderate difficulty
 
@@ -80,8 +80,10 @@ def _difficulty(record: Mapping[str, Any], kind: str) -> int:
 
 def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id: str) -> tuple[int, str]:
     player = _d(_sections.player_state_of(simulation))
-    skill, attribute = _RESTS_ON[kind]
-    rank = int(_d(_d(player.get("skills")).get(skill)).get("level") or 0)
+    attribute = _RESTS_ON[kind]
+    skills = _d(player.get("skills"))
+    skill = growth_tree.check_skill(skills, kind)
+    rank = growth_tree.hero_effects(_d(skills.get(skill))).get("check", 0) if skill else 0
     modifier = (int(_d(player.get("stats")).get(attribute) or 10) - 10) // 2
     situation = 0
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
@@ -174,10 +176,13 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
           difficulty: int | None = None) -> CheckOutcome:
     """One check: the roll against the difficulty (the target's, or what the situation sets: ``difficulty``), and what
     it leads to."""
+    from app.apps.rpg.rules.settings import check_shift
+
     target_kind, record = _target(simulation, target_id)
     here = routines.hero_location(simulation)
-    difficulty = ((_difficulty(record, kind) if difficulty is None else int(difficulty))
-                  + (RETRY_PENALTY if _retried(simulation, kind, target_id, here) else 0))
+    worth = _difficulty(record, kind) if difficulty is None else int(difficulty)  # what a success pays by
+    difficulty = (worth + (RETRY_PENALTY if _retried(simulation, kind, target_id, here) else 0)
+                  + check_shift(simulation))  # the campaign's check difficulty (settings.md)
     bonus, skill = _bonus(simulation, kind, target_kind, target_id)
     natural = deterministic_roll(f"check.{kind}.{target_id or here}.{turn_key}", 1, 20)
     total = natural + bonus
@@ -189,10 +194,11 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
                  + (f" ({_name(record, target_id)})" if target_id else "")
                  + f": d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
                    f"{words[band]}.")
-    if band in {"strong", "success"}:  # a success teaches the skill, and earns the hero experience (progression.md)
-        gained, xp_lines = progression.skill_gain(simulation, skill, max(1, round(SKILL_XP * _XP_SCALE.get(
-            difficulty, difficulty / 13))))
-        earned, hero_lines = progression.gain(simulation, progression.check_xp(difficulty))
+    if band in {"strong", "success"}:  # a success is practice, and earns the hero experience (ability-trees.md)
+        paid = difficulty - check_shift(simulation)  # the try's own difficulty, not the setting's
+        gained, xp_lines = progression.practice(simulation, skill, max(1, round(SKILL_XP * _XP_SCALE.get(
+            paid, paid / 13))))
+        earned, hero_lines = progression.gain(simulation, progression.check_xp(paid))
         changes, lines = [*changes, *gained, *earned], [*lines, *xp_lines, *hero_lines]
     result: dict[str, Any] = {"kind": kind, "target_id": target_id, "location_id": here, "natural": natural, "bonus": bonus,
               "total": total, "difficulty": difficulty, "margin": margin, "band": band, "skill": skill,

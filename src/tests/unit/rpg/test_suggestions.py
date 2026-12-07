@@ -23,18 +23,16 @@ def _labels(rows) -> list[str]:
     return [row.label for row in rows]
 
 
-def test_outside_a_fight_the_people_here_a_quest_a_sellers_wares_the_roads_and_a_look() -> None:
+def test_outside_a_fight_a_quest_a_sellers_wares_the_roads_and_a_look() -> None:
     offered = suggestions(_document())
-    assert _labels(offered) == ["Talk to Orik", "Talk to Liora", "Take on Rats", "See Orik's wares", "Go to The Road",
+    # The people here are no cards (2026-12-06): the play screen names them, to pick whom a line is said to.
+    assert _labels(offered) == ["Take on Rats", "See Orik's wares", "Go to The Road",
                                 "Look around", "Rest", "Wait", "Status"]  # and the cards always on offer (EV-9)
-    assert offered[2].command == "I accept the quest Rats."
+    assert offered[0].command == "I accept the quest Rats."
     # Each is a card: the reading it plays, with no model call (EV-9).
-    assert [row.action for row in offered[:4]] == [
-        {"family": "talk", "target_id": "npc:orik"}, {"family": "talk", "target_id": "npc:liora"},
+    assert [row.action for row in offered[:2]] == [
         {"family": "quest", "target_id": "q"}, {"family": "buy", "second_target_id": "npc:orik"}]
-    assert offered[6].action == {"family": "rest", "slots": {"rest": "while"}}
-    party = _document(player_state={"location_id": "loc:inn", "party_state": {"companions": [{"npc_id": "npc:liora"}]}})
-    assert "Talk to Liora" not in _labels(suggestions(party))  # a companion is with the hero, not someone to meet
+    assert offered[4].action == {"family": "rest", "slots": {"rest": "while"}}
 
 
 def test_in_a_fight_its_moves_and_before_blows_the_ways_out_of_it() -> None:
@@ -55,20 +53,28 @@ def test_a_question_comes_with_its_answers() -> None:
     assert choices(_document(), "give_without_item") == []
 
 
-def test_a_waiting_level_choice_is_offered_first_and_said_by_status() -> None:
-    """The playtest: level 2 was reached, a choice waited, and nothing on the screen said so."""
+def test_points_waiting_are_offered_first_and_said_by_status() -> None:
+    """The playtest: level 2 was reached, a choice waited, and nothing on the screen said so. Points waiting
+    (ability-trees.md): a skill whose practice is full first, then an ability the points buy, the hero's path's
+    first."""
+    from app.apps.rpg.rules.player.growth import generic_tree, seat_hero
     from app.apps.rpg.rules.player.requests import status
     from app.apps.rpg.session.turn.suggestions import suggestions
 
-    simulation = {"player_state": {"level": 2, "xp": 80, "xp_to_next": 200, "level_choices_pending": 1,
-                                   "skills": {"stealth": {"level": 1, "xp": 5}, "persuasion": {"level": 0, "xp": 20},
-                                              "archery": {"level": 0, "xp": 0}}}}
-    offered = suggestions({"simulation_state": simulation})
-    assert [row.command for row in offered[:2]] == ["raise strength", "improve stealth and persuasion"]
+    tree = generic_tree()
+    seated = seat_hero(tree, path_id="scout", level=2)
+    seated["skills"]["stealth"].update(practiced=1, xp=0)  # practice full for rank 1
+    simulation = {"player_state": {"level": 2, "xp": 80, "xp_to_next": 200, "unspent_points": 2,
+                                   "skills": seated["skills"], "growth": seated["growth"]}}
+    document = {"simulation_state": simulation, "state": {"ability_tree": tree, "ability_state": seated["ability_state"]}}
+    offered = suggestions(document)
+    # The scout's own tier-1 abilities came free; another path's are on offer (a hero may buy from any).
+    assert [row.command for row in offered[:2]] == ["put a point in Stealth", "learn Guarded Strike"]
+    assert offered[0].action["slots"] == {"choice": "skill:stealth"}
     told = status(simulation, ("progress",)).lines
-    assert any("A level's choice is waiting" in line for line in told)
-    simulation["player_state"]["level_choices_pending"] = 0
-    assert not any(row.command == "raise strength" for row in suggestions({"simulation_state": simulation}))
+    assert any("2 points wait to be spent" in line for line in told)
+    simulation["player_state"]["unspent_points"] = 0
+    assert not any(row.action.get("family") == "grow" for row in suggestions(document))
 
 
 def test_the_quest_suggested_is_one_someone_offered_and_a_finale_last() -> None:
@@ -98,4 +104,4 @@ def test_what_the_heros_quests_ask_now_comes_first() -> None:
     far = suggestions(_document(quest_state={"quests": [quest({"reach": "loc:far"}, [])]}))
     assert _labels(far)[0] == "Go to Far"  # set out for it: the journey goes by its roads
     orik = suggestions(_document(quest_state={"quests": [quest({"talk": "npc:orik"}, [])]}))
-    assert _labels(orik)[:2] == ["Talk to Orik", "Talk to Liora"]  # once, first
+    assert _labels(orik)[0] == "Talk to Orik" and "Talk to Liora" not in _labels(orik)  # the step's, first

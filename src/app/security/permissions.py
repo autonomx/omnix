@@ -240,9 +240,24 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/rpg/worlds/{world_id}/map-atlas/adopt"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/map-atlas/discard"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/population/regenerate"): "rpg:author",
+    # A world's ability tree (ability-trees.md): every new campaign of the world grows on it.
+    ("POST", "/api/rpg/worlds/{world_id}/progression-tree/proposal"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/progression-tree/adopt"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/progression-tree/discard"): "rpg:author",
     # A world's place redesigned (or the redesign undone) for its campaigns (Q-16) is authoring the world.
     ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/redesign"): "rpg:author",
     ("POST", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}/interior-design/undo"): "rpg:author",
+    # The author's preview of a world's maps shows every place, and designs an interior the first time it is drawn.
+    ("GET", "/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}"): "rpg:author",
+    # A world's stories reach every new campaign and travel with the world (Q-35, Q-36): writing them is authoring.
+    ("GET", "/api/rpg/worlds/{world_id}/stories"): "rpg:author",  # every person's secret, for writing stories
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/edit"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/save"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/regenerate"): "rpg:author",
+    ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/undo"): "rpg:author",
+    ("DELETE", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}"): "rpg:author",
+    ("DELETE", "/api/rpg/worlds/{world_id}/stories/{story_key}"): "rpg:author",
     # Credentials and connections.
     ("POST", "/api/assistant/tools/connect/{tool_id}/oauth-client"): "tools:connections:admin",
     # Enabling tools and loosening their approval policy is the workspace

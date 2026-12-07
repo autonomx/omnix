@@ -225,21 +225,30 @@ def read_count(text: str) -> dict[str, Any]:
 
 
 def read_choice(document: Mapping[str, Any], text: str) -> str:
-    """A level's choice the words make: an attribute raised, an ability learned, or two skills improved."""
-    from app.apps.rpg.rules.player.progression import ATTRIBUTES, _learnable, _player
+    """What the hero's growth the words choose (ability-trees.md): an attribute raised, an ability learned, a skill's
+    next rank, an augment installed or removed, or a retraining, among those on offer now."""
+    from app.apps.rpg.rules.player import services
+    from app.apps.rpg.rules.player import tree as growth_tree
+    from app.apps.rpg.rules.player.progression import ATTRIBUTES, growth_choices
 
     words = re.findall(r"[a-z]+", text.casefold())
+    offered = [*growth_choices(document), *services.service_choices(document)]
+    if "respec" in offered and any(word in words for word in ("respec", "retrain", "retraining")):
+        return "respec"
+    tree = _d(_d(document.get("state")).get("ability_tree"))
+    rows = {**{f"skill:{key}": row for key, row in growth_tree.skills(tree).items()},
+            **{f"ability:{key}": row for key, row in growth_tree.abilities(tree).items()},
+            **{f"install:{key}": row for key, row in growth_tree.augments(tree).items()},
+            **{f"remove:{key}": row for key, row in growth_tree.augments(tree).items()}}
+    verb = "remove:" if any(word in words for word in ("remove", "take", "out")) else "install:"
+    named = [(len(_s(rows[choice].get("name"))), choice) for choice in offered if choice in rows
+             and (not choice.startswith(("install:", "remove:")) or choice.startswith(verb))
+             and all(word in words for word in re.findall(r"[a-z]+", _s(rows[choice].get("name")).casefold()))]
+    if named:  # a skill's own name first: a world's Perception is a skill, not wisdom
+        return max(named)[1]
     attribute = next((word if word in ATTRIBUTES else _ATTRIBUTE_WORDS[word]
                       for word in words if word in ATTRIBUTES or word in _ATTRIBUTE_WORDS), "")
-    if attribute and words[:1] != ["learn"]:
-        return f"attribute:{attribute}"
-    named = [row for row in _learnable(document)
-             if all(word in words for word in re.findall(r"[a-z]+", _s(row.get("name")).casefold()))]
-    if named:
-        return f"ability:{_s(max(named, key=lambda row: len(_s(row.get('name')))).get('ability_id'))}"
-    skills = _d(_player(_d(_sections.simulation_state_of(document))).get("skills"))
-    chosen = [skill for skill in skills if skill.replace("_", " ") in " ".join(words)][:2]
-    return f"skills:{','.join(chosen)}" if len(chosen) == 2 else ""
+    return f"attribute:{attribute}" if attribute and words[:1] != ["learn"] else ""
 
 
 # -- what a line asks a person about, and the step it answers (rules/dialogue/plan.py's words, before EV-9) ------

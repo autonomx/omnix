@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state.changes import (
     WorldTicked,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.contracts import scaled_by_setting
 from app.apps.rpg.rules.survival import SURVIVAL_MAX
 from app.apps.rpg.rules.survival_tick_runtime import SURVIVAL_TICK_RATE_PROFILES
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
@@ -41,14 +42,17 @@ def clock_minute(document: Mapping[str, Any]) -> int:
     return int(_environment(document).get("absolute_minutes") or 0)
 
 
-def _needs(document: Mapping[str, Any], *, ticks: int, profile: str) -> NeedsChanged | None:
-    survival = _d(_sections.survival_of(_d(_sections.simulation_state_of(document))))
+def _needs(document: Mapping[str, Any], *, ticks: int, profile: str, turn_key: str) -> NeedsChanged | None:
+    """The hero's needs risen for the turn: the profile's rates at the campaign's settings (settings.md)."""
+    simulation = _d(_sections.simulation_state_of(document))
+    survival = _d(_sections.survival_of(simulation))
     if survival.get("enabled") is False or ticks <= 0:
         return None
     rates = SURVIVAL_TICK_RATE_PROFILES.get(profile, SURVIVAL_TICK_RATE_PROFILES["standard_turn"])
     def rise(need: str) -> int:
         now = int(survival.get(need) or 0)
-        return max(0, min(SURVIVAL_MAX, now + int(rates.get(need, 0)) * ticks) - now)
+        by = scaled_by_setting(simulation, need, int(rates.get(need, 0)) * ticks, roll_key=turn_key)
+        return max(0, min(SURVIVAL_MAX, now + by) - now)
 
     hunger, thirst, fatigue = rise("hunger"), rise("thirst"), rise("fatigue")
     return NeedsChanged(hunger=hunger, thirst=thirst, fatigue=fatigue) if hunger or thirst or fatigue else None
@@ -113,10 +117,11 @@ def world_tick(
     ``needs`` is the turn's survival profile: the hero's needs rise by it once per turn, as the profiles are tuned;
     ``None`` presses on no one (time away, a trade). The world's pressures move by its time, not its turns: once for
     each hour the clock crosses (a blow in a fight, none; a night's sleep, eight), at most ``MAX_PRESSURE_TICKS``.
+    The campaign's settings scale both: each need's rate, and the pressures' hours by the world's activity.
     """
     changes: list[StateChange] = []
     if needs:
-        risen = _needs(document, ticks=1, profile=needs)
+        risen = _needs(document, ticks=1, profile=needs, turn_key=turn_key)
         if risen is not None:
             changes.append(risen)
     sections: dict[str, Any] = {}
@@ -134,7 +139,9 @@ def world_tick(
     receipt: dict[str, Any] = {}
     runtime: dict[str, Any] = {}
     events: list[str] = []
-    for hour in range(min(MAX_PRESSURE_TICKS, max(0, after // 60 - before // 60))):
+    hours = scaled_by_setting(_d(_sections.simulation_state_of(document)), "world_activity",
+                              max(0, after // 60 - before // 60), roll_key=turn_key)  # as busy as the world is set
+    for hour in range(min(MAX_PRESSURE_TICKS, hours)):
         ticking = {**dict(document), "runtime_state": {**_d(_sections.runtime_state_of(document)), **runtime},
                    "simulation_state": {**_d(_sections.simulation_state_of(document)), **sections}}
         receipt = causal_tick(ticking, turn_key=turn_key if hour == 0 else f"{turn_key}:{hour}", turn=0) or {}

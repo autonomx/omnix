@@ -92,6 +92,41 @@ def test_an_arrival_peoples_the_town_and_the_made_barmaid_sells_a_drink(launch) 
     assert _arrive(play, maker)["reason"] == "peopled" and maker.calls == 1  # made once; folded once
 
 
+def test_a_partly_peopled_town_asked_again_is_not_given_its_people_twice(launch) -> None:
+    # After every turn the town stands only partly folded in, its people are asked for again
+    # (game_master_job._partly_peopled): the slices folded or still pending are not proposed again.
+    from app.apps.rpg.rules.population import complete
+
+    play = launch("starter")
+    _in_town(play)
+    maker = Maker()
+    made = _arrive(play, maker)
+    assert made["reason"] == "made" and made["proposed"] >= 2, made
+    play.turn("look around")  # one slice a turn
+    assert not complete(play.simulation(), SQUARE)
+    again = _arrive(play, maker)
+    assert again["reason"] == "ready" and again["proposed"] == 0 and maker.calls == 1, again
+    _fold_all(play, turns=made["proposed"] + 1)
+
+
+def test_a_town_made_anew_is_not_given_to_a_campaign_peopled_from_the_old(launch) -> None:
+    # A campaign holding some of a town's people from one package is not given another's every turn: each slice
+    # would be refused ("peopled from another package").
+    from app.persistence.unit_of_work import unit_of_work
+
+    play = launch("starter")
+    _in_town(play)
+    made = _arrive(play, Maker())
+    assert made["reason"] == "made" and made["proposed"] >= 2, made
+    play.turn("look around")  # one slice folded in
+    with unit_of_work() as work:  # the author made the town anew since
+        work.connection.execute("UPDATE omnix_rpg_world_population"
+                                " SET package = jsonb_set(package, '{digest}', '\"another\"')")
+        work.commit()
+    again = _arrive(play, Maker())
+    assert again["reason"] == "peopled from another package" and again["proposed"] == 0, again
+
+
 def test_two_campaigns_share_a_towns_people_and_go_their_own_ways(launch) -> None:
     from app.apps.rpg.foundation.state.proposals import Proposal
     from app.apps.rpg.rules.population import person_id
@@ -199,6 +234,9 @@ def test_a_switched_off_world_gives_the_towns_it_made_and_makes_no_more(launch, 
     first, second = launch("starter"), launch("starter")
     for play in (first, second):
         _in_town(play)
+    monkeypatch.setattr(population_authoring, "_can_make", lambda: False)
+    assert SQUARE not in population_authoring.town_places(first.stored())  # no model: the area fill peoples it
+    monkeypatch.setattr(population_authoring, "_can_make", lambda: True)
     assert SQUARE in population_authoring.town_places(first.stored())  # the area fill leaves the town to its people
     maker = Maker()
     assert _arrive(first, maker)["reason"] == "made"

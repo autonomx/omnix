@@ -26,7 +26,7 @@ def test_calls_are_answered_by_role_in_their_contracts_shape() -> None:
     from app.apps.rpg.session.turn.intent import _PROMPT as INTENT
 
     model = ScriptedRoleModel({Role.DIALOGUE: ("", "Mind the step.")})
-    line = _LINE_PROMPT.format(v0="hello", v1="one line") + json.dumps({"speaker": "Orik Stonewake"})
+    line = _LINE_PROMPT.format(v0="hello", v1="one line", v2="") + json.dumps({"speaker": "Orik Stonewake"})
     assert model.chat_completion([ChatMessage(role="user", content=line)]).content == "Mind the step."
 
     intent = INTENT.format(v0="I hum a tune") + json.dumps({"SCENE": []})

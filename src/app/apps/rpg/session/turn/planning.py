@@ -14,7 +14,8 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 # clarify: the command is unclear whatever is going on, so the turn ends with the game's question (step 3).
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
-                           "ability", "hotbar", "check", "grow", "rewind", "act", "note_preference", "explore"]
+                           "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
+                           "settings"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -61,8 +62,11 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="ability", target_id=reading.target_id, ticks=0,
                              second_target_id=reading.second_target_id or "",
                              reason="in_fight" if fighting else "opening" if reading.second_target_id else "out_of_fight")
-    if not fighting and reading.family == "grow":
-        return PlannedAction(mechanic="grow", ticks=0, reason="level_choice")  # a level's choice (progression.md)
+    if not fighting and reading.family == "grow":  # the hero's growth (ability-trees.md)
+        if reading.slots.choice.partition(":")[0] in {"install", "remove", "respec"}:
+            # An augment installed or taken out, or a respec: a service of someone here, for money and time.
+            return PlannedAction(mechanic="growth_service", ticks=0, reason="growth_service")
+        return PlannedAction(mechanic="grow", ticks=0, reason="growth")  # points spent
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):
         # A try decided by a roll (checks.md); in a fight it is no time for it.
         return PlannedAction(mechanic="check", target_id=reading.target_id or "", ticks=1,

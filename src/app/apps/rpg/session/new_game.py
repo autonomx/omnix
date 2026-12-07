@@ -13,7 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.runtime.clock import utc_now
 from app.apps.rpg.session.ability_coverage import write_ability_coverage_snapshot
-from app.apps.rpg.session.ability_tree import build_progression_package
+from app.apps.rpg.rules.player.growth import generic_tree, infer_character_identity, seat_state
+from app.apps.rpg.rules.contracts import settings_preset as preset
 from app.apps.rpg.session.new_game_settings import build_new_game_setup_effects
 from app.apps.rpg.session.service import archive_session, load_session, save_session
 
@@ -452,11 +453,11 @@ def _starter_loadout(request: RpgNewGameRequest) -> dict[str, Any]:
     }
 
 
-def _simulation_state_stub(seed: int, *, hardcore: bool = False) -> dict[str, Any]:
+def _simulation_state_stub(seed: int, *, hardcore: bool = False, settings: dict[str, str] | None = None) -> dict[str, Any]:
     return {
         "seed": seed,
-        # Hardcore: defeat ends the campaign (RQ-5.1).
-        "campaign_rules": {"hardcore": bool(hardcore)},
+        # Hardcore: defeat ends the campaign (RQ-5.1). The settings the wizard's choices start it with (settings.md).
+        "campaign_rules": {"hardcore": bool(hardcore), "settings": dict(settings or {})},
         "rng_seed": seed,
         "turn_index": 0,
         "presentation_state": {"visual_state": {"image_requests": [], "visual_assets": []}},
@@ -488,8 +489,7 @@ def _new_game_state(request: RpgNewGameRequest, session_id: str, now: str) -> di
     seed = int(request.seed if request.seed is not None else secrets.randbits(64))
     request_payload = request.model_dump(mode="json")
     level = starting_level(request)
-    progression = build_progression_package(request_payload, build_id=request.player.build, level=level, seed=seed)
-    identity = progression["character_identity"]
+    identity = infer_character_identity(request_payload, build_id=request.player.build)
     story_setup = _build_story_setup(request, seed)
     loadout = _starter_loadout(request)
     stat_profile = _player_stat_profile(request, build)
@@ -497,7 +497,7 @@ def _new_game_state(request: RpgNewGameRequest, session_id: str, now: str) -> di
     loadout = setting_effects["loadout"]
     quick_actions = setting_effects["quick_actions"]
     timeline = [*story_setup["timeline"], *setting_effects["timeline"]]
-    return {
+    state = {
         "contract_version": NEW_GAME_CONTRACT_VERSION,
         "session_id": session_id,
         "title": request.player.name,
@@ -530,9 +530,6 @@ def _new_game_state(request: RpgNewGameRequest, session_id: str, now: str) -> di
             "created_from_preset": None,
         },
         "character_identity": identity,
-        "ability_tree": progression["ability_tree"],
-        "ability_state": progression["ability_state"],
-        "hotbar": progression["hotbar"],
         "skill_progression": stat_profile["skill_progression"],
         "mechanics": {
             "dimension_effects": [],
@@ -591,6 +588,9 @@ def _new_game_state(request: RpgNewGameRequest, session_id: str, now: str) -> di
         # campaign in (a published world's opening binds it). Never the starter town by default (RQ-2.8).
         "world_binding": {"kind": "genesis" if _requested_genesis(request) else "unbound"},
     }
+    # The hero's growth (ability-trees.md): the generic tree until the campaign's world gives its own (a published
+    # world's launch seats it again on its tree); the path the request names, else the one their capability names.
+    return seat_state(state, generic_tree(), path=_requested_path(request))
 
 
 def starting_level(request: Any) -> int:
@@ -600,6 +600,12 @@ def starting_level(request: Any) -> int:
         return max(1, min(30, int((extra or {}).get("level") or 1)))
     except (TypeError, ValueError):
         return 1
+
+
+def _requested_path(request: Any) -> str:
+    """The growth path the request names (``path``: a path id or name of the campaign's tree), or ""."""
+    extra = getattr(request, "__pydantic_extra__", None)
+    return str((extra or {}).get("path") or "").strip() if isinstance(extra, dict) else ""
 
 
 def _requested_genesis(request: RpgNewGameRequest) -> bool:
@@ -651,7 +657,9 @@ def _build_new_game_session(request: RpgNewGameRequest) -> dict[str, Any]:
         "manifest": _base_manifest(session_id, state["title"], now, source_template_id=request.campaign_template, kind="new_game"),
         "state": state,
         "setup_payload": setup_payload,
-        "simulation_state": _simulation_state_stub(seed, hardcore=request.permadeath),
+        "simulation_state": _simulation_state_stub(seed, hardcore=request.permadeath, settings=preset(
+            difficulty=request.difficulty, economy=request.economy_pressure, lethality=request.combat_lethality,
+            world_activity=request.world_activity)),
         "runtime_state": {"active_job_id": None, "last_error": None, "created_from": "new_game"},
     }
 

@@ -43,6 +43,9 @@ class Resolution:
     speech: dict[str, str] | None = None  # a person's spoken line, already written: speaker_id, speaker, line
     map_event: dict[str, Any] | None = None  # a grid move: the map's change, committed in the turn's unit of work
     action_result: dict[str, Any] | None = None  # a structured action's own answer (the tactical route's fields)
+    # An ordinary action's time, which the campaign's time pace scales (settings.md); a time the action names (a
+    # night's sleep, waiting until evening, a lost fight's hours) is not, nor the road's, which travel paces itself.
+    paced: bool = False
 
 
 def next_turn(document: Mapping[str, Any]) -> TurnCounted:
@@ -76,6 +79,7 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
         if used.refused:
             return Resolution([next_turn(session)], used.lines, refused=True, told=False)
         return Resolution(timed_changes(session, used.changes, ABILITY_MINUTES), used.lines, minutes=ABILITY_MINUTES,
+                          paced=True,
                           needs="standard_turn")
     refusal = ability_use.not_ready(session, ability)
     if refusal:
@@ -118,14 +122,18 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any) -> tuple[list[State
 
 
 FREE_ACTION_MINUTES = 10
+FREE_ACTION_TOLD = ("You try it, with what is here and what you carry, and a few minutes pass. Nothing that is "
+                    "neither here nor in your pack comes to hand: no dish, drink or thing the scene does not hold.")
 
 
 def free_action(session: Mapping[str, Any]) -> Resolution:
     """What no rule of the game decides (a song, a gesture, a look at the sky): the attempt is told and takes its few
-    minutes; the game keeps nothing of it (RQ-3.2)."""
+    minutes; the game keeps nothing of it (RQ-3.2). The narrator is told it as an attempt with what is here and what
+    the hero carries: the 2026-12-06 playtest's "I sit and eat the broth you slid over", broth no one had, was told
+    ("You do so") as a meal eaten, and "nothing comes of it that the world keeps" came back as "the world keeps no
+    record of the moment"."""
     return Resolution(timed_changes(session, [next_turn(session)], FREE_ACTION_MINUTES),
-                      ["You do so. A few minutes pass; nothing comes of it that the world keeps."],
-                      minutes=FREE_ACTION_MINUTES, needs="standard_turn")
+                      [FREE_ACTION_TOLD], minutes=FREE_ACTION_MINUTES, needs="standard_turn", paced=True)
 
 
 
@@ -158,6 +166,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             away = _not_here(session, _d(_sections.simulation_state_of(session)), planned.target_id)
             if away is not None:
                 return away
+        named = mechanic == "wait" and bool(slots.wait_minutes or slots.until_hour is not None or slots.tomorrow)
         if mechanic == "wait":  # as long as the reading says: until evening, for three hours; else a while
             from app.apps.rpg.session.turn.world_tick import clock_minute
 
@@ -168,7 +177,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         document, _ = reduce(dict(session), changes)  # what is seen, from where the hero then stands
         # Waiting is the game's own line, with no model call (F3: deterministic turns make none); looking is told.
         return Resolution(changes, outcome_lines(planned, document), minutes=planned.ticks * MINUTES_PER_TICK,
-                          needs=None if mechanic == "clarify" else "wait", told=mechanic == "look")
+                          needs=None if mechanic == "clarify" else "wait", told=mechanic == "look", paced=not named)
     if mechanic == "travel":
         from app.apps.rpg.session.turn.local_map import prepare_arrival
 
@@ -182,7 +191,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                               quantity=slots.quantity)
         if trade is None:
             return None
-        return Resolution(trade.changes, trade.lines, minutes=trade.minutes, refused=trade.refused)
+        return Resolution(trade.changes, trade.lines, minutes=trade.minutes, refused=trade.refused, paced=True)
     simulation = _d(_sections.simulation_state_of(session))
     if mechanic == "fight" and planned.reason in {"busy", "nothing_to_use"}:
         said = ("You carry nothing like that to use. The fight goes on: strike, break away, or use something you carry."
@@ -201,11 +210,20 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
     if mechanic == "ability":
         return _ability(planned, session, simulation)
     if mechanic == "grow":
-        if int(_d(_sections.player_state_of(simulation)).get("level_choices_pending") or 0) <= 0:
-            return None  # no level's choice is waiting: "learn to swim" is an attempt, told as one
-        grown = progression.choose(session, slots.choice)
+        if not slots.choice and int(_d(_sections.player_state_of(simulation)).get("unspent_points") or 0) <= 0:
+            return None  # nothing named and no points waiting: "learn to swim" is an attempt, told as one
+        grown = progression.spend(session, slots.choice)
         return Resolution([next_turn(session), *grown.changes], grown.lines, refused=grown.refused, told=False,
-                          action_result={"kind": "level_choice", **grown.detail})
+                          action_result={"kind": "growth", **grown.detail})
+    if mechanic == "growth_service":  # an augment, or a respec, from someone here (ability-trees.md)
+        from app.apps.rpg.rules.player.services import resolve as serve
+
+        served = serve(session, slots.choice)
+        if served.refused:
+            return Resolution([next_turn(session)], served.lines, refused=True, told=False,
+                              action_result={"kind": "growth_service", **served.detail})
+        return Resolution(timed_changes(session, served.changes, served.minutes), served.lines, minutes=served.minutes,
+                          needs="standard_turn", action_result={"kind": "growth_service", **served.detail})
     if mechanic == "check":
         target = planned.target_id
         if planned.reason == "haggle" and not target:  # haggling, unnamed: with the one who sells here
@@ -218,7 +236,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             return away
         tried = check(simulation, planned.reason, target, turn_key=str(next_turn(session).turn_count))
         return Resolution(timed_changes(session, tried.changes, tried.minutes), tried.lines, minutes=tried.minutes,
-                          needs="standard_turn", action_result={"kind": "check", **tried.record})
+                          needs="standard_turn", action_result={"kind": "check", **tried.record}, paced=True)
     if mechanic == "give":
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)
@@ -274,13 +292,13 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         lead = note_lead(simulation, answer.speaker_id, answer.changes, pledge=slots.pledge, topics=slots.topics,
                          revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0))
         return Resolution(timed_changes(session, [*answer.changes, *lead], MINUTES_PER_TICK), answer.lines,
-                          minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech)
+                          minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech, paced=True)
     if mechanic == "explore":  # a search for what is hidden here (rules/exploration.py, EV-10): no model call
         from app.apps.rpg.rules.exploration import explore
 
         searched = explore(session)
         return Resolution(timed_changes(session, searched.changes, searched.minutes), searched.lines,
-                          minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes))
+                          minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes), paced=True)
     if mechanic == "rest":
         rested = rest(simulation, slots.rest)
         return Resolution(timed_changes(session, rested.changes, rested.minutes), rested.lines, minutes=rested.minutes,

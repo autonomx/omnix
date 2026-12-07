@@ -249,7 +249,7 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
     row, played, why = shaped()
     if why:
         return refused(why)
-    limit = allows(simulation, "invention") if limited else ""
+    limit = allows(simulation, "invention", answering=_s(payload.get("direction"))) if limited else ""
     if limit:
         return refused(limit)
     if family == "place" and payload.get("hidden") is True:  # found by exploring (EV-10)
@@ -267,7 +267,7 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
                                                  provenance=provenance)]
     changes += [FactSet(fact_id=_s(row.get("fact")), value=row.get("value", True), source=entry_id, known=False)
                 for row in sets]
-    return Folded([*changes, counted(simulation, "invention")] if limited else changes)
+    return Folded([*changes, counted(simulation, "invention", answering=_s(payload.get("direction")))] if limited else changes)
 
 
 def _reward(simulation: Mapping[str, Any], site_id: str) -> str:

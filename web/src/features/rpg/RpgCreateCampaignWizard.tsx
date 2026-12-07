@@ -98,11 +98,13 @@ function storeSelectedSession(sessionId: string): void {
   }
 }
 
-/** The world's places by name, for where the hero comes from: its places (or locations) topic's entries. */
+/** The world's places by name, for where the hero comes from: its places (or locations) topic's entries, but for those
+ * hidden from the player (`visibility: hidden_from_player`). Places only not yet learned (`game_master_canon`) stay. */
 function worldPlaceNames(topics: Array<{ topic_id: string; content: unknown }> | undefined): string[] {
   const names = (topics ?? [])
     .filter((topic) => topic.topic_id === 'places' || topic.topic_id === 'locations')
     .flatMap((topic) => array(record(topic.content).entities))
+    .filter((entity) => record(entity).visibility !== 'hidden_from_player')
     .map((entity) => text(record(entity).name) || text(record(entity).title))
     .filter(Boolean);
   return [...new Set(names)].sort((left, right) => left.localeCompare(right));

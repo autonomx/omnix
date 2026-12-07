@@ -59,6 +59,18 @@ def _unique(
     return [values[key] for key in sorted(values)]
 
 
+def _topic_document(row: Mapping[str, Any], topic_id: str) -> dict[str, Any]:
+    """A topic's page with its own id and its topic: a portable world's pages name themselves ``id`` and leave the
+    topic to the topic they sit in, and the lore panel opens a page by ``document_id`` and files it by ``topic_id``."""
+
+    document = dict(row)
+    if not document.get("document_id") and document.get("id"):
+        document["document_id"] = str(document["id"])
+    if not document.get("topic_id") and topic_id:
+        document["topic_id"] = topic_id
+    return document
+
+
 def _words(value: Any) -> tuple[str, ...]:
     text = "".join(
         character.casefold() if character.isalnum() else " "
@@ -414,7 +426,7 @@ def compile_campaign_bible(
 
     topics = generation.topics
     documents = _unique(
-        (row for topic in topics for row in topic.documents),
+        (_topic_document(row, topic.topic_id) for topic in topics for row in topic.documents),
         "document_id",
         "id",
     )

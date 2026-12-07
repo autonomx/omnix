@@ -1,0 +1,169 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { RpgGrowthTree } from './RpgGrowthTree';
+import { layoutPath, parseGrowthTree } from './rpgGrowthModel';
+
+const owned = { state: 'owned', needs: [] };
+
+/** A growth view as the session read sends it (rules/player/growth_view.py). */
+const payload = {
+  growth: {
+    level: 3,
+    points: 2,
+    path_id: 'gunslinger',
+    pools: { stamina: 'Stamina', power: 'RAM' },
+    paths: [
+      {
+        path_id: 'face', name: 'Face', summary: 'Smiles and lies.', capability: 'influence', chosen: false,
+        skills: [], abilities: [],
+      },
+      {
+        path_id: 'gunslinger', name: 'Gunslinger', summary: 'Fast hands.', capability: 'combat', chosen: true,
+        skills: [
+          {
+            skill_id: 'pistols', name: 'Pistols', role: 'weapon', description: 'Anything that fires.', rank: 1,
+            practice: { earned: 100, needed: 100, full: true, maxed: false },
+            ranks: [
+              { rank: 1, effects: '+1 to hit', ...owned },
+              { rank: 2, state: 'buy', effects: '+2 damage', needs: [] },
+              { rank: 3, state: 'locked', effects: '+1 to hit', needs: [{ need: 'rank', words: 'rank 2 first' }] },
+              { rank: 4, state: 'locked', effects: 'a natural 19 is a critical', needs: [{ need: 'rank', words: 'rank 3 first' }] },
+              { rank: 5, state: 'locked', effects: '+1 to hit, +1 damage', needs: [{ need: 'rank', words: 'rank 4 first' }] },
+            ],
+          },
+          {
+            skill_id: 'reflexes', name: 'Reflexes', role: 'defense', description: '', rank: 0,
+            practice: { earned: 20, needed: 50, full: false, maxed: false },
+            ranks: [1, 2, 3, 4, 5].map((rank) => ({
+              rank, state: 'locked', effects: '+1 defense',
+              needs: [{ need: rank === 1 ? 'practice' : 'rank', words: rank === 1 ? 'practice (20/50)' : `rank ${rank - 1} first` }],
+            })),
+          },
+        ],
+        abilities: [
+          {
+            ability_id: 'quickdraw', name: 'Quickdraw', icon: '⁑', description: 'Two rounds.', kind: 'active', tier: 1,
+            capstone: false, level_required: 1, points: 2, skill: { skill_id: 'pistols', rank: 1 }, parents: [],
+            augment: null, cost: { Stamina: 6 }, cooldown: 1, hotbar_slot: '1', ...owned,
+          },
+          {
+            ability_id: 'ricochet', name: 'Ricochet', icon: '↯', description: 'Off the wall.', kind: 'active', tier: 2,
+            capstone: false, level_required: 3, points: 2, skill: null, parents: ['quickdraw'], augment: null,
+            cost: { Stamina: 10 }, cooldown: 2, state: 'buy', needs: [], hotbar_slot: null,
+          },
+          {
+            ability_id: 'dead_eye', name: 'Dead Eye', icon: '◎', description: 'The sight paints them.', kind: 'active',
+            tier: 2, capstone: false, level_required: 3, points: 2, skill: { skill_id: 'pistols', rank: 2 }, parents: [],
+            augment: 'smartlink', augment_name: 'Smartlink', cost: { Stamina: 12 }, cooldown: 2, state: 'locked',
+            needs: [{ need: 'rank', words: 'Pistols 2' }, { need: 'augment', words: 'Smartlink installed' }], hotbar_slot: null,
+          },
+          {
+            ability_id: 'steady', name: 'Steady', icon: '◇', description: 'Breathe.', kind: 'active', tier: 1,
+            capstone: false, level_required: 1, points: 2, skill: null, parents: [], augment: null, cost: {},
+            cooldown: 0, ...owned, hotbar_slot: null,
+          },
+        ],
+      },
+    ],
+    attributes: [
+      { attribute: 'strength', score: 10, raised: 0, state: 'buy', needs: [] },
+      { attribute: 'charisma', score: 11, raised: 1, state: 'locked', needs: [{ need: 'level', words: 'a new level' }] },
+    ],
+    services: {
+      installer: 'Doc', installer_words: ['ripperdoc'], trainer: null, trainer_words: ['fixer', 'trainer'], capacity: 4,
+      augments: [{ augment_id: 'smartlink', name: 'Smartlink', description: 'A gun-sight.', installed: false, price: '20 gold', can_install: true, can_remove: false }],
+      respec: { points: 3, price: '1 gold', offered: false },
+    },
+  },
+};
+
+function renderTree(props: Partial<Parameters<typeof RpgGrowthTree>[0]> = {}) {
+  const onApplyLoadoutAction = vi.fn();
+  const onSelectCommand = vi.fn();
+  render(
+    <RpgGrowthTree
+      disabled={false}
+      onApplyLoadoutAction={onApplyLoadoutAction}
+      onSelectCommand={onSelectCommand}
+      selectedSessionId="session-live"
+      tree={parseGrowthTree(payload)}
+      {...props}
+    />,
+  );
+  return { onApplyLoadoutAction, onSelectCommand };
+}
+
+describe('the growth tree', () => {
+  it('lays abilities off their skill rank, their parent, or the path', () => {
+    const tree = parseGrowthTree(payload)!;
+    const layout = layoutPath(tree.paths[1]);
+    expect(layout.bySkill.get('pistols')?.map(({ rank, branch }) => [rank, branch.ability.id])).toEqual([[1, 'quickdraw'], [2, 'dead_eye']]);
+    expect(layout.bySkill.get('pistols')?.[0].branch.children.map((child) => child.ability.id)).toEqual(['ricochet']);
+    expect(layout.loose.map((branch) => branch.ability.id)).toEqual(['steady']);
+  });
+
+  it("opens on the hero's path with the points waiting, every node in its state, and practice on each skill", () => {
+    renderTree();
+    expect(screen.getByRole('heading', { name: 'Gunslinger' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Gunslinger/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('2', { selector: '.rpg-growth-points strong' })).toBeInTheDocument();
+    const ranks = within(screen.getByRole('list', { name: 'Pistols ranks' })).getAllByRole('button');
+    expect(ranks.map((button) => button.className.match(/rpg-growth-(owned|buy|locked)/)?.[1])).toEqual(['owned', 'buy', 'locked', 'locked', 'locked']);
+    expect(screen.getByText('Practice full: a point buys rank 2')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Reflexes practice' })).toHaveAttribute('aria-valuenow', '20');
+    expect(screen.getByRole('button', { name: 'Dead Eye: Locked' })).toHaveTextContent('Needs Pistols 2, Smartlink installed');
+    expect(screen.getByRole('button', { name: 'Quickdraw: Owned' })).toHaveTextContent('Owned · hotbar 1');
+  });
+
+  it('buys the next rank and learns an ability as loadout actions', () => {
+    const { onApplyLoadoutAction } = renderTree();
+    // The first thing a point can buy is selected: Pistols rank 2.
+    const detail = screen.getByRole('complementary', { name: 'Selected node' });
+    expect(detail).toHaveTextContent('+2 damage');
+    fireEvent.click(within(detail).getByRole('button', { name: 'Buy rank 2 · 1 point' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'skill:pistols' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ricochet: Can buy' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Learn · 2 points' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'ability:ricochet' });
+  });
+
+  it('says what a locked node needs, and puts an owned ability on the hotbar', () => {
+    const { onApplyLoadoutAction } = renderTree();
+    fireEvent.click(screen.getByRole('button', { name: 'Dead Eye: Locked' }));
+    const detail = screen.getByRole('complementary', { name: 'Selected node' });
+    expect(detail).toHaveTextContent('Works only with Smartlink installed.');
+    expect(within(detail).getByRole('list')).toHaveTextContent('Pistols 2Smartlink installed');
+    expect(within(detail).queryByRole('button', { name: /Learn/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Steady: Owned' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Put on hotbar' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'assign_hotbar', ability_id: 'steady', hotbar_slot: '2' });
+  });
+
+  it('raises an attribute, installs an augment, and offers retraining only with someone here', () => {
+    const { onApplyLoadoutAction } = renderTree();
+    fireEvent.click(screen.getByRole('button', { name: 'Raise strength by 1' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'attribute:strength' });
+    expect(screen.getByRole('button', { name: 'Raise charisma by 1' })).toBeDisabled();
+
+    expect(screen.getByText('Doc can install or remove them here.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Install · 20 gold' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'install:smartlink' });
+
+    expect(screen.getByRole('region', { name: 'Retraining' })).toHaveTextContent('A fixer or trainer can give back all 3 points');
+    expect(screen.getByRole('button', { name: 'Retrain · 1 gold' })).toBeDisabled();
+  });
+
+  it('shows another path, and without a campaign puts the words in the composer', () => {
+    const { onSelectCommand, onApplyLoadoutAction } = renderTree({ selectedSessionId: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Ricochet: Can buy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Learn · 2 points' }));
+    expect(onSelectCommand).toHaveBeenLastCalledWith('learn Ricochet');
+    expect(onApplyLoadoutAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Face' }));
+    expect(screen.getByRole('heading', { name: 'Face' })).toBeInTheDocument();
+    expect(screen.getByText('Another path · level 3')).toBeInTheDocument();
+  });
+});

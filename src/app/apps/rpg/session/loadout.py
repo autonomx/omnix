@@ -1,8 +1,8 @@
 """The play screen's loadout request (``POST /api/rpg/sessions/{id}/loadout-action``).
 
 Each action is a turn through the turn pipeline (RQ-2.4): a pack action is the item rule's (use, equip, take off,
-drop), an ability used is the ability rule's (in a fight or not), one learned is a level's choice (progression.md),
-and a hotbar slot is set or cleared by the ability rule. The route maps them (``rpg_session_routes._loadout_turn``).
+drop), an ability used is the ability rule's (in a fight or not), the hero's growth is points spent or a service of
+someone here (ability-trees.md), and a hotbar slot is set or cleared by the ability rule. The route maps them (``rpg_session_routes._loadout_turn``).
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ LoadoutActionKind = Literal[
     "use_ability",
     "hotbar",
     "unlock_ability",
+    "grow",
     "assign_hotbar",
     "remove_hotbar",
 ]
@@ -30,6 +31,9 @@ class RpgLoadoutActionRequest(BaseModel):
     ability_name: str | None = None
     hotbar_slot: str | int | None = None
     target: str | None = None
+    # The growth tree's choice (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>",
+    # "install:<augment>", "remove:<augment>" or "respec".
+    choice: str | None = None
 
 
 __all__ = ["LoadoutActionKind", "RpgLoadoutActionRequest"]

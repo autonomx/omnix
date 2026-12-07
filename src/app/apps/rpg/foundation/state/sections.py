@@ -492,12 +492,14 @@ class FactsSection(Section):
 
 class DirectionSection(Section):
     """The game master's bookkeeping (EV-0): the last meaningful event's turn, its events by day, the scenes that had
-    a complication, and the player's wishes for the story."""
+    a complication, the player's wishes for the story, and the directions they gave it (game-master-directions.md:
+    ``{id, text, given_turn, status, taken_turn, reason}``)."""
 
     PATHS = (("simulation_state", "direction"),)
 
     last_event_turn: int = 0
     wishes: dict[str, str] = Field(default_factory=dict)
+    directions: list[dict[str, Any]] = Field(default_factory=list)
 
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> DirectionSection:
@@ -505,11 +507,13 @@ class DirectionSection(Section):
         return cls(last_event_turn=_int(held.get("last_event_turn")),
                    wishes={str(_mapping(row).get("kind")): str(_mapping(row).get("value"))
                            for row in held.get("wishes") or () if isinstance(row, Mapping)},
-                   extensions=_split(held, {"last_event_turn", "wishes"}))
+                   directions=[dict(row) for row in held.get("directions") or () if isinstance(row, Mapping)],
+                   extensions=_split(held, {"last_event_turn", "wishes", "directions"}))
 
 
 class MetaSection(Section):
-    PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"))
+    PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
+             ("simulation_state", "campaign_rules"))
 
     campaign_id: str = ""
     document_version: int = 1

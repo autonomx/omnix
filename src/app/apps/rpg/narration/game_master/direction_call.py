@@ -26,14 +26,17 @@ from app.prompts import prompt_template
 logger = logging.getLogger(__name__)
 DIRECTION_TIMEOUT_SECONDS = 60.0
 MAX_PROPOSALS = 3
+# Why the game master is asked when the player gave it a direction (game-master-directions.md).
+DIRECTED = "the player gave a direction: answer it if the world allows"
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "3",
+    "rpg.game_master.direction", "5",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
-    "most three things, each one of KINDS, naming only ids in WORLD. Never write the hero's actions or their outcome; never set a reward. Reply with JSON only: "
+    "most three things, each one of KINDS, naming only ids in WORLD. KINDS is what may happen where the hero stands: "
+    "where people live it has no gm_encounter, and a chase or a threat there is a gm_complication. Never write the hero's actions or their outcome; never set a reward. Reply with JSON only: "
     "{{\"proposals\": [{{\"kind\": \"...\", \"payload\": {{}}, \"reason\": \"...\"}}]}}. Payloads: gm_fact "
     "{{\"fact\", \"value\", \"told\"}}; gm_complication {{\"told\"}}; gm_quest_offer {{\"quest_id\"}}; gm_move_person "
     "{{\"npc_id\", \"location_id\", \"activity\"}}; gm_encounter {{\"creature_id\"}}; gm_beat {{\"npc_id\", "
@@ -43,7 +46,11 @@ _PROMPT = prompt_template(
     "{{\"roads\": [{{\"to\", \"travel_time\"}}]}}, an item {{\"type\", \"equipment\", \"location_id\" or "
     "\"seller_id\" and \"price_copper\"}}, a creature {{\"level\", \"hp\", \"damage_max\", \"defense\", "
     "\"weakness\"}}, a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
-    "should happen. " + WORLD_DATA_RULE + "\nWHY_NOW: {v0}\nCONTEXT: ",
+    "should happen. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
+    "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
+    "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "
+    "direction you cannot answer now, add {{\"direction\": its id, \"could_not\": why, in a short plain sentence "
+    "naming no secret}} to \"directions\" beside \"proposals\". " + WORLD_DATA_RULE + "\nWHY_NOW: {v0}\nCONTEXT: ",
 )
 
 
@@ -56,6 +63,8 @@ def trigger(result: Mapping[str, Any], document: Mapping[str, Any]) -> str:
     changes = [_s(_d(row).get("type")) for row in _l(pipeline.get("changes"))]
     if pipeline.get("kind") == "world_tick":
         return "the hero came back after time away"
+    if "direction_given" in changes:  # its words are in DIRECTIONS, as data, never in this line
+        return DIRECTED
     if "location_changed" in changes:
         return "the hero arrived somewhere: a scene ended"
     simulation = _d(_sections.simulation_state_of(document))
@@ -130,13 +139,38 @@ def _guide(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(for_the_model(_d(world.get("gm_guide")), list(secrets_held(world.get("npcs")))))
 
 
-def _parse(raw: str) -> list[dict[str, Any]]:
+def _reply(raw: str) -> dict[str, Any]:
     match = re.search(r"\{.*\}", _s(raw), flags=re.DOTALL)
     try:
-        payload = json.loads(match.group(0)) if match else {}
+        return _d(json.loads(match.group(0)) if match else {})
     except json.JSONDecodeError:
-        return []
-    return [_d(row) for row in _l(_d(payload).get("proposals"))][:MAX_PROPOSALS]
+        return {}
+
+
+def _parse(raw: str) -> list[dict[str, Any]]:
+    return [_d(row) for row in _l(_reply(raw).get("proposals"))][:MAX_PROPOSALS]
+
+
+def _could_not(raw: str) -> dict[str, str]:
+    """The directions the game master said it cannot answer now, and why."""
+    return {_s(_d(row).get("direction")): _s(_d(row).get("could_not"))[:300]
+            for row in _l(_reply(raw).get("directions")) if _s(_d(row).get("direction"))}
+
+
+def _answers(row: Mapping[str, Any]) -> tuple[str, bool]:
+    """Which direction a proposal answers, and whether it fulfils it: ``answers`` as its id, or (as models also write
+    it) as ``{"id", "fulfils"}``."""
+    answers = row.get("answers")
+    if isinstance(answers, Mapping):
+        return _s(answers.get("id") or answers.get("direction")), row.get("fulfils") is True or answers.get("fulfils") is True
+    return _s(answers), row.get("fulfils") is True
+
+
+def _kinds(simulation: Mapping[str, Any]) -> list[str]:
+    """The kinds the game master may propose here: no encounter where people live (``encounters.fold_encounter``)."""
+    from app.apps.rpg.rules import routines
+
+    return [kind for kind in KINDS if kind != "gm_encounter" or routines.is_wild(simulation)]
 
 
 def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -152,12 +186,16 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     ids = {"npc_id": set(_d(world.get("npcs"))), "location_id": set(_d(world.get("locations"))),
            "quest_id": set(_d(world.get("quests"))), "creature_id": set(creatures)}
+    kinds = _kinds(simulation)
     kept, dropped = [], []
     for row in rows:
-        kind, payload, reason = _s(row.get("kind")), _d(row.get("payload")), _s(row.get("reason"))[:500]
+        kind, reason = _s(row.get("kind")), _s(row.get("reason"))[:500]
+        # Which direction a proposal answers is the call's to say (``answers``), never the payload's (Q-49).
+        payload = {key: value for key, value in _d(row.get("payload")).items() if key != "direction"}
         missing = [key for key, known in ids.items() if key in payload and _s(payload[key]) not in known]
         texts = [reason, *(str(value) for value in payload.values() if isinstance(value, str))]
         why = ("no kind the record folds in" if kind not in KINDS else
+               "the world's creatures are met where no one lives" if kind not in kinds else
                f"no such {missing[0].removesuffix('_id')}" if missing else
                "it names a secret" if any(text and names_a_secret(text, secrets) for text in texts) else
                "a protected person moves only with the hero"
@@ -165,14 +203,53 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
         if why:
             dropped.append(f"{kind}: {why}")
             continue
-        kept.append({"kind": kind, "payload": payload, "reason": reason})
+        answers, fulfils = _answers(row)
+        kept.append({"kind": kind, "payload": payload, "reason": reason, "answers": answers, "fulfils": fulfils})
     return kept, dropped
+
+
+def _answer_pending(outcomes: list[dict[str, Any]]) -> set[str]:
+    """The directions a pending ``gm_direction`` names events for (its ``answered_by``)."""
+    return {_s(_d(row.get("payload")).get("direction_id")) for row in outcomes
+            if _d(row.get("payload")).get("answered_by")}
+
+
+def _direction_outcomes(document: Mapping[str, Any], session_id: str, revision: int, directions: list[dict[str, Any]],
+                        kept: list[dict[str, Any]], asked: list[dict[str, Any]], could_not: Mapping[str, str], *,
+                        directed: bool) -> list[Proposal]:
+    """For each standing direction the call answered or turned down, what came of it (``gm_direction``, folded after
+    the proposals it names): the kept proposals answering it, whether one fulfils it, or why it could not be answered.
+    A direction the call left alone gets nothing, unless the call was made for it (the player's newest)."""
+    from app.apps.rpg.rules.contracts import secrets_held, without_secrets
+
+    secrets = list(secrets_held(_d(_sections.world_model_of(_sections.simulation_state_of(document))).get("npcs")))
+    newest = _s(directions[-1].get("id")) if directions and directed else ""
+    outcomes: list[Proposal] = []
+    for row in directions:
+        direction_id = _s(row.get("id"))
+        answering = [index for index, proposal in enumerate(kept) if proposal["answers"] == direction_id]
+        payload: dict[str, Any] = {"direction_id": direction_id, "text": _s(row.get("text"))}
+        if answering:
+            payload["answered_by"] = [f"gm:{session_id}:{revision}:{index}" for index in answering]
+            payload["fulfilled_by"] = [f"gm:{session_id}:{revision}:{index}" for index in answering
+                                       if kept[index]["fulfils"]]
+        elif any(_answers(proposal)[0] == direction_id for proposal in asked):
+            payload["could_not"] = "what the game master planned for it could not happen"
+        elif direction_id in could_not or (direction_id == newest and _s(row.get("status")) == "waiting"):
+            payload["could_not"] = without_secrets(could_not.get(direction_id, ""), secrets).strip()  # none told
+        else:
+            continue
+        outcomes.append(Proposal(proposal_id=f"gm:{session_id}:{revision}:{direction_id}", kind="gm_direction",
+                                 source="game_master", after_revision=revision, reason="the player's direction",
+                                 payload=payload))
+    return outcomes
 
 
 def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: int) -> dict[str, Any]:
     """Ask the game master, check what it proposes, and store what passes as proposals for the next turn."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
+    from app.apps.rpg.foundation.persistence.rpg_proposal_repository import (pending_proposals_of_kind,
+                                                                             record_proposals)
 
     gateway = build_app_llm_gateway()
     if gateway is None:
@@ -181,9 +258,14 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     from app.apps.rpg.rules.budgets import budget
 
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
-    context = {"KINDS": list(KINDS), "WORLD": _palette(simulation), "STATE": _state(document),
+    from app.apps.rpg.rules.direction import standing
+
+    directions = standing(simulation)
+    context = {"KINDS": _kinds(simulation), "WORLD": _palette(simulation), "STATE": _state(document),
                "BUDGETS": budget(simulation, level).model_dump(mode="json"),
                "GUIDE": _guide(simulation)}
+    if directions:  # the player's words, as data (game-master-directions.md)
+        context["DIRECTIONS"] = [{"id": _s(row.get("id")), "text": _s(row.get("text"))} for row in directions]
     prompt = _PROMPT.format(v0=why[:200]) + world_data(context)
     try:
         raw = gateway.generate(prompt, timeout_s=DIRECTION_TIMEOUT_SECONDS,
@@ -191,10 +273,20 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     except Exception:
         logger.warning("rpg_game_master_direction_failed session=%s", session_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
-    kept, dropped = checked(document, _parse(_s(raw)))
+    rows = _parse(_s(raw))
+    kept, dropped = checked(document, rows)
+    # Only a direction not yet taken up frees what answers it from the day's limit (Q-49, ``direction.awaits``).
+    # One answer at a time: a direction with an answer waiting to fold is not freed again, so calls made while it
+    # waits cannot stack up events the day does not count.
+    ids = {_s(row.get("id")) for row in directions if _s(row.get("status")) != "taken_up"} - _answer_pending(
+        pending_proposals_of_kind(session_id, "gm_direction"))
     proposals = [Proposal(proposal_id=f"gm:{session_id}:{revision}:{index}", kind=row["kind"], source="game_master",
-                          after_revision=revision, reason=row["reason"], payload=row["payload"])
+                          after_revision=revision, reason=row["reason"],
+                          # one answering a direction says so, for the day's limit (Q-49)
+                          payload={**row["payload"], **({"direction": row["answers"]} if row["answers"] in ids else {})})
                  for index, row in enumerate(kept)]
+    proposals += _direction_outcomes(document, session_id, revision, directions, kept, rows, _could_not(_s(raw)),
+                                     directed=why == DIRECTED)
     stored = record_proposals(session_id, proposals) if proposals else 0
     if dropped:
         logger.info("rpg_game_master_dropped session=%s dropped=%s", session_id, dropped)

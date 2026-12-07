@@ -307,11 +307,12 @@ def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folde
         return refused(f"{fact_id} is an outcome the world's author left to the hero")
     if names_a_secret_here(simulation, told):
         return refused("its line names a secret")
-    limit = allows(simulation, "fact")
+    answering = _s(payload.get("direction"))  # a standing direction it answers (Q-49)
+    limit = allows(simulation, "fact", answering=answering)
     if limit:
         return refused(limit)
     return Folded([FactSet(fact_id=fact_id, value=value, source="game_master", known=payload.get("known") is not False,
-                           told=told), counted(simulation, "fact")])
+                           told=told), counted(simulation, "fact", answering=answering)])
 
 
 def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":
@@ -325,20 +326,24 @@ def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -
     told = _s(payload.get("told"))
     if not told or names_a_secret_here(simulation, told):
         return refused("a complication needs a line, and names no secret")
-    limit = allows(simulation, "complication", scene=scene)
+    answering = _s(payload.get("direction"))  # a standing direction it answers (Q-49)
+    limit = allows(simulation, "complication", scene=scene, answering=answering)
     if limit:
         return refused(limit)
     fact_id = f"complication:{_s(payload.get('id')) or len(world_facts(simulation)) + 1}"
     return Folded([FactSet(fact_id=fact_id, value=True, source="game_master", told=told),
-                   counted(simulation, "complication", scene=scene)])
+                   counted(simulation, "complication", scene=scene, answering=answering)])
 
 
-def names_a_secret_here(simulation: Mapping[str, Any], text: str) -> bool:
-    """Whether ``text`` tells a secret one of the world's people keeps."""
+def names_a_secret_here(simulation: Mapping[str, Any], text: str, *, except_secret: str = "") -> bool:
+    """Whether ``text`` tells a secret one of the world's people keeps (but ``except_secret``: an author's story
+    about that secret, Q-39)."""
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.secrets import names_a_secret
 
-    return bool(text) and names_a_secret(text, secrets_held(_d(_sections.world_model_of(simulation)).get("npcs")))
+    held = [secret for secret in secrets_held(_d(_sections.world_model_of(simulation)).get("npcs"))
+            if not except_secret or secret != except_secret]
+    return bool(text) and names_a_secret(text, held)
 
 
 def what_has_changed(simulation: Mapping[str, Any]) -> list[str]:

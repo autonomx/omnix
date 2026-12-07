@@ -70,15 +70,17 @@ def test_a_won_fight_earns_the_creatures_experience_and_drops_and_replays() -> N
     document, turn = _until_over(_document(), "rat")
     assert turn.ended == "victory"
     assert ExperienceGained(amount=90) in turn.changes
-    # One curve (progression.md): level 2 brings 5 health and a choice that waits to be made.
-    assert LevelReached(level=2, xp=40, xp_to_next=200, choices_pending=1, max_hp_gain=5) in turn.changes
+    # One curve (progression.md): level 2 brings 5 health and two points that wait to be spent (ability-trees.md).
+    reached = next(change for change in turn.changes if isinstance(change, LevelReached))
+    assert (reached.level, reached.xp, reached.xp_to_next, reached.points_gained, reached.max_hp_gain) == (2, 40, 200, 2, 5)
     assert any(isinstance(change, ItemAdded) and change.item_id == "item:tail" and change.quantity == 2
                for change in turn.changes)
     combat = document["simulation_state"]["combat_state"]
     assert combat["active"] is False and combat["ended_reason"] == "enemy_side_defeated"
     assert document["simulation_state"]["player_state"]["level"] == 2
     assert document["state"]["player"]["level"] == 2  # the sheet shows it
-    assert "You gain 90 experience." in turn.lines and "You reach level 2." in turn.lines
+    assert "You gain 90 experience." in turn.lines
+    assert any(line.startswith("You reach level 2, and gain 2 points") for line in turn.lines)
 
 
 def test_the_same_campaign_fights_the_same_way() -> None:
@@ -249,22 +251,25 @@ def test_cut_down_while_breaking_away_is_a_defeat() -> None:
 
 def test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight() -> None:
     """The playtest: swordsmanship and defense chosen at each level counted for nothing, and Liora, a guide, fought
-    at +0, so a level-6 knight took seventeen rounds."""
+    at +0, so a level-6 knight took seventeen rounds. A skill's ranks give what its tree says (ability-trees.md): the
+    generic Blades +1 to hit at rank 1 and +1 damage at rank 2, Guard +1 defense at ranks 1 and 3."""
     from app.apps.rpg.rules.combat.fight import _numbers, _start
+    from app.apps.rpg.rules.player.growth import generic_tree, hero_skill_rows
 
     def numbers(skills: dict[str, int]) -> tuple[dict[str, int], dict[str, Any]]:
         document = _with_people(_document())
         simulation = document["simulation_state"]
-        simulation["player_state"]["skills"] = {name: {"level": rank, "xp": 0} for name, rank in skills.items()}
+        simulation["player_state"]["skills"] = hero_skill_rows(generic_tree(), skills)
         combat = _start(simulation, {"actor_id": "enemy:rat", "definition_id": "creature:rat", "name": "Rat",
                                      "side": "enemy", "hp": 5, "max_hp": 5, "defense": 10}, turn_key="1")
         return _numbers(simulation, combat, "player"), combat
 
     untrained, combat = numbers({})
     trained, trained_combat = numbers({"swordsmanship": 2, "defense": 3})
-    assert trained["accuracy_bonus"] == untrained["accuracy_bonus"] + 2  # a blade is fought with swordsmanship
+    assert trained["accuracy_bonus"] == untrained["accuracy_bonus"] + 1  # a blade is fought with Blades
+    assert trained["damage_max"] == untrained["damage_max"] + 1
     hero, untrained_hero = trained_combat["participants"]["player"], combat["participants"]["player"]
-    assert hero["defense"] == untrained_hero["defense"] + 3
+    assert hero["defense"] == untrained_hero["defense"] + 2
     ash = combat["participants"]["npc:ally"]  # a scout fights as a fighter does
     assert (ash["defense"], ash["armor"]) == (13, 1)
     assert _numbers({**_with_people(_document())["simulation_state"]}, combat, "npc:ally")["accuracy_bonus"] == 3

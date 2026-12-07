@@ -103,6 +103,12 @@ outcome facts), not as narrator turns. The chat reads as continuous fiction; the
 - Where: the fixed narration a turn publishes (`session/turn/run.py`, `publish_fixed_narration`), the turn's outcome
   facts (`narration/presentation/outcome_facts.py`), the web's turn entries (`web/src/features/rpg/rpgTurnEntries.ts`).
 - Keep: a clarification ("I don't see a bartender here…") and a refusal stay in the chat; they answer the player.
+  A clarification asks only what the line leaves open and never supposes a thing not in the scene is here (the
+  2026-12-06 playtest: "Do you want to eat the broth Brother Static slid over…?", broth no one had).
+- A free action (what no rule decides) is told as an attempt with what is here and what the hero carries
+  (`session/turn/resolution.py`, `FREE_ACTION_TOLD`): nothing neither here nor in the pack comes to hand. It was
+  told "You do so. … nothing comes of it that the world keeps", and the narrator served a meal of that broth and
+  added "the world keeps no record of the moment".
 - Proof: after the first step of *A Clean Signal*, the chat has the person's line and no quest notice; the card has
   the step and the next one.
 

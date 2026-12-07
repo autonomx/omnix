@@ -185,3 +185,20 @@ def test_a_thing_in_the_scene_is_a_topic_a_person_may_be_asked_about() -> None:
     kept = valid_readings([{"family": "talk", "target_id": "npc:bran", "confidence": 0.8, "asks": True,
                             "slots": {"topics": ["item:rope", "item:nothing"]}}], SCENE)
     assert kept[0].slots.topics == ("item:rope",)
+
+
+def test_a_free_action_is_told_as_an_attempt_with_what_is_here() -> None:
+    """The 2026-12-06 playtest: "I sit and eat the broth you slid over" (broth no one had) was told as a meal eaten,
+    from "You do so", and "nothing comes of it that the world keeps" came back as "the world keeps no record"."""
+    from app.apps.rpg.session.turn.resolution import FREE_ACTION_TOLD, free_action
+
+    resolution = free_action({"simulation_state": {}, "runtime_state": {}, "state": {}})
+    assert resolution.lines == [FREE_ACTION_TOLD]
+    assert "You do so" not in FREE_ACTION_TOLD and "world keeps" not in FREE_ACTION_TOLD
+    assert "neither here nor in your pack" in FREE_ACTION_TOLD
+
+
+def test_the_reader_is_told_a_line_to_the_one_talked_with_about_what_is_not_here_is_talk() -> None:
+    from app.apps.rpg.session.turn.intent import _PROMPT
+
+    assert "can I have that broth you offered?" in _PROMPT.text and "never supposes that" in _PROMPT.text

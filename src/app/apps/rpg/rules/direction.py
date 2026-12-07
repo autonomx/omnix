@@ -6,11 +6,16 @@ through the proposal record (EV-11), folded in by the rule that owns each kind. 
 - **meaningful events**: a fact set; a quest offered, advanced or ended; a fight started; a goal's beat advanced; a
   person arriving or leaving where the hero is; an item or coin gained beyond a purchase. The campaign keeps the turn
   of the last one (``DirectionTracked``), and a stall is the hero's turns since;
-- **daily limits**: at most ``EVENTS_PER_DAY`` of its events a day, and ``COMPLICATIONS_PER_SCENE`` complication a scene;
+- **daily limits**: at most ``EVENTS_PER_DAY`` of its events a day (the world's activity setting moves it,
+  ``rules/settings.py``), and ``COMPLICATIONS_PER_SCENE`` complication a scene;
 - **protected people**: no companion, giver of an open quest, or person an open quest's step needs fails, leaves or
   dies without the hero (questions 6 and 11);
 - **the player's wishes** (``note_preference``): how they want the story to go, from a closed set. The game master
-  reads them when it directs; they never bind a rule.
+  reads them when it directs; they never bind a rule;
+- **the player's directions** (``give_direction``, docs/rpg/design/game-master-directions.md): what they want next,
+  in their own words, at most ``DIRECTIONS_STANDING`` at once. Each stands until the game master fulfils it or the
+  player withdraws it (Q-50). The game master answers one only through the proposals it already makes, each checked
+  as ever; an event that answers a standing direction is not held to the day's limit (Q-49).
 """
 from __future__ import annotations
 
@@ -23,7 +28,10 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     CombatStarted,
     CombatAdvanced,
+    DirectionAnswered,
+    DirectionGiven,
     DirectionTracked,
+    DirectionWithdrawn,
     FactSet,
     ItemAdded,
     PreferenceNoted,
@@ -40,8 +48,10 @@ COMPLICATIONS_PER_SCENE = 1
 STALL_TURNS = 8  # turns with nothing meaningful: the game master is asked to move the story
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).
+# ``usual`` takes a wish back: the story goes as the game master would have it (the panel's "as usual").
+USUAL = "usual"
 WISHES: dict[str, tuple[str, ...]] = {
-    "pace": ("slower", "faster"), "danger": ("less", "more"), "tone": ("lighter", "darker", "stranger"),
+    "pace": ("slower", USUAL, "faster"), "danger": ("less", USUAL, "more"), "tone": ("lighter", USUAL, "darker", "stranger"),
     "focus": ("entry",),
 }
 
@@ -98,10 +108,13 @@ def events_today(simulation: Mapping[str, Any]) -> int:
     return int(held.get(str(_day(simulation))) or 0)
 
 
-def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "") -> str:
-    """Why a game master's event cannot happen now ("" when it can): the day's limit, or a scene's complication."""
-    if events_today(simulation) >= EVENTS_PER_DAY:
-        return f"the day's limit of {EVENTS_PER_DAY} of the game master's events is reached"
+def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answering: str = "") -> str:
+    """Why a game master's event cannot happen now ("" when it can): the day's limit, or a scene's complication. An
+    event ``answering`` a direction of the player's not yet taken up is not held to the day's limit (Q-49)."""
+    from app.apps.rpg.rules.settings import events_per_day
+
+    if not awaits(simulation, answering) and events_today(simulation) >= (limit := events_per_day(simulation)):
+        return f"the day's limit of {limit} of the game master's events is reached"
     if kind == "complication" and scene:
         done = _d(direction(simulation).get("complications"))
         if int(done.get(scene) or 0) >= COMPLICATIONS_PER_SCENE:
@@ -109,10 +122,12 @@ def allows(simulation: Mapping[str, Any], kind: str, *, scene: str = "") -> str:
     return ""
 
 
-def counted(simulation: Mapping[str, Any], kind: str, *, scene: str = "") -> DirectionTracked:
-    """A game master's event, counted against the day's limit (and a complication against its scene's)."""
+def counted(simulation: Mapping[str, Any], kind: str, *, scene: str = "", answering: str = "") -> DirectionTracked:
+    """A game master's event, counted against the day's limit (and a complication against its scene's); one
+    ``answering`` a direction not yet taken up is not counted against the day (Q-49)."""
     held = direction(simulation)
-    return DirectionTracked(last_event_turn=int(held.get("last_event_turn") or 0), day=_day(simulation),
+    day = None if awaits(simulation, answering) else _day(simulation)
+    return DirectionTracked(last_event_turn=int(held.get("last_event_turn") or 0), day=day,
                             complication_scene=scene if kind == "complication" else "")
 
 
@@ -123,15 +138,19 @@ def protected(simulation: Mapping[str, Any], *, offers: bool = True) -> set[str]
     """The people the game master may not take from the hero: companions, givers of open quests, and anyone an open
     quest's step needs. With ``offers`` false a quest still on offer protects no one: a story may start with its giver
     (a lead, ``rules/quest/leads.py``; owner decision 2026-12-06), though the game master still may not move them."""
+    from app.apps.rpg.rules.quest.director import people_needed
     from app.apps.rpg.rules.quest.progress import step_ways
     from app.apps.rpg.rules.routines import companions
 
     statuses = (_TAKEN_UP | {"available"}) if offers else _TAKEN_UP
     found = set(companions(simulation))
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
-        if _s(quest.get("status")) not in statuses:
+        # A player's held director quest is taken already (director-quests.md): its people are kept too.
+        taken = _s(quest.get("director")) == "player" and _s(quest.get("status")) == "held"
+        if _s(quest.get("status")) not in statuses and not taken:
             continue
         found.add(_s(quest.get("giver_id") or quest.get("offered_by")))
+        found.update(people_needed(quest))  # a director quest's chapters to come
         for step in map(_d, _l(quest.get("steps"))):
             for way, _ in step_ways(step):
                 found.update(_s(condition.get("talk") or condition.get("companion") or condition.get("regard")
@@ -160,13 +179,118 @@ def note_preference(simulation: Mapping[str, Any], kind: str, value: str) -> Not
         return Noted(lines=[f"Say {' or '.join(allowed)} for {kind}."], refused=True)
     said = {"pace": f"The story will move {value}.", "danger": f"The road will hold {value} danger.",
             "tone": f"The story will turn {value}.", "focus": "The game master will keep that in sight."}[kind]
+    if value == USUAL:
+        said = f"The game master will set the {kind} as it sees fit."
     return Noted([PreferenceNoted(kind=kind, value=value)], [f"Noted: {said}"])  # type: ignore[arg-type]
 
 
 def wishes(simulation: Mapping[str, Any]) -> dict[str, str]:
-    """The player's wishes, the latest of each kind."""
-    return {_s(_d(row).get("kind")): _s(_d(row).get("value")) for row in _l(direction(simulation).get("wishes"))}
+    """The player's wishes, the latest of each kind; one taken back (``usual``) is no wish."""
+    held = {_s(_d(row).get("kind")): _s(_d(row).get("value")) for row in _l(direction(simulation).get("wishes"))}
+    return {kind: value for kind, value in held.items() if value != USUAL}
 
 
-__all__ = ["COMPLICATIONS_PER_SCENE", "EVENTS_PER_DAY", "STALL_TURNS", "WISHES", "allows", "counted", "direction",
-           "events_today", "meaningful", "note_preference", "protected", "stall", "tracked", "wishes"]
+# The player's directions (game-master-directions.md): how many may stand at once, and how long one may be.
+DIRECTIONS_STANDING = 3
+DIRECTION_LENGTH = 300
+_STANDING = frozenset({"waiting", "taken_up", "could_not"})
+
+
+def directions(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The directions kept: each ``{id, text, given_turn, status, taken_turn, reason}``, oldest first."""
+    return [_d(row) for row in _l(direction(simulation).get("directions"))]
+
+
+def standing(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The directions still standing: not fulfilled, not withdrawn."""
+    return [row for row in directions(simulation) if _s(row.get("status")) in _STANDING]
+
+
+def stands(simulation: Mapping[str, Any], direction_id: Any) -> bool:
+    return bool(direction_id) and any(_s(row.get("id")) == _s(direction_id) for row in standing(simulation))
+
+
+def awaits(simulation: Mapping[str, Any], direction_id: Any) -> bool:
+    """A direction standing and not yet taken up (waiting, or not answered yet): the events answering it are free of
+    the day's limit (Q-49) until one of them folds in. Once taken up, a direction that keeps standing (an ongoing
+    wish) is answered by events the day counts, so a standing direction never lifts the limit for good."""
+    return bool(direction_id) and any(_s(row.get("id")) == _s(direction_id) and _s(row.get("status")) != "taken_up"
+                                      for row in standing(simulation))
+
+
+def _digest(text: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+
+
+_DIRECTION_SHOWN = ("id", "text", "given_turn", "status", "taken_turn", "reason")
+
+
+def panel_view(document: Mapping[str, Any]) -> dict[str, Any]:
+    """What the Game Master panel shows of a campaign's direction: the player's standing wishes, and their directions
+    newest first, each with where it stands (game-master-directions.md)."""
+    simulation = _d(_sections.simulation_state_of(document))
+    return {"wishes": wishes(simulation),
+            "directions": [{key: row[key] for key in _DIRECTION_SHOWN if key in row}
+                           for row in reversed(directions(simulation))]}
+
+
+def give_direction(simulation: Mapping[str, Any], text: str, *, turn: int) -> Noted:
+    """A direction for the game master, in the player's words (``DirectionGiven``): no time passes. Refused when it
+    is empty or too long, or when ``DIRECTIONS_STANDING`` already stand."""
+    said = " ".join(_s(text).split())
+    if not said:
+        return Noted(lines=["Tell the game master what you would like to happen."], refused=True)
+    if len(said) > DIRECTION_LENGTH:
+        return Noted(lines=[f"Keep a direction to {DIRECTION_LENGTH} characters."], refused=True)
+    if len(standing(simulation)) >= DIRECTIONS_STANDING:
+        return Noted(lines=[f"{DIRECTIONS_STANDING} directions already stand: withdraw one first."], refused=True)
+    numbers = [_s(row.get("id")).removeprefix("direction:").split(":")[0] for row in directions(simulation)]
+    number = 1 + max((int(value) for value in numbers if value.isdigit()), default=0)  # in sequence, never a clock
+    # The words in the id too: a rewind numbers again from the list it restores, and a proposal answering the
+    # direction undone must not be taken for one answering a different direction given in its place. The same words
+    # given again are the same wish, and keep its id.
+    return Noted([DirectionGiven(direction_id=f"direction:{number}:{_digest(said)}", text=said, turn=int(turn))],
+                 # The words stay out of the turn's lines, which the journal keeps and later prompts read.
+                 ["Noted for the game master."])
+
+
+def withdraw_direction(simulation: Mapping[str, Any], direction_id: str) -> Noted:
+    """A standing direction taken back (``DirectionWithdrawn``): no time passes."""
+    if not stands(simulation, direction_id):
+        return Noted(lines=["That direction no longer stands."], refused=True)
+    return Noted([DirectionWithdrawn(direction_id=_s(direction_id))], ["The game master will set that direction aside."])
+
+
+def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
+    """What came of a direction, after the game master's other proposals of the same call folded in (``gm_direction``,
+    folded last; ``folded`` names the proposals this turn folded): ``done`` or ``taken_up`` when one that answers it
+    folded in, ``could_not`` when none did, with the game master's reason."""
+    from app.apps.rpg.foundation.state.proposals import Folded, refused
+
+    simulation = _d(_sections.simulation_state_of(document))
+    direction_id = _s(payload.get("direction_id"))
+    if not stands(simulation, direction_id):
+        return refused("the direction no longer stands")
+    held = next(row for row in standing(simulation) if _s(row.get("id")) == direction_id)
+    if _s(payload.get("text")) and _s(payload.get("text")) != _s(held.get("text")):  # one given again after a rewind
+        return refused("the direction it answers is no longer the one standing")
+    turn = int(_sections.turn_count_of(document)) + 1  # the turn folding it in
+    answered_by = {_s(value) for value in _l(payload.get("answered_by"))}
+    folded = {_s(value) for value in _l(payload.get("folded"))}
+    if answered_by & folded:
+        # Done only when a proposal said to fulfil it folded in: not when only another answering one did.
+        status = "done" if {_s(value) for value in _l(payload.get("fulfilled_by"))} & folded else "taken_up"
+        return Folded([DirectionAnswered(direction_id=direction_id, status=status, turn=turn)])
+    if _s(held.get("status")) == "taken_up":  # acted on already: a later call adding nothing does not undo that
+        return refused("the direction is taken up already")
+    reason = _s(payload.get("could_not"))[:300] or (
+        "what the game master planned for it could not happen" if answered_by else "nothing the game master may do now fits it")
+    return Folded([DirectionAnswered(direction_id=direction_id, status="could_not", turn=turn, reason=reason)])
+
+
+__all__ = ["COMPLICATIONS_PER_SCENE", "DIRECTIONS_STANDING", "DIRECTION_LENGTH", "EVENTS_PER_DAY", "STALL_TURNS", "USUAL",
+           "WISHES", "allows", "awaits", "counted", "direction", "directions", "events_today", "fold_direction", "give_direction",
+           "meaningful", "note_preference", "panel_view", "protected", "stall", "standing", "stands", "tracked", "wishes",
+           "withdraw_direction"]

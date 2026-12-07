@@ -59,6 +59,8 @@ class _Library:
                             record("prepare", lambda: {"prepared": library.prepared}))
         monkeypatch.setattr(f"{worlds}.map_atlas_authoring.make_world_atlas", record("maps", False))
         monkeypatch.setattr(f"{worlds}.map_atlas_authoring.mark_world_atlas_pending", record("mark", True))
+        monkeypatch.setattr(f"{worlds}.progression_authoring.make_world_tree", record("tree", False))
+        monkeypatch.setattr(f"{worlds}.progression_authoring.mark_world_tree_pending", record("mark_tree", True))
 
 
 def _contract() -> CampaignGenesisContract:
@@ -117,13 +119,14 @@ def test_generation_awaited_then_accepted_published_and_launched_from_the_named_
     step = _step(published, monkeypatch)
     # Its atlas from its lore: marked first, so the progress says "maps" while the model reads ...
     assert (step.stage, [name for name, _ in published.calls]) == ("maps", ["mark"])
-    marked = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"atlas": None, "pending": True}}},
+    tried = {"progression_tree_proposal": {"tree": None, "error": "no_model"}}  # its tree: below
+    marked = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"atlas": None, "pending": True}, **tried}},
                       review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
     step = _step(marked, monkeypatch)
     # ... then made, and on to the launch in the same step (a failed atlas is never retried in a loop).
     assert step.launched and [name for name, _ in marked.calls] == ["maps", "prepare"]
 
-    ready = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"error": "no_model"}}},
+    ready = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"error": "no_model"}, **tried}},
                      review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
     step = _step(ready, monkeypatch)
     assert "maps" not in [name for name, _ in ready.calls]  # a failed atlas is not tried again
@@ -134,6 +137,8 @@ def test_generation_awaited_then_accepted_published_and_launched_from_the_named_
     unmarked.install(monkeypatch)
     monkeypatch.setattr("app.apps.rpg.genesis.worlds.map_atlas_authoring.mark_world_atlas_pending",
                         lambda world_id, database=None: False)
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.progression_authoring.mark_world_tree_pending",
+                        lambda world_id, database=None: False)
     step = advance_wizard_world(_contract(), campaign_id=CAMPAIGN, launch=lambda opening: {"opened": opening})
     # A mark that cannot be written never holds up the launch: the world goes on with its derived maps.
     assert step.launched and [name for name, _ in unmarked.calls] == ["prepare"]
@@ -143,3 +148,25 @@ def test_a_failed_generation_is_an_error_not_a_campaign_without_a_world(monkeypa
     failed = _Library(world={"id": "w"}, review={"status": "approved"}, runs=[{"run_id": "r", "status": "failed"}])
     with pytest.raises(ValueError, match="wizard_world_generation_failed"):
         _step(failed, monkeypatch)
+
+
+def test_the_worlds_growth_tree_is_drafted_after_its_maps_and_never_retried(monkeypatch) -> None:
+    """ability-trees.md, Q-41: World Forge drafts the world's tree from its lore, marked first so the progress says
+    "progression", then drafted and adopted, and on to the launch; a world whose tree failed launches on the generic
+    tree and is not asked again."""
+    openings = [{"scenario_id": "scenario:mill", "title": "Dawn at the Old Mill",
+                 "result": {"scenario_revision": {"document": {"starting_location_id": "location:old-mill"}}}}]
+    mapped = {"map_atlas": {"places": []}}
+    unasked = _Library(world={"id": "w", "metadata": dict(mapped)}, review={"status": "approved"},
+                       runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
+    step = _step(unasked, monkeypatch)
+    assert (step.stage, step.percent, [name for name, _ in unasked.calls]) == ("progression", 88, ["mark_tree"])
+    pending = _Library(world={"id": "w", "metadata": {**mapped, "progression_tree_proposal": {"tree": None,
+                                                                                               "pending": True}}},
+                       review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
+    step = _step(pending, monkeypatch)
+    assert step.launched and [name for name, _ in pending.calls] == ["tree", "prepare"]
+    failed = _Library(world={"id": "w", "metadata": {**mapped, "progression_tree_proposal": {"error": "no_model"}}},
+                      review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
+    step = _step(failed, monkeypatch)
+    assert step.launched and [name for name, _ in failed.calls] == ["prepare"]

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -53,9 +54,31 @@ SHARES = ("freely", "for_price", "when_trusted", "never")
 _LOCAL_FACT = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
 _CONDITION_KINDS = ("reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard")
 # What leaves the server of a story quest's row (section 4): the rest is the rules' alone.
+
+
+@dataclass(frozen=True)
+class Limits:
+    """How much a package may hold. A game master's story takes today's (``STORY_LIMITS``); a director's quest its
+    size's (``rules/quest/director.py``), ``strict``: refused, never cut, where a story's is cut short (beats, a way's
+    facts, an ending's effects), with floors for ways and endings."""
+
+    people: int = MAX_PEOPLE
+    places: int = MAX_PLACES
+    items: int = MAX_ITEMS
+    creatures: int = MAX_CREATURES
+    knowledge: int = MAX_KNOWLEDGE
+    goals: int = MAX_OPPOSITION_GOALS
+    beats: int = MAX_BEATS
+    ways: tuple[int, int] = (1, MAX_WAYS)
+    endings: tuple[int, int] = (1, MAX_ENDINGS)
+    strict: bool = False
+
+
+STORY_LIMITS = Limits()
+SETS_MOST, EFFECTS_MOST = 6, 3
 _PUBLIC_KEYS = ("quest_id", "id", "title", "objective", "description", "premise", "status", "giver_id", "offered_by",
                 "tier", "story", "archived", "reward", "rewards", "chapter", "accepted_at_minute", "offered_at_minute",
-                "ended_at_minute", "awaiting_since_minute", "places", "giver_name")
+                "ended_at_minute", "awaiting_since_minute", "places", "giver_name", "director", "sealed")
 
 
 def generation_on(simulation: Mapping[str, Any]) -> bool:
@@ -117,9 +140,12 @@ class _Refused(Exception):
 class _Package:
     """A package being checked: the campaign as it stands, the ids its new entries take, and the facts it names."""
 
-    def __init__(self, document: Mapping[str, Any], quest_id: str) -> None:
+    def __init__(self, document: Mapping[str, Any], quest_id: str, limits: Limits = STORY_LIMITS,
+                 exempt_secret: str = "") -> None:
         from app.apps.rpg.rules.hero_knowledge import world_entries
 
+        self.limits = limits
+        self.exempt_secret = exempt_secret  # an author's own world secret, the story's truth (Q-39)
         self.document = document
         self.simulation = _d(_sections.simulation_state_of(document))
         self.entries = world_entries(self.simulation)
@@ -186,7 +212,8 @@ class _Package:
 
     def sets(self, value: Any) -> list[dict[str, Any]]:
         rows = []
-        for row in map(_d, _l(value)[:6]):
+        _most(self, _l(value), SETS_MOST, "facts a way or a beat sets")
+        for row in map(_d, _l(value)[:SETS_MOST]):
             fact = self.fact(row.get("fact"))
             held = self.held.get(fact)
             written = _value(row.get("value", True))
@@ -194,6 +221,12 @@ class _Package:
                 raise _Refused(f"it contradicts {fact}, which holds")
             rows.append({"fact": fact, "value": written, **({"told": _text(row.get("told"))} if _s(row.get("told")) else {})})
         return rows
+
+
+def _most(package: _Package, rows: Sequence[Any], most: int, what: str) -> None:
+    """A strict package (a director's) is refused where a story's is cut to ``most``."""
+    if package.limits.strict and len(rows) > most:
+        raise _Refused(f"at most {most} {what}")
 
 
 def _value(raw: Any) -> Any:
@@ -248,12 +281,26 @@ def _condition(package: _Package, row: Mapping[str, Any]) -> dict[str, Any]:
     if kind == "check" and _s(row.get("target")):
         if package.names(row.get("target"), "person"):
             made["target"] = package.ref(row.get("target"), "person")
-        elif not any(package.names(row.get("target"), family) for family in ("place", "item", "creature")):
+        elif package.names(row.get("target"), "place"):
+            # A check made on a place is made there: the way gains that place's reach (``_reached``).
+            made["_at"] = package.ref(row.get("target"), "place")
+        elif not any(package.names(row.get("target"), family) for family in ("item", "creature")):
             raise _Refused(f"{_s(row.get('target'))!r} is nothing a check is made on")
-        # A check made on a place or a thing is matched on its kind alone: where it is made is the way's reach.
+        # A check made on a thing is matched on its kind alone.
     if kind == "regard":
         made["at_least"] = max(-100, min(100, int(row.get("at_least") or 0)))
     return made
+
+
+def _reached(conditions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A way's conditions with a check made on a place held to that place: a way with no ``reach`` gains the check's,
+    so "search the cellar" is not met by a search made anywhere. A way that has a reach already keeps it alone (two
+    places at once could never hold). The reach added is not counted against ``MAX_CONDITIONS``: it is the check's."""
+    places = [condition.pop("_at") for condition in conditions if "_at" in condition]
+    if any(condition.get("reach") for condition in conditions):
+        return conditions
+    conditions.extend({"reach": place} for place in list(dict.fromkeys(places))[:1])
+    return conditions
 
 
 def _stages(package: _Package, rows: Sequence[Any], *, chapter: int) -> list[dict[str, Any]]:
@@ -265,15 +312,16 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int) -> list[dic
     for index, stage in enumerate(map(_d, rows)):
         summary = _text(stage.get("summary"), 300)
         ways = [_d(way) for way in _l(stage.get("ways"))]
-        if not summary or not 1 <= len(ways) <= MAX_WAYS:
-            raise _Refused(f"each stage has a summary and 1 to {MAX_WAYS} ways")
+        fewest, most = package.limits.ways
+        if not summary or not fewest <= len(ways) <= most:
+            raise _Refused(f"each stage has a summary and {fewest} to {most} ways, not c{chapter}s{index + 1}")
         played = []
         for way in ways:
             conditions = [_d(row) for row in _l(way.get("conditions"))]
             label = _text(way.get("label"), 80)
             if not label or not 1 <= len(conditions) <= MAX_CONDITIONS:
-                raise _Refused(f"each way has a label and 1 to {MAX_CONDITIONS} conditions")
-            played.append({"all_of": [_condition(package, row) for row in conditions], "label": label,
+                raise _Refused(f"each way has a label and 1 to {MAX_CONDITIONS} conditions, not one in c{chapter}s{index + 1}")
+            played.append({"all_of": _reached([_condition(package, row) for row in conditions]), "label": label,
                            **({"told": _text(way.get("told"))} if _s(way.get("told")) else {}),
                            **({"sets": package.sets(way.get("sets"))} if _l(way.get("sets")) else {})})
         step: dict[str, Any] = {"id": f"c{chapter}s{index + 1}", "summary": summary}
@@ -301,7 +349,7 @@ def _secret_free(package: _Package, texts: Sequence[str], *, truth: str = "") ->
     from app.apps.rpg.rules.secrets import names_a_secret
 
     for text in texts:
-        if names_a_secret_here(package.simulation, text):
+        if names_a_secret_here(package.simulation, text, except_secret=package.exempt_secret):
             raise _Refused("it names a secret of the world's")
         if truth and names_a_secret(text, [truth]):
             raise _Refused("its hidden truth comes out before its reveal")
@@ -333,7 +381,8 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
     from app.apps.rpg.rules import inventions
 
-    limits = {"places": MAX_PLACES, "people": MAX_PEOPLE, "items": MAX_ITEMS, "creatures": MAX_CREATURES}
+    allowed = package.limits
+    limits = {"places": allowed.places, "people": allowed.people, "items": allowed.items, "creatures": allowed.creatures}
     rows = {family: [_d(row) for row in _l(raw.get(family))] for family in limits}
     for family, most in limits.items():
         if len(rows[family]) > most:
@@ -385,8 +434,8 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
 def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, list[dict[str, Any]]]:
     from app.apps.rpg.rules.budgets import budget
 
-    if len(rows) > MAX_KNOWLEDGE:
-        raise _Refused(f"at most {MAX_KNOWLEDGE} things people know")
+    if len(rows) > package.limits.knowledge:
+        raise _Refused(f"at most {package.limits.knowledge} things people know")
     level = max(1, int(_d(_sections.player_state_of(package.simulation)).get("level") or 1))
     band = budget(package.simulation, level).items["tool"].price_copper
     found: dict[str, list[dict[str, Any]]] = {}
@@ -414,14 +463,15 @@ def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, 
 def _opposition(package: _Package, rows: Sequence[Any]) -> list[GoalAdded]:
     from app.apps.rpg.rules.direction import protected
 
-    if len(rows) > MAX_OPPOSITION_GOALS:
-        raise _Refused(f"at most {MAX_OPPOSITION_GOALS} goals for the opposition")
+    if len(rows) > package.limits.goals:
+        raise _Refused(f"at most {package.limits.goals} goals for the opposition")
     guarded = protected(package.simulation)
     made = []
     for index, row in enumerate(map(_d, rows)):
         npc_id = package.ref(row.get("npc"), "person")
         beats = []
-        for number, beat in enumerate(map(_d, _l(row.get("beats"))[:MAX_BEATS])):
+        _most(package, _l(row.get("beats")), package.limits.beats, "beats a goal")
+        for number, beat in enumerate(map(_d, _l(row.get("beats"))[:package.limits.beats])):
             played: dict[str, Any] = {"id": f"b{number + 1}", "quest_open": package.quest_id,
                                       "chance": max(0.1, min(1.0, float(beat.get("chance") or 0.5)))}
             if _d(beat.get("when")):
@@ -448,8 +498,9 @@ def _opposition(package: _Package, rows: Sequence[Any]) -> list[GoalAdded]:
 def _endings(package: _Package, rows: Sequence[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The endings, tried in order (the last has no ``when``: there is always one), and their fact effects, each
     of which holds when its ending is the one taken."""
-    if not 1 <= len(rows) <= MAX_ENDINGS:
-        raise _Refused(f"a story has 1 to {MAX_ENDINGS} endings")
+    fewest, most = package.limits.endings
+    if not fewest <= len(rows) <= most:
+        raise _Refused(f"a story has {fewest} to {most} endings")
     groups = set(_d(_d(_sections.world_model_of(package.simulation)).get("groups")))
     endings, effects = [], []
     for index, row in enumerate(map(_d, rows)):
@@ -462,7 +513,8 @@ def _endings(package: _Package, rows: Sequence[Any]) -> tuple[list[dict[str, Any
                         **({"told": _text(row.get("told"))} if _s(row.get("told")) else {}),
                         **({"sets": package.sets(row.get("sets"))} if _l(row.get("sets")) else {})})
         when = {ending_fact(package.quest_id): key}
-        for effect in map(_d, _l(row.get("effects"))[:3]):
+        _most(package, _l(row.get("effects")), EFFECTS_MOST, "effects an ending")
+        for effect in map(_d, _l(row.get("effects"))[:EFFECTS_MOST]):
             if set(effect) >= {"npc", "location"} and set(effect) <= {"npc", "location", "activity"}:
                 effect = {"whereabouts": effect}  # a move written without its name
             if isinstance(effect.get("whereabouts"), Mapping):
@@ -719,6 +771,13 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
         quest_id, status = _s(quest.get("quest_id")), _s(quest.get("status"))
         if quest_id in ended:
             continue
+        if _s(quest.get("director")):  # a director's quest never lapses; it ends only if its giver is gone
+            from app.apps.rpg.rules.quest.director import held_turn
+
+            more, said = held_turn(simulation, quest, present, facts)
+            changes += more
+            lines += said
+            continue
         if status == "held":
             if now >= int(quest.get("added_at_minute") or 0) + HELD_DAYS * MINUTES_PER_DAY:
                 changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))
@@ -755,6 +814,10 @@ def public_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
     if row.get("story") is not True:
         return dict(row)
     if row.get("status") == "held":
+        if _s(row.get("director")):  # a director's quest waits for its giver in the log (director-quests.md)
+            from app.apps.rpg.rules.quest.director import held_row
+
+            return held_row(row)
         return None
     steps = [_d(step) for step in _l(row.get("steps"))]
     stage = int(_d(row.get("progress")).get("stage") or 0)

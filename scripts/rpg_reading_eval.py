@@ -68,8 +68,8 @@ def scenes(needed: set[tuple[str, str, str]]) -> dict[tuple[str, str, str], dict
         for command in ["look around", *(spec.get("setup") or []), *([JOIN] if state == "party" else [])]:
             client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": command})
         document = copy.deepcopy(worlds.load(session_id))
-        if state == "level":  # a level's choice waiting, in memory only: the reading's choice is checked against it
-            sections.player_state_of(sections.simulation_state_of(document))["level_choices_pending"] = 1
+        if state == "level":  # points waiting, in memory only: the reading's choice is checked against them
+            sections.player_state_of(sections.simulation_state_of(document))["unspent_points"] = 2
         documents[(world, scene, state)] = document
     return documents
 

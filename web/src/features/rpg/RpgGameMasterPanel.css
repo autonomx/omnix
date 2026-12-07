@@ -43,3 +43,90 @@
 .rpg-gm-wish {
   justify-self: start;
 }
+
+/* Direct the story: the player's own wishes, one row a kind. */
+.rpg-gm-direct {
+  background: color-mix(in srgb, var(--bg-slate-130) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+  border-radius: 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem;
+}
+
+.rpg-gm-direct h3 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.rpg-gm-direct-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rpg-gm-direct-row > span {
+  flex: 0 0 4.5rem;
+  font-weight: 700;
+}
+
+.rpg-gm-direct-row button[aria-pressed='true'] {
+  border-color: var(--accent-violet-660);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* The player's directions: a box to give one, and the ones given with where each stands. */
+.rpg-gm-directions {
+  border-top: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+  padding-top: 0.5rem;
+}
+
+.rpg-gm-directions form {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.rpg-gm-directions form button {
+  justify-self: start;
+}
+
+.rpg-gm-direction-list {
+  display: grid;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rpg-gm-direction-list li {
+  align-items: center;
+  display: grid;
+  gap: 0.1rem 0.5rem;
+  grid-template-columns: 1fr auto;
+}
+
+.rpg-gm-direction-list li p {
+  grid-column: 1;
+  margin: 0;
+}
+
+.rpg-gm-direction-list li small {
+  grid-column: 1;
+  opacity: 0.75;
+}
+
+.rpg-gm-direction-list li button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.rpg-gm-direction-list li[data-status='done'],
+.rpg-gm-direction-list li[data-status='withdrawn'] {
+  opacity: 0.6;
+}
+

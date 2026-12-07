@@ -197,20 +197,25 @@ def test_abilities_in_a_fight_cost_cool_down_and_act(launch) -> None:
     """RQ-2.6 part 2: an ability aimed at a foe opens the fight with it; it costs its stamina or mana and cools down
     for its turns; a control ability hinders the foe; the hotbar uses the same rule in a fight; a rest restores the
     pools; and a bare "attack" in a fight strikes the foe in front of the hero."""
+    from app.apps.rpg.session.service import load_session, save_session
+
     play = launch("aurelia")
     play.to_the_wild()  # a foe that stands its ground (a wolf may flee from the first shot)
+    session = load_session(play.session_id)
+    session["state"]["ability_state"]["unlocked"].append("thornwall")  # bought with points (ability-trees.md)
+    save_session(session, compact=False)
     opened = play.turn("use Aimed Shot on the Rootbound Knight")
     text = opened["visible_response"]["plain_text"]
     assert text.startswith("The fight begins: you against the Rootbound Knight.") and "You use Aimed Shot." in text
     assert play.public()["player"]["resources"]["stamina"]["current"] == 90
-    assert play.stored()["state"]["ability_state"]["cooldowns"] == {"recon_aimed_shot": 1}
+    assert play.stored()["state"]["ability_state"]["cooldowns"] == {"aimed_shot": 1}
     again = play.turn("use Aimed Shot on the Rootbound Knight")
     assert again["visible_response"]["plain_text"] == "Aimed Shot is not ready yet (1 more turn)."
-    frost = play.client.post(f"/api/rpg/sessions/{play.session_id}/loadout-action",
-                             json={"action": "use_ability", "ability_name": "Frost Arrow"})
-    assert frost.status_code == 200, frost.text[:300]
-    assert "The Rootbound Knight is hindered." in frost.json()["event"]["detail"]
-    assert play.public()["player"]["resources"]["mana"]["current"] == 18
+    thorns = play.client.post(f"/api/rpg/sessions/{play.session_id}/loadout-action",
+                              json={"action": "use_ability", "ability_name": "Thornwall"})
+    assert thorns.status_code == 200, thorns.text[:300]
+    assert "The Rootbound Knight is hindered." in thorns.json()["event"]["detail"]
+    assert play.public()["player"]["resources"]["mana"]["current"] == 12  # Aether, stored as the power pool
     struck = play.turn("attack")
     assert struck["outcome"]["planned_action"] == "fight"
     for _ in range(20):
@@ -222,9 +227,9 @@ def test_abilities_in_a_fight_cost_cool_down_and_act(launch) -> None:
     assert resources["stamina"]["current"] == 100 and resources["mana"]["current"] == 30
 
 
-def test_a_won_fight_raises_a_level_whose_choice_waits_and_then_holds(launch) -> None:
-    """RQ-5.3: the one curve levels the hero, with health and a choice that waits without blocking play; the choice
-    raises an attribute or teaches an ability, usable from the next turn."""
+def test_a_won_fight_raises_a_level_whose_points_wait_and_then_buy(launch) -> None:
+    """RQ-5.3, ability-trees.md: the one curve levels the hero, with health and two points that wait without
+    blocking play; a point raises an attribute by 1, at most once a level."""
     from app.apps.rpg.session.service import load_session, save_session
 
     play = launch("aurelia")
@@ -233,16 +238,41 @@ def test_a_won_fight_raises_a_level_whose_choice_waits_and_then_holds(launch) ->
     session["simulation_state"]["player_state"]["xp"] = 95  # five short of level 2
     session["state"]["player"]["xp"] = {"current": 95, "max": 100}
     save_session(session, compact=False)
+    pools = session["simulation_state"]["player_state"]["resources"]
+    most = {name: int(pools.get(name, {}).get("max") or 0) for name in ("stamina", "mana")}
     for _ in range(20):
         play.turn("I attack the Echo Wolf.")
         if not play.combat().get("active"):
             break
     player = play.player_state()
-    assert player["level"] == 2 and player["level_choices_pending"] == 1
+    assert player["level"] == 2 and player["unspent_points"] == 2
     assert player["resources"]["hp"]["max"] == 105  # 5 more health a level (constitution 10)
-    play.turn("look around")  # play goes on while the choice waits
+    for name, before in most.items():  # stamina and mana grow too, for a hero who has them (attributes of 10)
+        assert player["resources"][name]["max"] == (before + 5 if before else 0), name
+    play.turn("look around")  # play goes on while the points wait
     raised = play.turn("raise my strength")
-    assert raised["visible_response"]["plain_text"] == "Your strength rises to 12."
-    assert play.player_state()["stats"]["strength"] == 12 and play.player_state()["level_choices_pending"] == 0
-    again = play.turn("raise my strength")  # no choice waits now: the older path's own answer
-    assert play.player_state()["stats"]["strength"] == 12 and again
+    assert raised["visible_response"]["plain_text"] == "You spend a point: your strength rises to 11."
+    assert play.player_state()["stats"]["strength"] == 11 and play.player_state()["unspent_points"] == 1
+    again = play.turn("raise my strength")  # +1 a level: the second waits for level 3
+    assert play.player_state()["stats"]["strength"] == 11 and play.player_state()["unspent_points"] == 1 and again
+
+
+def test_constitution_raised_with_a_point_counts_for_the_level_gained(launch) -> None:
+    """The tree view's +1 is a card like a typed line: constitution 11 -> 12 adds a level's worth of its modifier
+    (+1) to health and stamina for level 2 (progression.md)."""
+    from app.apps.rpg.session.service import load_session, save_session
+
+    play = launch("aurelia")
+    session = load_session(play.session_id)
+    session["simulation_state"]["player_state"].update(level=2, unspent_points=1)
+    session["simulation_state"]["player_state"].setdefault("stats", {})["constitution"] = 11
+    save_session(session, compact=False)
+    before = play.player_state()["resources"]
+    card = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn", json={
+        "command": "raise constitution", "card": {"family": "grow", "slots": {"choice": "attribute:constitution"}}})
+    assert card.status_code == 200, card.text[:300]
+    player = play.player_state()
+    assert player["stats"]["constitution"] == 12 and player["unspent_points"] == 0
+    assert player["resources"]["hp"]["max"] == before["hp"]["max"] + 1
+    if int(before.get("stamina", {}).get("max") or 0):
+        assert player["resources"]["stamina"]["max"] == before["stamina"]["max"] + 1

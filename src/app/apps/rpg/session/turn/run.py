@@ -34,21 +34,22 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "order": "companion_order", "talk": "npc_interpretive_dialogue", "fight": "attack",
                 "equip": "equip_item", "unequip": "unequip_item", "ability": "use_ability", "hotbar": "hotbar_slot",
                 "check": "skill_check",
-                "grow": "level_choice", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
-                "explore": "explore"}
+                "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
+                "explore": "explore", "settings": "settings"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
            "quest": "quest", "practice": "progression", "status": "status", "party": "party", "order": "party",
            "talk": "social", "fight": "combat", "equip": "inventory", "unequip": "inventory", "ability": "combat",
            "hotbar": "loadout",
-           "check": "check", "grow": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
-           "explore": "exploration"}
+           "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
+           "explore": "exploration", "settings": "meta"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
-# Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, a level's choice. What
+# Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
+# setting changed. What
 # a turn leads to (quests, pressures) and the foes on the grid do not follow them.
-_NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "grow", "note_preference"})
+_NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "grow", "note_preference", "settings"})
 
 
 def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str) -> JournalWritten:
@@ -152,6 +153,23 @@ def _story(lines: list[str]) -> list[str]:
     return [line for line in lines if not isinstance(line, QuestNotice)]
 
 
+def _paced(session: Mapping[str, Any], resolution: Resolution) -> Resolution:
+    """An ordinary action's time at the campaign's time pace (settings.md): its minutes, and the ticks of the clock
+    it is counted in; a time the action names is as long as it says (``Resolution.paced``)."""
+    from dataclasses import replace
+
+    from app.apps.rpg.rules.contracts import paced_minutes
+
+    if not resolution.paced or not resolution.minutes:
+        return resolution
+    minutes = paced_minutes(_d(_sections.simulation_state_of(session)), resolution.minutes)
+    if minutes == resolution.minutes:
+        return resolution
+    timed = TimeAdvanced(ticks=-(-minutes // MINUTES_PER_TICK), minutes=minutes)
+    return replace(resolution, minutes=minutes,
+                   changes=[timed if isinstance(change, TimeAdvanced) else change for change in resolution.changes])
+
+
 def run_planned_turn(
     session: dict[str, Any],
     *,
@@ -164,6 +182,7 @@ def run_planned_turn(
     from app.apps.rpg.session.turn.proposals import take_folded
 
     folded = take_folded()  # what the load folded in (EV-11): reported with the turn, settled at its commit
+    resolution = _paced(session, resolution)
     document, _ = reduce(session, resolution.changes)
     simulation = _d(_sections.simulation_state_of(document))
     tick = int(simulation.get("tick") or 0)
@@ -516,24 +535,38 @@ def _hotbar_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> d
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
 
-def _learn_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count: int) -> dict[str, Any]:
-    """An ability learned from the play screen's ability tree: a level's choice (progression.md), so only when one is
-    waiting; what cannot be learned now refuses the request, with no turn taken."""
+def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count: int) -> dict[str, Any]:
+    """The hero's growth from the play screen's tree (ability-trees.md): points spent on a skill's rank, an ability or
+    an attribute, or a service of someone here (an augment installed or taken out, a respec). What cannot be done now
+    refuses the request, with what it still needs and no turn taken."""
     from app.apps.rpg.foundation.state.changes import TurnCounted
-    from app.apps.rpg.rules.player.progression import choose
-    from app.apps.rpg.session.turn.resolution import Resolution
+    from app.apps.rpg.rules.player.progression import spend
+    from app.apps.rpg.rules.player.services import resolve as serve
+    from app.apps.rpg.session.turn.resolution import Resolution, timed_changes
 
-    wanted = _s(action.get("ability"))
-    tree = [_d(row) for row in _d(_d(session.get("state")).get("ability_tree")).get("abilities") or ()]
-    ability_id = next((_s(row.get("ability_id")) for row in tree
-                       if wanted in {_s(row.get("ability_id")), _s(row.get("name"))}), wanted)
-    grown = choose(session, f"ability:{ability_id}")
-    if grown.refused:
-        return {"ok": False, "error": "level_choice_refused", "status_code": 409, "detail": " ".join(grown.lines)}
-    resolution = Resolution([TurnCounted(turn_count=count), *grown.changes], grown.lines, told=False,
-                            action_result={"kind": "level_choice", **grown.detail, "detail": " ".join(grown.lines)})
-    planned = PlannedAction(mechanic="grow", ticks=0, reason="level_choice")
-    reading = IntentCandidate(family="grow", confidence=1.0, reason="learn")
+    if _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session)))).get("active") is True:
+        # As a line saying it is (``planning._plan``): no growing, and no hour at the ripperdoc's, mid-fight.
+        return {"ok": False, "error": "growth_in_a_fight", "status_code": 409,
+                "detail": "Not in the middle of a fight: finish it first."}
+    choice = _s(action.get("choice")) or (f"ability:{_s(action.get('ability'))}" if action.get("ability") else "")
+    service = choice.partition(":")[0] in {"install", "remove", "respec"}
+    if service:
+        served = serve(session, choice)
+        refused, lines, detail = served.refused, served.lines, served.detail
+    else:
+        grown = spend(session, choice)
+        refused, lines, detail = grown.refused, grown.lines, grown.detail
+    if refused:
+        return {"ok": False, "error": "growth_refused", "status_code": 409, "detail": " ".join(lines), "growth": detail}
+    kind = "growth_service" if service else "growth"
+    if service:
+        resolution = Resolution(timed_changes(session, served.changes, served.minutes), lines, minutes=served.minutes,
+                                told=False, action_result={"kind": kind, **detail, "detail": " ".join(lines)})
+    else:
+        resolution = Resolution([TurnCounted(turn_count=count), *grown.changes], lines, told=False,
+                                action_result={"kind": kind, **detail, "detail": " ".join(lines)})
+    planned = PlannedAction(mechanic="growth_service" if service else "grow", ticks=0, reason=kind)
+    reading = IntentCandidate(family="grow", confidence=1.0, reason=kind)
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
@@ -582,14 +615,18 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
         return _ability_turn(ctx, session, action)
     if action.get("type") == "hotbar":
         return _hotbar_turn(ctx, session, action)
-    if action.get("type") == "learn":
-        return _learn_turn(ctx, session, action, count)
+    if action.get("type") in {"grow", "learn"}:
+        return _grow_turn(ctx, session, action, count)
     if action.get("type") == "rewind":
         return _rewind_turn(ctx, session, action)
     if action.get("type") == "card":
         return _card_turn(ctx, session, action)
     if action.get("type") == "preference":
         return _preference_turn(ctx, session, action)
+    if action.get("type") == "direction":
+        return _direction_turn(ctx, session, action)
+    if action.get("type") == "settings":
+        return _settings_turn(ctx, session, action)
     try:
         definition, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
         if action.get("type") == "tactical_move":
@@ -632,7 +669,7 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         ctx.result.setdefault("trace_id", ctx.trace_id)
         ctx.resolved = True
         return ctx
-    if ctx.action and kind != "world_tick":
+    if ctx.action and kind not in {"world_tick", "player_text"}:
         return _refused(ctx, "rpg_turn_kind_unknown", 400, f"No turn of the kind {kind or 'unnamed'!r} runs.")
     if kind != "world_tick" and not _s(ctx.player_input).strip():
         return _refused(ctx, "rpg_turn_empty", 400, "Say what your hero does.")
@@ -649,9 +686,11 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
     from app.apps.rpg.session.turn.dialogue import hold_reply, settle_held_reply
 
     text = _s(ctx.player_input)
-    hold_reply(session, text)  # a conversation under way: the reply is written beside the intent call (EV-9)
+    # The person the player picked to say the line to (the play screen's names), if one is here.
+    addressee = present_addressee(session, _s(_d(ctx.action).get("addressee")))
+    hold_reply(session, text, addressee=addressee)  # a conversation under way: written beside the intent call (EV-9)
     try:
-        planned, reading = plan_player_text(session, text)
+        planned, reading = plan_player_text(session, text, addressee=addressee)
         resolution = resolve_turn(planned, session, text)
     finally:
         held = settle_held_reply()
@@ -666,10 +705,22 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
     return ctx
 
 
-def plan_player_text(session: Mapping[str, Any], text: str) -> tuple[PlannedAction, IntentCandidate]:
+def present_addressee(session: Mapping[str, Any], npc_id: str) -> str:
+    """``npc_id`` when they are here to be spoken to; "" otherwise (gone since the player picked them, or no one)."""
+    present = _d(_sections.present_npc_state_of(_d(_sections.simulation_state_of(session)))).get("present_npc_ids")
+    return npc_id if npc_id and npc_id in (present if isinstance(present, list) else ()) else ""
+
+
+def plan_player_text(session: Mapping[str, Any], text: str, *,
+                     addressee: str = "") -> tuple[PlannedAction, IntentCandidate]:
     """What a typed line will do (steps 2 and 3, evolution roadmap EV-9): the intent call reads it, every time; its
     question when the line is unclear; a question when two readings stay close; in a fight, the fight's moves only;
-    else a free action. With no model, the storyteller is unavailable and only the cards run (RQ-8.8)."""
+    else a free action. With no model, the storyteller is unavailable and only the cards run (RQ-8.8).
+
+    ``addressee``, a person here the player picked to say the line to, is the one being talked with for this line:
+    the reading is told so, and talk that names no one else is said to them."""
+    from dataclasses import replace
+
     from app.apps.rpg.session.turn.intent import read_with_model
     from app.apps.rpg.session.turn.scene import scene_view
 
@@ -678,7 +729,11 @@ def plan_player_text(session: Mapping[str, Any], text: str) -> tuple[PlannedActi
     abilities = tuple((_s(row.get("ability_id")), _s(row.get("name"))) for row in known_abilities(session))
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     scene = scene_view(simulation, runtime, abilities)
+    if addressee and scene.entity(addressee) is not None:
+        scene = replace(scene, focus_id=addressee)
     model = read_with_model(session, scene, text)
+    if addressee and model.reading is not None and model.reading.family == "talk" and not model.reading.target_id:
+        model = replace(model, reading=replace_reading(model.reading, target_id=addressee, target_kind="person"))
     unread = IntentCandidate(family="clarify", reason="no_reading")
     if model.unavailable:  # the storyteller is down: the cards the game offers still run (RQ-8.8)
         from app.apps.rpg.narration.presentation.visible_response import NOTHING_COMES_OF_IT
@@ -760,6 +815,45 @@ def _preference_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
 
+def _direction_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
+    """A direction the player gave the game master from its panel, or one they withdrew (game-master-directions.md):
+    noted, with no time; the game master is asked after the turn commits. One the rules refuse (empty, too long, too
+    many standing, no longer standing) refuses the request, with no turn taken."""
+    from app.apps.rpg.rules.direction import give_direction, withdraw_direction
+    from app.apps.rpg.session.turn.resolution import Resolution
+
+    simulation = _d(_sections.simulation_state_of(session))
+    withdrawn = _s(action.get("withdraw"))
+    noted = (withdraw_direction(simulation, withdrawn) if withdrawn
+             else give_direction(simulation, _s(action.get("text")), turn=_sections.turn_count_of(session) + 1))
+    if noted.refused:
+        return {"ok": False, "error": "direction_refused", "status_code": 409, "detail": " ".join(noted.lines)}
+    resolution = Resolution(noted.changes, noted.lines, told=False,
+                            action_result={"kind": "direction", "detail": " ".join(noted.lines)})
+    planned = PlannedAction(mechanic="note_preference", ticks=0, reason="direction")  # a wish for the story, in words
+    reading = IntentCandidate(family="status", confidence=1.0, reason="direction")
+    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+
+def _settings_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
+    """The campaign's settings changed from the play screen's panel (settings.md): the game's own line, with no
+    time and no model call; one the rules refuse (no such setting, nothing new, easier in hardcore) refuses the
+    request, with no turn taken."""
+    from app.apps.rpg.rules.settings import change  # the mechanic's owning rule
+    from app.apps.rpg.session.turn.resolution import Resolution
+
+    changed = change(_d(_sections.simulation_state_of(session)), _d(action.get("settings")))
+    if changed.refused:
+        return {"ok": False, "error": "settings_refused", "status_code": 409, "detail": " ".join(changed.lines)}
+    resolution = Resolution(changed.changes, changed.lines, told=False,
+                            action_result={"kind": "settings", "detail": " ".join(changed.lines)})
+    planned = PlannedAction(mechanic="settings", ticks=0, reason="settings")
+    reading = IntentCandidate(family="status", confidence=1.0, reason="settings")
+    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+
 def replace_reading(reading: IntentCandidate, **changes: Any) -> IntentCandidate:
     from dataclasses import replace
 
@@ -782,5 +876,5 @@ def command_for(reading: IntentCandidate, scene: SceneView) -> str:
     return said.get(reading.family, reading.family.replace("_", " "))
 
 
-__all__ = ["apply_planned_turn_stage", "command_for", "plan_player_text", "run_planned_turn", "run_world_tick_turn",
-           "turn_consequences"]
+__all__ = ["apply_planned_turn_stage", "command_for", "plan_player_text", "present_addressee", "run_planned_turn",
+           "run_world_tick_turn", "turn_consequences"]

@@ -43,6 +43,20 @@ describe('rpgSessionClient.submitTurnJob', () => {
     expect(job).toMatchObject({ id: 'job:fg', type: 'rpg.turn.foreground_record', status: 'completed' });
   });
 
+  it('sends a typed line with the person it is said to', async () => {
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : null;
+      bodies.push(JSON.parse(request ? await request.text() : String(init?.body ?? '{}')));
+      return Response.json({ ok: true, contract_version: 'rpg_turn_response_v2', response: 'Static looks up.' });
+    }));
+    const said = { ...turnRequest, input_payload: { command: 'what is there to eat?', addressee: 'npc:static' } } as unknown as CreateJobRequest;
+
+    await rpgSessionClient.submitTurnJob(said);
+
+    expect(bodies[0]).toEqual({ command: 'what is there to eat?', addressee: 'npc:static' });
+  });
+
   it('does not queue an applied turn again when the gateway returns no job', async () => {
     gateway(Response.json({ ok: true, contract_version: 'rpg_turn_response_v2', response: 'You see a door.' }));
     const createJob = vi.spyOn(omnixApiClient, 'createJob');

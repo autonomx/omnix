@@ -8,7 +8,7 @@ describe('RpgLorePanel', () => {
     window.localStorage.clear();
   });
 
-  it('shows the complete lore navigation and discovered dossiers', async () => {
+  it('shows the headings that have known lore and the discovered dossiers', async () => {
     window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       ok: true,
@@ -39,9 +39,14 @@ describe('RpgLorePanel', () => {
     expect(screen.getAllByText('PostgreSQL authority')).toHaveLength(2);
     expect(screen.getByText('Lore generated and stored')).toBeInTheDocument();
 
-    for (const category of ['World Lore', 'Areas', 'Points of Interest', 'Characters', 'Races', 'Classes', 'Monsters', 'Items', 'Spells', 'Feats', 'Quests', 'Discoveries']) {
+    for (const category of ['Characters', 'Locations', 'Factions']) {
       expect(screen.getByRole('region', { name: category })).toBeInTheDocument();
     }
+    // A heading with nothing known under it is left out: a world has only some kinds of lore.
+    for (const category of ['World Lore', 'Races', 'Classes', 'Monsters', 'Spells', 'Feats']) {
+      expect(screen.queryByRole('region', { name: category })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText('No known entries yet')).not.toBeInTheDocument();
 
     expect(screen.getByText('Bran')).toBeInTheDocument();
     expect(screen.getAllByText('Rusty Flagon Tavern').length).toBeGreaterThan(0);

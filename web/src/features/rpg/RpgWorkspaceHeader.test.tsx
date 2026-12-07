@@ -38,6 +38,19 @@ describe('RpgWorkspaceHeader', () => {
     resetRpgLauncherSlotsForTests();
   });
 
+  it('offers the campaign settings under More when a campaign is open, and opens them', () => {
+    const onOpenSettings = vi.fn();
+    const { unmount } = renderWithProviders(<RpgWorkspaceHeader {...headerProps} onOpenSettings={onOpenSettings} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderWithProviders(<RpgWorkspaceHeader {...headerProps} />);  // no campaign: nothing to set
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+  });
+
   it('replaces runtime status options with a full world lore view', () => {
     renderWithProviders(<RpgWorkspaceHeader {...headerProps} />);
 

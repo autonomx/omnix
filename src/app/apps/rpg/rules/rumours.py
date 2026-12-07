@@ -92,14 +92,14 @@ def fold_rumour(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("a rumour needs a line, and names no secret")
     if any(_s(row.get("text")) == text for row in rumours(simulation)):
         return refused("that word is already about")
-    limit = allows(simulation, "rumour")
+    limit = allows(simulation, "rumour", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
     import hashlib
 
     stem = hashlib.sha256(f"{place}\n{text}".encode("utf-8")).hexdigest()[:12]  # never one another rumour has
     return Folded([*spread(f"rumour:gm:{stem}", text, [place], source="game_master"),
-                   counted(simulation, "rumour")])
+                   counted(simulation, "rumour", answering=_s(payload.get("direction")))])
 
 
 __all__ = ["NEWS", "TOLD_AT_ONCE", "fold_rumour", "news_here", "rumours", "spread", "tell", "untold_at"]

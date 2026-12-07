@@ -1,0 +1,214 @@
+"""The campaign's settings (docs/rpg/design/settings.md; owner decisions Q-46 to Q-48). Pure.
+
+The player tunes how the game plays from the play screen's Settings panel: how fast the hero's needs rise, how long
+ordinary actions take, how often the roads bring danger and how hard blows land, prices, experience, how hard a try
+is, and how busy the world is. Each is a closed choice; a campaign keeps its choices in
+``simulation_state.campaign_rules.settings`` and every rule reads them here, a setting not kept reading as its default
+(the game as it played before settings). A change is a turn that takes no time (``change``), undone like any other;
+a hardcore campaign's settings only get harder. The New Game wizard's difficulty, economy, combat lethality and world
+activity choose the settings a campaign starts with (``preset``).
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import SettingsChanged, StateChange
+
+
+@dataclass(frozen=True)
+class Option:
+    value: str
+    label: str
+    amount: int  # a percentage of the game's own figure; for checks, the difficulty's shift
+
+
+@dataclass(frozen=True)
+class Setting:
+    key: str
+    group: str
+    label: str
+    description: str
+    options: tuple[Option, ...]
+    default: str = "normal"
+    harder: int = 1  # 1: a larger amount is harder; -1: a smaller one is; 0: neither (hardcore may change it freely)
+
+    def option(self, value: str) -> Option | None:
+        return next((option for option in self.options if option.value == value), None)
+
+
+GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", "Time"), ("danger", "Danger"),
+                                       ("economy", "Economy & growth"), ("world", "World"))
+
+
+def _need(key: str, label: str) -> Setting:
+    return Setting(key, "survival", label, f"How fast {label.lower()} rises as you play. Off: it never rises.",
+                   (Option("off", "Off", 0), Option("slow", "Slow", 50), Option("normal", "Normal", 100),
+                    Option("fast", "Fast", 150)))
+
+
+SETTINGS: tuple[Setting, ...] = (
+    _need("hunger", "Hunger"),
+    _need("thirst", "Thirst"),
+    _need("fatigue", "Fatigue"),
+    Setting("time_pace", "time", "Time pace",
+            "How long ordinary actions take: looking, talking, trading, trying something, the road. Sleeping until "
+            "morning and waiting for a set time take as long as they say.",
+            (Option("slow", "Slow", 50), Option("normal", "Normal", 100), Option("fast", "Fast", 200)), harder=0),
+    Setting("road_encounters", "danger", "Road encounters",
+            "How often a dangerous region's creatures bar your way in the wild.",
+            (Option("off", "Off", 0), Option("fewer", "Fewer", 50), Option("normal", "Normal", 100),
+             Option("more", "More", 150))),
+    Setting("damage_taken", "danger", "Damage taken", "How hard blows land on you and your companions.",
+            (Option("gentle", "Gentle", 75), Option("normal", "Normal", 100), Option("deadly", "Deadly", 125))),
+    Setting("prices", "economy", "Prices", "What sellers ask, before haggling, trust and scarcity move it.",
+            (Option("low", "Low", 85), Option("normal", "Normal", 100), Option("high", "High", 125))),
+    Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
+            (Option("slow", "Slow", 50), Option("normal", "Normal", 100), Option("fast", "Fast", 150),
+             Option("very_fast", "Very fast", 200)), harder=-1),
+    Setting("checks", "economy", "Check difficulty",
+            "How hard a try is: persuading, sneaking, climbing, picking a lock, searching.",
+            (Option("easy", "Easy", -2), Option("normal", "Normal", 0), Option("hard", "Hard", 2))),
+    Setting("world_activity", "world", "World activity",
+            "How busy the world is: how many events the game master brings a day, and how fast the world's "
+            "pressures move.",
+            (Option("quiet", "Quiet", 50), Option("standard", "Standard", 100), Option("busy", "Busy", 150)),
+            default="standard", harder=0),
+)
+BY_KEY: dict[str, Setting] = {setting.key: setting for setting in SETTINGS}
+DEFAULTS: dict[str, str] = {setting.key: setting.default for setting in SETTINGS}
+# The game master's events a day by world activity (rules/direction.py; standard was its one limit).
+EVENTS_PER_DAY = {"quiet": 1, "standard": 3, "busy": 5}
+
+# The New Game wizard's choices as the settings they start a campaign with (Q-48); a choice not named keeps Normal.
+_DIFFICULTY = {"story": {"hunger": "slow", "thirst": "slow", "fatigue": "slow", "road_encounters": "fewer",
+                         "checks": "easy"},
+               "harsh": {"hunger": "fast", "thirst": "fast", "fatigue": "fast", "road_encounters": "more",
+                         "checks": "hard"}}
+_ECONOMY = {"relaxed": {"prices": "low"}, "strict": {"prices": "high"}}
+_LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "deadly"}}
+_ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activity": "busy"}}
+
+
+def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: str = "normal",
+           world_activity: str = "standard") -> dict[str, str]:
+    """The settings a campaign starts with, from the New Game wizard's choices."""
+    return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
+            **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {})}
+
+
+def _hardcore(simulation: Mapping[str, Any]) -> bool:
+    return _d(_sections.campaign_rules_of(simulation)).get("hardcore") is True
+
+
+def settings(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """Every setting's value for the campaign: its own, or the default for one it does not keep (or keeps wrong)."""
+    kept = _d(_d(_sections.campaign_rules_of(simulation)).get("settings"))
+    return {setting.key: (value if setting.option(value := _s(kept.get(setting.key))) else setting.default)
+            for setting in SETTINGS}
+
+
+def amount(simulation: Mapping[str, Any], key: str) -> int:
+    setting = BY_KEY[key]
+    chosen = setting.option(settings(simulation)[key])
+    return chosen.amount if chosen else 0
+
+
+def scaled(simulation: Mapping[str, Any], key: str, value: int, *, roll_key: str) -> int:
+    """``value`` at the setting's percentage; a fraction left over is a whole one on a seeded chance its size, so
+    a slow need (half of 1 a turn) rises on about every other turn, and on the same turns in a replay."""
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+
+    percent = amount(simulation, key)
+    if percent == 100 or value <= 0:
+        return value
+    whole, rest = divmod(value * percent, 100)
+    return whole + (1 if rest and deterministic_roll(f"setting.{key}|{roll_key}", 1, 100) <= rest else 0)
+
+
+def paced_minutes(simulation: Mapping[str, Any], minutes: int) -> int:
+    """An ordinary action's minutes at the campaign's time pace (at least one, for one that takes any)."""
+    percent = amount(simulation, "time_pace")
+    if percent == 100 or minutes <= 0:
+        return minutes
+    return max(1, (minutes * percent + 50) // 100)
+
+
+def percent_of(simulation: Mapping[str, Any], key: str, value: int, *, least: int = 1) -> int:
+    """``value`` at the setting's percentage, rounded, and at least ``least`` (a blow that lands still hurts)."""
+    percent = amount(simulation, key)
+    if percent == 100 or value <= 0:
+        return value
+    return max(least, (value * percent + 50) // 100)
+
+
+def check_shift(simulation: Mapping[str, Any]) -> int:
+    """What the campaign's check difficulty adds to every try's difficulty."""
+    return amount(simulation, "checks")
+
+
+def events_per_day(simulation: Mapping[str, Any]) -> int:
+    return EVENTS_PER_DAY.get(settings(simulation)["world_activity"], EVENTS_PER_DAY["standard"])
+
+
+@dataclass(frozen=True)
+class Changed:
+    changes: list[StateChange] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)
+    refused: bool = False
+
+
+def _said(setting: Setting, value: str) -> str:
+    chosen = setting.option(value)
+    return f"{setting.label} {chosen.label if chosen else value}"
+
+
+def change(simulation: Mapping[str, Any], requested: Mapping[str, Any]) -> Changed:
+    """The settings the player asked for, as a change, and the game's line saying so. Refused: a setting or value
+    the game does not have, nothing different from now, or, in a hardcore campaign, any setting made easier."""
+    now = settings(simulation)
+    wanted: dict[str, str] = {}
+    for key, value in dict(requested).items():
+        setting = BY_KEY.get(_s(key))
+        if setting is None or setting.option(_s(value)) is None:
+            return Changed(lines=[f"There is no such setting: {_s(key)} {_s(value)}."], refused=True)
+        if now[setting.key] != _s(value):
+            wanted[setting.key] = _s(value)
+    if not wanted:
+        return Changed(lines=["The settings are already so."], refused=True)
+    if _hardcore(simulation):
+        easier = [BY_KEY[key] for key, value in wanted.items()
+                  if BY_KEY[key].harder and (_amount(BY_KEY[key], value) - _amount(BY_KEY[key], now[key]))
+                  * BY_KEY[key].harder < 0]
+        if easier:
+            named = ", ".join(setting.label.lower() for setting in easier)
+            return Changed(lines=[f"A hardcore campaign's settings only get harder ({named})."], refused=True)
+    ordered = {setting.key: wanted[setting.key] for setting in SETTINGS if setting.key in wanted}
+    said = ", ".join(_said(BY_KEY[key], value) for key, value in ordered.items())
+    return Changed(changes=[SettingsChanged(settings=ordered)], lines=[f"Settings changed: {said}."])
+
+
+def _amount(setting: Setting, value: str) -> int:
+    chosen = setting.option(value)
+    return chosen.amount if chosen else 0
+
+
+def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The settings as the play screen's panel shows them: by group, each with its options and the campaign's value."""
+    now = settings(simulation)
+    return {
+        "hardcore": _hardcore(simulation),
+        "groups": [{"id": group, "label": label, "settings": [
+            {"key": setting.key, "label": setting.label, "description": setting.description,
+             "value": now[setting.key], "default": setting.default, "harder": setting.harder,
+             "options": [{"value": option.value, "label": option.label} for option in setting.options]}
+            for setting in SETTINGS if setting.group == group]} for group, label in GROUPS],
+    }
+
+
+__all__ = ["BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount",
+           "catalog", "change", "check_shift", "events_per_day", "paced_minutes", "percent_of", "preset", "scaled",
+           "settings"]

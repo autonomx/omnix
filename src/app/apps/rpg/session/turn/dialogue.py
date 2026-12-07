@@ -1,8 +1,10 @@
 """Dialogue on the pipeline (RQ-2.2; docs/rpg/design/dialogue.md): the plan decides, one model call phrases the line.
 
 ``resolve_dialogue`` builds the speaker's ``DialoguePlan`` (``rules/dialogue/plan.py``), has the model write the line
-from it, checks the line against the plan (no secret said), and falls back to the plan's own line when the model
-cannot write one. The plan's changes (what is now known, a quest offered) and the exchange are the turn's changes.
+from it, and checks the line against the plan (no secret said, nothing offered it does not hold, the wares asked
+about named). A line that cannot stand is asked for once more, told why; the plan's own line answers only when the
+model cannot be reached or misses twice.
+The plan's changes (what is now known, a quest offered) and the exchange are the turn's changes.
 """
 from __future__ import annotations
 
@@ -18,18 +20,24 @@ from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
-from app.apps.rpg.rules.dialogue.plan import DialoguePlan, build_plan, line_keeps_the_plan, plan_changes
+from app.apps.rpg.rules.dialogue.plan import (DialoguePlan, build_plan, line_keeps_the_plan, line_names_the_wares,
+                                              plan_changes)
 from app.apps.rpg.rules.dialogue.scene import scene_context
+from app.apps.rpg.rules.dialogue.offers import holdings, offered_beyond, read_offers
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "13",
+    "rpg.ai_compact_dialogue.plan", "17",
     "Answer as the speaker in the PLAN, as a small scene at the LENGTH below: first, in the present tense and the "
     "third person, what they do as they answer (a gesture, a look, what their hands are busy with, the room around "
-    "them), then the words they say, in double quotes, in their voice and stance. Nothing "
-    "after the words; no name label, JSON or markdown; never tell what the hero does, thinks or feels. Share what "
+    "them), then the words they say, in double quotes, in their voice and stance. After the words, one last line "
+    "and nothing more: " + "OFFERS: {{\"offers\": [{{\"thing\": \"...\", \"holds\": 0}}]}}" + ", listing each thing "
+    "what they do or say offers the hero, hands over, sets out or serves for them, invites them to take, eat, "
+    "drink or use, or lets them take, eat, drink or keep what they reach for: a few words for it, and holds, its number in holds_to_offer, or 0 when it is none of them (an "
+    "empty list when they offer nothing; a seat, the room, what they tell and what they ask of the hero are no "
+    "offers). No name label or markdown; never tell what the hero does, thinks or feels. Share what "
     "may_reveal holds, offer what "
     "offers_quest or offers_to_tell_for_a_price hold, and name each of wares with its price as written. Asked what to "
     "do or how, point to heros_quests: where each goes on, in the speaker's own words, never quoting a quest's title "
@@ -38,19 +46,50 @@ _LINE_PROMPT = prompt_template(
     "answer as one to whom it has just been done, never asking for it again or for it to be done elsewhere. "
     "Speak to and of the hero as hero names them, with no gendered address (lass, lad, sir, madam) their pronouns "
     "do not call for. "
-    "Never invent a task, item or requirement the PLAN does not hold, and never speak of the plan itself. About "
+    "Never invent a task, item or requirement the PLAN does not hold, and never speak of the plan itself. Neither "
+    "what they do nor what they say offers, hands over or sets out for the hero anything the PLAN does not hold: no "
+    "food, drink, bed, gift or service of their own making (the room may smell of cooking, but no bowl is pushed "
+    "toward the hero). Asked about something this_scene or earlier_with_them showed them having or offering that "
+    "the PLAN does not hold, they say in their own words why the hero cannot have it (it is spoken for, the last of "
+    "it, not theirs to give, gone): never that it was not there, and never hand it over. When PLAYER has the hero "
+    "take, eat, drink or use such a thing, the speaker does not go along with it (no \"eat it while it's hot\"): "
+    "they stop the hero, or say it is not the hero's to have. About "
     "anything else, answer from their role and "
     "background or say they do not know. In PLAYER, words in quotation marks are the hero's own, said to them word "
     "for word, and the rest is what the hero does as they say them: answer the words, and never repeat or reword "
     "them. This is one scene, going on: answer in light of this_scene (what was "
     "just said here, to them and to others present), earlier_with_them and just_happened, in its mood, and repeat "
-    "none of it: no phrase, gesture, image or saying of theirs again. " + WORLD_DATA_RULE + "\nLENGTH: {v1}\nPLAYER: {v0}\nPLAN: ",
+    "none of it: no phrase, gesture, image or saying of theirs again. " + WORLD_DATA_RULE
+    + "\nLENGTH: {v1}\nPLAYER: {v0}{v2}\nPLAN: ",
 )
+# A line that cannot stand as written is asked for once more, told why; the answer is never sent back (it may hold
+# what the speaker keeps to themself). The plan's own line answers only when the model cannot be reached or misses
+# twice (dialogue.md, "The check").
+_AGAIN_NO_WORDS = prompt_template(
+    "rpg.ai_compact_dialogue.again_no_words", "1",
+    "\nAGAIN: your last answer could not be used: it had no words said in double quotes. Write the whole answer "
+    "again, as asked above.")
+_AGAIN_KEPT = prompt_template(
+    "rpg.ai_compact_dialogue.again_kept", "1",
+    "\nAGAIN: your last answer could not be used: it told something this speaker keeps to themself. Write the whole "
+    "answer again, more guarded, from what the PLAN holds alone.")
+_AGAIN_WARES = prompt_template(
+    "rpg.ai_compact_dialogue.again_wares", "2",
+    "\nAGAIN: your last answer left out what they sell. Write the whole answer again, and in their own words name "
+    "each of wares and what it costs, at the price wares gives, as a person says it (never its entry copied whole).")
+_AGAIN_OFFERS = prompt_template(
+    "rpg.ai_compact_dialogue.again_offers", "1",
+    "\nAGAIN: your last answer had them offer, hand over or set out for the hero what offered_but_not_theirs lists, "
+    "which the PLAN does not hold. Write the whole answer again: they offer only what the PLAN holds, and asked after "
+    "anything else, they say in their own words why the hero cannot have it.")
+_AGAIN = {"no_words": _AGAIN_NO_WORDS, "kept": _AGAIN_KEPT, "offers": _AGAIN_OFFERS, "wares": _AGAIN_WARES}
 MAX_LINE = 800  # the spoken words
 MAX_SCENE = 2000  # the whole answer: what they do, then their words
 _LINE_OPTIONS = {"temperature": 0.55, "chat_template_kwargs": {"enable_thinking": False}}  # max_tokens: the style's
 _QUOTED = re.compile('["“]([^"“”]+)["”]')  # straight or curly double quotes
 LINE_TIMEOUT_SECONDS = 20.0  # a person's line: past this the plan's own line answers (RQ-8.8)
+OFFERS_MARK = "OFFERS:"  # the answer's last line: what it offers the hero, as the writer reads it (offers.py)
+OFFERS_TOKENS = 80  # the OFFERS line's share of the answer's budget
 
 
 @dataclass(frozen=True)
@@ -89,25 +128,32 @@ def _scene(written: str) -> tuple[str, str]:
     return (action if re.search(r"[^\W\d_]", action) else ""), " ".join(quoted).rstrip(",;: ")[:MAX_LINE]
 
 
-def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held: bool = False) -> str:
+def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held: bool = False,
+                again: str = "", offered: tuple[str, ...] = ()) -> str | None:
     """The line the model writes from the plan; ``held``: written beside the intent call, not shown as it grows (it
-    may be discarded, EV-9)."""
+    may be discarded, EV-9); ``again``: why the last answer could not be used (``_AGAIN``), and ``offered``: what it
+    offered beyond the plan. ``None`` when the model could not be reached."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
 
     gateway = build_app_llm_gateway()
     if gateway is None:
-        return ""
+        return None
     context = {**plan.context(), **scene}  # the plan, and the scene it is said in (storytelling.md, 6)
+    # What they may offer, numbered for the OFFERS line (rules/dialogue/offers.py decides from it).
+    context["holds_to_offer"] = {str(number): entry for number, entry in enumerate(holdings(plan), start=1)}
+    if offered:  # what the last answer offered beyond the plan, as data: its words may echo the world's
+        context["offered_but_not_theirs"] = list(offered)
     length, max_tokens = DIALOGUE_LENGTHS[current_narration_style()]  # the player's Narration setting
-    options = {**_LINE_OPTIONS, "max_tokens": max_tokens}
-    prompt = _LINE_PROMPT.format(v0=text[:500], v1=length) + world_data(context)  # the plan's world text, as data
+    options = {**_LINE_OPTIONS, "max_tokens": max_tokens + OFFERS_TOKENS}
+    # The plan's world text, as data, last; why the last answer could not be used comes before it.
+    prompt = _LINE_PROMPT.format(v0=text[:500], v1=length, v2=_AGAIN[again].text if again else "") + world_data(context)
     try:
         if narration_draft_active() and not held:  # the line is shown as it is written (Q-12)
             return _streamed_line(gateway, prompt, plan.speaker_name, options)
         raw = gateway.generate(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=options)
     except Exception:
         logger.warning("rpg_dialogue_line_failed speaker=%s", plan.speaker_id, exc_info=True)
-        return ""
+        return None
     return _s(raw)
 
 
@@ -116,10 +162,37 @@ def _streamed_line(gateway: Any, prompt: str, speaker: str, options: dict[str, A
     parts: list[str] = []
     for chunk in gateway.generate_stream(prompt, timeout_s=LINE_TIMEOUT_SECONDS, provider_options=options):
         parts.append(_s(chunk.get("text")))
-        partial = _clean("".join(parts), speaker)
-        if partial:  # the scene as it grows: what they do, then their words in quotes
+        partial = _clean(_spoken(_offers_split("".join(parts))[0]), speaker)
+        if partial:  # the scene as it grows: what they do, then their words in quotes (never the OFFERS line)
             publish_narration_draft(partial)
     return "".join(parts)
+
+
+def _offers_split(raw: str) -> tuple[str, list[dict[str, Any]] | None]:
+    """The written answer and its reading of what it offers (``OFFERS:`` and its JSON, the answer's last line);
+    ``None`` when there is none in shape (no reading: the answer stands as written). The line written without its
+    mark, a last line that is only ``{"offers": ...}``, is the same reading (never their words)."""
+    head, marker, tail = raw.partition(OFFERS_MARK)
+    if not marker and (other := _OTHER_CASE_OFFERS.search(raw)):  # "Offers: {...}": the same mark, written otherwise
+        head, marker, tail = raw[: other.start()], OFFERS_MARK, raw[other.end():]
+    if not marker and (bare := _BARE_OFFERS.search(raw)):
+        head, marker, tail = raw[: bare.start()], OFFERS_MARK, raw[bare.start():]
+    return head, (read_offers(tail) if marker else None)
+
+
+_OTHER_CASE_OFFERS = re.compile(r"\boffers\s*:\s*(?=\{)", re.IGNORECASE)  # its mark in any case, before its JSON
+_BARE_OFFERS = re.compile(r'^[ \t]*\{\s*"offers"', re.MULTILINE)  # the OFFERS line written without its mark
+_OPEN_BRACE_LINE = re.compile(r"\n[ \t]*\{[^\n]*$")  # a last line that opens with a brace: no one says that
+
+
+def _spoken(text: str) -> str:
+    """An answer as it grows, without the start of an ``OFFERS:`` line not yet written whole (or of one written
+    without its mark)."""
+    text = _OPEN_BRACE_LINE.sub("", text)
+    for size in range(len(OFFERS_MARK) - 1, 0, -1):
+        if text.endswith(OFFERS_MARK[:size]):
+            return text[:-size]
+    return text
 
 
 def speaker_for(simulation: Mapping[str, Any], runtime: Mapping[str, Any], target_id: str) -> str:
@@ -144,7 +217,7 @@ class HeldReply:
 
     speaker_id: str
     context: dict[str, Any]
-    future: Future[str]
+    future: Future[str | None]
     used: bool = False
 
 
@@ -161,10 +234,11 @@ def under_way(session: Mapping[str, Any]) -> str:
     return focus if focus and focus in present else ""
 
 
-def hold_reply(session: Mapping[str, Any], text: str) -> HeldReply | None:
-    """In a conversation under way, start the person's reply to ``text`` from their topic-free plan, beside the
-    intent call; the turn uses it only when its own plan matches (``take_held_reply``)."""
-    speaker_id = under_way(session)
+def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") -> HeldReply | None:
+    """In a conversation under way, or with the ``addressee`` the player picked (a person here), start the person's
+    reply to ``text`` from their topic-free plan, beside the intent call; the turn uses it only when its own plan
+    matches (``take_held_reply``)."""
+    speaker_id = addressee or under_way(session)
     if not speaker_id:
         _HELD.set(None)
         return None
@@ -182,29 +256,30 @@ def hold_reply(session: Mapping[str, Any], text: str) -> HeldReply | None:
     return held
 
 
-def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str) -> str:
+def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str) -> str | None:
     from app.apps.rpg.foundation.model_calls import APART, counted_as
 
     with counted_as(APART):  # counted apart: the turn may discard it (F3)
         return _write_line(plan, scene, text, held=True)
 
 
-def take_held_reply(plan: DialoguePlan) -> str | None:
-    """The held reply, when it was written for this very plan (the reading's topics and step added nothing to it);
-    ``None`` otherwise, and the line is written for the plan as it is."""
+def take_held_reply(plan: DialoguePlan) -> tuple[bool, str | None]:
+    """``(True, line)`` with the held reply, when it was written for this very plan (the reading's topics and step
+    added nothing to it; ``line`` is ``None`` when its call could not reach the model); ``(False, None)`` otherwise,
+    and the line is written for the plan as it is."""
     held = _HELD.get()
     if held is None or held.speaker_id != plan.speaker_id or held.context != plan.context():
-        return None
+        return False, None
     try:
         line = held.future.result(timeout=LINE_TIMEOUT_SECONDS)
     except Exception:  # timed out or failed: the line is written now
         logger.warning("rpg_held_reply_failed speaker=%s", plan.speaker_id, exc_info=True)
-        return None
+        return False, None
     from app.apps.rpg.foundation.model_calls import used_apart
 
     held.used = True
     used_apart()  # the turn's own dialogue call after all
-    return line
+    return True, line
 
 
 def settle_held_reply() -> str:
@@ -215,6 +290,47 @@ def settle_held_reply() -> str:
     if held is None:
         return ""
     return "used" if held.used else "discarded"
+
+
+def _fault(plan: DialoguePlan, written: str, words: str,
+           reading: list[dict[str, Any]] | None) -> tuple[str, tuple[str, ...]]:
+    """Why a written answer cannot stand as it is (a key of ``_AGAIN``; "" when it can), and what it offers beyond the
+    plan. Neither its words nor the action around them may give away a secret or offer what the plan does not hold
+    (``reading``: the writer's OFFERS line; none, the answer stands); words that leave out a ware asked about, or
+    offer too much, may still be shown when the second answer is no better."""
+    if not words:
+        return "no_words", ()
+    if not (line_keeps_the_plan(plan, words) and line_keeps_the_plan(plan, written)):
+        return "kept", ()
+    beyond = offered_beyond(reading, holdings(plan)) if reading is not None else ()
+    if beyond:
+        return "offers", beyond
+    return ("" if line_names_the_wares(plan, words) else "wares"), ()
+
+
+def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str | None) -> tuple[str, str, bool]:
+    """``(action, words, shown)`` for the model's first answer: one that cannot stand is asked for once more, told
+    why (``_AGAIN``). The better of the two is shown: one with no fault, else one that only leaves out the wares (the
+    wares card lists the prices), else one that offers too much (it changes nothing: only the rules give the hero
+    anything); ``shown`` is False when neither may be, or the model could not be reached."""
+    tries: list[tuple[str, str, str]] = []
+    beyond: tuple[str, ...] = ()
+    for attempt in range(2):
+        raw = first if attempt == 0 else _write_line(plan, scene, text, again=tries[-1][2], offered=beyond)
+        if raw is None:  # the model could not be reached: no second try
+            break
+        answer, reading = _offers_split(raw)
+        written = _clean(answer, plan.speaker_name)
+        action, words = _scene(written)
+        fault, beyond = _fault(plan, written, words, reading)
+        tries.append((action, words, fault))
+        if not fault:
+            break
+    for allowed in ("", "wares", "offers"):
+        for action, words, fault in reversed(tries):  # the second answer, told why, before the first
+            if fault == allowed:
+                return action, words, True
+    return "", "", False
 
 
 def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, topics: tuple[str, ...] = (),
@@ -233,12 +349,10 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     if plan is None:
         return None
     scene = scene_context(simulation, _d(_sections.runtime_state_of(session)), speaker_id)
-    held = take_held_reply(plan)  # written beside the intent call for this same plan (EV-9)
-    written = _clean(held if held is not None else _write_line(plan, scene, text), plan.speaker_name)
-    action, words = _scene(written)
-    # The words name what they must, and neither they nor the action around them gives away a secret.
-    keeps = bool(words) and line_keeps_the_plan(plan, words) and line_keeps_the_plan(plan, written)
-    line, action = (words, action) if keeps else (plan.fallback_line(), "")
+    taken, held = take_held_reply(plan)  # written beside the intent call for this same plan (EV-9)
+    action, line, keeps = _answer(plan, scene, text, held if taken else _write_line(plan, scene, text))
+    if not keeps:
+        line, action = plan.fallback_line(), ""
     told = [f"{plan.speaker_name} answers ({plan.stance})."]
     if plan.reveals:
         told.append(f"They share: {' '.join(plan.reveals)}")

@@ -234,8 +234,8 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
             # news Elyra sells at the ruins: the eleventh review).
             service = _SERVICE_NAMES.get(_s(offer.get("service_kind")), ()) if here else ()
             add(_s(offer.get("offer_id")), "offer", _names(offer.get("label"), *service), here)
-    for skill_id in _d(_d(_sections.player_state_of(state)).get("skills")):
-        add(f"skill:{skill_id}", "skill", _names(str(skill_id).replace("_", " ")), True)
+    for skill_id, skill in _d(_d(_sections.player_state_of(state)).get("skills")).items():
+        add(f"skill:{skill_id}", "skill", _names(_d(skill).get("name"), str(skill_id).replace("_", " ")), True)
     for quest in _l(_d(_sections.quest_state_of(state)).get("quests")):
         quest = _d(quest)
         if quest.get("status") == "held":  # a story quest not yet offered: no one has named it to the hero

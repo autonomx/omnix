@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import type { RpgQuickActionPreview } from './rpgUiTypes';
+import type { RpgTalkTo } from './useRpgAddressee';
 import { RPG_NARRATION_STYLES, rpgNarrationStyle, setRpgNarrationStyle, type RpgNarrationStyle } from './rpgNarrationStyle';
 import './RpgActionComposer.css';
 
@@ -23,6 +24,8 @@ interface RpgActionComposerProps {
   quickActions: RpgQuickActionPreview[];
   selectedSessionId: string;
   sessionRegistration: UseFormRegisterReturn<'sessionId'>;
+  /** The people here, the one a typed line is said to, and picking another (picking the one picked clears it). */
+  talk?: RpgTalkTo;
 }
 
 /** The player's turn: what they type, the scene's suggestions, and undoing the last turn. */
@@ -38,9 +41,11 @@ export function RpgActionComposer({
   quickActions,
   selectedSessionId,
   sessionRegistration,
+  talk,
 }: RpgActionComposerProps) {
   const [isUndoing, setIsUndoing] = useState(false);
   const [narration, setNarration] = useState<RpgNarrationStyle>(rpgNarrationStyle());
+  const listener = talk?.people.find((person) => person.id === talk.addressee);
 
   // Enter sends the turn; Shift+Enter starts a new line (RQ-7.6: play from the keyboard).
   const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -71,7 +76,7 @@ export function RpgActionComposer({
         <input type="hidden" {...sessionRegistration} value={selectedSessionId} />
         <label className="rpg-command-field">
           <span className="rpg-field-label">Command</span>
-          <textarea rows={1} aria-invalid={hasCommandError} onKeyDown={sendOnEnter} placeholder="What do you want to do?" {...commandRegistration} />
+          <textarea rows={1} aria-invalid={hasCommandError} onKeyDown={sendOnEnter} placeholder={listener ? `Say something to ${listener.name}, or do something` : 'What do you want to do?'} {...commandRegistration} />
         </label>
         <label className="rpg-narration-style" title={RPG_NARRATION_STYLES.find((style) => style.value === narration)?.description}>
           <span className="rpg-field-label">Narration</span>
@@ -115,6 +120,23 @@ export function RpgActionComposer({
         ) : null}
       </form>
       <div role="group" className="rpg-quick-actions" aria-label="Quick RPG actions">
+        {talk?.people.length ? (
+          <div role="group" className="rpg-addressees" aria-label="Say it to">
+            {talk.people.map((person) => (
+              <button
+                aria-pressed={person.id === talk.addressee}
+                className="rpg-addressee"
+                key={person.id}
+                onClick={() => talk.pick(person.id)}
+                title={person.id === talk.addressee ? `Talking to ${person.name}: click to stop` : `Say your next line to ${person.name}`}
+                type="button"
+              >
+                <span className="rpg-quick-action-icon" aria-hidden="true">{person.id === talk.addressee ? '●' : '○'}</span>
+                <span className="rpg-quick-action-label">{person.name}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {quickActions.map((action) => (
           <button key={`${action.label}:${action.command}`} title={action.label} type="button" onClick={() => onQuickAction(action)}>
             <span className="rpg-quick-action-icon" aria-hidden="true">{action.icon}</span>

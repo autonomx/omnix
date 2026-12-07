@@ -119,12 +119,14 @@ def answer_is_safe(document: Mapping[str, Any], answer: str, question: str = "")
 def ask(document: Mapping[str, Any], question: str) -> dict[str, Any]:
     """The game master's answer to ``question`` (or that it was withheld), and the wish it proposes, checked."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.rules.direction import WISHES, note_preference
+    from app.apps.rpg.rules.direction import USUAL, WISHES, note_preference
 
     gateway = build_app_llm_gateway()
     if gateway is None:
         return {"answer": "The game master is away: no model is set up.", "withheld": False, "wish": None}
-    context = {"KNOWN": known_view(document), "WISHES": {kind: list(values) for kind, values in WISHES.items()}}
+    # Taking a wish back is the player's own control in the panel, not a wish the game master offers.
+    offered = {kind: [value for value in values if value != USUAL] for kind, values in WISHES.items()}
+    context = {"KNOWN": known_view(document), "WISHES": offered}
     prompt = _PROMPT.format(v0=question[:600]) + world_data(context)
     try:
         raw = _s(gateway.generate(prompt, timeout_s=PANEL_TIMEOUT_SECONDS,

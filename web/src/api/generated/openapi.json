@@ -4260,6 +4260,52 @@
         "title": "AudioToolsStatus",
         "type": "object"
       },
+      "AugmentInstalled": {
+        "additionalProperties": false,
+        "description": "An augment installed in the hero by a person of the world's installer kind (its item is taken from the pack\nby the item change that goes with it).",
+        "properties": {
+          "augment_id": {
+            "minLength": 1,
+            "title": "Augment Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "augment_installed",
+            "default": "augment_installed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "augment_id",
+          "type"
+        ],
+        "title": "AugmentInstalled",
+        "type": "object"
+      },
+      "AugmentRemoved": {
+        "additionalProperties": false,
+        "description": "An augment taken out (its item goes back to the pack by the item change that goes with it).",
+        "properties": {
+          "augment_id": {
+            "minLength": 1,
+            "title": "Augment Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "augment_removed",
+            "default": "augment_removed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "augment_id",
+          "type"
+        ],
+        "title": "AugmentRemoved",
+        "type": "object"
+      },
       "AuthOptionsResponse": {
         "description": "How someone may sign in here; the sign-in page shows only these.",
         "properties": {
@@ -16511,6 +16557,90 @@
         "title": "DirectPerformance",
         "type": "object"
       },
+      "DirectionAnswered": {
+        "additionalProperties": false,
+        "description": "What came of a direction when the game master's proposals folded in: ``taken_up`` (it still stands),\n``done`` (fulfilled: it no longer stands), or ``could_not`` with the reason (it still stands).",
+        "properties": {
+          "direction_id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Direction Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "taken_up",
+              "done",
+              "could_not"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "turn": {
+            "minimum": 0,
+            "title": "Turn",
+            "type": "integer"
+          },
+          "type": {
+            "const": "direction_answered",
+            "default": "direction_answered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction_id",
+          "status",
+          "turn",
+          "type",
+          "reason"
+        ],
+        "title": "DirectionAnswered",
+        "type": "object"
+      },
+      "DirectionGiven": {
+        "additionalProperties": false,
+        "description": "A direction the player gave the game master, in their own words (game-master-directions.md): it stands until\nthe game master fulfils it or the player withdraws it.",
+        "properties": {
+          "direction_id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Direction Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "turn": {
+            "minimum": 0,
+            "title": "Turn",
+            "type": "integer"
+          },
+          "type": {
+            "const": "direction_given",
+            "default": "direction_given",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction_id",
+          "text",
+          "turn",
+          "type"
+        ],
+        "title": "DirectionGiven",
+        "type": "object"
+      },
       "DirectionTracked": {
         "additionalProperties": false,
         "description": "The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,\nthe day it is counted against (``day``) and the scene a complication was had in.",
@@ -16550,6 +16680,30 @@
           "complication_scene"
         ],
         "title": "DirectionTracked",
+        "type": "object"
+      },
+      "DirectionWithdrawn": {
+        "additionalProperties": false,
+        "description": "A standing direction the player took back.",
+        "properties": {
+          "direction_id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Direction Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "direction_withdrawn",
+            "default": "direction_withdrawn",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction_id",
+          "type"
+        ],
+        "title": "DirectionWithdrawn",
         "type": "object"
       },
       "DubApproval": {
@@ -29429,70 +29583,10 @@
         "title": "LevelBudget",
         "type": "object"
       },
-      "LevelChoiceMade": {
-        "additionalProperties": false,
-        "description": "A level's choice made (progression.md): an attribute raised, an ability learned, or two skills a rank.",
-        "properties": {
-          "ability_id": {
-            "default": "",
-            "title": "Ability Id",
-            "type": "string"
-          },
-          "attribute": {
-            "default": "",
-            "title": "Attribute",
-            "type": "string"
-          },
-          "choice": {
-            "enum": [
-              "attribute",
-              "ability",
-              "skills"
-            ],
-            "title": "Choice",
-            "type": "string"
-          },
-          "skills": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Skills",
-            "type": "array"
-          },
-          "type": {
-            "const": "level_choice_made",
-            "default": "level_choice_made",
-            "title": "Type",
-            "type": "string"
-          },
-          "value": {
-            "default": 0,
-            "title": "Value",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "choice",
-          "type",
-          "attribute",
-          "value",
-          "ability_id",
-          "skills"
-        ],
-        "title": "LevelChoiceMade",
-        "type": "object"
-      },
       "LevelReached": {
         "additionalProperties": false,
         "description": "The hero rose a level (or several): where their progression now stands.",
         "properties": {
-          "choices_pending": {
-            "default": 0,
-            "minimum": 0,
-            "title": "Choices Pending",
-            "type": "integer"
-          },
           "level": {
             "minimum": 1,
             "title": "Level",
@@ -29502,6 +29596,24 @@
             "default": 0,
             "minimum": 0,
             "title": "Max Hp Gain",
+            "type": "integer"
+          },
+          "max_mana_gain": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Mana Gain",
+            "type": "integer"
+          },
+          "max_stamina_gain": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Stamina Gain",
+            "type": "integer"
+          },
+          "points_gained": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Points Gained",
             "type": "integer"
           },
           "type": {
@@ -29540,8 +29652,10 @@
           "type",
           "unspent_points",
           "unspent_skill_points",
-          "choices_pending",
-          "max_hp_gain"
+          "points_gained",
+          "max_hp_gain",
+          "max_stamina_gain",
+          "max_mana_gain"
         ],
         "title": "LevelReached",
         "type": "object"
@@ -42672,6 +42786,159 @@
         "title": "PodcastResearchSource",
         "type": "object"
       },
+      "PointsRefunded": {
+        "additionalProperties": false,
+        "description": "A respec (ability-trees.md): every point spent comes back, the skills fall to the path's free ranks (their\npractice kept), the bought abilities are forgotten and off the hotbar, the attributes back to their scores\nbefore, and the pools lose what those gave.",
+        "properties": {
+          "abilities": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
+          "attributes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Attributes",
+            "type": "object"
+          },
+          "max_hp_loss": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Hp Loss",
+            "type": "integer"
+          },
+          "max_mana_loss": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Mana Loss",
+            "type": "integer"
+          },
+          "max_stamina_loss": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Stamina Loss",
+            "type": "integer"
+          },
+          "points": {
+            "minimum": 0,
+            "title": "Points",
+            "type": "integer"
+          },
+          "skills": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Skills",
+            "type": "object"
+          },
+          "type": {
+            "const": "points_refunded",
+            "default": "points_refunded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "points",
+          "type",
+          "abilities",
+          "max_hp_loss",
+          "max_stamina_loss",
+          "max_mana_loss"
+        ],
+        "title": "PointsRefunded",
+        "type": "object"
+      },
+      "PointsSpent": {
+        "additionalProperties": false,
+        "description": "Points spent on the hero's growth (ability-trees.md): a skill's next rank, an ability, or +1 to an attribute.\nThe rules decided it may be bought; ``points`` is what it costs, and the pools' gains what it adds (a rank that\nwidens a pool, an attribute that counts for the levels already gained).",
+        "properties": {
+          "ability_id": {
+            "default": "",
+            "title": "Ability Id",
+            "type": "string"
+          },
+          "attribute": {
+            "default": "",
+            "title": "Attribute",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "skill",
+              "ability",
+              "attribute"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_hp_gain": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Hp Gain",
+            "type": "integer"
+          },
+          "max_mana_gain": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Mana Gain",
+            "type": "integer"
+          },
+          "max_stamina_gain": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Stamina Gain",
+            "type": "integer"
+          },
+          "points": {
+            "minimum": 1,
+            "title": "Points",
+            "type": "integer"
+          },
+          "rank": {
+            "default": 0,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "skill_id": {
+            "default": "",
+            "title": "Skill Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "points_spent",
+            "default": "points_spent",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "default": 0,
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "points",
+          "type",
+          "skill_id",
+          "rank",
+          "ability_id",
+          "attribute",
+          "value",
+          "max_hp_gain",
+          "max_stamina_gain",
+          "max_mana_gain"
+        ],
+        "title": "PointsSpent",
+        "type": "object"
+      },
       "PopulationFolded": {
         "additionalProperties": false,
         "description": "A slice of a town's made people folded into the campaign (docs/rpg/design/population.md, 4): each person's\nrows in the world model's shapes (``npc``, ``routine``, and for a trader ``provider`` and ``offers``), and the\nunit's record (its places, the package's digest, the slice, the crowd with the first slice).",
@@ -47115,6 +47382,11 @@
             "title": "Quest Id",
             "type": "string"
           },
+          "reward": {
+            "additionalProperties": true,
+            "title": "Reward",
+            "type": "object"
+          },
           "type": {
             "const": "quest_offered",
             "default": "quest_offered",
@@ -50632,6 +50904,18 @@
       "RpgApplyTurnRequestBody": {
         "additionalProperties": true,
         "properties": {
+          "addressee": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addressee"
+          },
           "card": {
             "anyOf": [
               {
@@ -50658,6 +50942,20 @@
               }
             ],
             "title": "Command"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
           },
           "message": {
             "anyOf": [
@@ -50700,6 +50998,20 @@
               }
             ],
             "title": "Preference"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settings"
           },
           "text": {
             "anyOf": [
@@ -52384,6 +52696,214 @@
         "title": "RpgDeleteWorldRequestBody",
         "type": "object"
       },
+      "RpgDirectorCampaignResponse": {
+        "additionalProperties": true,
+        "description": "A campaign's drafts as the player sees them, the open director quests' whole stories, and the sizes.",
+        "properties": {
+          "drafts": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "sizes": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Sizes",
+            "type": "object"
+          },
+          "stories": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Stories",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "drafts",
+          "stories",
+          "sizes"
+        ],
+        "title": "RpgDirectorCampaignResponse",
+        "type": "object"
+      },
+      "RpgDirectorDraftBody": {
+        "additionalProperties": false,
+        "properties": {
+          "brief": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Brief",
+            "type": "string"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
+          }
+        },
+        "required": [
+          "brief"
+        ],
+        "title": "RpgDirectorDraftBody",
+        "type": "object"
+      },
+      "RpgDirectorDraftResponse": {
+        "additionalProperties": true,
+        "description": "A draft's id and where it stands after a request.",
+        "properties": {
+          "draft_id": {
+            "title": "Draft Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "draft_id",
+          "status"
+        ],
+        "title": "RpgDirectorDraftResponse",
+        "type": "object"
+      },
+      "RpgDirectorEditBody": {
+        "additionalProperties": false,
+        "properties": {
+          "edits": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Edits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "edits"
+        ],
+        "title": "RpgDirectorEditBody",
+        "type": "object"
+      },
+      "RpgDirectorRegenerateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Note",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          }
+        },
+        "title": "RpgDirectorRegenerateBody",
+        "type": "object"
+      },
+      "RpgDirectorWorldResponse": {
+        "additionalProperties": true,
+        "description": "World Forge's Stories page: saved stories (with whether each still fits), drafts, secrets, people, sizes.",
+        "properties": {
+          "drafts": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Drafts",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "people": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "published": {
+            "default": false,
+            "title": "Published",
+            "type": "boolean"
+          },
+          "secrets": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Secrets",
+            "type": "array"
+          },
+          "sizes": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Sizes",
+            "type": "object"
+          },
+          "stories": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Stories",
+            "type": "array"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "published",
+          "stories",
+          "drafts",
+          "secrets",
+          "people",
+          "sizes"
+        ],
+        "title": "RpgDirectorWorldResponse",
+        "type": "object"
+      },
       "RpgDossierEnrichmentCandidate": {
         "properties": {
           "entity_id": {
@@ -52608,6 +53128,42 @@
         "title": "RpgFeatureOptions",
         "type": "object"
       },
+      "RpgGameMasterDirection": {
+        "description": "A direction the player gave the game master, and where it stands (game-master-directions.md): ``waiting``,\n``taken_up`` (still standing), ``done``, ``could_not`` (with the reason; still standing) or ``withdrawn``.",
+        "properties": {
+          "given_turn": {
+            "title": "Given Turn",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "taken_turn": {
+            "title": "Taken Turn",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "status"
+        ],
+        "title": "RpgGameMasterDirection",
+        "type": "object"
+      },
       "RpgGameMasterEntry": {
         "description": "One question to the game master, and the answer shown (EV-0).",
         "properties": {
@@ -52669,6 +53225,13 @@
       },
       "RpgGameMasterResponse": {
         "properties": {
+          "directions": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGameMasterDirection"
+            },
+            "title": "Directions",
+            "type": "array"
+          },
           "entries": {
             "items": {
               "$ref": "#/components/schemas/RpgGameMasterEntry"
@@ -52686,6 +53249,13 @@
           "session_id": {
             "title": "Session Id",
             "type": "string"
+          },
+          "wishes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Wishes",
+            "type": "object"
           }
         },
         "required": [
@@ -53026,11 +53596,23 @@
               "use_ability",
               "hotbar",
               "unlock_ability",
+              "grow",
               "assign_hotbar",
               "remove_hotbar"
             ],
             "title": "Action",
             "type": "string"
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
           },
           "hotbar_slot": {
             "anyOf": [
@@ -56700,6 +57282,128 @@
           "ok"
         ],
         "title": "RpgSessionMutationResponse",
+        "type": "object"
+      },
+      "RpgSetting": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "harder": {
+            "title": "Harder",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/RpgSettingOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "value",
+          "default",
+          "harder",
+          "options"
+        ],
+        "title": "RpgSetting",
+        "type": "object"
+      },
+      "RpgSettingOption": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "RpgSettingOption",
+        "type": "object"
+      },
+      "RpgSettingsGroup": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/RpgSetting"
+            },
+            "title": "Settings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "settings"
+        ],
+        "title": "RpgSettingsGroup",
+        "type": "object"
+      },
+      "RpgSettingsResponse": {
+        "description": "The campaign's settings (docs/rpg/design/settings.md), by group; a hardcore campaign's only get harder.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RpgSettingsGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "hardcore": {
+            "title": "Hardcore",
+            "type": "boolean"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "hardcore",
+          "groups"
+        ],
+        "title": "RpgSettingsResponse",
         "type": "object"
       },
       "RpgSharedWorldStateResponse": {
@@ -61331,6 +62035,58 @@
         "title": "RpgWorldProfileTargetRange",
         "type": "object"
       },
+      "RpgWorldProgressionTreeResponse": {
+        "additionalProperties": true,
+        "description": "The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the\ngeneric tree a world without its own plays.",
+        "properties": {
+          "adopted": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adopted"
+          },
+          "generic": {
+            "additionalProperties": true,
+            "title": "Generic",
+            "type": "object"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "adopted",
+          "proposal",
+          "generic"
+        ],
+        "title": "RpgWorldProgressionTreeResponse",
+        "type": "object"
+      },
       "RpgWorldRelease": {
         "properties": {
           "created_at": {
@@ -64516,6 +65272,32 @@
         "title": "SetSessionInteractionRequest",
         "type": "object"
       },
+      "SettingsChanged": {
+        "additionalProperties": false,
+        "description": "The campaign's settings the player changed (settings.md, ``rules/settings.py``): each one's new value; the\nothers stand.",
+        "properties": {
+          "settings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "minProperties": 1,
+            "title": "Settings",
+            "type": "object"
+          },
+          "type": {
+            "const": "settings_changed",
+            "default": "settings_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settings",
+          "type"
+        ],
+        "title": "SettingsChanged",
+        "type": "object"
+      },
       "SettingsPatch": {
         "additionalProperties": false,
         "properties": {
@@ -64930,12 +65712,25 @@
       },
       "SkillProgressed": {
         "additionalProperties": false,
-        "description": "A skill's progress as the rules computed it (level-ups are the rules' decision, not the reducer's).",
+        "description": "A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and\na full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``).",
         "properties": {
           "level": {
             "minimum": 0,
             "title": "Level",
             "type": "integer"
+          },
+          "practiced": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practiced"
           },
           "skill_id": {
             "minLength": 1,
@@ -76609,6 +77404,8 @@
                 "mapping": {
                   "ability_used": "#/components/schemas/AbilityUsed",
                   "area_detailed": "#/components/schemas/AreaDetailed",
+                  "augment_installed": "#/components/schemas/AugmentInstalled",
+                  "augment_removed": "#/components/schemas/AugmentRemoved",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "check_resolved": "#/components/schemas/CheckResolved",
@@ -76623,7 +77420,10 @@
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
+                  "direction_answered": "#/components/schemas/DirectionAnswered",
+                  "direction_given": "#/components/schemas/DirectionGiven",
                   "direction_tracked": "#/components/schemas/DirectionTracked",
+                  "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
                   "entry_met": "#/components/schemas/EntryMet",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
@@ -76649,7 +77449,6 @@
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
-                  "level_choice_made": "#/components/schemas/LevelChoiceMade",
                   "level_reached": "#/components/schemas/LevelReached",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
@@ -76658,6 +77457,8 @@
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "phase_entered": "#/components/schemas/PhaseEntered",
+                  "points_refunded": "#/components/schemas/PointsRefunded",
+                  "points_spent": "#/components/schemas/PointsSpent",
                   "population_folded": "#/components/schemas/PopulationFolded",
                   "preference_noted": "#/components/schemas/PreferenceNoted",
                   "presence_changed": "#/components/schemas/PresenceChanged",
@@ -76682,6 +77483,7 @@
                   "secret_revealed": "#/components/schemas/SecretRevealed",
                   "service_reserved": "#/components/schemas/ServiceReserved",
                   "service_used": "#/components/schemas/ServiceUsed",
+                  "settings_changed": "#/components/schemas/SettingsChanged",
                   "site_found": "#/components/schemas/SiteFound",
                   "skill_progressed": "#/components/schemas/SkillProgressed",
                   "standing_changed": "#/components/schemas/StandingChanged",
@@ -76846,7 +77648,7 @@
                   "$ref": "#/components/schemas/CheckResolved"
                 },
                 {
-                  "$ref": "#/components/schemas/LevelChoiceMade"
+                  "$ref": "#/components/schemas/PointsSpent"
                 },
                 {
                   "$ref": "#/components/schemas/RevisionRestored"
@@ -76946,6 +77748,27 @@
                 },
                 {
                   "$ref": "#/components/schemas/PersonDeepened"
+                },
+                {
+                  "$ref": "#/components/schemas/PointsRefunded"
+                },
+                {
+                  "$ref": "#/components/schemas/AugmentInstalled"
+                },
+                {
+                  "$ref": "#/components/schemas/AugmentRemoved"
+                },
+                {
+                  "$ref": "#/components/schemas/SettingsChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/DirectionGiven"
+                },
+                {
+                  "$ref": "#/components/schemas/DirectionWithdrawn"
+                },
+                {
+                  "$ref": "#/components/schemas/DirectionAnswered"
                 }
               ]
             },
@@ -101117,6 +101940,314 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/director": {
+      "get": {
+        "operationId": "rpg_director_drafts_api_rpg_sessions__session_id__director_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorCampaignResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Director Drafts",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/director/drafts": {
+      "post": {
+        "operationId": "rpg_director_new_draft_api_rpg_sessions__session_id__director_drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgDirectorDraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Director New Draft",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}": {
+      "delete": {
+        "operationId": "rpg_director_discard_api_rpg_sessions__session_id__director_drafts__draft_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Director Discard",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/accept": {
+      "post": {
+        "operationId": "rpg_director_accept_api_rpg_sessions__session_id__director_drafts__draft_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Director Accept",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/regenerate": {
+      "post": {
+        "operationId": "rpg_director_regenerate_api_rpg_sessions__session_id__director_drafts__draft_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgDirectorRegenerateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Director Regenerate",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/undo": {
+      "post": {
+        "operationId": "rpg_director_undo_api_rpg_sessions__session_id__director_drafts__draft_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Director Undo",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/export": {
       "get": {
         "operationId": "rpg_export_session_api_rpg_sessions__session_id__export_get",
@@ -102324,6 +103455,52 @@
           }
         },
         "summary": "Rpg Delete Save Point",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/settings": {
+      "get": {
+        "description": "The campaign's settings, by group, with each one's options (settings.md); changing them is a turn.",
+        "operationId": "rpg_campaign_settings_api_rpg_sessions__session_id__settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgSettingsResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Campaign Settings Api Rpg Sessions  Session Id  Settings Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Campaign Settings",
         "tags": [
           "rpg-session"
         ]
@@ -106068,6 +107245,175 @@
         "summary": "Rpg World Prepare Openings For Launch"
       }
     },
+    "/api/rpg/worlds/{world_id}/progression-tree": {
+      "get": {
+        "operationId": "rpg_world_progression_tree_api_rpg_worlds__world_id__progression_tree_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldProgressionTreeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Progression Tree",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/progression-tree/adopt": {
+      "post": {
+        "operationId": "rpg_adopt_world_progression_tree_api_rpg_worlds__world_id__progression_tree_adopt_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldProgressionTreeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Adopt World Progression Tree",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/progression-tree/discard": {
+      "post": {
+        "operationId": "rpg_discard_world_progression_tree_api_rpg_worlds__world_id__progression_tree_discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldProgressionTreeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Discard World Progression Tree",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/progression-tree/proposal": {
+      "post": {
+        "description": "Asks the World Forge's model to draft the tree from the world's lore (checked, with up to two repairs);\nthe draft waits for the author.",
+        "operationId": "rpg_propose_world_progression_tree_api_rpg_worlds__world_id__progression_tree_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldProgressionTreeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Propose World Progression Tree",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
     "/api/rpg/worlds/{world_id}/repair-for-launch": {
       "post": {
         "operationId": "rpg_world_repair_for_launch_api_rpg_worlds__world_id__repair_for_launch_post",
@@ -106512,6 +107858,426 @@
           }
         },
         "summary": "Rpg World Starter Bubble Promote"
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories": {
+      "get": {
+        "operationId": "rpg_world_stories_api_rpg_worlds__world_id__stories_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorWorldResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Stories",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories/drafts": {
+      "post": {
+        "operationId": "rpg_world_new_story_api_rpg_worlds__world_id__stories_drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgDirectorDraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World New Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}": {
+      "delete": {
+        "operationId": "rpg_world_discard_story_api_rpg_worlds__world_id__stories_drafts__draft_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Discard Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/edit": {
+      "post": {
+        "operationId": "rpg_world_edit_story_api_rpg_worlds__world_id__stories_drafts__draft_id__edit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgDirectorEditBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Edit Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/regenerate": {
+      "post": {
+        "operationId": "rpg_world_regenerate_story_api_rpg_worlds__world_id__stories_drafts__draft_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgDirectorRegenerateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Regenerate Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/save": {
+      "post": {
+        "operationId": "rpg_world_save_story_api_rpg_worlds__world_id__stories_drafts__draft_id__save_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Save Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/undo": {
+      "post": {
+        "operationId": "rpg_world_undo_story_api_rpg_worlds__world_id__stories_drafts__draft_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Undo Story",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/stories/{story_key}": {
+      "delete": {
+        "operationId": "rpg_world_remove_story_api_rpg_worlds__world_id__stories__story_key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "story_key",
+            "required": true,
+            "schema": {
+              "title": "Story Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgDirectorDraftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Remove Story",
+        "tags": [
+          "rpg-world"
+        ]
       }
     },
     "/api/rpg/worlds/{world_id}/topic-history": {

@@ -23,7 +23,7 @@ playtests continue to find content and wiring problems, not missing systems
 | A4 Content in code | No world's names in the engine (AL021) | 0 | Met (§11) | A4 part 2 |
 | P1 Persistence | Crash-mid-turn test; versioned, pinned upgrades; newer documents refused | Built, and export/import (stretch) | Met (§11) | RQ-8.5, RQ-1.1, RQ-1.7, RQ-8.6 |
 | M1 Mechanics | Playthrough suite 100% on three worlds; golden matches | Playthrough: 133 pass, 4 strict xfail (below). Golden: matches at `835946e514`. Route autoplay 3 x 150 turns, 0 findings | Open (the xfails) | Playthrough run 2026-10-26 on a working tree with uncommitted RPG changes; `rpg-autoplay-2026-10-26-route.json` |
-| M2 Intent | Family and target lower ≥ 0.80; false stateful upper ≤ 1.5% (owner, 2026-11-01; ≥ 0.95 and ≤ 1.0% before) | Haiku low, the gates' model since 2026-11-01: family lower 0.802, target lower 0.821, false stateful upper 1.1% (`rpg-intent-route-haiku-low-2026-11-01.json`). Sonnet low, 2026-10-31: family lower 0.868, target lower 0.862 (rescored), false stateful upper 1.5%. Since EV-9's first run (0.783, 0.774): a question none of whose readings may be done is put to someone here, a status aimed at a quest keeps its reading, a thing may be what a question asks about | Met against the reset targets, by little. Left: questions and remarks played as free actions or asked back; prompt rules for them were tried on the dev split and did not help (0.888 against 0.894 on 555 items) | the files named |
+| M2 Intent | Family and target lower ≥ 0.80; false stateful upper ≤ 1.5% (owner, 2026-11-01; ≥ 0.95 and ≤ 1.0% before) | Haiku low, the gates' model since 2026-11-01, on 2026-12-07 (intent prompt 8: a question about what is to be had here is talk with the one talked with; a line to them about a thing not in the scene is talk; a question back never supposes a thing not here): family lower 0.807, target lower 0.809, false stateful upper 1.5% (6 of 891: a dagger put away, rations readied, a cloak sold, "I listen" read as practice) (`rpg-intent-route-haiku-low-2026-12-07.json`). 2026-11-01: 0.802, 0.821, 1.1%. Sonnet low, 2026-10-31: family lower 0.868, target lower 0.862 (rescored), false stateful upper 1.5%. Since EV-9's first run (0.783, 0.774): a question none of whose readings may be done is put to someone here, a status aimed at a quest keeps its reading, a thing may be what a question asks about | Met against the reset targets, by little. Left: questions and remarks played as free actions or asked back; prompt rules for them were tried on the dev split and did not help (0.888 against 0.894 on 555 items) | the files named |
 | G1 Gameplay depth | RQ-5.1-5.4 and 5.7 built; balance bands; rubric ≥ 4 on stakes, choice, progression | All built (5.5 and 5.6 too); rubric not scored | Waits on owner | [playtest-rq-9.2.md](playtest-rq-9.2.md) is blank |
 | W1 Evolving world | The 200-turn Aurelia run's checks | All pass | Met | `rpg-living-world-2026-10-26.json` |
 | D1 Determinism | AL013 = 0; 1,000-turn replay identical | Both, and re-executed (2026-10-31) | Met | `rpg-living-world-1000-reexecuted-2026-10-31.json` |
@@ -56,6 +56,48 @@ The four strict xfails in the playthrough suite:
   gates green (RPG unit suite, 188 playthroughs, published-world golden re-recorded for version 19). The build
   settled three open questions by default (crowd as unnamed figures, author sees and remakes but does not edit, the
   starting town peopled after the first turn); the owner may overrule them.
+- Ability trees (Q-40 to Q-45; [ability-trees.md](design/ability-trees.md)): built 2026-12-06, all four phases,
+  uncommitted. Each world's own tree (Aurelia, Vesper-9 and the starter town in their bundles; World Forge drafts a new
+  world's), two points a level for skill ranks, abilities and attributes, practice that fills a rank a point buys,
+  augments and retraining from the world's people, and the character panel's Growth tab. Campaign document version
+  20. Gates: RPG unit suite (837; the two `test_player_view_here.py` failures are the uncommitted `talk_to` change's),
+  the RPG route, inventory and golden tests, 192 playthroughs (one skipped: no balance measure is pending), the
+  published-world golden re-recorded (its practice line names Blades; the hero's skills are the world's), web tests,
+  typecheck and build, ruff and lint. The starter world's win rate is inside its band now (0.80 / 0.88). Open: the
+  model gates (drafted trees' lore fit, the intent set for spending lines); the metrics ratchet's baseline for
+  `rpg_contract_bypass_imports` (929 to 942 with the director work) moves at commit.
+- Director quests (Q-30 to Q-39; [director-quests.md](design/director-quests.md)): built 2026-12-06, uncommitted,
+  after eight agent review rounds (findings fixed). Gates: the RPG unit suite and golden (820, golden unchanged), the
+  quest playthroughs (20, the two director ones among them), web tests, typecheck, build, ruff and lint. Eval
+  (Haiku low, [rpg-director-quests-2026-12-06.json](../measurements/rpg-director-quests-2026-12-06.json)): Short 4 of
+  6 ready, Standard 6 of 6, impossible and oversized briefs refused as `cannot`, no secret in a prompt; judge means
+  stakes 3.9, choice 3.7, surprise 3.0. Short again after aimed repairs (a truth refusal and a binding refusal name
+  where; [rerun](../measurements/rpg-director-quests-short-rerun-2026-12-06.json)): 6 of 6 ready (4 repairs), the
+  oversized brief written small rather than refused, judge 3.4 / 3.3 / 3.1 with 1 errand list in 7. Long and Epic
+  ([long-epic](../measurements/rpg-director-quests-long-epic-2026-12-06.json), 95 min): 3 of 6 each, under the 60%
+  target, the misses mostly a late way setting a fact nothing reads, repaired from call 1 for want of a stage in the
+  reason (now named); judge 3.5 / 4.3 / 3.3. After repairs sent to the chapter that should read the fact, with a
+  hint, and a failed or unreadable call asked again alone:
+  [long-epic-retry](../measurements/rpg-director-quests-long-epic-retry-2026-12-06.json), Long 4 of 6 (67%), Epic
+  5 of 6 (83%), over the 60% target; judge 3.9 / 4.1 / 3.1. Open: surprise is the weak score; the oversized brief
+  is written small or refused as `story`/`binding` rather than `cannot`; a way may read a fact value nothing sets.
+- Campaign settings (Q-46 to Q-48; [settings.md](design/settings.md)): built 2026-12-07, uncommitted. More →
+  Settings tunes needs, time pace, road encounters, damage taken, prices, experience, check difficulty and world
+  activity; a change is a turn (no time, Undo takes it back; hardcore only harder); the wizard's choices are presets.
+  Campaign document version 21. Gates: RPG unit suite (the same two `test_player_view_here.py` failures), settings
+  unit 15 and playthrough 3 on a scratch DB, the published-world golden re-recorded (document hashes only), web
+  tests, typecheck, ruff and lint. Not run: the full playthrough suite (free commit was 11.7 GB) and the balance
+  simulation away from Normal. New question for the owner: a per-campaign town population count; Q-26 makes it
+  the world's.
+- Game Master panel and directions (Q-49 to Q-55; [game-master-directions.md](design/game-master-directions.md)):
+  built and committed 2026-12-07. The play header's Game Master button opens one panel: pace, danger and tone (each
+  with "As usual"), the player's directions in their own words (up to 3 standing, each until done or withdrawn; an
+  event answering one skips the game master's daily limit until the direction is taken up, Q-55), Write a quest
+  (moved out of the quest log), and asking the game master. Campaign document version 22. Reviewed by agents in three
+  rounds (2026-12-07) with the unpushed commits; fixes in. Direction prompt version 5 measured with Haiku low
+  (`scripts/rpg_direction_eval.py`): allowed directions taken up 13 of 15 (target 80%), impossible ones never done,
+  no secret leaked. Gates: RPG unit, playthrough, prompt and session suites, the published-world golden re-recorded,
+  web tests, typecheck, ruff and lint.
 
 ## Open engineering work
 
@@ -72,6 +114,8 @@ The four strict xfails in the playthrough suite:
 - Vesper-9's conversations copy its large bible three times a turn; the fix is one read-only view per canon
   revision (§11, F2 memo). Not done.
 - RQ-9.3 documentation exists in `docs/rpg/`; RQ-9.4, the final scorecard, is not written.
+- Pools from attributes (2026-12-06, uncommitted; `docs/rpg/design/progression.md`): the full playthrough suite has
+  not run on it (only the two level-up playthroughs).
 
 ## Content
 

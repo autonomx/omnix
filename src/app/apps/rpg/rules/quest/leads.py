@@ -54,6 +54,7 @@ def note_lead(simulation: Mapping[str, Any], npc_id: str, changes: Sequence[Stat
     from app.apps.rpg.rules.direction import allows, protected
     from app.apps.rpg.rules.hero_knowledge import world_entries
     from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
+    from app.apps.rpg.rules.quest.director import under_way as _under_way
     from app.apps.rpg.rules.quest.story import generation_on, pending_lead, stories_today, STORIES_PER_DAY
     from app.apps.rpg.rules.routines import clock
 
@@ -69,8 +70,8 @@ def note_lead(simulation: Mapping[str, Any], npc_id: str, changes: Sequence[Stat
     # that answers the speaker before a story would.
     if any(isinstance(change, QuestOffered) for change in changes):
         return []
-    under_way = sum(1 for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
-                    if row.get("story") is True and row.get("status") == "active")
+    # Counted as accepting one counts them: a player's held director quest is taken already.
+    under_way = sum(1 for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))) if _under_way(row))
     if under_way >= MAX_ACTIVE_STORIES or stories_today(simulation) >= STORIES_PER_DAY:
         return []
     if allows(simulation, "story"):  # the day's game-master events are used up: its package would be refused

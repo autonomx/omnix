@@ -8,6 +8,7 @@ import {
 } from './api/rpgWorldPlaySectionsClient';
 import { PlaySectionRows } from './RpgPlaySectionForm';
 import { RpgWorldPopulationPanel, type RpgPopulationSettings } from './RpgWorldPopulationPanel';
+import { RpgWorldStoriesPanel } from './RpgWorldStoriesPanel';
 import { PLAY_SECTIONS, describeFinding, type NameOf, type PlaySectionId } from './rpgPlaySectionFields';
 import './RpgWorldPlaySections.css';
 
@@ -149,6 +150,7 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
       {population && onPopulation ? (
         <RpgWorldPopulationPanel worldId={worldId} settings={population} saving={storyQuestsSaving} onSettings={onPopulation} />
       ) : null}
+      <RpgWorldStoriesPanel worldId={worldId} />
       {neverPublished ? <p className="rpg-authoring-feedback">Publish the world once (World Generation) before writing how it plays.</p> : null}
       {feedback ? <p className="rpg-authoring-feedback" aria-live="polite">{feedback}</p> : null}
       {conflict ? <button className="rpg-secondary-button" type="button" onClick={() => void reload()}>Reload the saved draft</button> : null}

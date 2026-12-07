@@ -228,8 +228,8 @@ def test_new_game_route_preserves_full_wizard_genesis_payload(monkeypatch, tmp_p
     ability_tree = state["ability_tree"]
     ability_ids = [ability["ability_id"] for ability in ability_tree["abilities"]]
     assert len(ability_ids) == len(set(ability_ids))
-    assert ability_tree["primary_capability"] == "recon"
-    assert ability_tree["secondary_capabilities"] == ["combat", "survival"]
+    hero_path = loaded["simulation_state"]["player_state"]["growth"]["path_id"]  # the world's tree (ability-trees.md)
+    assert next(path for path in ability_tree["paths"] if path["path_id"] == hero_path)["capability"] == "recon"
 
     inventory_names = {item["name"].lower() for item in state["player"]["inventory"]}
     assert {"travel cloak", "iron dagger", "trail rations", "torch"}.issubset(inventory_names)

@@ -179,6 +179,7 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     in a region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; one of the
     pressure's creatures no stronger than a level above the hero, never the world's boss."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.settings import amount
 
     world_model = _d(_sections.world_model_of(simulation))
     here = routines.hero_location(simulation)
@@ -192,7 +193,8 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
         severity = _severity(runtime, pressure_id)
         if _pressure_region(world_model, pressure) != region or severity <= ENCOUNTER_FLOOR:
             continue
-        if deterministic_roll(f"encounter|{pressure_id}|{here}|{turn_key}", 1, 100) > severity - ENCOUNTER_FLOOR:
+        chance = (severity - ENCOUNTER_FLOOR) * amount(simulation, "road_encounters") // 100  # settings.md
+        if deterministic_roll(f"encounter|{pressure_id}|{here}|{turn_key}", 1, 100) > chance:
             continue
         # One within the hero's level's danger budget (EV-2, rules/budgets.py).
         foes = sorted(subject for kind, _, subject in (_s(_d(lever).get("action")).partition(":")

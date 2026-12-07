@@ -48,6 +48,13 @@ def test_a_wish_offered_is_a_card_the_player_confirms(launch) -> None:
                                 json={"command": "Note: more danger.", "preference": entry["wish"]})
     assert response.status_code == 200, response.text[:300]
     assert play.simulation()["direction"]["wishes"] == [{"kind": "danger", "value": "more"}]
+    # The panel shows the wishes standing; "as usual" takes one back.
+    standing = play.client.get(f"/api/rpg/sessions/{play.session_id}/game-master").json()["wishes"]
+    assert standing == {"danger": "more"}
+    response = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
+                                json={"command": "Note: the usual danger.", "preference": {"kind": "danger", "value": "usual"}})
+    assert response.status_code == 200, response.text[:300]
+    assert play.client.get(f"/api/rpg/sessions/{play.session_id}/game-master").json()["wishes"] == {}
 
 
 def test_the_game_masters_direction_reaches_the_campaign_only_through_the_next_turn(launch) -> None:
@@ -70,3 +77,76 @@ def test_the_game_masters_direction_reaches_the_campaign_only_through_the_next_t
     assert facts["festival_tonight"]["source"] == "game_master"
     assert "Lanterns are strung for a festival tonight." in play.public()["what_has_changed"]
     assert arrived  # the arrival's own turn made no direction call: it is a job after the commit
+
+
+def _direct_turn(play, direction: dict) -> dict:
+    # The words in the command too, as an older client sent them: the route keeps its own line, so they never
+    # reach the journal or a later prompt.
+    words = direction.get("text") or direction.get("withdraw") or ""
+    response = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
+                                json={"command": f"Direction: {words}", "direction": direction})
+    assert response.status_code == 200, response.text[:300]
+    return response.json()
+
+
+def _directions(play) -> list[dict]:
+    return play.client.get(f"/api/rpg/sessions/{play.session_id}/game-master").json()["directions"]
+
+
+def test_a_direction_the_player_gives_the_game_master_is_answered_through_the_next_turn(launch) -> None:
+    """game-master-directions.md: a direction is a turn with no time; the game master, asked because of it, answers it
+    only through a checked proposal; the next turn folds both in, and the direction is done. The narrator never reads
+    the player's words, and rewind takes the direction back."""
+    from app.apps.rpg.narration.game_master.direction_call import DIRECTED, direct, trigger
+
+    play = launch("aurelia")
+    clock = play.simulation().get("world_clock")
+    given = _direct_turn(play, {"text": "Make the next scene a chase through the market."})
+    assert play.simulation().get("world_clock") == clock  # no time passes
+    first = _directions(play)[0]["id"]
+    assert first.startswith("direction:1:")  # numbered, and marked with its words
+    assert _directions(play) == [{"id": first, "text": "Make the next scene a chase through the market.",
+                                  "given_turn": 1, "status": "waiting"}]
+    assert given["ok"] is not False
+    assert trigger({"turn_pipeline": {"changes": [{"type": "direction_given"}]}}, play.stored()) == DIRECTED
+    play.model.answer(Role.GAME_MASTER, {"proposals": [
+        {"kind": "gm_complication", "payload": {"told": "A cutpurse bolts past, your purse in hand."},
+         "reason": "the player asked for a chase", "answers": first, "fulfils": True}]})
+    since = len(play.model.calls)
+    report = direct(play.session_id, play.stored(), DIRECTED, revision=play.revision())
+    assert report["proposed"] == 2  # the complication, and what came of the direction
+    assert "Make the next scene a chase" in play.model.calls[since].text  # as DIRECTIONS, data in its prompt
+    play.turn("look around")
+    assert _directions(play)[0]["status"] == "done"
+    assert "A cutpurse bolts past, your purse in hand." in play.public()["what_has_changed"]
+    narrated = [call.text for call in play.model.calls if call.role is Role.NARRATION]
+    assert narrated and not any("chase through the market" in text for text in narrated)
+
+
+def test_a_direction_the_game_master_cannot_answer_stands_and_can_be_withdrawn(launch) -> None:
+    from app.apps.rpg.narration.game_master.direction_call import DIRECTED, direct
+
+    play = launch("aurelia")
+    _direct_turn(play, {"text": "Bring back the smuggler from the docks."})
+    first = _directions(play)[0]["id"]
+    play.model.answer(Role.GAME_MASTER, {"proposals": [], "directions": [
+        {"direction": first, "could_not": "No smuggler is known to the hero yet."}]})
+    direct(play.session_id, play.stored(), DIRECTED, revision=play.revision())
+    play.turn("look around")
+    standing = _directions(play)[0]
+    assert (standing["status"], standing["reason"]) == ("could_not", "No smuggler is known to the hero yet.")
+    for text in ("Two.", "Three."):
+        _direct_turn(play, {"text": text})
+    refused = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
+                               json={"command": "A direction for the game master.", "direction": {"text": "Four."}})
+    assert refused.status_code == 409 and "withdraw one first" in refused.text
+    _direct_turn(play, {"withdraw": first})
+    assert [row["status"] for row in _directions(play)][-1] == "withdrawn"  # newest first: the oldest is last
+
+
+def test_rewind_takes_a_direction_back(launch) -> None:
+    play = launch("aurelia")
+    _direct_turn(play, {"text": "A storm should come."})
+    undone = play.client.post(f"/api/rpg/sessions/{play.session_id}/rewind", json={})
+    assert undone.status_code == 200, undone.text[:300]
+    assert _directions(play) == []

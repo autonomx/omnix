@@ -135,7 +135,7 @@ describe('RpgCreateCampaignWizard', () => {
       if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/library`) {
         return Response.json({
           ...detailPayload(),
-          topics: [{ topic_id: 'places', content: { entities: [{ id: 'place:b', name: 'Starfall Grove' }, { id: 'place:a', name: 'Ashen Ford' }] } }],
+          topics: [{ topic_id: 'places', content: { entities: [{ id: 'place:b', name: 'Starfall Grove' }, { id: 'place:a', name: 'Ashen Ford' }, { id: 'place:c', name: 'The Drowned Vault', visibility: 'hidden_from_player' }] } }],
         });
       }
       if (
@@ -175,7 +175,7 @@ describe('RpgCreateCampaignWizard', () => {
 
     // The hero's name starts empty: the player names them.
     fireEvent.change(within(screen.getByRole('region', { name: 'Create Campaign' })).getByLabelText('Name'), { target: { value: 'Elara' } });
-    // Where the hero comes from is one of the world's places (or elsewhere).
+    // Where the hero comes from is one of the world's places (or elsewhere); a hidden place is not offered.
     const origin = screen.getByRole('combobox', { name: 'Origin' });
     expect(within(origin).getAllByRole('option').map((option) => option.textContent)).toEqual(
       ['Elsewhere (not a place in this world)', 'Ashen Ford', 'Starfall Grove'],

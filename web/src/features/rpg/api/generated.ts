@@ -1354,6 +1354,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/director": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Director Drafts */
+        get: operations["rpg_director_drafts_api_rpg_sessions__session_id__director_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director New Draft */
+        post: operations["rpg_director_new_draft_api_rpg_sessions__session_id__director_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Director Discard */
+        delete: operations["rpg_director_discard_api_rpg_sessions__session_id__director_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director Accept */
+        post: operations["rpg_director_accept_api_rpg_sessions__session_id__director_drafts__draft_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director Regenerate */
+        post: operations["rpg_director_regenerate_api_rpg_sessions__session_id__director_drafts__draft_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/director/drafts/{draft_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Director Undo */
+        post: operations["rpg_director_undo_api_rpg_sessions__session_id__director_drafts__draft_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/export": {
         parameters: {
             query?: never;
@@ -1727,6 +1829,26 @@ export interface paths {
         post?: never;
         /** Rpg Delete Save Point */
         delete: operations["rpg_delete_save_point_api_rpg_sessions__session_id__save_points__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Campaign Settings
+         * @description The campaign's settings, by group, with each one's options (settings.md); changing them is a turn.
+         */
+        get: operations["rpg_campaign_settings_api_rpg_sessions__session_id__settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2968,6 +3090,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/progression-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Progression Tree */
+        get: operations["rpg_world_progression_tree_api_rpg_worlds__world_id__progression_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/progression-tree/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Adopt World Progression Tree */
+        post: operations["rpg_adopt_world_progression_tree_api_rpg_worlds__world_id__progression_tree_adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/progression-tree/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Discard World Progression Tree */
+        post: operations["rpg_discard_world_progression_tree_api_rpg_worlds__world_id__progression_tree_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/progression-tree/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Propose World Progression Tree
+         * @description Asks the World Forge's model to draft the tree from the world's lore (checked, with up to two repairs);
+         *     the draft waits for the author.
+         */
+        post: operations["rpg_propose_world_progression_tree_api_rpg_worlds__world_id__progression_tree_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/repair-for-launch": {
         parameters: {
             query?: never;
@@ -3099,6 +3293,142 @@ export interface paths {
         /** Rpg World Starter Bubble Promote */
         post: operations["rpg_world_starter_bubble_promote_api_rpg_worlds__world_id__starter_bubble_promote_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Stories */
+        get: operations["rpg_world_stories_api_rpg_worlds__world_id__stories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World New Story */
+        post: operations["rpg_world_new_story_api_rpg_worlds__world_id__stories_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg World Discard Story */
+        delete: operations["rpg_world_discard_story_api_rpg_worlds__world_id__stories_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Edit Story */
+        post: operations["rpg_world_edit_story_api_rpg_worlds__world_id__stories_drafts__draft_id__edit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Regenerate Story */
+        post: operations["rpg_world_regenerate_story_api_rpg_worlds__world_id__stories_drafts__draft_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Save Story */
+        post: operations["rpg_world_save_story_api_rpg_worlds__world_id__stories_drafts__draft_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Undo Story */
+        post: operations["rpg_world_undo_story_api_rpg_worlds__world_id__stories_drafts__draft_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/stories/{story_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg World Remove Story */
+        delete: operations["rpg_world_remove_story_api_rpg_worlds__world_id__stories__story_key__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3394,6 +3724,33 @@ export interface components {
          * @description Backend-owned assistant tool metadata and actions.
          */
         AssistantToolSpec: core["schemas"]["AssistantToolSpec"];
+        /**
+         * AugmentInstalled
+         * @description An augment installed in the hero by a person of the world's installer kind (its item is taken from the pack
+         *     by the item change that goes with it).
+         */
+        AugmentInstalled: {
+            /** Augment Id */
+            augment_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "augment_installed";
+        };
+        /**
+         * AugmentRemoved
+         * @description An augment taken out (its item goes back to the pack by the item change that goes with it).
+         */
+        AugmentRemoved: {
+            /** Augment Id */
+            augment_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "augment_removed";
+        };
         /**
          * AuthOptionsResponse
          * @description How someone may sign in here; the sign-in page shows only these.
@@ -3949,6 +4306,50 @@ export interface components {
             type: "dialogue_exchanged";
         };
         /**
+         * DirectionAnswered
+         * @description What came of a direction when the game master's proposals folded in: ``taken_up`` (it still stands),
+         *     ``done`` (fulfilled: it no longer stands), or ``could_not`` with the reason (it still stands).
+         */
+        DirectionAnswered: {
+            /** Direction Id */
+            direction_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "taken_up" | "done" | "could_not";
+            /** Turn */
+            turn: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "direction_answered";
+        };
+        /**
+         * DirectionGiven
+         * @description A direction the player gave the game master, in their own words (game-master-directions.md): it stands until
+         *     the game master fulfils it or the player withdraws it.
+         */
+        DirectionGiven: {
+            /** Direction Id */
+            direction_id: string;
+            /** Text */
+            text: string;
+            /** Turn */
+            turn: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "direction_given";
+        };
+        /**
          * DirectionTracked
          * @description The game master's bookkeeping (EV-0): the turn of the last meaningful event; and, for one of its own events,
          *     the day it is counted against (``day``) and the scene a complication was had in.
@@ -3968,6 +4369,19 @@ export interface components {
              * @enum {string}
              */
             type: "direction_tracked";
+        };
+        /**
+         * DirectionWithdrawn
+         * @description A standing direction the player took back.
+         */
+        DirectionWithdrawn: {
+            /** Direction Id */
+            direction_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "direction_withdrawn";
         };
         /** EconomyDraft */
         EconomyDraft: {
@@ -5508,51 +5922,10 @@ export interface components {
             site_reward: components["schemas"]["RewardBudget"];
         };
         /**
-         * LevelChoiceMade
-         * @description A level's choice made (progression.md): an attribute raised, an ability learned, or two skills a rank.
-         */
-        LevelChoiceMade: {
-            /**
-             * Ability Id
-             * @default
-             */
-            ability_id: string;
-            /**
-             * Attribute
-             * @default
-             */
-            attribute: string;
-            /**
-             * Choice
-             * @enum {string}
-             */
-            choice: "attribute" | "ability" | "skills";
-            /**
-             * Skills
-             * @default []
-             */
-            skills: string[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "level_choice_made";
-            /**
-             * Value
-             * @default 0
-             */
-            value: number;
-        };
-        /**
          * LevelReached
          * @description The hero rose a level (or several): where their progression now stands.
          */
         LevelReached: {
-            /**
-             * Choices Pending
-             * @default 0
-             */
-            choices_pending: number;
             /** Level */
             level: number;
             /**
@@ -5560,6 +5933,21 @@ export interface components {
              * @default 0
              */
             max_hp_gain: number;
+            /**
+             * Max Mana Gain
+             * @default 0
+             */
+            max_mana_gain: number;
+            /**
+             * Max Stamina Gain
+             * @default 0
+             */
+            max_stamina_gain: number;
+            /**
+             * Points Gained
+             * @default 0
+             */
+            points_gained: number;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -6096,6 +6484,109 @@ export interface components {
         /** PodcastResearchSource */
         PodcastResearchSource: core["schemas"]["PodcastResearchSource"];
         /**
+         * PointsRefunded
+         * @description A respec (ability-trees.md): every point spent comes back, the skills fall to the path's free ranks (their
+         *     practice kept), the bought abilities are forgotten and off the hotbar, the attributes back to their scores
+         *     before, and the pools lose what those gave.
+         */
+        PointsRefunded: {
+            /**
+             * Abilities
+             * @default []
+             */
+            abilities: string[];
+            /** Attributes */
+            attributes?: {
+                [key: string]: number;
+            };
+            /**
+             * Max Hp Loss
+             * @default 0
+             */
+            max_hp_loss: number;
+            /**
+             * Max Mana Loss
+             * @default 0
+             */
+            max_mana_loss: number;
+            /**
+             * Max Stamina Loss
+             * @default 0
+             */
+            max_stamina_loss: number;
+            /** Points */
+            points: number;
+            /** Skills */
+            skills?: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "points_refunded";
+        };
+        /**
+         * PointsSpent
+         * @description Points spent on the hero's growth (ability-trees.md): a skill's next rank, an ability, or +1 to an attribute.
+         *     The rules decided it may be bought; ``points`` is what it costs, and the pools' gains what it adds (a rank that
+         *     widens a pool, an attribute that counts for the levels already gained).
+         */
+        PointsSpent: {
+            /**
+             * Ability Id
+             * @default
+             */
+            ability_id: string;
+            /**
+             * Attribute
+             * @default
+             */
+            attribute: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "skill" | "ability" | "attribute";
+            /**
+             * Max Hp Gain
+             * @default 0
+             */
+            max_hp_gain: number;
+            /**
+             * Max Mana Gain
+             * @default 0
+             */
+            max_mana_gain: number;
+            /**
+             * Max Stamina Gain
+             * @default 0
+             */
+            max_stamina_gain: number;
+            /** Points */
+            points: number;
+            /**
+             * Rank
+             * @default 0
+             */
+            rank: number;
+            /**
+             * Skill Id
+             * @default
+             */
+            skill_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "points_spent";
+            /**
+             * Value
+             * @default 0
+             */
+            value: number;
+        };
+        /**
          * PopulationFolded
          * @description A slice of a town's made people folded into the campaign (docs/rpg/design/population.md, 4): each person's
          *     rows in the world model's shapes (``npc``, ``routine``, and for a trader ``provider`` and ``offers``), and the
@@ -6481,6 +6972,10 @@ export interface components {
             };
             /** Quest Id */
             quest_id: string;
+            /** Reward */
+            reward?: {
+                [key: string]: unknown;
+            };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -6880,6 +7375,8 @@ export interface components {
         };
         /** RpgApplyTurnRequestBody */
         RpgApplyTurnRequestBody: {
+            /** Addressee */
+            addressee?: string | null;
             /** Card */
             card?: {
                 [key: string]: unknown;
@@ -6887,6 +7384,10 @@ export interface components {
             /** Command */
             command?: string | {
                 [key: string]: unknown;
+            } | null;
+            /** Direction */
+            direction?: {
+                [key: string]: string;
             } | null;
             /** Message */
             message?: string | {
@@ -6899,6 +7400,10 @@ export interface components {
             /** Preference */
             preference?: {
                 [key: string]: unknown;
+            } | null;
+            /** Settings */
+            settings?: {
+                [key: string]: string;
             } | null;
             /** Text */
             text?: string | {
@@ -7612,6 +8117,133 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * RpgDirectorCampaignResponse
+         * @description A campaign's drafts as the player sees them, the open director quests' whole stories, and the sizes.
+         */
+        RpgDirectorCampaignResponse: {
+            /**
+             * Drafts
+             * @default []
+             */
+            drafts: {
+                [key: string]: unknown;
+            }[];
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Sizes
+             * @default {}
+             */
+            sizes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Stories
+             * @default {}
+             */
+            stories: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** RpgDirectorDraftBody */
+        RpgDirectorDraftBody: {
+            /** Brief */
+            brief: string;
+            /** Options */
+            options?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * RpgDirectorDraftResponse
+         * @description A draft's id and where it stands after a request.
+         */
+        RpgDirectorDraftResponse: {
+            /** Draft Id */
+            draft_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** RpgDirectorEditBody */
+        RpgDirectorEditBody: {
+            /** Edits */
+            edits: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** RpgDirectorRegenerateBody */
+        RpgDirectorRegenerateBody: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Options */
+            options?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * RpgDirectorWorldResponse
+         * @description World Forge's Stories page: saved stories (with whether each still fits), drafts, secrets, people, sizes.
+         */
+        RpgDirectorWorldResponse: {
+            /**
+             * Drafts
+             * @default []
+             */
+            drafts: {
+                [key: string]: unknown;
+            }[];
+            /** Ok */
+            ok: boolean;
+            /**
+             * People
+             * @default []
+             */
+            people: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Secrets
+             * @default []
+             */
+            secrets: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Sizes
+             * @default {}
+             */
+            sizes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Stories
+             * @default []
+             */
+            stories: {
+                [key: string]: unknown;
+            }[];
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgDossierEnrichmentCandidate */
         RpgDossierEnrichmentCandidate: {
             /** Entity Id */
@@ -7730,6 +8362,25 @@ export interface components {
             validator?: boolean;
         };
         /**
+         * RpgGameMasterDirection
+         * @description A direction the player gave the game master, and where it stands (game-master-directions.md): ``waiting``,
+         *     ``taken_up`` (still standing), ``done``, ``could_not`` (with the reason; still standing) or ``withdrawn``.
+         */
+        RpgGameMasterDirection: {
+            /** Given Turn */
+            given_turn?: number;
+            /** Id */
+            id: string;
+            /** Reason */
+            reason?: string;
+            /** Status */
+            status: string;
+            /** Taken Turn */
+            taken_turn?: number;
+            /** Text */
+            text: string;
+        };
+        /**
          * RpgGameMasterEntry
          * @description One question to the game master, and the answer shown (EV-0).
          */
@@ -7753,6 +8404,8 @@ export interface components {
         };
         /** RpgGameMasterResponse */
         RpgGameMasterResponse: {
+            /** Directions */
+            directions?: components["schemas"]["RpgGameMasterDirection"][];
             /** Entries */
             entries?: components["schemas"]["RpgGameMasterEntry"][];
             entry?: components["schemas"]["RpgGameMasterEntry"];
@@ -7760,6 +8413,10 @@ export interface components {
             ok: boolean;
             /** Session Id */
             session_id: string;
+            /** Wishes */
+            wishes?: {
+                [key: string]: string;
+            };
         };
         /**
          * RpgGameMasterWish
@@ -7932,7 +8589,9 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "use" | "equip" | "unequip" | "drop" | "use_ability" | "hotbar" | "unlock_ability" | "assign_hotbar" | "remove_hotbar";
+            action: "use" | "equip" | "unequip" | "drop" | "use_ability" | "hotbar" | "unlock_ability" | "grow" | "assign_hotbar" | "remove_hotbar";
+            /** Choice */
+            choice?: string | null;
             /** Hotbar Slot */
             hotbar_slot?: string | number | null;
             /** Item Name */
@@ -9536,6 +10195,53 @@ export interface components {
             };
             /** Session Id */
             session_id?: string;
+        };
+        /** RpgSetting */
+        RpgSetting: {
+            /** Default */
+            default: string;
+            /** Description */
+            description: string;
+            /** Harder */
+            harder: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["RpgSettingOption"][];
+            /** Value */
+            value: string;
+        };
+        /** RpgSettingOption */
+        RpgSettingOption: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** RpgSettingsGroup */
+        RpgSettingsGroup: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Settings */
+            settings: components["schemas"]["RpgSetting"][];
+        };
+        /**
+         * RpgSettingsResponse
+         * @description The campaign's settings (docs/rpg/design/settings.md), by group; a hardcore campaign's only get harder.
+         */
+        RpgSettingsResponse: {
+            /** Groups */
+            groups: components["schemas"]["RpgSettingsGroup"][];
+            /** Hardcore */
+            hardcore: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Session Id */
+            session_id: string;
         };
         /** RpgSharedWorldStateResponse */
         RpgSharedWorldStateResponse: {
@@ -11315,6 +12021,31 @@ export interface components {
             /** Standard */
             standard?: number[];
         };
+        /**
+         * RpgWorldProgressionTreeResponse
+         * @description The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the
+         *     generic tree a world without its own plays.
+         */
+        RpgWorldProgressionTreeResponse: {
+            /** Adopted */
+            adopted: {
+                [key: string]: unknown;
+            } | null;
+            /** Generic */
+            generic: {
+                [key: string]: unknown;
+            };
+            /** Ok */
+            ok: boolean;
+            /** Proposal */
+            proposal: {
+                [key: string]: unknown;
+            } | null;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgWorldRelease */
         RpgWorldRelease: {
             /** Created At */
@@ -11796,6 +12527,22 @@ export interface components {
         };
         /** SetDefaultModels */
         SetDefaultModels: core["schemas"]["SetDefaultModels"];
+        /**
+         * SettingsChanged
+         * @description The campaign's settings the player changed (settings.md, ``rules/settings.py``): each one's new value; the
+         *     others stand.
+         */
+        SettingsChanged: {
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "settings_changed";
+        };
         /** SettingsPatch */
         SettingsPatch: core["schemas"]["SettingsPatch"];
         /** SettingsPayload */
@@ -11863,11 +12610,14 @@ export interface components {
         };
         /**
          * SkillProgressed
-         * @description A skill's progress as the rules computed it (level-ups are the rules' decision, not the reducer's).
+         * @description A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and
+         *     a full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``).
          */
         SkillProgressed: {
             /** Level */
             level: number;
+            /** Practiced */
+            practiced?: number | null;
             /** Skill Id */
             skill_id: string;
             /**
@@ -12056,7 +12806,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["LevelChoiceMade"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -14826,6 +15576,204 @@ export interface operations {
             };
         };
     };
+    rpg_director_drafts_api_rpg_sessions__session_id__director_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorCampaignResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_new_draft_api_rpg_sessions__session_id__director_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorDraftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_discard_api_rpg_sessions__session_id__director_drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_accept_api_rpg_sessions__session_id__director_drafts__draft_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_regenerate_api_rpg_sessions__session_id__director_drafts__draft_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorRegenerateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_director_undo_api_rpg_sessions__session_id__director_drafts__draft_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_export_session_api_rpg_sessions__session_id__export_get: {
         parameters: {
             query?: never;
@@ -15581,6 +16529,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgSavePointsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_campaign_settings_api_rpg_sessions__session_id__settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSettingsResponse"];
                 };
             };
             /** @description Validation Error */
@@ -18044,6 +19023,130 @@ export interface operations {
             };
         };
     };
+    rpg_world_progression_tree_api_rpg_worlds__world_id__progression_tree_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_adopt_world_progression_tree_api_rpg_worlds__world_id__progression_tree_adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_discard_world_progression_tree_api_rpg_worlds__world_id__progression_tree_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_propose_world_progression_tree_api_rpg_worlds__world_id__progression_tree_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldProgressionTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_repair_for_launch_api_rpg_worlds__world_id__repair_for_launch_post: {
         parameters: {
             query?: never;
@@ -18304,6 +19407,272 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgStarterBubblePromotionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_stories_api_rpg_worlds__world_id__stories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorWorldResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_new_story_api_rpg_worlds__world_id__stories_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorDraftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_discard_story_api_rpg_worlds__world_id__stories_drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_edit_story_api_rpg_worlds__world_id__stories_drafts__draft_id__edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorEditBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_regenerate_story_api_rpg_worlds__world_id__stories_drafts__draft_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgDirectorRegenerateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_save_story_api_rpg_worlds__world_id__stories_drafts__draft_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_undo_story_api_rpg_worlds__world_id__stories_drafts__draft_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_remove_story_api_rpg_worlds__world_id__stories__story_key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+                story_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgDirectorDraftResponse"];
                 };
             };
             /** @description Validation Error */

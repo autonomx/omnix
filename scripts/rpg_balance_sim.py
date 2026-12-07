@@ -43,6 +43,24 @@ class _Tally:
     boss_potions: int = 0
 
 
+def _point_to_spend(session: Mapping[str, Any]) -> str:
+    """The line that spends a waiting point on what can be bought now, or "" when nothing can."""
+    from app.apps.rpg.rules.player import tree as growth_tree
+    from app.apps.rpg.rules.player.progression import growth_choices
+
+    if int(_player(session).get("unspent_points") or 0) <= 0:
+        return ""
+    offered = growth_choices(session)
+    tree = _d(_d(session.get("state")).get("ability_tree"))
+    for prefix, rows, words in (("skill:", growth_tree.skills(tree), "put a point in {}"),
+                                ("attribute:", {}, "raise my {}"), ("ability:", growth_tree.abilities(tree), "learn {}")):
+        for choice in offered:
+            key = choice.removeprefix(prefix)
+            if choice.startswith(prefix) and (prefix != "attribute:" or key in ("strength", "dexterity")):
+                return words.format(_s(_d(rows.get(key)).get("name")) or key)
+    return ""
+
+
 def _player(session: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_d(session.get("simulation_state")).get("player_state"))
 
@@ -257,8 +275,9 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
     gear = _gear_step(session)
     if gear:  # better gear, put on or bought with coin to spare, or improved (EV-5)
         return gear
-    if int(_player(session).get("level_choices_pending") or 0) > 0:  # a level's choice: strength, then dexterity
-        return "raise my strength" if int(_player(session).get("level") or 1) % 2 else "raise my dexterity"
+    spend = _point_to_spend(session)
+    if spend:  # points waiting: a skill's next rank, then strength or dexterity, then an ability (ability-trees.md)
+        return spend
     quests = [_d(quest) for quest in _l(_d(simulation.get("quest_state")).get("quests"))]
     offered = next((quest for quest in quests if quest.get("status") == "available"), None)
     if offered:

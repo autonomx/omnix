@@ -57,6 +57,21 @@ describe('RpgActionComposer', () => {
     );
   });
 
+  it('names the people here, and picking one says the next line to them', () => {
+    const pick = vi.fn();
+    const people = [{ id: 'npc:static', name: 'Brother Static' }, { id: 'npc:nadi', name: 'Inspector Nadi Vale' }];
+    renderComposer({ talk: { addressee: 'npc:static', people, pick } });
+
+    const group = screen.getByRole('group', { name: 'Say it to' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Brother Static' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Inspector Nadi Vale' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('textbox', { name: 'Command' })).toHaveAttribute('placeholder', 'Say something to Brother Static, or do something');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Inspector Nadi Vale' }));
+    expect(pick).toHaveBeenCalledWith('npc:nadi');
+  });
+
   it('keeps the Narration setting the turns are told at', () => {
     window.localStorage.removeItem('omnix:rpg:narration-style');
     renderComposer();

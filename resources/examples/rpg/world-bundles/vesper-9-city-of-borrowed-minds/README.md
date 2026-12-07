@@ -20,7 +20,7 @@ The import is an authoring world with all lore topics ready. It intentionally do
 
 ## Author additions
 
-Two files beside the catalogue are applied when the bundle is built (`materialize.py`):
+Three files beside the catalogue are applied when the bundle is built (`materialize.py`):
 
 - `lore-additions.json`: lore the catalogue lacks, appended to its topics. Three people at Black Rain Station (Ines
   Okoro, a guide who will join the hero; Pell Sato, a platform vendor; Dex Marlowe, a bunkhouse keeper) and two
@@ -36,6 +36,10 @@ Two files beside the catalogue are applied when the bundle is built (`materializ
   in now, told without their hidden truth and marked as a hook, so a game master's story can start from it or from a
   promise to help with a goal (`docs/rpg/design/dynamic-quests.md`). The other sections are still inferred from the
   lore.
+- `known-at-start.json`: what anyone in Vesper-9 knows when a campaign begins, so the Lore tab opens with it: the
+  overview page and entries of the setting, history, districts, organizations, cultures, technology, gear, roles and
+  laws as public, networks and threats as partially known, and the places' overview page. People, quests, crises,
+  encounters and openings stay game-master canon until play reveals them; hidden truths are never shown either way.
 
 ## Included content
 

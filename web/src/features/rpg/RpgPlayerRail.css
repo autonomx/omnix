@@ -110,6 +110,22 @@
     font-weight: 700;
   }
 
+  .rpg-level-choice-button {
+    background: color-mix(in srgb, var(--c-green-870) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-green-870) 45%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-green-870);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .rpg-level-choice-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--c-green-870) 24%, transparent);
+  }
+
   .rpg-goal-button {
     background: transparent;
     border: 0;

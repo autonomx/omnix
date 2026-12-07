@@ -9,6 +9,9 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
 
+from app.apps.rpg.rules.player.growth import seat_state, world_tree
+
+from .author_stories import fold_author_stories
 from .lifecycle_service import require_scenario_writable
 from .postgres_service import load_published_resources, load_release_definitions
 from .progressive_materialization_job_service import (
@@ -276,8 +279,7 @@ def _apply_published_opening_state(
         str(_record(locations.get(target)).get("name") or target)
         for target in _record(location.get("exits")).values()
     )
-    quick_actions = [f"Look around {location_name}"]
-    quick_actions += [f"Talk to {npc['name']}" for npc in present[:2]]
+    quick_actions = [f"Look around {location_name}"]  # the people here are named on the play screen, not cards
     quick_actions += [f"Travel to {name}" for name in exits[:1]]
     quick_actions.append("Check my quests")
     arrival = {
@@ -548,6 +550,11 @@ def launch_published_scenario(
         session = json.loads(json.dumps(session).replace(json.dumps(built_id)[1:-1], json.dumps(session_id)[1:-1]))
     session_id = session_id or built_id
     session = _with_completed_creation(session, session_id)
+    # The world's own growth tree, copied in: the campaign keeps it whatever the world later adopts (ability-trees.md).
+    tree = world_tree(world)
+    if tree is not None:
+        session["state"] = seat_state(_record(session.get("state")), tree,
+                                      path=str(dict(new_game or {}).get("path") or ""))
 
     binding = resolve_campaign_binding(
         campaign_id=session_id,
@@ -627,6 +634,8 @@ def launch_published_scenario(
     )
     if prepare is not None:
         session = prepare(session)
+    # The author's own stories, held until their givers meet the hero (director-quests.md, Q-35).
+    session = fold_author_stories(session, world)
     if _record(world.get("metadata")).get("story_quests") is False:
         # Its author switched the game master's stories off (Q-21): the campaign keeps the setting it was made with.
         simulation = _record(session.get("simulation_state"))

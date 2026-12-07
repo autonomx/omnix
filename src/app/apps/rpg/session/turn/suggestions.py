@@ -107,20 +107,35 @@ def _ready_abilities(document: Mapping[str, Any]) -> list[Suggestion]:
             for row in ready[:2] if _s(row.get("ability_id"))]
 
 
-def _level_choice(simulation: Mapping[str, Any]) -> list[Suggestion]:
-    """A level's choice waiting (progression.md): raising an attribute, or the two skills the hero has practised
-    most, in the words the level rule reads (the playtest: level 2 was reached and nothing said a choice waited)."""
-    player = _d(_sections.player_state_of(simulation))
-    if int(player.get("level_choices_pending") or 0) <= 0:
+def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
+    """Points waiting (ability-trees.md): a skill whose practice is full, else an ability the hero's points buy now,
+    in the words the growth rule reads (the playtest: level 2 was reached and nothing said a choice waited)."""
+    from app.apps.rpg.rules.player import tree as growth_tree
+    from app.apps.rpg.rules.player.progression import growth_choices, growth_of
+
+    choices = growth_choices(document)
+    if not choices:
         return []
-    skills = sorted(_d(player.get("skills")).items(), key=lambda row: (-int(_d(row[1]).get("xp") or 0)
-                                                                      - 100 * int(_d(row[1]).get("level") or 0), row[0]))
-    offered = [card("Level up: raise strength", "raise strength", "grow", choice="attribute:strength")]
-    if len(skills) >= 2:
-        first, second = (name.replace("_", " ") for name, _ in skills[:2])
-        offered.append(card(f"Level up: improve {first} and {second}", f"improve {first} and {second}", "grow",
-                            choice=f"skills:{skills[0][0]},{skills[1][0]}"))
-    return offered
+    simulation = _d(_sections.simulation_state_of(document))
+    player = _d(_sections.player_state_of(simulation))
+    tree = _d(_d(document.get("state")).get("ability_tree"))
+    path = growth_of(player)["path_id"]
+    skills, abilities = _d(player.get("skills")), growth_tree.abilities(tree)
+    offered: list[Suggestion] = []
+    for choice in choices:
+        kind, _, value = choice.partition(":")
+        if kind == "skill":
+            row = _d(skills.get(value))
+            name = _s(row.get("name")) or value
+            offered.append(card(f"Grow: {name} rank {growth_tree.hero_rank(row) + 1}", f"put a point in {name}", "grow",
+                                choice=choice))
+    by_path = sorted((choice for choice in choices if choice.startswith("ability:")),
+                     key=lambda choice: _s(_d(abilities.get(choice.partition(":")[2])).get("path_id")) != path)
+    for choice in by_path:
+        name = _s(_d(abilities.get(choice.partition(":")[2])).get("name"))
+        if name:
+            offered.append(card(f"Grow: learn {name}", f"learn {name}", "grow", choice=choice))
+    return offered[:2]
 
 
 def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -> list[Suggestion]:
@@ -153,15 +168,16 @@ def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -
 
 
 def suggestions(document: Mapping[str, Any]) -> list[Suggestion]:
-    """What to do next where the hero stands: in a fight, its moves; else a level's choice, what the hero's quests ask
-    now, the people here, an offered quest, a seller's wares, the roads out, and a look around."""
+    """What to do next where the hero stands: in a fight, its moves; else points to spend, what the hero's quests ask
+    now, an offered quest, a seller's wares, the roads out, and a look around. The people here are not cards: the
+    play screen names them, to pick whom a line is said to."""
     simulation = _d(_sections.simulation_state_of(document))
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return [*_fight(simulation)[:MAX_SUGGESTIONS], *_ready_abilities(document), *standing_cards(True)]
     people = _people_here(simulation)
-    offered = _level_choice(simulation)
+    offered = _growth(document)
     offered += _quest_steps(simulation, people)
-    offered += [card(f"Talk to {name}", f"Talk to {name}", "talk", npc_id) for npc_id, name in people[:2]]
+    # No "Talk to" card for each person here: the play screen names them, and a line is said to the one picked.
     available = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                  if _s(_d(row).get("status")) == "available" and _s(_d(row).get("title"))]
     # One someone offered first, a finale last (the playtest: the finale was suggested on every screen).

@@ -33,6 +33,16 @@ describe('RpgPlayerRail', () => {
     expect(screen.queryByText('Longbow of the Boreal Wind')).not.toBeInTheDocument();
   });
 
+  it('says when growth points wait and opens where they are spent', () => {
+    const onOpenLevelChoice = vi.fn();
+    const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenLevelChoice={onOpenLevelChoice} />);
+    expect(screen.queryByRole('button', { name: /to spend/ })).not.toBeInTheDocument();
+
+    rerender(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, pointsWaiting: 2 }} onOpenLevelChoice={onOpenLevelChoice} />);
+    fireEvent.click(screen.getByRole('button', { name: '2 points to spend' }));
+    expect(onOpenLevelChoice).toHaveBeenCalledTimes(1);
+  });
+
   it('shows survival only when the needs press', () => {
     const onSelectCommand = vi.fn();
     const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} onSelectCommand={onSelectCommand} />);

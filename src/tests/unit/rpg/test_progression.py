@@ -1,51 +1,149 @@
-"""The hero's progression (rules/player/progression.py; docs/rpg/design/progression.md)."""
+"""The hero's progression (rules/player/progression.py; docs/rpg/design/progression.md and ability-trees.md): one
+experience curve, points each level, practice that unlocks a rank and a point that buys it."""
 from __future__ import annotations
 
+import pytest
+
 from app.apps.rpg.foundation.state import reduce
+from app.apps.rpg.foundation.state.changes import PointsSpent
+from app.apps.rpg.foundation.state.reducer import ChangeRejected
 from app.apps.rpg.rules.player import progression
+from app.apps.rpg.rules.player.growth import generic_tree, seat_hero
 
 
-def _document(*, level: int = 1, xp: int = 0, pending: int = 0) -> dict:
+def _document(*, level: int = 1, xp: int = 0, points: int = 0, path: str = "scout") -> dict:
+    tree = generic_tree()
+    seated = seat_hero(tree, path_id=path)
     return {"manifest": {}, "simulation_state": {"player_state": {
-                "level": level, "xp": xp, "level_choices_pending": pending,
-                "stats": {"strength": 10, "constitution": 14},
-                "resources": {"hp": {"current": 20, "max": 20}},
-                "skills": {"stealth": {"level": 4, "xp": 240}, "archery": {"level": 0, "xp": 0}}}},
-            "state": {"player": {"stats": {"strength": 10}},
-                      "ability_tree": {"abilities": [{"ability_id": "a:volley", "name": "Volley", "level_required": 2},
-                                                     {"ability_id": "a:storm", "name": "Arrow Storm", "level_required": 9}]},
-                      "ability_state": {"unlocked": []}}}
+                "level": level, "xp": xp, "unspent_points": points, "growth": seated["growth"],
+                "stats": {"strength": 10, "constitution": 15, "intelligence": 12, "wisdom": 8},
+                "resources": {"hp": {"current": 20, "max": 20}, "stamina": {"current": 50, "max": 50},
+                              "mana": {"current": 10, "max": 10}},
+                "skills": seated["skills"]}},
+            "state": {"player": {"stats": {"strength": 10}, "skills": {}}, "ability_tree": tree,
+                      "ability_state": seated["ability_state"], "hotbar": seated["hotbar"]}}
 
 
-def test_one_curve_levels_the_hero_and_each_level_brings_health_and_a_choice() -> None:
+def _hero(document: dict) -> dict:
+    return document["simulation_state"]["player_state"]
+
+
+def test_one_curve_levels_the_hero_grows_their_pools_and_gives_two_points_a_level() -> None:
     assert [progression.xp_to_next(level) for level in (1, 2, 3, 4)] == [100, 200, 300, 400]  # 100, 300, 600, 1,000
-    document = _document(xp=90)
+    document = _document(xp=90, points=1)
     changes, lines = progression.gain(document["simulation_state"], 320)
     reached = changes[-1]
-    assert (reached.level, reached.xp, reached.choices_pending, reached.max_hp_gain) == (3, 110, 2, 14)  # con +2
-    assert lines[-1] == progression.GROWTH_CHOICES
+    assert (reached.level, reached.xp, reached.points_gained, reached.unspent_points) == (3, 110, 4, 5)
+    # Two levels: health and stamina 5 + con +2 each, mana 5 + the better of int (+1) and wis (-1).
+    assert (reached.max_hp_gain, reached.max_stamina_gain, reached.max_mana_gain) == (14, 14, 12)
+    assert lines[-1] == progression.GROWTH_HINT and "5 waiting" in lines[-2]
     after, _ = reduce(document, changes)
-    assert after["simulation_state"]["player_state"]["resources"]["hp"] == {"current": 34, "max": 34}
+    assert _hero(after)["unspent_points"] == 5 and after["state"]["player"]["unspent_points"] == 5  # the sheet too
 
 
-def test_a_levels_choice_raises_an_attribute_teaches_an_ability_or_two_skills() -> None:
-    document = _document(level=2, pending=2)
-    raised = progression.choose(document, "attribute:strength")
+def test_a_pool_the_hero_does_not_have_does_not_grow() -> None:
+    document = _document(xp=90)
+    del _hero(document)["resources"]["mana"]
+    reached = progression.gain(document["simulation_state"], 20)[0][-1]
+    assert (reached.max_hp_gain, reached.max_stamina_gain, reached.max_mana_gain) == (7, 7, 0)
+
+
+def test_practice_fills_the_bar_and_waits_there_for_a_point() -> None:
+    """Q-44: using a skill fills its practice; a full bar unlocks the next rank, and only a point buys it."""
+    document = _document(points=0)
+    changes, lines = progression.practice(document["simulation_state"], "stealth", 30)
+    assert (changes[0].level, changes[0].xp, changes[0].practiced) == (0, 30, 0) and "30/50" in lines[0]
+    document, _ = reduce(document, changes)
+    changes, lines = progression.practice(document["simulation_state"], "stealth", 30)
+    assert (changes[0].level, changes[0].xp, changes[0].practiced) == (0, 0, 1) and "a point now buys rank 1" in lines[0]
+    document, _ = reduce(document, changes)
+    assert progression.practice(document["simulation_state"], "stealth", 30) == ([], [])  # full: it waits
+    assert _hero(document)["skills"]["stealth"]["level"] == 0  # practice never raises a rank by itself
+    refused = progression.spend(document, "skill:stealth")
+    assert refused.refused and refused.lines == ["Stealth rank 1 needs a point."]
+
+
+def test_a_point_buys_a_practised_rank_and_empties_its_practice() -> None:
+    document = _document(points=2)
+    _hero(document)["skills"]["stealth"].update(practiced=1, xp=0)
+    bought = progression.spend(document, "skill:stealth")
+    assert not bought.refused
+    assert bought.changes == [PointsSpent(kind="skill", points=1, skill_id="stealth", rank=1)]
+    assert bought.lines == ["You spend a point: Stealth rises to rank 1 (+1 to its checks)."]
+    document, _ = reduce(document, bought.changes)
+    stealth = _hero(document)["skills"]["stealth"]
+    assert (stealth["level"], stealth["practiced"], stealth["xp"], stealth["xp_to_next"]) == (1, 1, 0, 100)
+    assert _hero(document)["unspent_points"] == 1 and _hero(document)["growth"]["bought"]["skills"] == {"stealth": 1}
+    assert document["state"]["player"]["skills"]["stealth"]["level"] == 1  # the sheet shows it
+    # The next rank needs its own practice.
+    again = progression.spend(document, "skill:stealth")
+    assert again.refused and again.lines == ["Stealth rank 2 needs practice (0/100)."]
+
+
+def test_a_rank_above_the_heros_level_waits_for_the_level() -> None:
+    document = _document(points=3)
+    _hero(document)["skills"]["archery"].update(level=2, practiced=4)
+    assert progression.skill_needs(_hero(document), "archery") == [("level", "level 2")]
+    _hero(document)["level"] = 2
+    assert progression.skill_needs(_hero(document), "archery") == []
+
+
+def test_a_rank_that_widens_a_pool_grows_it() -> None:
+    document = _document(points=1, path="scholar")
+    _hero(document)["skills"]["focus"].update(practiced=1)  # Focus rank 1: +5 to the power pool (its world's Focus)
+    first = progression.spend(document, "skill:focus")
+    assert first.changes[0].max_mana_gain == 5 and "+5 Focus maximum" in first.lines[0]
+    after, _ = reduce(document, first.changes)
+    assert _hero(after)["resources"]["mana"] == {"current": 15, "max": 15}
+
+
+def test_an_ability_needs_its_rank_its_parent_its_level_and_its_points() -> None:
+    document = _document(points=1)
+    lines = progression.spend(document, "ability:pinning_shot").lines
+    assert lines == ["Pinning Shot needs level 3, Marksmanship 2, 2 points."]
+    assert progression.spend(document, "ability:hold_the_line").lines == [
+        "Hold the Line needs level 3, Second Wind, 2 points."]  # another path's: a hero may buy from any
+    assert progression.spend(document, "ability:aimed_shot").lines == ["You already know Aimed Shot."]
+    _hero(document).update(level=3, unspent_points=2)
+    _hero(document)["skills"]["archery"]["level"] = 2
+    learned = progression.spend(document, "ability:pinning_shot")
+    assert learned.changes == [PointsSpent(kind="ability", points=2, ability_id="pinning_shot")]
+    after, _ = reduce(document, learned.changes)
+    assert "pinning_shot" in after["state"]["ability_state"]["unlocked"]
+    assert _hero(after)["unspent_points"] == 0 and _hero(after)["growth"]["bought"]["abilities"] == ["pinning_shot"]
+
+
+def test_a_capstone_costs_three_points() -> None:
+    document = _document(points=3)
+    _hero(document)["level"] = 9
+    _hero(document)["skills"]["archery"]["level"] = 4
+    assert progression.spend(document, "ability:deadeye").changes[0].points == 3
+
+
+def test_an_attribute_point_counts_for_the_levels_gained_and_once_a_level() -> None:
+    document = _document(level=3, points=3)
+    raised = progression.spend(document, "attribute:constitution")  # 15 -> 16: +1 a level, two levels gained
+    assert raised.changes == [PointsSpent(kind="attribute", points=1, attribute="constitution", value=16,
+                                          max_hp_gain=2, max_stamina_gain=2)]
+    assert raised.lines == ["You spend a point: your constitution rises to 16. For the levels you have gained: "
+                            "health +2, stamina +2."]
     document, _ = reduce(document, raised.changes)
-    assert document["simulation_state"]["player_state"]["stats"]["strength"] == 12
-    assert document["state"]["player"]["stats"]["strength"] == 12
-    learned = progression.choose(document, "ability:a:volley")
-    document, _ = reduce(document, learned.changes)
-    assert document["state"]["ability_state"]["unlocked"] == ["a:volley"]
-    assert document["simulation_state"]["player_state"]["level_choices_pending"] == 0
-    assert progression.choose(document, "skills:stealth,archery").refused  # no choice waits now
-    assert progression.choose(_document(level=2, pending=1), "ability:a:storm").refused  # level 9's
+    assert _hero(document)["resources"]["hp"] == {"current": 22, "max": 22}
+    document, _ = reduce(document, progression.spend(document, "attribute:constitution").changes)
+    assert progression.spend(document, "attribute:constitution").lines == [
+        "+1 constitution needs a new level (at most +1 constitution a level)."]
+    assert progression.spend(_document(level=1, points=1), "attribute:strength").refused  # no level gained yet
 
 
-def test_skills_rise_to_rank_five_on_their_own_curve() -> None:
-    simulation = _document()["simulation_state"]
-    assert [progression.skill_xp_to_next(rank) for rank in (0, 1, 4)] == [50, 100, 250]
-    changes, lines = progression.skill_gain(simulation, "stealth", 20)
-    assert (changes[0].level, changes[0].xp) == (5, 0) and lines[-1] == "Stealth rises to rank 5."
-    capped = {**simulation, "player_state": {**simulation["player_state"], "skills": {"stealth": {"level": 5}}}}
-    assert progression.skill_gain(capped, "stealth", 20) == ([], [])
+def test_the_reducer_keeps_the_points_honest() -> None:
+    with pytest.raises(ChangeRejected):
+        reduce(_document(points=0), [PointsSpent(kind="attribute", points=1, attribute="strength", value=11)])
+
+
+def test_growth_choices_are_what_the_points_buy_now() -> None:
+    document = _document(level=2, points=1)
+    _hero(document)["skills"]["stealth"]["practiced"] = 1
+    assert progression.growth_choices(document) == [
+        "skill:stealth", "attribute:strength", "attribute:dexterity", "attribute:constitution",
+        "attribute:intelligence", "attribute:wisdom", "attribute:charisma"]
+    assert progression.growth_choices(_document(points=0)) == []

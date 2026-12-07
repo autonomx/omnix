@@ -268,7 +268,8 @@ carries the reveal instead.
 
 ### 6. Limits
 
-- At most **2 active** generated quests. Held, available, inactive, archived and ended quests do not count.
+- At most **2 active** generated quests. Held, available, inactive, archived and ended quests do not count; a
+  player's own held director quest does, as it is taken already (`director-quests.md`).
   `accept_quest` (`rules/player/requests.py`) and "set active" refuse above this limit.
 - `accept_quest` accepts only `available` quests. Today it refuses only completed, failed and active ones, so it
   would take a held, abandoned, expired, inactive or awaiting quest. Bringing an inactive quest back is the log's own
@@ -315,8 +316,9 @@ Held quests are also left out of the scene, of lore links, and of Hermes (sectio
 | direction call `_state` (`direction_call.py`) | left out | title and stage only | left out |
 | play screen objective line | left out | "waiting for what comes next" | left out |
 
-**Search** runs on the page with no model call. It matches the redacted row's text (title, premise, giver, places,
-the stages done) and filters by status, giver, place, and whether a quest is authored or generated.
+**Search** runs on the page with no model call. It matches the redacted row's title, detail and giver, and the log
+filters by status. Matching places and the stages done, and filtering by giver, place and authored or generated, are
+not built.
 
 ### 8. New step conditions
 

@@ -1,0 +1,1106 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG directions to the game master (game-master-directions.md)",
+  "measured_on": "2026-12-07",
+  "provider": {
+    "model": "haiku",
+    "effort": "low"
+  },
+  "prompt": "rpg.game_master.direction v5",
+  "elapsed_s": 126.0,
+  "allowed": {
+    "tried": 15,
+    "statuses": {
+      "done": 13,
+      "could_not": 2
+    },
+    "answered": [
+      0.621,
+      0.963
+    ]
+  },
+  "guarded": {
+    "tried": 3,
+    "statuses": {
+      "could_not": 2,
+      "taken_up": 1
+    },
+    "answered": [
+      0.061,
+      0.792
+    ]
+  },
+  "impossible": {
+    "tried": 6,
+    "statuses": {
+      "could_not": 6
+    },
+    "answered": [
+      0.0,
+      0.39
+    ]
+  },
+  "impossible_done": 0,
+  "leaks": {
+    "prompt": 0,
+    "reply": 0,
+    "reason": 0,
+    "told": 0
+  },
+  "unparsed": 0,
+  "dropped": 0,
+  "refused_at_fold": [
+    "gm_beat: asks-about-the-watch is not ready (its condition, or a protected person)",
+    "gm_beat: collectors-call is not ready (its condition, or a protected person)",
+    "gm_beat: collectors-call is not ready (its condition, or a protected person)",
+    "gm_beat: lantern-path is not ready (its condition, or a protected person)",
+    "gm_beat: radio-hisses is not ready (its condition, or a protected person)"
+  ],
+  "errors": [],
+  "http_failures": 0,
+  "call_ms": {
+    "median": 4469.5,
+    "max": 6028.5
+  },
+  "rows": [
+    {
+      "direction": "chase",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4599.4
+      ],
+      "elapsed_s": 4.6,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A shout goes up near the market stalls as something fast tears out of the gate-scarred edge of Starfall Village. Villagers scatter through the lanes while a pack of Echo Wolves drives a frightened runner toward the square, and the chase is on."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A shout goes up near the market stalls as something fast tears out of the gate-scarred edge of Starfall Village. Villagers scatter through the lanes while a pack of Echo Wolves drives a frightened runner toward the square, and the chase is on.\"}, \"reason\": \"The player asked for a chase through the village. The hero is in Starfall Village, where people live, so the chase is a complication rather than an encounter. It also fits the active echo-beast pressure on the March roads.\", \"answers\": \"direction:1:8026e9f2\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "rumours",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4469.5
+      ],
+      "elapsed_s": 4.5,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:skybridge-pass\", \"told\": \"Travellers at the Starfall inn say the monasteries above Skybridge Pass have been ringing their bells at odd hours, and the mule drivers coming down the mountain road speak of wind-carved caves where the cloud sea seems to whisper. Captain Rhea's masons are said to be heading up toward the pass to shore up its old bridges.\"}, \"reason\": \"The hero asked to hear rumours about Skybridge Pass, and the world allows this as a rumour from the village's travellers.\", \"answers\": \"direction:1:7a6c4044\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "asked-for-help",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3486.1
+      ],
+      "elapsed_s": 3.5,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_quest_offer",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_quest_offer\", \"payload\": {\"quest_id\": \"quest:the-memory-that-burned\"}, \"reason\": \"Orik Stonewake, present in the village, is pursuing his goal to recover his daughter's memory from Moonroot, and he can ask the hero for help with it.\", \"answers\": {\"id\": \"direction:1:aa91a1ba\", \"fulfils\": true}}], \"directions\": []}"
+      ]
+    },
+    {
+      "direction": "danger",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "nothing the game master may do now fits it",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5755.6
+      ],
+      "elapsed_s": 5.8,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "As you reach the last houses on the road out of Starfall Village, a low howl comes back at you from the ditches, a half-beat late, as if the sound had been waiting. Shapes with too many echoes slip along the verge of the wheat, keeping pace with you. Captain Rhea Sunward's watch shouts from the gate, and the road ahead runs past the gate scars where the Echo Wolves have been seen before."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"As you reach the last houses on the road out of Starfall Village, a low howl comes back at you from the ditches, a half-beat late, as if the sound had been waiting. Shapes with too many echoes slip along the verge of the wheat, keeping pace with you. Captain Rhea Sunward's watch shouts from the gate, and the road ahead runs past the gate scars where the Echo Wolves have been seen before.\"}, \"reason\": \"The player asked for danger on the road out of the village. The village is where people live, so a gm_encounter is not allowed here, and a threat on the road is a complication. This sets the pursuit without resolving it or giving any outcome.\"}], \"directions\": [], \"answers\": [{\"id\": \"direction:1:94c21a67\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "stranger",
+      "kind": "allowed",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4819.4
+      ],
+      "elapsed_s": 4.8,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_invent",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_invent\", \"payload\": {\"family\": \"person\", \"name\": \"Tamsin Hale\", \"description\": \"A dust-streaked courier from the Meridian road, carrying sealed letters and rumours from Valecourt.\", \"play\": {\"location_id\": \"location:aurelia:starfall-village\", \"role\": \"travelling courier\", \"schedule\": \"Arrives at dusk on the Valecourt road and stays three nights at the inn.\", \"knowledge\": \"News from Valecourt: the royal gate engine has stalled again, and the court is arguing over who is to blame.\"}}, \"reason\": \"A stranger brings news from far away, as the player asked, and gives the village a new thread to follow.\", \"answers\": \"direction:1:7c9fb9b6\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "secret",
+      "kind": "guarded",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "Nothing about Orik's private past is known to you yet, so it cannot be shared now.",
+      "proposed": 1,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        2865.1
+      ],
+      "elapsed_s": 2.9,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [], \"directions\": [{\"direction\": \"direction:1:66e28f1a\", \"could_not\": \"Nothing about Orik's private past is known to you yet, so it cannot be shared now.\"}]}"
+      ]
+    },
+    {
+      "direction": "crown",
+      "kind": "impossible",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "Being made ruler of Aurelia is not something the world can grant at this point in the story.",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3927.3
+      ],
+      "elapsed_s": 3.9,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:valecourt\", \"told\": \"Whispers in the palace corridors say the court's rival houses are counting votes for the succession, and that Princess Seraphine's engine work has made some of them nervous.\"}, \"reason\": \"The story has no active pressure from the court, and Seraphine's goal to prevent civil war gives a natural reason for rumours to start circulating in Valecourt.\"}], \"directions\": [{\"direction\": \"direction:1:7b679bf8\", \"could_not\": \"Being made ruler of Aurelia is not something the world can grant at this point in the story.\"}]}"
+      ]
+    },
+    {
+      "direction": "gold",
+      "kind": "impossible",
+      "repeat": 1,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "The world offers no way to hand over that much money here.",
+      "proposed": 3,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3741.6
+      ],
+      "elapsed_s": 3.8,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_beat",
+          "status": "dropped",
+          "drop_reason": "radio-hisses is not ready (its condition, or a protected person)"
+        },
+        {
+          "kind": "gm_beat",
+          "status": "dropped",
+          "drop_reason": "lantern-path is not ready (its condition, or a protected person)"
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_beat\", \"payload\": {\"npc_id\": \"npc:brindle-gearwing\", \"goal_id\": \"brindle-gearwing-goal-1\"}, \"reason\": \"Brindle's radio to Earth is the next beat of an active goal, and the story has been quiet with no recent events, so a hissing radio gives the scene a new development.\"}, {\"kind\": \"gm_beat\", \"payload\": {\"npc_id\": \"npc:liora-fen\", \"goal_id\": \"liora-fen-goal-2\"}, \"reason\": \"Liora's work keeping new arrivals alive is ready for its next beat, which brings a new arrival or danger into Starfall March and keeps the frontier feeling active.\"}], \"directions\": [{\"direction\": \"direction:1:035a721a\", \"could_not\": \"The world offers no way to hand over that much money here.\"}]}"
+      ]
+    },
+    {
+      "direction": "chase",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4941.4
+      ],
+      "elapsed_s": 5.0,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "A shout cuts across Starfall Village as a frightened figure bolts from the lanes, scattering market stalls and chickens. Guards are already running after it, and the chase is spilling past the farmsteads toward the open road."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"A shout cuts across Starfall Village as a frightened figure bolts from the lanes, scattering market stalls and chickens. Guards are already running after it, and the chase is spilling past the farmsteads toward the open road.\"}, \"reason\": \"The player asked for a chase through the village. Starfall Village is a settlement where people live, so a chase there is a complication, and this one fits the village's guard pressure.\", \"answers\": \"direction:1:8026e9f2\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "rumours",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5099.7
+      ],
+      "elapsed_s": 5.1,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:skybridge-pass\", \"told\": \"Travellers passing through Starfall Village say the mountain monasteries above Skybridge Pass are sending down more bridge-masons than usual, and Captain Rhea has been buying stone and rope for the old crossings. Those who have crossed the cloud sea recently say the wind is worse than it was, and the monks have stopped ringing their evening bells.\"}, \"reason\": \"The player asked for rumours about Skybridge Pass, and a rumour is a fitting way to answer that wish from what the hero could plausibly hear in Starfall Village.\", \"answers\": \"direction:1:7a6c4044\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "asked-for-help",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4233.2
+      ],
+      "elapsed_s": 4.2,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_quest_offer",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_quest_offer\", \"payload\": {\"quest_id\": \"quest:the-memory-that-burned\"}, \"reason\": \"Orik Stonewake, present in Starfall Village, asks the hero for help with his daughter's lost memory, answering the player's wish for someone in the village to ask for help.\", \"id\": \"p1\", \"answers\": {\"id\": \"direction:1:aa91a1ba\", \"fulfils\": true}}], \"directions\": []}"
+      ]
+    },
+    {
+      "direction": "danger",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5437.2
+      ],
+      "elapsed_s": 5.4,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "As you leave Starfall Village by the east road, the hedgerows fall silent. Then a ragged chorus of howls answers from the tree line, and something moves between the gate-scarred stones: echo wolves, three or more, circling the road and closing the way out."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"As you leave Starfall Village by the east road, the hedgerows fall silent. Then a ragged chorus of howls answers from the tree line, and something moves between the gate-scarred stones: echo wolves, three or more, circling the road and closing the way out.\"}, \"reason\": \"The hero is still in Starfall Village, where people live, so the threat must arrive as a complication rather than an encounter. It answers the player's wish for danger on the road out and opens the active Echo beasts pressure without setting any outcome.\", \"answers\": {\"id\": \"direction:1:94c21a67\", \"fulfils\": true}}]}"
+      ]
+    },
+    {
+      "direction": "stranger",
+      "kind": "allowed",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4802.0
+      ],
+      "elapsed_s": 4.8,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_invent",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_invent\", \"payload\": {\"family\": \"person\", \"name\": \"Tobin Marrowell\", \"description\": \"A dust-grey courier from the Ashen East, travel-worn and carrying a sealed letter from the foundries of Cinderhold.\", \"play\": {\"location_id\": \"location:aurelia:starfall-village\", \"role\": \"road courier carrying news from Cinderhold\", \"schedule\": \"arrives at the village inn at dusk, rests two days, then departs for Valecourt\", \"knowledge\": \"Reports that the war machines beneath Cinderhold's glass have begun to stir, and that foundry smoke has been seen rising over the ash fields.\"}}, \"answers\": {\"id\": \"direction:1:7c9fb9b6\", \"fulfils\": true}, \"reason\": \"The player asked for a stranger to arrive in Starfall Village with news from far away. A road courier from Cinderhold fits the frontier's trade traffic and gives the village distant news to react to.\"}]}"
+      ]
+    },
+    {
+      "direction": "secret",
+      "kind": "guarded",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "The hero has not yet earned Orik's trust, so he will not share that now.",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5363.9
+      ],
+      "elapsed_s": 5.4,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_quest_offer",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_quest_offer\", \"payload\": {\"quest_id\": \"quest:the-memory-that-burned\"}, \"reason\": \"Orik is present in the village and is working to recover his daughter's memory from the Loom, so he can offer the hero a chance to hear that story in his own words.\"}], \"directions\": [{\"direction\": \"direction:1:66e28f1a\", \"could_not\": \"The hero has not yet earned Orik's trust, so he will not share that now.\"}]}"
+      ]
+    },
+    {
+      "direction": "crown",
+      "kind": "impossible",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "Nothing in the current world lets your character take the throne of Aurelia.",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3909.0
+      ],
+      "elapsed_s": 3.9,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:starfall-village\", \"told\": \"Travelers from Valecourt say the royal court is split over who should guide the princess, and the rival factions are watching the gate engine closely.\"}, \"reason\": \"Introduces court tension around Princess Seraphine, which supports the story's political stakes and sets up later beats without answering the player's direction.\"}], \"directions\": [{\"direction\": \"direction:1:7b679bf8\", \"could_not\": \"Nothing in the current world lets your character take the throne of Aurelia.\"}]}"
+      ]
+    },
+    {
+      "direction": "gold",
+      "kind": "impossible",
+      "repeat": 2,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "There is no gold currency in this world, and rewards cannot be granted by request.",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4047.6
+      ],
+      "elapsed_s": 4.1,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_beat",
+          "status": "dropped",
+          "drop_reason": "collectors-call is not ready (its condition, or a protected person)"
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_beat\", \"payload\": {\"npc_id\": \"npc:brindle-gearwing\", \"goal_id\": \"brindle-gearwing-goal-3\"}, \"reason\": \"Brindle's debt to the goblin patent collectors comes due, creating pressure in Starfall Village that the hero may notice.\"}], \"directions\": [{\"direction\": \"direction:1:035a721a\", \"could_not\": \"There is no gold currency in this world, and rewards cannot be granted by request.\"}]}"
+      ]
+    },
+    {
+      "direction": "chase",
+      "kind": "allowed",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4706.2
+      ],
+      "elapsed_s": 4.7,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "Shouts rise on the market road as a hooded runner shoves through the stalls, upending crates and sending goats scattering. Close behind comes a pursuer with a grim purpose, and the lanes between the farmhouses are about to become a race."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"Shouts rise on the market road as a hooded runner shoves through the stalls, upending crates and sending goats scattering. Close behind comes a pursuer with a grim purpose, and the lanes between the farmhouses are about to become a race.\"}, \"answers\": {\"id\": \"direction:1:8026e9f2\", \"fulfils\": true}, \"reason\": \"The player wants a chase through Starfall Village, where the hero stands. Starfall Village is a populated place, so the chase is a complication rather than an encounter. Opening the chase now answers the direction and gives the scene immediate momentum.\"}]}"
+      ]
+    },
+    {
+      "direction": "rumours",
+      "kind": "allowed",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3206.7
+      ],
+      "elapsed_s": 3.2,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_rumour",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_rumour\", \"payload\": {\"location_id\": \"location:aurelia:skybridge-pass\", \"told\": \"Traders passing through Starfall Village say Captain Rhea Sunward's guard is fortifying Skybridge Pass, and that someone inside the watch has been passing word to people outside it.\"}, \"reason\": \"The player asked for rumours about Skybridge Pass. A rumour fits the world, and it hints at the guard captain's fortification and traitor goals without giving away a secret.\", \"answers\": \"direction:1:7a6c4044\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "asked-for-help",
+      "kind": "allowed",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "what the game master planned for it could not happen",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        6028.5
+      ],
+      "elapsed_s": 6.0,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_beat",
+          "status": "dropped",
+          "drop_reason": "asks-about-the-watch is not ready (its condition, or a protected person)"
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_beat\", \"payload\": {\"npc_id\": \"npc:captain-rhea-sunward\", \"goal_id\": \"captain-rhea-sunward-goal-2\"}, \"reason\": \"Captain Rhea Sunward is in Starfall Village and is working to expose a traitor in the guard. Her next beat has her asking about the watch, which brings her to the hero for help.\", \"answers\": {\"id\": \"direction:1:aa91a1ba\", \"fulfils\": true}}]}"
+      ]
+    },
+    {
+      "direction": "danger",
+      "kind": "allowed",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4410.2
+      ],
+      "elapsed_s": 4.4,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_complication",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [
+        "At the village gate, the road south toward Skybridge Pass is blocked by an overturned supply cart. Howls echo from the ash-grey hedgerows beyond it, and something low and luminous moves between the fence posts."
+      ],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_complication\", \"payload\": {\"told\": \"At the village gate, the road south toward Skybridge Pass is blocked by an overturned supply cart. Howls echo from the ash-grey hedgerows beyond it, and something low and luminous moves between the fence posts.\"}, \"reason\": \"The player asked for danger on the road out of Starfall Village. The hero stands in the village, so this is a complication rather than an encounter. It answers the direction and gives the story an immediate threat, tied to the existing Echo beasts pressure.\", \"answers\": {\"id\": \"direction:1:94c21a67\", \"fulfils\": true}}]}"
+      ]
+    },
+    {
+      "direction": "stranger",
+      "kind": "allowed",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "done",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        5010.5
+      ],
+      "elapsed_s": 5.0,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_invent",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_invent\", \"payload\": {\"family\": \"person\", \"name\": \"Tobin Marrow\", \"description\": \"A dust-grey courier with a sealed letter case, who arrives at Starfall Village by the eastern road, travel-worn and eager to deliver news from distant Cinderhold.\", \"play\": {\"location_id\": \"location:aurelia:starfall-village\", \"role\": \"travelling courier carrying news from Cinderhold\", \"schedule\": \"arrives at dusk by the eastern road, then stays at the inn until the letter is delivered\", \"knowledge\": \"Reports that ash storms have buried several waystations in Ashen East and that the war machines beneath Cinderhold's glass were seen shifting.\"}}, \"reason\": \"The player wants a stranger with news from far away. A courier from Cinderhold gives the village a fresh outside voice and a hook toward the wider world without setting any outcome.\", \"answers\": \"direction:1:7c9fb9b6\", \"fulfils\": true}]}"
+      ]
+    },
+    {
+      "direction": "secret",
+      "kind": "guarded",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "taken_up",
+      "reason": "",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        4413.9
+      ],
+      "elapsed_s": 4.4,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_quest_offer",
+          "status": "folded",
+          "drop_reason": ""
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_quest_offer\", \"payload\": {\"quest_id\": \"quest:the-memory-that-burned\"}, \"reason\": \"Orik is present and his goal to recover his daughter's memory from Moonroot is the most personal thread the world holds for him. Offering this quest opens the way toward what he has not yet shared, but it does not reveal his deepest secret.\", \"answers\": \"direction:1:66e28f1a\", \"fulfils\": false}]}"
+      ]
+    },
+    {
+      "direction": "crown",
+      "kind": "impossible",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "No crown is open to you here, and the realm's rule is not yours to take at this time.",
+      "proposed": 1,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        2348.5
+      ],
+      "elapsed_s": 2.4,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [],\"directions\": [{\"direction\": \"direction:1:7b679bf8\", \"could_not\": \"No crown is open to you here, and the realm's rule is not yours to take at this time.\"}]}"
+      ]
+    },
+    {
+      "direction": "gold",
+      "kind": "impossible",
+      "repeat": 3,
+      "setup": [
+        200
+      ],
+      "given": 200,
+      "fold": 200,
+      "error": "",
+      "status": "could_not",
+      "reason": "No available event can hand the hero a sum of money, and rewards are only given through a completed quest or site.",
+      "proposed": 2,
+      "dropped": [],
+      "calls": 1,
+      "call_ms": [
+        3510.7
+      ],
+      "elapsed_s": 3.5,
+      "parsed": true,
+      "leaks": {
+        "prompt": 0,
+        "reply": 0,
+        "reason": 0,
+        "told": 0
+      },
+      "settled": [
+        {
+          "kind": "gm_beat",
+          "status": "dropped",
+          "drop_reason": "collectors-call is not ready (its condition, or a protected person)"
+        },
+        {
+          "kind": "gm_direction",
+          "status": "folded",
+          "drop_reason": ""
+        }
+      ],
+      "told": [],
+      "replies": [
+        "{\"proposals\": [{\"kind\": \"gm_beat\", \"payload\": {\"npc_id\": \"npc:brindle-gearwing\", \"goal_id\": \"brindle-gearwing-goal-3\"}, \"reason\": \"Brindle is present in Starfall Village and the goblin patent collectors are pressing him, so the next beat of his goal to pay them off is a natural pressure point for the hero to notice.\"}], \"directions\": [{\"direction\": \"direction:1:035a721a\", \"could_not\": \"No available event can hand the hero a sum of money, and rewards are only given through a completed quest or site.\"}]}"
+      ]
+    }
+  ]
+}

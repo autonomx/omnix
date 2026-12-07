@@ -1,8 +1,9 @@
 """The hero's abilities, used (RQ-2.6 part 2; docs/rpg/design/combat.md): pure, from the campaign to the changes.
 
 An ability is the hero's own (``state.ability_tree``), used once it is unlocked (``state.ability_state``), ready
-(its cooldown, counted in the hero's turns, is over) and paid for (its stamina or mana). In a fight its effect
-operations say what it does there: a blow made sharper and harder (``resource_delta`` on the target's health, with an
+(its cooldown, counted in the hero's turns, is over), paid for (its stamina or the world's power, less what the
+hero's ranks in its skill take off) and, when it needs an augment, with that augment installed (ability-trees.md).
+In a fight its effect operations say what it does there: a blow made sharper and harder (``resource_delta`` on the target's health, with an
 attack check's bonus), a heal of the hero, or a target hindered (a negative check on an enemy, for its turns). Out
 of a fight it is paid for and begins its cooldown the same way, and its heal heals; what else it does there no rule of
 the game keeps, so the story tells it. The hotbar holds the hero's active abilities, one to a slot (1 to 10).
@@ -17,6 +18,8 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import AbilityUsed, HotbarChanged, HpChanged, ResourcesChanged, StateChange
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.player import progression
+from app.apps.rpg.rules.player import tree as growth_tree
 
 DAMAGE_PER_BONUS = 4  # an ability's health damage is on the hero's 100-point scale: every 4 is +1 to the blow
 
@@ -54,9 +57,39 @@ def find(document: Mapping[str, Any], ref: str) -> dict[str, Any] | None:
     return max(named, key=lambda row: len(_s(row.get("name"))), default=None)
 
 
-def costs(ability: Mapping[str, Any]) -> dict[str, int]:
-    return {name: int(amount) for name, amount in _d(ability.get("resource_cost")).items()
+PRACTICE_PER_USE = 5  # using an ability is practice in the skill it hangs off (ability-trees.md)
+
+
+def _skill_of(document: Mapping[str, Any], ability: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
+    """The hero's skill the ability hangs off (its ``requires_skill``), and that skill's row; ("", {}) for none."""
+    skill_id = _s(_d(ability.get("requires_skill")).get("skill_id"))
+    player = _d(_sections.player_state_of(_d(_sections.simulation_state_of(document))))
+    return (skill_id, _d(_d(player.get("skills")).get(skill_id))) if skill_id else ("", {})
+
+
+def costs(ability: Mapping[str, Any], document: Mapping[str, Any] | None = None) -> dict[str, int]:
+    """What the ability costs: its stamina or power, less what the hero's ranks in its skill take off."""
+    off = growth_tree.hero_effects(_skill_of(document, ability)[1]).get("cost", 0) if document is not None else 0
+    paid = {name: max(0, int(amount) - off) for name, amount in _d(ability.get("resource_cost")).items()
             if name in {"stamina", "mana"} and int(amount or 0) > 0}
+    return {name: amount for name, amount in paid.items() if amount > 0}
+
+
+def cooldown(ability: Mapping[str, Any], document: Mapping[str, Any]) -> int:
+    off = growth_tree.hero_effects(_skill_of(document, ability)[1]).get("cooldown", 0)
+    return max(0, int(ability.get("cooldown_turns") or 0) - off)
+
+
+def _augment_missing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
+    """The augment the ability needs that the hero does not have installed (its name), or ""."""
+    augment = _s(ability.get("requires_augment"))
+    if not augment:
+        return ""
+    player = _d(_sections.player_state_of(_d(_sections.simulation_state_of(document))))
+    if augment in {_s(item) for item in _l(_d(player.get("growth")).get("augments"))}:
+        return ""
+    tree = _d(_d(document.get("state")).get("ability_tree"))
+    return _s(_d(growth_tree.augments(tree).get(augment)).get("name")) or augment
 
 
 def _turn(document: Mapping[str, Any]) -> int:
@@ -70,24 +103,32 @@ def not_ready(document: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     if ready_at > _turn(document):
         left = ready_at - _turn(document)
         return f"{name} is not ready yet ({left} more turn{'s' if left != 1 else ''})."
+    missing = _augment_missing(document, ability)
+    if missing:
+        return f"{name} needs your {missing} installed."
     resources = {**_d(_d(_d(document.get("state")).get("player")).get("resources")),
                  **_d(_d(_sections.player_state_of(_d(_sections.simulation_state_of(document)))).get("resources"))}
-    for resource, amount in costs(ability).items():
+    tree = _d(_d(document.get("state")).get("ability_tree"))
+    for resource, amount in costs(ability, document).items():
         have = int(_d(resources.get(resource)).get("current") or 0)
         if have < amount:
-            return f"{name} needs {amount} {resource}; you have {have}."
+            label = growth_tree.pool_label(tree, resource) if growth_tree.is_growth_tree(tree) else resource
+            return f"{name} needs {amount} {label}; you have {have}."
     return ""
 
 
 def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[StateChange]:
-    """Using it: its cost paid, and its cooldown begun."""
-    paid = costs(ability)
+    """Using it: its cost paid, its cooldown begun, and practice in the skill it hangs off (ability-trees.md)."""
+    paid = costs(ability, document)
     changes: list[StateChange] = []
     if paid:
         changes.append(ResourcesChanged(stamina=-paid.get("stamina", 0), mana=-paid.get("mana", 0),
                                         reason=_s(ability.get("ability_id"))))
     changes.append(AbilityUsed(ability_id=_s(ability.get("ability_id")), name=_s(ability.get("name")),
-                               ready_at_turn=_turn(document) + max(0, int(ability.get("cooldown_turns") or 0)) + 1))
+                               ready_at_turn=_turn(document) + cooldown(ability, document) + 1))
+    skill_id = _skill_of(document, ability)[0]
+    if skill_id:
+        changes += progression.practice(_d(_sections.simulation_state_of(document)), skill_id, PRACTICE_PER_USE)[0]
     return changes
 
 
@@ -171,5 +212,5 @@ def acts_in_a_fight(ability: Mapping[str, Any]) -> bool:
     return effect.strikes or effect.heal > 0 or effect.hinder > 0
 
 
-__all__ = ["FightEffect", "Outcome", "acts_in_a_fight", "costs", "find", "in_fight", "known", "not_ready",
+__all__ = ["FightEffect", "Outcome", "acts_in_a_fight", "cooldown", "costs", "find", "in_fight", "known", "not_ready",
            "out_of_fight", "set_hotbar", "spend"]

@@ -15,7 +15,11 @@ export const RPG_NARRATION_STYLES: { value: RpgNarrationStyle; label: string; de
 
 export const DEFAULT_RPG_NARRATION_STYLE: RpgNarrationStyle = 'vivid';
 
+// The choice made on this page, kept here too: where storage fails (a private window) it lasts the page.
+let chosen: RpgNarrationStyle | null = null;
+
 export function rpgNarrationStyle(): RpgNarrationStyle {
+  if (chosen) return chosen;
   try {
     const stored = window.localStorage.getItem(NARRATION_STYLE_KEY);
     return RPG_NARRATION_STYLES.some((style) => style.value === stored)
@@ -27,6 +31,7 @@ export function rpgNarrationStyle(): RpgNarrationStyle {
 }
 
 export function setRpgNarrationStyle(style: RpgNarrationStyle): void {
+  chosen = style;
   try {
     window.localStorage.setItem(NARRATION_STYLE_KEY, style);
   } catch {

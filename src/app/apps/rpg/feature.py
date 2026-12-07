@@ -22,7 +22,7 @@ from app.apps.rpg.session.jobs.handlers import (
     RpgReportJobInput,
     RpgTurnJobInput,
 )
-from app.apps.rpg.session.jobs import game_master_job, narration_job
+from app.apps.rpg.session.jobs import director_job, game_master_job, narration_job
 from app.apps.rpg.session.jobs.last10_report import run_rpg_last10_report_job
 from app.apps.rpg.session.jobs.debug_observer import rpg_debug_job_observer
 from app.apps.rpg.genesis.forge import scene_lore_job
@@ -129,6 +129,16 @@ FEATURE = FeatureModule(
             resource_class=ResourceClass.GPU_LLM,
             timeout_seconds=180,
             max_attempts=game_master_job.MAX_ATTEMPTS,
+        ),
+        JobHandlerSpec(
+            # A director's quest, written whole and checked (docs/rpg/design/director-quests.md).
+            type=director_job.JOB_TYPE,
+            run=director_job.run_director_job,
+            failure_code="rpg_director_failed",
+            input_model=director_job.RpgDirectorJobInput,
+            resource_class=ResourceClass.GPU_LLM,
+            timeout_seconds=director_job.TIMEOUT_SECONDS,
+            max_attempts=director_job.MAX_ATTEMPTS,
         ),
         JobHandlerSpec(
             type="rpg.report.last10",

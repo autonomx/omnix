@@ -28,7 +28,8 @@ def _campaign() -> dict:
 
 
 def test_here_names_the_people_present_and_the_paths_from_this_place() -> None:
-    assert player_session_view(_campaign())["here"] == {"people": ["Helix"], "exits": ["Night Market", "Flood Gate"]}
+    assert player_session_view(_campaign())["here"] == {"people": ["Helix"], "talk_to": [{"id": "npc:helix", "name": "Helix"}],
+                                                       "exits": ["Night Market", "Flood Gate"]}  # one each, though listed twice
 
 
 def test_here_carries_no_secret_of_the_world() -> None:
@@ -39,7 +40,7 @@ def test_here_carries_no_secret_of_the_world() -> None:
 
 
 def test_a_campaign_with_no_world_model_has_no_one_and_nowhere_to_show() -> None:
-    assert player_session_view({"state": {}, "simulation_state": {}})["here"] == {"people": [], "exits": []}
+    assert player_session_view({"state": {}, "simulation_state": {}})["here"] == {"people": [], "talk_to": [], "exits": []}
 
 
 def test_paths_from_leaves_out_a_place_the_world_does_not_name() -> None:

@@ -24,6 +24,8 @@ after time away finds the world moved on.
   | a night's lodging | — | until 08:00 |
 
 - **Needs** rise once per turn by the turn's survival profile, not per tick; time away raises none.
+- **The campaign's settings** (settings.md) scale an ordinary action's minutes (time pace) and each need's rise;
+  a time the action names (until morning, for three hours) keeps its length.
 
 ## State it changes
 

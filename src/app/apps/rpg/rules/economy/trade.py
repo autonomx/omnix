@@ -138,6 +138,10 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]
+    from app.apps.rpg.rules.settings import amount
+
+    if (percent := amount(simulation, "prices")) != 100:  # the campaign's prices (settings.md): no reason told
+        factor *= percent / 100
     return (price if factor == 1.0 else max(1, round(price * factor))), why
 
 

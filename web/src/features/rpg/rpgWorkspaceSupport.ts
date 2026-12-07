@@ -8,6 +8,8 @@ export interface RpgFormValues {
   command: string;
   /** A card clicked (EV-9): played as it is, not read from the command. */
   card?: Record<string, unknown>;
+  /** The person here the typed line is said to (their id), when the player picked one. */
+  addressee?: string;
 }
 
 export interface PendingRpgTurnSubmission {
@@ -232,6 +234,7 @@ export function rpgTurnJobRequest(sessionId: string | null, values: RpgFormValue
     input_payload: {
       command: values.command,
       ...(values.card ? { card: values.card } : {}),
+      ...(values.addressee && !values.card ? { addressee: values.addressee } : {}),
       determinism_policy: 'replay_preserving',
     },
     stages: [

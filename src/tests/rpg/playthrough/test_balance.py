@@ -3,10 +3,11 @@
 A deterministic reasonable player plays 500 turns of each world on the pipeline's rules (``scripts/rpg_balance_sim``)
 and the measures stay inside the bands: since the world's pressures raise side quests that pay (RQ-5.4), creatures
 act like themselves (RQ-5.6), and the economy restocks and prices move (RQ-5.5), every one of Aurelia's (its author
-wrote its creatures' numbers: the deeper the place, the stronger what lives there). One is not yet in the starter
-world, tracked as a strict expected failure: its win rate, early and late, because its bestiary has little between
-the town's rats and bandits (levels 1 and 2) and the northern pass's Icefang Wolves (level 9), so a hero who grows
-wins nearly every fight there is for them.
+wrote its creatures' numbers: the deeper the place, the stronger what lives there), and since heroes grow by points
+on their world's tree (ability-trees.md) the starter world's win rate too (0.80 after 100 turns, 0.88 after 500): it
+was a strict expected failure while a level's choice raised an attribute by 2 and use alone raised ranks, so a hero
+outgrew its bestiary (little between the town's rats and bandits and the northern pass's Icefang Wolves).
+A measure that leaves its band again goes into ``PENDING`` with its reason.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from tests.rpg.playthrough.campaigns import POSTGRES
 
 pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
-PENDING = {"starter": {"win_rate": "its bestiary has little between levels 2 and 9"}}
+PENDING: dict[str, dict[str, str]] = {}
 
 
 def _report(launch, world: str) -> dict:

@@ -1085,31 +1085,6 @@ class RpgSavePointsResponse(TypedDict, total=False):
     save_point: NotRequired[RpgSavePoint]
 
 
-class RpgGameMasterWish(TypedDict, total=False):
-    """A wish for the story the game master proposes, for the player to confirm (EV-0): its kind and value."""
-
-    kind: Required[str]
-    value: Required[str]
-
-
-class RpgGameMasterEntry(TypedDict, total=False):
-    """One question to the game master, and the answer shown (EV-0)."""
-
-    id: Required[int]
-    question: Required[str]
-    answer: Required[str]
-    withheld: Required[bool]
-    wish: NotRequired[RpgGameMasterWish | None]
-    asked_at: NotRequired[str]
-
-
-class RpgGameMasterResponse(TypedDict, total=False):
-    ok: Required[bool]
-    session_id: Required[str]
-    entry: NotRequired[RpgGameMasterEntry]
-    entries: NotRequired[list[RpgGameMasterEntry]]
-
-
 class RpgLoreLink(TypedDict, total=False):
     """A name in a text that opens its entry's lore (EV-12): the entry, and where the name stands in the text."""
 

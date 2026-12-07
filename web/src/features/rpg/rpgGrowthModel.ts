@@ -1,0 +1,282 @@
+/**
+ * The hero's growth tree as the tree view draws it (docs/rpg/design/ability-trees.md, Q-45).
+ *
+ * The server reads every node's state from the rules (`rules/player/growth_view.py`) and sends it beside the
+ * campaign as `growth`; this file only gives that answer types and lays the abilities out as branches. Nothing here
+ * decides what a point buys.
+ */
+import { firstNumber, firstString, recordValue } from './rpgAbilityOverview';
+
+export type GrowthNodeState = 'owned' | 'buy' | 'locked';
+
+export interface GrowthNeed {
+  /** missing, max, level, practice, point, rank, parent, augment, owned. */
+  need: string;
+  words: string;
+}
+
+export interface GrowthRank {
+  rank: number;
+  state: GrowthNodeState;
+  effects: string;
+  needs: GrowthNeed[];
+}
+
+export interface GrowthSkill {
+  id: string;
+  name: string;
+  role: string;
+  description: string;
+  rank: number;
+  practice: { earned: number; needed: number; full: boolean; maxed: boolean };
+  ranks: GrowthRank[];
+}
+
+export interface GrowthAbility {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  kind: string;
+  tier: number;
+  capstone: boolean;
+  levelRequired: number;
+  points: number;
+  skill?: { skillId: string; rank: number };
+  parents: string[];
+  augment?: string;
+  augmentName?: string;
+  cost: Record<string, number>;
+  cooldown: number;
+  state: GrowthNodeState;
+  needs: GrowthNeed[];
+  hotbarSlot?: string;
+}
+
+export interface GrowthPath {
+  id: string;
+  name: string;
+  summary: string;
+  capability: string;
+  chosen: boolean;
+  skills: GrowthSkill[];
+  abilities: GrowthAbility[];
+}
+
+export interface GrowthAttribute {
+  attribute: string;
+  score: number;
+  raised: number;
+  state: GrowthNodeState;
+  needs: GrowthNeed[];
+}
+
+export interface GrowthAugment {
+  id: string;
+  name: string;
+  description: string;
+  installed: boolean;
+  price: string;
+  canInstall: boolean;
+  canRemove: boolean;
+}
+
+export interface GrowthServices {
+  installer?: string;
+  installerWords: string[];
+  trainer?: string;
+  trainerWords: string[];
+  capacity: number;
+  augments: GrowthAugment[];
+  respec: { points: number; price: string; offered: boolean };
+}
+
+export interface GrowthTree {
+  level: number;
+  points: number;
+  pathId: string;
+  pools: { stamina: string; power: string };
+  paths: GrowthPath[];
+  attributes: GrowthAttribute[];
+  services: GrowthServices;
+}
+
+/** An ability, and the abilities that branch off it (their parent), drawn beneath it. */
+export interface GrowthBranch {
+  ability: GrowthAbility;
+  children: GrowthBranch[];
+}
+
+/** Where a path's abilities hang: off a rank of one of its skills, or off the path itself (no skill named). */
+export interface PathLayout {
+  bySkill: Map<string, Array<{ rank: number; branch: GrowthBranch }>>;
+  loose: GrowthBranch[];
+}
+
+function list(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function nodeState(value: unknown): GrowthNodeState {
+  return value === 'owned' || value === 'buy' ? value : 'locked';
+}
+
+function needs(value: unknown): GrowthNeed[] {
+  return list(value).map((row) => {
+    const need = recordValue(row) ?? {};
+    return { need: firstString(need.need) ?? '', words: firstString(need.words) ?? '' };
+  }).filter((need) => need.words);
+}
+
+function numbers(value: unknown): Record<string, number> {
+  return Object.fromEntries(Object.entries(recordValue(value) ?? {})
+    .map(([key, amount]) => [key, firstNumber(amount) ?? 0] as const)
+    .filter(([, amount]) => amount > 0));
+}
+
+function parseSkill(raw: unknown): GrowthSkill {
+  const skill = recordValue(raw) ?? {};
+  const practice = recordValue(skill.practice) ?? {};
+  return {
+    id: firstString(skill.skill_id) ?? '',
+    name: firstString(skill.name, skill.skill_id) ?? 'Skill',
+    role: firstString(skill.role) ?? '',
+    description: firstString(skill.description) ?? '',
+    rank: firstNumber(skill.rank) ?? 0,
+    practice: {
+      earned: firstNumber(practice.earned) ?? 0,
+      needed: Math.max(1, firstNumber(practice.needed) ?? 50),
+      full: practice.full === true,
+      maxed: practice.maxed === true,
+    },
+    ranks: list(skill.ranks).map((row) => {
+      const rank = recordValue(row) ?? {};
+      return { rank: firstNumber(rank.rank) ?? 0, state: nodeState(rank.state), effects: firstString(rank.effects) ?? '', needs: needs(rank.needs) };
+    }),
+  };
+}
+
+function parseAbility(raw: unknown): GrowthAbility {
+  const ability = recordValue(raw) ?? {};
+  const skill = recordValue(ability.skill);
+  return {
+    id: firstString(ability.ability_id) ?? '',
+    name: firstString(ability.name, ability.ability_id) ?? 'Ability',
+    icon: firstString(ability.icon) ?? '✦',
+    description: firstString(ability.description) ?? '',
+    kind: firstString(ability.kind) ?? 'active',
+    tier: firstNumber(ability.tier) ?? 1,
+    capstone: ability.capstone === true,
+    levelRequired: firstNumber(ability.level_required) ?? 1,
+    points: firstNumber(ability.points) ?? 2,
+    skill: skill ? { skillId: firstString(skill.skill_id) ?? '', rank: firstNumber(skill.rank) ?? 1 } : undefined,
+    parents: list(ability.parents).map(String),
+    augment: firstString(ability.augment),
+    augmentName: firstString(ability.augment_name),
+    cost: numbers(ability.cost),
+    cooldown: firstNumber(ability.cooldown) ?? 0,
+    state: nodeState(ability.state),
+    needs: needs(ability.needs),
+    hotbarSlot: firstString(ability.hotbar_slot),
+  };
+}
+
+/** The `growth` the session read carries, typed; undefined when the campaign has no growth tree. */
+export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
+  const growth = recordValue(recordValue(payload)?.growth);
+  if (!growth) return undefined;
+  const services = recordValue(growth.services) ?? {};
+  const respec = recordValue(services.respec) ?? {};
+  const pools = recordValue(growth.pools) ?? {};
+  return {
+    level: firstNumber(growth.level) ?? 1,
+    points: firstNumber(growth.points) ?? 0,
+    pathId: firstString(growth.path_id) ?? '',
+    pools: { stamina: firstString(pools.stamina) ?? 'Stamina', power: firstString(pools.power) ?? 'Power' },
+    paths: list(growth.paths).map((raw) => {
+      const path = recordValue(raw) ?? {};
+      return {
+        id: firstString(path.path_id) ?? '',
+        name: firstString(path.name, path.path_id) ?? 'Path',
+        summary: firstString(path.summary) ?? '',
+        capability: firstString(path.capability) ?? '',
+        chosen: path.chosen === true,
+        skills: list(path.skills).map(parseSkill),
+        abilities: list(path.abilities).map(parseAbility),
+      };
+    }),
+    attributes: list(growth.attributes).map((raw) => {
+      const row = recordValue(raw) ?? {};
+      return {
+        attribute: firstString(row.attribute) ?? '',
+        score: firstNumber(row.score) ?? 10,
+        raised: firstNumber(row.raised) ?? 0,
+        state: nodeState(row.state),
+        needs: needs(row.needs),
+      };
+    }),
+    services: {
+      installer: firstString(services.installer),
+      installerWords: list(services.installer_words).map(String),
+      trainer: firstString(services.trainer),
+      trainerWords: list(services.trainer_words).map(String),
+      capacity: firstNumber(services.capacity) ?? 0,
+      augments: list(services.augments).map((raw) => {
+        const row = recordValue(raw) ?? {};
+        return {
+          id: firstString(row.augment_id) ?? '',
+          name: firstString(row.name, row.augment_id) ?? 'Augment',
+          description: firstString(row.description) ?? '',
+          installed: row.installed === true,
+          price: firstString(row.price) ?? '',
+          canInstall: row.can_install === true,
+          canRemove: row.can_remove === true,
+        };
+      }),
+      respec: { points: firstNumber(respec.points) ?? 0, price: firstString(respec.price) ?? '', offered: respec.offered === true },
+    },
+  };
+}
+
+/** A path's abilities as branches: each hangs off its parent if it has one on the path, else off the skill rank it
+ * needs, else off the path itself. */
+export function layoutPath(path: GrowthPath): PathLayout {
+  const byId = new Map(path.abilities.map((ability) => [ability.id, ability]));
+  const branches = new Map(path.abilities.map((ability) => [ability.id, { ability, children: [] as GrowthBranch[] }]));
+  const bySkill = new Map<string, Array<{ rank: number; branch: GrowthBranch }>>();
+  const loose: GrowthBranch[] = [];
+  const skillIds = new Set(path.skills.map((skill) => skill.id));
+  for (const ability of path.abilities) {
+    const branch = branches.get(ability.id)!;
+    const parent = ability.parents.find((id) => byId.has(id));
+    if (parent) {
+      branches.get(parent)!.children.push(branch);
+    } else if (ability.skill && skillIds.has(ability.skill.skillId)) {
+      const rows = bySkill.get(ability.skill.skillId) ?? [];
+      rows.push({ rank: ability.skill.rank, branch });
+      bySkill.set(ability.skill.skillId, rows);
+    } else {
+      loose.push(branch);
+    }
+  }
+  for (const rows of bySkill.values()) rows.sort((left, right) => left.rank - right.rank || left.branch.ability.tier - right.branch.ability.tier);
+  return { bySkill, loose };
+}
+
+/** The first hotbar slot (1 to 10) no ability holds. */
+export function freeHotbarSlot(tree: GrowthTree): string | undefined {
+  const held = new Set(tree.paths.flatMap((path) => path.abilities.map((ability) => ability.hotbarSlot)).filter(Boolean));
+  return Array.from({ length: 10 }, (_, index) => String(index + 1)).find((slot) => !held.has(slot));
+}
+
+/** A cost in the world's words: "6 Stamina · 1 turn cooldown". */
+export function abilityCostLine(ability: GrowthAbility): string {
+  const paid = Object.entries(ability.cost).map(([pool, amount]) => `${amount} ${pool}`);
+  if (ability.cooldown > 0) paid.push(`${ability.cooldown} turn${ability.cooldown === 1 ? '' : 's'} cooldown`);
+  return paid.join(' · ') || 'No cost';
+}
+
+/** What stands in the way, in one line: "needs level 3, Marksmanship 2, 2 points". */
+export function needsLine(rows: GrowthNeed[]): string {
+  return rows.length ? `Needs ${rows.map((row) => row.words).join(', ')}` : '';
+}

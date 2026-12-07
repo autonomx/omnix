@@ -65,9 +65,12 @@ def hidden_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _bonus(simulation: Mapping[str, Any]) -> int:
+    """What the hero's best searching skill gives (the check effects of their skill for searching or noticing)."""
+    from app.apps.rpg.rules.player import tree as growth_tree
+
     skills = _d(_d(_sections.player_state_of(simulation)).get("skills"))
-    return max(int(_d(skills.get(name)).get("level") or 0) for name in ("perception", "survival", "investigation")) \
-        if skills else 0
+    found = [growth_tree.check_skill(skills, kind) for kind in ("search", "notice")]
+    return max([growth_tree.hero_effects(_d(skills.get(skill))).get("check", 0) for skill in found if skill] or [0])
 
 
 def explore(document: Mapping[str, Any]) -> Explored:

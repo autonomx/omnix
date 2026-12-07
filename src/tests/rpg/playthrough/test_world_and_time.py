@@ -56,15 +56,27 @@ def test_a_place_further_off_is_one_journey_stopping_where_the_road_is_barred(la
 
 
 @pytest.mark.parametrize("world", in_worlds())
-def test_skill_practice_up_to_a_level(launch, world) -> None:
-    """RQ-5.3: an hour's practice is 5 experience in the skill; rank 1 takes 50 (progression.md)."""
+def test_skill_practice_fills_a_rank_that_a_point_buys(launch, world) -> None:
+    """An hour's practice is 5 toward the next rank; 50 fills rank 1's, and then a point buys it (ability-trees.md):
+    practice alone never raises a rank."""
+    from app.apps.rpg.session.service import load_session, save_session
+    from tests.rpg.playthrough.campaigns import blade_skill
+
     play = launch(world)
+    skill_id, name = blade_skill(world)
     for _ in range(10):
-        play.turn("Practice swordsmanship with a careful training drill.")
-    skill = play.player_state()["skills"]["swordsmanship"]
-    assert skill["level"] == 1 and skill["xp"] == 0 and skill["xp_to_next"] == 100
-    assert "Swordsmanship rises to rank 1." in play.model.told()
-    assert play.public()["player"]["skills"]["swordsmanship"]["level"] == 1  # the sheet shows it
+        play.turn(f"Practice {name.lower()} with a careful training drill.")
+    skill = play.player_state()["skills"][skill_id]
+    assert skill["level"] == 0 and skill["practiced"] == 1 and skill["xp"] == 0 and skill["xp_to_next"] == 100
+    assert f"Your {name} practice is full: a point now buys rank 1." in play.model.told()
+    full = play.turn(f"Practice {name.lower()} with a careful training drill.")  # a full bar waits for its point
+    assert full["visible_response"]["plain_text"] == f"Your {name} practice is full: a point buys its next rank."
+    session = load_session(play.session_id)
+    session["simulation_state"]["player_state"]["unspent_points"] = 1  # a level's point
+    save_session(session, compact=False)
+    play.turn(f"put a point in {name}")
+    assert play.player_state()["skills"][skill_id]["level"] == 1 and play.player_state()["unspent_points"] == 0
+    assert play.public()["player"]["skills"][skill_id]["level"] == 1  # the sheet shows it
 
 
 @pytest.mark.parametrize("world", in_worlds())

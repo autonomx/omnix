@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:63209f8d4777bc072e35d86f6e9aba1e50721817a9b21ca4cef0c9f37b846cff",
+    "document_hash": "sha256:f60fdd6d358ac00cbca662f6a4a779a66fe6bcfe8cd07394d6be0048f6631c97",
     "facts": {
       "combat": {
         "active": false,
@@ -31,22 +31,26 @@
       },
       "skills": {
         "archery": {
+          "level": 1,
+          "xp": 0
+        },
+        "blades": {
           "level": 0,
           "xp": 0
         },
-        "defense": {
+        "brandfire": {
           "level": 0,
           "xp": 0
         },
-        "intimidation": {
+        "echo_art": {
           "level": 0,
           "xp": 0
         },
-        "investigation": {
+        "herbcraft": {
           "level": 0,
           "xp": 0
         },
-        "magic": {
+        "lore": {
           "level": 0,
           "xp": 0
         },
@@ -54,11 +58,23 @@
           "level": 0,
           "xp": 0
         },
+        "rootsong": {
+          "level": 0,
+          "xp": 0
+        },
         "stealth": {
           "level": 0,
           "xp": 0
         },
-        "swordsmanship": {
+        "warding": {
+          "level": 0,
+          "xp": 0
+        },
+        "waystep": {
+          "level": 0,
+          "xp": 0
+        },
+        "weavecraft": {
           "level": 0,
           "xp": 0
         }
@@ -80,7 +96,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:07e2974ca514fd592039f99f937e4ad769540ece31da0db7d2a40b04f1e29be8",
+      "document_hash": "sha256:e130cdafe23acef06fbb5b92d0011a1449177356e2d55a0e0a60c5db29d43b1d",
       "facts": {
         "combat": {
           "active": false,
@@ -111,22 +127,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -134,11 +154,23 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
             "level": 0,
             "xp": 0
           }
@@ -214,7 +246,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:dafe225139923241ecbdd6148cacca064875df08275f8322badcb5e2c4a1ef01",
+      "document_hash": "sha256:63ac45be1282355f6e39c4513d855b6ab582eb8b98496925a0d370ce74fc65f3",
       "facts": {
         "combat": {
           "active": false,
@@ -245,22 +277,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -268,11 +304,23 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
             "level": 0,
             "xp": 0
           }
@@ -360,7 +408,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:7eee43b79ecde2ad34e8803ef21a67d598a2f048d8d3ca581ecafcee513e7333",
+      "document_hash": "sha256:36415f08f5c1d711342a53618ff88a83c2808b61b94c343b6862c81bdfc7d54d",
       "facts": {
         "combat": {
           "active": false,
@@ -393,22 +441,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -416,11 +468,23 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
             "level": 0,
             "xp": 0
           }
@@ -504,7 +568,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:ac30cd3f2cf7a61ae5f9b62a05cc8ca8b8b0d7ddd59c4962ac33ea9f5aae9092",
+      "document_hash": "sha256:05a8076bb4f987472c7de0979fef96e7ce7d18f59860bcc884f98b7cf4505832",
       "facts": {
         "combat": {
           "active": false,
@@ -537,22 +601,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -560,11 +628,23 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
             "level": 0,
             "xp": 0
           }
@@ -643,7 +723,7 @@
     {
       "changes": {
         "skills": {
-          "swordsmanship": {
+          "blades": {
             "level": 0,
             "xp": 5
           }
@@ -654,7 +734,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:ac9f221d92efa5b1769b4234fc1bd1630318e432f76d74928000da327fdf8213",
+      "document_hash": "sha256:514b0c7dbbcba288490592d8409ae350cc9dcf12098c6ca2be0578d0f0981ae0",
       "facts": {
         "combat": {
           "active": false,
@@ -687,22 +767,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -710,13 +794,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -795,7 +891,7 @@
         "title": "Wren — Starfall Grove"
       },
       "status": 200,
-      "step": "Practice swordsmanship with a careful training drill.",
+      "step": "Practice blades with a careful training drill.",
       "turn_rows": 1
     },
     {
@@ -819,7 +915,7 @@
           "thirst": 3
         }
       },
-      "document_hash": "sha256:f53b39261c6164634fed07d5cfe92bec2e52eccf479a4212fde4cd11737e1abc",
+      "document_hash": "sha256:0ac88631d331c80e48b15d29f99625569757565caddfde18e77689847c94fe81",
       "facts": {
         "combat": {
           "active": false,
@@ -856,22 +952,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -879,13 +979,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -1004,7 +1116,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:08200485f7a4c27a9de8c35ad6ba0b7c1f9c6bf12695b5c229cc2d9ae834d83e",
+      "document_hash": "sha256:55c0fcfc9be117e22110ff15b1f89787314eab59cd157457b6eea83c01472c4c",
       "facts": {
         "combat": {
           "active": false,
@@ -1041,22 +1153,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -1064,13 +1180,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -1145,7 +1273,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:7e0f735bfbf1b186e1eee495ea1e15806acb73be2c979265b2c774860ca6ff2c",
+      "document_hash": "sha256:aab294cbf6a303b345f36707eb824dec69549161c91d287600d66fabfeb820b4",
       "facts": {
         "combat": {
           "active": false,
@@ -1182,22 +1310,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -1205,13 +1337,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -1292,7 +1436,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:a2418cafd8f0ee25c324a100b289e4f6910a6194004e23e9dd48ded2d2ea94b4",
+      "document_hash": "sha256:c7b8bc575a2206958b90154d8ecb8cb94cd4e54669186d332bbb3e1e7605d84e",
       "facts": {
         "combat": {
           "active": false,
@@ -1329,22 +1473,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -1352,13 +1500,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -1369,6 +1529,7 @@
         "turn_count": 9
       },
       "model_calls": [
+        "dialogue",
         "dialogue",
         "dialogue",
         "intent"
@@ -1435,7 +1596,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:769061758b97bc81f0ab0d02bb977d09c9fdbb48f9560afbcb8c2e22f2bfb3c9",
+      "document_hash": "sha256:07b23ec1a34c023a5667255f4f7ed726510cc1401aaed392c8af227667c27b58",
       "facts": {
         "combat": {
           "active": false,
@@ -1473,22 +1634,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -1496,13 +1661,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -1542,11 +1719,11 @@
       ],
       "response": {
         "changed_domains": [
-          "knowledge",
           "time",
           "inventory",
           "economy",
           "world",
+          "knowledge",
           "direction",
           "narrative"
         ],
@@ -1554,11 +1731,11 @@
         "state": {
           "changed": true,
           "changed_domains": [
-            "knowledge",
             "time",
             "inventory",
             "economy",
             "world",
+            "knowledge",
             "direction",
             "narrative"
           ],
@@ -1589,7 +1766,7 @@
         },
         "purse_copper": 5
       },
-      "document_hash": "sha256:ceec81295f4d2eeb944e9c2f391c86178af973096713df0775a2b261cb3a4bf5",
+      "document_hash": "sha256:ec26aa34540ecfb8eeea77e444efbd73cd56fdb13e1be4604d1ac80fbda410b2",
       "facts": {
         "combat": {
           "active": false,
@@ -1625,22 +1802,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -1648,13 +1829,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -1728,7 +1921,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:a0b5b8bc72908d80532f0d068d3369dad438877dccb66c1e152509114b69654b",
+      "document_hash": "sha256:954f79655178ba79c19b8d9d72c7e7f40ebcb69878d35cb69f7ca80a73d3b751",
       "facts": {
         "combat": {
           "active": false,
@@ -1764,22 +1957,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -1787,13 +1984,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -1875,7 +2084,7 @@
           "thirst": 3
         }
       },
-      "document_hash": "sha256:7c2c8883aed88a3fb2d6d9adf744069a842fad41af477d98589eaab0f5774cb5",
+      "document_hash": "sha256:fbfecd021cb4f526d667f2b4ffe700e2d65a2b6d61a8b9010c1087c2e91919a5",
       "facts": {
         "combat": {
           "active": false,
@@ -1910,22 +2119,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -1933,13 +2146,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -2043,7 +2268,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:aba514604c94cc11d0935ababb25c413f3d0efe3fd2e4190769165ccea85b4da",
+      "document_hash": "sha256:490ce95cc087ee8c51508e32822fed5e80927d2244e526a881f5b2e653fde0f2",
       "facts": {
         "combat": {
           "active": false,
@@ -2078,22 +2303,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -2101,13 +2330,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -2200,7 +2441,7 @@
           "thirst": 3
         }
       },
-      "document_hash": "sha256:04563d8ebc2e85d590870b6bf3f537c96ad6a88d05312b0dd1ba02f24533effb",
+      "document_hash": "sha256:697684431fecdfa2d81f852e8c29ee807f5e4f14692182406e5e7fb85e5fd5f3",
       "facts": {
         "combat": {
           "active": false,
@@ -2236,22 +2477,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -2259,13 +2504,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -2360,7 +2617,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:09c84a2d0e4d618fc9b4ec39985438eaf24295f05dc98ac80db645d6ba91fe9c",
+      "document_hash": "sha256:3804f434b385f5e28126eebc71c84895e0ecddb220fad4a618790d2e20e94699",
       "facts": {
         "combat": {
           "active": false,
@@ -2396,22 +2653,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -2419,13 +2680,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -2493,7 +2766,7 @@
           "hunger": -15
         }
       },
-      "document_hash": "sha256:8a6244773174da457ffe325e41888f727597f8826b5081317b6b9a4e84fc9d0e",
+      "document_hash": "sha256:4be1a4ce2b378eccbffe311a16b0b09839e678a3155bf051aadf4af711236434",
       "facts": {
         "combat": {
           "active": false,
@@ -2529,22 +2802,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -2552,13 +2829,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -2631,7 +2920,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:44607c731ca13bbda325dea441f4db60f56f3b872074a2a9cba9bb5abbc8bd34",
+      "document_hash": "sha256:01234e5d984a8a070071d2aa3ca378954ef13a720ad60dbf812ea374e481e892",
       "facts": {
         "combat": {
           "active": false,
@@ -2667,22 +2956,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -2690,13 +2983,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -2785,7 +3090,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:a6e63f7e144304aeb2856cbaf96135bec03a2ffcf07436fb14cfc135b81958ff",
+      "document_hash": "sha256:29505ca50e98faf0456749fffd0a9fbaf7edabe31b7036b317c1b546aa6a4d31",
       "facts": {
         "combat": {
           "active": false,
@@ -2820,22 +3125,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -2843,13 +3152,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -2942,7 +3263,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:e438ca4ed68f8dd09606d1b2177d4fd581fee5e02b1bfb9cfabb5bba7f90531c",
+      "document_hash": "sha256:f5eac9190e2d3d00259089b597334dea76f7f70e679ad511afc912e69ab20016",
       "facts": {
         "combat": {
           "active": false,
@@ -2977,22 +3298,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -3000,13 +3325,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -3093,7 +3430,7 @@
           "thirst": 3
         }
       },
-      "document_hash": "sha256:8f78a0ca3180fc2202a04c107d7d042468b7ef2cc883d068e5b2414bfb90508f",
+      "document_hash": "sha256:1d62ac9593fc97c0878e46445c37f91740b9ed1feddbfa0c7cef0243a9220ae5",
       "facts": {
         "combat": {
           "active": true,
@@ -3130,22 +3467,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -3153,13 +3494,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -3289,7 +3642,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:6b8e29c9c3e6e7d6509199413d6e30b439926018ecf9727ecec5cff3b1048b06",
+      "document_hash": "sha256:b698c33f26fbc808abd9e9dbabf99438215eac0d5d1265883f03ec30d50ed848",
       "facts": {
         "combat": {
           "active": true,
@@ -3326,22 +3679,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -3349,13 +3706,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -3433,7 +3802,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:73933e28c5ba9ecf9addb1afbec17b1cbd907fa37e968d398ea1f29bf6628fed",
+      "document_hash": "sha256:50d2acd42c65055ef53d9aa836d8c94f165af614a5c2edce60129f9781956e00",
       "facts": {
         "combat": {
           "active": true,
@@ -3470,22 +3839,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -3493,13 +3866,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -3549,13 +3934,19 @@
           }
         },
         "hp": -3,
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 5
+          }
+        },
         "survival": {
           "fatigue": 1,
           "hunger": 1,
           "thirst": 2
         }
       },
-      "document_hash": "sha256:9746d9ff695c7b3a0ddc4d8a3eb1e10efa04a5a5f25d1357b867f922f3480792",
+      "document_hash": "sha256:16f85d025908efa9267206fdad8e4ebd989753bffd9a3bc1a479b82801816732",
       "facts": {
         "combat": {
           "active": true,
@@ -3592,22 +3983,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 5
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -3615,13 +4010,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -3695,24 +4102,30 @@
       "changes": {
         "combat": {
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
         },
         "hp": -4,
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 10
+          }
+        },
         "survival": {
           "fatigue": 1,
           "hunger": 1,
           "thirst": 2
         }
       },
-      "document_hash": "sha256:a6f953767119a441d4b96989ac1532941d0364686671adc79c8ff5170752c3b0",
+      "document_hash": "sha256:671d4b61d436dfae8e0ada685a88d9fce4eaf726d88f5fe5400d9d4aac1fd1d8",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
@@ -3744,22 +4157,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -3767,13 +4184,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -3854,12 +4283,12 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:b9f20818bd8bfc5ce831e1af01c7e8007228ae5b5acf2b14d82e01a64bd37559",
+      "document_hash": "sha256:dc83a080a7245320b6df7ea846e44ce91db6903e2fe5a528938a771589ebe71c",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
@@ -3891,22 +4320,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -3914,13 +4347,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -3993,12 +4438,12 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:d11cff6088562a6f6e46e61cfe52cfe20ec01a9459b1ce50d7165c78f6023e6f",
+      "document_hash": "sha256:bffd5b9cc5b30442e99e176125a3a14b00bd6407adfc918eda6d31f0506f3045",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
@@ -4029,22 +4474,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -4052,13 +4501,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -4135,12 +4596,12 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:03587985d1c4e4e4154e20d2e1c526207cb3ca402915384b2c1dfb72c0403be4",
+      "document_hash": "sha256:b871b89826e3d3845e66781de1626595b9d199671f8168e8d5501e2e6149f7b0",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
@@ -4171,22 +4632,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -4194,13 +4659,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -4273,12 +4750,12 @@
           "thirst": 3
         }
       },
-      "document_hash": "sha256:2114e78d65fda1d3a5df96ac6cb8aedbc962d045416266c0a536962b98433183",
+      "document_hash": "sha256:ec710b4a21cb69148db66f28099bcb93d20080bc6b0fd175bbeb371c155bc1c8",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
@@ -4313,22 +4790,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -4336,13 +4817,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -4463,12 +4956,12 @@
           "thirst": 3
         }
       },
-      "document_hash": "sha256:6d828c40b32e40e1d6c85f78c1cec53b578a8e8782b440904b0fd756f30dd5bf",
+      "document_hash": "sha256:b5933dfe9caeb7e5b6af0ed94b27bf553a6b50b395fd62ee20fc12ec63803bc3",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
@@ -4500,22 +4993,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -4523,13 +5020,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {
@@ -4630,12 +5139,12 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:9611b2d2d42bf3e22aa62a03dd4c663493649bfd7afcd9da67ec60338a189be6",
+      "document_hash": "sha256:e434ab6ccf9d8afabacd36f97b084f9e08d9664d8cad3a0ad23e3f39011e527e",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 6,
+            "enemy:creature-echo-wolf:1": 5,
             "npc:liora-fen": 100,
             "player": 92
           }
@@ -4667,22 +5176,26 @@
         },
         "skills": {
           "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
             "level": 0,
             "xp": 0
           },
-          "defense": {
+          "echo_art": {
             "level": 0,
             "xp": 0
           },
-          "intimidation": {
+          "herbcraft": {
             "level": 0,
             "xp": 0
           },
-          "investigation": {
-            "level": 0,
-            "xp": 0
-          },
-          "magic": {
+          "lore": {
             "level": 0,
             "xp": 0
           },
@@ -4690,13 +5203,25 @@
             "level": 0,
             "xp": 0
           },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
           "stealth": {
             "level": 0,
             "xp": 0
           },
-          "swordsmanship": {
+          "warding": {
             "level": 0,
-            "xp": 5
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
           }
         },
         "survival": {

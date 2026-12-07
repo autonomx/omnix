@@ -23,6 +23,7 @@ import { RpgWorldPlaySectionsPanel } from './RpgWorldPlaySectionsPanel';
 import { RpgLoreReviewPanel } from './RpgLoreReviewPanel';
 import { RpgWorldScenarioAuthoringPanel } from './RpgWorldScenarioAuthoringPanel';
 import { RpgWorldDrawnMaps } from './RpgWorldDrawnMaps';
+import { RpgWorldProgressionPanel } from './RpgWorldProgressionPanel';
 import { RpgWorldVisualMapPanel } from './RpgWorldVisualMapPanel';
 import './RpgWorldFinalizedDesign.css';
 import './RpgWorldCompletionDesign.css';
@@ -45,7 +46,7 @@ const GROUPS: Array<{ id: RpgAuthoringGroup; label: string }> = [
   { id: 'game-master', label: 'Game Master' },
 ];
 
-const DEDICATED_SECTIONS = ['advanced', 'generation', 'images', 'map', 'play', 'scenarios'];
+const DEDICATED_SECTIONS = ['advanced', 'generation', 'images', 'map', 'play', 'progression', 'scenarios'];
 
 // The world's own settings a dedicated page shows (the game master's stories, dynamic-quests.md Q-21).
 interface WorldSettings {
@@ -69,6 +70,8 @@ const WORLD_PANELS: Record<string, (worldId: string, settings: WorldSettings) =>
       onPopulation={(population) => onSaveWorld({ metadata: { population } })}
     />
   ),
+  // How its heroes grow: the world's growth tree (ability-trees.md, Q-41).
+  progression: (worldId) => <RpgWorldProgressionPanel key={worldId} worldId={worldId} />,
   review: (worldId) => <RpgLoreReviewPanel worldId={worldId} />,
   scenarios: (worldId) => <RpgWorldScenarioAuthoringPanel worldId={worldId} />,
 };
@@ -103,6 +106,7 @@ const SECTION_ICONS: Record<string, string> = {
   quests: '✎',
   scenarios: '▶',
   play: '⚖',
+  progression: '⟰',
   advanced: '⋯',
 };
 
@@ -180,12 +184,9 @@ export function RpgWorldEditorShell({
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLElement>(null);
-  const [sectionId, setSectionId] = useState(
-    initialRoute?.worldId === worldId ? initialRoute.sectionId : 'overview',
-  );
-  const [entityId, setEntityId] = useState<string | null>(
-    initialRoute?.worldId === worldId ? initialRoute.entityId ?? null : null,
-  );
+  const routed = initialRoute?.worldId === worldId ? initialRoute : null;
+  const [sectionId, setSectionId] = useState(routed ? routed.sectionId : 'overview');
+  const [entityId, setEntityId] = useState<string | null>(routed?.entityId ?? null);
   const manifestQuery = useQuery({
     queryKey: ['feature', 'rpg', 'world-authoring-manifest', worldId],
     queryFn: () => rpgWorldAuthoringClient.manifest(worldId),

@@ -7,6 +7,7 @@ one, folded or dropped, only while it is still pending: a proposal another turn 
 """
 from __future__ import annotations
 
+import json
 from typing import Any, Iterable
 
 from app.persistence.errors import RevisionConflict
@@ -78,6 +79,33 @@ class PostgresRpgProposalRepository:
         ).fetchall()
         return [_proposal(row) for row in rows]
 
+    def pending_of_kind(self, context: TenantContext, campaign_id: str, kind: str) -> list[dict[str, Any]]:
+        """Every pending proposal of one kind, whatever its revision and however many wait: what a source checks
+        before giving again (``pending`` stops at ``PENDING_READ_LIMIT``)."""
+        rows = self.connection.execute(
+            f"""
+            SELECT {_COLUMNS} FROM omnix_rpg_proposals
+             WHERE workspace_id = %s AND campaign_id = %s AND kind = %s AND status = 'pending'
+             ORDER BY after_revision, proposal_id
+            """,
+            (context.workspace_id, campaign_id, kind),
+        ).fetchall()
+        return [_proposal(row) for row in rows]
+
+    def last_refusal(self, context: TenantContext, campaign_id: str, kind: str, draft_id: str,
+                     package: dict[str, Any]) -> str:
+        """Why a rule last refused a proposal of ``kind`` for this draft as it is now (its ``package``: a draft
+        written again since is a new one; a rewind's drop is no refusal); "" when none was refused (director-quests.md,
+        The preview)."""
+        row = self.connection.execute(
+            "SELECT drop_reason FROM omnix_rpg_proposals WHERE workspace_id = %s AND campaign_id = %s AND kind = %s"
+            " AND status = 'dropped' AND drop_reason <> 'rewound' AND payload_jsonb->>'draft_id' = %s"
+            " AND payload_jsonb->'package' = %s::jsonb"
+            " ORDER BY settled_revision DESC NULLS LAST, proposal_id DESC LIMIT 1",
+            (context.workspace_id, campaign_id, kind, draft_id, json.dumps(package, ensure_ascii=False)),
+        ).fetchone()
+        return str(row[0] or "") if row is not None else ""
+
     def get(self, context: TenantContext, campaign_id: str, proposal_id: str) -> dict[str, Any] | None:
         row = self.connection.execute(
             f"SELECT {_COLUMNS} FROM omnix_rpg_proposals "
@@ -104,6 +132,15 @@ class PostgresRpgProposalRepository:
             ).fetchone()
             if row is None:
                 raise ProposalAlreadySettled(f"proposal {proposal_id} of campaign {campaign_id} is no longer pending")
+
+
+def pending_proposals_of_kind(session_id: str, kind: str) -> list[dict[str, Any]]:
+    """A campaign's pending proposals of one kind (``ProposalRepository.pending_of_kind``)."""
+    from app.persistence.unit_of_work import unit_of_work
+    from app.runtime.tenant_context import current_tenant
+
+    with unit_of_work() as work:
+        return work.rpg_proposals.pending_of_kind(current_tenant(), session_id, kind)
 
 
 def record_proposals(session_id: str, proposals: Iterable[Any]) -> int:

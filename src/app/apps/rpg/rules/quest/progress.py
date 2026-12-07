@@ -29,7 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.quest import story
+from app.apps.rpg.rules.quest import director, story
 from app.apps.rpg.foundation.state import access as _sections
 
 FAILED_REGARD = -10  # a quest failed costs its giver's trust (quests.md)
@@ -192,8 +192,18 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             if stage < len(steps):  # the last step is told by the quest's completion
                 lines.append(QuestNotice(f"{title}: {done}. Next: {following}."))
         if stage >= len(steps) and stage > int(progress.get("stage") or 0):
-            if quest.get("story") is True and int(quest.get("chapter") or 1) < int(quest.get("chapters") or 1) \
-                    and not story.ending_reached(quest, facts):
+            more = quest.get("story") is True and int(quest.get("chapter") or 1) < int(quest.get("chapters") or 1)
+            if more and _s(quest.get("director")):
+                # A director's quest: its next chapter was written with the rest; it ends only after the last
+                # (director-quests.md), unless the stored chapter no longer fits the campaign.
+                added = director.next_chapter(simulation, quest, facts)
+                if added is not None:
+                    changes.append(added)
+                    lines.append(QuestNotice(f"{title}: {_s(steps[-1].get('summary')) or 'a chapter'}. "
+                                             f"Next: {_s(added.steps[0].get('summary'))}."))
+                    continue
+                lines.append(QuestNotice(f"{title} cannot go on as it was written."))
+            elif more and not story.ending_reached(quest, facts):
                 # A chapter's end, with the story not at an ending: its next chapter is written from here (section 5).
                 changes.append(QuestStatusChanged(quest_id=quest_id, status="awaiting_chapter"))
                 lines.append(QuestNotice(f"{title}: {_s(steps[-1].get('summary')) or 'a chapter'}. "
@@ -252,12 +262,12 @@ def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("the hero already has it")
     if not quest_open(simulation, quest):
         return refused("its facts close it")
-    limit = allows(simulation, "quest")
+    limit = allows(simulation, "quest", answering=_s(payload.get("direction")))
     if limit:
         return refused(limit)
     giver = _s(quest.get("giver_id")) or "world"
     return Folded([QuestOffered(quest_id=quest_id, npc_id=giver, quest={**quest, "status": "available"}),
-                   counted(simulation, "quest")])
+                   counted(simulation, "quest", answering=_s(payload.get("direction")))])
 
 
 def open_steps(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str, str]]:

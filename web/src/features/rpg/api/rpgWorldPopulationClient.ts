@@ -28,7 +28,7 @@ export interface RpgPopulationUnit {
   crowd: Record<string, Record<string, number>>;
 }
 
-export type RpgWorldPopulationState = components['schemas']['RpgWorldPopulationResponse'] & { units: RpgPopulationUnit[] };
+export type RpgWorldPopulationState = Omit<components['schemas']['RpgWorldPopulationResponse'], 'units'> & { units: RpgPopulationUnit[] };
 
 function populationMessage(error: ApiError): string {
   if (error.status === 409) return 'This town is being peopled right now; try again in a minute.';
@@ -40,9 +40,9 @@ const path = (worldId: string) => ({ params: { path: { world_id: worldId } } });
 
 export const rpgWorldPopulationClient = {
   state: async (worldId: string): Promise<RpgWorldPopulationState> => await unwrapAs(
-    api.GET('/api/rpg/worlds/{world_id}/population', path(worldId)), populationMessage) as RpgWorldPopulationState,
+    api.GET('/api/rpg/worlds/{world_id}/population', path(worldId)), populationMessage) as unknown as RpgWorldPopulationState,
   /** Forget a town's people: the next hero to arrive has them made anew; campaigns that have them keep theirs. */
   regenerate: async (worldId: string, unitId: string): Promise<RpgWorldPopulationState> => await unwrapAs(
     api.POST('/api/rpg/worlds/{world_id}/population/regenerate', { ...path(worldId), body: { unit_id: unitId } }),
-    populationMessage) as RpgWorldPopulationState,
+    populationMessage) as unknown as RpgWorldPopulationState,
 };

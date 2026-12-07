@@ -42,9 +42,13 @@ FOLD_IN_OWNERS: dict[str, str] = {
     # A story made from a lead, and a story's next chapter (docs/rpg/design/dynamic-quests.md, 3 and 5).
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
+    # A player's own quest, from their brief, accepted from its preview (docs/rpg/design/director-quests.md).
+    "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     # A town's made people, a slice a turn, and a light one made full (docs/rpg/design/population.md, 4 and 6).
     "population": "app.apps.rpg.rules.population:fold_population",
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
+    # What came of a player's direction (game-master-directions.md): folded after the rest, knowing what folded.
+    "gm_direction": "app.apps.rpg.rules.direction:fold_direction",
 }
 # A turn folds in at most this many of an area's entries, places first, then people, then the rest (EV-10); the
 # others stay pending for the turns after.
@@ -90,8 +94,11 @@ def fold_in(document: dict[str, Any], proposals: Iterable[Proposal]) -> tuple[di
         if owner is None:
             dropped.append((proposal, f"no rule owns proposals of the kind {proposal.kind!r}"))
             continue
+        payload = proposal.payload
+        if proposal.kind == "gm_direction":  # whether the proposals answering the direction folded in, this turn
+            payload = {**payload, "folded": [row.proposal_id for row in folded]}
         try:
-            answer = owner(document, proposal.payload)
+            answer = owner(document, payload)
         except (ValidationError, ValueError, TypeError, ArithmeticError) as exc:  # a payload its rule cannot read
             dropped.append((proposal, f"unreadable: {type(exc).__name__}"))
             continue
@@ -124,8 +131,9 @@ def _capped(proposals: list[Proposal]) -> list[Proposal]:
     # A town's people come a slice a turn (population.md, 7): the lowest slice of the first unit pending.
     people = sorted((proposal for proposal in proposals if proposal.kind == "population"),
                     key=lambda proposal: (proposal.after_revision, int(proposal.payload.get("slice") or 0)))
-    return [proposal for proposal in proposals if proposal.kind not in {"gm_area", "population"}] + \
-        [proposal for proposal in area if id(proposal) in chosen] + people[:1]
+    return [proposal for proposal in proposals if proposal.kind not in {"gm_area", "population", "gm_direction"}] + \
+        [proposal for proposal in area if id(proposal) in chosen] + people[:1] + \
+        [proposal for proposal in proposals if proposal.kind == "gm_direction"]  # last: after what answers them
 
 
 def pending_proposals(session_id: str, document: Mapping[str, Any]) -> list[Proposal]:

@@ -266,6 +266,8 @@ describe('rpg UI state', () => {
               mana: { current: 8, max: 20 },
               xp: 350,
               xp_to_next: 500,
+              unspent_points: 3,
+              stats: { strength: 12, dexterity: 15, constitution: 9, intelligence: 10, wisdom: 11, charisma: 8 },
               currency: { gold: 17, silver: 5, copper: 2 },
               reputation: { label: 'Trusted', score: 18 },
               equipment: [{ name: 'Shortbow', slot: 'weapon' }],
@@ -289,6 +291,12 @@ describe('rpg UI state', () => {
     const state = createRpgWorkspaceState({ inventory, selectedSessionId: 'player-live' });
 
     expect(state.heroSummary).toMatchObject({ source: 'live', avatar: 'M', name: 'Mira Vale', subtitle: 'Level 4 • Scout', origin: 'Caravan outrider', xpLabel: '350 / 500', xpPercent: 70, gold: '17g 5s 2c' });
+    // The sheet's attributes with their modifiers, and the growth points waiting (ability-trees.md).
+    expect(state.heroSummary.pointsWaiting).toBe(3);
+    expect(state.heroSummary.attributes.map(({ id, value, modifier }) => [id, value, modifier])).toEqual([
+      ['strength', 12, '+1'], ['dexterity', 15, '+2'], ['constitution', 9, '-1'],
+      ['intelligence', 10, '+0'], ['wisdom', 11, '+0'], ['charisma', 8, '-1'],
+    ]);
     expect(state.heroStats).toEqual([
       { label: 'HP', value: '42 / 50', percent: 84, tone: 'danger' },
       { label: 'Stamina', value: '31 / 40', percent: 78, tone: 'success' },
@@ -797,7 +805,21 @@ describe('createRpgWorkspaceState and the campaign as loaded', () => {
       selectedSessionId: 'session:played',
       selectedSession: { manifest: listed.manifest, state: {}, here: { people: ['Helix', 7, ''], exits: ['Night Market'] } },
     });
-    expect(state.here).toEqual({ people: ['Helix'], exits: ['Night Market'] });
+    expect(state.here).toEqual({ people: ['Helix'], exits: ['Night Market'], talkTo: [], talkingWith: '' });
+  });
+
+  it('names the people here by id, and the one the hero is talking with', () => {
+    const talkTo = [{ id: 'npc:static', name: 'Brother Static' }, { id: 'npc:nadi', name: 'Nadi Vale' }, { id: '', name: 'No id' }];
+    const state = createRpgWorkspaceState({
+      inventory: { sessions: [listed] },
+      selectedSessionId: 'session:played',
+      selectedSession: {
+        manifest: listed.manifest, state: {}, here: { people: ['Brother Static', 'Nadi Vale'], exits: [], talk_to: talkTo },
+        runtime_state: { dialogue_focus: { target_id: 'npc:static' } },
+      },
+    });
+    expect(state.here.talkTo).toEqual(talkTo.slice(0, 2));
+    expect(state.here.talkingWith).toBe('npc:static');
   });
 
   it('keeps every quest with how it stands', () => {

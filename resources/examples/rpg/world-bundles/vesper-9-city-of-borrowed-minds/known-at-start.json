@@ -1,0 +1,17 @@
+{
+  "about": "What anyone living in Vesper-9 knows when a campaign begins: each topic's overview page and entries, as public or partially known lore. A topic not listed stays game-master canon until play reveals it. Hidden truths are never shown either way.",
+  "topics": {
+    "setting_rules": {"documents": "public", "entities": "public"},
+    "history_timeline": {"documents": "public", "entities": "public"},
+    "regions": {"documents": "public", "entities": "public"},
+    "places": {"documents": "public"},
+    "groups": {"documents": "public", "entities": "public"},
+    "cultures": {"documents": "public", "entities": "public"},
+    "networks": {"documents": "public", "entities": "partially_known"},
+    "technology_augmentations": {"documents": "public", "entities": "public"},
+    "equipment_vehicles": {"documents": "public", "entities": "public"},
+    "roles_archetypes": {"documents": "public", "entities": "public"},
+    "threats": {"documents": "public", "entities": "partially_known"},
+    "economy_law": {"documents": "public", "entities": "public"}
+  }
+}

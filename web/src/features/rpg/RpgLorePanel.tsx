@@ -328,16 +328,17 @@ export function RpgLorePanel({
           </div>
         </article>
 
+        {entries.length === 0 ? <div style={{ padding: '2px 18px 8px', opacity: 0.5, fontSize: 12 }}>No known entries yet</div> : null}
         {LORE_CATEGORY_ORDER.map((category) => {
           const rows = entries.filter((entry) => entry.category === category);
+          // A world has only some of these kinds of lore: a heading shows once something under it is known.
+          if (rows.length === 0) return null;
           return (
             <section aria-label={category} key={category} style={{ display: 'contents' }}>
               <div style={{ padding: '10px 12px 4px', opacity: 0.72, fontSize: 12, fontWeight: 800 }}>
                 {category} <span style={{ opacity: 0.7 }}>({rows.length})</span>
               </div>
-              {rows.length === 0 ? (
-                <div style={{ padding: '2px 18px 8px', opacity: 0.5, fontSize: 12 }}>No known entries yet</div>
-              ) : rows.map((entry) => (
+              {rows.map((entry) => (
                 <article
                   aria-pressed={selectedId === entry.id}
                   className={selectedId === entry.id ? 'active' : undefined}

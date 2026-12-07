@@ -41,9 +41,11 @@ MECHANIC_OWNERS = {
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "check": "app.apps.rpg.rules.checks",
     "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
+    "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
     "note_preference": "app.apps.rpg.rules.direction",  # a wish the game master's panel offered (EV-0)
     "explore": "app.apps.rpg.rules.exploration",  # a search for what is hidden (EV-10)
     "act": "app.apps.rpg.session.turn.resolution",  # a free action: no rule of the game decides it
+    "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",)
@@ -64,8 +66,10 @@ FOLD_IN_OWNERS = {
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
     "gm_chapter": "app.apps.rpg.rules.quest.story:fold_chapter",
+    "director_quest": "app.apps.rpg.rules.quest.director:fold_director",
     "population": "app.apps.rpg.rules.population:fold_population",
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
+    "gm_direction": "app.apps.rpg.rules.direction:fold_direction",  # what came of a player's direction
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -80,7 +84,10 @@ CHANGE_WRITES = {
     "hotbar_changed": {"player"},
     "check_resolved": {"player"},
     "invention_added": {"world", "inventory"},  # an invented item may lie where the hero can pick it up (EV-0)
-    "level_choice_made": {"player"},
+    "points_spent": {"player"},
+    "points_refunded": {"player"},
+    "augment_installed": {"player"},
+    "augment_removed": {"player"},
     # a rewind puts back the game of an earlier revision: the sheet and the simulation whole (paths above any one
     # section), and every section in them
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
@@ -175,6 +182,12 @@ def _examples(doc: dict) -> list:
         (c.PhaseEntered(actor_id="enemy:a", phase=1, told="It splits."), fighting),
         (c.DirectionTracked(last_event_turn=4, day=1, complication_scene="loc:x"), doc),
         (c.PreferenceNoted(kind="danger", value="more"), doc),
+        (c.DirectionGiven(direction_id="direction:5", text="A chase.", turn=5), doc),
+        (c.DirectionWithdrawn(direction_id="direction:5"),
+         reduce(doc, [c.DirectionGiven(direction_id="direction:5", text="A chase.", turn=5)])[0]),
+        (c.DirectionAnswered(direction_id="direction:5", status="done", turn=6),
+         reduce(doc, [c.DirectionGiven(direction_id="direction:5", text="A chase.", turn=5)])[0]),
+        (c.SettingsChanged(settings={"thirst": "slow", "time_pace": "fast"}), doc),
         (c.GuardSet(guard_id="player", guarded_id="enemy:a"), fighting),
         (c.BeatAdvanced(person_id=npc, goal_id="goal:x", beat="b1", location_id=here), doc),
         (c.RumourSpread(rumour_id="r:1@x", place_id=here, text="Word goes about."), doc),
@@ -209,8 +222,10 @@ def _examples(doc: dict) -> list:
         (c.FactEffectsAdded(quest_id="gm:c:story", effects=[{"when": {"quest:gm:c:story:ending": "e1"}}]), doc),
         (_peopled(here), doc),
         (c.PersonDeepened(npc_id="pop:00000000:wren"), reduce(doc, [_peopled(here)])[0]),
-        (c.LevelChoiceMade(choice="attribute", attribute="strength", value=12),
-         reduce(doc, [c.LevelReached(level=2, xp=0, xp_to_next=200, choices_pending=1)])[0]),
+        (c.PointsSpent(kind="attribute", points=1, attribute="strength", value=12),
+         reduce(doc, [c.LevelReached(level=2, xp=0, xp_to_next=200, unspent_points=2, points_gained=2)])[0]),
+        (c.PointsRefunded(points=1, attributes={"strength": 11}), doc),
+        (c.AugmentInstalled(augment_id="smartlink"), doc), (c.AugmentRemoved(augment_id="smartlink"), doc),
     ]
 
 

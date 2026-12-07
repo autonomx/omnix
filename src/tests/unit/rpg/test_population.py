@@ -126,6 +126,9 @@ def test_home_keeps_a_person_in_no_place_and_the_crowd_is_a_phrase() -> None:
     assert ada not in routines.present_at(simulation, TOWN, 23 * 60)
     assert pop.crowd_line(simulation, TOWN, 19 * 60) == ["It is busy, full of people."]
     assert pop.crowd_line(simulation, TOWN, 9 * 60) == []
+    # a world with a place whose id is "home" keeps it a place
+    simulation["world_model"]["locations"][routines.HOME] = {"name": "Home Farm"}
+    assert routines.whereabouts(simulation, 23 * 60)[ada].location_id == routines.HOME
 
 
 def test_a_light_person_is_deepened_once() -> None:

@@ -4,7 +4,7 @@ import { buildInteractionStoryMessages, buildJournalDetail, buildJournalEntries,
 import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, npcRelationships, partyMembers, previewHere, previewHeroSummary, previewJobs, previewSessionSummary, previewSurvival, previewWorldStateRows, quickActions } from './rpgUiPreview';
 import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
-import type { RpgAsset, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -231,6 +231,8 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
       xpPercent: 0,
       gold: NOT_TRACKED,
       source: 'live',
+      attributes: [],
+      pointsWaiting: 0,
     };
   }
   const stats = recordValue(player.stats);
@@ -244,7 +246,30 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const xpLabel = xpMetric ? metricLabel(xpMetric.current, xpMetric.max) : xpCurrent !== undefined ? formatNumber(xpCurrent) : NOT_TRACKED;
   const xpPercent = xpMetric ? metricPercent(xpMetric.current, xpMetric.max) : 0;
   const gold = formatCurrency(player.currency, player.gold, player.money, resources?.gold, resources?.currency);
-  return { avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '), origin, xpLabel, xpPercent, gold, source: 'live' };
+  const pointsWaiting = firstNumber(player.unspent_points) ?? 0;
+  return {
+    avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
+    origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
+  };
+}
+
+const ATTRIBUTES: Array<Pick<RpgAttributePreview, 'id' | 'label' | 'growth'>> = [
+  { id: 'strength', label: 'Strength' },
+  { id: 'dexterity', label: 'Dexterity' },
+  { id: 'constitution', label: 'Constitution', growth: 'Health and stamina each level' },
+  { id: 'intelligence', label: 'Intelligence', growth: 'Mana each level (the better of intelligence and wisdom)' },
+  { id: 'wisdom', label: 'Wisdom', growth: 'Mana each level (the better of intelligence and wisdom)' },
+  { id: 'charisma', label: 'Charisma' },
+];
+
+/** The sheet's six attributes and their modifiers ((score - 10) / 2, rounded down), as the rules read them. */
+function buildAttributes(stats: Record<string, unknown> | undefined): RpgAttributePreview[] {
+  if (!stats || !ATTRIBUTES.some((attribute) => firstNumber(stats[attribute.id]) !== undefined)) return [];
+  return ATTRIBUTES.map((attribute) => {
+    const value = firstNumber(stats[attribute.id]) ?? 10;
+    const modifier = Math.floor((value - 10) / 2);
+    return { ...attribute, value, modifier: modifier >= 0 ? `+${modifier}` : String(modifier) };
+  });
 }
 
 function buildHeroStats(session: RpgSession | undefined): RpgStatPreview[] {
@@ -306,7 +331,14 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
   if (!session) return previewHere;
   const here = recordValue(session.here);
   const names = (value: unknown) => firstArray(value).filter((name): name is string => typeof name === 'string' && Boolean(name.trim()));
-  return { people: names(here?.people), exits: names(here?.exits) };
+  const talkTo = firstArray(here?.talk_to).flatMap((row) => {
+    const id = firstString(recordValue(row)?.id);
+    const name = firstString(recordValue(row)?.name);
+    return id && name ? [{ id, name }] : [];
+  });
+  const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
+  const talkingWith = talkTo.some((person) => person.id === focus) ? focus : '';
+  return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith };
 }
 
 function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPreview[] {

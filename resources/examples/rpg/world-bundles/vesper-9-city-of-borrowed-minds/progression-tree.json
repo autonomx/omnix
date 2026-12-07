@@ -1,0 +1,1812 @@
+{
+ "tree_id": "vesper_borrowed_minds",
+ "version": 2,
+ "source": "world",
+ "power_source": "technology",
+ "pools": {
+  "stamina": {
+   "label": "Stamina"
+  },
+  "power": {
+   "label": "Bandwidth"
+  }
+ },
+ "paths": [
+  {
+   "path_id": "street_runner",
+   "name": "Street Runner",
+   "summary": "Routes, nerve and a gun you can count on.",
+   "capability": "combat",
+   "skills": [
+    "firearms",
+    "close_quarters",
+    "grit"
+   ]
+  },
+  {
+   "path_id": "veil_diver",
+   "name": "Veil Diver",
+   "summary": "Into the Veil and back out, with what you went in for.",
+   "capability": "technical",
+   "skills": [
+    "netcraft",
+    "hardware",
+    "intrusion"
+   ]
+  },
+  {
+   "path_id": "chrome_medic",
+   "name": "Chrome Medic",
+   "summary": "Flesh, firmware, and the paperwork afterwards.",
+   "capability": "support",
+   "skills": [
+    "medtech",
+    "forensics"
+   ]
+  },
+  {
+   "path_id": "memory_broker",
+   "name": "Memory Broker",
+   "summary": "Every memory has a price, and you know it.",
+   "capability": "influence",
+   "skills": [
+    "streetwise",
+    "negotiation",
+    "cover"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "skill_id": "firearms",
+   "name": "Firearms",
+   "role": "weapon",
+   "description": "Pistols, carbines, anything that fires.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "critical",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "words": [
+    "pistol",
+    "gun",
+    "rifle",
+    "carbine",
+    "shotgun",
+    "smg",
+    "revolver",
+    "smartgun",
+    "firearm",
+    "needler",
+    "flechette"
+   ]
+  },
+  {
+   "skill_id": "close_quarters",
+   "name": "Close Quarters",
+   "role": "weapon",
+   "description": "Knives, batons, fists, and elbows.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "critical",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "words": [
+    "knife",
+    "blade",
+    "baton",
+    "machete",
+    "fist",
+    "club",
+    "pipe",
+    "katana",
+    "monoblade"
+   ]
+  },
+  {
+   "skill_id": "grit",
+   "name": "Grit",
+   "role": "defense",
+   "description": "Taking a hit and walking it off.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      },
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    }
+   ],
+   "pool": "stamina"
+  },
+  {
+   "skill_id": "netcraft",
+   "name": "Netcraft",
+   "role": "power",
+   "description": "Bandwidth, and how to spend it in the Veil.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "cooldown",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 10
+      },
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "pool": "power"
+  },
+  {
+   "skill_id": "hardware",
+   "name": "Hardware",
+   "role": "check",
+   "description": "Locks, panels and the wiring behind them.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "pick_lock"
+   ]
+  },
+  {
+   "skill_id": "intrusion",
+   "name": "Intrusion",
+   "role": "check",
+   "description": "Getting in unseen, on the street or the net.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "sneak"
+   ]
+  },
+  {
+   "skill_id": "medtech",
+   "name": "Medtech",
+   "role": "power",
+   "description": "Clinical skill, and the implants' reserve to draw on.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "cooldown",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 10
+      },
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "pool": "power"
+  },
+  {
+   "skill_id": "forensics",
+   "name": "Forensics",
+   "role": "check",
+   "description": "Reading a scene, a record, a lie in the data.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "search",
+    "notice",
+    "recall_lore"
+   ]
+  },
+  {
+   "skill_id": "streetwise",
+   "name": "Streetwise",
+   "role": "check",
+   "description": "Who to ask, what to pay, what to say.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "persuade",
+    "haggle"
+   ]
+  },
+  {
+   "skill_id": "negotiation",
+   "name": "Pressure",
+   "role": "check",
+   "description": "Making them see it your way.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "intimidate",
+    "climb"
+   ]
+  },
+  {
+   "skill_id": "cover",
+   "name": "Cover Story",
+   "role": "check",
+   "description": "A second identity that holds up.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "deceive"
+   ]
+  }
+ ],
+ "abilities": [
+  {
+   "ability_id": "double_tap",
+   "name": "Double Tap",
+   "icon": "⁑",
+   "description": "Two rounds, one target.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 1,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -12
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "stim_patch",
+   "name": "Stim Patch",
+   "icon": "✚",
+   "description": "Slap it on, keep moving.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 1,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 6
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "grit",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 10
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "suppressing_fire",
+   "name": "Suppressing Fire",
+   "icon": "⇶",
+   "description": "Keep their heads down.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "control",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "firearms",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -2,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -8
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "smartlink_lock",
+   "name": "Smartlink Lock",
+   "icon": "◎",
+   "description": "The sight paints them; the gun does the rest.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "firearms",
+    "rank": 2
+   },
+   "requires_augment": "smartlink",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "ranged_attack",
+     "amount": 3,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -16
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "adrenal_surge",
+   "name": "Adrenal Surge",
+   "icon": "⚡",
+   "description": "The governor's override: no pain, for a while.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 3,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "survival",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 18
+   },
+   "cooldown_turns": 5,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "grit",
+    "rank": 3
+   },
+   "requires_augment": "adrenal_governor",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 18
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "melee_attack",
+     "amount": 3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "last_one_standing",
+   "name": "Last One Standing",
+   "icon": "✪",
+   "description": "When the smoke clears, it's you.",
+   "kind": "active",
+   "path_id": "street_runner",
+   "tier": 4,
+   "capability": "combat",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 26
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "firearms",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -30
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "ping",
+   "name": "Ping",
+   "icon": "◉",
+   "description": "Every device in the room answers.",
+   "kind": "active",
+   "path_id": "veil_diver",
+   "tier": 1,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 5
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_context",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "short_circuit",
+   "name": "Short Circuit",
+   "icon": "↯",
+   "description": "A spike through the nearest port.",
+   "kind": "active",
+   "path_id": "veil_diver",
+   "tier": 1,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 10
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "netcraft",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -12
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "ghost_door",
+   "name": "Ghost Door",
+   "icon": "⌘",
+   "description": "The lock thinks you're staff.",
+   "kind": "active",
+   "path_id": "veil_diver",
+   "tier": 2,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "access_bypass",
+   "dimensions": [
+    "access",
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 10
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "hardware",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "access",
+     "op": "unlock_scene_affordance",
+     "affordance": "secured_door"
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "pick_lock",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "black_ice",
+   "name": "Black Ice",
+   "icon": "❄",
+   "description": "Their systems freeze, and so do they.",
+   "kind": "active",
+   "path_id": "veil_diver",
+   "tier": 2,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "control",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 14
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "short_circuit"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "ghosthand",
+   "name": "Ghosthand",
+   "icon": "✋",
+   "description": "Reach through the net as if it were a room.",
+   "kind": "active",
+   "path_id": "veil_diver",
+   "tier": 3,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "access_bypass",
+   "dimensions": [
+    "information",
+    "position"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 18
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "netcraft",
+    "rank": 3
+   },
+   "requires_augment": "ghosthand_rig",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_route",
+     "strength": 1
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "sneak",
+     "amount": 4,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "moth_whisper",
+   "name": "Talk to the Moth",
+   "icon": "✺",
+   "description": "Something in the Veil listens back.",
+   "kind": "active",
+   "path_id": "veil_diver",
+   "tier": 4,
+   "capability": "technical",
+   "power_source": "technology",
+   "purpose": "world_influence",
+   "dimensions": [
+    "information",
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 26
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "netcraft",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_context",
+     "strength": 1
+    },
+    {
+     "dimension": "narrative",
+     "op": "modify_next_check",
+     "check": "check",
+     "amount": 5,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "triage",
+   "name": "Triage",
+   "icon": "✚",
+   "description": "Stop the bleeding first.",
+   "kind": "active",
+   "path_id": "chrome_medic",
+   "tier": 1,
+   "capability": "support",
+   "power_source": "technology",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 14
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "diagnostic_scan",
+   "name": "Diagnostic Scan",
+   "icon": "⌕",
+   "description": "Implants, injuries, and what someone took.",
+   "kind": "active",
+   "path_id": "chrome_medic",
+   "tier": 1,
+   "capability": "support",
+   "power_source": "technology",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 5
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "forensics",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "weakness",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "firmware_patch",
+   "name": "Firmware Patch",
+   "icon": "⚙",
+   "description": "Reboot what's failing, implant and nerve alike.",
+   "kind": "active",
+   "path_id": "chrome_medic",
+   "tier": 2,
+   "capability": "support",
+   "power_source": "technology",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 14
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "medtech",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 20
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "iris_overlay",
+   "name": "Forensic Overlay",
+   "icon": "◈",
+   "description": "Thermal, trace and residue, laid over the scene.",
+   "kind": "active",
+   "path_id": "chrome_medic",
+   "tier": 2,
+   "capability": "support",
+   "power_source": "technology",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information",
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 10
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [
+    "diagnostic_scan"
+   ],
+   "requires_skill": {},
+   "requires_augment": "iris_nine",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_threat",
+     "strength": 1
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "search",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "null_ground",
+   "name": "Null Ground",
+   "icon": "▣",
+   "description": "Nothing gets into your head tonight.",
+   "kind": "active",
+   "path_id": "chrome_medic",
+   "tier": 3,
+   "capability": "support",
+   "power_source": "technology",
+   "purpose": "defense",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 16
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "medtech",
+    "rank": 3
+   },
+   "requires_augment": "null_anchor",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "second_life",
+   "name": "Second Life",
+   "icon": "♥",
+   "description": "Back from a flatline.",
+   "kind": "active",
+   "path_id": "chrome_medic",
+   "tier": 4,
+   "capability": "support",
+   "power_source": "technology",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 28
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "medtech",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 30
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "stamina",
+     "amount": 20
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "name_a_price",
+   "name": "Name a Price",
+   "icon": "¤",
+   "description": "Everyone has one; you say it first.",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 1,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "economic_advantage",
+   "dimensions": [
+    "economy"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 5
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "economy",
+     "op": "modify_next_check",
+     "check": "haggle",
+     "amount": 2,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "call_a_favour",
+   "name": "Call a Favour",
+   "icon": "☯",
+   "description": "Someone owes you a memory.",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 1,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "relationship_building",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 5
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_relationship",
+     "relationship": "local_contacts",
+     "amount": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "authenticate",
+   "name": "Authenticate",
+   "icon": "✧",
+   "description": "Is the memory true, and whose was it?",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 2,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "social_leverage",
+     "strength": 1
+    },
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_context",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "leverage",
+   "name": "Leverage",
+   "icon": "☗",
+   "description": "What you know, said quietly.",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 2,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [
+    "name_a_price"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "intimidate",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "witness_circle",
+   "name": "Witness Circle",
+   "icon": "⌘",
+   "description": "People who remember, and will say so.",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 3,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information",
+    "relationships"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [
+    "call_a_favour"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_relationship",
+     "relationship": "local_contacts",
+     "amount": 3
+    },
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "local_rumor",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "everyone_remembers",
+   "name": "Everyone Remembers You",
+   "icon": "♛",
+   "description": "Your name in every ledger.",
+   "kind": "active",
+   "path_id": "memory_broker",
+   "tier": 4,
+   "capability": "influence",
+   "power_source": "technology",
+   "purpose": "world_influence",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 18
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "streetwise",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 5,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "relationships",
+     "op": "modify_relationship",
+     "relationship": "local_contacts",
+     "amount": 4
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  }
+ ],
+ "augments": [
+  {
+   "augment_id": "smartlink",
+   "name": "Smartlink",
+   "description": "A gun-sight wired to the eye.",
+   "value": 4000
+  },
+  {
+   "augment_id": "adrenal_governor",
+   "name": "Adrenal Governor",
+   "description": "An endocrine implant with a combat override.",
+   "value": 6000
+  },
+  {
+   "augment_id": "ghosthand_rig",
+   "name": "Ghosthand Rig",
+   "description": "A forearm and spinal interface: the net, by touch.",
+   "value": 8000
+  },
+  {
+   "augment_id": "iris_nine",
+   "name": "Iris-9 Spectrum Suite",
+   "description": "Replacement eyes: low-light, thermal and forensic overlays.",
+   "value": 5000
+  },
+  {
+   "augment_id": "null_anchor",
+   "name": "Null Anchor",
+   "description": "An illegal neural ground against remote intrusion.",
+   "value": 9000
+  }
+ ],
+ "augment_rules": {
+  "item_kind": "implant",
+  "installer": [
+   "mechanic",
+   "medic",
+   "clinical director",
+   "ripperdoc"
+  ]
+ },
+ "respec": {
+  "service": [
+   "fixer",
+   "guide",
+   "veil diver",
+   "archivist"
+  ]
+ }
+}

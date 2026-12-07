@@ -264,6 +264,15 @@ def _category(document: Mapping[str, Any]) -> str:
         "opening_threads": "Discoveries",
         "economy": "World Lore",
         "monsters": "Monsters",
+        "creatures": "Monsters",
+        "bestiary": "Monsters",
+        "races": "Races",
+        "classes": "Classes",
+        # A genre profile's topics, filed as their counterparts (world_forge_dossiers._SECTION_TEMPLATE_ALIASES).
+        "roles_archetypes": "Classes",
+        "threats": "Monsters",
+        "history_timeline": "History & Calendar",
+        "pressures": "Conflicts",
         "items": "Items",
         "equipment_vehicles": "Items",
         "technology_augmentations": "Items",
@@ -378,7 +387,8 @@ def campaign_lore_payload(session: Mapping[str, Any]) -> dict[str, Any]:
         "factions": [],
     }
     topic_cards: dict[str, list[dict[str, Any]]] = {}
-    dossier_key = {"npc": "characters", "location": "locations", "faction": "factions"}
+    # A genre profile's ``group`` (a corporation, gang or union) is a faction.
+    dossier_key = {"npc": "characters", "location": "locations", "faction": "factions", "group": "factions"}
     visible_documents = [
         document
         for document in _documents(session)

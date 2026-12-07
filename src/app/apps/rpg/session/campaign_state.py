@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 19
+CURRENT_SCHEMA_VERSION = 22
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -375,6 +375,47 @@ def _to_v19_population(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v20_growth_trees(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 20 (docs/rpg/design/ability-trees.md): the hero on a tree of paths and ranked skills, with points in
+    place of the level's choice (``upgrades/growth_trees.py``)."""
+    from app.apps.rpg.session.upgrades.growth_trees import upgrade_growth_trees
+
+    return upgrade_growth_trees(document)
+
+
+def _to_v21_settings(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 21 (docs/rpg/design/settings.md): the campaign's settings, from the New Game wizard's choices it kept
+    (``state.mechanics.setup_effects``: difficulty, economy, combat lethality, world activity), which no rule read
+    before; a campaign that kept none starts at the defaults, the game as it played."""
+    from app.apps.rpg.rules.contracts import settings_preset as preset
+
+    simulation = _sections.simulation_state_of(document)
+    if not isinstance(simulation, dict):
+        return document
+    rules = simulation.get("campaign_rules")
+    rules = rules if isinstance(rules, dict) else {}
+    if isinstance(rules.get("settings"), dict):
+        return document
+    chosen = _safe_dict(_safe_dict(_safe_dict(document.get("state")).get("mechanics")).get("setup_effects"))
+    rules["settings"] = preset(
+        difficulty=str(_safe_dict(chosen.get("difficulty")).get("label") or "normal").lower(),
+        economy=str(_safe_dict(chosen.get("economy")).get("pressure") or "normal"),
+        lethality=str(_safe_dict(chosen.get("combat_lethality")).get("lethality") or "normal"),
+        world_activity=str(_safe_dict(chosen.get("world_activity")).get("mode") or "standard"))
+    simulation["campaign_rules"] = rules
+    return document
+
+
+def _to_v22_directions(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 22 (docs/rpg/design/game-master-directions.md): the directions the player gives the game master, kept in
+    its bookkeeping; none yet."""
+    simulation = _sections.simulation_state_of(document)
+    direction = simulation.get("direction") if isinstance(simulation, dict) else None
+    if isinstance(direction, dict):
+        direction.setdefault("directions", [])
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -393,6 +434,9 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (17, _to_v17_tiers),
     (18, _to_v18_story_quests),
     (19, _to_v19_population),
+    (20, _to_v20_growth_trees),
+    (21, _to_v21_settings),
+    (22, _to_v22_directions),
 )
 
 

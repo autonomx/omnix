@@ -23,7 +23,7 @@ def hydrate_simulation_player(session: Dict[str, Any]) -> Dict[str, Any]:
     player_state = _dict(_sections.player_state_of(simulation))
 
     if public_player:
-        for key in ("currency", "resources", "stats", "skills", "location_id"):
+        for key in ("currency", "resources", "stats", "skills", "location_id", "unspent_points", "growth"):
             if key not in player_state and public_player.get(key) is not None:
                 player_state[key] = deepcopy(public_player[key])
         # The character's own name replaces the simulation's "Player" placeholder.
@@ -64,7 +64,7 @@ def project_authoritative_player(session: Dict[str, Any]) -> Dict[str, Any]:
     currency = player_state.get("currency") or inventory_state.get("currency")
     if isinstance(currency, dict):
         public_player["currency"] = deepcopy(currency)
-    for key in ("resources", "stats", "skills", "location_id"):
+    for key in ("resources", "stats", "skills", "location_id", "unspent_points", "growth"):
         if player_state.get(key) is not None:
             public_player[key] = deepcopy(player_state[key])
     # The simulation counts experience toward the next level; the sheet shows it as a meter.

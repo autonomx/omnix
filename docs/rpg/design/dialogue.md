@@ -8,10 +8,21 @@ they trust the hero, and never give away their secrets. Asked for work, someone 
 shopkeeper asked what they sell says, with prices. When the model cannot answer, the person still says something
 true, in a line built from the same plan.
 
+The play screen names the people here at the start of the suggestions row (and in the Here card). Picking one says
+the next typed line to them; picking them again clears it. The one the hero is talking with is picked to begin with,
+and a pick holds over turns until the hero starts talking with someone else or the person leaves. There is no
+"Talk to" card for each person present (2026-12-06; a quest step that asks to talk to someone still has its card).
+
 ## Rules
 
-- **Who answers.** The person the player names or addresses, if present; else the one they were talking to (the
-  dialogue focus); else the turn takes the older path, where the model chooses among those present.
+- **Who answers.** The person the player names or addresses, if present; else the person the player picked on the
+  play screen (the turn's `addressee`: the reading is told they are the one being talked with, and talk that names
+  no one is said to them; `session/turn/run.plan_player_text`); else the one they were talking to (the dialogue
+  focus); else the one person here. Picking someone changes nothing until a line is said to them: the exchange sets
+  the dialogue focus, as any conversation does. In a conversation, a line said to the person that asks for, asks
+  after or acts on something not in the scene ("can I have that broth you offered?", "I eat the stew you set out") is
+  read as talk with them (`rpg.turn_intent.readings` 8), so they answer whether it can be had, in character, rather
+  than the game asking back or telling a free action.
 - **The plan** (`rules/dialogue/plan.py`, pure), built before the commit from the campaign:
   - the speaker's public canon (role, biography, personality, speech style, goals) and their secrets, which the
     line must not reveal;
@@ -25,12 +36,28 @@ true, in a line built from the same plan.
   (the quest now names who offered it), `DialogueExchanged` (what was said, kept for continuity; the hero is now talking to them).
 - **The line.** One model call writes the speaker's answer from the plan and the player's words, as a small scene:
   a sentence or two of what they do, then their words in quotes (`_scene` splits them; the action is the turn's
-  narration, the words the speaker's message; storytelling.md, 1). It is checked: an answer that repeats a secret,
-  in the words or the action, or leaves out a ware asked about (prices are the game's), is replaced by the fallback.
+  narration, the words the speaker's message; storytelling.md, 1). It is checked: no words in quotes, a secret
+  repeated in the words or the action, an offer of something the plan does not hold, or a ware asked about left out.
+  Offers are read by meaning, not wording (owner, 2026-12-06): the writer ends its answer with one `OFFERS:` line,
+  never shown, listing each thing it offers, hands over, sets out or invites the hero to take, matched to a number in
+  `holds_to_offer` (all the speaker sells, what they tell for a price, the quest offered) or to 0; the rules
+  (`rules/dialogue/offers.py`) decide that anything matched to nothing is beyond the plan. It is the same call, so the
+  reading adds no call of its own; with no OFFERS line in shape, the answer stands as written. An answer that fails is
+  asked for once more (a third call on that turn, counted under F3's one revision), told why (`_AGAIN`; the first answer is never sent back, since it
+  may hold a secret). The better of the two is shown: one that passes, else one that only leaves out the wares (the
+  narrator is told the prices, and the wares card lists them), else one that offers too much (it changes nothing:
+  only the rules give the hero anything). The fallback answers only when the model cannot be reached or both answers
+  have no words or tell a secret. Nothing is patched onto a written line (owner, 2026-12-06: the character answers; a canned line is for
+  when the model is gone. A question about food read as one about wares had the speaker's whole answer replaced by
+  a price list). The writer offers, hands over or sets out nothing the plan does not hold (no meal, drink, bed or
+  gift the game has not got). Asked about something the scene showed them having or offering that the plan does not
+  hold, they say in their own words why the hero cannot have it (spoken for, the last of it, gone), never that it
+  was not there.
   The writer is told the scene it is said in (`rules/dialogue/scene.py`: what was just said here, earlier talks, what
   just happened, the mood; storytelling.md, 6), and quoted words in the player's line are the hero's own (5). Sold-out goods are not offered. The older path's dialogue-quality rewrite (a word
   count, stock lines) does not apply to these turns.
-- **Fallback line**, from the plan alone: the fact shared, the quest offered, the wares listed; with nothing to
+- **Fallback line**, from the plan alone, when the model cannot be reached or misses twice: the fact shared, the
+  quest offered, the wares listed; with nothing to
   say, a neutral beat ("Orik Stonewake considers the question and says nothing useful.").
 - Talking takes ten minutes and presses on needs as a standard turn.
 
@@ -45,7 +72,7 @@ them reveal more.
 
 ## Scenarios
 
-Ask someone present a question and get one short call; ask the innkeeper what he sells; ask the guild clerk for
+Ask someone present a question and get one short call (two when the first answer fails its check); ask the innkeeper what he sells; ask the guild clerk for
 work and be offered a quest; a person's secret never appears in their line; the model fails and the fallback line
 says what the plan holds.
 

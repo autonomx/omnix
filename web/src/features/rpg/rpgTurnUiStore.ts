@@ -207,7 +207,13 @@ export function mergeRpgTurnUiMessages(
   const identityFiltered = identifiedBase.filter(
     (message) => !message.interactionId || !authoritativeInteractionIds.has(message.interactionId),
   );
-  const baseWithoutReplacedTail = removeLatestBaseTurns(identityFiltered, completeTurnCount);
+  // A story that knows its turns (the campaign's interactions) loses only those the store holds. One that does not
+  // (told from the turn jobs) is taken to end with them; dropping turns by count from the first lost the turns
+  // before them, and a return after time away, which has no player line, lost the hero's last turn.
+  const knowsItsTurns = identifiedBase.some((message) => message.interactionId);
+  const baseWithoutReplacedTail = knowsItsTurns
+    ? identityFiltered
+    : removeLatestBaseTurns(identityFiltered, completeTurnCount);
   const seenIds = new Set(baseWithoutReplacedTail.map((message, index) => storyMessageIdentity(message, index)));
   const merged = [...baseWithoutReplacedTail];
   for (const entry of entries) {

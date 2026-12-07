@@ -9,6 +9,20 @@ export interface RpgHeroSummaryPreview {
   xpPercent: number;
   gold: string;
   source: 'live' | 'preview';
+  /** The six attributes, as the character sheet shows them; empty when the sheet has none. */
+  attributes: RpgAttributePreview[];
+  /** The growth points waiting to be spent on the growth tree (ability-trees.md). */
+  pointsWaiting: number;
+}
+
+export interface RpgAttributePreview {
+  id: 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma';
+  label: string;
+  value: number;
+  /** The modifier, signed: "+2", "-1", "+0". */
+  modifier: string;
+  /** What the attribute grows with each level, where it grows something. */
+  growth?: string;
 }
 
 export interface RpgStatPreview {
@@ -62,6 +76,15 @@ export interface RpgQuestPreview {
 export interface RpgHerePreview {
   people: string[];
   exits: string[];
+  /** The people here by id and name: a typed line can be said to one of them. */
+  talkTo?: RpgPersonHerePreview[];
+  /** The id of the one the hero is talking with, when they are here. */
+  talkingWith?: string;
+}
+
+export interface RpgPersonHerePreview {
+  id: string;
+  name: string;
 }
 
 export interface RpgQuickActionPreview {

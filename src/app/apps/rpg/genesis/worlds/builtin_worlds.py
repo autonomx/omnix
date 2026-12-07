@@ -37,8 +37,12 @@ def _source_text(world: BuiltinWorld) -> str:
 
 
 def world_source(world: BuiltinWorld) -> dict[str, Any]:
-    """The world's readable source (a fresh copy)."""
-    return json.loads(_source_text(world))
+    """The world's readable source (a fresh copy), with its growth tree (``progression-tree.json``) in its world's
+    metadata (ability-trees.md)."""
+    from .world_source import with_progression_tree
+
+    return with_progression_tree(json.loads(_source_text(world)),
+                                 resources_root().joinpath(*BUNDLES_DIR, world.bundle, "progression-tree.json"))
 
 
 @bounded_lru_cache(max_entries=8, ttl_seconds=3600.0)

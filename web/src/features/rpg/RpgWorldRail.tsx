@@ -34,6 +34,8 @@ interface RpgWorldRailProps {
   isRefreshingJobs: boolean;
   jobCards: RpgJobCardPreview[];
   onRefreshJobs: () => void;
+  /** Picks a person here to say the next typed line to. */
+  onPickPerson?: (id: string) => void;
   onSelectCommand: (command: string) => void;
   onToggleAutoplay: () => void;
   rpgAssets: RpgReportAssetPreview[];
@@ -55,6 +57,7 @@ export function RpgWorldRail({
   isRefreshingJobs,
   jobCards,
   onRefreshJobs,
+  onPickPerson,
   onSelectCommand,
   onToggleAutoplay,
   rpgAssets,
@@ -107,8 +110,8 @@ export function RpgWorldRail({
           <p className="eyebrow">Here</p>
           {here.people.length ? (
             <div role="group" className="rpg-here-list" aria-label="People here">
-              {here.people.map((name) => (
-                <button key={name} onClick={() => onSelectCommand(`I talk to ${name}.`)} title={`Talk to ${name}`} type="button">
+              {(here.talkTo?.length ? here.talkTo : here.people.map((name) => ({ id: '', name }))).map(({ id, name }) => (
+                <button key={id || name} onClick={() => (id && onPickPerson ? onPickPerson(id) : onSelectCommand(`I talk to ${name}.`))} title={`Say your next line to ${name}`} type="button">
                   {name}
                 </button>
               ))}

@@ -88,6 +88,9 @@ def _build_bundle(source_dir: Path) -> bytes:
         "cover_image_asset_id": "image:aurelia:cover",
         "thumbnail_asset_id": "image:aurelia:world-map",
     })
+    tree = source_dir / "progression-tree.json"  # the world's growth tree (ability-trees.md)
+    if tree.exists():
+        payload["world"]["metadata"]["progression_tree"] = json.loads(tree.read_text(encoding="utf-8"))
     world_bytes = _json(payload)
     manifest["assets"] = [assets[key] for key in sorted(assets)]
     manifest["data_sha256"] = hashlib.sha256(world_bytes).hexdigest()

@@ -34,14 +34,15 @@ def fold_encounter(document: Mapping[str, Any], payload: Mapping[str, Any]) -> F
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     if creature.get("boss") or not encounter_fits(simulation, [creature], level):
         return refused("it is beyond the hero's level's danger budget")
-    limit = allows(simulation, "encounter")
+    answering = _s(payload.get("direction"))  # a standing direction it answers (Q-49)
+    limit = allows(simulation, "encounter", answering=answering)
     if limit:
         return refused(limit)
     turns = _sections.turn_count_of(document)
     met = fight(simulation, action="confront", target_ref=_s(creature.get("definition_id")), turn_key=f"gm:{turns}")
     if met is None or met.refused:
         return refused(" ".join(met.lines) if met else "it cannot be fought here")
-    return Folded([*met.changes, counted(simulation, "encounter")])
+    return Folded([*met.changes, counted(simulation, "encounter", answering=answering)])
 
 
 __all__ = ["fold_encounter"]

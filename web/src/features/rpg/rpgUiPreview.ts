@@ -11,6 +11,8 @@ export const previewHeroSummary: RpgHeroSummaryPreview = {
   xpPercent: 62,
   gold: '1,248',
   source: 'preview',
+  attributes: [],
+  pointsWaiting: 0,
 };
 
 export const heroStats: RpgStatPreview[] = [

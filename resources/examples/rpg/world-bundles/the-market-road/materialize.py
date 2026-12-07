@@ -20,9 +20,10 @@ BUNDLE_FILENAME = "the-market-road.omnix-world.zip"
 
 
 def build_bundle(source_dir: Path) -> bytes:
-    from app.apps.rpg.genesis.worlds.world_source import build_bundle as build
+    from app.apps.rpg.genesis.worlds.world_source import build_bundle as build, with_progression_tree
 
-    return build(json.loads((source_dir / "world.source.json").read_text(encoding="utf-8")))
+    source = json.loads((source_dir / "world.source.json").read_text(encoding="utf-8"))
+    return build(with_progression_tree(source, source_dir / "progression-tree.json"))
 
 
 def materialize_bundle(source_dir: Path, output: Path | None = None) -> Path:

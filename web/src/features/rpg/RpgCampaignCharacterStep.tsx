@@ -36,6 +36,8 @@ function OriginField({ value, onChange, places }: { value: string; onChange: (va
   return (
     <select aria-label="Origin" value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="">Elsewhere (not a place in this world)</option>
+      {/* An origin chosen before the list arrived (or from another world) stays shown, not silently replaced. */}
+      {value && !places.includes(value) ? <option value={value}>{value}</option> : null}
       {places.map((place) => <option key={place} value={place}>{place}</option>)}
     </select>
   );

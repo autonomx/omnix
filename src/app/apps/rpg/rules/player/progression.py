@@ -1,10 +1,12 @@
-"""The hero's progression (RQ-5.3; docs/rpg/design/progression.md): one experience curve, and each level's choice.
+"""The hero's progression (RQ-5.3; docs/rpg/design/progression.md and ability-trees.md): one experience curve, and
+the points each level gives, spent on the hero's own tree.
 
 Experience comes from fights won, quests finished, checks passed and first visits to the world's places. Rising from
-level n takes 100 x n more (level 2 at 100 in all, 3 at 300, 4 at 600, 5 at 1,000), and each level brings 5 more
-health (and the constitution modifier) and a choice that waits until it is made, never blocking play: +2 to one
-attribute, a new ability the hero's level allows, or a rank in two skills. Skills rise with use, from rank 0 to 5,
-50 x (rank + 1) to the next. Pure: it returns the changes.
+level n takes 100 x n more (level 2 at 100 in all, 3 at 300, 4 at 600, 5 at 1,000), and each level grows the hero's
+pools from their attributes (``level_growth``) and gives two points that wait until they are spent, never blocking
+play. A point buys a skill's next rank, two an ability (three a capstone), one +1 to an attribute (at most one a
+level for each attribute). Using a skill fills its practice; a full bar unlocks its next rank and waits there until
+a point buys it (Q-44): practice never raises a rank by itself. Pure: it returns the changes.
 """
 from __future__ import annotations
 
@@ -14,23 +16,25 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     ExperienceGained,
-    LevelChoiceMade,
     LevelReached,
+    PointsSpent,
     SkillProgressed,
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.player import tree as _tree
 
 XP_PER_LEVEL = 100
 HP_PER_LEVEL = 5
-ATTRIBUTE_RAISE = 2
-SKILL_RANK_MAX = 5
+STAMINA_PER_LEVEL = 5
+MANA_PER_LEVEL = 5
+SKILL_RANK_MAX = _tree.RANK_MAX
 DISCOVERY_XP = 15  # the first visit to a named place
 QUEST_STEP_XP = 50  # a quest that names no experience pays this for each of its places (tuned, RQ-5.3)
 CHECK_XP = ((22, 35), (16, 20), (13, 10), (0, 5))  # a check passed: by difficulty, heroic to easy
-ATTRIBUTES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
-GROWTH_CHOICES = ('Choose how you grow: raise an attribute by 2 ("raise strength"), learn a new ability ("learn ...") or '
-          'improve two skills ("improve stealth and archery").')
+ATTRIBUTES = _tree.ATTRIBUTES
+GROWTH_HINT = ('You have points to spend: a skill\'s rank ("put a point in stealth"), an ability ("learn Aimed Shot"), '
+               'or an attribute ("raise strength"). The growth tree shows them all.')
 
 
 @dataclass(frozen=True)
@@ -45,10 +49,6 @@ def xp_to_next(level: int) -> int:
     return XP_PER_LEVEL * max(1, int(level))
 
 
-def skill_xp_to_next(rank: int) -> int:
-    return 50 * (max(0, int(rank)) + 1)
-
-
 def check_xp(difficulty: int) -> int:
     return next((amount for floor, amount in CHECK_XP if difficulty >= floor), CHECK_XP[-1][1])  # below all: the least
 
@@ -57,8 +57,31 @@ def _player(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.player_state_of(simulation))
 
 
+def modifier(score: Any) -> int:
+    """An attribute's modifier: (score - 10) / 2, rounded down."""
+    return (int(score or 10) - 10) // 2
+
+
+def level_growth(player: Mapping[str, Any], stats: Mapping[str, Any] | None = None) -> dict[str, int]:
+    """What one level adds to the hero's pools, from their attributes (``stats``, else their own): health and stamina
+    5 + the constitution modifier, mana 5 + the better of the intelligence and wisdom modifiers, each at least 1.
+    Stamina and mana grow only for a hero who has that pool."""
+    stats = _d(stats if stats is not None else player.get("stats"))
+    pools = _d(player.get("resources"))
+    constitution = modifier(stats.get("constitution"))
+    mind = max(modifier(stats.get("intelligence")), modifier(stats.get("wisdom")))
+    has = {name: int(_d(pools.get(name)).get("max") or 0) > 0 for name in ("stamina", "mana")}
+    return {"hp": max(1, HP_PER_LEVEL + constitution),
+            "stamina": max(1, STAMINA_PER_LEVEL + constitution) if has["stamina"] else 0,
+            "mana": max(1, MANA_PER_LEVEL + mind) if has["mana"] else 0}
+
+
 def gain(simulation: Mapping[str, Any], amount: int) -> tuple[list[StateChange], list[str]]:
-    """``amount`` experience for the hero, and the levels it brings."""
+    """``amount`` experience for the hero, at the campaign's experience setting (settings.md), and the levels (and
+    points) it brings."""
+    from app.apps.rpg.rules.settings import percent_of
+
+    amount = percent_of(simulation, "experience", amount)
     if amount <= 0:
         return [], []
     player = _player(simulation)
@@ -70,77 +93,217 @@ def gain(simulation: Mapping[str, Any], amount: int) -> tuple[list[StateChange],
     changes: list[StateChange] = [ExperienceGained(amount=amount)]
     lines = [f"You gain {amount} experience."]
     if risen:
-        constitution = (int(_d(player.get("stats")).get("constitution") or 10) - 10) // 2
+        growth = level_growth(player)
+        points = _tree.POINTS_PER_LEVEL * risen
+        waiting = int(player.get("unspent_points") or 0) + points
         changes.append(LevelReached(
-            level=level, xp=xp, xp_to_next=xp_to_next(level),
-            unspent_points=int(player.get("unspent_points") or 0),
-            unspent_skill_points=int(player.get("unspent_skill_points") or 0),
-            choices_pending=int(player.get("level_choices_pending") or 0) + risen,
-            max_hp_gain=risen * max(1, HP_PER_LEVEL + constitution)))
-        lines += [f"You reach level {level}.", GROWTH_CHOICES]
+            level=level, xp=xp, xp_to_next=xp_to_next(level), unspent_points=waiting,
+            unspent_skill_points=int(player.get("unspent_skill_points") or 0), points_gained=points,
+            max_hp_gain=risen * growth["hp"], max_stamina_gain=risen * growth["stamina"],
+            max_mana_gain=risen * growth["mana"]))
+        lines += [f"You reach level {level}, and gain {points} points to spend ({waiting} waiting).", GROWTH_HINT]
     return changes, lines
 
 
-def skill_gain(simulation: Mapping[str, Any], skill: str, amount: int) -> tuple[list[StateChange], list[str]]:
-    """``amount`` experience in one of the hero's skills, and the ranks it brings (up to 5)."""
+# -- practice (Q-44) ----------------------------------------------------------------------------------------------------
+def practice(simulation: Mapping[str, Any], skill: str, amount: int) -> tuple[list[StateChange], list[str]]:
+    """``amount`` practice in one of the hero's skills: it fills toward the next rank, and a full bar waits there
+    for a point (no practice is earned past it). Nothing for a skill the hero does not have, or at rank 5."""
     skills = _d(_player(simulation).get("skills"))
     if skill not in skills or amount <= 0:
         return [], []
     row = _d(skills.get(skill))
-    rank, xp = int(row.get("level") or 0), int(row.get("xp") or 0)
-    if rank >= SKILL_RANK_MAX:
-        return [], []
+    rank, xp = _tree.hero_rank(row), int(row.get("xp") or 0)
+    practiced = max(rank, int(row.get("practiced") if row.get("practiced") is not None else rank))
+    name = _s(row.get("name")) or skill.replace("_", " ")
+    if practiced >= SKILL_RANK_MAX or practiced > rank:
+        return [], []  # mastered, or a full bar already waits for a point
+    needed = _tree.practice_needed(practiced)
     xp += amount
-    name = skill.replace("_", " ")
-    lines = [f"Your {name} earns {amount} experience."]
-    while rank < SKILL_RANK_MAX and xp >= skill_xp_to_next(rank):
-        xp, rank = xp - skill_xp_to_next(rank), rank + 1
-        lines.append(f"{name.capitalize()} rises to rank {rank}.")
-    xp = 0 if rank >= SKILL_RANK_MAX else xp
-    return [SkillProgressed(skill_id=skill, level=rank, xp=xp, xp_to_next=skill_xp_to_next(rank))], lines
+    if xp < needed:
+        return ([SkillProgressed(skill_id=skill, level=rank, xp=xp, xp_to_next=needed, practiced=practiced)],
+                [f"Your {name} practice grows ({xp}/{needed})."])
+    return ([SkillProgressed(skill_id=skill, level=rank, xp=0, xp_to_next=_tree.practice_needed(practiced + 1),
+                             practiced=practiced + 1)],
+            [f"Your {name} practice is full: a point now buys rank {practiced + 1}."])
 
 
-def _learnable(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+def practiced_to(row: Mapping[str, Any]) -> int:
+    """The highest rank of a hero's skill whose practice is earned."""
+    rank = _tree.hero_rank(row)
+    return max(rank, int(row.get("practiced") if row.get("practiced") is not None else rank))
+
+
+# -- what the hero may buy, and what stands in the way -------------------------------------------------------------------
+def _sheet(document: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """The hero's tree, simulation record and ability state."""
     state = _d(document.get("state"))
-    unlocked = {_s(ability_id) for ability_id in _l(_d(state.get("ability_state")).get("unlocked"))}
-    level = max(1, int(_player(_d(_sections.simulation_state_of(document))).get("level") or 1))
-    return [_d(row) for row in _l(_d(state.get("ability_tree")).get("abilities"))
-            if _s(_d(row).get("ability_id")) not in unlocked and int(_d(row).get("level_required") or 1) <= level
-            and all(_s(need) in unlocked for need in _l(_d(row).get("prerequisites")))]
+    return (_d(state.get("ability_tree")), _player(_d(_sections.simulation_state_of(document))),
+            _d(state.get("ability_state")))
 
 
-def choose(document: Mapping[str, Any], choice: str) -> Growth:
-    """The level's choice the reading names (EV-9), or a card's: "attribute:<name>" raised, "ability:<id>" learned, or
-    "skills:<one>,<other>" each a rank higher. Anything else asks again."""
-    simulation = _d(_sections.simulation_state_of(document))
-    player = _player(simulation)
-    if int(player.get("level_choices_pending") or 0) <= 0:
-        return Growth([], ["You have no level's choice to make yet."], refused=True)
-    kind, _, value = choice.partition(":")
-    attribute = value if kind == "attribute" and value in ATTRIBUTES else ""
-    if attribute:
+def growth_of(player: Mapping[str, Any]) -> dict[str, Any]:
+    growth = _d(player.get("growth"))
+    bought = _d(growth.get("bought"))
+    return {"path_id": _s(growth.get("path_id")),
+            "free": {"skills": {_s(key): int(value or 0) for key, value in _d(_d(growth.get("free")).get("skills")).items()},
+                     "abilities": [_s(item) for item in _l(_d(growth.get("free")).get("abilities"))]},
+            "bought": {"skills": {_s(key): int(value or 0) for key, value in _d(bought.get("skills")).items()},
+                       "abilities": [_s(item) for item in _l(bought.get("abilities"))],
+                       "attributes": {_s(key): int(value or 0) for key, value in _d(bought.get("attributes")).items()}},
+            "augments": [_s(item) for item in _l(growth.get("augments"))]}
+
+
+def skill_needs(player: Mapping[str, Any], skill_id: str) -> list[tuple[str, str]]:
+    """What stands between the hero and the skill's next rank, as (need, words); empty when a point buys it now."""
+    row = _d(_d(player.get("skills")).get(skill_id))
+    if not row:
+        return [("missing", "That is not one of your skills.")]
+    rank = _tree.hero_rank(row)
+    if rank >= SKILL_RANK_MAX:
+        return [("max", f"{_s(row.get('name')) or skill_id} is at its highest rank.")]
+    needs: list[tuple[str, str]] = []
+    level = max(1, int(player.get("level") or 1))
+    if level < rank:
+        needs.append(("level", f"level {rank}"))
+    if practiced_to(row) <= rank:
+        needs.append(("practice", f"practice ({int(row.get('xp') or 0)}/{_tree.practice_needed(rank)})"))
+    if int(player.get("unspent_points") or 0) < _tree.POINT_COST["skill"]:
+        needs.append(("point", "a point"))
+    return needs
+
+
+def ability_needs(document: Mapping[str, Any], ability_id: str) -> list[tuple[str, str]]:
+    """What stands between the hero and an ability, as (need, words); empty when their points buy it now."""
+    tree, player, state = _sheet(document)
+    ability = _tree.abilities(tree).get(ability_id)
+    if ability is None:
+        return [("missing", "There is no such ability in your tree.")]
+    if ability_id in {_s(item) for item in _l(state.get("unlocked"))}:
+        return [("owned", f"You already know {_s(ability.get('name'))}.")]
+    needs: list[tuple[str, str]] = []
+    level = max(1, int(player.get("level") or 1))
+    if level < int(ability.get("level_required") or 1):
+        needs.append(("level", f"level {int(ability.get('level_required') or 1)}"))
+    wanted = _d(ability.get("requires_skill"))
+    if wanted:
+        skill_id = _s(wanted.get("skill_id"))
+        row = _d(_d(player.get("skills")).get(skill_id))
+        if _tree.hero_rank(row) < int(wanted.get("rank") or 1):
+            needs.append(("rank", f"{_s(row.get('name')) or skill_id} {int(wanted.get('rank') or 1)}"))
+    known = {_s(item) for item in _l(state.get("unlocked"))}
+    names = {key: _s(row.get("name")) for key, row in _tree.abilities(tree).items()}
+    for parent in _l(ability.get("prerequisites")):
+        if _s(parent) not in known:
+            needs.append(("parent", names.get(_s(parent)) or _s(parent)))
+    augment = _s(ability.get("requires_augment"))
+    if augment and augment not in growth_of(player)["augments"]:
+        needs.append(("augment", f"{_s(_d(_tree.augments(tree).get(augment)).get('name')) or augment} installed"))
+    cost = _tree.ability_cost(ability)
+    if int(player.get("unspent_points") or 0) < cost:
+        needs.append(("point", f"{cost} points"))
+    return needs
+
+
+def attribute_needs(player: Mapping[str, Any], attribute: str) -> list[tuple[str, str]]:
+    """What stands between the hero and +1 to an attribute: a point, and no more than +1 for each level gained."""
+    if attribute not in ATTRIBUTES:
+        return [("missing", "That is not an attribute.")]
+    needs: list[tuple[str, str]] = []
+    raised = growth_of(player)["bought"]["attributes"].get(attribute, 0)
+    if raised >= max(1, int(player.get("level") or 1)) - 1:
+        needs.append(("level", f"a new level (at most +1 {attribute} a level)"))
+    if int(player.get("unspent_points") or 0) < _tree.POINT_COST["attribute"]:
+        needs.append(("point", "a point"))
+    return needs
+
+
+def _needs_line(name: str, needs: list[tuple[str, str]]) -> str:
+    if needs and needs[0][0] in {"missing", "owned", "max"}:
+        return needs[0][1]
+    return f"{name} needs " + ", ".join(words for _, words in needs) + "."
+
+
+def _pool_gain(row: Mapping[str, Any], before: int, after: int) -> dict[str, int]:
+    """The pool a skill's ranks widen, between two ranks: {"stamina": n} or {"mana": n}."""
+    amount = _tree.rank_effects(row, after).get("pool", 0) - _tree.rank_effects(row, before).get("pool", 0)
+    if not amount:
+        return {}
+    return {"mana" if _s(row.get("pool")) == "power" else "stamina": amount}
+
+
+def attribute_pools(player: Mapping[str, Any], stats_after: Mapping[str, Any]) -> dict[str, int]:
+    """What a change of attributes adds to the pools for the levels already gained (``level_growth`` for each)."""
+    gained = max(1, int(player.get("level") or 1)) - 1
+    before, after = level_growth(player), level_growth(player, stats_after)
+    return {pool: gained * (after[pool] - before[pool]) for pool in before}
+
+
+def spend(document: Mapping[str, Any], choice: str) -> Growth:
+    """Points spent as the reading (or the tree view) names it: "skill:<id>" its next rank, "ability:<id>",
+    "attribute:<name>" +1. Refused, with what it still needs, when it cannot be bought now."""
+    tree, player, _state = _sheet(document)
+    kind, _, value = _s(choice).partition(":")
+    value = value.strip()
+    if not _tree.is_growth_tree(tree):
+        return Growth([], ["Your growth tree is not ready yet."], refused=True)
+    if kind == "skill":
+        row = _d(_d(player.get("skills")).get(value))
+        name = _s(row.get("name")) or value.replace("_", " ")
+        needs = skill_needs(player, value)
+        if needs:
+            return Growth([], [_needs_line(f"{name} rank {_tree.hero_rank(row) + 1}", needs)], refused=True,
+                          detail={"choice": "skill", "skill_id": value, "needs": [need for need, _ in needs]})
+        rank = _tree.hero_rank(row) + 1
+        pools = _pool_gain(row, rank - 1, rank)
+        summary = _tree.rank_summary(row, rank, tree)
+        return Growth([PointsSpent(kind="skill", points=_tree.POINT_COST["skill"], skill_id=value, rank=rank,
+                                   max_stamina_gain=pools.get("stamina", 0), max_mana_gain=pools.get("mana", 0))],
+                      [f"You spend a point: {name} rises to rank {rank}" + (f" ({summary})." if summary else ".")],
+                      detail={"choice": "skill", "skill_id": value, "rank": rank})
+    if kind == "ability":
+        ability = _tree.abilities(tree).get(value) or next(
+            (row for row in _tree.abilities(tree).values() if _s(row.get("name")).casefold() == value.casefold()), None)
+        ability_id = _s(_d(ability).get("ability_id")) or value
+        name = _s(_d(ability).get("name")) or value
+        needs = ability_needs(document, ability_id)
+        if needs:
+            return Growth([], [_needs_line(name, needs)], refused=True,
+                          detail={"choice": "ability", "ability_id": ability_id, "needs": [need for need, _ in needs]})
+        cost = _tree.ability_cost(_d(ability))
+        return Growth([PointsSpent(kind="ability", points=cost, ability_id=ability_id)],
+                      [f"You spend {cost} points: you learn {name}."],
+                      detail={"choice": "ability", "ability_id": ability_id})
+    if kind == "attribute":
+        needs = attribute_needs(player, value)
+        if needs:
+            return Growth([], [_needs_line(f"+1 {value}", needs)], refused=True,
+                          detail={"choice": "attribute", "attribute": value, "needs": [need for need, _ in needs]})
         stats = _d(player.get("stats"))
-        raised = int(stats.get(attribute) or 10) + ATTRIBUTE_RAISE
-        return Growth([LevelChoiceMade(choice="attribute", attribute=attribute, value=raised)],
-                      [f"Your {attribute} rises to {raised}."], detail={"choice": "attribute", "attribute": attribute})
-    learnable = _learnable(document)
-    named = [row for row in learnable if kind == "ability" and _s(row.get("ability_id")) == value]
-    if named:
-        ability = named[0]
-        return Growth([LevelChoiceMade(choice="ability", ability_id=_s(ability.get("ability_id")))],
-                      [f"You learn {_s(ability.get('name'))}."], detail={"choice": "ability",
-                                                                        "ability_id": _s(ability.get("ability_id"))})
-    skills = _d(player.get("skills"))
-    asked = value.split(",") if kind == "skills" else []
-    chosen = [skill for skill in dict.fromkeys(asked)
-              if skill in skills and int(_d(skills.get(skill)).get("level") or 0) < SKILL_RANK_MAX][:2]
-    if len(chosen) == 2:
-        return Growth([LevelChoiceMade(choice="skills", skills=tuple(chosen))],
-                      [f"Your {chosen[0]} and {chosen[1]} each rise a rank."], detail={"choice": "skills",
-                                                                                     "skills": chosen})
-    names = ", ".join(_s(row.get("name")) for row in learnable[:4])
-    return Growth([], [GROWTH_CHOICES + (f" Abilities you could learn: {names}." if names else "")], refused=True)
+        raised = int(stats.get(value) or 10) + 1
+        extra = attribute_pools(player, {**stats, value: raised})
+        grew = ", ".join(f"{label} +{extra[pool]}" for pool, label in (("hp", "health"), ("stamina", "stamina"),
+                                                                       ("mana", "power")) if extra[pool] > 0)
+        return Growth([PointsSpent(kind="attribute", points=_tree.POINT_COST["attribute"], attribute=value,
+                                   value=raised, max_hp_gain=max(0, extra["hp"]),
+                                   max_stamina_gain=max(0, extra["stamina"]), max_mana_gain=max(0, extra["mana"]))],
+                      [f"You spend a point: your {value} rises to {raised}."
+                       + (f" For the levels you have gained: {grew}." if grew else "")],
+                      detail={"choice": "attribute", "attribute": value})
+    return Growth([], [GROWTH_HINT], refused=True)
 
 
-__all__ = ["ATTRIBUTES", "DISCOVERY_XP", "GROWTH_CHOICES", "QUEST_STEP_XP", "SKILL_RANK_MAX", "Growth", "check_xp", "choose",
-           "gain", "skill_gain", "skill_xp_to_next", "xp_to_next"]
+def growth_choices(document: Mapping[str, Any]) -> list[str]:
+    """What the hero's points can buy now, as a reading names it ("skill:<id>", "ability:<id>", "attribute:<name>")."""
+    tree, player, _state = _sheet(document)
+    if not _tree.is_growth_tree(tree) or int(player.get("unspent_points") or 0) <= 0:
+        return []
+    return [*(f"skill:{skill_id}" for skill_id in sorted(_d(player.get("skills"))) if not skill_needs(player, skill_id)),
+            *(f"ability:{ability_id}" for ability_id in _tree.abilities(tree) if not ability_needs(document, ability_id)),
+            *(f"attribute:{name}" for name in ATTRIBUTES if not attribute_needs(player, name))]
+
+
+__all__ = ["ATTRIBUTES", "DISCOVERY_XP", "GROWTH_HINT", "QUEST_STEP_XP", "SKILL_RANK_MAX", "Growth", "ability_needs",
+           "attribute_pools",
+           "attribute_needs", "check_xp", "gain", "growth_choices", "growth_of", "level_growth", "modifier", "practice",
+           "practiced_to", "skill_needs", "spend", "xp_to_next"]

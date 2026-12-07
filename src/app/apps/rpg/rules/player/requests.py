@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 
-PRACTICE_XP = 5  # an hour's practice, on the skill curve (progression.md)
+PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 PARTY_SIZE = 3
 # A companion's standing orders (EV-9: the reading names one), and how the hero's line says it.
 ORDERS = {"watch": "keep watch", "guard": "stand guard", "stay": "wait here", "follow": "follow", "scout": "scout ahead",
@@ -80,8 +80,7 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
 
 
 MAX_ACTIVE_STORIES = 2  # story quests under way at once (dynamic-quests.md, 6); inactive ones do not count
-_STORY_LIMIT = (f"You already have {MAX_ACTIVE_STORIES} of the game master's stories under way; set one aside or "
-                "finish one first.")
+_STORY_LIMIT = (f"You already have {MAX_ACTIVE_STORIES} stories under way; set one aside or finish one first.")
 # What each of the log's actions applies to (dynamic-quests.md, 7).
 _LOG_ACTIONS: dict[str, frozenset[str]] = {
     "inactive": frozenset({"active"}),
@@ -89,11 +88,15 @@ _LOG_ACTIONS: dict[str, frozenset[str]] = {
     "abandon": frozenset({"active", "inactive", "awaiting_chapter"}),
     "archive": QUEST_ENDED,
     "restore": QUEST_ENDED,
+    "decline": frozenset({"available"}),  # a story offered: an author's offer never lapses (director-quests.md)
 }
 
 
 def _active_stories(quests: list[dict[str, Any]]) -> int:
-    return sum(1 for row in quests if row.get("story") and row.get("status") == "active")
+    """Stories under way: active ones, and a player's own held quest, taken already (director-quests.md)."""
+    from app.apps.rpg.rules.quest.director import under_way
+
+    return sum(1 for row in quests if under_way(row))
 
 
 def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> RequestOutcome:
@@ -113,8 +116,13 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
     if status not in _LOG_ACTIONS[action] or (action == "archive" and archived) or (action == "restore" and not archived):
         why = {"inactive": "is not under way", "active": "is not set aside", "abandon": "is not under way",
                "archive": "has not ended" if status not in QUEST_ENDED else "is already archived",
-               "restore": "is not archived"}[action]
+               "restore": "is not archived", "decline": "is not offered to you"}[action]
         return RequestOutcome(lines=[f"{title} {why}."], refused=True, minutes=0)
+    if action == "decline":
+        if quest.get("story") is not True:
+            return RequestOutcome(lines=[f"{title} is not a story offered to you."], refused=True, minutes=0)
+        return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)],
+                              [f"You decline {title}."], minutes=0)
     if action == "archive" or action == "restore":
         return RequestOutcome([QuestArchived(quest_id=quest_id, archived=action == "archive")],
                               [f"{title} is {'archived' if action == 'archive' else 'back in your quest log'}."], minutes=0)
@@ -140,14 +148,17 @@ def practise(simulation: Mapping[str, Any], skill_id: str) -> RequestOutcome:
     skills = _d(_d(_sections.player_state_of(simulation)).get("skills"))
     if skill_id not in skills:
         return RequestOutcome(lines=["You have no such skill to practise."], refused=True, minutes=0)
-    from app.apps.rpg.rules.player.progression import SKILL_RANK_MAX, skill_gain
+    from app.apps.rpg.rules.player.progression import SKILL_RANK_MAX, practice, practiced_to
 
-    name = skill_id.replace("_", " ")
-    if int(_d(skills.get(skill_id)).get("level") or 0) >= SKILL_RANK_MAX:
+    row = _d(skills.get(skill_id))
+    name = _s(row.get("name")) or skill_id.replace("_", " ")
+    if practiced_to(row) >= SKILL_RANK_MAX:
         return RequestOutcome(lines=[f"Your {name} is as good as practice can make it."], refused=True, minutes=0)
-    changes, lines = skill_gain(simulation, skill_id, PRACTICE_XP)
-    said = [f"Your practice earns {PRACTICE_XP} experience in {name}.", *lines[1:]]
-    return RequestOutcome(changes, said, minutes=60)
+    if practiced_to(row) > int(row.get("level") or 0):  # a full bar waits for a point (Q-44)
+        return RequestOutcome(lines=[f"Your {name} practice is full: a point buys its next rank."], refused=True,
+                              minutes=0)
+    changes, lines = practice(simulation, skill_id, PRACTICE_XP)
+    return RequestOutcome(changes, [f"You practise {name} for an hour.", *lines], minutes=60)
 
 
 def _count(item: Mapping[str, Any]) -> int:
@@ -173,11 +184,10 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
     if "progress" in topics:
         lines.append(f"You are level {int(player.get('level') or 1)}, with {int(player.get('xp') or 0)} of "
                      f"{int(player.get('xp_to_next') or 100)} experience toward the next level.")
-        pending = int(player.get("level_choices_pending") or 0)
-        if pending > 0:
-            lines.append(("A level's choice is waiting" if pending == 1 else f"{pending} levels' choices are waiting")
-                         + ': raise an attribute ("raise strength"), learn an ability ("learn <ability>"), or improve '
-                         'two skills ("improve stealth and persuasion").')
+        points = int(player.get("unspent_points") or 0)
+        if points > 0:
+            lines.append(f"{points} point{'s wait' if points != 1 else ' waits'} to be spent: a skill's rank (\"put a point in "
+                         'stealth"), an ability ("learn <ability>"), or an attribute ("raise strength").')
     if "inventory" in topics:
         store = _d(_sections.inventory_state_of(player))
         items = [_d(item) for item in _l(store.get("items")) if _d(item).get("name")]
@@ -199,11 +209,14 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
         if available:
             lines.append(f"Quests you could take on: {', '.join(available)}.")
     if "skills" in topics:
-        trained = [f"{skill.replace('_', ' ')} level {int(_d(row).get('level') or 0)} "
-                   f"({int(_d(row).get('xp') or 0)} of {int(_d(row).get('xp_to_next') or 25)} XP)"
+        from app.apps.rpg.rules.player.progression import practiced_to
+
+        trained = [f"{_s(_d(row).get('name')) or skill.replace('_', ' ')} rank {int(_d(row).get('level') or 0)} ("
+                   + ("practice full: a point buys the next rank" if practiced_to(_d(row)) > int(_d(row).get("level") or 0)
+                      else f"practice {int(_d(row).get('xp') or 0)} of {int(_d(row).get('xp_to_next') or 50)}") + ")"
                    for skill, row in _d(player.get("skills")).items()
-                   if int(_d(row).get("xp") or 0) or int(_d(row).get("level") or 0)]
-        lines.append(f"Skills in training: {'; '.join(trained)}." if trained else "None of your skills has progressed yet.")
+                   if int(_d(row).get("xp") or 0) or int(_d(row).get("level") or 0) or practiced_to(_d(row))]
+        lines.append(f"Your skills: {'; '.join(trained)}." if trained else "None of your skills has progressed yet.")
     return RequestOutcome(lines=lines, minutes=0)
 
 

@@ -7,6 +7,8 @@ build is deterministic, so the bundle a workspace installs is a pure function of
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
@@ -159,10 +161,22 @@ def compile_world(source: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def with_progression_tree(source: dict[str, Any], path: Path) -> dict[str, Any]:
+    """``source`` with the world's growth tree (``progression-tree.json`` beside it, ability-trees.md) in its world's
+    metadata, where a launch reads it; unchanged when there is none."""
+    tree_file = Path(path)
+    if not tree_file.exists():
+        return source
+    world = dict(source["world"])
+    world["metadata"] = {**dict(world.get("metadata") or {}),
+                         "progression_tree": json.loads(tree_file.read_text(encoding="utf-8"))}
+    return {**source, "world": world}
+
+
 def build_bundle(source: dict[str, Any]) -> bytes:
     """The world's importable bundle, the same bytes every time for the same source."""
     payload = WorldBundlePayload.model_validate(compile_world(source))
     return build_world_bundle_archive(payload, (), exported_at=str(source["released_at"])).content
 
 
-__all__ = ["build_bundle", "compile_world"]
+__all__ = ["build_bundle", "compile_world", "with_progression_tree"]

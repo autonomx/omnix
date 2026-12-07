@@ -202,8 +202,12 @@ rewind past the fold), the published-world golden, F2, and the model-dependent g
   person is); a made trader stands where their routine puts them, not at a counter on the interior map; the check of
   the model's lines against secrets covers people's secrets only (the made people's lines are world data, and the
   deepening prompt sends the person's name only as world data).
-- While the author's switch is on (or once a town is made), the area fill adds no person at a town's places: the town
-  is left to its people (`population_authoring.town_places`). A failed town is tried again on the next arrival after
+- While the author's switch is on and a model can make people (or once a town is made), the area fill adds no person
+  at a town's places: the town is left to its people (`population_authoring.town_places`). With no model, the area
+  fill peoples a town not yet made, as it does with the switch off. A campaign that holds some of a town's people
+  from one package is not given another's (the author made the town anew since): its town stays as it is. Such a
+  town stays partly peopled, so each turn there queues a people job that returns at once ("peopled from another
+  package", no model call); a rewind past every fold gives it the new package. A failed town is tried again on the next arrival after
   the back-off; the author's "make anew" on a failed town makes it due at once and keeps the campaigns waiting on it.
 - Ids carry a hash of the unit and of the name as typed (folded case and spaces), so "Zoë" and "Zoe" are two people;
   a repeated name is dropped. A proposal's id carries the revision it was made after, so a rewind or a retried

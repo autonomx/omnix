@@ -53,9 +53,10 @@ describe('rpgTurnUiStore', () => {
       messageIndex: 0,
     }]);
 
-    expect(merged).toHaveLength(24);
+    expect(merged).toHaveLength(25);
     expect(merged[0].text).toBe('Turn 1');
-    expect(merged[23].text).toBe('Turn 25');
+    expect(merged[23].text).toBe('Turn 24');
+    expect(merged[24].text).toBe('Turn 25');
   });
 
   it('shows the player command immediately and rekeys the completed turn by interaction id', () => {
@@ -495,6 +496,42 @@ describe('rpgTurnUiStore', () => {
 
     expect(merged).toHaveLength(1);
     expect(merged[0].text).toBe('A different incremental response.');
+  });
+
+  it('keeps the earlier story when the hero comes back after time away', () => {
+    const turn = (n: number) => [
+      { id: `i:${n}:player`, interactionId: `i:${n}`, avatar: 'A', speaker: 'Alyndra (You)', text: `Do ${n}`, tone: 'player' as const },
+      { id: `i:${n}:narration`, interactionId: `i:${n}`, avatar: 'O', speaker: 'Omnix (Narrator)', text: `Done ${n}`, tone: 'narrator' as const },
+    ];
+    const recap = 'You return to The Undertone. The world went on while you were away.';
+    const returned = {
+      id: 'i:3:narration', sessionId: 'session:away', submissionId: 'submit:resume', interactionId: 'i:3',
+      status: 'complete' as const, avatar: 'O', speaker: 'Omnix (Narrator)', text: recap, tone: 'narrator' as const,
+      messageKind: 'narration', messageIndex: 0,
+    };
+    const expected = ['Do 1', 'Done 1', 'Do 2', 'Done 2', recap];
+
+    // As the turn answers, before the campaign is read again; then with the campaign read again.
+    expect(mergeRpgTurnUiMessages([...turn(1), ...turn(2)], [returned]).map((message) => message.text)).toEqual(expected);
+    const reread = [...turn(1), ...turn(2), { ...returned, sessionId: undefined, submissionId: undefined, status: undefined }];
+    expect(mergeRpgTurnUiMessages(reread, [returned]).map((message) => message.text)).toEqual(expected);
+  });
+
+  it('keeps the turn before the one just played once the campaign is read again', () => {
+    const [player, narration] = [
+      { id: 'i:2:player', interactionId: 'i:2', avatar: 'A', speaker: 'Alyndra (You)', text: 'Do 2', tone: 'player' as const },
+      { id: 'i:2:narration', interactionId: 'i:2', avatar: 'O', speaker: 'Omnix (Narrator)', text: 'Done 2', tone: 'narrator' as const },
+    ];
+    const base = [
+      { id: 'i:1:player', interactionId: 'i:1', avatar: 'A', speaker: 'Alyndra (You)', text: 'Do 1', tone: 'player' as const },
+      { id: 'i:1:narration', interactionId: 'i:1', avatar: 'O', speaker: 'Omnix (Narrator)', text: 'Done 1', tone: 'narrator' as const },
+      player, narration,
+    ];
+    const entries = [player, narration].map((message) => ({
+      ...message, sessionId: 'session:again', submissionId: 'submit:two', status: 'complete' as const,
+    }));
+
+    expect(mergeRpgTurnUiMessages(base, entries).map((message) => message.text)).toEqual(['Do 1', 'Done 1', 'Do 2', 'Done 2']);
   });
 
   it('preserves identical wording from distinct interaction ids', () => {

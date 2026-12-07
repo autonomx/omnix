@@ -151,7 +151,9 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     world = _d(_sections.world_model_of(simulation))
     locations = _d(world.get("locations"))
     name = _s(_d(locations.get(target)).get("name")) or target
-    minutes = _road_minutes(world, current, target)
+    from app.apps.rpg.rules.contracts import paced_minutes
+
+    minutes = paced_minutes(simulation, _road_minutes(world, current, target))  # at the time pace (settings.md)
     now = clock_minute(document)  # who is there when the hero arrives, the day gone on by the road's time
     present = routines.present_at(simulation, target, now + minutes, since=now)
     first_visit = target not in routines.visited(simulation)  # a first visit to a named place earns experience

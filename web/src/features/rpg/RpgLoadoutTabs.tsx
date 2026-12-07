@@ -4,13 +4,13 @@ import { rpgSessionClient, type RpgLoadoutActionRequest } from './api/rpgSession
 import { buildSelectedItemActions, type RpgItemUiAction } from './rpgItemUiState';
 import type { RpgHotbarAbilityPreview, RpgInventoryItemPreview } from './rpgUiTypes';
 import './RpgLoadoutTabs.css';
-import { AbilitiesPanel, CoveragePanel, EffectsPanel, HotbarPanel, InventoryPanel, SkillsPanel, TraitsPanel } from './RpgLoadoutPanels';
+import { EffectsPanel, HotbarPanel, InventoryPanel } from './RpgLoadoutPanels';
+import { RpgGrowthTree } from './RpgGrowthTree';
 import { buildAbilityOverview } from './rpgAbilityOverview';
+import { parseGrowthTree } from './rpgGrowthModel';
 
-type RpgCharacterTab = 'status' | 'abilities' | 'hotbar' | 'skills' | 'traits' | 'effects' | 'coverage';
-
-/** The tabs about the character's ability tree, which show its summary above them. */
-const ABILITY_TABS: ReadonlySet<RpgCharacterTab> = new Set(['abilities', 'skills', 'traits', 'coverage']);
+/** The Character panel's tabs; `abilities` is the growth tree (ability-trees.md, Q-45: one tree view). */
+export type RpgCharacterTab = 'status' | 'stats' | 'abilities' | 'hotbar' | 'effects';
 
 export interface RpgLoadoutTabsProps {
   inventoryItems: RpgInventoryItemPreview[];
@@ -25,22 +25,25 @@ export interface RpgLoadoutTabsProps {
   section: 'pack' | 'character';
   /** The Character panel's first tab: how the hero stands. */
   statusPanel?: ReactNode;
+  /** The Character panel's attributes. */
+  statsPanel?: ReactNode;
+  /** The tab the Character panel opens on (points waiting open the growth tree). */
+  initialTab?: RpgCharacterTab;
 }
 
 const tabs: Array<{ id: RpgCharacterTab; label: string }> = [
   { id: 'status', label: 'Status' },
-  { id: 'abilities', label: 'Abilities' },
+  { id: 'stats', label: 'Stats' },
+  { id: 'abilities', label: 'Growth' },
   { id: 'hotbar', label: 'Hotbar' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'traits', label: 'Traits' },
   { id: 'effects', label: 'Effects' },
-  { id: 'coverage', label: 'Coverage' },
 ];
 
-export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoadoutAction = false, onApplyLoadoutAction, onSelectCommand, onSubmitCommand, section, selectedSessionId, statusPanel }: RpgLoadoutTabsProps) {
-  const [activeTab, setActiveTab] = useState<RpgCharacterTab>(statusPanel ? 'status' : 'abilities');
+export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoadoutAction = false, onApplyLoadoutAction, onSelectCommand, onSubmitCommand, section, selectedSessionId, statsPanel, statusPanel, initialTab }: RpgLoadoutTabsProps) {
+  const [activeTab, setActiveTab] = useState<RpgCharacterTab>(
+    initialTab === 'stats' && !statsPanel ? 'abilities' : initialTab ?? (statusPanel ? 'status' : 'abilities'),
+  );
   const [activeInventoryIndex, setActiveInventoryIndex] = useState(0);
-  const [activeAbilityIndex, setActiveAbilityIndex] = useState(0);
   const [activeHotbarSlot, setActiveHotbarSlot] = useState('1');
   const wasApplyingAction = useRef(false);
 
@@ -54,10 +57,9 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
     () => buildAbilityOverview(sessionQuery.data, hotbarAbilities, Boolean(selectedSessionId)),
     [hotbarAbilities, selectedSessionId, sessionQuery.data],
   );
+  const growthTree = useMemo(() => parseGrowthTree(sessionQuery.data), [sessionQuery.data]);
   const displayedHotbarAbilities = abilityOverview.hotbarAbilities.length ? abilityOverview.hotbarAbilities : hotbarAbilities;
   const activeItem = inventoryItems[Math.min(activeInventoryIndex, Math.max(inventoryItems.length - 1, 0))];
-  const activeAbility = abilityOverview.allAbilities[Math.min(activeAbilityIndex, Math.max(abilityOverview.allAbilities.length - 1, 0))];
-  const coveragePercent = Math.round(abilityOverview.coverage.score * 100);
 
   const panelDisabled = isApplyingLoadoutAction || sessionQuery.isFetching;
   // Each pack action is a turn: the loadout's (use, equip, take off, drop), or a typed one (sell).
@@ -99,7 +101,7 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
   return (
     <section className="rpg-card rpg-inventory-card">
       <div className="rpg-tabs" role="tablist" aria-label="Character tabs">
-        {tabs.filter((tab) => tab.id !== 'status' || statusPanel).map((tab) => (
+        {tabs.filter((tab) => (tab.id !== 'status' || statusPanel) && (tab.id !== 'stats' || statsPanel)).map((tab) => (
           <button
             aria-controls={`rpg-${tab.id}-loadout-panel`}
             aria-selected={activeTab === tab.id}
@@ -115,31 +117,23 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
         ))}
       </div>
 
-      {ABILITY_TABS.has(activeTab) ? (
-        <div role="group" className="rpg-ability-summary" aria-label="Ability tree summary" title={abilityOverview.treeId}>
-          <strong>{abilityOverview.source === 'live' ? abilityOverview.className : 'Sample loadout'}</strong>
-          <span>
-            {abilityOverview.source === 'live'
-              ? `Level ${abilityOverview.playerLevel} • ${abilityOverview.levelChoices} level's choice${abilityOverview.levelChoices === 1 ? '' : 's'} waiting • ${coveragePercent}% dimension coverage`
-              : 'Start or load a campaign to see your character’s own abilities.'}
-          </span>
-        </div>
-      ) : null}
-
       {activeTab === 'status' ? (
         <div aria-labelledby="rpg-status-loadout-tab" id="rpg-status-loadout-panel" role="tabpanel">{statusPanel}</div>
       ) : null}
+      {activeTab === 'stats' ? (
+        <div aria-labelledby="rpg-stats-loadout-tab" id="rpg-stats-loadout-panel" role="tabpanel">{statsPanel}</div>
+      ) : null}
       {activeTab === 'abilities' ? (
-        <AbilitiesPanel
-          abilityOverview={abilityOverview}
-          activeAbility={activeAbility}
-          activeAbilityIndex={activeAbilityIndex}
-          isApplyingLoadoutAction={panelDisabled}
-          onApplyLoadoutAction={onApplyLoadoutAction}
-          onSelectAbility={setActiveAbilityIndex}
-          onSelectCommand={onSelectCommand}
-          selectedSessionId={selectedSessionId}
-        />
+        <div aria-labelledby="rpg-abilities-loadout-tab" id="rpg-abilities-loadout-panel" role="tabpanel">
+          <RpgGrowthTree
+            disabled={panelDisabled}
+            key={`${selectedSessionId ?? 'none'}-${growthTree ? 'ready' : 'waiting'}`}
+            onApplyLoadoutAction={onApplyLoadoutAction}
+            onSelectCommand={onSelectCommand}
+            selectedSessionId={selectedSessionId}
+            tree={growthTree}
+          />
+        </div>
       ) : null}
       {activeTab === 'hotbar' ? (
         <HotbarPanel
@@ -152,10 +146,7 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
           selectedSessionId={selectedSessionId}
         />
       ) : null}
-      {activeTab === 'skills' ? <SkillsPanel disabled={panelDisabled} onSelectCommand={onSelectCommand} skills={abilityOverview.skills} /> : null}
-      {activeTab === 'traits' ? <TraitsPanel disabled={panelDisabled} onSelectCommand={onSelectCommand} traits={abilityOverview.traits} /> : null}
       {activeTab === 'effects' ? <EffectsPanel disabled={panelDisabled} effects={abilityOverview.activeEffects} onSelectCommand={onSelectCommand} /> : null}
-      {activeTab === 'coverage' ? <CoveragePanel coverage={abilityOverview.coverage} disabled={panelDisabled} onRefreshCoverage={() => void sessionQuery.refetch()} onSelectCommand={onSelectCommand} /> : null}
     </section>
   );
 }

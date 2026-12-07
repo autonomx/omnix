@@ -89,7 +89,7 @@ def test_the_streamed_line_has_the_lines_own_limits(monkeypatch, style, max_toke
     with narration_style_scope(style):
         dialogue._write_line(_plan(), {}, "Liora?")
     assert asked[0]["timeout_s"] == dialogue.LINE_TIMEOUT_SECONDS
-    assert asked[0]["provider_options"]["max_tokens"] == max_tokens
+    assert asked[0]["provider_options"]["max_tokens"] == max_tokens + dialogue.OFFERS_TOKENS  # and the OFFERS line
     assert f"LENGTH: {length}" in asked[0]["prompt"]
     assert asked[0]["provider_options"]["chat_template_kwargs"] == {"enable_thinking": False}
 

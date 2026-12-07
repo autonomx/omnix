@@ -151,6 +151,11 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     sections = _read_json(source_dir / "play-sections.json")
     if sections:
         metadata["play_sections"] = {"document": sections}
+    tree = _read_json(source_dir / "progression-tree.json")  # the world's growth tree (ability-trees.md)
+    if tree:
+        metadata["progression_tree"] = tree
+    # What a player knows at the start (known-at-start.json): the rest stays game-master canon until play reveals it.
+    known_at_start = _read_json(source_dir / "known-at-start.json").get("topics", {})
     topics: list[dict[str, Any]] = []
     for topic_id, spec in catalogue.SPECS.items():
         content = catalogue.build_topic_content(topic_id)
@@ -158,6 +163,8 @@ def _payload(source_dir: Path) -> dict[str, Any]:
         for key in ("entities", "facts"):
             known = {row.get("id") for row in content.get(key) or ()}
             content[key] = [*(content.get(key) or ()), *(row for row in added.get(key, ()) if row.get("id") not in known)]
+        for key, visibility in known_at_start.get(topic_id, {}).items():
+            content[key] = [row if row.get("visibility") else {**row, "visibility": visibility} for row in content.get(key) or ()]
         dependencies = {dependency: "embedded-canon" for dependency in spec[2]}
         topics.append({
             "topic_id": topic_id,

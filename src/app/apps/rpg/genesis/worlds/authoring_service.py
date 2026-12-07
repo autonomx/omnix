@@ -309,6 +309,9 @@ def _system_status(section_id: str, detail: Mapping[str, Any]) -> tuple[str, int
     if section_id == "validation":
         releases = list(detail.get("releases") or [])
         return ("complete" if releases else "waiting"), len(releases)
+    if section_id == "progression":  # the world's own growth tree, adopted (ability-trees.md)
+        tree = _record(_record(_record(detail.get("world")).get("metadata")).get("progression_tree"))
+        return ("complete" if tree else "empty"), len(list(tree.get("abilities") or []))
     if section_id == "play":  # how the latest revision plays: the sections its world wrote (RQ-4.1)
         revisions = list(detail.get("revisions") or [])
         if not revisions:

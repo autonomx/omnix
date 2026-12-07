@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgWorldPlaySectionsPanel } from './RpgWorldPlaySectionsPanel';
 import { createTestQueryClient } from '../../test/renderWithProviders';
 
+// The world's own stories have their own tests (RpgDirectorPanel.test.tsx); these mock only the play sections' calls.
+vi.mock('./RpgWorldStoriesPanel', () => ({ RpgWorldStoriesPanel: () => null }));
+
 function jsonResponse(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
 }

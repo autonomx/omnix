@@ -86,10 +86,13 @@ def test_each_turn_reports_its_outcome_and_the_changes_replay_its_facts(launch) 
 def test_the_outcome_is_reported_in_every_world(launch, world) -> None:
     from app.apps.rpg.narration.presentation.turn_outcome import TurnOutcome
 
+    from tests.rpg.playthrough.campaigns import blade_skill
+
     play = launch(world)
-    outcome = TurnOutcome.model_validate(play.turn("Practice swordsmanship with a careful training drill.")["outcome"])
+    skill_id, skill_name = blade_skill(world)
+    outcome = TurnOutcome.model_validate(play.turn(f"Practice {skill_name.lower()} with a careful training drill.")["outcome"])
     progressed = [change for change in outcome.applied_changes if change.type == "skill_progressed"]
-    assert [(change.skill_id, change.xp) for change in progressed] == [("swordsmanship", 5)]
+    assert [(change.skill_id, change.xp) for change in progressed] == [(skill_id, 5)]
 
 
 @pytest.mark.parametrize("world", ["aurelia", "starter", "vesper"])
@@ -143,6 +146,7 @@ def test_each_turn_offers_what_to_do_next_and_a_question_its_answers(launch) -> 
     looked = play.turn("look around")["outcome"]["presentation"]
     labels = [row["label"] for row in looked["suggestions"]]
     # The scene's (at most six), then the cards always on offer (EV-9); each a card with its reading.
+    # The quest's steps ask the hero to talk to them (the people here are no cards of their own since 2026-12-06).
     assert labels[:2] == ["Talk to Bran", "Talk to Mira"] and "Go to Market Square" in labels
     assert labels[-3:] == ["Rest", "Wait", "Status"] and len(labels) <= 9
     assert all(row["action"]["family"] for row in looked["suggestions"])
@@ -151,6 +155,26 @@ def test_each_turn_offers_what_to_do_next_and_a_question_its_answers(launch) -> 
     assert [(row["label"], row["command"]) for row in asked["choices"]] == [
         ("Bran", "I attack Bran."), ("Mira", "I attack Mira.")], asked
     assert [row["action"]["target_id"] for row in asked["choices"]] == ["npc:bran", "npc:mira"]  # cards
+
+
+def test_a_line_goes_to_the_person_the_player_picked(launch) -> None:
+    """2026-12-06: the play screen names the people here instead of offering "Talk to" cards; a typed line goes to
+    the one picked (``addressee``), unless it names someone else."""
+    from tests.rpg.playthrough.scripted_model import Role
+
+    play = launch("starter")  # Bran and Mira in the Rusty Flagon
+    here = play.client.get(f"/api/rpg/sessions/{play.session_id}").json()["session"]["here"]
+    assert here["talk_to"] == [{"id": "npc:bran", "name": "Bran"}, {"id": "npc:mira", "name": "Mira"}]
+    remark = {"readings": [{"family": "talk", "confidence": 0.9}]}  # talk, to no one the line names
+    play.model.answer(Role.INTENT, remark)
+    play.model.answer(Role.DIALOGUE, ("Mira", "Quiet night, for once."))
+    response = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",
+                                json={"command": "Quiet tonight, isn't it?", "addressee": "npc:mira"})
+    assert response.status_code == 200, response.text[:500]
+    assert play.stored()["runtime_state"]["dialogue_focus"]["target_id"] == "npc:mira"
+    gone = play.client.post(f"/api/rpg/sessions/{play.session_id}/turn",  # no one here by that id: as if unpicked
+                            json={"command": "Quiet tonight, isn't it?", "addressee": "npc:nobody"})
+    assert gone.status_code == 200, gone.text[:500]
 
 
 # F3 over the latency harness's turn mix (RQ-6.1), as EV-9 restated it: a typed turn makes one intent call; the turns

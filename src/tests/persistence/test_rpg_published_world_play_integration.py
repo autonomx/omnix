@@ -184,7 +184,7 @@ def test_published_world_campaign_plays_in_its_world(tmp_path, monkeypatch) -> N
         assert opening["player"]["currency"] == {"gold": 0, "silver": 12, "copper": 40}
         quests = {quest["title"]: quest["status"] for quest in opening["quests"]}
         assert quests["First Night in Aurelia"] == "active"
-        assert "Talk to Liora Fen" in opening["quick_actions"]
+        assert not any(action.startswith("Talk to") for action in opening["quick_actions"])  # named, not cards
 
         # The people at the grove are Aurelia's, from the very first turn: Liora answers.
         talk = turn("I greet Liora Fen and ask her where I am")

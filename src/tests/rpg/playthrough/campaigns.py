@@ -24,6 +24,12 @@ POSTGRES = [
     ),
 ]
 WORLDS = ("aurelia", "vesper", "starter")
+# Each world's skill for a blade (its tree, ability-trees.md): (skill id, name); a World Forge world plays the generic tree.
+BLADE_SKILL = {"aurelia": ("blades", "Blades"), "vesper": ("close_quarters", "Close Quarters")}
+
+
+def blade_skill(world: str) -> tuple[str, str]:
+    return BLADE_SKILL.get(world, ("swordsmanship", "Swordsmanship"))
 
 
 def in_worlds(*worlds: str, **xfail: str) -> list[Any]:

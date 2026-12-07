@@ -1,0 +1,39 @@
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { RpgHerePreview } from './rpgUiTypes';
+import { useRpgAddressee } from './useRpgAddressee';
+
+const talkTo = [{ id: 'npc:static', name: 'Brother Static' }, { id: 'npc:nadi', name: 'Inspector Nadi Vale' }];
+const here = (talkingWith: string, people = talkTo): RpgHerePreview => ({ people: [], exits: [], talkTo: people, talkingWith });
+
+describe('useRpgAddressee', () => {
+  it('starts with the one the hero is talking with, and a pick holds until the conversation moves on', () => {
+    const { result, rerender } = renderHook(({ scene }) => useRpgAddressee(scene, 'session-1'), {
+      initialProps: { scene: here('npc:static') },
+    });
+    expect(result.current.addressee).toBe('npc:static');
+
+    act(() => result.current.pick('npc:nadi'));
+    expect(result.current.addressee).toBe('npc:nadi');
+
+    rerender({ scene: here('npc:static') }); // a turn that was no talk (a look): the pick holds
+    expect(result.current.addressee).toBe('npc:nadi');
+
+    rerender({ scene: here('npc:nadi') }); // the hero talked with them: the conversation is the pick
+    expect(result.current.addressee).toBe('npc:nadi');
+    rerender({ scene: here('npc:static') }); // the hero's words turned to someone else: they follow
+    expect(result.current.addressee).toBe('npc:static');
+  });
+
+  it('picking the one picked clears it, and someone who left is no one to talk to', () => {
+    const { result, rerender } = renderHook(({ scene }) => useRpgAddressee(scene, 'session-1'), {
+      initialProps: { scene: here('npc:static') },
+    });
+    act(() => result.current.pick('npc:static'));
+    expect(result.current.addressee).toBe('');
+
+    act(() => result.current.pick('npc:nadi'));
+    rerender({ scene: here('npc:static', [talkTo[0]]) }); // Nadi left
+    expect(result.current.addressee).toBe('');
+  });
+});

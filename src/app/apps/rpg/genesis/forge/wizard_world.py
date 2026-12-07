@@ -21,7 +21,7 @@ WIZARD_WORLD_VERSION = "rpg_wizard_world_v2"
 APPROVED_BY = "campaign-wizard"
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
 # How far along each stage is, for the wizard's progress bar.
-STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "maps": 85, "opening": 90,
+STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "maps": 85, "progression": 88, "opening": 90,
                  "launching": 95, "launched": 100}
 
 
@@ -104,6 +104,12 @@ def advance_wizard_world(
         start_world_library_generation,
     )
     from app.apps.rpg.genesis.worlds.postgres_service import create_world_project
+    from app.apps.rpg.genesis.worlds.progression_authoring import (
+        make_world_tree,
+        mark_world_tree_pending,
+        tree_attempted,
+        tree_pending,
+    )
     from app.apps.rpg.genesis.worlds.profile_authoring import approve_world_profile_review, read_world_profile_review
 
     world_id = wizard_world_id(campaign_id)
@@ -153,6 +159,12 @@ def advance_wizard_world(
         return WizardWorldStep("maps", world_id=world_id)
     if atlas_pending(world):
         make_world_atlas(world_id, database=database)
+    # How its heroes grow, from its lore (docs/rpg/design/ability-trees.md, Q-41), the same way: marked, then drafted
+    # with its repairs and adopted at once; a world whose tree could not be made launches on the generic tree.
+    if not tree_attempted(world) and mark_world_tree_pending(world_id, database=database):
+        return WizardWorldStep("progression", world_id=world_id)
+    if tree_pending(world):
+        make_world_tree(world_id, database=database)
 
     prepared = prepare_opening_scenarios_for_launch(world_id, database=database)  # idempotent: the openings
     opening = _opening(prepared, str(contract.world_options.starting_location or ""))

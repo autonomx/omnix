@@ -137,8 +137,11 @@ def test_the_typed_view_reads_what_the_play_screen_shows(launch, world) -> None:
     """CampaignStateView's sections read the same facts the play screen shows, after turns that change them."""
     from app.apps.rpg.foundation.state import CampaignStateView
 
+    from tests.rpg.playthrough.campaigns import blade_skill
+
     play = launch(world)
-    for command in ("look around", "Practice swordsmanship with a careful training drill.", "wait"):
+    skill_id, skill_name = blade_skill(world)
+    for command in ("look around", f"Practice {skill_name.lower()} with a careful training drill.", "wait"):
         play.turn(command)
     if world == "aurelia":
         play.turn("I ask Liora Fen to join my party as a companion.")
@@ -149,7 +152,7 @@ def test_the_typed_view_reads_what_the_play_screen_shows(launch, world) -> None:
     assert view.meta.document_version == CURRENT
     assert view.inventory.purse.total_copper == play.purse()
     assert {item.name: item.quantity for item in view.inventory.items} == play.inventory()
-    assert view.player.hp == play.hp() and view.player.skills["swordsmanship"].xp == 5
+    assert view.player.hp == play.hp() and view.player.skills[skill_id].xp == 5
     assert view.location.location_id == play.location()
     assert sorted(view.npcs.present_npc_ids) == sorted(play.present())
     assert [companion.npc_id for companion in view.party.companions] == play.party()

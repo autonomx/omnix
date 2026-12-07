@@ -17,7 +17,9 @@ unlock better outcomes (a rank-3 climber attempts heroic climbs at +2).
   (it never blocks play).
 - Skill ranks 0–5; skill XP to the next rank = 50 × (rank + 1); practising (the existing Practice action) gives 5 XP
   at most once per in-game hour per skill.
-- Max HP grows by 5 + constitution modifier per level.
+- Max HP grows by 5 + constitution modifier per level; stamina by 5 + the constitution modifier, mana by 5 + the
+  better of the intelligence and wisdom modifiers (each at least 1, and only for a hero who has that pool). An
+  attribute raised by a level's choice counts for the levels already gained (owner ask, 2026-12-06).
 
 ## State it changes
 
@@ -34,6 +36,15 @@ A fight's XP levels the hero up and the choice is offered; choosing an ability m
 is capped per hour; quest reward XP.
 
 ## As built (RQ-5.3 part 1)
+
+**Since 2026-12-06 the level's choice is gone: a level gives two points, spent on the world's tree
+([ability-trees.md](ability-trees.md)).** `LevelReached` carries `points` in place of `level_choices_pending`; an
+attribute rises by 1 a point (once per attribute a level), a skill's rank and an ability are bought, and use only
+fills a rank's practice. The paragraph below is the record of part 1; where it speaks of a level's choice, "+2", the
+weapon's skill by fixed name, or rank-ups by use, ability-trees.md is now the rule. The balance simulation spends
+the points (a skill's rank, then strength or dexterity, then an ability), and the starter world's win rate is now
+inside its band (0.80 after 100 turns, 0.88 after 500; Aurelia 0.88 and 0.81): it is no longer an expected failure.
+
 
 `rules/player/progression.py`: `gain` is the one curve every source uses (fights, quests, checks, discovery);
 `LevelReached` carries the choices waiting (`level_choices_pending`) and the health the levels add (5 + the
@@ -59,3 +70,14 @@ ability points and Upgrade are gone, RQ-2.4 part 3). Not yet: the choice as clar
 ## Out of scope
 
 Classes and multiclassing, respec.
+
+## Pools from attributes (2026-12-06)
+
+Owner ask after a level-up showed only +5 health: `progression.level_growth` is what one level adds to each pool from
+the hero's attributes (above). `LevelReached` carries `max_stamina_gain` and `max_mana_gain` beside `max_hp_gain`;
+an attribute raised by a level's choice compares the growth before and after and adds the difference once for each
+level gained (`LevelChoiceMade`'s `max_*_gain`), so constitution 10 -> 12 at level 3 is +2 health and +2 stamina. The
+reducer grows a pool's most and current together (`_grow_pools`). No document version: the fields default to 0.
+The play screen: the hero card says when a level's choice waits and opens the Character panel's new Stats tab, which
+lists the six attributes and their modifiers with a Raise button each; Raise plays the `grow` card
+(`attribute:<name>`), with no model call. Abilities and skills are still chosen on their own tabs or in words.

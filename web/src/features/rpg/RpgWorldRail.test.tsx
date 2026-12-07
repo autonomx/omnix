@@ -107,6 +107,17 @@ describe('RpgWorldRail', () => {
     expect(onSelectCommand).toHaveBeenLastCalledWith('go to Frostbound Hollow');
   });
 
+  it('picks someone here to say the next line to, when the people are known by id', () => {
+    const onPickPerson = vi.fn();
+    const onSelectCommand = vi.fn();
+    const here = { people: ['Brother Static'], exits: [], talkTo: [{ id: 'npc:static', name: 'Brother Static' }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} onPickPerson={onPickPerson} onSelectCommand={onSelectCommand} />);
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'People here' })).getByRole('button', { name: 'Brother Static' }));
+    expect(onPickPerson).toHaveBeenCalledWith('npc:static');
+    expect(onSelectCommand).not.toHaveBeenCalled();
+  });
+
   it('says so when no one else is here and offers no paths it does not know', () => {
     renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={{ people: [], exits: [] }} />);
     expect(screen.getByText('No one else is here.')).toBeInTheDocument();

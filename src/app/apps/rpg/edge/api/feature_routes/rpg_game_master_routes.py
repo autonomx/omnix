@@ -10,7 +10,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.apps.rpg.edge.api.web_contracts import RpgGameMasterResponse, documented
+from app.apps.rpg.edge.api.web_contracts import documented
+from app.apps.rpg.edge.api.web_contracts_game_master import RpgGameMasterResponse
 
 _ROUTE_SENTINEL = "_omnix_rpg_game_master_routes_registered"
 
@@ -50,14 +51,18 @@ def register_rpg_game_master_routes(router: APIRouter, state) -> None:
     @router.get("/api/rpg/sessions/{session_id}/game-master", tags=["rpg-session"],
                 responses=documented(RpgGameMasterResponse))
     def rpg_game_master_log(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.session.persistence.session_records import _context, _database
+        from app.apps.rpg.rules.contracts import game_master_view
+        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
         from app.persistence.unit_of_work import unit_of_work
 
         database = _database()
         with unit_of_work(database) as work:
             entries = work.rpg_game_master_panel.recent(_context(database), session_id)
             work.rollback()
-        return {"ok": True, "session_id": session_id, "entries": entries}
+        document = load_session_from_postgres(session_id) or {}
+        # The wishes standing now, so the panel shows how the player has asked the story to go, and the directions
+        # the player gave, newest first, each with where it stands (game-master-directions.md).
+        return {"ok": True, "session_id": session_id, "entries": entries, **game_master_view(document)}
 
     @router.post("/api/rpg/sessions/{session_id}/game-master", tags=["rpg-session"],
                  responses=documented(RpgGameMasterResponse))

@@ -144,6 +144,20 @@
     scrollbar-width: none;
   }
 
+  /* The people here, first in the row: the one picked is who a typed line is said to. */
+  .rpg-addressees {
+    border-right: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
+    display: flex;
+    flex: none;
+    gap: 0.35rem;
+    padding-right: 0.35rem;
+  }
+
+  .rpg-quick-actions .rpg-addressee[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--accent-violet-540) 30%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+  }
+
   .rpg-quick-action-icon {
     flex: 0 0 auto;
     line-height: 1.2;

@@ -1,0 +1,1719 @@
+{
+ "tree_id": "market_road_heroes",
+ "version": 2,
+ "source": "world",
+ "power_source": "magic",
+ "pools": {
+  "stamina": {
+   "label": "Stamina"
+  },
+  "power": {
+   "label": "Mana"
+  }
+ },
+ "paths": [
+  {
+   "path_id": "warrior",
+   "name": "Warrior",
+   "summary": "Steel, shield and a stubborn heart.",
+   "capability": "combat",
+   "skills": [
+    "swordsmanship",
+    "defense",
+    "athletics"
+   ]
+  },
+  {
+   "path_id": "rogue",
+   "name": "Rogue",
+   "summary": "Quick hands, quiet feet, a crossbow for the rest.",
+   "capability": "recon",
+   "skills": [
+    "archery",
+    "stealth",
+    "deception"
+   ]
+  },
+  {
+   "path_id": "mage",
+   "name": "Mage",
+   "summary": "The arcane arts, learned the slow way.",
+   "capability": "knowledge",
+   "skills": [
+    "arcana",
+    "lore",
+    "investigation"
+   ]
+  },
+  {
+   "path_id": "bard",
+   "name": "Bard",
+   "summary": "A song, a story and a friend in every tavern.",
+   "capability": "influence",
+   "skills": [
+    "persuasion",
+    "performance"
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "skill_id": "swordsmanship",
+   "name": "Swordsmanship",
+   "role": "weapon",
+   "description": "Sword, axe, mace and spear.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "critical",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "words": [
+    "sword",
+    "sabre",
+    "blade",
+    "dagger",
+    "knife",
+    "axe",
+    "mace",
+    "club",
+    "spear",
+    "hammer",
+    "staff",
+    "halberd",
+    "flail",
+    "rapier",
+    "longsword",
+    "shortsword",
+    "cudgel",
+    "glaive"
+   ]
+  },
+  {
+   "skill_id": "defense",
+   "name": "Shieldwork",
+   "role": "defense",
+   "description": "Shield, armour and the wind to carry them.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "defense",
+       "amount": 1
+      },
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    }
+   ],
+   "pool": "stamina"
+  },
+  {
+   "skill_id": "athletics",
+   "name": "Athletics",
+   "role": "check",
+   "description": "Climbing, running, jumping, holding on.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "climb"
+   ]
+  },
+  {
+   "skill_id": "archery",
+   "name": "Archery",
+   "role": "weapon",
+   "description": "Bow, crossbow and thrown knives.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "critical",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "hit",
+       "amount": 1
+      },
+      {
+       "effect": "damage",
+       "amount": 1
+      }
+     ]
+    }
+   ],
+   "words": [
+    "bow",
+    "longbow",
+    "shortbow",
+    "crossbow",
+    "sling",
+    "javelin",
+    "dart",
+    "throwing"
+   ]
+  },
+  {
+   "skill_id": "stealth",
+   "name": "Stealth",
+   "role": "check",
+   "description": "Moving unseen, and opening what is locked.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "sneak",
+    "pick_lock"
+   ]
+  },
+  {
+   "skill_id": "deception",
+   "name": "Deception",
+   "role": "check",
+   "description": "A straight face over a crooked story.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "deceive"
+   ]
+  },
+  {
+   "skill_id": "arcana",
+   "name": "Arcana",
+   "role": "power",
+   "description": "Spellwork, and the mana to cast it.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "cooldown",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "pool",
+       "amount": 10
+      },
+      {
+       "effect": "cost",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "pool": "power"
+  },
+  {
+   "skill_id": "lore",
+   "name": "Lore",
+   "role": "check",
+   "description": "Old roads, old kings, old monsters.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "recall_lore"
+   ]
+  },
+  {
+   "skill_id": "investigation",
+   "name": "Perception",
+   "role": "check",
+   "description": "Searching, noticing, reading a scene.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "search",
+    "notice"
+   ]
+  },
+  {
+   "skill_id": "persuasion",
+   "name": "Persuasion",
+   "role": "check",
+   "description": "Asking well, and a fair bargain.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "persuade",
+    "haggle"
+   ]
+  },
+  {
+   "skill_id": "performance",
+   "name": "Performance",
+   "role": "check",
+   "description": "Song, story and a voice that carries.",
+   "ranks": [
+    {
+     "rank": 1,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 1
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "effects": [
+      {
+       "effect": "check",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "checks": [
+    "intimidate"
+   ]
+  }
+ ],
+ "abilities": [
+  {
+   "ability_id": "power_strike",
+   "name": "Power Strike",
+   "icon": "⚔",
+   "description": "Put your weight behind it.",
+   "kind": "active",
+   "path_id": "warrior",
+   "tier": 1,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -12
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "second_wind",
+   "name": "Second Wind",
+   "icon": "✚",
+   "description": "Catch your breath mid-fight.",
+   "kind": "active",
+   "path_id": "warrior",
+   "tier": 1,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "healing",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "defense",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 10
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "cleave",
+   "name": "Cleave",
+   "icon": "⚔",
+   "description": "A heavy blow that follows through.",
+   "kind": "active",
+   "path_id": "warrior",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 14
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "swordsmanship",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -18
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "shield_wall",
+   "name": "Shield Wall",
+   "icon": "▲",
+   "description": "Nothing gets past your shield.",
+   "kind": "active",
+   "path_id": "warrior",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "defense",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "second_wind"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -2,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "war_cry",
+   "name": "War Cry",
+   "icon": "☗",
+   "description": "A roar that shakes their nerve.",
+   "kind": "active",
+   "path_id": "warrior",
+   "tier": 3,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "control",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 16
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "swordsmanship",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "melee_attack",
+     "amount": 2,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "champion",
+   "name": "Champion",
+   "icon": "◆",
+   "description": "When you should fall, you don't.",
+   "kind": "active",
+   "path_id": "warrior",
+   "tier": 4,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "survival",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 24
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "defense",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "self",
+     "resource": "hp",
+     "amount": 30
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "aimed_shot",
+   "name": "Aimed Shot",
+   "icon": "✦",
+   "description": "Take a breath, take aim, take the shot.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 1,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "ranged_attack",
+     "amount": 2,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -10
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "backstab",
+   "name": "Backstab",
+   "icon": "🗡",
+   "description": "Where they never looked.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 1,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "stealth",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -14
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "smoke_and_mirrors",
+   "name": "Smoke and Mirrors",
+   "icon": "☁",
+   "description": "Gone before they turn.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 2,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "escape",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "backstab"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "stealth",
+     "amount": 3,
+     "duration_turns": 3
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "pinning_shot",
+   "name": "Pinning Shot",
+   "icon": "↯",
+   "description": "Keep a foe where it is.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 2,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "control",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "archery",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -2,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -8
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "cutpurse",
+   "name": "Light Fingers",
+   "icon": "¤",
+   "description": "Their purse, your pocket.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 3,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "economic_advantage",
+   "dimensions": [
+    "information",
+    "position"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 4,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "stealth",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "sneak",
+     "amount": 4,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_route",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "deadeye",
+   "name": "Deadeye",
+   "icon": "◎",
+   "description": "The shot people tell stories about.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 4,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 22
+   },
+   "cooldown_turns": 5,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "archery",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "ranged_attack",
+     "amount": 5,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -30
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "magic_missile",
+   "name": "Arcane Bolt",
+   "icon": "✦",
+   "description": "A dart of pure force.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 1,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 8
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "arcana",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -12
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "detect_magic",
+   "name": "Detect Magic",
+   "icon": "◇",
+   "description": "The glow of enchantment, wherever it hides.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 1,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 5
+   },
+   "cooldown_turns": 1,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "hidden_context",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "frost_ward",
+   "name": "Frost Ward",
+   "icon": "❄",
+   "description": "A skin of ice that turns blows.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 2,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "defense",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "arcana",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -2,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "fireball",
+   "name": "Fireball",
+   "icon": "☄",
+   "description": "Exactly what it sounds like.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 2,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "resources"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 16
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "magic_missile"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -20
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "know_their_weakness",
+   "name": "Know Their Weakness",
+   "icon": "⌕",
+   "description": "You have read about this kind of foe.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 3,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information",
+    "position"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "lore",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "weakness",
+     "strength": 1
+    },
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "attack",
+     "amount": 3,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "archmage",
+   "name": "Arcane Mastery",
+   "icon": "✺",
+   "description": "Spellwork the old masters would envy.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 4,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "narrative",
+    "resources"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "mana": 28
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "arcana",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -32
+    },
+    {
+     "dimension": "narrative",
+     "op": "modify_next_check",
+     "check": "check",
+     "amount": 4,
+     "duration_turns": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "inspiring_song",
+   "name": "Inspiring Song",
+   "icon": "♫",
+   "description": "A tune that steadies everyone.",
+   "kind": "active",
+   "path_id": "bard",
+   "tier": 1,
+   "capability": "influence",
+   "power_source": "magic",
+   "purpose": "utility",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 6
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "narrative",
+     "op": "modify_next_check",
+     "check": "check",
+     "amount": 2,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "tavern_friend",
+   "name": "Friend in Every Tavern",
+   "icon": "☯",
+   "description": "Someone always knows your name.",
+   "kind": "active",
+   "path_id": "bard",
+   "tier": 1,
+   "capability": "influence",
+   "power_source": "magic",
+   "purpose": "relationship_building",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 1,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 5
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 1
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_relationship",
+     "relationship": "local_contacts",
+     "amount": 2
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "silver_tongue",
+   "name": "Silver Tongue",
+   "icon": "✎",
+   "description": "Words that land just right.",
+   "kind": "active",
+   "path_id": "bard",
+   "tier": 2,
+   "capability": "influence",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "ballad_of_rumours",
+   "name": "Ballad of Rumours",
+   "icon": "⌘",
+   "description": "Sing, and listen to what they sing back.",
+   "kind": "active",
+   "path_id": "bard",
+   "tier": 2,
+   "capability": "influence",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "tavern_friend"
+   ],
+   "requires_skill": {},
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "reveal_clue",
+     "clue_tag": "local_rumor",
+     "strength": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  },
+  {
+   "ability_id": "legend",
+   "name": "Living Legend",
+   "icon": "♛",
+   "description": "They already sing about you.",
+   "kind": "active",
+   "path_id": "bard",
+   "tier": 4,
+   "capability": "influence",
+   "power_source": "magic",
+   "purpose": "world_influence",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 18
+   },
+   "cooldown_turns": 6,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "persuade",
+     "amount": 5,
+     "duration_turns": 2
+    },
+    {
+     "dimension": "relationships",
+     "op": "modify_relationship",
+     "relationship": "local_contacts",
+     "amount": 4
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": []
+  }
+ ],
+ "augments": [],
+ "augment_rules": {},
+ "respec": {
+  "service": [
+   "captain",
+   "warrior",
+   "mage",
+   "innkeeper"
+  ]
+ }
+}

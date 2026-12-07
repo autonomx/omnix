@@ -41,6 +41,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
+from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.rules.combat.exchange_lines import describe_combat_exchange
 from app.apps.rpg.rules.combat.runtime_core import (
@@ -99,10 +100,9 @@ _FIGHTER_WORDS = {"guard", "soldier", "captain", "knight", "warrior", "mercenary
                   "general", "commander", "warlord", "protector", "gatewarden", "warden", "paladin", "templar"}
 _HARDY_WORDS = {"smith", "blacksmith", "porter", "miner", "sailor", "dockhand", "farmer", "woodcutter", "innkeeper",
                 "bouncer", "tracker", "guide", "keeper", "sentry"}
-# The skill a weapon is fought with, by the words of its name (else a blade's: swordsmanship); progression.md.
+# The skill a weapon is fought with: the hero's tree's weapon skill whose words its name has (ability-trees.md).
 _WEAPON_SLOTS = frozenset({"weapon", "main hand", "mainhand", "right hand", "primary", "two hands"})
-_WEAPON_SKILLS = (("archery", {"bow", "longbow", "shortbow", "crossbow", "sling"}),
-                  ("magic", {"staff", "wand", "rod", "orb", "focus", "tome", "grimoire"}))
+BLOW_PRACTICE = 5  # a blow landed is practice in the weapon's skill; a turn on guard, in defense (ability-trees.md)
 
 
 @dataclass(frozen=True)
@@ -151,11 +151,12 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
                "encumbrance_penalty": int(stats.get("encumbrance_penalty") or 0)}
     if actor_id == "player":  # the hero's level, attributes and weapon's skill count, not their gear alone (progression.md)
         strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
-        harder = max(0, strength)
-        trained = _skill_rank(simulation, _weapon_skill(simulation))
+        trained = _skill_effects(simulation, _weapon_skill(simulation))
+        harder = max(0, strength) + trained.get("damage", 0)
         numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + (_level(simulation) - 1) // 3 + max(0, strength, dexterity)
-                       + trained,
-                       damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder)
+                       + trained.get("hit", 0),
+                       damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
+                       critical=trained.get("critical", 0))
     elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
         calling = _calling_numbers(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(actor_id)))
         numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"],
@@ -164,17 +165,22 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
     return numbers
 
 
-def _skill_rank(simulation: Mapping[str, Any], skill: str) -> int:
-    """The hero's rank in a skill (0 to 5): the level's choices and practice raise it (progression.md)."""
-    return max(0, int(_d(_d(_player(simulation).get("skills")).get(skill)).get("level") or 0))
+def _skills(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    return _d(_player(simulation).get("skills"))
+
+
+def _skill_effects(simulation: Mapping[str, Any], skill: str) -> dict[str, int]:
+    """What the hero's ranks in a skill give (ability-trees.md); nothing for no skill."""
+    return growth_tree.hero_effects(_d(_skills(simulation).get(skill))) if skill else {}
 
 
 def _weapon_skill(simulation: Mapping[str, Any]) -> str:
-    """The skill the hero's weapon is fought with (the playtest: swordsmanship, chosen twice, counted for nothing)."""
+    """The skill the hero's weapon is fought with: their tree's weapon skill whose words its name has, else their best
+    weapon skill (bare hands too, as ability-trees.md says), else none (a hero with no weapon skill)."""
     worn = [_d(item) for item in _l(project_equipment_stats(dict(simulation), actor_id="player").get("equipped_items"))
             if _s(_d(item).get("slot")).casefold().replace("_", " ") in _WEAPON_SLOTS]  # not a ring or gloves of focus
-    words = {word for item in worn for word in _s(item.get("name")).casefold().split()}
-    return next((skill for skill, kinds in _WEAPON_SKILLS if words & kinds), "swordsmanship")
+    words = {word for item in worn for word in re.findall(r"[a-z]+", _s(item.get("name")).casefold())}
+    return growth_tree.weapon_skill(_skills(simulation), words)
 
 
 def _calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
@@ -252,7 +258,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     participants: dict[str, dict[str, Any]] = {"player": {
         "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp, "armor": armor,
         "defense": 10 + max(0, _modifier(simulation, "dexterity")) + _level(simulation) // 4
-        + _skill_rank(simulation, "defense"),
+        + growth_tree.total_effect(_skills(simulation), "defense"),
         "initiative_bonus": 1 + max(0, _modifier(simulation, "dexterity")), "status": "active", "status_effects": []}}
     for companion in _companions(simulation):
         npc_id = _s(companion.get("npc_id"))
@@ -303,16 +309,24 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     penalty = _penalty(conditions, actor_id)
     total = roll + numbers["accuracy_bonus"] - numbers["encumbrance_penalty"] - penalty
     defense = int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
-    hit = total >= defense
+    # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
+    # and the blow adds its weapon's most.
+    critical = bool(numbers.get("critical")) and roll >= 20 - int(numbers.get("critical") or 0)
+    hit = total >= defense or critical
     before = int(target.get("hp") or 0)
     damage = 0
     if hit:
         rolled = deterministic_roll(combat_seed(combat, "damage" if kind == "attack" else f"{kind}:damage", actor_id,
                                                 target_id), numbers["damage_min"], numbers["damage_max"])
+        rolled += numbers["damage_max"] if critical else 0
         damage = max(1, rolled - max(0, int(target.get("armor") or 0)))
         material = _weapon_material(simulation) if actor_id == "player" else ""
         if material and material in _l(target.get("resists")):
             damage = max(1, damage // 2)  # what it resists blunts the blow
+        if _s(target.get("side")) == "party":  # the campaign's damage taken (settings.md)
+            from app.apps.rpg.rules.settings import percent_of
+
+            damage = percent_of(simulation, "damage_taken", damage)
     after = max(0, before - damage)
     target["hp"] = after
     if after <= 0:
@@ -320,6 +334,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     blow = {"actor_id": actor_id, "target_id": target_id, "hit": hit, "attack_roll": roll, "attack_total": total,
             "condition_penalty": penalty, "target_defense": defense, "damage_applied": damage,
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
+            **({"critical": True} if critical else {}),
             **({"guarded_by": guard} if guard and target_id == guard else {}),
             **({"resisted": True} if hit and actor_id == "player" and _weapon_material(simulation)
                in _l(target.get("resists")) else {})}
@@ -859,10 +874,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     changes.extend(after)
     changes.extend(regard)
     changes.extend(tried)
+    practised, practice_lines = _practice(simulation, action, report)
+    changes.extend(practised)
     report["combat_state"] = combat
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
-    lines = [*tried_lines, *describe_combat_exchange(report), *spoils]
+    lines = [*tried_lines, *describe_combat_exchange(report), *spoils, *practice_lines]
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         lines.insert(len(tried_lines), f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its "
@@ -877,6 +894,23 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
 
 _WEAKNESS_TOLD = {"stun": "reels", "damage": "is hurt deeply", "morale": "loses its nerve"}
+
+
+def _practice(simulation: Mapping[str, Any], action: str, report: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
+    """The turn's practice (ability-trees.md, Q-44): a blow the hero landed with their weapon, in its skill; a turn on
+    guard, in each defense skill they have."""
+    if action == "attack" and report.get("hit") and _s(report.get("actor_id")) == "player":
+        skill = _weapon_skill(simulation)
+        return progression.practice(simulation, skill, BLOW_PRACTICE) if skill else ([], [])
+    if action == "defend":
+        changes: list[StateChange] = []
+        lines: list[str] = []
+        for skill_id, row in sorted(_skills(simulation).items()):
+            if _s(_d(row).get("role")) == "defense":
+                gained, said = progression.practice(simulation, skill_id, BLOW_PRACTICE)
+                changes, lines = [*changes, *gained], [*lines, *said]
+        return changes, lines
+    return [], []
 
 
 def _named_ally(simulation: Mapping[str, Any], combat: Mapping[str, Any], target_ref: str) -> str:

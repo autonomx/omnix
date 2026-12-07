@@ -35,6 +35,8 @@ SYSTEM_SECTIONS: tuple[dict[str, Any], ...] = (
     {"id": "map", "label": "Map", "group": "world", "page_kind": "document"},
     {"id": "scenarios", "label": "Scenarios", "group": "game-master", "page_kind": "collection"},
     {"id": "play", "label": "How It Plays", "group": "game-master", "page_kind": "document"},
+    # The world's growth tree: its paths, skills, abilities and augments (ability-trees.md, Q-41).
+    {"id": "progression", "label": "How Heroes Grow", "group": "game-master", "page_kind": "document"},
     # What the game master invented in campaigns on this world, for its author to approve (EV-0 part 2, EV-6).
     {"id": "review", "label": "Inventions to Review", "group": "game-master", "page_kind": "document"},
     {"id": "map_blueprints", "label": "Map Blueprints", "group": "game-master", "page_kind": "collection"},

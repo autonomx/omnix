@@ -10,6 +10,8 @@ interface RpgPlayerRailProps {
   className?: string;
   heroStats: RpgStatPreview[];
   heroSummary: RpgHeroSummaryPreview;
+  /** Opens the character's growth tree, where the points waiting are spent. */
+  onOpenLevelChoice?: () => void;
   onOpenQuests?: () => void;
   onSelectCommand?: (command: string) => void;
   partyMembers: RpgPartyMemberPreview[];
@@ -31,6 +33,7 @@ export function RpgPlayerRail({
   className,
   heroStats,
   heroSummary,
+  onOpenLevelChoice,
   onOpenQuests,
   onSelectCommand,
   partyMembers,
@@ -73,6 +76,11 @@ export function RpgPlayerRail({
           </div>
         </div>
         <p className="rpg-hero-coin"><span>Gold</span> <strong>{heroSummary.gold}</strong></p>
+        {heroSummary.pointsWaiting > 0 ? (
+          <button className="rpg-level-choice-button" disabled={!onOpenLevelChoice} onClick={onOpenLevelChoice} type="button">
+            {heroSummary.pointsWaiting === 1 ? '1 point to spend' : `${heroSummary.pointsWaiting} points to spend`}
+          </button>
+        ) : null}
       </section>
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}

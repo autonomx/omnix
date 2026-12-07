@@ -60,8 +60,9 @@ def _redact_quests(view: dict[str, Any]) -> None:
         view["simulation_state"]["quest_state"] = {**quest_state, "quests": public_rows(quest_state["quests"])}
 
 
-def _here(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
-    """Who is here and where the paths lead, by name: what looking around tells the hero, and no more of the world."""
+def _here(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """Who is here and where the paths lead, by name: what looking around tells the hero, and no more of the world.
+    ``talk_to`` names the same people with their ids, for the play screen to say a line to one of them."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules import routines
 
@@ -72,9 +73,11 @@ def _here(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     people = {**(raw_index if isinstance(raw_index, Mapping) else {}),
               **(raw_people if isinstance(raw_people, Mapping) else {})}
     location_id, present = routines.present_now(simulation)
-    named = [str(person.get("name") or "") for person in (people.get(npc_id) for npc_id in present)
-             if isinstance(person, Mapping)]
-    return {"people": [name for name in dict.fromkeys(named) if name], "exits": routines.paths_from(world, location_id)}
+    talk_to = [{"id": str(npc_id), "name": str(person.get("name") or "")}
+               for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
+               if isinstance(person, Mapping) and str(person.get("name") or "")]
+    return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,
+            "exits": routines.paths_from(world, location_id)}
 
 
 def _needs(simulation: Mapping[str, Any]) -> dict[str, Any]:

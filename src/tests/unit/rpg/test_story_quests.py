@@ -133,6 +133,17 @@ def test_a_quest_on_offer_leaves_its_giver_open_to_a_lead_and_one_taken_up_does_
         assert LIORA in protected(_sim(document))  # the game master still may not move them away
 
 
+def test_a_players_held_director_quest_counts_as_a_story_under_way_for_a_lead() -> None:
+    hook = [c.KnowledgeShared(npc_id=LIORA, fact_id="ferry")]
+    for held_by, leads in (("player", 0), ("", 1)):
+        document = _document()
+        quests = _sim(document).setdefault("quest_state", {}).setdefault("quests", [])
+        quests.append({"quest_id": "gm:a", "status": "active", "story": True, "giver_id": "npc:other", "steps": []})
+        quests.append({"quest_id": "gm:b", "status": "held", "story": True, "director": held_by,
+                       "giver_id": "npc:other", "steps": []})
+        assert len(note_lead(_sim(document), LIORA, hook, pledge=False, topics=[], revision=1)) == leads, held_by
+
+
 # -- the package --------------------------------------------------------------------------------------------------
 
 def test_a_package_folds_in_whole_and_is_held_until_its_giver_is_with_the_hero() -> None:
@@ -459,6 +470,22 @@ def test_a_package_folds_as_a_live_model_writes_it_roads_between_new_places_a_ni
     search = quest["steps"][0]["any_of"][1]["all_of"]
     assert search == [{"reach": ids["Flooded Cellar"]}, {"check": "search"}]  # matched on its kind where it is made
     assert quest["steps"][1]["all_of"] == [{"talk": ORIK}]
+    # written without its reach, a check made on a place is still held to that place
+    alone = [{**stages[0], "ways": [*stages[0]["ways"][:1], {"label": "Search the cellar", "conditions": [
+        {"kind": "check", "subject": "search", "target": "cellar"}]}]}, *stages[1:]]
+    held, _ = _folded(_with_lead(_document())[0], lead, _package(places=[cellar, yard], people=[broker], stages=alone,
+                                                                 opposition=opposition))
+    held_ids = {row["name"]: place_id for place_id, row in _sim(held)["world_model"]["locations"].items()}
+    assert story.story_quests(_sim(held))[0]["steps"][0]["any_of"][1]["all_of"] == [
+        {"check": "search"}, {"reach": held_ids["Flooded Cellar"]}]
+    # A way that reaches one place keeps that reach alone: two places at once could never hold.
+    elsewhere = [{**stages[0], "ways": [*stages[0]["ways"][:1], {"label": "Search from the yard", "conditions": [
+        {"kind": "reach", "subject": "yard"}, {"kind": "check", "subject": "search", "target": "cellar"}]}]}, *stages[1:]]
+    kept, _ = _folded(_with_lead(_document())[0], lead, _package(places=[cellar, yard], people=[broker],
+                                                                 stages=elsewhere, opposition=opposition))
+    kept_ids = {row["name"]: place_id for place_id, row in _sim(kept)["world_model"]["locations"].items()}
+    assert story.story_quests(_sim(kept))[0]["steps"][0]["any_of"][1]["all_of"] == [
+        {"reach": kept_ids["Rope Yard"]}, {"check": "search"}]
     assert [change.npc_id for change in changes if isinstance(change, c.GoalAdded)] == [
         next(npc_id for npc_id in world["npcs"] if npc_id.endswith("tamsin-reed"))]
     still = _package(places=[{**cellar, "roads": [{"to": "nowhere"}]}])

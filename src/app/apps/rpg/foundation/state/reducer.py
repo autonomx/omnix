@@ -68,6 +68,10 @@ from .changes import (
     RumourSpread,
     GuardSet,
     PreferenceNoted,
+    DirectionAnswered,
+    DirectionGiven,
+    DirectionWithdrawn,
+    SettingsChanged,
     KNOWING_RANK,
     PhaseEntered,
     standing_band,
@@ -98,7 +102,10 @@ from .changes import (
     InteractionsReplayed,
     LifecycleRecorded,
     MapStateProjected,
-    LevelChoiceMade,
+    AugmentInstalled,
+    AugmentRemoved,
+    PointsRefunded,
+    PointsSpent,
     LocalMapEntered,
     RegardChanged,
     RevisionRestored,
@@ -120,7 +127,11 @@ SLOT_LABELS = {"main_hand": "Weapon", "off_hand": "Shield", "body": "Armor", "he
 CHECKS_KEPT = 20  # the recent checks a retry is judged against (checks.md)
 _KNOWN = ("simulation_state", "hero_knowledge", "entries")
 _DIRECTION = ("simulation_state", "direction")
+_SETTINGS = ("simulation_state", "campaign_rules", "settings")
 DAYS_KEPT, SCENES_KEPT, WISHES_KEPT = 7, 20, 8  # the game master's counts kept (EV-0)
+# The player's directions kept, the standing ones always, then the latest closed (game-master-directions.md).
+DIRECTIONS_KEPT = 12
+DIRECTIONS_STANDING_STATUSES = frozenset({"waiting", "taken_up", "could_not"})
 LEADS_KEPT = 20  # the leads kept, pending and done (dynamic-quests.md, 1)
 _FACTS = ("simulation_state", "world_facts")
 _GOALS = ("simulation_state", "npc_goal_state")
@@ -400,26 +411,23 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, LevelReached):
         for key in ("level", "xp", "xp_to_next", "unspent_points", "unspent_skill_points"):
             writer.set(_PLAYER + (key,), getattr(change, key))
-        writer.set(_PLAYER + ("level_choices_pending",), change.choices_pending)
-        if change.max_hp_gain:  # each level adds to the hero's health, and heals them by as much
-            hp = dict(writer.get(_PLAYER + ("resources", "hp")) or {"current": 0, "max": 0})
-            hp = {**hp, "max": int(hp.get("max") or 0) + change.max_hp_gain,
-                  "current": int(hp.get("current") or 0) + change.max_hp_gain}
-            writer.set(_PLAYER + ("resources", "hp"), hp)
-            writer.set(_PLAYER + ("hp",), hp["current"])
-            writer.set(_PLAYER + ("max_hp",), hp["max"])
-            if isinstance(writer.get(("state", "player")), dict):
-                writer.set(("state", "player", "resources", "hp"), dict(hp))
-        if isinstance(writer.get(("state", "player")), dict):
-            writer.set(("state", "player", "level_choices_pending"), change.choices_pending)
+        _grow_pools(writer, change.max_hp_gain, change.max_stamina_gain, change.max_mana_gain)
+        if isinstance(writer.get(("state", "player")), dict):  # the play screen's sheet shows the points waiting
+            writer.set(("state", "player", "unspent_points"), change.unspent_points)
         _show_progression(writer, xp=change.xp, xp_to_next=change.xp_to_next, level=change.level)
-    elif isinstance(change, LevelChoiceMade):
-        _make_level_choice(writer, change)
+    elif isinstance(change, PointsSpent):
+        _spend_points(writer, change)
+    elif isinstance(change, PointsRefunded):
+        _refund_points(writer, change)
+    elif isinstance(change, (AugmentInstalled, AugmentRemoved)):
+        _fit_augment(writer, change.augment_id, installed=isinstance(change, AugmentInstalled))
     elif isinstance(change, RevisionRestored):
         _restore(writer, change)
     elif isinstance(change, SkillProgressed):
         skill = dict(writer.get(_PLAYER + ("skills", change.skill_id)) or {})
         skill.update(level=change.level, xp=change.xp, xp_to_next=change.xp_to_next)
+        if change.practiced is not None:  # the ranks whose practice is earned (ability-trees.md)
+            skill["practiced"] = change.practiced
         writer.set(_PLAYER + ("skills", change.skill_id), skill)
         if isinstance(writer.get(("state", "player")), dict):  # the play screen's sheet shows it
             writer.set(("state", "player", "skills", change.skill_id), dict(skill))
@@ -604,6 +612,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         minutes = int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
         steps = [*(dict(step) for step in row.get("steps") or ()), *(dict(step) for step in change.steps)]
         resumes = "inactive" if row.get("resumes_as") == "inactive" else "active"
+        if row.get("stored_chapters"):  # a director's quest: the chapter folded leaves those still to come
+            row = {**row, "stored_chapters": list(row["stored_chapters"])[1:]}
         rows[index] = {**{key: value for key, value in row.items() if key not in {"awaiting_since_minute", "resumes_as"}},
                        "steps": steps, "chapter": change.chapter, "chapter_started_at_minute": minutes,
                        "status": resumes if row.get("status") == "awaiting_chapter" else row.get("status"),
@@ -831,7 +841,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not offered_before and change.quest:  # a new quest: its row joins the log
             _write_quests(writer, [*(dict(row) for row in quests or ()), {**change.quest, "quest_id": change.quest_id}])
         rows, index = _quest_rows(writer, change.quest_id)
-        rows[index] = {**rows[index], "offered_by": change.npc_id}
+        rows[index] = {**rows[index], "offered_by": change.npc_id, **({"reward": dict(change.reward)} if change.reward else {})}
         _write_quests(writer, rows)
     elif isinstance(change, PressuresMoved):
         if change.runtime:
@@ -875,6 +885,31 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         held = dict(writer.get(_DIRECTION) or {})
         kept = [row for row in held.get("wishes") or () if isinstance(row, dict) and row.get("kind") != change.kind]
         writer.set(_DIRECTION, {**held, "wishes": [*kept, {"kind": change.kind, "value": change.value}][-WISHES_KEPT:]})
+    elif isinstance(change, DirectionGiven):
+        held = dict(writer.get(_DIRECTION) or {})
+        rows = [dict(row) for row in held.get("directions") or () if isinstance(row, dict)]
+        if any(row.get("id") == change.direction_id for row in rows):
+            raise ChangeRejected(f"direction {change.direction_id} is already given")
+        rows.append({"id": change.direction_id, "text": change.text, "given_turn": change.turn, "status": "waiting"})
+        closed = [row for row in rows if row.get("status") not in DIRECTIONS_STANDING_STATUSES]
+        dropped = {id(row) for row in closed[:max(0, len(rows) - DIRECTIONS_KEPT)]}
+        writer.set(_DIRECTION, {**held, "directions": [row for row in rows if id(row) not in dropped]})
+    elif isinstance(change, (DirectionWithdrawn, DirectionAnswered)):
+        held = dict(writer.get(_DIRECTION) or {})
+        rows = [dict(row) for row in held.get("directions") or () if isinstance(row, dict)]
+        row = next((row for row in rows if row.get("id") == change.direction_id), None)
+        if row is None or row.get("status") not in DIRECTIONS_STANDING_STATUSES:
+            raise ChangeRejected(f"direction {change.direction_id} does not stand")
+        if isinstance(change, DirectionWithdrawn):
+            row["status"] = "withdrawn"
+        else:
+            row["status"] = change.status
+            row["reason"] = change.reason
+            if change.status != "could_not":
+                row["taken_turn"] = change.turn
+        writer.set(_DIRECTION, {**held, "directions": rows})
+    elif isinstance(change, SettingsChanged):  # the player's settings (settings.md): the ones named, the rest stand
+        writer.set(_SETTINGS, {**dict(writer.get(_SETTINGS) or {}), **change.settings})
     elif isinstance(change, (PhaseEntered, GuardSet)):
         actor = change.actor_id if isinstance(change, PhaseEntered) else change.guard_id
         row = writer.get(("simulation_state", "combat_state", "participants", actor))
@@ -927,30 +962,125 @@ def _restore(writer: _Writer, change: RevisionRestored) -> None:
             writer.set(("manifest", key), manifest[key])
 
 
-def _make_level_choice(writer: _Writer, change: LevelChoiceMade) -> None:
-    pending = int(writer.get(_PLAYER + ("level_choices_pending",)) or 0)
-    if pending <= 0:
-        raise ChangeRejected("no level's choice is waiting")
-    writer.set(_PLAYER + ("level_choices_pending",), pending - 1)
+def _grow_pools(writer: _Writer, hp: int, stamina: int, mana: int) -> None:
+    """The hero's pools grown (progression.md): each one's most and current rise by as much, so growing heals."""
     sheet = isinstance(writer.get(("state", "player")), dict)
-    if sheet:
-        writer.set(("state", "player", "level_choices_pending"), pending - 1)
-    if change.choice == "attribute":
-        writer.set(_PLAYER + ("stats", change.attribute), change.value)
-        if sheet:
-            writer.set(("state", "player", "stats", change.attribute), change.value)
-    elif change.choice == "ability":
+    for name, gain in (("hp", hp), ("stamina", stamina), ("mana", mana)):
+        if not gain:
+            continue
+        pool = writer.get(_PLAYER + ("resources", name)) or (writer.get(("state", "player", "resources", name))
+                                                             if sheet else None)
+        pool = dict(pool) if isinstance(pool, dict) else {"current": 0, "max": 0}
+        pool.update(max=int(pool.get("max") or 0) + gain, current=int(pool.get("current") or 0) + gain)
+        writer.set(_PLAYER + ("resources", name), pool)
+        if name == "hp":
+            writer.set(_PLAYER + ("hp",), pool["current"])
+            writer.set(_PLAYER + ("max_hp",), pool["max"])
+        if sheet:  # the play screen's sheet shows it
+            writer.set(("state", "player", "resources", name), dict(pool))
+
+
+def _growth(writer: _Writer) -> dict[str, Any]:
+    growth = dict(writer.get(_PLAYER + ("growth",)) or {})
+    growth["bought"] = {key: (dict(value) if isinstance(value, dict) else list(value))
+                        for key, value in dict(growth.get("bought") or {}).items()}
+    for key, empty in (("skills", {}), ("abilities", []), ("attributes", {})):
+        growth["bought"].setdefault(key, empty)
+    growth["augments"] = [str(item) for item in growth.get("augments") or ()]
+    return growth
+
+
+def _set_player(writer: _Writer, key: str, value: Any) -> None:
+    """A field of the hero, in the simulation and on the play screen's sheet."""
+    writer.set(_PLAYER + (key,), value)
+    if isinstance(writer.get(("state", "player")), dict):
+        writer.set(("state", "player", key), copy_state(value) if isinstance(value, dict) else value)
+
+
+def _set_skill(writer: _Writer, skill_id: str, **fields: Any) -> None:
+    skill = dict(writer.get(_PLAYER + ("skills", skill_id)) or {})
+    skill.update(fields)
+    writer.set(_PLAYER + ("skills", skill_id), skill)
+    if isinstance(writer.get(("state", "player")), dict):
+        writer.set(("state", "player", "skills", skill_id), dict(skill))
+
+
+def _spend_points(writer: _Writer, change: PointsSpent) -> None:
+    """Points spent (ability-trees.md): the rules decided what may be bought; the reducer keeps the points honest."""
+    points = int(writer.get(_PLAYER + ("unspent_points",)) or 0)
+    if points < change.points:
+        raise ChangeRejected("not enough points")
+    _set_player(writer, "unspent_points", points - change.points)
+    growth = _growth(writer)
+    bought = growth["bought"]
+    if change.kind == "skill":
+        practiced = int(dict(writer.get(_PLAYER + ("skills", change.skill_id)) or {}).get("practiced") or 0)
+        _set_skill(writer, change.skill_id, level=change.rank, practiced=max(practiced, change.rank),
+                   **({"xp": 0, "xp_to_next": 50 * (change.rank + 1)} if practiced <= change.rank else {}))
+        bought["skills"][change.skill_id] = int(bought["skills"].get(change.skill_id) or 0) + 1
+    elif change.kind == "ability":
         unlocked = [str(item) for item in writer.get(("state", "ability_state", "unlocked")) or ()]
         writer.set(("state", "ability_state", "unlocked"), [*unlocked, change.ability_id])
         ranks = dict(writer.get(("state", "ability_state", "ranks")) or {})
         writer.set(("state", "ability_state", "ranks"), {**ranks, change.ability_id: 1})
+        bought["abilities"] = [*bought["abilities"], change.ability_id]
     else:
-        for skill_id in change.skills:
-            skill = dict(writer.get(_PLAYER + ("skills", skill_id)) or {})
-            skill["level"] = min(5, int(skill.get("level") or 0) + 1)
-            writer.set(_PLAYER + ("skills", skill_id), skill)
-            if sheet:
-                writer.set(("state", "player", "skills", skill_id), dict(skill))
+        writer.set(_PLAYER + ("stats", change.attribute), change.value)
+        if isinstance(writer.get(("state", "player")), dict):
+            writer.set(("state", "player", "stats", change.attribute), change.value)
+        bought["attributes"][change.attribute] = int(bought["attributes"].get(change.attribute) or 0) + 1
+    _set_player(writer, "growth", growth)
+    _grow_pools(writer, change.max_hp_gain, change.max_stamina_gain, change.max_mana_gain)
+
+
+def _refund_points(writer: _Writer, change: PointsRefunded) -> None:
+    """A respec: the points back, and what they bought undone (practice kept)."""
+    _set_player(writer, "unspent_points", int(writer.get(_PLAYER + ("unspent_points",)) or 0) + change.points)
+    for skill_id, rank in change.skills.items():
+        _set_skill(writer, skill_id, level=rank)
+    gone = set(change.abilities)
+    unlocked = [str(item) for item in writer.get(("state", "ability_state", "unlocked")) or () if str(item) not in gone]
+    writer.set(("state", "ability_state", "unlocked"), unlocked)
+    writer.set(("state", "ability_state", "ranks"), {key: value for key, value in dict(
+        writer.get(("state", "ability_state", "ranks")) or {}).items() if key not in gone})
+    hotbar = {str(slot): str(ability) for slot, ability in dict(writer.get(("state", "hotbar")) or {}).items()
+              if str(ability) not in gone}
+    writer.set(("state", "hotbar"), hotbar)
+    writer.set(("state", "ability_state", "hotbar"), dict(hotbar))
+    for attribute, value in change.attributes.items():
+        writer.set(_PLAYER + ("stats", attribute), value)
+        if isinstance(writer.get(("state", "player")), dict):
+            writer.set(("state", "player", "stats", attribute), value)
+    growth = _growth(writer)
+    growth["bought"] = {"skills": {}, "abilities": [], "attributes": {}}
+    _set_player(writer, "growth", growth)
+    _shrink_pools(writer, change.max_hp_loss, change.max_stamina_loss, change.max_mana_loss)
+
+
+def _fit_augment(writer: _Writer, augment_id: str, *, installed: bool) -> None:
+    growth = _growth(writer)
+    fitted = [item for item in growth["augments"] if item != augment_id]
+    growth["augments"] = [*fitted, augment_id] if installed else fitted
+    _set_player(writer, "growth", growth)
+
+
+def _shrink_pools(writer: _Writer, hp: int, stamina: int, mana: int) -> None:
+    """The hero's pools made smaller (a respec): each one's most falls, and its current is held under it."""
+    sheet = isinstance(writer.get(("state", "player")), dict)
+    for name, loss in (("hp", hp), ("stamina", stamina), ("mana", mana)):
+        if not loss:
+            continue
+        pool = writer.get(_PLAYER + ("resources", name)) or (writer.get(("state", "player", "resources", name))
+                                                             if sheet else None)
+        pool = dict(pool) if isinstance(pool, dict) else {"current": 0, "max": 0}
+        most = max(1, int(pool.get("max") or 0) - loss)
+        pool.update(max=most, current=min(int(pool.get("current") or 0), most))
+        writer.set(_PLAYER + ("resources", name), pool)
+        if name == "hp":
+            writer.set(_PLAYER + ("hp",), pool["current"])
+            writer.set(_PLAYER + ("max_hp",), pool["max"])
+        if sheet:
+            writer.set(("state", "player", "resources", name), dict(pool))
 
 
 def _play_invention(writer: _Writer, change: InventionAdded) -> None:

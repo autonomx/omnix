@@ -129,6 +129,13 @@ def names_a_secret(text: str, secrets: Iterable[str]) -> bool:
     return _Secrets(secrets).told_by(text)
 
 
+def meaning_overlap(point: str, text: str) -> float:
+    """The share of ``point``'s meaning words that ``text`` holds (0 to 1; 1 for a point with none): how a
+    director's point is found where a story placed it (director-quests.md, Binding)."""
+    words = meaning_words(point)
+    return len(words & meaning_words(text)) / len(words) if words else 1.0
+
+
 def sayable(text: str, secrets: Iterable[str]) -> str:
     """The sentences of ``text`` that repeat none of ``secrets``, paraphrased or not: what of a description may go
     into a speaker's own line."""
@@ -182,5 +189,5 @@ def _cleaned(value: Any, told: _Told, *, keep_fields: bool) -> Any:
     return value
 
 
-__all__ = ["SECRET_FIELDS", "for_the_model", "meaning_words", "names_a_secret", "public_canon", "sayable",
+__all__ = ["SECRET_FIELDS", "for_the_model", "meaning_overlap", "meaning_words", "names_a_secret", "public_canon", "sayable",
            "secrets_held", "without_secrets"]

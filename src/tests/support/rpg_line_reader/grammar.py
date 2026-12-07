@@ -600,8 +600,10 @@ def _parse_clause(  # noqa: C901 - one rule table
         return _candidate("practice", _first(words, scene, "skill"), 0.85, "practice")
     if (_starts(words, "raise", "increase", "boost") and _has(words, *_ATTRIBUTE_NAMES)) or (
             _starts(words, "learn") and not _has(words, "about", "more", "what", "how", "where", "who", "why")) or (
-            _starts(words, "improve") and _has(words, "and")):
-        return _candidate("grow", None, 0.85, "level_choice")  # a level's choice (progression.md)
+            _starts(words, "improve") and _has(words, "and")) or _has(
+            words, "put a point", "put my point", "spend a point", "spend my point", "spend points", "rank up",
+            "install", "retrain", "respec"):
+        return _candidate("grow", None, 0.85, "growth")  # points spent, or a growth service (ability-trees.md)
     if _starts(words, "hunt", "track", "stalk", "seek out", "go after") or _has(
             words, "hunt for", "hunt down", "look for", "search for", "track down", "seek out", "go looking for"):
         # Seeking a creature of the world by name is how its fight begins, where it is met (the playtest: "I hunt for

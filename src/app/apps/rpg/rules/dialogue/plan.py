@@ -66,6 +66,7 @@ class DialoguePlan:
     hero: dict[str, str] = field(default_factory=dict)  # the hero's name and pronouns (the playtest: "lass")
     wares: tuple[str, ...] = ()  # "Healing Potion for 3 silver"
     ware_names: tuple[str, ...] = ()  # each named in the line, or the line lists them itself
+    sells: tuple[str, ...] = ()  # all they have in stock, asked about or not: theirs to offer (rules/dialogue/offers.py)
     player_said: str = ""
     step: str = ""  # the quest step the line answers, accepted (EV-3): the exchange carries it to the quest rule
     news: tuple[str, ...] = ()  # the word going about that they tell (EV-4)
@@ -98,10 +99,15 @@ class DialoguePlan:
         if self.news:
             return f"Word is, {in_sentence(self.news[0])}"
         if self.wares:
-            return f"I have {', '.join(self.wares)}."
+            return self.wares_line()
         if self.for_a_price:
             return f"I could tell you {self.for_a_price[0]}."
         return ""
+
+    def wares_line(self) -> str:
+        """The speaker's wares and their prices, as the game has them (the plan's own line, when the model cannot
+        be reached); empty when none were asked about."""
+        return f"I have {', '.join(self.wares)}." if self.wares else ""
 
     def fallback_beat(self) -> str:
         return f"{self.speaker_name} considers the question and says nothing useful."
@@ -452,6 +458,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         wares=tuple(f"{in_sentence(_s(offer.get('label')))} for {_charged(simulation, world, speaker_id, here, offer)}"
                     for offer in on_sale),
         ware_names=tuple(_s(offer.get("label")) for offer in on_sale),
+        sells=tuple(_s(offer.get("label")) for offer in offers),
         player_said=text, step=step if settled else "",
         news=tuple(news), heard=tuple(heard),
     )
@@ -474,15 +481,17 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
 
 
 def line_keeps_the_plan(plan: DialoguePlan, line: str) -> bool:
-    """The written line may be shown: it is not empty, names each ware asked about (by a word of its name: the
-    prices are the game's, so a line that leaves one out gives way to the plan's own list), and repeats none of
-    the speaker's secrets."""
-    lowered = line.casefold()
+    """The written line may be shown: it is not empty and repeats none of the speaker's secrets."""
+    return bool(line.strip()) and not _names_a_secret(line, plan.secrets)
+
+
+def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
+    """The line names each ware asked about, by a word of its name. A line that leaves one out is asked for again;
+    if the second leaves it out too, the line is still shown (the wares card lists the game's prices)."""
     said = {_stem(word) for word in _words(line)}
-    if not lowered.strip() or any(not said & {_stem(word) for word in _words(name)} for name in plan.ware_names):
-        return False
-    return not _names_a_secret(line, plan.secrets)
+    return all(said & {_stem(word) for word in _words(name)} for name in plan.ware_names)
 
 
-__all__ = ["WARES", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "offer_key", "plan_changes",
+__all__ = ["WARES", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_the_wares", "offer_key",
+           "plan_changes",
            "speaker_topics"]

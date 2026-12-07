@@ -58,14 +58,6 @@ class MakerUnavailable(RuntimeError):
     """No model could make the people (none configured, or no valid answer)."""
 
 
-_MAKER: list[Maker] = []  # a test's scripted maker, in place of the model (``use_maker``)
-
-
-def use_maker(maker: Maker | None) -> None:
-    """Make people with ``maker`` (a test's scripted model) instead of the World Forge route; ``None`` restores it."""
-    _MAKER.clear()
-    if maker is not None:
-        _MAKER.append(maker)
 
 
 def model_maker(digest: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -125,8 +117,9 @@ def arrival_unit(document: Mapping[str, Any]) -> tuple[dict[str, Any] | None, An
 
 
 def town_places(document: Mapping[str, Any], *, database: Any | None = None) -> frozenset[str]:
-    """The places of the campaign's towns that are peopled on arrival: every unit's while the author's switch is on,
-    else those of the units the world has made already. The area fill adds no person there (population.md, 4)."""
+    """The places of the campaign's towns that are peopled on arrival: every unit's while the author's switch is on
+    and a model is there to make them, else those of the units the world has made already. The area fill adds no
+    person there (population.md, 4); with no model, it peoples the towns not made as it did before."""
     from app.apps.rpg.foundation.state.sections import WorldSection
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
     from app.apps.rpg.world.map_drawn import drawn_maps
@@ -156,13 +149,22 @@ def town_places(document: Mapping[str, Any], *, database: Any | None = None) -> 
     context = current_tenant()
     with unit_of_work(database) as work:
         enabled, _density = settings_of(work.world_scenarios.get_world(context, world_id) or {})
+        enabled = enabled and _can_make()
         made = set() if enabled else {_s(row.get("unit_id")) for row in work.rpg_world_population.units(context, world_id)
                                       if row.get("status") == "ready"}
     return frozenset(place for unit_id, places in units.items() if enabled or unit_id in made for place in places)
 
 
-def give(session_id: str, revision: int, package: Mapping[str, Any]) -> int:
-    """Record the package for a campaign as proposals, a slice each, folded in by its turns from ``revision`` on."""
+def _can_make() -> bool:
+    """Whether a model is there to make a town's people now (the World Forge route, as for a place's design)."""
+    from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places
+
+    return can_design_places()
+
+
+def give(session_id: str, revision: int, package: Mapping[str, Any], *, given: frozenset[int] = frozenset()) -> int:
+    """Record the package for a campaign as proposals, a slice each, folded in by its turns from ``revision`` on;
+    the slices in ``given`` (folded in already, or waiting to be) are left out."""
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
     from app.apps.rpg.foundation.state.proposals import Proposal
     from app.apps.rpg.rules.population import slices
@@ -171,8 +173,23 @@ def give(session_id: str, revision: int, package: Mapping[str, Any]) -> int:
     proposals = [Proposal(proposal_id=f"population:{part['slice']}:{revision}:{_s(package.get('digest'))}:{session_id}:{unit}"[:300],
                           kind="population", source="game_master", after_revision=max(0, int(revision)),
                           reason=f"the people of {unit}", payload=part)
-                 for part in slices(package)]
+                 for part in slices(package) if int(part["slice"]) not in given]
     return record_proposals(session_id, proposals) if proposals else 0
+
+
+def _given(work: Any, context: Any, session_id: str, simulation: Mapping[str, Any], unit_id: str,
+           digest: str) -> frozenset[int]:
+    """The slices of a unit's package the campaign has folded in, or has pending: a town partly peopled is asked for
+    again each turn (``game_master_job._partly_peopled``), and must not be given its people twice."""
+    from app.apps.rpg.rules.population import population_of
+
+    held = population_of(simulation).get(unit_id) or {}
+    folded = {int(key) for key in _d(held.get("slices")) if str(key).isdigit()} if _s(held.get("digest")) == digest else set()
+    pending = {int(_d(row.get("payload")).get("slice") or 0)
+               for row in work.rpg_proposals.pending_of_kind(context, session_id, "population")
+               if _s(_d(_d(row.get("payload")).get("unit")).get("id")) == unit_id
+               and _s(_d(row.get("payload")).get("digest")) == digest}
+    return frozenset(folded | pending)
 
 
 def people_for_arrival(session_id: str, document: Mapping[str, Any], revision: int, *,
@@ -210,7 +227,16 @@ def people_for_arrival(session_id: str, document: Mapping[str, Any], revision: i
                     row = store.get(context, world_id, unit_id)
         work.commit()
     if claim is None and row is not None and row["status"] == "ready":  # a town made is given whatever the switch says
-        return {"reason": "ready", "unit": unit_id, "proposed": give(session_id, revision, row["package"])}
+        made = _s(_d(row["package"]).get("digest"))
+        from app.apps.rpg.rules.population import population_of
+
+        held = _s(_d(population_of(simulation).get(unit_id)).get("digest"))
+        if held and held != made:  # the town made anew since: its people would all be refused, every turn
+            _LOGGER.info("rpg_population_other_package session=%s unit=%s", session_id, unit_id)
+            return {"reason": "peopled from another package", "unit": unit_id, "proposed": 0}
+        with unit_of_work(database) as work:
+            given = _given(work, context, session_id, simulation, unit_id, made)
+        return {"reason": "ready", "unit": unit_id, "proposed": give(session_id, revision, row["package"], given=given)}
     if not enabled:
         return {"reason": "switched off", "unit": unit_id}
     if claim is None:
@@ -219,7 +245,7 @@ def people_for_arrival(session_id: str, document: Mapping[str, Any], revision: i
     inputs = unit_inputs(unit, world_model, maps.atlas, place_text=getattr(maps, "place_text", None), density=density)
     package, dropped, failure, model = None, [], "", ""
     try:
-        answer = (maker or (_MAKER[0] if _MAKER else model_maker))(digest(inputs, world))
+        answer = (maker or model_maker)(digest(inputs, world))
         model = _s(_d(answer).get("_model"))
         package, dropped, failure = checked_package(answer, inputs, world_model)
     except MakerUnavailable as exc:
@@ -273,4 +299,4 @@ def regenerate(world_id: str, unit_id: str, *, database: Any | None = None) -> b
 
 
 __all__ = ["METADATA_KEY", "MakerUnavailable", "PopulationAnswer", "arrival_unit", "give", "model_maker",
-           "people_for_arrival", "regenerate", "settings_of", "town_places", "use_maker", "world_population"]
+           "people_for_arrival", "regenerate", "settings_of", "town_places", "world_population"]

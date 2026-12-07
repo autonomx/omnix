@@ -1,21 +1,27 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { FeatureSubmitFeedback } from '../../shared/FeatureSubmitFeedback';
+import { RpgCharacterStatsCard } from './RpgCharacterStatsCard';
 import { RpgGameMasterPanel } from './RpgGameMasterPanel';
-import { RpgLoadoutTabs } from './RpgLoadoutTabs';
+import { RpgLoadoutTabs, type RpgCharacterTab } from './RpgLoadoutTabs';
 import { RpgNarrativeTabs, type RpgNarrativeTab } from './RpgNarrativeTabs';
 import type { RpgPlayPanelId } from './RpgPlayPanels';
+import { RpgSettingsPanel } from './RpgSettingsPanel';
 import { RpgSurvivalCard } from './RpgSurvivalCard';
 import type { RpgHeroSummaryPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import { RpgVoicesPanel } from './RpgVoicesPanel';
 import { RpgWorldPanel } from './RpgWorldPanel';
 
 interface RpgPlayPanelContentProps {
+  /** The tab the Character panel opens on. */
+  characterTab?: RpgCharacterTab;
   heroSummary: RpgHeroSummaryPreview;
   journal: Omit<ComponentProps<typeof RpgNarrativeTabs>, 'initialTab'>;
   journalTab: RpgNarrativeTab;
-  loadout: Omit<ComponentProps<typeof RpgLoadoutTabs>, 'section' | 'statusPanel'>;
+  loadout: Omit<ComponentProps<typeof RpgLoadoutTabs>, 'section' | 'statusPanel' | 'statsPanel' | 'initialTab'>;
   loadoutFeedback: Pick<ComponentProps<typeof FeatureSubmitFeedback>, 'error' | 'isError' | 'isPending'>;
   onSelectCommand: (command: string) => void;
+  /** After a turn the panel itself ran (the settings changed): the story and the sheet as it left them. */
+  onTurnApplied?: () => void;
   panel: RpgPlayPanelId | null;
   survival: RpgSurvivalPreview;
   /** The map and who is here, on a screen too narrow to keep them beside the story. */
@@ -25,7 +31,8 @@ interface RpgPlayPanelContentProps {
 
 /** What each of the play bar's panels holds. */
 export function RpgPlayPanelContent({
-  heroSummary, journal, journalTab, loadout, loadoutFeedback, onSelectCommand, panel, survival, world, worldHere,
+  characterTab = 'status', heroSummary, journal, journalTab, loadout, loadoutFeedback, onSelectCommand, onTurnApplied, panel,
+  survival, world, worldHere,
 }: RpgPlayPanelContentProps) {
   return (
     <>
@@ -33,7 +40,12 @@ export function RpgPlayPanelContent({
       {panel === 'character' ? (
         <RpgLoadoutTabs
           {...loadout}
+          initialTab={characterTab}
+          key={characterTab}
           section="character"
+          statsPanel={(
+            <RpgCharacterStatsCard hero={heroSummary} />
+          )}
           statusPanel={(
             <div className="rpg-character-status">
               <p>{heroSummary.subtitle} · {heroSummary.origin}</p>
@@ -52,8 +64,9 @@ export function RpgPlayPanelContent({
       ) : null}
       {panel === 'journal' ? <RpgNarrativeTabs {...journal} initialTab={journalTab} key={journalTab} /> : null}
       {panel === 'world' ? <RpgWorldPanel {...world} here={worldHere} onSelectCommand={onSelectCommand} /> : null}
-      {panel === 'game-master' ? <RpgGameMasterPanel /> : null}
+      {panel === 'game-master' ? <RpgGameMasterPanel onApplied={onTurnApplied} /> : null}
       {panel === 'voices' ? <RpgVoicesPanel /> : null}
+      {panel === 'settings' ? <RpgSettingsPanel onApplied={onTurnApplied} /> : null}
     </>
   );
 }

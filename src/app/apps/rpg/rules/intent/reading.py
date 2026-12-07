@@ -3,7 +3,7 @@
 The model reads every typed line (``session/turn/intent.py``); no rule reads the player's words. A reading names the
 family the pipeline runs and what in the scene it is aimed at, and carries what the rules need as typed slots: how
 many, how long to wait or the hour to wait until, how to rest, what the hero asks about their standing, a
-companion's order, a level's choice, the topics a line asks a person about, and the open quest step it addresses
+companion's order, what the hero's growth buys, the topics a line asks a person about, and the open quest step it addresses
 (EV-3). Code checks every reading and every slot against the scene and the rules before anything is planned.
 
 A card the player clicks carries the same reading, made by the game: it runs with no model call.
@@ -72,14 +72,15 @@ class ReadingSlots(BaseModel):
     status: tuple[StatusTopic, ...] = ()
     order: str = ""  # a companion's order, one of ``rules/player/requests.ORDERS``
     parting: bool = False  # a party reading that parts ways with the companion
-    choice: str = ""  # a level's choice: "attribute:<name>", "ability:<id>" or "skills:<one>,<other>"
+    choice: str = ""  # growth (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>", "install:<augment>",
+    # "remove:<augment>" or "respec"
     topics: tuple[str, ...] = ()  # what a line asks a person about: ids of the topics they may be asked of
     step: str = ""  # the open quest step a line answers: "<quest id>|<step id>|<way>" (EV-3)
     # The hero promises to help with one of ``topics`` (a goal of the person's, or something they know): a lead
     # for a game master's story (dynamic-quests.md, 1).
     pledge: bool = False
     # What the hero does with a quest of the log (dynamic-quests.md, 7); unset is taking on one offered.
-    quest_action: Literal["", "inactive", "active", "abandon", "archive", "restore"] = ""
+    quest_action: Literal["", "inactive", "active", "abandon", "archive", "restore", "decline"] = ""
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
 
 
