@@ -78,7 +78,7 @@ export function RpgMapObjectTooltip({
   const status = dynamicState?.status && dynamicState.status !== 'normal' ? humanize(dynamicState.status) : humanize(item.kind);
   return (
     <div
-      className="rpg-map-object-tooltip"
+      className={mapTooltipClass(position.top)}
       id={`rpg-map-tooltip-${safeDomId(item.id)}`}
       role="tooltip"
       style={{ '--rpg-map-tooltip-left': `${position.left}%`, '--rpg-map-tooltip-top': `${position.top}%` } as CSSProperties}
@@ -88,6 +88,14 @@ export function RpgMapObjectTooltip({
       <small>{status}</small>
     </div>
   );
+}
+
+/**
+ * A tooltip opens above what it names, or below it when that is in the view's top half, so a long one is never cut
+ * off at the top of the map.
+ */
+export function mapTooltipClass(topPercent: number): string {
+  return topPercent < 50 ? 'rpg-map-object-tooltip rpg-map-object-tooltip-below' : 'rpg-map-object-tooltip';
 }
 
 export function projectMapObjectToPercent(

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type {
   RpgMapDefinition,
   RpgMapFogPolygon,
@@ -7,6 +8,8 @@ import type {
   RpgMapRouteGeometry,
   RpgMapRouteOverlay,
 } from './api/rpgMapClient';
+import { rpgMapMarkerTooltipId } from './RpgMapPeople';
+import { layoutMarkerLabels, type RpgMapMarkerLabelPlacement } from './rpgMapMarkerLabels';
 
 export interface RpgMapLayerVisibility {
   fog: boolean;
@@ -115,11 +118,18 @@ export function RpgMapLabelLayer({ labels }: { labels: RpgMapLabelDefinition[] }
   );
 }
 
-export function RpgMapMarkerLayer({ markers }: { markers: RpgMapMarker[] }) {
+export function RpgMapMarkerLayer({ activeMarkerId = null, markers, onActiveMarkerChange }: {
+  activeMarkerId?: string | null;
+  markers: RpgMapMarker[];
+  /** Hovering or focusing a named marker names it here, for its tooltip; none when markers are only drawn. */
+  onActiveMarkerChange?: (markerId: string | null) => void;
+}) {
+  const labels = useMemo(() => layoutMarkerLabels(markers), [markers]);
   return (
     <g data-map-layer="markers">
       {[...markers].sort((left, right) => left.id.localeCompare(right.id)).map((marker) => (
-        <MapMarker key={marker.id} marker={marker} />
+        <MapMarker active={activeMarkerId === marker.id} key={marker.id} label={labels.get(marker.id) ?? null} marker={marker}
+          onActiveChange={onActiveMarkerChange} />
       ))}
     </g>
   );
@@ -141,7 +151,13 @@ function RoutePath({ geometry, state }: { geometry: RpgMapRouteGeometry; state?:
   );
 }
 
-function MapMarker({ marker }: { marker: RpgMapMarker }) {
+function MapMarker({ active, label: placed, marker, onActiveChange }: {
+  active: boolean;
+  /** Where its name goes so no two names overlap (``layoutMarkerLabels``); none: no room, the tooltip names it. */
+  label: RpgMapMarkerLabelPlacement | null;
+  marker: RpgMapMarker;
+  onActiveChange?: (markerId: string | null) => void;
+}) {
   if (marker.kind === 'crowd') {
     // An unnamed figure of the place's crowd (population.md): drawn, never named or addressed.
     return (
@@ -152,15 +168,26 @@ function MapMarker({ marker }: { marker: RpgMapMarker }) {
     );
   }
   const label = marker.label || humanize(marker.kind);
+  // A named marker answers a hover or focus with its tooltip, as a place does (a person: what the player knows of them).
+  const hover = onActiveChange ? {
+    'aria-describedby': active ? rpgMapMarkerTooltipId(marker.id) : undefined,
+    onBlur: () => onActiveChange(null),
+    onFocus: () => onActiveChange(marker.id),
+    onMouseEnter: () => onActiveChange(marker.id),
+    onMouseLeave: () => onActiveChange(null),
+    tabIndex: 0,
+  } : {};
   return (
     <g
       aria-label={`${label} ${marker.kind} marker`}
-      className={`rpg-map-marker rpg-map-marker-${marker.kind}`}
+      className={`rpg-map-marker rpg-map-marker-${marker.kind}${onActiveChange ? ' rpg-map-marker-hoverable' : ''}${active ? ' rpg-map-marker-active' : ''}`}
       data-map-marker-id={marker.id}
       data-map-marker-kind={marker.kind}
       role="img"
       transform={`translate(${marker.x} ${marker.y})`}
+      {...hover}
     >
+      {onActiveChange ? <circle className="rpg-map-marker-hit" r="130" /> : null}
       {marker.kind === 'player' ? (
         <>
           <circle r="92" />
@@ -175,7 +202,7 @@ function MapMarker({ marker }: { marker: RpgMapMarker }) {
       ) : (
         <circle r="74" />
       )}
-      <text y={150}>{label}</text>
+      {placed ? <text y={placed.dy}>{placed.text}</text> : null}
     </g>
   );
 }

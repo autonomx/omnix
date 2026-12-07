@@ -114,6 +114,42 @@ describe('RpgMapSurface', () => {
     expect(screen.getByText('inspect')).toBeInTheDocument();
   });
 
+  it('shows what the player knows of a person when their marker is hovered or focused', async () => {
+    const people = [
+      { id: 'marker:npc:npc:brindle', kind: 'npc', x: 500, y: 300, object_id: null, label: 'Brindle Gearwing' },
+      { id: 'marker:npc:npc:stranger', kind: 'npc', x: 600, y: 300, object_id: null, label: 'Tamsin Rho' },
+      { id: 'marker:crowd:0', kind: 'crowd', x: 650, y: 300, object_id: null, label: '' },
+    ];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = requestPath(input);
+      if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, definition });
+      if (path.includes('/overlay')) {
+        return Response.json({ ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, overlay_revision: 2, session_turn_index: 5, overlay: { ...overlay(), markers: people } });
+      }
+      if (path.endsWith('/lore')) {
+        return Response.json({ categories: [], dossiers: { locations: [], factions: [], characters: [
+          { id: 'npc:brindle', kind: 'npc', name: 'Brindle Gearwing', status: 'known', role: 'Tinker', appearance: 'Soot to the elbows.', personality: 'Talks to her tools.' },
+        ] } });
+      }
+      return new Response('not found', { status: 404 });
+    }));
+    const view = renderMap();
+    const brindle = await screen.findByRole('img', { name: 'Brindle Gearwing npc marker' });
+    await waitFor(() => {
+      fireEvent.mouseEnter(brindle);
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Soot to the elbows. Talks to her tools.');
+    });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Tinker');
+    expect(brindle).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
+    fireEvent.mouseLeave(brindle);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    // Someone the lore does not know yet: their name only, never a guess.
+    fireEvent.focus(screen.getByRole('img', { name: 'Tamsin Rho npc marker' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('You have not learned much about them yet.');
+    // The crowd's figures are never named or described.
+    expect(view.container.querySelector('[data-map-marker-kind="crowd"]')).not.toHaveAttribute('tabindex');
+  });
+
   it('shows a map without an art style over its parchment, undrawn', async () => {
     installFetch();
     const view = renderMap();

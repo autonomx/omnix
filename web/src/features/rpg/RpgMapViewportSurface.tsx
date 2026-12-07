@@ -4,6 +4,7 @@ import { interiorViewBounds } from './mapArt/interiorScene';
 import { MapArtLayer, mapArtPackOf, useKnownOnMap } from './mapArt/MapArtLayer';
 import { isTerrainArtLevel } from './mapArt/terrainScene';
 import { RpgMapObjectLayer, RpgMapObjectTooltip } from './RpgMapObjectInteractions';
+import { markerPersonId, RpgMapMarkerTooltip, type RpgMapPersonInfo } from './RpgMapPeople';
 import {
   DEFAULT_RPG_MAP_LAYERS,
   RpgMapEnvironmentLayer,
@@ -52,6 +53,8 @@ interface RpgMapViewportSurfaceProps {
   onOpenObject?: (objectId: string) => void;
   onSelectObject: (objectId: string) => void;
   overlay: RpgMapOverlay;
+  /** What the player knows of the people on the map, by id, for their markers' tooltips. */
+  people?: ReadonlyMap<string, RpgMapPersonInfo>;
   selectedObjectId: string | null;
 }
 
@@ -62,6 +65,7 @@ export function RpgMapViewportSurface({
   onOpenObject,
   onSelectObject,
   overlay,
+  people,
   selectedObjectId,
 }: RpgMapViewportSurfaceProps) {
   // A drawn interior is viewed as its building, not the empty ground the grid has around it: 100% and the reset
@@ -78,6 +82,8 @@ export function RpgMapViewportSurface({
   const [viewport, setViewport] = useState<RpgMapViewportState>(() => viewportCache.get(viewKey) ?? fitRpgMapViewport());
   const [layers, setLayers] = useState<RpgMapLayerVisibility>(() => layerCache.get(definition.map_id) ?? { ...DEFAULT_RPG_MAP_LAYERS });
   const [dragging, setDragging] = useState(false);
+  const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
+  const activeMarker = overlay.markers.find((marker) => marker.id === activeMarkerId) ?? null;
   const pointersRef = useRef(new Map<number, PointerPoint>());
   const lastPointRef = useRef<PointerPoint | null>(null);
   const pinchRef = useRef<PinchStart | null>(null);
@@ -302,13 +308,16 @@ export function RpgMapViewportSurface({
                 visibleObjectIds={visibleIds}
               />
             ) : null}
-            {layers.markers ? <RpgMapMarkerLayer markers={overlay.markers} /> : null}
+            {layers.markers ? <RpgMapMarkerLayer activeMarkerId={activeMarkerId} markers={overlay.markers} onActiveMarkerChange={setActiveMarkerId} /> : null}
             {layers.labels ? <RpgMapLabelLayer labels={definition.labels} /> : null}
             {layers.fog ? <RpgMapFogLayer polygons={overlay.fog_polygons ?? []} /> : null}
           </g>
         </svg>
         {layers.structures ? (
           <RpgMapObjectTooltip bounds={viewBounds} dynamicState={activeDynamicState} item={activeObject} viewport={viewport} />
+        ) : null}
+        {layers.markers && activeMarker ? (
+          <RpgMapMarkerTooltip bounds={viewBounds} marker={activeMarker} person={people?.get(markerPersonId(activeMarker))} viewport={viewport} />
         ) : null}
       </div>
     </div>

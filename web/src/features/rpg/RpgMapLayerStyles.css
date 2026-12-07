@@ -138,6 +138,24 @@
     text-anchor: middle;
   }
 
+  /* A named marker answers a hover or focus with its tooltip; its hit circle is larger than the mark, and unseen. */
+  .rpg-map-marker .rpg-map-marker-hit {
+    cursor: help;
+    fill: transparent;
+    pointer-events: all;
+    stroke: none;
+  }
+
+  .rpg-map-marker-hoverable:focus-visible {
+    outline: none;
+  }
+
+  .rpg-map-marker-active circle:not(.rpg-map-marker-hit),
+  .rpg-map-marker-hoverable:focus-visible circle:not(.rpg-map-marker-hit) {
+    stroke: var(--c-yellow-840);
+    stroke-width: 28;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .rpg-map-marker-event {
       animation: rpg-map-event-pulse 2.2s ease-in-out infinite;

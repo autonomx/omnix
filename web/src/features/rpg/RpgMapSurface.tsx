@@ -14,6 +14,7 @@ import {
   type RpgMapOverlayResponse,
 } from './api/rpgMapClient';
 import { RpgMapChildControls, RpgMapHierarchyNav, rpgMapDefinitionQueryKey } from './RpgMapHierarchyNav';
+import { useMapPeople } from './RpgMapPeople';
 import { RpgMapViewportSurface } from './RpgMapViewportSurface';
 import './RpgMapSurface.css';
 import { isRedesignableInterior, RpgInteriorRedesign } from './RpgInteriorRedesign';
@@ -65,6 +66,7 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
   const { chain, setViewMapId, startMapId, viewMapId } = useRpgMapView(sessionId, mapId);
   const [activeObjectId, setActiveObjectId] = useState<string | null>(null);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const people = useMapPeople(sessionId);
   const definitionQuery = useQuery({
     queryKey: rpgMapDefinitionQueryKey(sessionId, viewMapId),
     queryFn: () => getRpgMapDefinition(viewMapId, undefined, sessionId),
@@ -191,6 +193,7 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
         onOpenObject={openObject}
         onSelectObject={selectObject}
         overlay={revisionMismatch ? { ...overlay, availability: 'stale', capabilities: [] } : overlay}
+        people={people}
         selectedObjectId={selectedObjectId}
       />
       <div role="group" className="rpg-map-surface-meta" aria-label="Map revision information">
