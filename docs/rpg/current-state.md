@@ -127,6 +127,47 @@ The four strict xfails in the playthrough suite:
   done, 0 of 4 impossible, no leak. Director Short 5 of 6 ready (4 and 6 of 6 before). Stories 8 of 15 folded against
   11 of 15 by the commit before on the same day (an A/B; Fisher p about 0.46; chapters, whose prompt did not change,
   0 and 1 of 3): no sign the one added sentence costs anything, though 15 leads cannot rule out a small effect.
+- One layout (Q-63 to Q-66, 2026-12-07, committed on `rpg-wizard-choices`; `docs/rpg/design/maps.md`, "One layout"): a place drawn as an
+  interior has its local grid built from the drawing, people on the same squares in both views, and the Local map
+  draws the room's art under the grid. Gates run (scratch DB): RPG unit and RPG suites, the campaign transfer test,
+  web RPG suites, the published-world golden re-recorded (the Wayfarers' Guild's local map is its drawn grid). Not yet looked at
+  in the running app. A new campaign that opens in a drawn room is launched on its grid; an older one standing in a
+  drawn place moves onto its grid at its next turn there.
+- Sites' own maps (Q-67, 2026-12-07, committed on `rpg-wizard-choices`; maps.md, "Sites' own maps"): every site has its own ground under its
+  district or region, drawn like an interior (most in the open, water or rock as their edge) and designed from its
+  description on the first arrival; its local grid is that ground. A site the world gives a grid of its own (an
+  authored map, a site's room) keeps it: "authored" is a `map_id` on the world's own place row, so a World Forge
+  world's placeholder grids are drawn over, as buildings' are since Q-63. Gates (scratch DB): RPG unit, the full
+  `src/tests/rpg` suite (1,274: one skipped; the published-launch test's world now names its tavern's authored map,
+  since a lone place is a site and would otherwise open on a drawn ground), the docks playthrough test, the published-world
+  golden (unchanged), the prompt golden (designer prompt v3), web RPG suites, typecheck, ruff and lint. Metrics:
+  `rpg_contract_bypass_imports` is 961 in the working tree (949 at HEAD); none of the new pairs are this change's
+  (they are the one-layout work's: `campaign_drawn_maps`, `local_map`, `campaign_transfer`, the map routes); the
+  other two failing ratchets (files over 1200 lines 36, unbounded fetchall 1) fail at HEAD too. Open: the Wayfarers'
+  Guild's authored objects on its drawn room are unchecked. Not yet looked at in the running app (needs a gateway
+  restart). Model gates for the designer not run.
+- Authored sites drawn (Q-77, 2026-12-07, committed on `rpg-wizard-choices`; maps.md, "A site's ground drawn from its authored map"): a site
+  with an authored map (Aurelia's grove, ruins and pass) has its ground drawn from that map square for square, never
+  designed; the map stays its local grid, the card shows everyone where the grid has them, and the play screen draws
+  the ground under the grid. The turn never reads the authored grids (only the map routes do), so the golden is
+  unchanged by it. Gates: the map unit tests, the grove playthrough test and the drawn-maps one (its chain now ends at
+  the grove's ground), the published-launch test, web RPG suite (453), typecheck, ruff and lint. In the same run the
+  RPG unit suite and the golden failed only on the parallel people's-memory work in the working tree (document
+  version 24 and `memory_per_person` move every golden hash; `MemoryNoted` makes 92 change types; the line limits
+  gained the `REMEMBERS:` tokens): that work re-records them. Agent review (2026-12-07, Python and web) fixed: a part
+  of an authored site no longer gets a ground of its own on the turn; a site's room (EV-10, which names a map) is no
+  authored map; the drawing uses the grid revision the campaign stands on and the turn's arrival rule; terrain the
+  rule leaves open is read by name (no chasm or tree by default); World Forge's preview designs no authored site; one
+  drawing per map request; the play screen's choice of art is asked again each turn and draws the labels; water and
+  drops anywhere; no door at an arrival; tests strengthened. After the fixes: RPG unit suite 967 passed, the map
+  playthroughs and atlas tests pass, the golden's documents are identical to before the fixes (it still fails only on
+  document version 24), web RPG suite 455, typecheck, ruff and lint. The map work was committed apart from the
+  people's-memory work, and gated on the committed tree alone (a worktree): RPG unit, prompts, the changed RPG
+  playthrough and response tests and the campaign transfer test (1,003 passed), the published-world golden
+  re-recorded for it (turns 12 and 13, in the Wayfarers' Guild, change their document hash: its local map is its
+  drawn room; no fact changes), web RPG suite 450, typecheck, ruff and lint. Not fixed: a published world whose start names
+  its map only in the scenario's grid (not on its place) opens on a drawn ground (no shipped world does);
+  `web_files_over_600_lines` is 2 (`rpgUiState.ts` from another lane, `RpgWorkspace.tsx` already at HEAD).
 
 ## Content
 

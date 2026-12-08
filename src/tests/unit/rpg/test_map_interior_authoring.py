@@ -295,3 +295,17 @@ def test_an_authors_redesign_is_the_worlds_for_its_campaigns(store):
     assert (scope, owner, note, shown) == ("world:world:1", "world:1", "An altar of salt", design_document(current))
     assert store.finished[-1]["scope"] == "world:world:1"
 
+
+
+def test_a_sites_digest_says_what_kind_of_site_it_is_and_offers_the_open_air() -> None:
+    """Q-67: a site is designed as a building is, told its kind (the atlas's reading); only a site is offered the open
+    shape, its edges and pieces in the water."""
+    site = authoring.place_digest(name="Rust Docks", description="Salvage barges at the seawall.", art_style="cyber",
+                                  genre="cyberpunk", library={}, site="port")
+    assert site["place"]["site"] == "port"
+    assert "open" in site["allowed"]["shape"] and site["allowed"]["edge"] == ["cliffs", "rock", "water"]
+    assert "water" in site["allowed"]["where"]
+    building = authoring.place_digest(name="The Rust Club", description="A club.", art_style="cyber", genre="cyberpunk",
+                                      library={})
+    assert "site" not in building["place"] and "edge" not in building["allowed"]
+    assert "open" not in building["allowed"]["shape"] and "water" not in building["allowed"]["where"]

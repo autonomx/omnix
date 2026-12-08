@@ -112,7 +112,10 @@ def test_every_level_builds_and_links_up_and_down():
         region_map_id(region) for region in ("reg:march", "reg:peaks", "reg:woods", "reg:heart")}
     assert maps.chain("loc:guild") == (WORLD_MAP_ID, region_map_id("reg:march"), settlement_map_id("loc:village"),
                                        INTERIOR_PREFIX + "loc:guild")
-    assert maps.chain("loc:ruins") == (WORLD_MAP_ID, region_map_id("reg:woods"))
+    # A site has its own ground under its region (Q-67), drawn in the open by its kind's plan.
+    assert maps.chain("loc:ruins") == (WORLD_MAP_ID, region_map_id("reg:woods"), INTERIOR_PREFIX + "loc:ruins")
+    ruins = maps.repository.get(INTERIOR_PREFIX + "loc:ruins")
+    assert ruins.parent_map_id == region_map_id("reg:woods") and "x" not in "".join(ruins.terrain.rows)
 
 
 def test_a_town_holds_the_worlds_own_buildings_and_names_its_roads():
@@ -306,7 +309,9 @@ def test_a_city_worlds_venues_stand_in_its_districts_and_open_their_own_maps() -
     inside = maps.repository.get(INTERIOR_PREFIX + "loc:club")
     assert inside.level == "interior" and inside.parent_map_id == region_map_id("reg:sumps") and inside.art_style == "cyber"
     assert maps.opens(INTERIOR_PREFIX + "loc:club") and maps.refusal(INTERIOR_PREFIX + "loc:market") == "map_not_visited"
-    assert maps.repository.find(INTERIOR_PREFIX + "loc:spire") is None  # a tower with no inside the lore names
+    spire = maps.repository.get(INTERIOR_PREFIX + "loc:spire")  # a tower: its own ground, walled round (Q-67)
+    assert spire.parent_map_id == region_map_id("reg:crown") and maps.site_kind("loc:spire") == "tower"
+    assert maps.site_kind("loc:club") == "" and maps.refusal(INTERIOR_PREFIX + "loc:spire") == "map_not_visited"
 
 
 def test_places_in_no_region_stand_with_the_place_they_belong_to() -> None:
@@ -368,6 +373,166 @@ def test_a_city_venue_reads_its_name_and_its_rooms_are_inside_it() -> None:
     assert maps.opens(INTERIOR_PREFIX + "loc:club") and not maps.opens(INTERIOR_PREFIX + "loc:market")
 
 
+def test_a_site_the_world_gives_a_grid_of_its_own_keeps_it() -> None:
+    """Q-67: every site has its own ground, but one the world gives a grid of its own keeps that grid as it is (an
+    authored map holds the world's hazards and objects; a site's room is laid out by the exploration rule, EV-10)."""
+    session = _city()
+    places = session["simulation_state"]["world_model"]["locations"]
+    places["loc:spire"]["map_id"] = "map:world:spire"  # authored
+    places["loc:spire:room-1"] = {"name": "Spire Stair", "region_id": "reg:crown", "site_id": "loc:spire",
+                                  "map_id": "map:loc:spire:room-1", "deferred": True}  # as the reducer writes it
+    session["simulation_state"]["world_model"]["routes"].append({"id": "route:stair", "from": "loc:spire", "to": "loc:spire:room-1"})
+    maps = drawn_maps(session, lore=CITY_LORE)
+    assert maps is not None
+    assert maps.chain("loc:spire")[-1] == region_map_id("reg:crown") and maps.site_kind("loc:spire") == ""
+    assert maps.chain("loc:spire:room-1")[-1] == region_map_id("reg:crown")
+    assert maps.repository.find(INTERIOR_PREFIX + "loc:spire") is None
+    district = maps.repository.get(region_map_id("reg:crown"))
+    assert all(item.child_map_id is None for item in district.objects if item.location_id in {"loc:spire", "loc:spire:room-1"})
+
+
+def _authored_grid(map_id: str = "map:world:spire"):
+    """A world's own grid of a site, as an authored map has it: woods, a road, water, a cliff, two named areas (one a
+    secret) and an arrival spawn."""
+    from app.apps.rpg.world.map_grid_contracts import (
+        GridMapDefinition, GridSpawnPoint, GridZone, TerrainRule, with_grid_definition_hashes)
+
+    return with_grid_definition_hashes(GridMapDefinition(
+        map_id=map_id, level="encounter", definition_revision=1, world_id="world:city", world_revision=1,
+        width=6, height=4,
+        terrain_palette=(TerrainRule(code=".", terrain_id="grass"), TerrainRule(code="r", terrain_id="road", movement_cost=7),
+                         TerrainRule(code="f", terrain_id="forest", blocks_sight=True, movement_cost=15),
+                         TerrainRule(code="w", terrain_id="water", walkable=False, movement_cost=99),
+                         TerrainRule(code="#", terrain_id="cliff", walkable=False, blocks_sight=True, movement_cost=99)),
+        terrain_rows=("ff..ww", "f.rr.w", "..rr..", "##..##"),
+        spawn_points=(GridSpawnPoint(spawn_point_id="spawn:guide", cell=(4, 2), tags=("npc",)),
+                      GridSpawnPoint(spawn_point_id="spawn:arrival", cell=(2, 2), tags=("player", "arrival"))),
+        zones=(GridZone(zone_id="zone:ford", name="The Ford", cells=((4, 0), (5, 0))),
+               GridZone(zone_id="zone:cache", name="Hidden Cache", cells=((0, 0),), secret=True)),
+        metadata={"location_id": "loc:spire"},
+    ))
+
+
+def test_a_site_with_an_authored_map_is_drawn_from_it_square_for_square() -> None:
+    """Q-77: a site's ground drawn from the world's own grid has its size, a cell for each square, each terrain drawn
+    by what its rule says it is (woods a tree on grass, a road dirt, water, a cliff rock), the way in on its arrival
+    square and its named areas as labels, none a secret."""
+    from app.apps.rpg.world.map_grid_ground import grid_ground_definition
+    from app.apps.rpg.world.map_interior_assembler import CELL
+
+    ground = grid_ground_definition(_authored_grid(), map_id=INTERIOR_PREFIX + "loc:spire", location_id="loc:spire",
+                                    name="The Spire", seed=7, parent_map_id=region_map_id("reg:crown"),
+                                    art_style="cyber")
+    assert ground is not None and ground.level == "interior" and ground.terrain is not None
+    assert ground.terrain.rows == ("gggg==", "ggyyg=", "ggyygg", "oogg" + "oo")
+    assert (ground.bounds.width, ground.bounds.height) == (6 * CELL, 4 * CELL)
+    door = next(item for item in ground.objects if item.kind == "entrance")
+    assert (door.x // CELL, door.y // CELL) == (2, 2) and door.label == "Way in" and door.location_id == "loc:spire"
+    assert "door" not in door.tags and "arrival" in door.tags  # an arrival, never drawn as a door in a wall
+    trees = sorted((item.x // CELL, item.y // CELL - 1) for item in ground.objects if "tree" in item.tags)
+    assert trees == [(0, 0), (0, 1), (1, 0)]
+    assert [label.text for label in ground.labels] == ["The Ford"]
+    assert grid_ground_definition(_authored_grid(), map_id="interior:x", location_id="loc:spire", name="The Spire",
+                                  seed=7, parent_map_id=None, art_style="cyber") is not None
+
+
+def test_an_authored_sites_ground_is_drawn_when_its_grid_is_given_and_its_grid_stays_its_own() -> None:
+    """Q-77: given the world's own grid (the map routes give it), an authored site has its ground under its district,
+    drawn from that grid and never designed; without it (the turn), the site keeps its district's map. The card shows
+    everyone where the grid has them."""
+    from app.apps.rpg.world.map_people import GridStanding
+
+    session = _city(here="loc:spire")
+    session["simulation_state"]["world_model"]["locations"]["loc:spire"]["map_id"] = "map:world:spire"
+    session["simulation_state"]["world_model"]["npcs"] = {"npc:warden": {"name": "Warden Ilse"}}
+    grid = _authored_grid()
+    plain = drawn_maps(session, lore=CITY_LORE)
+    given = drawn_maps(session, lore=CITY_LORE, authored={"loc:spire": grid, "loc:club": _authored_grid("map:club")})
+    assert plain is not None and given is not None
+    assert plain.chain("loc:spire")[-1] == region_map_id("reg:crown") and plain.ground_grid("loc:spire") is None
+    ground_id = INTERIOR_PREFIX + "loc:spire"
+    assert given.chain("loc:spire")[-1] == ground_id and given.ground_grid("loc:spire") == grid
+    assert given.ground_grid("loc:club") is None  # no authored map on the world's place: the grid is not its own
+    assert given.site_kind("loc:spire") == "" and given.designable(ground_id) == "" and given.redesignable(ground_id) == ""
+    drawing = given.repository.get(ground_id)
+    assert drawing.parent_map_id == region_map_id("reg:crown") and drawing.terrain.rows[0] == "gggg=="
+    district = given.repository.get(region_map_id("reg:crown"))
+    assert next(item.child_map_id for item in district.objects if item.location_id == "loc:spire") == ground_id
+    standing = GridStanding(hero=(3, 1), people=(("npc:warden", (5, 2)),))
+    overlay = given.browse_overlay(session, ground_id, standing)
+    cell = drawing.terrain.cell
+    marks = {marker.id: (marker.x // cell, marker.y // cell, marker.label) for marker in overlay.markers}
+    assert marks["marker:player"][:2] == (3, 1) and marks["marker:npc:npc:warden"] == (5, 2, "Warden Ilse")
+
+
+def test_the_turn_never_lays_an_authored_sites_grid_out_from_its_drawing(monkeypatch) -> None:
+    """Q-77: the turn's room is no ground drawn from the world's own grid, so the place keeps that grid."""
+    import app.apps.rpg.genesis.worlds.campaign_drawn_maps as campaign_maps
+
+    session = _city(here="loc:spire")
+    session["simulation_state"]["world_model"]["locations"]["loc:spire"]["map_id"] = "map:world:spire"
+    given = drawn_maps(session, lore=CITY_LORE, authored={"loc:spire": _authored_grid()})
+    asked: list[dict] = []
+
+    def drawing(*_args, **kwargs):
+        asked.append(kwargs)
+        return given
+
+    monkeypatch.setattr(campaign_maps, "campaign_drawn_maps", drawing)
+    assert campaign_maps.drawn_room(session, "loc:spire") is None  # were the grids given, the ground is refused
+    assert campaign_maps.drawn_room(session, "loc:club") is not None  # a venue's room is still laid out from its drawing
+    assert asked and all(not call.get("with_authored") for call in asked)  # and the turn never asks for the grids
+
+
+def test_a_part_of_an_authored_site_is_in_it_and_has_no_ground_of_its_own() -> None:
+    """Review, 2026-12-07: a part of a site that keeps its own grid (``{site}:interior``) is in that site, whether or
+    not the site's grid is given: without it (the turn), its chain ends at the region and the turn keeps its grid;
+    with it (the map routes), it is on the site's ground."""
+    session = _city(here="loc:club:interior")
+    session["simulation_state"]["world_model"]["locations"]["loc:club"]["map_id"] = "map:world:club"
+    plain = drawn_maps(session, lore=CITY_LORE)
+    given = drawn_maps(session, lore=CITY_LORE, authored={"loc:club": _authored_grid("map:world:club")})
+    assert plain is not None and given is not None
+    for part in ("loc:club:interior", "loc:club:interior:back"):
+        assert part not in plain.grounds() and plain.chain(part)[-1] == region_map_id("reg:sumps")
+        assert given.chain(part)[-1] == INTERIOR_PREFIX + "loc:club"
+
+
+def test_a_sites_room_is_no_authored_map_though_it_names_one() -> None:
+    """Review, 2026-12-07: a site's room (EV-10) names its map (``map:{room}``) beside its site's id; the exploration
+    rule lays it out, so no ground is drawn from it even if its grid is given."""
+    from app.apps.rpg.world.map_drawn import authored_map_ids
+
+    session = _city(here="loc:spire")
+    places = session["simulation_state"]["world_model"]["locations"]
+    places["loc:spire:room-1"] = {"name": "Spire Stair", "region_id": "reg:crown", "site_id": "loc:spire",
+                                  "map_id": "map:loc:spire:room-1", "deferred": True}
+    session["simulation_state"]["world_model"]["routes"].append({"id": "route:stair", "from": "loc:spire", "to": "loc:spire:room-1"})
+    assert authored_map_ids(places) == {}
+    maps = drawn_maps(session, lore=CITY_LORE, authored={"loc:spire:room-1": _authored_grid("map:loc:spire:room-1")})
+    assert maps is not None and "loc:spire:room-1" not in maps.grounds()
+    assert maps.chain("loc:spire:room-1")[-1] == region_map_id("reg:crown")
+
+
+def test_a_grounds_terrain_is_what_its_rule_and_name_say_and_its_way_in_is_the_turns_arrival() -> None:
+    """Review, 2026-12-07: a terrain the rule leaves open is read by its name, never a chasm or a tree by default; the
+    way in is where the turn puts the hero (``map_instance_runtime.arrival_cell``: a ``start`` spawn too)."""
+    from app.apps.rpg.world.map_grid_contracts import GridSpawnPoint, TerrainRule
+    from app.apps.rpg.world.map_grid_ground import DROP, arrival_square, ground_code
+    from app.apps.rpg.world.map_instance_runtime import arrival_cell
+
+    blocked = {"open-air": DROP, "void-crack": DROP, "river": "=", "iron-fence": "o", "lava": "o"}
+    for name, code in blocked.items():
+        assert ground_code(TerrainRule(code="z", terrain_id=name, walkable=False)) == code, name
+    assert ground_code(TerrainRule(code="z", terrain_id="thick-fog", blocks_sight=True)) == "g"
+    assert ground_code(TerrainRule(code="z", terrain_id="old-forest", blocks_sight=True)) == "woods"
+    assert ground_code(TerrainRule(code="z", terrain_id="stone-path")) == "r"
+    grid = _authored_grid().model_copy(update={"spawn_points": (
+        GridSpawnPoint(spawn_point_id="spawn:z", cell=(4, 2), tags=("npc",)),
+        GridSpawnPoint(spawn_point_id="spawn:start", cell=(3, 2), tags=("start",)))})
+    assert arrival_square(grid) == tuple(arrival_cell(grid)) == (3, 2)
+
+
 def test_only_a_venues_own_rooms_are_inside_it() -> None:
     """Re-review, 2026-12-05: a room under a venue's room is inside the venue; its outskirts, or a shop whose id
     extends the venue's, stand on their own (the hero there is not inside, and the shop keeps its own inside)."""
@@ -379,7 +544,7 @@ def test_only_a_venues_own_rooms_are_inside_it() -> None:
     maps = drawn_maps(session, lore=CITY_LORE)
     assert maps is not None
     assert maps.chain("loc:club:interior:back")[-1] == INTERIOR_PREFIX + "loc:club" and maps.opens(INTERIOR_PREFIX + "loc:club")
-    assert maps.chain("loc:club:outskirts")[-1] == region_map_id("reg:sumps")
+    assert maps.chain("loc:club:outskirts")[-1] == INTERIOR_PREFIX + "loc:club:outskirts"  # its own ground (Q-67)
     shop = maps.atlas.place("loc:club:shop")
     assert shop is not None and shop.role == "market"
     outside = drawn_maps({**session, "simulation_state": {**session["simulation_state"], "location_id": "loc:club:outskirts"}},
@@ -569,3 +734,14 @@ def test_the_hero_stands_beside_the_one_they_talk_to_and_the_others_move_about_t
     assert _standing(_in_the_tavern(tick=9, focus="npc:mara"))[1] == turns[2]  # the same turn reads the same way
     # Talking to someone who is not here leaves the hero at the door.
     assert _standing(_in_the_tavern(focus="npc:ash"))[2] == (door.x, door.y)
+
+
+def test_a_buildings_design_that_asks_for_the_open_air_is_drawn_walled() -> None:
+    """Q-67: only a site is laid out in the open; a building's design asking for it keeps its walls."""
+    from app.apps.rpg.world.map_interior_design import checked_design
+
+    design, _ = checked_design({"size": "medium", "shape": "open", "edge": "water",
+                                "front": {"label": "Taproom", "floor": "wood", "furniture": []}})
+    drawn = _designed_maps(designs={"loc:tavern": design}, design_key="open").repository.get(INTERIOR_PREFIX + "loc:tavern")
+    rows = "".join(drawn.terrain.rows)  # type: ignore[union-attr]
+    assert "#" in rows and "=" not in rows

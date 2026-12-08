@@ -36,10 +36,11 @@ on 2026-12-05 (below). Everything else here is a proposal, built in the phases a
 | World | `world:generated:atlas` | Each region as a land with its terrain, the sea, the roads between regions, region names | The atlas's region positions and terrain; the world graph's routes |
 | Region | `region:generated:{region}` (as today) | Terrain (hills, forest, water, coast), towns and sites at their places, roads that follow the land | The atlas's terrain and place hints, seeded noise; the graph's routes |
 | Town | `settlement:generated:{place}` (as today) | Streets and buildings; the world's own places in the town are buildings in it | The settlement assembler, with the atlas's buildings placed on its lots |
-| Interior | `interior:generated:{place}` | Rooms, doors and furniture by the building's role | A new interior assembler, or the place's authored grid when it has one |
+| Interior | `interior:generated:{place}` | Rooms, doors and furniture by the building's role; a site's ground (Q-67) | The interior assembler, from the role's plan, the site kind's plan or the place's design |
 
-Parents link up (interior → town → region → world); a map object's `child_map_id` links down. Sites (ruins,
-groves, passes) are markers on their region map; their tactical grids stay where they are today.
+Parents link up (interior → town → region → world); a map object's `child_map_id` links down. A site (a port, a
+ruin, a grove, a pass) has its own ground under its region, drawn like an interior ("Sites' own maps", below); one the
+world gives an authored map of its own is drawn from that map, which stays its grid (Q-77).
 
 ## The atlas: what a world's maps are made from
 
@@ -215,8 +216,9 @@ fetches the definition again when the overlay's revision changes, so the designe
 reload. A place in the world's lore is stored for the world (`world:` scope, shared by its campaigns); a place the
 story added is the campaign's own. New pieces join the library: a later place may reuse one by its id. A failed
 design is tried once more, 15 minutes later (no model to ask uses up no try, and nothing is claimed while none is
-there); after that, or when ready, the place is settled. A claim a stopped process left is taken again after 10 minutes. Designs are presentation, outside the
-campaign document, so turns and replay never read them. The model's output is a proposal: the layout, reachability
+there); after that, or when ready, the place is settled. A claim a stopped process left is taken again after 10 minutes. Designs are kept outside the
+campaign document; the local grid made from one is stored with the turn that reads it ("One layout", below), so
+replay reads that grid, never the design. The model's output is a proposal: the layout, reachability
 and what is shown are the code's.
 
 **Spike (2026-12-05).** Five places (two Vesper-9, three Aurelia) through Haiku 5.5, Sonnet 5.5 and Opus 5.5 (low
@@ -296,9 +298,168 @@ Tests: `test_drawn_maps.py` (open floor, the door, beside the one talked to, mov
 and `RpgMapThumbnail.test.tsx`. Open: people do not walk with a purpose (to the counter, out of the door); a person
 who comes or goes simply appears or is gone.
 
+## One layout: the local grid is the drawn room (Q-63, owner 2026-12-07)
+
+The owner started a Vesper-9 campaign in the Undertone: the play screen's Local map showed a bare 9×9 room (the
+starter bubble's placeholder, `genesis/worlds/starter_bubble.build_starter_map_definitions`), while the World map
+showed the designed club with Brother Static at the speakers and the hero at the door. Two layouts of one place, each
+with people somewhere else. Owner decision: one layout.
+
+**Rule.** A place whose drawn map is an interior (a named building, a venue, or a venue's room: `DrawnMaps.chain`
+ends at an interior) has its local grid built from that drawing, cell for cell (24×16 cells; `CELL` map units each):
+
+| Drawn code | On the grid |
+|---|---|
+| `x` outside, `#` wall | not walkable, blocks sight |
+| floors `.` `,` `k` `r` `y` `n` | walkable floor (wood, tile, carpet, stone, yard, dance) |
+| a furniture piece's cells | `f`: not walkable, does not block sight, so a piece beside a target is cover (`evaluate_cover`) |
+| floor the furniture closes off from the door (behind a counter) | `p`: drawn as floor; not walkable, does not block sight |
+| the door | walkable; the square inside it is the arrival |
+
+Places without a drawn interior (towns, roads, wild places, sites' rooms, EV-10) keep their grids. A venue and its
+rooms share its one drawing, so they share one grid: going from the club to its back room keeps the hero where they
+stand.
+
+**Where the turn meets the drawing.** Designs stay outside the campaign document, but the grid made from one is the
+turn's: it is read at the turn that needs it and stored with the turn, so replay reads the stored grid, never the
+design. A drawn grid is the campaign's own map definition (map id `drawn:{campaign}:{interior map id}`, tied to the
+campaign as EV-10's site grids are, migration 0191), stored in the turn's commit with its first instance; each layout
+it is made from is a new revision with its own instance (`{campaign}:map:{map id}:{revision}`), so a stored instance
+is never rewritten. Its metadata names the drawing (`drawn_from`) and its doorway (`door`); its hash depends on the
+layout alone, so a design marked pending or redesigning changes nothing until its layout does. Both the turn and the
+map routes draw through `genesis/worlds/campaign_drawn_maps.py`, sharing one kept drawing. A drawn grid travels with
+an exported campaign (its definition beside its instance) and is checked against its hash on import.
+
+**Phases.**
+
+1. **Grid from the drawing (pure):** `world/map_interior_grid.interior_grid(definition, …)` turns an interior
+   `MapDefinition` into a `GridMapDefinition` by the table above, with the arrival spawn inside the door and a zone
+   for the inside. The interior layout guarantees every room and piece is reached, not every square, so floor the
+   furniture closes off is marked (no one is put where they could never leave). Built 2026-12-07, with
+   `map_people` reading furniture through the same `furniture_cells`. Tests: `test_interior_grid.py` (every role over
+   three seeds and a designed round plan convert; the grid is the drawing cell for cell; every walkable square is
+   reached from the arrival; closed-off floor; furniture gives cover and leaves the line of sight open).
+2. **Arrival on the drawn grid** (built 2026-12-07): `session/turn/local_map.on_the_local_map` reads the room the
+   hero's place is drawn in (`campaign_drawn_maps.drawn_room`, the deepest map of `DrawnMaps.chain`) and makes its
+   grid; the campaign's newest drawn grid is used when its layout is the same, else a new revision is stored. The
+   role's plan stands in while a design is on its way (Q-64): the arrival never waits for the model.
+   `prepare_arrival` (EV-7) warms the drawing for a drawn destination instead of reading its placeholder grid.
+   A campaign that opens in a drawn room stands on its grid from the launch (`published_launch` through
+   `campaign_drawn_maps.drawn_opening`, the hero inside the door; the scenario's opening placements on the place's
+   own grid still say who is there at the start). Found 2026-12-07: the owner's new Undertone campaign opened its map
+   before any turn and saw the placeholder.
+3. **One placement of people** (built 2026-12-07): `map_people.room_places` places everyone on a room's open squares
+   for both views (`people_in_room` on the drawing, `people_on_drawn_grid` on the grid, which `people_on_grid` hands a
+   drawn grid to): a spot by id drifting by the tick, the one the hero talks to holding still and the hero beside
+   them outside a fight; elsewhere the hero is on the grid's square. In a fight no one drifts (people hold their own
+   spots) and the hero and the foes keep the grid's squares. The local map view shows the hero where the rule does
+   (`map_observer_service._with_foes`, with the campaign's runtime); the drawn room's overlay reads the grid
+   (`rpg_map_routes._grid_standing`) and draws the foes as `danger` markers. A fight that begins mid-talk starts with
+   the hero beside the one they talked to (Q-66): a map event in the turn moves them there, or a grid made that turn
+   is made with them there. The same move is made outside a fight (a `talk:` map event): the hero walks up to the
+   one they talk to on the grid itself, so the grid's square, the picture and what the hero sees agree. A drawn room
+   is seen across, as far as its walls let (`map_observer_runtime.perception_for`; elsewhere sight stays 8 squares):
+   found 2026-12-07 in the owner's Night Market, where the hero stood by the door on the grid, beside Oren Pike only
+   in the picture, and the Local map drew neither of the two people the "Here" list named (ten squares off).
+4. **When the drawing changes** (built 2026-12-07; a design lands after arrival, a redesign, an undo): at the next
+   turn at that place the grid follows as a new revision, the hero on the same square if open, else the nearest open
+   one. A fight under way never changes layout or map (Q-65: it finishes on the layout it began on); a fight that
+   begins this turn may. A campaign standing on a placeholder grid in a drawn place moves to the drawn grid the same
+   way. Never off the turn.
+5. **Web** (built 2026-12-07): the Local map draws the room itself under the grid. The observer projection names
+   the drawing (`grid.drawn_from`); `RpgTacticalGridArt.tsx` reads that interior (`useDrawnRoom`, the same query as
+   the World map's) and draws its art (`MapArtLayer`) scaled to the grid's cells, the view cropped to the building as
+   the World map crops it. The grid's squares become a thin outline over the art, walls and outside are left to the
+   art, unknown squares are shaded and remembered ones dimmed; a grid without a drawing is drawn as before.
+6. **Gates** (2026-12-07): RPG unit and RPG suites, the playthrough with the Undertone test (its grid is the drawing
+   cell for cell; a design that lands makes revision 2; the overlay's hero is the grid's; talk, then a fight begun
+   mid-talk, all on the same squares), the campaign transfer test (a drawn grid exported, removed and imported with
+   its hash), the published-world golden re-recorded (the Wayfarers' Guild's local map is now its drawn grid; the
+   production-turn golden is unchanged, as its campaign opens on the drawn grid), web RPG suites. The Vesper-9
+   opening test now finds Brother Static on the drawn room's grid at his own spot, shown on the Local map when the
+   hero sees his square from the door (on the placeholder, the scenario had put him beside the hero).
+
+Owner answers (2026-12-07, roadmap §7): Q-64 the role's plan at once, the design at the next turn; Q-65 a fight
+finishes on its layout; Q-66 a fight begun mid-talk starts with the hero beside the one they talked to. Tests:
+`test_interior_grid.py` (one rule on both views; a fight holds everyone still), `test_rpg_tactical_spatial.py`,
+`test_world_and_time.py::test_the_undertones_local_map_is_its_drawn_room`,
+`test_rpg_campaign_transfer_integration.py`, `RpgTacticalGrid.test.tsx` ("in a drawn room").
+
+## Sites' own maps (Q-67, owner 2026-12-07)
+
+Owner report (2026-12-07): the hero reached Tidebreak Docks and the map card showed an almost empty district with
+the hero's marker over the docks' own. The docks are a port, a site, and a site had no map of its own (the line
+above was out of scope). Owner decision Q-67: every site gets a map, drawn by the AI on the first arrival, as
+interiors are.
+
+- **Which sites.** Every site of the world graph has its own ground, `interior:generated:{place}`, under its region
+  (`DrawnMaps.grounds`), a venue standing on its own among them, but: a place that is part of a site
+  (`{site}:interior` and under it) is in it; and a site the world gives a grid of its own keeps that grid: an
+  authored map (its location's `map_id`, with the hazards, objects and spawn points the world put on it; Aurelia's
+  Starfall Grove, Moonroot Ruins and Skybridge Pass), whose ground is drawn from it (Q-77, below), or a site's room
+  (EV-10, `site_id`, laid out by the exploration rule), which has no drawn ground. "Authored" is a `map_id` on the
+  world's own place row: a World Forge world's placeholder grids name none, so its sites are designed. The region
+  map's marker opens the ground; the play screen's card draws it.
+- **The layout.** A site is laid out by the interior assembler from a plan, like a building. Most sites are in the
+  open (shape `open`): the ground runs to the map's edges with no walls, its areas lie side by side, the way in is at
+  the bottom (labelled "Way in", no door frame), and its edge (`edge`) may be `water` along the far side (a port, a
+  lake; a site on a coast that has no edge of its own), `rock` round it (a cave, a mine) or `cliffs` along its two
+  sides (a pass). A piece placed `water` lies in the water beside the shore (a boat at a quay). A tower is walled
+  round, a dungeon walled square. Until a site is designed, its kind's plan stands (`world/map_site_plans.py`: port,
+  lake, grove, forest, camp, ruin, cave, mine, pass, shrine, tower, dungeon, landmark).
+- **New terrain and pieces.** Floors gain grass (`g`); the grid gains water (`=`, blocks movement, not sight) and rock
+  (`o`, blocks both). Eleven outdoor pieces are drawn without a design (`outdoorPieces.tsx`): tree, boulder, rubble,
+  column, tent, campfire (it lights the ground), boat, crane, cart, well and statue. A design stored before them that
+  drew its own piece of one of those names keeps its drawing; the indoor names stay reserved.
+- **Designed from the description.** The first time a site's ground is drawn, it is designed as a building is (Q-16):
+  the digest says what kind of site it is (`place.site`, the atlas's reading), and offers the shape `open`, the edges
+  and the `water` placement to sites only (prompt `rpg.worlds_map_interior.system` version 3). A building's design
+  that asks for `open` is drawn walled.
+- **One layout.** A site's ground is its local grid, as a drawn room's is (Q-63 to Q-66): the hero arrives on the
+  square inside the way in.
+
+Tests: `test_site_plans.py` (every kind laid out whole, its edge, boats afloat, the grid), `test_drawn_maps.py` (sites' grounds, a tower walled, a site with its
+own grid keeps it), `test_world_and_time.py::test_a_site_has_its_own_ground_and_its_local_map_is_that_ground` (the
+docks), `drawnLevels.test.tsx` ("a site drawn on its own ground"). The published-world golden is unchanged: every site
+its scenario reaches has an authored grid.
+
+Open: the Wayfarers' Guild, a building with an authored grid, is drawn and played on its drawn room since Q-63:
+whether its authored objects and hazards were carried over is not checked.
+
+### A site's ground drawn from its authored map (Q-77, owner 2026-12-07)
+
+Owner decision Q-77 (the question Q-67 left): a site the world gives an authored map has its ground drawn from that
+map. The map stays the place's local grid, with everything the world put on it; only the drawing is new.
+
+- **The drawing** (`world/map_grid_ground.py`) is the grid square for square, at the drawn maps' cell size: each
+  terrain drawn by what its rule says it is, and its name where the rule leaves it open. One no one crosses but all
+  see across is water (`=`) or a drop (`_`, a chasm or open air, drawn dark) as its name says, else rock (a fence or
+  lava is impassable, but no chasm); one that also hides what is beyond is rock (`o`), or a wall (`#`) when the world
+  calls it one; one that hides but may be walked through is woods, a tree on grass, when its name says so (fog is no
+  tree); open ground looks as the world names it (paving `r`, a deck or bridge `.`, a road or path `y`), else grass.
+  The grid's named areas are its labels, none a secret; the way in is where the turn puts an arriving hero
+  (`map_instance_runtime.arrival_cell`), an arrival, never drawn as a door. Nothing is designed: no model is asked,
+  the player cannot ask for a redesign, and World Forge's preview designs no place that keeps its own grid.
+- **Where it is drawn.** The map routes read the world's own grids of its places with an authored map (a `map_id`
+  on the world's place and no `site_id`: a site's room names a map too, but is no authored one), each at the revision
+  the campaign stands on (its map instance's, else the newest), kept five minutes per campaign
+  (`campaign_drawn_maps.authored_grids`), and give them to the drawing (`drawn_maps(authored=...)`), once per request;
+  `DrawnMaps.ground_grid` names the grid a ground is drawn from. The turn never reads them, so for the turn the site
+  has no ground, and `drawn_room` refuses a ground drawn from a grid in any case: the place's grid is never laid out
+  again from its drawing. A part of such a site (`{site}:interior` and under it) is in it: on its ground for the map
+  routes, with no ground of its own for the turn (its grid stays its own).
+- **The card and the local map.** The card shows everyone where the grid has them (`GridStanding.people`, placed by
+  the grid's own rule, `tactical_spatial.people_on_grid`; `map_people.people_on_ground`). `/map-chain` names the grid
+  its last map is drawn from (`drawn_from_grid`), and the play screen's local grid on that map draws the ground under
+  itself, with its labels (`useGridArtSource`, asked again each turn). Water and drops are drawn wherever they lie.
+
+Tests: `test_drawn_maps.py` (the drawing from a grid; the ground given or not; the turn's room refused),
+`test_world_and_time.py::test_an_authored_site_is_drawn_from_its_own_map_which_stays_its_grid` (Aurelia's grove:
+chain, drawing, card, grid unchanged, no designer asked), `RpgTacticalGrid.test.tsx` (the ground under the grid only
+when the chain names that grid). The published-world golden is unchanged (the turn reads no authored grid).
+
 ## Out of scope
 
-- Sites' own drawn maps (their tactical grids stay as they are).
-- Moving the hero by clicking on the town or interior map (walking inside a place stays the tactical grid's; the
-  hero's place in a drawn room follows the talk, above).
+- Moving the hero by clicking on the town or interior map outside a fight (the hero's square in a drawn room follows
+  the talk; in a fight, moves are the grid's, on the same layout: "One layout", above).
 - Image backgrounds for these levels; the authored world-map image stays available where a world has one.

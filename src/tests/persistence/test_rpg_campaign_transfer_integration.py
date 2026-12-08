@@ -7,6 +7,7 @@ refused while it is in the library, and so is one whose world is not installed.
 from __future__ import annotations
 
 import os
+from contextlib import ExitStack
 
 import pytest
 
@@ -34,6 +35,8 @@ def _remove(session_id: str) -> None:
                                     (context.workspace_id, context.workspace_id, session_id))
         work.connection.execute("DELETE FROM omnix_rpg_campaigns WHERE workspace_id = %s AND id = %s",
                                 (context.workspace_id, session_id))
+        work.connection.execute("DELETE FROM omnix_rpg_map_definitions WHERE workspace_id = %s AND campaign_id = %s",
+                                (context.workspace_id, session_id))  # its drawn rooms' grids, its own
         work.commit()
 
 
@@ -42,25 +45,15 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
     from fastapi.testclient import TestClient
 
     from app.apps.rpg.edge.api.feature_routes.rpg_session_routes import register_rpg_session_routes
-    from app.apps.rpg.narration.narrative_engine import service as narrative_service
-    from app.apps.rpg.narration.narrative_engine.writer import StructuredNarrativeWriter
-    from app.jobs import store as job_store
-    from app.persistence.startup import bootstrap_postgresql_runtime
-    from app.platform.chat.persistence.job_store import PostgresJobStoreAdapter
-    from app.providers import service as provider_service
-    from tests.characterization.test_rpg_production_turn import _scripted_narrative
-    from tests.persistence.test_rpg_published_world_play_integration import _launch_aurelia, _ScriptedModel
+    from tests.rpg.playthrough.campaigns import launch_aurelia
+    from tests.rpg.playthrough.scripted_model import scripted_model_installed
     from tests.support.routers import include_router_registrar
 
-    bootstrap_postgresql_runtime()
-    jobs = PostgresJobStoreAdapter()
-    job_store.install_default_job_store_factory(lambda: jobs)
-    model = _ScriptedModel()
-    monkeypatch.setattr(provider_service, "get_provider", lambda *args, **kwargs: model)
-    monkeypatch.setattr(narrative_service, "_production_writer",
-                        lambda: StructuredNarrativeWriter(_scripted_narrative, provider="scripted", model="scripted"))
+    installed = ExitStack()
+    model = installed.enter_context(scripted_model_installed(monkeypatch))  # reads "go to ..." as travel
     try:
-        session_id = _launch_aurelia(tmp_path, monkeypatch)
+        session_id, _ = launch_aurelia(tmp_path, monkeypatch)
+        model.session_id = session_id
         app = FastAPI()
         include_router_registrar(app, register_rpg_session_routes)
         client = TestClient(app, base_url="http://127.0.0.1", headers={"X-Omnix-Client": "test"})
@@ -71,7 +64,8 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
             return response.json()
 
         turn("look around")
-        turn("wait a while")
+        turn("go to Starfall Village")
+        turn("go to Wayfarers' Guild")  # a drawn room: its local grid is the campaign's own, made from the drawing
         before = client.get(f"/api/rpg/sessions/{session_id}").json()["session"]
 
         exported = client.get(f"/api/rpg/sessions/{session_id}/export")
@@ -81,6 +75,9 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
         transfer = package["transfer"]
         assert transfer["world_binding"]["world_id"].startswith("world:aurelia-play-")
         assert transfer["campaign_bible"] and transfer["map_instances"] and transfer["narrative_responses"]
+        drawn = [row for row in transfer["map_instances"] if row["map_id"].startswith(f"drawn:{session_id}:")]
+        assert drawn and all(row["definition"]["map_id"] == row["map_id"] for row in drawn)  # the grid travels with it
+        assert before["state"]["current_map_instance_id"] in {row["map_instance_id"] for row in drawn}
 
         refused = client.post("/api/rpg/sessions/import", json=package)
         assert refused.status_code == 409 and refused.json()["detail"]["error"] == "rpg_campaign_already_in_library"
@@ -90,13 +87,18 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
         imported = client.post("/api/rpg/sessions/import", json=package)
         assert imported.status_code == 200, imported.text[:500]
         after = client.get(f"/api/rpg/sessions/{session_id}").json()["session"]
-        for key in ("current_location_name", "title", "turn_count"):
+        for key in ("current_location_name", "title", "turn_count", "current_map_instance_id"):
             assert after["state"].get(key) == before["state"].get(key), key
         def told(session: dict) -> list:
             rows = (session.get("runtime_state") or {}).get("recent_interactions") or []
             return [(row.get("interaction_id"), (row.get("visible_response") or {}).get("plain_text")) for row in rows]
 
         assert told(after) == told(before) and any(text for _, text in told(after))  # the narrations came with it
+        with unit_of_work() as work:  # the drawn room's grid was written again, the same
+            kept = [work.map_instances.get_definition(current_tenant(), row["map_id"], row["definition_revision"])
+                    for row in drawn]
+            work.rollback()
+        assert [grid and grid["definition_hash"] for grid in kept] == [row["definition_hash"] for row in drawn]
 
         played = turn("look around")  # and it plays on, in its world, on its local map
         assert played.get("ok") is not False
@@ -127,4 +129,4 @@ def test_a_campaign_exported_from_one_omnix_plays_on_in_another(tmp_path, monkey
         assert garbled.status_code == 422
         assert client.get(f"/api/rpg/sessions/{session_id}").status_code == 404  # nothing was written
     finally:
-        job_store.reset_default_job_store_factory_for_tests()
+        installed.close()

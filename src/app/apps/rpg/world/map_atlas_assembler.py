@@ -62,7 +62,7 @@ def settlement_map_id(location_id: str) -> str:
     return f"settlement:generated:{location_id}"
 
 
-INTERIOR_PREFIX = "interior:generated:"  # + a place (a building, or a venue standing on its own), or a town's lot
+INTERIOR_PREFIX = "interior:generated:"  # + a place (a building, or a site: its own ground, Q-67), or a town's lot
 
 
 def world_map_definition(geography: WorldGeography, names: AtlasNames) -> MapDefinition:
@@ -89,7 +89,9 @@ def world_map_definition(geography: WorldGeography, names: AtlasNames) -> MapDef
         art_style=atlas.art_style))
 
 
-def region_map_definition(geography: WorldGeography, region_id: str, names: AtlasNames) -> MapDefinition:
+def region_map_definition(geography: WorldGeography, region_id: str, names: AtlasNames, *,
+                          grounds: frozenset[str]) -> MapDefinition:
+    """A region's map; ``grounds``: the sites that have their own ground (Q-67), each opening it."""
     atlas = geography.atlas
     origin = geography.region_window(region_id)
     bounds = MapBounds(width=REGION_WIDTH, height=REGION_HEIGHT)
@@ -109,7 +111,7 @@ def region_map_definition(geography: WorldGeography, region_id: str, names: Atla
             continue
         x, y = _inside(to_map(geography.positions[place.location_id]), bounds, 320)
         town = place.kind == "town"
-        inside = INTERIOR_PREFIX + place.location_id if place.role else None  # a venue standing on its own
+        inside = INTERIOR_PREFIX + place.location_id if place.location_id in grounds else None  # a site's ground
         objects.append(_object(f"location:{place.location_id}", x, y, names.place(place.location_id),
                                (560, 460) if town else (420, 360), location_id=place.location_id,
                                child_map_id=settlement_map_id(place.location_id) if town else inside,

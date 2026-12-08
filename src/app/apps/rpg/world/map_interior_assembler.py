@@ -1,11 +1,14 @@
 """A building's inside, laid out from its plan (docs/rpg/design/maps.md): walls, rooms, a door and furniture.
 
 The interior is a grid of ``CELL`` map units: outside, walls and floors (wood, tile, carpet, stone, an open yard,
-a dance floor). A plan names the building's shape (square, or round with its corners cut) and its rooms (a
+a dance floor, grass). A plan names the building's shape (square, or round with its corners cut) and its rooms (a
 front room and up to three back rooms behind an inner wall, each with a doorway) and the furniture in each: against the
 back wall, against a side wall, free-standing, or the room's centrepiece in its middle. Each piece is kept only if the
 door still reaches it and every room. A role's own plan keeps its fixed size; any other plan's building grows, within
-the map, until everything in it fits. Pure and seeded.
+the map, until everything in it fits. A site's ground is laid out the same way in the open (shape ``open``, roadmap §7
+Q-67): the ground runs to the map's edges, its areas lie side by side with no walls between, the way in is at the
+bottom, and its far side may be water, where a piece may be moored beside the shore (``water``: a boat), or rock may
+close it in (``edge``). Pure and seeded.
 """
 
 from __future__ import annotations
@@ -75,9 +78,13 @@ _ROOM_LABELS = {"common": "Common room", "great": "Great hall", "hall": "Market 
                 "stalls": "Stalls", "store": "Store", "workshop": "Workshop", "ward": "Ward", "living": "Living room"}
 
 
-PLACEMENTS = frozenset({"back", "side", "free", "center"})
-FLOORS = frozenset({".", ",", "k", "r", "y", "n"})  # wood, tile, carpet, stone, yard, dance (map_contracts)
-SHAPES = frozenset({"square", "round"})
+PLACEMENTS = frozenset({"back", "side", "free", "center", "water"})
+FLOORS = frozenset({".", ",", "k", "r", "y", "n", "g"})  # wood, tile, carpet, stone, yard, dance, grass (map_contracts)
+SHAPES = frozenset({"square", "round", "open"})
+# An open site's edges: water along its far side, rock all round it, or cliffs along its two sides.
+EDGES = frozenset({"", "water", "rock", "cliffs"})
+WATER, ROCK = "=", "o"
+_WATER_ROWS = 3
 # The sizes a plan's building grows through (columns, rows, walls included), all inside the map with a margin.
 _GROWTH = ((14, 9), (16, 10), (18, 11), (20, 12), (22, 13), (22, 14))
 
@@ -117,11 +124,14 @@ class InteriorPlan:
     size: tuple[int, int] = (14, 9)
     fitted: bool = True
     shape: str = "square"
+    edge: str = ""  # an open site's (``EDGES``); a walled shape has none
 
     def __post_init__(self) -> None:
         names = [room.name for room in self.rooms]
         if not 1 <= len(self.rooms) <= 4 or len(set(names)) != len(names) or self.shape not in SHAPES:
             raise ValueError("invalid_interior_plan")
+        if self.edge not in EDGES or (self.edge and self.shape != "open"):
+            raise ValueError("invalid_interior_edge")
         if not (8 <= self.size[0] <= COLUMNS - 2 and 6 <= self.size[1] <= ROWS - 1):
             raise ValueError("invalid_interior_size")
 
@@ -159,7 +169,7 @@ def interior_map_definition(*, map_id: str, location_id: str, name: str, role: s
     plan = plan or role_plan(role)
     salt = mixed_seed(seed, "interior", map_id)
     sizes = [plan.size]
-    if plan.fitted:
+    if plan.fitted and plan.shape != "open":  # an open site's ground is the whole map
         sizes += [size for size in _GROWTH if size[0] >= plan.size[0] and size[1] >= plan.size[1] and size != plan.size]
     best: _Layout | None = None
     for size in sizes:
@@ -170,9 +180,9 @@ def interior_map_definition(*, map_id: str, location_id: str, name: str, role: s
             break
     assert best is not None
     grid, rooms, door, pieces = best.grid, best.rooms, best.door, best.pieces
-    objects = [_entrance(location_id, name, door)]
+    objects = [entrance_object(location_id, name, door, open_air=plan.shape == "open")]
     for index, (kind, label, column, row, width, height) in enumerate(pieces):
-        objects.append(_furniture(map_id, index, kind, label, column, row, width, height))
+        objects.append(piece_object(map_id, index, kind, label, column, row, width, height))
     labels = tuple(
         MapLabelDefinition(f"label:{map_id}:{room.name}", room.label, *_room_label_point(room), priority=40)
         for room in rooms
@@ -206,17 +216,21 @@ class _Layout:
 
 def _lay_out(plan: InteriorPlan, size: tuple[int, int], salt: int) -> _Layout:
     """The plan in a building of ``size``: its shell, then each room's centrepieces and the rest in the plan's order."""
-    grid, rooms, door = _shell(plan, size, salt)
+    grid, rooms, door = _open_shell(plan, salt) if plan.shape == "open" else _shell(plan, size, salt)
     blocked: set[Cell] = {(column, row) for row, line in enumerate(grid) for column, code in enumerate(line)
-                          if code in {"#", "x"}}
+                          if code in _CLOSED}
     inside_door = (door[0], door[1] - 1)
     pieces: list[tuple[str, str, int, int, int, int]] = []
+    afloat: set[Cell] = set()  # the water pieces are moored in
     centres = [0, 0]
     for room, room_plan in zip(rooms, plan.rooms):
         order = sorted(enumerate(room_plan.pieces), key=lambda item: item[1].where != "center")
         for index, piece in order:
             centres[1] += piece.where == "center"
-            spot = _spot(room, piece.where, piece.width, piece.height, blocked | {inside_door}, salt, index)
+            if piece.where == "water":
+                spot = _mooring(grid, room, piece.width, piece.height, afloat, salt, index)
+            else:
+                spot = _spot(room, piece.where, piece.width, piece.height, blocked | {inside_door}, salt, index)
             if spot is None:
                 continue
             cells = {(spot[0] + dx, spot[1] + dy) for dx in range(piece.width) for dy in range(piece.height)}
@@ -224,6 +238,7 @@ def _lay_out(plan: InteriorPlan, size: tuple[int, int], salt: int) -> _Layout:
             if not _all_reachable(grid, blocked | cells, inside_door, rooms, pieces + [placed]):
                 continue
             blocked |= cells
+            afloat |= cells if piece.where == "water" else set()
             pieces.append(placed)
             centres[0] += piece.where == "center"
     asked = sum(len(room.pieces) for room in plan.rooms)
@@ -279,9 +294,60 @@ def _shell(plan: InteriorPlan, size: tuple[int, int], salt: int) -> tuple[list[l
     grid[bottom][door_column] = front.floor
     if plan.shape == "round":
         _round_corners(grid, (left, top, right, bottom), 2 if min(width, height) < 11 else 3)
-        rooms = [replace(room, cells=frozenset(cell for cell in room.cells if grid[cell[1]][cell[0]] not in {"#", "x"}))
+        rooms = [replace(room, cells=frozenset(cell for cell in room.cells if grid[cell[1]][cell[0]] not in _CLOSED))
                  for room in rooms]
     return grid, rooms, (door_column, bottom)
+
+
+def _open_shell(plan: InteriorPlan, salt: int) -> tuple[list[list[str]], list[InteriorRoom], Cell]:
+    """A site's ground in the open: the whole map, its far side water or rock round it as its edge says, the front area
+    nearest the way in (the bottom edge) and the back areas beyond it side by side, with no walls between."""
+    front, backs = plan.rooms[0], plan.rooms[1:]
+    grid = [[front.floor] * COLUMNS for _ in range(ROWS)]
+    door = ((COLUMNS - 1) // 2 + (lattice(salt, 3, 3) % 3) - 1, ROWS - 1)
+    rocky = plan.edge in {"rock", "cliffs"}
+    left, right = (1, COLUMNS - 2) if rocky else (0, COLUMNS - 1)
+    top = _WATER_ROWS if plan.edge == "water" else 1 if plan.edge == "rock" else 0
+    bottom = ROWS - 2 if plan.edge == "rock" else ROWS - 1
+    if plan.edge == "water":
+        for row in range(_WATER_ROWS):
+            grid[row] = [WATER] * COLUMNS
+    if rocky:
+        _rock_edge(grid, plan.edge, door, salt)
+    rooms: list[InteriorRoom] = []
+    front_top = top
+    if backs:
+        split = top + _back_depth(plan, bottom - top + 2)  # as a building of this height, its walls included
+        front_top = split
+        for index, (back, (start, end)) in enumerate(zip(backs, _spans(left, right, len(backs)))):
+            # No wall between two areas: the column a wall would take goes to the area on its left.
+            end = end + 1 if index < len(backs) - 1 else end
+            cells = {(column, row) for row in range(top, split) for column in range(start, end + 1)
+                     if grid[row][column] != ROCK}
+            for column, row in cells:
+                grid[row][column] = back.floor
+            rooms.append(InteriorRoom(back.name, back.label, back.floor, frozenset(cells), top, (start, end)))
+    front_cells = frozenset((column, row) for row in range(front_top, bottom) for column in range(left, right + 1)
+                            if grid[row][column] != ROCK)
+    rooms.insert(0, InteriorRoom(front.name, front.label, front.floor, front_cells, front_top, (left, right)))
+    return grid, rooms, door
+
+
+def _rock_edge(grid: list[list[str]], edge: str, door: Cell, salt: int) -> None:
+    """Rock round the ground (``rock``) or along its two sides (``cliffs``), a cell deep, with seeded outcrops a cell
+    further in and its corners filled; the way in, and the cell inside it, stay open."""
+    rows = range(ROWS) if edge == "cliffs" else range(1, ROWS - 1)
+    edge_cells = {(column, row) for row in range(ROWS) for column in (0, COLUMNS - 1)}
+    if edge == "rock":
+        edge_cells |= {(column, row) for column in range(COLUMNS) for row in (0, ROWS - 1)}
+        edge_cells |= {(1, 1), (COLUMNS - 2, 1), (1, ROWS - 2), (COLUMNS - 2, ROWS - 2)}
+    outcrops = {(column, row) for row in rows for column in (1, COLUMNS - 2) if lattice(salt, column * 31 + row, 11) % 3 == 0}
+    if edge == "rock":
+        outcrops |= {(column, row) for column in range(2, COLUMNS - 2) for row in (1, ROWS - 2)
+                     if lattice(salt, column * 17 + row, 13) % 4 == 0}
+    keep = {door, (door[0], door[1] - 1), (door[0], door[1] - 2)}
+    for column, row in (edge_cells | outcrops) - keep:
+        grid[row][column] = ROCK
 
 
 def _round_corners(grid: list[list[str]], box: tuple[int, int, int, int], cut: int) -> None:
@@ -294,7 +360,7 @@ def _round_corners(grid: list[list[str]], box: tuple[int, int, int, int], cut: i
         for x, y in outside:
             grid[y][x] = "x"
         for x, y in cells:
-            if (x, y) in outside or grid[y][x] in {"#", "x"}:
+            if (x, y) in outside or grid[y][x] in _CLOSED:
                 continue
             if any((x + dx, y + dy) in outside for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
                 grid[y][x] = "#"
@@ -343,6 +409,26 @@ def _spot(room: InteriorRoom, where: str, width: int, height: int, blocked: set[
     return None
 
 
+def _mooring(grid: Sequence[Sequence[str]], room: InteriorRoom, width: int, height: int, afloat: set[Cell], salt: int,
+             index: int) -> Cell | None:
+    """Where a piece lies in the water along a room's far edge (a boat at a quay), from a seeded start; ``None``
+    where the room has no water beyond it or no free stretch of it."""
+    left, right = room.side_columns
+    row = room.back_row - height
+    if row < 0:
+        return None
+    candidates = [(column, row) for column in range(left, right - width + 2)]
+    if not candidates:
+        return None
+    offset = lattice(salt, index, len(candidates)) % len(candidates)
+    for column, top in candidates[offset:] + candidates[:offset]:
+        cells = {(column + dx, top + dy) for dx in range(width) for dy in range(height)}
+        if (all(grid[y][x] == WATER for x, y in cells) and not cells & afloat
+                and any((x, room.back_row) in room.cells for x in range(column, column + width))):
+            return column, top
+    return None
+
+
 def _all_reachable(grid: Sequence[Sequence[str]], blocked: set[Cell], start: Cell, rooms: Sequence[InteriorRoom],
                    pieces: Sequence[tuple[str, str, int, int, int, int]]) -> bool:
     """From inside the door, every room is reached and every piece has a free cell beside it."""
@@ -353,7 +439,7 @@ def _all_reachable(grid: Sequence[Sequence[str]], blocked: set[Cell], start: Cel
             cell = (column + dx, row + dy)
             if cell in seen or cell in blocked or not (0 <= cell[0] < COLUMNS and 0 <= cell[1] < ROWS):
                 continue
-            if grid[cell[1]][cell[0]] in {"#", "x"}:
+            if grid[cell[1]][cell[0]] in _CLOSED:
                 continue
             seen.add(cell)
             queue.append(cell)
@@ -367,16 +453,17 @@ def _all_reachable(grid: Sequence[Sequence[str]], blocked: set[Cell], start: Cel
     return True
 
 
-def _entrance(location_id: str, name: str, door: Cell) -> MapObjectDefinition:
+def entrance_object(location_id: str, name: str, door: Cell, *, open_air: bool = False) -> MapObjectDefinition:
     x, y = door[0] * CELL + CELL // 2, (door[1] + 1) * CELL - 10
     polygon = MapPolygon(points=((-CELL // 2, -CELL), (CELL // 2, -CELL), (CELL // 2, 0), (-CELL // 2, 0)))
     return MapObjectDefinition(id=f"entrance:{location_id}", kind="entrance", x=x, y=y, location_id=location_id,
-                               label="Door", description=f"The way in and out of {name}.", footprint=polygon,
+                               label="Way in" if open_air else "Door", description=f"The way in and out of {name}.",
+                               footprint=polygon,
                                hitbox=polygon, render_order=MapRenderOrder(layer="structures", sort_y=y),
                                tags=("entry", "door"))
 
 
-def _furniture(map_id: str, index: int, kind: str, label: str, column: int, row: int, width: int,
+def piece_object(map_id: str, index: int, kind: str, label: str, column: int, row: int, width: int,
                height: int) -> MapObjectDefinition:
     x, y = column * CELL + width * CELL // 2, (row + height) * CELL
     half = width * CELL // 2
@@ -393,5 +480,9 @@ def _room_label_point(room: InteriorRoom) -> tuple[int, int]:
     return (min(columns) + max(columns) + 1) * CELL // 2, min(rows) * CELL + CELL // 2
 
 
-__all__ = ["CELL", "FLOORS", "HEIGHT", "PLACEMENTS", "SHAPES", "WIDTH", "InteriorPlan", "PlannedPiece", "RoomPlan",
+# What no one walks through: outside, walls, water and rock.
+_CLOSED = frozenset({"#", "x", WATER, ROCK})
+
+__all__ = ["CELL", "EDGES", "FLOORS", "HEIGHT", "PLACEMENTS", "ROCK", "SHAPES", "WATER", "WIDTH", "InteriorPlan", "PlannedPiece", "RoomPlan",
+           "entrance_object", "piece_object",
            "interior_map_definition", "role_plan"]

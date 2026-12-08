@@ -45,6 +45,10 @@ export const INTERIOR_EXTRAS = {
   cream: '#fff6e0',
   /** A healer's cabinet's mark. */
   cross: '#d8423a',
+  /** The foam and glint on a site's water (Q-67). */
+  foam: '#ebf5fa',
+  /** The dark of a drop (a chasm, open air) on a site's ground. */
+  drop: '#0c0f16',
   linen: '#f4f0e6',
   paper: '#f6f1e2',
   straw: { base: '#b8972f', dark: '#8a7020', light: '#e2c34d', line: '#4a3a0d' },

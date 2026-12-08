@@ -8,9 +8,11 @@
 import { useId, type ReactNode } from 'react';
 import type { ArtMaterial } from '../village/villagePalette';
 import type { InteriorScene } from '../interiorScene';
+import { INTERIOR_EXTRAS } from '../artPalette';
 import { createMapArtRng } from '../mapArtRandom';
 import { drawnLight } from './drawnPieces';
 import { INTERIOR_LIGHTS, InteriorPieceArt, NEON_LIGHTS } from './interiorPieces';
+import { ROUND_PIECES } from './outdoorPieces';
 import { pieceCloth } from './pieceKit';
 
 export interface InteriorLook {
@@ -22,8 +24,10 @@ export interface InteriorLook {
   crates: readonly ArtMaterial[];
   drink: string;
   flame: string;
-  /** Fills for the floor codes (`.` floor, `,` tile), with their patterns' defs. */
+  /** Fills for the floor codes (`.` floor, `,` tile, `g` a site's grass), with their patterns' defs. */
   floors: Record<string, string>;
+  /** Trees' leaves (a site's, Q-67). */
+  foliage: ArtMaterial;
   /** Bottles and jars. */
   glass: readonly string[];
   /** Fire, lamps, screens. */
@@ -77,6 +81,10 @@ export function InteriorArtLayer({ look, scene }: { look: InteriorLook; scene: I
       ))}
       <path d={scene.footprint} fill={look.shadow} transform={`translate(${cell * 0.14} ${cell * 0.2})`} />
       {scene.floors.map((floor) => <path d={floor.d} data-interior-floor={floor.code} fill={look.floors[floor.code] ?? look.wood.base} key={floor.code} />)}
+      {scene.water ? <Water look={look} scene={scene} uid={uid} /> : null}
+      {scene.drop ? <Drop look={look} scene={scene} uid={uid} /> : null}
+      {/* Rock before the pieces: its boulders spill over the ground's edge, never over a piece beside it. */}
+      {scene.rock ? <Rock look={look} scene={scene} /> : null}
       <g clipPath={`url(#${uid}-inside)`}>
         <FloorWear look={look} scene={scene} />
         <Lights look={look} scene={scene} uid={uid} />
@@ -88,7 +96,7 @@ export function InteriorArtLayer({ look, scene }: { look: InteriorLook; scene: I
         {scene.pieces.map((piece) => (
           <g key={piece.id}>
             {SOFT.map(([spread, opacity]) => (
-              <rect fill={look.shadow} height={piece.height * 0.86 + cell * spread * 0.4} key={spread} opacity={opacity * 1.4} rx={cell * 0.12} width={piece.width * 0.86 + cell * spread * 0.4} x={piece.x + piece.width * 0.07 + cell * (0.08 - spread * 0.2)} y={piece.y + piece.height * 0.07 + cell * (0.12 - spread * 0.2)} />
+              <rect fill={look.shadow} height={piece.height * 0.86 + cell * spread * 0.4} key={spread} opacity={opacity * 1.4} rx={!piece.drawing && ROUND_PIECES.has(piece.kind) ? Math.min(piece.width, piece.height) * 0.45 : cell * 0.12} width={piece.width * 0.86 + cell * spread * 0.4} x={piece.x + piece.width * 0.07 + cell * (0.08 - spread * 0.2)} y={piece.y + piece.height * 0.07 + cell * (0.12 - spread * 0.2)} />
             ))}
           </g>
         ))}
@@ -104,6 +112,68 @@ export function InteriorArtLayer({ look, scene }: { look: InteriorLook; scene: I
       {look.wallTrim && look.neon ? <path d={scene.walls} fill="none" opacity={0.3} stroke={look.wallTrim} strokeLinejoin="round" strokeWidth={cell * 0.12} /> : null}
       {look.wallTrim ? <path d={scene.walls} fill="none" stroke={look.wallTrim} strokeLinejoin="round" strokeOpacity={0.85} strokeWidth={cell * 0.025} /> : null}
       {scene.door ? <Door door={scene.door} look={look} /> : null}
+    </g>
+  );
+}
+
+/** A site's water (Q-67), wherever it lies: deep away from its shore, lighter along it (the outline, clipped to the
+ * water, is a band inside every edge), with a lit line at the shore and ripples on its own cells. */
+function Water({ look, scene, uid }: { look: InteriorLook; scene: InteriorScene; uid: string }) {
+  const { cell } = scene;
+  const rng = createMapArtRng(scene.seed, 'interior-water');
+  const ripples = scene.waterCells.flatMap(([cellX, cellY], index) => {
+    if (rng.next() > 0.45) return [];
+    const x = cellX + rng.between(0.1, 0.4) * cell;
+    const y = cellY + rng.between(0.3, 0.8) * cell;
+    return [<path d={`M${x} ${y}q${cell * 0.25} ${-cell * 0.1} ${cell * 0.5} 0`} fill="none" key={index} opacity={0.35} stroke={INTERIOR_EXTRAS.foam} strokeLinecap="round" strokeWidth={cell * 0.035} />];
+  });
+  return (
+    <g data-interior-water="true">
+      <clipPath id={`${uid}-water`}><path d={scene.water} /></clipPath>
+      <path d={scene.water} fill={look.water} />
+      <g clipPath={`url(#${uid}-water)`}>
+        <path d={scene.water} fill={look.shadow} opacity={0.35} />
+        <path d={scene.water} fill="none" opacity={0.75} stroke={look.water} strokeLinejoin="round" strokeWidth={cell * 1.6} />
+        <path d={scene.water} fill="none" opacity={0.6} stroke={look.water} strokeLinejoin="round" strokeWidth={cell * 0.8} />
+        {ripples}
+        <path d={scene.water} fill="none" opacity={0.55} stroke={INTERIOR_EXTRAS.foam} strokeWidth={cell * 0.12} />
+      </g>
+    </g>
+  );
+}
+
+/** A drop no one crosses (Q-77): dark, its far face showing below the near edge and the edge itself worn. */
+function Drop({ look, scene, uid }: { look: InteriorLook; scene: InteriorScene; uid: string }) {
+  const { cell } = scene;
+  return (
+    <g data-interior-drop="true">
+      <clipPath id={`${uid}-drop`}><path d={scene.drop} /></clipPath>
+      <path d={scene.drop} fill={INTERIOR_EXTRAS.drop} />
+      <g clipPath={`url(#${uid}-drop)`}>
+        <path d={scene.drop} fill="none" opacity={0.7} stroke={look.stone.dark} strokeWidth={cell * 0.7} transform={`translate(0 ${cell * 0.28})`} />
+        <path d={scene.drop} fill="none" opacity={0.5} stroke={look.shadow} strokeWidth={cell * 0.18} />
+      </g>
+    </g>
+  );
+}
+
+/** Rock closing a site's ground in (Q-67): a dark mass, and on each of its cells a few seeded boulders that spill a
+ * little over the ground's edge, lit from the upper left. */
+function Rock({ look, scene }: { look: InteriorLook; scene: InteriorScene }) {
+  const { cell } = scene;
+  const stone = look.stone;
+  const rng = createMapArtRng(scene.seed, 'interior-rock');
+  const boulders = scene.rockCells.flatMap(([x, y]) => Array.from({ length: 2 }, () => ({
+    r: cell * rng.between(0.34, 0.5), x: x + cell * rng.between(0.25, 0.75), y: y + cell * rng.between(0.25, 0.75),
+  })));
+  return (
+    <g data-interior-rock="true">
+      {SOFT.map(([spread, opacity]) => (
+        <path d={scene.rock} fill="none" key={spread} opacity={opacity} stroke={look.shadow} strokeLinejoin="round" strokeWidth={cell * (spread + 0.3)} transform={`translate(${cell * 0.06} ${cell * 0.22})`} />
+      ))}
+      <path d={scene.rock} fill={stone.dark} />
+      {boulders.map((boulder, index) => <circle cx={boulder.x} cy={boulder.y} fill={stone.base} key={`b${index}`} r={boulder.r} stroke={stone.line} strokeWidth={cell * 0.03} />)}
+      {boulders.map((boulder, index) => <circle cx={boulder.x - boulder.r * 0.25} cy={boulder.y - boulder.r * 0.25} fill={stone.light} key={`l${index}`} opacity={0.55} r={boulder.r * 0.5} />)}
     </g>
   );
 }

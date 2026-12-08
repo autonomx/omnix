@@ -616,8 +616,8 @@
     "version": "1"
   },
   "rpg.worlds_map_interior.system": {
-    "sha256": "952d68e04356df8d12333fef93312100f4f7ad5edf010479b1e88645d2529f7d",
-    "version": "2"
+    "sha256": "89f4ac27ba073ce2e5008107cd258cdacb41d39ae90f37dac7267e300cbe9db7",
+    "version": "3"
   },
   "rpg.worlds_population.system": {
     "sha256": "ac59b4213c15f476e699bf67b3cbad667c01ee019e26c7a8190bc59382024010",

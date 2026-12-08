@@ -54971,6 +54971,11 @@
             "title": "Chain",
             "type": "array"
           },
+          "drawn_from_grid": {
+            "default": "",
+            "title": "Drawn From Grid",
+            "type": "string"
+          },
           "location_id": {
             "title": "Location Id",
             "type": "string"
@@ -54988,7 +54993,8 @@
           "ok",
           "session_id",
           "location_id",
-          "chain"
+          "chain",
+          "drawn_from_grid"
         ],
         "title": "RpgMapChainResponse",
         "type": "object"

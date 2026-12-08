@@ -70,7 +70,8 @@ def _published_resources() -> tuple[Any, Any, Any, Any]:
             },
         },
         entity_manifest={},
-        topology={"locations": ["rusty_flagon_tavern"], "routes": []},
+        # The tavern's map is the world's own (an authored map keeps its grid; maps.md "Sites' own maps").
+        topology={"locations": [{"id": "rusty_flagon_tavern", "map_id": definition.map_id}], "routes": []},
         blueprint_requirements=(
             {
                 "map_id": definition.map_id,

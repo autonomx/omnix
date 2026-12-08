@@ -13,6 +13,7 @@ from app.apps.rpg.world.map_observer_runtime import (
     ObserverMapKnowledge,
     ObserverPerceptionPolicy,
     observe_map,
+    perception_for,
     project_observer_knowledge,
 )
 
@@ -67,31 +68,38 @@ def _load_map(
     )
 
 
-def _campaign_turn(work: Any, context: Any, campaign_id: str, observer_actor_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+def _campaign_turn(work: Any, context: Any, campaign_id: str,
+                   observer_actor_id: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """The campaign revision a tactical command must name and the observer's tactical turn (read-only), and the
-    campaign's simulation as it stands (its fight, and who is where)."""
+    campaign's simulation and runtime as they stand (its fight, who is where, whom the hero talks to)."""
     campaign = work.rpg.get_campaign(context, campaign_id)
     if campaign is None:
-        return {"campaign_revision": None, "tactical": {"combat_active": False}}, {}
-    simulation = dict(dict(campaign.get("state") or {}).get("simulation_state") or {})
+        return {"campaign_revision": None, "tactical": {"combat_active": False}}, {}, {}
+    state = dict(campaign.get("state") or {})
+    simulation = dict(state.get("simulation_state") or {})
     return {
         "campaign_revision": int(campaign["revision"]),
         "tactical": grid_turn_summary(simulation, campaign_id, observer_actor_id),
-    }, simulation
+    }, simulation, dict(state.get("runtime_state") or {})
 
 
 def _with_foes(projection: dict[str, Any], definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot,
-               simulation: dict[str, Any]) -> dict[str, Any]:
+               simulation: dict[str, Any], runtime: dict[str, Any] | None = None) -> dict[str, Any]:
     """The projection with the fight's foes and the place's people standing in a square the observer sees (the fight
-    keeps where its foes stand, and the routines who is here: not the map)."""
+    keeps where its foes stand, and the routines who is here: not the map); in a drawn room, the map's own actors
+    where its rule shows them (the hero beside the one they talk to, maps.md "One layout")."""
     combat = raw_combat if isinstance(raw_combat := simulation.get("combat_state"), dict) else {}
     visible = {tuple(cell) for cell in projection.get("visible_cells") or ()}
     shown = {str(actor.get("actor_id")) for actor in projection.get("actors") or ()}
     on_map = {actor.actor_id for actor in snapshot.actors}
-    standing = people_on_grid(definition, foes_on_grid(snapshot, combat), simulation)
+    standing = people_on_grid(definition, foes_on_grid(snapshot, combat), simulation, runtime)
+    cells = {actor.actor_id: list(actor.cell) for actor in standing.actors if actor.actor_id in on_map}
+    own = [{**actor, "cell": cells.get(str(actor.get("actor_id")), actor.get("cell"))} if isinstance(actor, dict)
+           else actor for actor in projection.get("actors") or ()]
     others = [actor.model_dump(mode="json") for actor in standing.actors
               if actor.actor_id not in on_map and actor.actor_id not in shown and actor.cell in visible]
-    return {**projection, "actors": [*(projection.get("actors") or ()), *others]} if others else projection
+    return ({**projection, "actors": [*own, *others]} if others or own != list(projection.get("actors") or ())
+            else projection)
 
 
 def observe_campaign_map(
@@ -110,7 +118,7 @@ def observe_campaign_map(
             map_instance_id,
             for_update=True,
         )
-        turn, simulation = _campaign_turn(work, context, snapshot.campaign_id, observer_actor_id)
+        turn, simulation, runtime = _campaign_turn(work, context, snapshot.campaign_id, observer_actor_id)
         previous_row = work.observers.get_knowledge(
             context,
             campaign_id=snapshot.campaign_id,
@@ -128,9 +136,7 @@ def observe_campaign_map(
                 f"{map_instance_id}:{observer_actor_id}:"
                 f"{expected_knowledge_revision}:{expected}"
             )
-        perception = policy or (
-            previous.policy if previous is not None else ObserverPerceptionPolicy()
-        )
+        perception = policy or perception_for(definition, previous)
         if (
             previous is not None
             and previous.observed_map_state_revision == snapshot.map_state_revision
@@ -147,7 +153,7 @@ def observe_campaign_map(
                     definition,
                     snapshot,
                     previous,
-                ), definition, snapshot, simulation),
+                ), definition, snapshot, simulation, runtime),
                 "event": None,
             }
         knowledge, event = observe_map(
@@ -175,7 +181,7 @@ def observe_campaign_map(
             definition,
             snapshot,
             stored_knowledge,
-        ), definition, snapshot, simulation),
+        ), definition, snapshot, simulation, runtime),
         "event": event.model_dump(mode="json"),
     }
 
@@ -189,7 +195,7 @@ def load_campaign_observer_projection(
     context = current_tenant()
     with unit_of_work(database) as work:
         snapshot, definition = _load_map(work, context, map_instance_id)
-        turn, simulation = _campaign_turn(work, context, snapshot.campaign_id, observer_actor_id)
+        turn, simulation, runtime = _campaign_turn(work, context, snapshot.campaign_id, observer_actor_id)
         row = work.observers.get_knowledge(
             context,
             campaign_id=snapshot.campaign_id,
@@ -214,6 +220,6 @@ def load_campaign_observer_projection(
         **turn,
         "stale": knowledge.observed_map_state_revision != snapshot.map_state_revision,
         "knowledge": knowledge.model_dump(mode="json"),
-        "projection": _with_foes(project_observer_knowledge(definition, snapshot, knowledge), definition, snapshot, simulation),
+        "projection": _with_foes(project_observer_knowledge(definition, snapshot, knowledge), definition, snapshot, simulation, runtime),
         "recent_events": events,
     }

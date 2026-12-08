@@ -13,6 +13,7 @@ import {
   type RpgGridPoint,
   type RpgGridTactical,
 } from './rpgTacticalGridModel';
+import { DrawnRoomArt, drawnViewBox, useDrawnRoom, useGridArtSource } from './RpgTacticalGridArt';
 import './RpgTacticalGrid.css';
 
 const CELL = 56;
@@ -23,6 +24,8 @@ interface RpgTacticalGridProps {
   heroName: string;
   /** A small, read-only preview (the world rail's card). */
   compact?: boolean;
+  /** The campaign: a drawn room's grid is drawn over the room's own drawing (maps.md, "One layout"). */
+  sessionId?: string;
 }
 
 export const rpgTacticalGridQueryKey = (mapInstanceId: string, actorId: string) => ['feature', 'rpg', 'tactical-grid', mapInstanceId, actorId];
@@ -47,9 +50,10 @@ function errorText(error: unknown): string {
 /**
  * The local map as a tactical grid: terrain, what the hero has seen (fog of war), portals, zones and who is where.
  * In combat, on the hero's turn, reachable cells light up: move there, or attack an adjacent enemy. Outside combat
- * the grid shows the place; moving around it happens through the story's turns.
+ * the grid shows the place; moving around it happens through the story's turns. In a drawn room the grid lies over
+ * the room's drawing, square for square.
  */
-export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compact = false }: RpgTacticalGridProps) {
+export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compact = false, sessionId = '' }: RpgTacticalGridProps) {
   const queryClient = useQueryClient();
   const queryKey = rpgTacticalGridQueryKey(mapInstanceId, playerActorId);
   const viewQuery = useQuery({
@@ -99,6 +103,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
     onError: (error) => settle(`The attack was refused: ${errorText(error)}.`),
   });
   const busy = move.isPending || attack.isPending;
+  const drawn = useDrawnRoom(sessionId, useGridArtSource(sessionId, view?.projection.map_id ?? '', view?.projection.grid.drawn_from ?? '', view?.campaign_revision ?? 0));
 
   if (viewQuery.isLoading) return <div className="rpg-grid-empty" role="status">Loading the local map…</div>;
   if (viewQuery.isError || !view) {
@@ -139,25 +144,29 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
       onKeyDown={compact ? undefined : onBoardKey}
       role="img"
       tabIndex={compact ? -1 : 0}
-      viewBox={`0 0 ${width * CELL} ${height * CELL}`}
+      viewBox={drawn ? drawnViewBox(drawn, CELL, width, height) : `0 0 ${width * CELL} ${height * CELL}`}
     >
       <defs>
         <pattern id="rpg-grid-unknown" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="12" className="rpg-grid-hatch" />
         </pattern>
       </defs>
+      {drawn ? <DrawnRoomArt cell={CELL} definition={drawn} /> : null}
       {cells.flat().map((cell) => {
         const key = cellKey(cell.point);
         const family = terrainFamily(cell.terrain);
+        // Over a drawing the squares are outlines: open floor framed, the rest left to the art; fog darkens.
+        const terrainClass = !drawn ? `rpg-grid-terrain rpg-grid-terrain-${family}`
+          : `rpg-grid-terrain-over${family === 'unknown' ? ' rpg-grid-terrain-over-unknown' : cell.terrain?.walkable ? '' : ' rpg-grid-terrain-over-solid'}`;
         return (
           <g key={key} transform={`translate(${cell.point[0] * CELL} ${cell.point[1] * CELL})`}
             className="rpg-grid-cell" data-cell={key}
             onClick={compact ? undefined : () => choose(cell.point)}
             onDoubleClick={compact || !canMoveTo(cell.point) ? undefined : () => move.mutate(cell.point)}>
-            <rect width={CELL} height={CELL} className={`rpg-grid-terrain rpg-grid-terrain-${family}`}
-              fill={family === 'unknown' ? 'url(#rpg-grid-unknown)' : undefined} />
-            {cell.terrain && !cell.visible ? <rect width={CELL} height={CELL} className="rpg-grid-remembered" /> : null}
-            {cell.zone ? <rect width={CELL} height={CELL} className="rpg-grid-zone" /> : null}
+            <rect width={CELL} height={CELL} className={terrainClass}
+              fill={!drawn && family === 'unknown' ? 'url(#rpg-grid-unknown)' : undefined} />
+            {cell.terrain && !cell.visible ? <rect width={CELL} height={CELL} className={drawn ? 'rpg-grid-remembered-over' : 'rpg-grid-remembered'} /> : null}
+            {cell.zone && !drawn ? <rect width={CELL} height={CELL} className="rpg-grid-zone" /> : null}
             {reachable.has(key) ? <rect x={3} y={3} width={CELL - 6} height={CELL - 6} rx={6} className="rpg-grid-reachable" /> : null}
             {cell.portal ? <text x={CELL / 2} y={CELL / 2 + 7} className="rpg-grid-portal" aria-hidden="true">⇲</text> : null}
             {key === selectedKey ? <rect x={1.5} y={1.5} width={CELL - 3} height={CELL - 3} rx={5} className="rpg-grid-selected" /> : null}

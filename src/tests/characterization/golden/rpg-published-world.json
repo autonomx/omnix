@@ -2084,7 +2084,7 @@
           "thirst": 3
         }
       },
-      "document_hash": "sha256:3f8c292faf0ec77ca86ff1e0f9158de666bc951b2c0d9c9eaf8981c7f5363493",
+      "document_hash": "sha256:d1dc2f02be54295fdd1212d197d62f4a47f76e168033e991dc3e765466dfaf82",
       "facts": {
         "combat": {
           "active": false,
@@ -2268,7 +2268,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:5e44bf1f32a00c3242618c89efdd65c9ea697e3d5941be6c81f78313a99cd27d",
+      "document_hash": "sha256:dd8c00f0903c21174ae68759a2fc41d79bd0f9e2d81b9933093d4effc6919320",
       "facts": {
         "combat": {
           "active": false,

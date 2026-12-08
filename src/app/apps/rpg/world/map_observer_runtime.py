@@ -162,6 +162,18 @@ def _detectable(
     return cell in visible and grid_distance(origin, cell) <= detection_radius
 
 
+def perception_for(definition: GridMapDefinition,
+                   previous: ObserverMapKnowledge | None = None) -> ObserverPerceptionPolicy:
+    """How far the observer sees on ``definition`` when no policy is given: a drawn room is seen across, as far as its
+    walls let (maps.md "One layout": the people the place's list names stand in it, and the old rooms were seen whole);
+    elsewhere the observer's own policy, else the default."""
+    if definition.metadata.get("drawn_from"):
+        reach = max(definition.width, definition.height)
+        kept = previous.policy if previous is not None else ObserverPerceptionPolicy()
+        return kept.model_copy(update={"sight_radius": max(kept.sight_radius, reach)})
+    return previous.policy if previous is not None else ObserverPerceptionPolicy()
+
+
 def observe_map(
     definition: GridMapDefinition,
     snapshot: CampaignMapInstanceSnapshot,
@@ -171,9 +183,7 @@ def observe_map(
     policy: ObserverPerceptionPolicy | None = None,
 ) -> tuple[ObserverMapKnowledge, ObserverMapObservedEvent]:
     observer = snapshot.actor(observer_actor_id)
-    perception = policy or (
-        previous.policy if previous is not None else ObserverPerceptionPolicy()
-    )
+    perception = policy or perception_for(definition, previous)
     if perception.detection_radius > perception.sight_radius:
         raise ValueError("observer_detection_radius_exceeds_sight_radius")
     current_visible = visible_cells(
@@ -361,6 +371,9 @@ def project_observer_knowledge(
                 rule.model_dump(mode="json") for rule in definition.terrain_palette
             ],
             "unknown_code": "?",
+            # A drawn room's grid names its drawing, which the play screen draws under it (maps.md, "One layout").
+            **({"drawn_from": str(definition.metadata["drawn_from"])}
+               if definition.metadata.get("drawn_from") else {}),
         },
         "portals": [
             portal.model_dump(mode="json")

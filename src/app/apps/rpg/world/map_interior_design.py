@@ -2,7 +2,8 @@
 
 The design model reads a place's description and answers with a plan (the building's size and shape, its rooms, their
 floors and furniture) and the new pieces the place needs, each drawn from a few shapes in the piece's box and painted
-by the art style's material names. That answer is a proposal: ``checked_design`` keeps what is within the limits,
+by the art style's material names; a site's ground may be in the open, with water or rock as its edge (Q-67). That
+answer is a proposal: ``checked_design`` keeps what is within the limits,
 drops the rest with a finding, and returns the plan the interior assembler lays out and the drawings the web draws.
 A stored design is read back through the same check. Pure: no I/O, no randomness.
 """
@@ -22,17 +23,22 @@ from app.apps.rpg.world.map_contracts import (
     MapPieceDrawing,
     MapPieceShape,
 )
-from app.apps.rpg.world.map_interior_assembler import InteriorPlan, PlannedPiece, RoomPlan
+from app.apps.rpg.world.map_interior_assembler import EDGES, InteriorPlan, PlannedPiece, RoomPlan
 
 DESIGN_VERSION = 1
 SIZES = {"small": (14, 9), "medium": (16, 10), "large": (20, 12)}
-SHAPES = ("square", "round")
-FLOORS = {"wood": ".", "tile": ",", "carpet": "k", "stone": "r", "yard": "y", "dance": "n"}
-PLACEMENTS = ("back", "side", "free", "center")
-# The pieces the web draws without a design (interiorPieces.tsx's table): a plan may ask for any of them.
-READY_PIECES = ("altar", "anvil", "banner", "barrel", "bed", "bench", "bookcase", "cabinet", "candles", "chest",
-                "counter", "crate", "desk", "forge", "hay", "hearth", "long_table", "pew", "rack", "shelf", "stairs",
-                "stall", "stall_box", "stove", "table", "throne", "trough")
+SHAPES = ("square", "round", "open")  # "open": a site's ground in the open air (Q-67)
+SITE_EDGES = tuple(sorted(edge for edge in EDGES if edge))  # an open ground's edge, or none
+FLOORS = {"wood": ".", "tile": ",", "carpet": "k", "stone": "r", "yard": "y", "dance": "n", "grass": "g"}
+PLACEMENTS = ("back", "side", "free", "center", "water")
+# The pieces the web draws without a design (interiorPieces.tsx's and outdoorPieces.tsx's tables): a plan may ask
+# for any of them. A design's own piece may not take an indoor one's name; the outdoor ones came later (Q-67), and a
+# design stored before them that drew its own piece of the same name keeps it (its own drawing is used first).
+_INDOOR_PIECES = ("altar", "anvil", "banner", "barrel", "bed", "bench", "bookcase", "cabinet", "candles", "chest",
+                  "counter", "crate", "desk", "forge", "hay", "hearth", "long_table", "pew", "rack", "shelf", "stairs",
+                  "stall", "stall_box", "stove", "table", "throne", "trough")
+_OUTDOOR_PIECES = ("boat", "boulder", "campfire", "cart", "column", "crane", "rubble", "statue", "tent", "tree", "well")
+READY_PIECES = tuple(sorted(_INDOOR_PIECES + _OUTDOOR_PIECES))
 PIECE_PREFIX = "piece:"  # a designed piece's kind: ``piece:{id}``
 MAX_BACK_ROOMS, MAX_ITEMS, MAX_PIECES, MAX_SHAPES, MIN_SHAPES = 3, 8, 6, 40, 3
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
@@ -79,8 +85,14 @@ def checked_design(answer: Mapping[str, Any], *, library: Mapping[str, MapPieceD
     if shape not in SHAPES:
         findings.append("shape")
         shape = "square"
+    edge = _text(answer.get("edge")).casefold()
+    if edge in ("", "none") or shape != "open":
+        edge = ""
+    elif edge not in SITE_EDGES:
+        findings.append("edge")
+        edge = ""
     missing = tuple(text for item in _sequence(answer.get("missing"))[:12] if (text := _label(item, "", 80)))
-    plan = InteriorPlan(tuple(rooms), size, shape=shape)
+    plan = InteriorPlan(tuple(rooms), size, shape=shape, edge=edge)
     return InteriorDesign(plan, tuple(sorted(used.values(), key=lambda item: item.kind)), missing), tuple(findings)
 
 
@@ -96,6 +108,7 @@ def design_document(design: InteriorDesign) -> dict[str, Any]:
     front, *backs = design.plan.rooms
     return {
         "version": DESIGN_VERSION, "size": list(design.plan.size), "shape": design.plan.shape,
+        **({"edge": design.plan.edge} if design.plan.edge else {}),
         "front": room(front), "back": [room(item) for item in backs],
         "new_pieces": [_drawing_document(item) for item in design.drawings], "missing": list(design.missing),
     }
@@ -131,7 +144,7 @@ def _planned(item: Mapping[str, Any], drawings: Mapping[str, MapPieceDrawing], l
 
 def _drawing(row: Mapping[str, Any], findings: list[str]) -> MapPieceDrawing | None:
     name = _text(row.get("id")).casefold().removeprefix(PIECE_PREFIX)
-    if not _NAME.match(name) or name in READY_PIECES:
+    if not _NAME.match(name) or name in _INDOOR_PIECES:
         findings.append(f"piece_id:{name[:40]}")
         return None
     width, height = _cells(row.get("cells"), (0, 0))
@@ -273,5 +286,5 @@ def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-__all__ = ["DESIGN_VERSION", "FLOORS", "PIECE_PREFIX", "READY_PIECES", "SHAPES", "SIZES", "InteriorDesign",
+__all__ = ["DESIGN_VERSION", "FLOORS", "PIECE_PREFIX", "READY_PIECES", "SHAPES", "SITE_EDGES", "SIZES", "InteriorDesign",
            "checked_design", "design_document", "stored_design"]

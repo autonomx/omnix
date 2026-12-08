@@ -93,7 +93,7 @@ export function RpgWorldRail({
             {isPreview ? (
               <img className="rpg-map-image" src={MAP_ART_SRC} alt="" aria-hidden="true" loading="lazy" />
             ) : mapInstanceId ? (
-              <RpgTacticalGrid compact heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} />
+              <RpgTacticalGrid compact heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} sessionId={selectedSessionSummary.id.trim()} />
             ) : (
               // Not while the map is open: two drawings of a map on one page would share their SVG ids.
               isMapOpen ? mapLabel : <RpgMapThumbnail fallback={mapLabel} place={selectedSessionSummary.location}

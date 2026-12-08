@@ -657,6 +657,23 @@ def launch_published_scenario(
         session["simulation_state"] = simulation
     state = _record(session.get("state"))
     manifest = _record(session.get("manifest"))
+    # A campaign that opens in a drawn room stands on the room's grid from the start, not on the place's own grid
+    # (maps.md "One layout", Q-63): the opening's people are those the scenario placed, wherever the grid has them.
+    from app.apps.rpg.genesis.worlds.campaign_drawn_maps import drawn_opening
+
+    opening = drawn_opening(session_id, session, scenario.starting_location_id)
+    opening_grid = None
+    if opening is not None:
+        opening_grid, starting_snapshot = opening
+        map_instance_id = starting_snapshot.map_instance_id
+        state["current_map_instance_id"] = map_instance_id
+        state["published_world"] = {**_record(state.get("published_world")), "starting_map_instance_id": map_instance_id}
+        runtime = _record(session.get("runtime_state"))
+        runtime["published_scenario_initialization"] = {
+            **_record(runtime.get("published_scenario_initialization")), "map_instance_id": map_instance_id}
+        runtime["starting_map_snapshot"] = starting_snapshot.model_dump(mode="json")
+        session["state"] = state
+        session["runtime_state"] = runtime
     saved = sessions.save_created(session)["session"]
 
     try:
@@ -718,6 +735,12 @@ def launch_published_scenario(
                 scenario_revision=binding.scenario_revision,
                 binding=binding.model_dump(mode="json"),
             )
+            if opening_grid is not None:  # the drawn room's grid: the campaign's own, stored before its instance
+                work.map_instances.put_definition(
+                    context, map_id=opening_grid.map_id, definition_revision=opening_grid.definition_revision,
+                    world_id=opening_grid.world_id, world_revision=opening_grid.world_revision,
+                    document=opening_grid.model_dump(mode="json"), definition_hash=opening_grid.definition_hash,
+                    semantic_interface_hash=opening_grid.semantic_interface_hash, campaign_id=session_id)
             stored_map_instance = work.map_instances.create_instance(
                 context,
                 map_instance_id=starting_snapshot.map_instance_id,

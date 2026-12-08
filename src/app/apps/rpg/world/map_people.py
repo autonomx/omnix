@@ -1,22 +1,28 @@
-"""Who stands where in a drawn room (docs/rpg/design/maps.md, "People in a room"): the people present and the hero.
+"""Who stands where in a drawn room (docs/rpg/design/maps.md, "People in a room" and "One layout"): the people
+present, the hero and a fight's foes, on the drawing and on the campaign's grid of it alike.
 
-A read-time projection of what the turns left, like ``tactical_spatial.people_on_grid`` for the tactical grid:
-nothing here is stored or changes the campaign. Each person present has a spot of their own on the room's open floor,
-picked from the room and their id, and from turn to turn moves about it by up to ``DRIFT`` squares, picked from the
-turn's tick, so a room lives without anyone crossing it at random. The one the hero is talking to (the dialogue's
-focus) stays where they are, and the hero stands beside them, on the side toward the door; away from talk the hero is
-at the door they came in by.
+A read-time projection of what the turns left: nothing here is stored or changes the campaign. One rule places
+everyone, over the same squares on both (``map_interior_grid``: floor the door reaches, under no furniture, but the
+doorway). Each person present has a spot of their own, picked from the room and their id, and from turn to turn moves
+about it by up to ``DRIFT`` squares, picked from the turn's tick, so a room lives without anyone crossing it at random;
+in a fight they hold their spot. The one the hero is talking to (the dialogue's focus) stays where they are, and
+outside a fight the hero stands beside them, on the side toward the door. Otherwise the hero is where the grid has
+them (the square inside the door on arrival, or where a fight left them); with no grid yet, at the door.
+
+A site's ground drawn from the world's own grid (Q-77) is that grid cell for cell, and its people stand where that
+grid's own rule puts them (``tactical_spatial.people_on_grid``), so the drawing shows them there.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import stable_sub_index
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObjectDefinition
-from app.apps.rpg.world.map_interior_assembler import FLOORS
+from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition
+from app.apps.rpg.world.map_interior_grid import interior_cells
 
 DRIFT = 2  # how many squares a person moves about their spot from turn to turn
 CROWD_PER_FIGURE, MAX_FIGURES = 4, 12  # a place's crowd drawn as unnamed figures (population.md, 3)
@@ -32,54 +38,146 @@ class RoomPeople:
     hero: tuple[int, int] | None = None
 
 
-def people_in_room(definition: MapDefinition, simulation: Mapping[str, Any], runtime: Mapping[str, Any], *,
-                   location_id: str, door: MapObjectDefinition | None) -> RoomPeople:
-    """Where the people present at ``location_id`` stand in its drawn room, and the hero beside the one they talk to."""
-    terrain = definition.terrain
-    if definition.level != "interior" or terrain is None or not terrain.rows or terrain.cell <= 0:
-        return RoomPeople()
-    present = _present(simulation, location_id)
-    if not present and not _crowd_figures(simulation, location_id):
-        return RoomPeople()
-    cell = terrain.cell
-    door_cell = (door.x // cell, door.y // cell) if door is not None else None
-    free = _open_floor(definition, door_cell)
-    if not free:
-        return RoomPeople()
-    names = _names(simulation)
-    focus = _focus(runtime)
+@dataclass(frozen=True)
+class GridStanding:
+    """Where the campaign's grid of a room has the hero and a fight's foes (id, name, square), and whether a fight
+    is on there."""
+
+    hero: Cell | None = None
+    foes: tuple[tuple[str, str, Cell], ...] = ()
+    fight: bool = False
+    people: tuple[tuple[str, Cell], ...] = ()  # on a world's own grid: the people present where it has them (Q-77)
+
+
+@dataclass(frozen=True)
+class RoomPlaces:
+    """Everyone's square in a room: the people present (by id), the hero (``None``: nowhere this rule puts them) and
+    the crowd's figures."""
+
+    people: tuple[tuple[str, Cell], ...] = ()
+    hero: Cell | None = None
+    crowd: tuple[Cell, ...] = ()
+
+
+def room_places(room_key: str, free: Sequence[Cell], simulation: Mapping[str, Any], runtime: Mapping[str, Any], *,
+                location_id: str, door: Cell | None, hero_at: Cell | None = None, taken: Iterable[Cell] = (),
+                fight: bool = False, crowd: bool = True, away: Iterable[str] = ()) -> RoomPlaces:
+    """Where everyone stands in the room ``room_key`` (the drawing's map id), on its open squares ``free``: the hero
+    at ``hero_at`` (the grid's square) unless, outside a fight, beside the one they talk to; ``taken``: squares a
+    fight's foes stand on; ``away``: people who stand as foes there, not among the people."""
+    foes = set(away)
+    present = [npc_id for npc_id in _present(simulation, location_id) if npc_id not in foes]
+    figures = _crowd_figures(simulation, location_id) if crowd else 0
+    if not free or (not present and not figures):
+        return RoomPlaces(hero=hero_at)
+    focus = _focus(runtime) if not fight else ""
+    focus = focus if focus in present else ""
     tick = int(simulation.get("tick") or 0) if isinstance(simulation, Mapping) else 0
-    taken: set[Cell] = set()
+    occupied: set[Cell] = set(taken)
+    hero = None if focus else hero_at
+    if hero is not None:
+        occupied.add(hero)
     spots: dict[str, Cell] = {}
     # The one the hero talks to first, then the hero beside them, so no one else stands where they do.
-    order = sorted(present, key=lambda npc_id: (npc_id != focus, npc_id))
-    hero: Cell | None = None
-    for npc_id in order:
-        home = _home(definition.map_id, npc_id, free, taken)
+    for npc_id in sorted(present, key=lambda npc_id: (npc_id != focus, npc_id)):
+        home = _home(room_key, npc_id, free, occupied)
         if home is None:
             break
-        spot = home if npc_id == focus else _about(definition.map_id, npc_id, tick, home, free, taken)
+        spot = home if npc_id == focus or fight else _about(room_key, npc_id, tick, home, free, occupied)
         spots[npc_id] = spot
-        taken.add(spot)
+        occupied.add(spot)
         if npc_id == focus:
-            hero = _beside(spot, free, taken, door_cell)
+            hero = _beside(spot, free, occupied, door) or hero_at
             if hero is not None:
-                taken.add(hero)
+                occupied.add(hero)
+    places: list[Cell] = []
+    for index in range(figures):  # the crowd: unnamed, moving about as people do
+        home = _home(room_key, f"crowd:{index}", free, occupied)
+        if home is None:
+            break
+        spot = home if fight else _about(room_key, f"crowd:{index}", tick, home, free, occupied)
+        occupied.add(spot)
+        places.append(spot)
+    return RoomPlaces(people=tuple(sorted(spots.items())), hero=hero, crowd=tuple(places))
+
+
+def people_in_room(definition: MapDefinition, simulation: Mapping[str, Any], runtime: Mapping[str, Any], *,
+                   location_id: str, door: MapObjectDefinition | None,
+                   standing: GridStanding | None = None) -> RoomPeople:
+    """Where the people present at ``location_id`` stand in its drawn room, the hero (beside the one they talk to, or
+    where the grid has them) and a fight's foes (``standing``: the campaign's grid of the room, when it has one)."""
+    terrain = definition.terrain
+    cells = interior_cells(definition)
+    if cells is None or terrain is None or terrain.cell <= 0:
+        return RoomPeople()
+    standing = standing or GridStanding()
+    cell = terrain.cell
+    places = room_places(definition.map_id, cells.open_floor(), simulation, runtime, location_id=location_id,
+                         door=cells.door, hero_at=standing.hero, taken=(foe[2] for foe in standing.foes),
+                         fight=standing.fight, away=(foe[0] for foe in standing.foes))
+    names = _names(simulation)
     markers = tuple(
         MapMarker(id=f"marker:npc:{npc_id}", kind="npc", x=_centre(spot[0], cell), y=_centre(spot[1], cell),
                   label=names.get(npc_id, "")[:80])
-        for npc_id, spot in sorted(spots.items()))
-    figures: list[MapMarker] = []
-    for index in range(_crowd_figures(simulation, location_id)):  # the crowd: unnamed, moving about as people do
-        home = _home(definition.map_id, f"crowd:{index}", free, taken)
-        if home is None:
-            break
-        spot = _about(definition.map_id, f"crowd:{index}", tick, home, free, taken)
-        taken.add(spot)
-        figures.append(MapMarker(id=f"marker:crowd:{index}", kind="crowd", x=_centre(spot[0], cell),
-                                 y=_centre(spot[1], cell)))
-    return RoomPeople(markers=(*markers, *figures),
+        for npc_id, spot in places.people)
+    foes = tuple(MapMarker(id=f"marker:foe:{foe_id}", kind="danger", x=_centre(spot[0], cell),
+                           y=_centre(spot[1], cell), label=name[:80])
+                 for foe_id, name, spot in standing.foes)
+    figures = tuple(MapMarker(id=f"marker:crowd:{index}", kind="crowd", x=_centre(spot[0], cell),
+                              y=_centre(spot[1], cell)) for index, spot in enumerate(places.crowd))
+    hero = places.hero
+    return RoomPeople(markers=(*markers, *foes, *figures),
                       hero=(_centre(hero[0], cell), _centre(hero[1], cell)) if hero else None)
+
+
+def people_on_ground(definition: MapDefinition, simulation: Mapping[str, Any],
+                     standing: GridStanding | None) -> RoomPeople:
+    """Everyone on a site's ground drawn from the world's own grid, where that grid has them (``standing``; Q-77):
+    the drawing is the grid square for square. With no standing (the grid not read), the hero is at the way in."""
+    terrain = definition.terrain
+    if terrain is None or terrain.cell <= 0 or standing is None:
+        return RoomPeople()
+    cell = terrain.cell
+    names = _names(simulation)
+    foes = {foe[0] for foe in standing.foes}
+    markers = tuple(
+        MapMarker(id=f"marker:npc:{npc_id}", kind="npc", x=_centre(spot[0], cell), y=_centre(spot[1], cell),
+                  label=names.get(npc_id, "")[:80])
+        for npc_id, spot in standing.people if npc_id not in foes)
+    shown = tuple(MapMarker(id=f"marker:foe:{foe_id}", kind="danger", x=_centre(spot[0], cell),
+                            y=_centre(spot[1], cell), label=name[:80])
+                  for foe_id, name, spot in standing.foes)
+    hero = standing.hero
+    return RoomPeople(markers=(*markers, *shown),
+                      hero=(_centre(hero[0], cell), _centre(hero[1], cell)) if hero else None)
+
+
+def people_on_drawn_grid(definition: GridMapDefinition, snapshot: Any, simulation: Mapping[str, Any],
+                         runtime: Mapping[str, Any] | None = None, *, hero_id: str,
+                         fight: bool | None = None) -> Any:
+    """The campaign's grid of a drawn room as everyone stands on it: the people present placed by the room's rule,
+    and outside a fight the hero beside the one they talk to (``snapshot``: the map with its actors and the fight's
+    foes; the hero is ``hero_id``; ``fight``: read as in a fight or not, else as the campaign is)."""
+    from app.apps.rpg.rules.routines import hero_location
+
+    door = definition.metadata.get("door")
+    door_cell = (int(door[0]), int(door[1])) if isinstance(door, (list, tuple)) and len(door) == 2 else None
+    free = [(x, y) for y in range(definition.height) for x in range(definition.width)
+            if definition.is_walkable((x, y)) and (x, y) != door_cell]
+    hero = next((actor for actor in snapshot.actors if actor.actor_id == hero_id), None)
+    if fight is None:
+        combat = _sections.combat_state_of(simulation)
+        fight = isinstance(combat, Mapping) and combat.get("active") is True
+    on_map = {actor.actor_id for actor in snapshot.actors}
+    places = room_places(str(definition.metadata.get("drawn_from") or definition.map_id), free, simulation,
+                         runtime or {}, location_id=hero_location(simulation), door=door_cell,
+                         hero_at=hero.cell if hero is not None else None,
+                         taken=(actor.cell for actor in snapshot.actors if actor.actor_id != hero_id),
+                         fight=fight, crowd=False, away=on_map)
+    actors = [actor.model_copy(update={"cell": places.hero}) if actor.actor_id == hero_id and places.hero
+              and not fight else actor for actor in snapshot.actors]
+    actors += [GridActorPlacement(actor_id=npc_id, cell=spot) for npc_id, spot in places.people if npc_id not in on_map]
+    return snapshot.model_copy(update={"actors": tuple(actors)})
 
 
 HOME_SPREAD = 60  # how far apart, in map units, the people at home in one house are drawn
@@ -151,30 +249,12 @@ def _focus(runtime: Mapping[str, Any]) -> str:
     return str(focus.get("target_id") or "") if isinstance(focus, Mapping) else ""
 
 
-def _open_floor(definition: MapDefinition, door_cell: Cell | None) -> list[Cell]:
-    """The room's floor squares no furniture stands on, but the doorway, in reading order."""
-    terrain = definition.terrain
-    assert terrain is not None
-    cell = terrain.cell
-    blocked: set[Cell] = {door_cell} if door_cell is not None else set()
-    for item in definition.objects:
-        if item.kind != "prop" or "furniture" not in item.tags:
-            continue
-        size = next((tag.removeprefix("cells:") for tag in item.tags if tag.startswith("cells:")), "1x1")
-        width, _, height = size.partition("x")
-        columns, rows = (int(width), int(height)) if width.isdigit() and height.isdigit() else (1, 1)
-        left, top = (item.x - columns * cell // 2) // cell, item.y // cell - rows
-        blocked.update((left + dx, top + dy) for dx in range(columns) for dy in range(rows))
-    return [(x, y) for y, row in enumerate(terrain.rows) for x, code in enumerate(row)
-            if code in FLOORS and (x, y) not in blocked]
-
-
-def _home(map_id: str, npc_id: str, free: list[Cell], taken: set[Cell]) -> Cell | None:
+def _home(map_id: str, npc_id: str, free: Sequence[Cell], taken: set[Cell]) -> Cell | None:
     start = stable_sub_index({"room": map_id, "person": npc_id}) % len(free)
     return next((spot for spot in (*free[start:], *free[:start]) if spot not in taken), None)
 
 
-def _about(map_id: str, npc_id: str, tick: int, home: Cell, free: list[Cell], taken: set[Cell]) -> Cell:
+def _about(map_id: str, npc_id: str, tick: int, home: Cell, free: Sequence[Cell], taken: set[Cell]) -> Cell:
     near = [spot for spot in free if spot not in taken
             and max(abs(spot[0] - home[0]), abs(spot[1] - home[1])) <= DRIFT]
     if not near:
@@ -182,7 +262,7 @@ def _about(map_id: str, npc_id: str, tick: int, home: Cell, free: list[Cell], ta
     return near[stable_sub_index({"room": map_id, "person": npc_id, "tick": tick}) % len(near)]
 
 
-def _beside(spot: Cell, free: list[Cell], taken: set[Cell], door_cell: Cell | None) -> Cell | None:
+def _beside(spot: Cell, free: Sequence[Cell], taken: set[Cell], door_cell: Cell | None) -> Cell | None:
     """An open square next to ``spot``, the one nearest the door (the hero came that way)."""
     open_squares = set(free) - taken
     around = [(spot[0] + dx, spot[1] + dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
@@ -198,4 +278,5 @@ def _centre(index: int, cell: int) -> int:
     return index * cell + cell // 2
 
 
-__all__ = ["DRIFT", "RoomPeople", "people_at_home", "people_in_room"]
+__all__ = ["DRIFT", "GridStanding", "RoomPeople", "RoomPlaces", "people_at_home", "people_in_room",
+           "people_on_drawn_grid", "people_on_ground", "room_places"]

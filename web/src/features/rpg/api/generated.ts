@@ -9145,6 +9145,11 @@ export interface components {
         RpgMapChainResponse: {
             /** Chain */
             chain: string[];
+            /**
+             * Drawn From Grid
+             * @default
+             */
+            drawn_from_grid: string;
             /** Location Id */
             location_id: string;
             /** Ok */

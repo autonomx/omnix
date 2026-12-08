@@ -5,7 +5,8 @@ narrations. Its ``transfer`` section carries what the campaign plays from beside
 
 - its creation artifacts and its bible (the campaign's own lore);
 - its binding to a world (the world, revision, release and opening it was launched from);
-- its local maps as they stand, and its canonical narrative responses;
+- its local maps as they stand (a drawn room's grid with its definition: the campaign's own, made from a design kept
+  outside the document), and its canonical narrative responses;
 - the proposals still pending for its next turn to fold in (EV-11).
 
 Importing writes all of it in one transaction, under the campaign's own id. A campaign already in this library is
@@ -20,6 +21,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
+from app.apps.rpg.world.map_interior_grid import DRAWN_PREFIX
 from app.persistence.unit_of_work import unit_of_work
 
 TRANSFER_VERSION = "rpg_campaign_transfer_v1"
@@ -48,6 +51,10 @@ def export_campaign(session_id: str) -> dict[str, Any]:
         bible = work.campaign_bibles.get(context, session_id)
         binding = work.world_scenarios.get_campaign_binding(context, session_id)
         maps = work.map_instances.list_instances(context, session_id)
+        # A drawn room's grid is the campaign's own, made from a design outside the document: it travels with it.
+        drawn = {(row["map_id"], row["definition_revision"]): work.map_instances.get_definition(
+            context, row["map_id"], row["definition_revision"]) for row in maps
+            if str(row["map_id"]).startswith(DRAWN_PREFIX)}
         responses = work.narrative_responses.list_campaign(context, session_id, limit=2_000)
         proposals = work.rpg_proposals.pending(context, session_id, through_revision=2**31 - 1)
         work.rollback()
@@ -62,8 +69,10 @@ def export_campaign(session_id: str) -> dict[str, Any]:
         ),
         "world_binding": binding,
         "map_instances": [
-            {key: row[key] for key in ("map_instance_id", "location_id", "map_id", "definition_revision",
-                                       "definition_hash", "snapshot")}
+            {**{key: row[key] for key in ("map_instance_id", "location_id", "map_id", "definition_revision",
+                                          "definition_hash", "snapshot")},
+             **({"definition": dict(grid["document"])}
+                if (grid := drawn.get((row["map_id"], row["definition_revision"]))) is not None else {})}
             for row in maps
         ],
         "narrative_responses": [response.as_dict() for response in responses],
@@ -142,6 +151,17 @@ def import_campaign(package: Any) -> dict[str, Any]:
         store_all_site_maps(work, context, campaign_id=campaign_id, document=document)
         for row in transfer.get("map_instances") or ():
             row = _mapping(row)
+            grid = _mapping(row.get("definition"))
+            if grid and str(row["map_id"]).startswith(f"{DRAWN_PREFIX}{campaign_id}:"):  # a drawn room's grid
+                checked = GridMapDefinition.model_validate(dict(grid))
+                if (with_grid_definition_hashes(checked).definition_hash != checked.definition_hash
+                        or checked.map_id != str(row["map_id"])):
+                    raise CampaignTransferRefused(f"rpg_campaign_map_definition_invalid:{row['map_id']}")
+                work.map_instances.put_definition(
+                    context, map_id=checked.map_id, definition_revision=checked.definition_revision,
+                    world_id=checked.world_id, world_revision=checked.world_revision,
+                    document=checked.model_dump(mode="json"), definition_hash=checked.definition_hash,
+                    semantic_interface_hash=checked.semantic_interface_hash, campaign_id=campaign_id)
             work.map_instances.create_instance(
                 context,
                 map_instance_id=str(row["map_instance_id"]),

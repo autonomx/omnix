@@ -99,7 +99,20 @@ def test_vesper_last_call_opening_eases_a_new_player_in(launch) -> None:
 
     seen = observe_campaign_map(play.map_instance()["map_instance_id"], observer_actor_id=f"player:{play.session_id}")
     on_map = [actor["actor_id"] for actor in seen["projection"]["actors"]]
-    assert "ent:actors:brother-static" in on_map, on_map  # the people here stand on the map the play screen shows
+    from app.apps.rpg.session.turn.tactical import map_for_turn
+    from app.apps.rpg.world.tactical_spatial import people_on_grid
+
+    # The club is drawn, so its local map is the drawn room's (maps.md "One layout"): the people here stand on it, by
+    # the room's rule, and the play screen shows each one whose square the hero sees from the door.
+    definition, snapshot = map_for_turn(play.map_instance()["map_instance_id"], campaign_id=play.session_id)
+    assert definition.metadata.get("drawn_from") == "interior:generated:ent:places:undertone"
+    stored = play.stored()
+    standing = {actor.actor_id: actor.cell for actor in people_on_grid(
+        definition, snapshot, stored["simulation_state"], stored.get("runtime_state")).actors}
+    static = standing.get("ent:actors:brother-static")
+    assert static is not None and definition.is_walkable(static), standing
+    visible = {tuple(cell) for cell in seen["projection"]["visible_cells"]}
+    assert ("ent:actors:brother-static" in on_map) == (static in visible), (on_map, static)
     assert "A Clean Signal" in play.quests(), list(play.quests())
     clean_signal = play.quests()["A Clean Signal"]
     assert clean_signal["status"] == "active" and clean_signal["objective"] == "Show Brother Static the glitching licence"

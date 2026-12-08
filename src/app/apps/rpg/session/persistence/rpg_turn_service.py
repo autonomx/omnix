@@ -124,6 +124,13 @@ def persist_foreground_turn(
             )
 
         for instance in result.get("map_instances") or ():  # a place's local map, on the hero's first visit
+            if isinstance(grid := instance.get("definition"), dict):  # a drawn room's grid: the campaign's own
+                work.map_instances.put_definition(
+                    context, map_id=str(grid["map_id"]), definition_revision=int(grid["definition_revision"]),
+                    world_id=str(grid["world_id"]), world_revision=int(grid["world_revision"]), document=grid,
+                    definition_hash=str(grid["definition_hash"]),
+                    semantic_interface_hash=str(grid["semantic_interface_hash"]),
+                    campaign_id=str(instance["campaign_id"]))
             work.map_instances.create_instance(
                 context,
                 map_instance_id=str(instance["map_instance_id"]),

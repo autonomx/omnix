@@ -179,7 +179,9 @@ def test_the_drawn_maps_open_from_the_world_down_and_change_nothing(launch) -> N
     base = f"/api/rpg/sessions/{play.session_id}"
     before, turns = play.stored(), play.turn_count()
     chain = play.client.get(f"{base}/map-chain").json()["chain"]
-    assert chain == ["world:generated:atlas", "region:generated:region:starfall-march"]  # the grove is a site
+    # The grove is a site with a map of its own: its ground is drawn from that map (roadmap §7 Q-77).
+    assert chain == ["world:generated:atlas", "region:generated:region:starfall-march",
+                     "interior:generated:location:aurelia:arrival-grove"]
     world = play.client.get(f"{base}/maps/world:generated:atlas").json()["definition"]
     assert world["level"] == "world" and world["terrain"]["rows"] and world["art_style"]
     town = play.client.get(f"{base}/maps/settlement:generated:location:aurelia:starfall-village").json()["definition"]
@@ -339,6 +341,62 @@ def test_a_city_worlds_places_open_their_own_maps(launch) -> None:
     assert inside["level"] == "interior" and inside["parent_map_id"] == "region:generated:ent:regions:sump-levels"
 
 
+def test_a_site_has_its_own_ground_and_its_local_map_is_that_ground(launch, monkeypatch) -> None:
+    """Owner report, 2026-12-07: the hero reached Tidebreak Docks and the map card showed an empty district, the docks
+    being a site with no map of its own. Every site now has its own ground under its district (roadmap §7 Q-67): the
+    docks are a port in the open, the sea along their far side and boats moored in it; the district opens it; its
+    designer is told it is a port; and the hero's local grid is that ground (Q-63)."""
+    from app.apps.rpg.genesis.worlds.campaign_drawn_maps import drawn_room
+    from app.apps.rpg.world.map_interior_grid import interior_cells
+
+    asked = _stand_in_designer(monkeypatch)
+    play = launch("vesper", opening="last-call")
+    base = f"/api/rpg/sessions/{play.session_id}"
+    docks = "interior:generated:ent:places:tidebreak-docks"
+    play.turn("go to Tidebreak Docks")
+    assert play.location() == "ent:places:tidebreak-docks"
+    assert play.client.get(f"{base}/map-chain").json()["chain"][-1] == docks
+    instance, definition, hero = _grid_here(play)  # the arrival is on the drawn ground, from the port's plan
+    assert instance["map_id"] == f"drawn:{play.session_id}:{docks}"
+    assert definition.is_walkable(hero) and set(definition.terrain_rows[0]) == {"="}  # the sea beyond the quay
+    assert definition.terrain_rows == interior_cells(drawn_room(play.stored(), play.location())).rows
+    ground = play.client.get(f"{base}/maps/{docks}").json()["definition"]  # opening it asks for its design
+    assert ground["level"] == "interior" and ground["parent_map_id"] == "region:generated:ent:regions:forge-quarter"
+    assert ground["terrain"]["rows"][0] == "=" * len(ground["terrain"]["rows"][0]) and "#" not in "".join(ground["terrain"]["rows"])
+    assert [digest["place"].get("site") for digest in asked] == ["port"]
+    assert "open" in asked[0]["allowed"]["shape"] and "water" in asked[0]["allowed"]["where"]
+    district = play.client.get(f"{base}/maps/region:generated:ent:regions:forge-quarter").json()["definition"]
+    assert {item["location_id"]: item["child_map_id"] for item in district["objects"]}["ent:places:tidebreak-docks"] == docks
+    overlay = play.client.get(f"{base}/maps/{docks}/overlay").json()["overlay"]
+    assert _marker_cell(overlay, "marker:player") == hero  # the card and the map show the hero where the grid has them
+
+
+def test_an_authored_site_is_drawn_from_its_own_map_which_stays_its_grid(launch, monkeypatch) -> None:
+    """Roadmap §7 Q-77: Starfall Grove, a site whose world gives it a map of its own (with the rift and the fallen
+    phone on it), has its ground drawn from that map square for square, never designed; the hero's local grid stays
+    the world's own map, and the play screen is told to draw the ground under it."""
+    asked = _stand_in_designer(monkeypatch)
+    play = launch("aurelia")
+    base = f"/api/rpg/sessions/{play.session_id}"
+    grove = "interior:generated:location:aurelia:arrival-grove"
+    instance, definition, hero = _grid_here(play)
+    own = instance["map_id"]
+    assert own.endswith("arrival-grove") and not own.startswith("drawn:")  # the world's own map, as before
+    chain = play.client.get(f"{base}/map-chain").json()
+    assert chain["chain"][-1] == grove and chain["drawn_from_grid"] == own
+    ground = play.client.get(f"{base}/maps/{grove}").json()["definition"]
+    rows = ground["terrain"]["rows"]
+    assert (len(rows[0]), len(rows)) == (definition.width, definition.height) and not ground.get("design")
+    assert any(item["kind"] == "prop" and "tree" in item["tags"] for item in ground["objects"])  # its woods
+    for y, line in enumerate(definition.terrain_rows):  # a square no one may walk is no open ground on the drawing
+        for x, _code in enumerate(line):
+            assert definition.is_walkable((x, y)) == (rows[y][x] not in {"=", "o", "#"})
+    assert asked == []  # drawn from the map: no designer asked
+    overlay = play.client.get(f"{base}/maps/{grove}/overlay").json()["overlay"]
+    assert _marker_cell(overlay, "marker:player") == hero
+    assert _grid_here(play)[0]["map_id"] == own  # looking at it changed nothing
+
+
 def _stand_in_designer(monkeypatch) -> list[dict]:
     """The design model replaced by a stand-in that answers at once on the request's thread: a dance floor, or a
     stage when asked for a change. Returns the digests it was shown."""
@@ -448,3 +506,108 @@ def test_a_worlds_author_previews_a_places_design_and_redesigns_it_for_the_world
     authoring.forget_interior_designs()
     refused = play.client.post(f"{preview}/interior-design/redesign", params={"which": "adopted"}, json={})
     assert refused.status_code == 503 and refused.json()["detail"]["error"] == "no_design_model"
+
+
+def _grid_here(play):
+    from app.apps.rpg.session.turn.tactical import map_for_turn
+
+    instance = play.map_instance()
+    definition, snapshot = map_for_turn(instance["map_instance_id"], campaign_id=play.session_id)
+    hero = next(actor.cell for actor in snapshot.actors if actor.actor_id.startswith("player:"))
+    return instance, definition, hero
+
+
+def _marker_cell(overlay: dict, marker_id: str) -> tuple[int, int]:
+    marker = next(row for row in overlay["markers"] if row["id"] == marker_id)
+    return marker["x"] // 200, marker["y"] // 200
+
+
+def test_the_undertones_local_map_is_its_drawn_room(launch, monkeypatch) -> None:
+    """One layout (roadmap §7 Q-63 to Q-66; maps.md): the club's local grid is its drawing, made from the role's plan
+    while the design is on its way and following the design at the next turn; the drawn room shows the hero where the
+    grid has them, beside the one they talk to; and a fight begun mid-talk starts with the hero beside them."""
+    from app.apps.rpg.genesis.worlds.campaign_drawn_maps import drawn_room
+    from app.apps.rpg.world.map_interior_grid import interior_cells
+
+    _stand_in_designer(monkeypatch)
+    play = launch("vesper", opening="last-call")
+    base = f"/api/rpg/sessions/{play.session_id}"
+    club = "interior:generated:ent:places:undertone"
+    grid_id = f"drawn:{play.session_id}:{club}"
+
+    instance, definition, hero = _grid_here(play)  # from the launch, before any turn: the owner opened the map so
+    assert instance["map_id"] == grid_id and instance["map_instance_id"].endswith(":1")
+    assert definition.terrain_rows == interior_cells(drawn_room(play.stored(), play.location())).rows  # role's plan
+    assert hero == (definition.metadata["door"][0], definition.metadata["door"][1] - 1)  # inside the door
+    play.turn("I look around.")
+    assert _grid_here(play)[0]["map_instance_id"] == instance["map_instance_id"]  # the same layout: the same grid
+    from app.apps.rpg.world.map_observer_service import observe_campaign_map
+
+    observed = observe_campaign_map(instance["map_instance_id"], observer_actor_id=f"player:{play.session_id}")
+    assert observed["projection"]["grid"]["drawn_from"] == club  # the Local map draws the room under it
+
+    assert play.client.get(f"{base}/maps/{club}").status_code == 200  # opening it asks for the design (here: at once)
+    designed = play.client.get(f"{base}/maps/{club}").json()["definition"]
+    assert designed["design"] == "designed"
+    play.turn("I look around.")
+    instance, definition, hero = _grid_here(play)
+    assert instance["map_instance_id"].endswith(":2")  # the grid followed the design (Q-64)
+    assert definition.terrain_rows == interior_cells(drawn_room(play.stored(), play.location())).rows
+    assert definition.is_walkable(hero)
+    overlay = play.client.get(f"{base}/maps/{club}/overlay").json()["overlay"]
+    assert _marker_cell(overlay, "marker:player") == hero  # the drawn room shows the hero where the grid has them
+
+    play.turn("I talk to Brother Static.")
+    overlay = play.client.get(f"{base}/maps/{club}/overlay").json()["overlay"]
+    static = next(row["id"] for row in overlay["markers"] if row["kind"] == "npc" and "Static" in row.get("label", ""))
+    me, him = _marker_cell(overlay, "marker:player"), _marker_cell(overlay, static)
+    assert max(abs(me[0] - him[0]), abs(me[1] - him[1])) == 1  # beside the one they talk to
+    talked_at = _grid_here(play)
+    assert talked_at[2] == me and talked_at[2] != hero  # on the grid itself: the hero walked up to him
+    seen = observe_campaign_map(talked_at[0]["map_instance_id"], observer_actor_id=f"player:{play.session_id}")
+    assert static.removeprefix("marker:npc:") in {actor["actor_id"] for actor in seen["projection"]["actors"]}
+
+    play.turn("I attack Brother Static.")
+    if not play.combat().get("active"):
+        return  # he would not be fought (the story's own rules): nothing more to see
+    _, definition, hero = _grid_here(play)
+    assert hero == me  # the fight starts where the room showed the hero (Q-66)
+    npc_id = static.removeprefix("marker:npc:")
+    assert tuple(play.combat()["participants"][npc_id]["cell"]) == him  # and the one fought where they stood
+    overlay = play.client.get(f"{base}/maps/{club}/overlay").json()["overlay"]
+    kinds = {row["id"]: row["kind"] for row in overlay["markers"]}
+    assert kinds[f"marker:foe:{npc_id}"] == "danger" and static not in kinds
+
+
+def test_in_the_night_market_the_hero_walks_up_to_the_one_they_talk_to_and_sees_who_is_here(launch, monkeypatch) -> None:
+    """The owner's market (2026-12-07): talking to Oren Pike left the hero at the door on the grid, beside him only in
+    the picture, and the Local map drew no one, as what the hero sees was seen from the door, 8 squares at most. The
+    talk moves the hero on the grid itself, and a drawn room is seen across, as far as its walls let."""
+    from app.apps.rpg.world.map_observer_service import observe_campaign_map
+    from app.apps.rpg.world.map_people import people_on_drawn_grid
+
+    _stand_in_designer(monkeypatch)
+    play = launch("vesper", opening="last-call")
+    play.turn("go to Saint Voltage Night Market")
+    play.turn("I talk to Oren Pike.")
+    instance, definition, hero = _grid_here(play)
+    stored = play.stored()
+    shown = people_on_drawn_grid(definition, _grid_snapshot(play), stored["simulation_state"],
+                                 stored.get("runtime_state"), hero_id=f"player:{play.session_id}")
+    cells = {actor.actor_id: actor.cell for actor in shown.actors}
+    oren = cells["ent:actors:oren-pike"]
+    assert max(abs(hero[0] - oren[0]), abs(hero[1] - oren[1])) == 1  # on the grid, beside him
+    assert cells[f"player:{play.session_id}"] == hero  # the picture and the grid agree
+    seen = observe_campaign_map(instance["map_instance_id"], observer_actor_id=f"player:{play.session_id}")
+    visible = {tuple(cell) for cell in seen["projection"]["visible_cells"]}
+    assert seen["knowledge"]["policy"]["sight_radius"] >= definition.width  # the room is seen across
+    on_map = {actor["actor_id"]: tuple(actor["cell"]) for actor in seen["projection"]["actors"]}
+    for npc_id in ("ent:actors:oren-pike", "ent:actors:nadi-vale"):  # the "Here" list's people, where the hero sees
+        assert (npc_id in on_map) == (cells[npc_id] in visible), (npc_id, cells[npc_id])
+    assert "ent:actors:oren-pike" in on_map
+
+
+def _grid_snapshot(play):
+    from app.apps.rpg.session.turn.tactical import map_for_turn
+
+    return map_for_turn(play.map_instance()["map_instance_id"], campaign_id=play.session_id)[1]

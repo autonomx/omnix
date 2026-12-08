@@ -50,6 +50,8 @@ export interface RpgGridProjection {
     terrain_rows: string[];
     terrain_palette: RpgGridTerrainRule[];
     unknown_code: string;
+    /** The drawn room this grid is (maps.md, "One layout"): drawn under it. */
+    drawn_from?: string;
   };
   portals: RpgGridPortal[];
   zones: RpgGridZone[];

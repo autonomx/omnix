@@ -90,7 +90,8 @@ export const VILLAGE_INTERIOR: InteriorLook = {
   crates: [V.planks, V.timber, { ...V.planks, base: V.planks.light }],
   drink: VX.drink,
   flame: VX.flame,
-  floors: { ',': `url(#${VID}-flags)`, '.': `url(#${VID}-planks)`, k: `url(#${VID}-carpet)`, n: `url(#${VID}-polished)`, r: `url(#${VID}-stone)`, y: `url(#${VID}-yard)` },
+  floors: { ',': `url(#${VID}-flags)`, '.': `url(#${VID}-planks)`, g: `url(#${VID}-grass)`, k: `url(#${VID}-carpet)`, n: `url(#${VID}-polished)`, r: `url(#${VID}-stone)`, y: `url(#${VID}-yard)` },
+  foliage: V.leafy,
   glass: VX.glass,
   glow: V.forgeGlow,
   goods: VX.goods,
@@ -132,6 +133,14 @@ const cyberPatterns = (
       ))}
       <path d="M10 60L60 10M20 70L70 20M110 160L160 110" stroke={C.groundSheen} strokeOpacity="0.4" strokeWidth="4" />
       <path d="M0 0H200M0 100H200M0 0V200M100 0V200" stroke={CYBER_NEON[1]} strokeOpacity="0.14" strokeWidth="3" />
+    </pattern>
+    {/* A site's grass in the city (Q-67): moss and weeds over broken ground. */}
+    <pattern height="300" id={`${CID}-moss`} patternUnits="userSpaceOnUse" width="300">
+      <rect fill={C.grass.dark} height="300" width="300" />
+      <path d="M40 80q50 -40 110 -10t40 60q-40 30 -100 10t-50 -60z" fill={C.grass.base} opacity="0.8" />
+      <path d="M180 200q40 -30 90 -6t20 50q-40 20 -80 4t-30 -48z" fill={C.grass.base} opacity="0.7" />
+      <path d="M30 220l4 -12l4 12M120 40l4 -12l4 12M240 120l4 -12l4 12M200 270l4 -12l4 12M80 160l4 -10l4 10" fill="none" stroke={C.grass.light} strokeLinecap="round" strokeWidth="3" />
+      <path d="M150 140l30 10l20 -14M20 20l26 12" fill="none" stroke={C.grass.line} strokeLinecap="round" strokeWidth="3" />
     </pattern>
     <pattern height="420" id={`${CID}-asphalt`} patternUnits="userSpaceOnUse" width="420">
       <rect fill={C.asphalt.base} height="420" width="420" />
@@ -182,7 +191,8 @@ export const CYBER_INTERIOR: InteriorLook = {
   crates: C.container,
   drink: CYBER_NEON[1],
   flame: CX.flame,
-  floors: { ',': `url(#${CID}-tiles)`, '.': `url(#${CID}-panels)`, k: `url(#${CID}-carpet)`, n: `url(#${CID}-dance)`, r: `url(#${CID}-stone)`, y: `url(#${CID}-yard)` },
+  floors: { ',': `url(#${CID}-tiles)`, '.': `url(#${CID}-panels)`, g: `url(#${CID}-moss)`, k: `url(#${CID}-carpet)`, n: `url(#${CID}-dance)`, r: `url(#${CID}-stone)`, y: `url(#${CID}-yard)` },
+  foliage: C.grass,
   glass: [...C.glassLit],
   glow: C.shopGlow,
   goods: CX.goods,

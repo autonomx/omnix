@@ -204,13 +204,15 @@ def run_planned_turn(
         document, quested, quest_lines = turn_consequences(document, list(folded.changes))
     applied += quested
     maps_made: list[dict[str, Any]] = []
+    map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
     if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # the grid the hero stands on
         from app.apps.rpg.foundation.state.changes import LocationChanged
         from app.apps.rpg.session.turn.local_map import on_the_local_map
 
-        grounded, maps_made = on_the_local_map(
+        grounded, maps_made, placed = on_the_local_map(
             request.session_id, document, moved=any(isinstance(change, LocationChanged) for change in applied),
-            pending_map_event=resolution.map_event, foes_act=planned.reason != "grid_move")
+            pending_map_event=resolution.map_event, foes_act=planned.reason != "grid_move", turn_key=turn_id)
+        map_events += placed  # the hero placed for a fight beginning in a drawn room (Q-66)
         if grounded:
             document, _ = reduce(document, grounded)
             applied += grounded
@@ -269,7 +271,7 @@ def run_planned_turn(
             **({"action_result": resolution.action_result} if resolution.action_result else {}),
             "presentation": _offered(document, planned),
         },
-        **({"map_events": [resolution.map_event]} if resolution.map_event else {}),
+        **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
     }
     if resolution.speech:

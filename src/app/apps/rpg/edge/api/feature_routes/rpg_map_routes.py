@@ -64,6 +64,9 @@ class RpgMapChainResponse(BaseModel):
     session_id: str
     location_id: str
     chain: list[str]
+    # The world's own grid the chain's last map is drawn from (a site's ground, Q-77): the local grid that is this
+    # map draws it underneath; "" when the last map is drawn from no grid.
+    drawn_from_grid: str = ""
 
 
 class RpgWorldPopulationResponse(BaseModel):
@@ -200,7 +203,9 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         maps = _drawn_maps(session)
         here = maps.model.current_location_id if maps is not None else ""
         chain = [map_id for map_id in maps.chain(here) if maps.opens(map_id)] if maps is not None and here else []
-        return JSONResponse({"ok": True, "session_id": session_id, "location_id": here, "chain": chain},
+        grid = _ground_grid(maps, chain[-1]) if chain else None
+        return JSONResponse({"ok": True, "session_id": session_id, "location_id": here, "chain": chain,
+                             "drawn_from_grid": grid.map_id if grid is not None else ""},
                             headers={"Cache-Control": MAP_OVERLAY_CACHE_CONTROL})
 
     @router.get(
@@ -232,7 +237,7 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         session = _load_session_or_404(session_id)
         action_request = _map_action_request(request_body.model_dump(exclude_unset=True, by_alias=True))
         drawn = _drawn_maps(session)
-        on_drawn_map = drawn is not None and _drawn_definition(session, map_id) is not None
+        on_drawn_map = drawn is not None and _drawn_definition(session, map_id, drawn) is not None
         if on_drawn_map and action_request.action == "enter":
             # Opening a drawn map's child is browsing; going there is travel to its place, a turn (maps.md).
             raise HTTPException(status_code=409, detail={"ok": False, "error": "map_action_not_available",
@@ -339,7 +344,7 @@ def _redesignable(session: dict[str, Any], map_id: str) -> tuple[Any, str]:
     """The drawn maps and the place a redesign is for: a building's or a venue's inside the player may open; 404 for
     a map that is not one, 403 for a room they have not been in, 409 while it is being designed."""
     maps = _drawn_maps(session)
-    if maps is None or _drawn_definition(session, map_id) is None:
+    if maps is None or _drawn_definition(session, map_id, maps) is None:
         raise HTTPException(status_code=404, detail={"ok": False, "error": "map_definition_not_found", "map_id": map_id})
     from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
 
@@ -364,7 +369,7 @@ def _redesign(session: dict[str, Any], maps: Any, location_id: str, instructions
             scope=f"campaign:{MetaSection.from_document(session).campaign_id}", location_id=location_id,
             name=maps.names.place(location_id), description=maps.place_text.get(location_id, ""),
             art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
-            current=designs.designs.get(location_id), change=instructions)
+            current=designs.designs.get(location_id), change=instructions, site=maps.site_kind(location_id))
     except RedesignRefused as exc:
         status = 503 if str(exc) == "no_design_model" else 409
         raise HTTPException(status_code=status, detail={"ok": False, "error": str(exc)}) from exc
@@ -522,26 +527,13 @@ def _definition_and_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, 
 
 
 def _drawn_maps(session: dict[str, Any]) -> Any:
-    """The campaign's code-drawn maps (docs/rpg/design/maps.md), from its world's atlas and lore; ``None`` when it
-    has no world graph. A world that cannot be read is drawn from the campaign's own graph."""
-    from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
-    from app.apps.rpg.world.map_drawn import drawn_maps
+    """The campaign's code-drawn maps (docs/rpg/design/maps.md), from its world's atlas and lore, a site with an
+    authored map drawn from it (Q-77); ``None`` when it has no world graph. A world that cannot be read is drawn from
+    the campaign's own graph."""
+    from app.apps.rpg.genesis.worlds.campaign_drawn_maps import campaign_drawn_maps
 
     try:
-        atlas, lore = campaign_map_inputs(session)
-    except Exception:  # noqa: BLE001 - a world's lore is a nicety for the drawing, never a reason to fail it
-        _LOGGER.warning("rpg_map_atlas_unavailable", exc_info=True)
-        atlas, lore = None, None
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places
-
-    designs = _interior_designs(session)
-    try:
-        return drawn_maps(session, atlas=atlas, lore=lore, designs=designs.designs if designs else None,
-                          designing=designs.pending if designs else frozenset(),
-                          settled=designs.settled if designs else frozenset(),
-                          undoable=designs.undoable if designs else frozenset(),
-                          design_key=designs.digest if designs else "",
-                          can_design=designs is not None and can_design_places())
+        return campaign_drawn_maps(session, with_authored=True)
     except MapWorldIntegrationError as exc:
         raise HTTPException(status_code=409, detail={"ok": False, "error": exc.code, "reason": exc.detail or exc.code}) from exc
     except Exception:  # noqa: BLE001 - a drawing that fails leaves the campaign its older maps, never a broken map
@@ -549,9 +541,14 @@ def _drawn_maps(session: dict[str, Any]) -> Any:
         return None
 
 
-def _drawn_definition(session: dict[str, Any], map_id: str) -> Any:
-    """A drawn map's definition, refused when it is a room the hero has not been in; ``None`` when not a drawn map."""
-    maps = _drawn_maps(session)
+_BUILD = object()  # no drawn maps given: build them
+
+
+def _drawn_definition(session: dict[str, Any], map_id: str, maps: Any = _BUILD) -> Any:
+    """A drawn map's definition, refused when it is a room the hero has not been in; ``None`` when not a drawn map.
+    ``maps``: the request's drawn maps when it has them already (one drawing per request, so its definition and its
+    overlay never come from two drawings)."""
+    maps = _drawn_maps(session) if maps is _BUILD else maps
     try:
         definition = maps.repository.find(map_id) if maps is not None else None
     except Exception:  # noqa: BLE001 - as _drawn_maps: the campaign's older map serves instead
@@ -599,7 +596,8 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
             campaign_id=MetaSection.from_document(session).campaign_id,
             world_id=WorldSection.from_document(session).world_id, scope=scope, location_id=location_id,
             name=maps.names.place(location_id), description=maps.place_text.get(location_id, ""),
-            art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library)
+            art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
+            site=maps.site_kind(location_id))
     except Exception:  # noqa: BLE001 - asking for a design never fails the map it was asked from
         _LOGGER.warning("rpg_interior_design_not_requested map=%s", map_id, exc_info=True)
 
@@ -607,14 +605,59 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
 def _drawn_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, Any] | None:
     """A drawn map with what the hero sees on it: the turn's own overlay where this is their active map and it
     finds them on it, else the browse overlay (the places they know, where they are; nothing to do)."""
-    definition = _drawn_definition(session, map_id)
+    maps = _drawn_maps(session)
+    definition = _drawn_definition(session, map_id, maps)
     if definition is None:
         return None
-    maps = _drawn_maps(session)
     overlay = project_session_map_overlay(session, map_id, maps.repository)
     if overlay.availability != "ready":
-        overlay = maps.browse_overlay(session, map_id)
+        overlay = maps.browse_overlay(session, map_id, _grid_standing(session, map_id, _ground_grid(maps, map_id)))
     return definition, overlay
+
+
+def _ground_grid(maps: Any, map_id: str) -> Any:
+    """The world's own grid a drawn map is a site's ground drawn from (Q-77), or ``None``."""
+    from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
+
+    return maps.ground_grid(map_id.removeprefix(INTERIOR_PREFIX)) if map_id.startswith(INTERIOR_PREFIX) else None
+
+
+def _grid_standing(session: dict[str, Any], map_id: str, ground: Any = None) -> Any:
+    """Where the campaign's grid of the drawn room ``map_id`` has the hero and a fight's foes, when the hero stands
+    on it (maps.md, "One layout"); for a site drawn from the world's own grid (``ground``, Q-77), that grid, with its
+    people where it has them. ``None`` otherwise."""
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.foundation.state.sections import MetaSection
+    from app.apps.rpg.session.turn.tactical import map_for_turn
+    from app.apps.rpg.world.map_interior_grid import drawn_grid_map_id
+    from app.apps.rpg.world.map_people import GridStanding
+    from app.apps.rpg.world.tactical_spatial import foes_on_grid, hero_on_map, people_on_grid
+
+    campaign_id = MetaSection.from_document(session).campaign_id
+    current = str(dict(session.get("state") or {}).get("current_map_instance_id") or "")
+    grid_id = ground.map_id if ground is not None else drawn_grid_map_id(campaign_id, map_id)
+    if not campaign_id or not current.startswith(f"{campaign_id}:map:{grid_id}:"):
+        return None
+    try:
+        definition, snapshot = map_for_turn(current, campaign_id=campaign_id)
+    except Exception:  # noqa: BLE001 - the room is drawn as without its grid
+        _LOGGER.warning("rpg_drawn_grid_unreadable instance=%s", current, exc_info=True)
+        return None
+    simulation = sections.simulation_state_of(session) or {}
+    combat = sections.combat_state_of(simulation)
+    combat = combat if isinstance(combat, dict) else {}
+    participants = combat.get("participants") if isinstance(combat.get("participants"), dict) else {}
+    hero_id = hero_on_map(campaign_id)
+    seen = foes_on_grid(snapshot, combat)
+    hero = next((actor.cell for actor in seen.actors if actor.actor_id == hero_id), None)
+    foes = tuple((actor.actor_id, str(dict(participants.get(actor.actor_id) or {}).get("name") or "Foe"), actor.cell)
+                 for actor in seen.actors if actor.actor_id in participants)
+    people: tuple[tuple[str, tuple[int, int]], ...] = ()
+    if ground is not None:  # the grid's own rule places the people present (as the play screen's grid shows them)
+        placed = people_on_grid(definition, seen, simulation, sections.runtime_state_of(session) or {})
+        people = tuple((actor.actor_id, actor.cell) for actor in placed.actors
+                       if actor.actor_id != hero_id and actor.actor_id not in participants)
+    return GridStanding(hero=hero, foes=foes, fight=combat.get("active") is True, people=people)
 
 
 def _map_action_request(raw: object) -> MapActionRequest:

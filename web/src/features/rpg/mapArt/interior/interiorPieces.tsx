@@ -9,6 +9,7 @@ import { INTERIOR_EXTRAS } from '../artPalette';
 import type { InteriorPiece } from '../interiorScene';
 import type { InteriorLook } from './InteriorArtLayer';
 import { DrawnPieceArt } from './drawnPieces';
+import { OUTDOOR_DRAW } from './outdoorPieces';
 import { boards, cup, inner, neon, pieceKit, plate, slab, type PieceKit } from './pieceKit';
 
 type Facing = 'down' | 'left' | 'right' | 'up';
@@ -529,7 +530,7 @@ function rack(k: PieceKit): ReactNode {
 const DRAW: Record<string, (k: PieceKit, kind: string) => ReactNode> = {
   altar, anvil, banner, barrel, bed, bench, bookcase: shelf, cabinet, candles, chest, counter, crate: crates,
   desk: table, forge: fire, hay, hearth: fire, long_table: table, pew: bench, rack, shelf, stairs, stall,
-  stall_box: stallBox, stove: fire, table, throne, trough,
+  stall_box: stallBox, stove: fire, table, throne, trough, ...OUTDOOR_DRAW,
 };
 
 export function InteriorPieceArt({ cell, look, piece }: { cell: number; look: InteriorLook; piece: InteriorPiece }) {
@@ -541,6 +542,6 @@ export function InteriorPieceArt({ cell, look, piece }: { cell: number; look: In
 }
 
 /** The pieces that light the floor around them, and how far (in cells). */
-export const INTERIOR_LIGHTS: Record<string, number> = { altar: 2, candles: 2.4, forge: 4, hearth: 3.6, long_table: 2.4, stove: 2.6 };
+export const INTERIOR_LIGHTS: Record<string, number> = { altar: 2, campfire: 3.4, candles: 2.4, forge: 4, hearth: 3.6, long_table: 2.4, stove: 2.6 };
 /** In a neon city, a stall's or counter's strip lights the floor in its own colour too. */
 export const NEON_LIGHTS: Record<string, number> = { counter: 2.6, stall: 2.4 };

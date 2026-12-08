@@ -1,7 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { rpgTacticalGridClient } from './api/rpgTacticalGridClient';
+import type { RpgMapDefinition } from './api/rpgMapClient';
+import drawnFixture from './mapArt/drawnMaps.fixture.json';
 import fixture from './rpgTacticalGrid.fixture.json';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import type { RpgGridView } from './rpgTacticalGridModel';
@@ -62,5 +64,99 @@ describe('RpgTacticalGrid', () => {
 
     expect(await screen.findByText("Liora Fen's turn")).toBeInTheDocument();
     expect(container.querySelectorAll('.rpg-grid-reachable')).toHaveLength(0);
+  });
+});
+
+describe('RpgTacticalGrid in a drawn room', () => {
+  it('lays the grid over the room’s own drawing, square for square (maps.md, "One layout")', async () => {
+    const room = drawnFixture.interior as unknown as RpgMapDefinition;
+    const rows = room.terrain!.rows;
+    const floor = (code: string) => code !== 'x' && code !== '#';
+    const heroRow = rows.findIndex((row) => [...row].some(floor));
+    const hero: [number, number] = [[...rows[heroRow]!].findIndex(floor), heroRow];
+    const base = fixture.observe as unknown as RpgGridView;
+    const drawnView: RpgGridView = {
+      ...base,
+      tactical: { combat_active: false },
+      projection: {
+        ...base.projection,
+        grid: {
+          width: rows[0]!.length, height: rows.length, terrain_rows: rows, unknown_code: '?', drawn_from: room.map_id,
+          terrain_palette: [
+            { code: 'x', terrain_id: 'outside', walkable: false, movement_cost: 10, blocks_sight: true },
+            { code: '#', terrain_id: 'wall', walkable: false, movement_cost: 10, blocks_sight: true },
+            ...['.', ',', 'k', 'r', 'y', 'n'].map((code) => ({ code, terrain_id: 'floor_plank', walkable: true, movement_cost: 10, blocks_sight: false })),
+          ],
+        },
+        visible_cells: rows.flatMap((row, y) => [...row].map((_code, x) => [x, y] as [number, number])),
+        portals: [], zones: [],
+        actors: [{ actor_id: PLAYER, cell: hero }],
+      },
+    };
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(drawnView);
+    const fetched: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      fetched.push(path);
+      if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: room.map_id, definition_revision: room.definition_revision, definition: room });
+      return new Response('not found', { status: 404 });
+    }));
+    const { container } = renderWithProviders(
+      <RpgTacticalGrid heroName="Alyndra" mapInstanceId="s:map:drawn:s:interior:1" playerActorId={PLAYER} sessionId="s" />);
+
+    await waitFor(() => expect(container.querySelector('.rpg-grid-drawn-art .rpg-interior-art')).not.toBeNull());
+    expect(fetched.some((path) => path.includes(encodeURIComponent(room.map_id)) || path.includes(room.map_id))).toBe(true);
+    const board = screen.getByRole('img', { name: /grid, 24 by 16 cells/ });
+    expect(board.getAttribute('viewBox')).not.toBe(`0 0 ${24 * 56} ${16 * 56}`);  // cropped to the building
+    expect(container.querySelectorAll('.rpg-grid-terrain-over').length).toBe(24 * 16);
+    expect(container.querySelectorAll('rect.rpg-grid-terrain-floor')).toHaveLength(0);  // no flat colours over the art
+    expect(container.querySelector(`[data-actor="${PLAYER}"]`)).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('draws an authored site’s ground under the world’s own grid when the map chain says it is drawn from it (Q-77)', async () => {
+    const room = drawnFixture.interior as unknown as RpgMapDefinition;
+    const groundId = 'interior:generated:location:aurelia:arrival-grove';
+    const ground: RpgMapDefinition = {
+      ...room, map_id: groundId, objects: [], pieces: [],
+      labels: [{ id: 'label:grove:scar', text: 'Meridian Scar', x: 1100, y: 500, priority: 40 }],
+      bounds: { x: 0, y: 0, width: 12 * 200, height: 8 * 200 },
+      terrain: { cell: 200, rows: Array.from({ length: 8 }, () => 'g'.repeat(12)) },
+    };
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ combat_active: false }));
+    const fetched: string[] = [];
+    const chain = (drawnFromGrid: string) => vi.fn(async (input: RequestInfo | URL) => {
+      const path = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      fetched.push(path);
+      if (path.endsWith('/map-chain')) {
+        return Response.json({ ok: true, session_id: 's', location_id: 'location:aurelia:arrival-grove', chain: ['world:generated', groundId], drawn_from_grid: drawnFromGrid });
+      }
+      if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: groundId, definition_revision: ground.definition_revision, definition: ground });
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', chain('map:aurelia:arrival-grove'));
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} sessionId="s" />);
+    await waitFor(() => expect(container.querySelector('.rpg-grid-drawn-art .rpg-interior-art')).not.toBeNull());
+    expect(screen.getByRole('img', { name: 'Arrival Grove grid, 12 by 8 cells' })).toBeInTheDocument();
+    expect(container.querySelector('.rpg-grid-drawn-art .rpg-map-label')?.textContent).toBe('Meridian Scar');  // its areas named
+    vi.unstubAllGlobals();
+
+    fetched.length = 0;  // a chain whose last map is drawn from another grid: this grid stays plain
+    vi.stubGlobal('fetch', chain('map:elsewhere'));
+    const other = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} sessionId="t" />);
+    await waitFor(() => expect(fetched.some((path) => path.endsWith('/map-chain'))).toBe(true));
+    // Long enough for the chain's answer to be read and, were it a yes, the drawing asked for and drawn (above it is).
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 150)); });
+    expect(await screen.findAllByRole('img', { name: 'Arrival Grove grid, 12 by 8 cells' })).toHaveLength(2);
+    expect(other.container.querySelector('.rpg-grid-drawn-art')).toBeNull();
+    expect(fetched.some((path) => path.includes('/api/rpg/maps/'))).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the plain grid where the place has no drawing', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ combat_active: false }));
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} sessionId="s" />);
+    expect(await screen.findByRole('img', { name: 'Arrival Grove grid, 12 by 8 cells' })).toBeInTheDocument();
+    expect(container.querySelector('.rpg-grid-drawn-art')).toBeNull();
   });
 });

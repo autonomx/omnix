@@ -169,13 +169,20 @@ def foes_on_grid(snapshot: CampaignMapInstanceSnapshot, combat_state: Mapping[st
 
 
 def people_on_grid(definition: GridMapDefinition, snapshot: CampaignMapInstanceSnapshot,
-                   simulation_state: Mapping[str, Any]) -> CampaignMapInstanceSnapshot:
+                   simulation_state: Mapping[str, Any],
+                   runtime_state: Mapping[str, Any] | None = None) -> CampaignMapInstanceSnapshot:
     """The map as its place's people stand on it: who is here now (the routines' presence, ``present_npc_state``),
     each on an open square away from the map's edge (its ways out), picked from the map and their id so that they
     keep it between reads, the next open one when it is taken. Who is here is the routines', so it is never stored
-    on the map (combat.md)."""
+    on the map (combat.md). A drawn room's grid places them by the room's own rule, as its drawing shows them, and
+    outside a fight puts the hero beside the one they talk to (``runtime_state``; maps.md, "One layout")."""
     from app.apps.rpg.foundation.core.determinism import stable_sub_index
 
+    if definition.metadata.get("drawn_from"):
+        from app.apps.rpg.world.map_people import people_on_drawn_grid
+
+        return people_on_drawn_grid(definition, snapshot, simulation_state, runtime_state,
+                                    hero_id=hero_on_map(snapshot.campaign_id))
     presence = _sections.present_npc_state_of(simulation_state)
     presence = presence if isinstance(presence, Mapping) else {}
     if str(presence.get("location_id") or "") != snapshot.location_id:

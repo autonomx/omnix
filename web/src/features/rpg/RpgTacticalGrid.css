@@ -1,6 +1,14 @@
 /* The local map's tactical grid (RpgTacticalGrid). Terrain keeps one set of map colours in every theme and
    appearance, like a printed map; the panels around it use the theme. */
 @layer features {
+  /* A drawing's names under the grid (its rooms, a site's areas; Q-77): smaller than on a map, as a square is. */
+  .rpg-grid-drawn-art .rpg-map-label {
+    font-size: 96px;
+    letter-spacing: 6px;
+    opacity: 0.9;
+    stroke-width: 18;
+  }
+
   .rpg-grid {
     --rpg-grid-token-ink: var(--c-neutral-1000);
     display: grid;
@@ -84,6 +92,27 @@
   .rpg-grid-terrain-furniture { fill: var(--c-amber-450); }
   .rpg-grid-terrain-void { fill: var(--c-violet-460); }
   .rpg-grid-terrain-unknown { stroke: color-mix(in srgb, var(--c-slate-450) 30%, transparent); }
+
+  /* Over a drawn room (maps.md, "One layout"): the art shows, the squares are outlines and fog darkens it. */
+  .rpg-grid-terrain-over {
+    fill: transparent;
+    stroke: color-mix(in srgb, var(--c-neutral-1000) 18%, transparent);
+    stroke-width: 1;
+  }
+
+  .rpg-grid-terrain-over-solid {
+    stroke: none;
+  }
+
+  .rpg-grid-terrain-over-unknown {
+    fill: color-mix(in srgb, var(--c-neutral-0) 72%, transparent);
+    stroke: none;
+  }
+
+  .rpg-grid-remembered-over {
+    fill: color-mix(in srgb, var(--c-neutral-0) 38%, transparent);
+    pointer-events: none;
+  }
 
   .rpg-grid-hatch {
     stroke: color-mix(in srgb, var(--c-slate-450) 35%, transparent);

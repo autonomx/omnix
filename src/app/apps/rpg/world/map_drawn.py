@@ -3,7 +3,11 @@
 Off the turn path: the map routes serve these, and browsing them changes nothing. The turn's own map projection
 keeps ``map_world_integration``'s repository, so a campaign's document, its replay and the golden are unaffected.
 Maps are built when first asked for and kept per campaign world (graph, atlas, lore and its places' designs) for an
-hour. A place with a design (Q-16, ``map_interior_design``) is drawn from it; one being designed from its role's plan.
+hour. A place with a design (Q-16, ``map_interior_design``) is drawn from it; one being designed from its role's plan,
+or a site from its kind's (Q-67, ``map_site_plans``). Every site has its own ground under its region, but a site the
+world gives a grid of its own (an authored map with its hazards and objects, or a site's room, EV-10), which keeps
+that grid, and a place that is part of a site, which is in it. A site with an authored map is drawn from that map
+when it is given (Q-77, ``map_grid_ground``; the map routes give it, the turn never does): its grid stays its own.
 """
 
 from __future__ import annotations
@@ -31,8 +35,11 @@ from app.apps.rpg.world.map_atlas_assembler import (
 )
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObjectDefinition, MapOverlay, MapRouteOverlay
 from app.apps.rpg.world.map_geography import WorldGeography
+from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
+from app.apps.rpg.world.map_grid_ground import grid_ground_definition
 from app.apps.rpg.world.map_interior_assembler import interior_map_definition
-from app.apps.rpg.world.map_people import people_at_home, people_in_room
+from app.apps.rpg.world.map_site_plans import site_plan
+from app.apps.rpg.world.map_people import GridStanding, people_at_home, people_in_room, people_on_ground
 from app.apps.rpg.world.map_repository import MapDefinitionNotFound, MapDefinitionRepository
 from app.apps.rpg.world.map_serialization import with_definition_revision
 from app.apps.rpg.world.world_graph import RpgRegionGraph
@@ -99,6 +106,9 @@ class DrawnMaps:
     place_text: Mapping[str, str] = field(default_factory=dict)
     undoable: frozenset[str] = frozenset()  # the viewer's own redesign of the place may be undone
     can_design: bool = True  # a model is there to design a place: else none is marked as on its way
+    own_grids: frozenset[str] = frozenset()  # places the world gives a grid of their own (authored, or EV-10 rooms)
+    authored: Mapping[str, GridMapDefinition] = field(default_factory=dict)  # place -> its authored grid (Q-77)
+    _grounds: frozenset[str] | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.repository is None:
@@ -117,16 +127,41 @@ class DrawnMaps:
             chain += [settlement_map_id(place.host), INTERIOR_PREFIX + location_id]
         elif place is not None and place.kind == "town":
             chain.append(settlement_map_id(location_id))
-        elif place is not None and place.role:  # a venue standing on its own: its inside, under its region
-            chain.append(INTERIOR_PREFIX + location_id)
-        elif venue := self._venue_of(location_id):  # a room of a venue (``venue:interior``): the venue's inside
+        elif venue := self._venue_of(location_id):  # a room of a site (``site:interior``): the site's ground
             chain.append(INTERIOR_PREFIX + venue)
+        elif location_id in self.grounds():  # a site (a venue standing on its own among them): its ground
+            chain.append(INTERIOR_PREFIX + location_id)
         return tuple(chain)
 
+    def grounds(self) -> frozenset[str]:
+        """The sites that have their own ground under their region (Q-67): every site of the graph, a venue standing
+        on its own among them, but one the world gives a grid of its own (it keeps that grid; one whose authored grid
+        is given is drawn from it, Q-77) and a place that is part of another site."""
+        if self._grounds is None:
+            sites = {place.location_id for place in self.atlas.places if place.kind == "site"
+                     and place.location_id in self.model.graph.locations}
+            # A part of a site is in it, whether or not the site has a ground: a part of a site that keeps its own
+            # grid has none of its own either, so its chain ends at its region and its grid stays its own.
+            self._grounds = frozenset(site for site in sites if not venue_of_part(site, sites)
+                                      and (site not in self.own_grids or site in self.authored))
+        return self._grounds
+
+    def site_kind(self, location_id: str) -> str:
+        """What a site whose ground is designed is (a port, a ruin; ``landmark`` when its name says nothing), or
+        ``""`` for a building, a venue (drawn indoors by its role), a ground drawn from its grid and any other place."""
+        place = self.atlas.place(location_id)
+        if place is None or place.role or location_id not in self.grounds() or self.ground_grid(location_id):
+            return ""
+        return place.site or "landmark"
+
+    def ground_grid(self, location_id: str) -> GridMapDefinition | None:
+        """The world's own grid a site's ground is drawn from (Q-77), or ``None`` for any other place. That grid is
+        the place's local grid: the drawing is never laid out as one."""
+        return self.authored.get(location_id) if location_id in self.grounds() else None
+
     def _venue_of(self, location_id: str) -> str:
-        """The venue whose room this is (``{venue}:interior`` and under it), or ``""`` (map_atlas.venue_of_part)."""
-        return venue_of_part(location_id, (place.location_id for place in self.atlas.places
-                                           if place.kind == "site" and place.role))
+        """The site whose room this is (``{site}:interior`` and under it), or ``""`` (map_atlas.venue_of_part)."""
+        return venue_of_part(location_id, self.grounds())
 
     def refusal(self, map_id: str) -> str | None:
         """Why the hero may not see a map, or ``None`` (owner, 2026-12-05): the world and regions always open (they
@@ -155,9 +190,11 @@ class DrawnMaps:
     def _known(self) -> set[str]:
         return set(self.model.discovered_location_ids) | set(self.visited) | ({self.model.current_location_id} - {""})
 
-    def browse_overlay(self, session: Mapping[str, Any], map_id: str) -> MapOverlay:
+    def browse_overlay(self, session: Mapping[str, Any], map_id: str,
+                       standing: GridStanding | None = None) -> MapOverlay:
         """What the hero sees on a map they are looking at: the places they know, where they are, the roads' states.
-        No action is offered here: travel and entering stay turns."""
+        No action is offered here: travel and entering stay turns. ``standing``: where the campaign's grid of this
+        room has the hero and a fight's foes (maps.md, "One layout")."""
         definition = self.repository.get(map_id)
         manifest = session.get("manifest") if isinstance(session.get("manifest"), Mapping) else {}
         session_id = str(manifest.get("session_id") or manifest.get("id") or "session")
@@ -173,9 +210,13 @@ class DrawnMaps:
         hero = (player.x, player.y) if player is not None else None
         people: tuple[MapMarker, ...] = ()
         if definition.level == "interior" and player is not None and player.kind == "entrance":
-            # The hero is in this room: the people present stand in it, and the hero beside the one they talk to.
-            room = people_in_room(definition, _sections.simulation_state_of(session) or {},
-                                  _sections.runtime_state_of(session) or {}, location_id=here, door=player)
+            if self.ground_grid(map_id.removeprefix(INTERIOR_PREFIX)) is not None:
+                # A ground drawn from the world's grid: everyone where that grid has them (Q-77).
+                room = people_on_ground(definition, _sections.simulation_state_of(session) or {}, standing)
+            else:  # the hero is in this room: the people present stand in it, the hero beside the one they talk to
+                room = people_in_room(definition, _sections.simulation_state_of(session) or {},
+                                      _sections.runtime_state_of(session) or {}, location_id=here, door=player,
+                                      standing=standing)
             people, hero = room.markers, room.hero or hero
         elif definition.level == "settlement":  # a town's made people at home, in its houses (population.md)
             people = people_at_home(definition, _sections.simulation_state_of(session) or {},
@@ -222,17 +263,12 @@ class DrawnMaps:
 
     def _all_ids(self) -> tuple[str, ...]:
         ids = [WORLD_MAP_ID, *(region_map_id(region.id) for region in self.atlas.regions),
-               *(INTERIOR_PREFIX + place.location_id for place in self._venues())]
+               *(INTERIOR_PREFIX + location_id for location_id in self.grounds())]
         for town in self._towns():
             ids.append(settlement_map_id(town))
             ids += [item.child_map_id for item in self.repository.get(settlement_map_id(town)).objects
                     if item.child_map_id]
         return tuple(sorted(set(ids)))
-
-    def _venues(self) -> tuple[AtlasPlace, ...]:
-        """The venues standing on their own (no town around them), each with an inside drawn under its region."""
-        return tuple(place for place in self.atlas.places if place.kind == "site" and place.role
-                     and place.location_id in self.model.graph.locations)
 
     def _towns(self) -> tuple[str, ...]:
         return tuple(sorted(place.location_id for place in self.atlas.places
@@ -243,7 +279,7 @@ class DrawnMaps:
             return world_map_definition(self.geography, self.names)
         for region in self.atlas.regions:
             if map_id == region_map_id(region.id):
-                return region_map_definition(self.geography, region.id, self.names)
+                return region_map_definition(self.geography, region.id, self.names, grounds=self.grounds())
         for town in self._towns():
             if map_id == settlement_map_id(town):
                 return self._town(town)
@@ -282,7 +318,7 @@ class DrawnMaps:
         """The place a drawn interior is the inside of, when it is one that may be designed from its description (a
         named building or a venue, with a description and no design yet, not being designed); else ``""``."""
         key = map_id.removeprefix(INTERIOR_PREFIX)
-        if not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None:
+        if not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None or self.ground_grid(key):
             return ""
         if not self.can_design or key in self.designs or key in self.designing or key in self.settled:
             return ""
@@ -294,16 +330,17 @@ class DrawnMaps:
         """The place a drawn interior is the inside of, when a player may ask for it to be designed again (a named
         building or a venue, not being designed now); else ``""``."""
         key = map_id.removeprefix(INTERIOR_PREFIX)
-        if not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None or key in self.designing:
+        if (not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None or key in self.designing
+                or self.ground_grid(key)):
             return ""
         return key
 
     def _venue_or_building(self, key: str) -> str | None:
-        """The parent map of a named building's or a venue's inside, or ``None`` when the place is neither."""
+        """The parent map of a named building's inside or a site's ground, or ``None`` when the place is neither."""
         place = self.atlas.place(key)
         if place is not None and place.kind == "building" and place.host:
             return settlement_map_id(place.host)
-        if place is not None and place.kind == "site" and place.role and key in self.model.graph.locations:
+        if place is not None and key in self.grounds():
             return region_map_id(self.model.graph.locations[key].region_id)
         return None
 
@@ -311,16 +348,26 @@ class DrawnMaps:
         key = map_id.removeprefix(INTERIOR_PREFIX)
         parent = self._venue_or_building(key)
         if parent is not None:
-            role = self.atlas.place(key).role  # type: ignore[union-attr]
+            place: AtlasPlace = self.atlas.place(key)  # type: ignore[assignment]
+            grid = self.ground_grid(key)
+            if grid is not None:  # a site drawn from the world's own grid (Q-77)
+                return grid_ground_definition(grid, map_id=map_id, location_id=key, name=self.names.place(key),
+                                              seed=self.model.seed, parent_map_id=parent,
+                                              art_style=self.atlas.art_style)
+            site = self.site_kind(key)
             design = self.designs.get(key)
             if design is not None:
-                return interior_map_definition(map_id=map_id, location_id=key, name=self.names.place(key), role=role,
-                                               seed=self.model.seed, parent_map_id=parent, art_style=self.atlas.art_style,
-                                               plan=design.plan, drawings=design.drawings,
+                plan = design.plan
+                if not site and plan.shape == "open":  # a building is walled, whatever its design asks
+                    plan = replace(plan, shape="square", edge="")
+                return interior_map_definition(map_id=map_id, location_id=key, name=self.names.place(key),
+                                               role=place.role, seed=self.model.seed, parent_map_id=parent,
+                                               art_style=self.atlas.art_style, plan=plan, drawings=design.drawings,
                                                design="redesigning" if key in self.designing else "designed",
                                                design_undo=key in self.undoable and key not in self.designing)
-            return interior_map_definition(map_id=map_id, location_id=key, name=self.names.place(key), role=role,
+            return interior_map_definition(map_id=map_id, location_id=key, name=self.names.place(key), role=place.role,
                                            seed=self.model.seed, parent_map_id=parent, art_style=self.atlas.art_style,
+                                           plan=site_plan(site, place.setting) if site else None,
                                            design="pending" if key in self.designing or self.designable(map_id) else "")
         town_id, _, index = key.rpartition(":")
         if town_id not in self._towns():
@@ -377,10 +424,11 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
                lore: AtlasLore | None = None, designs: Mapping[str, InteriorDesign] | None = None,
                designing: frozenset[str] = frozenset(), settled: frozenset[str] = frozenset(),
                undoable: frozenset[str] = frozenset(), design_key: str = "",
-               can_design: bool = True) -> DrawnMaps | None:
+               can_design: bool = True, authored: Mapping[str, GridMapDefinition] | None = None) -> DrawnMaps | None:
     """The campaign's drawn maps from its world graph, its world's stored atlas (``None``: derived) and its lore, with
     its places' designs (``design_key`` names them and what is being designed, for the kept drawing's key;
-    ``can_design``: a model is there to design a place not yet designed)."""
+    ``can_design``: a model is there to design a place not yet designed; ``authored``: the world's own grids of its
+    places with an authored map, by place, a site among them drawn from its grid, Q-77)."""
     model = canonical_world_map_model(session)
     if model is None:
         return None
@@ -390,8 +438,14 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
     location = LocationSection.from_document(session)
     visited = frozenset(location.visited_location_ids) | ({model.current_location_id} - {""})
     graph = {name: value for name, value in source.items() if name not in _HERO_KEYS}
+    places = _sections.world_model_of(_sections.simulation_state_of(session) or {}) or {}
+    rows = places.get("locations") if isinstance(places, Mapping) else None
+    own_grids = _own_grids(rows)
+    maps_of = authored_map_ids(rows)
+    grids = {location_id: grid for location_id, grid in (authored or {}).items() if location_id in maps_of}
     key = hashlib.sha256(json.dumps({"graph": graph, "atlas": atlas, "lore": lore.__dict__, "designs": design_key,
-                                     "can_design": can_design},
+                                     "can_design": can_design, "own_grids": sorted(own_grids),
+                                     "authored": sorted((place, grid.definition_hash) for place, grid in grids.items())},
                                     sort_keys=True, default=str).encode()).hexdigest()
     with _CACHE_LOCK:
         kept = _CACHE.get(key)
@@ -400,14 +454,15 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
         return DrawnMaps(model=model, atlas=drawing.atlas, geography=drawing.geography, names=drawing.names,
                          visited=visited, repository=drawing.repository, designs=drawing.designs,
                          designing=drawing.designing, settled=drawing.settled, place_text=drawing.place_text,
-                         undoable=drawing.undoable, can_design=drawing.can_design)
+                         undoable=drawing.undoable, can_design=drawing.can_design, own_grids=drawing.own_grids,
+                         authored=drawing.authored)
     atlas_value = stored_atlas(atlas, model.graph, lore)
     names = AtlasNames(regions=dict(lore.region_names),
                        places={location_id: node.name for location_id, node in model.graph.locations.items()})
     maps = DrawnMaps(model=model, atlas=atlas_value, geography=WorldGeography(model.seed, atlas_value, model.graph),
                      names=names, visited=visited, designs=dict(designs or {}), designing=designing,
                      settled=settled, place_text=dict(lore.place_text), undoable=undoable,
-                     can_design=can_design)
+                     can_design=can_design, own_grids=own_grids, authored=grids)
     with _CACHE_LOCK:
         _CACHE[key] = (time.monotonic(), maps)
         while len(_CACHE) > _CACHE_SIZE:
@@ -445,6 +500,29 @@ def housed_graph(graph: RpgRegionGraph, rows: object) -> RpgRegionGraph:
                                      else node for key, node in graph.locations.items()})
 
 
+def _place_rows(rows: object) -> list[tuple[str, Mapping[str, Any]]]:
+    if isinstance(rows, Mapping):
+        keyed = [(str(key), row) for key, row in rows.items()]
+    elif isinstance(rows, (list, tuple)):
+        keyed = [(str(row.get("location_id") or ""), row) for row in rows if isinstance(row, Mapping)]
+    else:
+        return []
+    return [(key, row) for key, row in keyed if key and isinstance(row, Mapping)]
+
+
+def _own_grids(rows: object) -> frozenset[str]:
+    """The places the world gives a grid of their own, from its world model's places: an authored map (``map_id``,
+    with the hazards and objects the world put on it) or a site's room (EV-10, with its site's id)."""
+    return frozenset(key for key, row in _place_rows(rows) if str(row.get("map_id") or "").strip() or row.get("site_id"))
+
+
+def authored_map_ids(rows: object) -> dict[str, str]:
+    """The places with an authored map, by place: its map id (a world's own place row's ``map_id``). A site's room
+    (EV-10) names a map too, but the exploration rule lays it out: it is no authored map (Q-77)."""
+    return {key: str(row.get("map_id")).strip() for key, row in _place_rows(rows)
+            if str(row.get("map_id") or "").strip() and not row.get("site_id")}
+
+
 def forget_drawn_maps() -> None:
     """Drop every kept drawing (tests, and a change to how maps are drawn)."""
     with _CACHE_LOCK:
@@ -459,5 +537,5 @@ def _lot_index(item: MapObjectDefinition) -> str:
     return item.id.split(":")[-2]
 
 
-__all__ = ["INTERIOR_PREFIX", "DrawnMaps", "LazyMapRepository", "atlas_document", "campaign_lore", "drawn_maps",
+__all__ = ["INTERIOR_PREFIX", "DrawnMaps", "LazyMapRepository", "atlas_document", "authored_map_ids", "campaign_lore", "drawn_maps",
            "forget_drawn_maps", "travel_minutes"]

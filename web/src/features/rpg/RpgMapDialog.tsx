@@ -73,7 +73,7 @@ export function RpgMapDialog({ locationLabel, mapId, mapInstanceId = '', playerA
           </button>
         </header>
         {view === 'local' && hasLocal
-          ? <RpgTacticalGrid heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} />
+          ? <RpgTacticalGrid heroName={heroName} mapInstanceId={mapInstanceId} playerActorId={playerActorId} sessionId={sessionId} />
           : <RpgMapSurface mapId={mapId} sessionId={sessionId} />}
       </section>
     </div>,

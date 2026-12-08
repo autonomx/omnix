@@ -309,7 +309,8 @@ def redesign_world_interior(world_id: str, map_id: str, *, which: str = "proposa
         scope=f"world:{world_id}", location_id=location_id, name=preview.maps.names.place(location_id),
         description=preview.maps.place_text.get(location_id, ""), art_style=preview.maps.atlas.art_style,
         genre=preview.lore.genre, library=preview.designs.library,
-        current=preview.designs.designs.get(location_id), change=instructions, database=database)
+        current=preview.designs.designs.get(location_id), change=instructions,
+        site=preview.maps.site_kind(location_id), database=database)
     return location_id
 
 
@@ -340,12 +341,18 @@ def _preview(world_id: str, which: str, database: Any | None) -> _Preview | None
     from .map_interior_authoring import can_design_places
 
     with unit_of_work(database) as work:
-        world, graph, lore = _inputs(work, current_tenant(), world_id)
+        context = current_tenant()
+        world, graph, lore = _inputs(work, context, world_id)
+        revision = work.world_scenarios.latest_world_revision(context, world_id)
         work.rollback()
     metadata = _mapping(world.get("metadata"))
     stored = _mapping(_mapping(metadata.get(PROPOSAL_KEY)).get("atlas")) if which == "proposal" else _mapping(metadata.get(ATLAS_KEY))
     start = lore.start_location_id if lore.start_location_id in graph.locations else next(iter(sorted(graph.locations)), "")
-    session = {"manifest": {"session_id": f"preview:{world_id}"}, "state": {"world_graph": {
+    session = {"manifest": {"session_id": f"preview:{world_id}"},
+               # Which places the world gives a grid of their own (an authored map, a site's room), as its campaigns
+               # read them: the preview designs none of them (Q-67, Q-77).
+               "simulation_state": {"world_model": {"locations": _own_grid_rows(revision, start)}},
+               "state": {"world_graph": {
         "schema_version": WORLD_GRAPH_SCHEMA_VERSION, "seed": int(world.get("seed") or 0), "current_location_id": start,
         "discovered_location_ids": sorted(graph.locations),
         "locations": [{"id": node.id, "name": node.name, "region_id": node.region_id, "services": list(node.services)}
@@ -359,6 +366,22 @@ def _preview(world_id: str, which: str, database: Any | None) -> _Preview | None
                       design_key=designs.digest if designs else "",
                       can_design=designs is not None and can_design_places())
     return _Preview(maps=maps, lore=lore, designs=designs) if maps is not None else None
+
+
+def _own_grid_rows(revision: Any, start: str) -> dict[str, dict[str, Any]]:
+    """The world's places that name a grid of their own (``map_id``, ``site_id``), as a campaign's world model has
+    them; none for a revision that cannot be read."""
+    from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
+
+    document = _mapping(_mapping(revision).get("document"))
+    try:
+        world = session_world_model(SimpleNamespace(**{key: document.get(key) for key in _REVISION_PARTS}),
+                                    SimpleNamespace(starting_location_id=start))
+    except (AttributeError, LookupError, TypeError):
+        return {}
+    return {str(key): {field: _mapping(row)[field] for field in ("map_id", "site_id") if _mapping(row).get(field)}
+            for key, row in _mapping(world.get("locations")).items()
+            if _mapping(row).get("map_id") or _mapping(row).get("site_id")}
 
 
 def _world_designs(world_id: str, database: Any | None) -> Any:
@@ -382,7 +405,7 @@ def _design_when_first_previewed(world_id: str, preview: _Preview, map_id: str, 
             campaign_id="", world_id=world_id, scope=f"world:{world_id}", location_id=location_id,
             name=preview.maps.names.place(location_id), description=preview.maps.place_text.get(location_id, ""),
             art_style=preview.maps.atlas.art_style, genre=preview.lore.genre, library=preview.designs.library,
-            database=database)
+            site=preview.maps.site_kind(location_id), database=database)
     except Exception:  # noqa: BLE001 - asking for a design never fails the preview it was asked from
         _LOGGER.warning("rpg_world_interior_design_not_requested map=%s", map_id, exc_info=True)
 

@@ -8,6 +8,7 @@ import { MapArtLayer, mapArtPackOf, useKnownOnMap, type MapArtPackId } from './M
 import { nearestOnPolyline } from './mapArtGeometry';
 import { buildMapArtScene, mapArtRoleOf } from './mapArtScene';
 import settlementFixture from './settlement.fixture.json';
+import sitesFixture from './sites.fixture.json';
 import { buildTerrainScene, isTerrainArtLevel } from './terrainScene';
 import { VILLAGE_STYLE } from './village/villageStyle';
 import { RpgMapViewportSurface } from '../RpgMapViewportSurface';
@@ -309,5 +310,75 @@ describe('a drawn region whose overlay cannot say what the hero knows', () => {
         onSelectObject={() => {}} overlay={overlay} selectedObjectId={null} />,
     );
     expect(container.querySelectorAll('[data-map-object-id]')).toHaveLength(0);
+  });
+});
+
+// The engine's own ground of a port and of a cave (map_site_plans.py; roadmap §7 Q-67).
+const sites = sitesFixture as unknown as Record<'cave' | 'port', RpgMapDefinition>;
+
+describe('a site drawn on its own ground', () => {
+  it('lays a port out in the open: the sea along its far side, its boats in it, no walls and no door frame', () => {
+    const scene = buildInteriorScene(sites.port);
+    expect(scene.walls).toBe('');
+    expect(scene.water).toMatch(/^M/);
+    expect(scene.rock).toBe('');
+    expect(scene.door).toBeNull();  // the way in is open ground
+    const { cell, rows } = sites.port.terrain!;
+    const boats = scene.pieces.filter((piece) => piece.kind === 'boat');
+    expect(boats.length).toBeGreaterThan(0);
+    for (const boat of boats) expect(rows[Math.floor((boat.y + cell / 2) / cell)]![Math.floor((boat.x + cell / 2) / cell)]).toBe('=');
+  });
+
+  it.each(PACKS)('draws its water, ground and pieces in the %s pack', (pack) => {
+    const view = drawn(sites.port, pack);
+    expect(view.container.querySelector('[data-interior-water]')).toBeInTheDocument();
+    expect(view.container.querySelector('[data-interior-walls]')?.getAttribute('d')).toBe('');
+    expect(view.container.querySelector('[data-interior-door]')).toBeNull();
+    for (const kind of ['boat', 'crane', 'crate', 'cart', 'barrel']) {
+      expect(view.container.querySelector(`[data-interior-piece="${kind}"] *`)).toBeInTheDocument();
+    }
+  });
+
+  it('closes a cave in with rock drawn as boulders, the same every time', () => {
+    const scene = buildInteriorScene(sites.cave);
+    expect(scene.rockCells.length).toBeGreaterThan(40);
+    const rock = () => drawn(sites.cave, 'village').container.querySelector('[data-interior-rock]')?.innerHTML;
+    expect(rock()).toContain('<circle');
+    expect(rock()).toBe(rock());
+    expect(drawn(sites.cave, 'village').container.querySelector('[data-interior-piece="boulder"] path')).toBeInTheDocument();
+  });
+});
+
+describe('a site drawn from its authored map (Q-77)', () => {
+  // A small authored ground as map_grid_ground draws it: walls with an arrival between them, a river across the
+  // middle, a drop, grass and paving.
+  const ground = (): RpgMapDefinition => ({
+    ...sites.port, map_id: 'interior:generated:loc:ruin', objects: [{
+      ...sites.port.objects.find((item) => item.kind === 'entrance')!, id: 'entrance:loc:ruin', x: 500, y: 790,
+      tags: ['entry', 'arrival'],
+    }], labels: [], pieces: [],
+    bounds: { x: 0, y: 0, width: 5 * 200, height: 4 * 200 },
+    terrain: { cell: 200, rows: ['gg_gg', '=====', 'grrrg', '#g.g#'.replace('.', 'r')] },
+  });
+
+  it('draws no door at an arrival, though the world’s walls stand beside it', () => {
+    const definition = ground();
+    definition.terrain!.rows[3] = 'g#r#g';
+    expect(buildInteriorScene(definition).door).toBeNull();
+    const building = { ...definition, objects: [{ ...definition.objects[0]!, tags: ['entry', 'door'] }] };
+    expect(buildInteriorScene(building).door).not.toBeNull();  // a building's door in its wall still is one
+  });
+
+  it('draws a drop and water wherever they lie, and no wear on grass', () => {
+    const scene = buildInteriorScene(ground());
+    expect(scene.drop).toMatch(/^M/);
+    expect(scene.waterCells.map(([x, y]) => [x / 200, y / 200])).toEqual([[0, 1], [1, 1], [2, 1], [3, 1], [4, 1]]);
+    expect(scene.floorCells.map(([x, y]) => [x / 200, y / 200])).toEqual([[1, 2], [2, 2], [3, 2], [2, 3]]);  // paving only
+    for (const pack of PACKS) {
+      const view = drawn(ground(), pack);
+      expect(view.container.querySelector('[data-interior-drop]')).toBeInTheDocument();
+      expect(view.container.querySelector('[data-interior-water]')).toBeInTheDocument();
+      expect(view.container.querySelector('[data-interior-door]')).toBeNull();
+    }
   });
 });

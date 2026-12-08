@@ -198,6 +198,11 @@ TERRAIN_CODES = {
     "r": "stone",
     "y": "yard",
     "n": "dance",
+    # A site's ground in the open (roadmap §7 Q-67); its water is "=", as on the land maps.
+    "g": "grass",
+    "o": "rock",
+    # A drop no one crosses (a chasm, open air): a ground drawn from the world's own grid (Q-77).
+    "_": "drop",
 }
 # The paints a drawn piece may use: an art style's material shades, its lists by index, and its single colours.
 PIECE_PAINTS = frozenset(

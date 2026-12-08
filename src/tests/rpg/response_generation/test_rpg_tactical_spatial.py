@@ -98,10 +98,11 @@ def test_observer_responses_name_the_campaign_revision_and_tactical_turn() -> No
         def __init__(self, campaign):
             self.rpg = Rpg(campaign)
 
-    assert _campaign_turn(Work({"revision": 7, "state": {}}), None, "s1", "player:s1") == ({
-        "campaign_revision": 7, "tactical": {"combat_active": False}}, {})
+    assert _campaign_turn(Work({"revision": 7, "state": {"runtime_state": {"dialogue_focus": {"target_id": "n"}}}}),
+                          None, "s1", "player:s1") == ({
+        "campaign_revision": 7, "tactical": {"combat_active": False}}, {}, {"dialogue_focus": {"target_id": "n"}})
     assert _campaign_turn(Work(None), None, "s1", "player:s1") == ({
-        "campaign_revision": None, "tactical": {"combat_active": False}}, {})
+        "campaign_revision": None, "tactical": {"combat_active": False}}, {}, {})
 
 
 def _fight(**wolf) -> dict:
