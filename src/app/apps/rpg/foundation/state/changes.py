@@ -148,6 +148,75 @@ class NeedsChanged(_Change):
     fatigue: int = 0
 
 
+class NeedsSet(_Change):
+    """Hunger and thirst brought down to at most these (a setback after starving, needs.md); ``None`` leaves one."""
+
+    type: Literal["needs_set"] = "needs_set"
+    hunger_at_most: int | None = Field(default=None, ge=0)
+    thirst_at_most: int | None = Field(default=None, ge=0)
+
+
+class BodyClocked(_Change):
+    """The body's clocks (needs.md), as they now stand: minutes each need has gone without past critical, minutes it
+    has been eased below warning since, and the minutes the hero has been awake."""
+
+    type: Literal["body_clocked"] = "body_clocked"
+    deprived: dict[str, int] = Field(default_factory=dict)
+    recovering: dict[str, int] = Field(default_factory=dict)
+    awake_minutes: int = Field(default=0, ge=0)
+
+
+class AttributesWorn(_Change):
+    """The attribute points going without has worn away, by the need that wore them, as they now stand (needs.md);
+    the hero's own ``stats`` are never touched."""
+
+    type: Literal["attributes_worn"] = "attributes_worn"
+    worn: dict[str, dict[str, int]] = Field(default_factory=dict)
+
+
+class MaximumsChanged(_Change):
+    """Each pool's factor in hundredths (needs.md: worn Constitution and effects); the reducer sets each pool's most
+    from its ``base_max`` by it and holds the current under it."""
+
+    type: Literal["maximums_changed"] = "maximums_changed"
+    hp: int = Field(default=100, ge=1)
+    stamina: int = Field(default=100, ge=1)
+    mana: int = Field(default=100, ge=1)
+
+
+class EffectGained(_Change):
+    """A timed effect on the hero (well fed, sick; needs.md) until ``expires_at`` on the campaign clock; one of a kind,
+    so gaining one again replaces it."""
+
+    type: Literal["effect_gained"] = "effect_gained"
+    kind: str = Field(min_length=1)
+    expires_at: int = Field(ge=0)
+
+
+class EffectEnded(_Change):
+    """A timed effect over: its time ran out, or a better one replaced it."""
+
+    type: Literal["effect_ended"] = "effect_ended"
+    kind: str = Field(min_length=1)
+
+
+class Foraged(_Change):
+    """A search of a place for food or water (needs.md), counted for the day it was made, found or not."""
+
+    type: Literal["foraged"] = "foraged"
+    location_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+    kind: Literal["food", "water"]
+
+
+class WaterskinChanged(_Change):
+    """The water the hero carries, as it now stands: draughts, and whether it is clean (needs.md)."""
+
+    type: Literal["waterskin_changed"] = "waterskin_changed"
+    draughts: int = Field(ge=0)
+    quality: Literal["clean", "foul"] = "clean"
+
+
 # A quest's statuses (dynamic-quests.md): ``held`` a story quest made but not yet offered, ``inactive`` set aside by
 # the player (the world keeps running), ``awaiting_chapter`` a story waiting for its next chapter, ``abandoned`` given
 # up after taking it on, ``expired`` an offer that lapsed.
@@ -674,6 +743,7 @@ class DefeatRecorded(_Change):
 
     type: Literal["defeat_recorded"] = "defeat_recorded"
     defeats: int = Field(ge=1)
+    reason: Literal["defeated", "starved", "parched"] = "defeated"  # a lost fight, or going without (needs.md)
 
 
 class CampaignEnded(_Change):
@@ -935,10 +1005,51 @@ class FactEffectsAdded(_Change):
     effects: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class WaysideCardAdded(_Change):
+    """An encounter the game master cast for a region's roads (encounters.md, Q-86 to Q-90), checked by code, added to
+    the region's deck; arriving somewhere wild there may draw it. The deck's cards that can no longer be met (``dropped``:
+    a stranger a town has since given the same name) leave it."""
+
+    type: Literal["wayside_card_added"] = "wayside_card_added"
+    region_id: str = Field(min_length=1)
+    card: dict[str, Any] = Field(default_factory=dict)
+    dropped: tuple[str, ...] = ()
+
+
+class EncounterOpened(_Change):
+    """A wayside encounter begins where the hero stands: the card drawn (taken from its region's deck), and its
+    strangers joining the world's people for as long as it lasts (``people``: each a person's row, and a seller's
+    ``provider`` and ``offers``), present with the hero."""
+
+    type: Literal["encounter_opened"] = "encounter_opened"
+    encounter: dict[str, Any] = Field(default_factory=dict)
+    people: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class EncounterAdvanced(_Change):
+    """A wayside encounter as the turn leaves it (who the hero helped, the fight it led to)."""
+
+    type: Literal["encounter_advanced"] = "encounter_advanced"
+    encounter: dict[str, Any] = Field(default_factory=dict)
+
+
+class EncounterEnded(_Change):
+    """A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those
+    ``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where
+    they were met."""
+
+    type: Literal["encounter_ended"] = "encounter_ended"
+    encounter_id: str = Field(min_length=1)
+    outcome: str = ""
+    kept: list[str] = Field(default_factory=list)
+    gone: list[str] = Field(default_factory=list)
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
-    | TurnCounted | NeedsChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
+    | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
+    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
@@ -950,7 +1061,7 @@ StateChange = Annotated[
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
-    | DirectionAnswered,
+    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -3725,6 +3725,24 @@ export interface components {
          */
         AssistantToolSpec: core["schemas"]["AssistantToolSpec"];
         /**
+         * AttributesWorn
+         * @description The attribute points going without has worn away, by the need that wore them, as they now stand (needs.md);
+         *     the hero's own ``stats`` are never touched.
+         */
+        AttributesWorn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "attributes_worn";
+            /** Worn */
+            worn?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+        };
+        /**
          * AugmentInstalled
          * @description An augment installed in the hero by a person of the world's installer kind (its item is taken from the pack
          *     by the item change that goes with it).
@@ -3824,6 +3842,31 @@ export interface components {
              * @default
              */
             location: string;
+        };
+        /**
+         * BodyClocked
+         * @description The body's clocks (needs.md), as they now stand: minutes each need has gone without past critical, minutes it
+         *     has been eased below warning since, and the minutes the hero has been awake.
+         */
+        BodyClocked: {
+            /**
+             * Awake Minutes
+             * @default 0
+             */
+            awake_minutes: number;
+            /** Deprived */
+            deprived?: {
+                [key: string]: number;
+            };
+            /** Recovering */
+            recovering?: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "body_clocked";
         };
         /** BuyBack */
         BuyBack: {
@@ -4251,6 +4294,12 @@ export interface components {
             /** Defeats */
             defeats: number;
             /**
+             * Reason
+             * @default defeated
+             * @enum {string}
+             */
+            reason: "defeated" | "starved" | "parched";
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -4390,6 +4439,35 @@ export interface components {
              * @default []
              */
             providers: components["schemas"]["ProviderEconomy"][];
+        };
+        /**
+         * EffectEnded
+         * @description A timed effect over: its time ran out, or a better one replaced it.
+         */
+        EffectEnded: {
+            /** Kind */
+            kind: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "effect_ended";
+        };
+        /**
+         * EffectGained
+         * @description A timed effect on the hero (well fed, sick; needs.md) until ``expires_at`` on the campaign clock; one of a kind,
+         *     so gaining one again replaces it.
+         */
+        EffectGained: {
+            /** Expires At */
+            expires_at: number;
+            /** Kind */
+            kind: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "effect_gained";
         };
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
@@ -4557,6 +4635,26 @@ export interface components {
         };
         /** FailJobRequest */
         FailJobRequest: core["schemas"]["FailJobRequest"];
+        /**
+         * Foraged
+         * @description A search of a place for food or water (needs.md), counted for the day it was made, found or not.
+         */
+        Foraged: {
+            /** Day */
+            day: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "food" | "water";
+            /** Location Id */
+            location_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "foraged";
+        };
         /** GatewayHealth */
         GatewayHealth: core["schemas"]["GatewayHealth"];
         /**
@@ -6195,6 +6293,33 @@ export interface components {
             quantity: number;
         };
         /**
+         * MaximumsChanged
+         * @description Each pool's factor in hundredths (needs.md: worn Constitution and effects); the reducer sets each pool's most
+         *     from its ``base_max`` by it and holds the current under it.
+         */
+        MaximumsChanged: {
+            /**
+             * Hp
+             * @default 100
+             */
+            hp: number;
+            /**
+             * Mana
+             * @default 100
+             */
+            mana: number;
+            /**
+             * Stamina
+             * @default 100
+             */
+            stamina: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "maximums_changed";
+        };
+        /**
          * MemoryNoted
          * @description Something one of the world's people remembers of the hero (docs/rpg/design/memory.md): it replaces the memory
          *     they keep of the same kind, subject and event, and their list is then cut to ``keep`` (the campaign's memories
@@ -6329,6 +6454,21 @@ export interface components {
              * @enum {string}
              */
             type: "needs_changed";
+        };
+        /**
+         * NeedsSet
+         * @description Hunger and thirst brought down to at most these (a setback after starving, needs.md); ``None`` leaves one.
+         */
+        NeedsSet: {
+            /** Hunger At Most */
+            hunger_at_most?: number | null;
+            /** Thirst At Most */
+            thirst_at_most?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "needs_set";
         };
         /** NpcGoal */
         NpcGoal: {
@@ -9094,6 +9234,11 @@ export interface components {
             action: "travel" | "inspect" | "enter" | "talk" | "trade";
             /** Client Action Id */
             client_action_id?: string | null;
+            /**
+             * Confirm Supplies
+             * @default false
+             */
+            confirm_supplies?: boolean;
             /** Definition Revision */
             definition_revision: string;
             /** Overlay Revision */
@@ -12886,7 +13031,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -12986,6 +13131,25 @@ export interface components {
              * @default
              */
             why: string;
+        };
+        /**
+         * WaterskinChanged
+         * @description The water the hero carries, as it now stands: draughts, and whether it is clean (needs.md).
+         */
+        WaterskinChanged: {
+            /** Draughts */
+            draughts: number;
+            /**
+             * Quality
+             * @default clean
+             * @enum {string}
+             */
+            quality: "clean" | "foul";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "waterskin_changed";
         };
         /**
          * WhereaboutsChanged

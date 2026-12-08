@@ -23,6 +23,7 @@ export interface RpgItemDetailPreview {
   summary: string;
   status: string;
   category?: string;
+  size?: string;
 }
 
 interface BuildSelectedItemActionsInput {
@@ -76,5 +77,6 @@ export function buildItemDetailPreview(item: RpgInventoryItemPreview | undefined
     summary: item.description ? `${item.description[0].toUpperCase()}${item.description.slice(1)}.`.replace(/\.\.$/, '.') : 'Nothing more is known of it.',
     status: item.worn ? 'Worn' : 'Carried',
     category: item.category,
+    ...(item.size ? { size: item.size } : {}),
   };
 }

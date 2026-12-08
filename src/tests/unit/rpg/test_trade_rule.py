@@ -59,7 +59,7 @@ def test_buying_pays_takes_the_goods_and_the_stock_and_is_remembered() -> None:
 def test_a_meal_eases_hunger_and_a_room_is_kept_for_the_night() -> None:
     campaign = _campaign()
     meal = bought(campaign["simulation_state"], "I buy a meal from Orik Stonewake.")
-    assert meal.lines[-1] == "It eases your hunger." and _after(campaign, meal)["survival"]["hunger"] == 15
+    assert meal.lines[-1] == "It eases your hunger." and _after(campaign, meal)["survival"]["hunger"] == 37  # a plain meal
     room = bought(campaign["simulation_state"], "I rent a room for the night from Orik.")
     [reserved] = _after(campaign, room)["active_services"]
     assert reserved["offer_id"] == "npc:orik:night" and reserved["status"] == "active"

@@ -1,0 +1,91 @@
+"""The provisions stall (docs/rpg/design/needs.md, Q-82): food and water to be had in every town and city district.
+
+Every settlement (a town and the buildings in it, or a city's district and its venues: ``world/map_atlas.place_fields``)
+gets one stall, made by code at launch and by the document upgrade: ``stall:<settlement>``, always there wherever in
+the settlement the hero stands, selling the staples (meals and drinks eaten at the counter; rations, snacks and
+waterskins by the count) that never sell out, at prices that are shares of the world's own meal. It never buys. The
+world's own sellers come first when they sell the same thing (``rules/economy/trade.buy``).
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.rules.economy.pricing import staple_price
+from app.apps.rpg.rules.survival import LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
+
+STALL_PREFIX = "stall:"
+STALL_NAME = "Provisions stall"
+STAPLES_KIND = "staples"  # the stall's service kind: sold by the count, never bought back
+# Each staple: its label, service kind (meal and drink are eaten at the counter), the item it adds, size, quality.
+STAPLES: dict[str, dict[str, Any]] = {
+    "meal": {"label": "A plain meal", "service_kind": "meal", "kcal": SIZES_KCAL["meal"], "quality": "plain"},
+    "hearty_meal": {"label": "A hearty meal", "service_kind": "meal", "kcal": SIZES_KCAL["feast"], "quality": "good"},
+    "drink": {"label": "A hot drink", "service_kind": "drink", "ml": SIZES_ML["cup"], "quality": "plain"},
+    "ration": {"label": "Travel ration", "service_kind": STAPLES_KIND, "item_id": "item:ration", "category": "food",
+               "kcal": SIZES_KCAL["ration"], "quality": "plain"},
+    "snack": {"label": "Snack", "service_kind": STAPLES_KIND, "item_id": "item:snack", "category": "food",
+              "kcal": SIZES_KCAL["snack"], "quality": "plain"},
+    "waterskin": {"label": "Waterskin", "service_kind": STAPLES_KIND, "item_id": WATERSKIN, "category": "gear"},
+}
+
+
+def is_stall(provider_id: str) -> bool:
+    return provider_id.startswith(STALL_PREFIX)
+
+
+def _coins(total: int) -> dict[str, int]:
+    return {"gold": total // 100, "silver": total // 10 % 10, "copper": total % 10}
+
+
+def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
+    """Each settlement of the world model and the place its stall stands at: the town itself, else the first of the
+    district's places."""
+    found: dict[str, str] = {}
+    locations = _d(world_model.get("locations"))
+    for location_id in sorted(locations):
+        settlement = _s(_d(_d(locations.get(location_id)).get(LAND)).get("settlement"))
+        if settlement and settlement not in found:
+            found[settlement] = settlement if settlement in locations else location_id
+    return found
+
+
+def stall_offers(world_model: Mapping[str, Any], provider_id: str) -> list[dict[str, Any]]:
+    offers = []
+    for key, staple in STAPLES.items():
+        offer: dict[str, Any] = {
+            "offer_id": f"{provider_id}:{key}", "offer_key": key, "provider_id": provider_id,
+            "label": staple["label"], "service_kind": staple["service_kind"], "staple": True,
+            "price": _coins(staple_price(world_model, key)), "stock": None, "quality": staple["quality"]
+            if "quality" in staple else "plain",
+            **({"kcal": staple["kcal"]} if "kcal" in staple else {}), **({"ml": staple["ml"]} if "ml" in staple else {}),
+        }
+        if staple.get("item_id"):
+            fields = {name: staple[name] for name in ("kcal", "quality") if name in staple}
+            offer["effects"] = {"items_added": [{"item_id": staple["item_id"], "name": staple["label"], "quantity": 1,
+                                                 "type": staple["category"], **fields}]}
+        offers.append(offer)
+    return offers
+
+
+def with_stalls(world_model: Mapping[str, Any]) -> dict[str, Any]:
+    """The world model with a provisions stall in each settlement (any it had are made afresh)."""
+    model = dict(world_model)
+    providers = {key: value for key, value in _d(model.get("providers")).items() if not is_stall(str(key))}
+    offers = {key: value for key, value in _d(model.get("offers")).items() if not is_stall(str(key))}
+    model["providers"], model["offers"] = providers, offers  # the world's own meals price the staples
+    stalls: dict[str, Any] = {}
+    stall_offer_rows: dict[str, Any] = {}
+    for settlement, location_id in settlements(model).items():
+        provider_id = f"{STALL_PREFIX}{settlement}"
+        stalls[provider_id] = {"provider_id": provider_id, "provider_name": STALL_NAME, "location_id": location_id,
+                               "settlement": settlement, "always_present": True, "service_kinds": [STAPLES_KIND]}
+        stall_offer_rows[provider_id] = stall_offers(model, provider_id)
+    model["providers"] = {**providers, **stalls}
+    model["offers"] = {**offers, **stall_offer_rows}
+    return model
+
+
+__all__ = ["STALL_NAME", "STALL_PREFIX", "STAPLES", "STAPLES_KIND", "is_stall", "settlements", "stall_offers",
+           "with_stalls"]

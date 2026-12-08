@@ -17,7 +17,6 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import (
     ItemAdded,
     ItemRemoved,
-    NeedsChanged,
     PurseChanged,
     ServiceReserved,
     StateChange,
@@ -27,6 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
+from app.apps.rpg.rules.survival import WATERSKIN
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -38,7 +38,6 @@ CHOKED_TRADE, CHOKED_MARKUP = 40.0, 1.20
 TRUSTED, TRUSTED_DISCOUNT = 50, 0.90
 HAGGLE_DISCOUNT = 0.90
 UNTRADED_GOODS_COPPER = 5  # what a shop pays for goods it does not sell itself: a token
-RELIEF = {"meal": ("hunger", -35), "drink": ("thirst", -30)}
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
 DEALINGS_TOLD = 3  # the most of the hero's past trades with someone that their line's writer is told
 
@@ -78,13 +77,23 @@ class TradeOutcome:
 
 
 def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The sellers where the hero stands: those here and present, and a settlement's provisions stall anywhere in it
+    (``rules/economy/staples.py``, needs.md)."""
+    from app.apps.rpg.rules.survival import land_of
+
     world = _d(_sections.world_model_of(simulation))
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     closed = closed_providers(simulation)  # a seller the world's facts closed (rules/consequences.py)
+    settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
+
+    def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
+        if provider.get("always_present") is True:
+            return bool(settlement) and _s(provider.get("settlement")) == settlement
+        return _s(provider.get("location_id")) == location and (not present or provider_id in present)
+
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
-            if _s(_d(provider).get("location_id")) == location and (not present or provider_id in present)
-            and provider_id not in closed]
+            if here(provider_id, _d(provider)) and provider_id not in closed]
 
 
 def sellers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -97,6 +106,9 @@ def _offers(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> list[
     return [_d(offer) for offer in _l(offers)]
 
 
+offers_of = _offers  # a seller's offers, for the journey's stocking up (session/turn/travel.py)
+
+
 def _today(simulation: Mapping[str, Any]) -> int:
     return routines.clock(simulation) // MINUTES_PER_DAY
 
@@ -106,8 +118,8 @@ def stock_left(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> int |
 
     What a sale left grows back by the offer's ``restock_per_day`` for each day since, up to its stock; an offer the
     world gives no rate is stocked afresh each day (an inn's rooms, the day's meals: economy.md)."""
-    if offer.get("stock") is None:
-        return None  # unlimited
+    if offer.get("stock") is None or offer.get("staple") is True:
+        return None  # unlimited: a staple never sells out (needs.md)
     full = int(offer.get("stock") or 0)
     kept = _d(_d(simulation.get("trade")).get("stock")).get(_s(offer.get("offer_id")))
     if kept is None:
@@ -165,6 +177,9 @@ def _purse(simulation: Mapping[str, Any]) -> int:
     return copper(_d(_d(_sections.inventory_state_of(player)).get("currency") or player.get("currency")))
 
 
+purse = _purse  # the hero's coin in copper, for stocking up for the road (session/turn/travel.py)
+
+
 def _listing(simulation: Mapping[str, Any], provider: Mapping[str, Any], offers: list[dict[str, Any]], *,
              unnamed: bool) -> str:
     listed = ", ".join(f"{_s(offer.get('label'))} ({coins(price_of(simulation, provider, offer)[0])})" for offer in offers)
@@ -190,14 +205,15 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
                    and _slot(_carried(simulation)[target_id]) in _l(_d(offer.get("recipe")).get("slots"))]
         item_id = target_id
     if not matches:
-        if len(candidates) == 1:
-            return TradeOutcome(lines=[_listing(simulation, candidates[0], _offers(simulation, candidates[0]),
-                                                unnamed=True)],
+        if len(candidates) == 1 or (candidates and not target_id):  # nothing named: what each here sells
+            return TradeOutcome(lines=[_listing(simulation, provider, _offers(simulation, provider), unnamed=True)
+                                       for provider in candidates],
                                 kind="listed")
         return TradeOutcome(lines=["No one here sells that."], refused=True, kind="refused")
-    # Several here sell it (a town's made stallholders, population.md): the author's own seller first, else the
-    # first in order; the reading names a seller when the hero speaks to one.
-    provider, offer = min(matches, key=lambda pair: _s(pair[0].get("provider_id")).startswith("pop:"))
+    # Several here sell it (a town's made stallholders, population.md; the provisions stall): the author's own seller
+    # first, then a made one, the stall last; the reading names a seller when the hero speaks to one.
+    provider, offer = min(matches, key=lambda pair: (_s(pair[0].get("provider_id")).startswith("stall:"),
+                                                     _s(pair[0].get("provider_id")).startswith("pop:")))
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     price, why = price_of(simulation, provider, offer)
     left = stock_left(simulation, offer)
@@ -220,7 +236,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
                             refused=True, kind="refused")
     effects = _d(offer.get("effects"))
     # Goods by the count asked, as many as are left and the purse covers; a room, a meal or a drink is one.
-    asked = max(1, min(MOST_AT_ONCE, quantity or 1)) if kind == "shop_goods" else 1
+    asked = max(1, min(MOST_AT_ONCE, quantity or 1)) if kind in {"shop_goods", "staples"} else 1
     count = min(asked, left if left is not None else asked, purse // price if price else asked)
     what = label if count == 1 else f"{count} × {label}"
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price * count, reason=f"bought {what} from {name}")]
@@ -235,11 +251,24 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         changes.append(ItemAdded(item_id=_s(item.get("item_id")), name=_s(item.get("name")) or label,
                                  quantity=max(1, int(item.get("quantity") or 1)) * count, category=_s(item.get("type")),
                                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                                         **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})}))
-    if kind in RELIEF:
-        need, delta = RELIEF[kind]
-        changes.append(NeedsChanged.model_validate({need: delta}))
-        lines.append(f"It eases your {need}.")
+                                         **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {}),
+                                         # food's and drink's size and quality (needs.md)
+                                         **{key: item[key] for key in ("kcal", "ml", "quality") if item.get(key)}}))
+    if any(_s(_d(item).get("item_id")) == WATERSKIN for item in _l(effects.get("items_added"))):
+        changes += full_skins(simulation, count)  # a waterskin is sold full (needs.md)
+    if kind in {"meal", "drink"}:  # eaten at the counter, by its size and quality (needs.md)
+        from app.apps.rpg.rules import survival
+        from app.apps.rpg.rules.economy.pricing import meal_quality
+
+        world = _d(_sections.world_model_of(simulation))
+        quality = _s(offer.get("quality")) or (meal_quality(world, copper(_d(offer.get("price")))) if kind == "meal"
+                                               else "plain")
+        fed = survival.nourishment(simulation, {"category": kind, "quality": quality, "kcal": offer.get("kcal"),
+                                                "ml": offer.get("ml")})
+        now = routines.clock(simulation)
+        eased, said = survival.eaten(simulation, fed, now=now, roll_key=f"{_s(offer.get('offer_id'))}:{now}")
+        changes += eased
+        lines.append(" ".join(part for part in (f"It eases your {fed['need']}.", said) if part))
     if told[1]:
         changes += told[0]
         lines += [f"{name} tells you: {line}" for line in told[1]]
@@ -252,6 +281,17 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
                                    what=what, copper=price * count))
     return TradeOutcome(changes=changes, lines=lines, kind="bought")
+
+
+def full_skins(simulation: Mapping[str, Any], bought: int) -> list[StateChange]:
+    """The water carried once ``bought`` full waterskins join the pack's."""
+    from app.apps.rpg.foundation.state.changes import WaterskinChanged
+    from app.apps.rpg.rules.survival import WATERSKIN_DRAUGHTS, body_of, waterskins
+
+    skin = body_of(simulation)["waterskin"]
+    kept = min(skin["draughts"], WATERSKIN_DRAUGHTS * waterskins(simulation))  # never more than the skins held
+    held = kept + WATERSKIN_DRAUGHTS * bought
+    return [WaterskinChanged(draughts=held, quality=skin["quality"] if kept else "clean")]
 
 
 def _deals_in(simulation: Mapping[str, Any], shop: Mapping[str, Any], name: str) -> bool:
@@ -392,5 +432,5 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "") -
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid)}."], kind="sold")
 
 
-__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "TradeOutcome", "buy", "coins", "copper", "dealings_with", "haggled",
-           "price_of", "sell", "sellers_here", "stock_left"]
+__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "TradeOutcome", "buy", "coins", "copper", "dealings_with", "full_skins",
+           "haggled", "offers_of", "price_of", "purse", "sell", "sellers_here", "stock_left"]

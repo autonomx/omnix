@@ -25,8 +25,8 @@ def test_the_wizards_choices_are_the_settings_a_campaign_starts_with() -> None:
     assert settings.preset() == settings.DEFAULTS
     story = settings.preset(difficulty="story", economy="relaxed", lethality="safe", world_activity="quiet")
     assert story == {**settings.DEFAULTS, "hunger": "slow", "thirst": "slow", "fatigue": "slow",
-                     "road_encounters": "fewer", "checks": "easy", "prices": "low", "damage_taken": "gentle",
-                     "world_activity": "quiet"}
+                     "road_encounters": "fewer", "others_fights": "fewer", "checks": "easy", "prices": "low",
+                     "damage_taken": "gentle", "world_activity": "quiet"}
     harsh = settings.preset(difficulty="harsh", economy="strict", lethality="deadly", world_activity="living_world")
     assert (harsh["thirst"], harsh["checks"], harsh["prices"], harsh["damage_taken"], harsh["world_activity"]) == (
         "fast", "hard", "high", "deadly", "busy")
@@ -61,21 +61,23 @@ def test_a_hardcore_campaigns_settings_only_get_harder() -> None:
 
 
 def test_a_need_rises_at_its_setting_the_same_way_in_a_replay() -> None:
-    from app.apps.rpg.session.turn.world_tick import _needs
+    from app.apps.rpg.rules.survival import elapse
 
     def risen(**chosen: str) -> list[tuple[int, int, int]]:
         document = _set({"manifest": {}, "state": {}, "simulation_state": {"survival": {}}}, **chosen)
         rows = []
-        for key in range(40):
-            change = _needs(document, ticks=1, profile="standard_turn", turn_key=f"turn:{key}")
+        for key in range(40):  # an hour awake each: 2.1 hunger, 4.25 thirst, 2.5 fatigue at Normal (needs.md)
+            lived = elapse(document["simulation_state"], now=0, minutes=60, activity="awake", turn_key=f"turn:{key}")
+            change = next((change for change in lived.changes if change.type == "needs_changed"), None)
             rows.append((change.hunger, change.thirst, change.fatigue) if change else (0, 0, 0))
         return rows
 
-    assert set(risen()) == {(1, 2, 1)}
+    normal = risen()
+    assert {row[0] for row in normal} == {2, 3} and {row[1] for row in normal} == {4, 5}
     off = risen(thirst="off", hunger="fast")
-    assert {row[1] for row in off} == {0} and {row[0] for row in off} == {1, 2}  # 1.5 a turn: one or two
+    assert {row[1] for row in off} == {0} and {row[0] for row in off} == {3, 4}  # 3.15 an hour: three or four
     slow = risen(hunger="slow", thirst="slow")
-    assert {row[1] for row in slow} == {1} and 10 < sum(row[0] for row in slow) < 30  # half of 1: about every other
+    assert {row[1] for row in slow} == {2, 3} and 30 < sum(row[0] for row in slow) < 55  # about 1.05 an hour
     assert slow == risen(hunger="slow", thirst="slow")
 
 
@@ -182,7 +184,7 @@ def test_the_version_21_upgrade_gives_a_campaign_the_settings_its_wizard_choices
     story = upcast_campaign_document(older({
         "difficulty": {"label": "Story"}, "economy": {"pressure": "strict"},
         "combat_lethality": {"lethality": "deadly"}, "world_activity": {"mode": "living_world"}}))
-    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 24
+    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 26
     assert story["simulation_state"]["campaign_rules"] == {"hardcore": False, "settings": settings.preset(
         difficulty="story", economy="strict", lethality="deadly", world_activity="living_world")}
     assert upcast_campaign_document(older(None))["simulation_state"]["campaign_rules"]["settings"] == settings.DEFAULTS

@@ -297,8 +297,10 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
                     "error": "rpg_campaign_ended",
                     "session_id": session_id,
                     "reason": str(ended.get("reason") or "ended"),
-                    "message": "This hero's story has ended: they fell in a hardcore campaign. "
-                               "Start a new campaign to play on.",
+                    "message": "This hero's story has ended: "
+                               + {"starved": "they starved", "parched": "they died of thirst"}.get(
+                                   str(ended.get("reason") or ""), "they fell")
+                               + " in a hardcore campaign. Start a new campaign to play on.",
                 },
             )
 

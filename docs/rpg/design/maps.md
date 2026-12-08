@@ -458,6 +458,62 @@ Tests: `test_drawn_maps.py` (the drawing from a grid; the ground given or not; t
 chain, drawing, card, grid unchanged, no designer asked), `RpgTacticalGrid.test.tsx` (the ground under the grid only
 when the chain names that grid). The published-world golden is unchanged (the turn reads no authored grid).
 
+## Wayside grounds: where a journey stops (Q-83, Q-84, owner 2026-12-07)
+
+The needs package stops a journey partway where going without would start to drain the hero's health, or a night's time
+short of death once it does (Q-85: a journey never kills; needs.md). The
+hero then stands on the road between two places, where there is no map: the card would show an empty region. Owner
+decisions: every stop's ground is designed by the AI as a site's is (Q-83; its plan from the land stands until the
+design lands), and a stop becomes a place of the campaign only when something happens there (Q-84: a camp, foraging,
+a fight, something left behind); otherwise the campaign keeps nothing, and the same spot draws the same ground again.
+
+- **The spot** (`world/map_wayside.py`, pure). `wayside_id(from_id, to_id, along)` names it:
+  `wayside:{nn}:{a}|{b}`, `a` and `b` the road's two places in sorted order and `nn` the twentieth of the way from `a`
+  (01 to 19, rounded: a stop at the very start or end is at that place); `wayside_spot(id)` reads it back. This is
+  the contract with the needs lane: a hero stopped partway stands at `wayside_id(...)` (their `LocationChanged`), and
+  the world map model accepts it as the current place when a road of the graph joins its two places
+  (`map_world_integration._on_a_road`; it is no place the hero knows). A stop in the same twentieth of the same road
+  is the same spot. A building's way to its own town is no road to stop on (no spot).
+- **Where it lies.** On the world map's road between `a` and `b` (drawn whole there; a region map cuts a road at its
+  edge), `nn`/20 of its length from `a`; its region is that of the nearer end (`a` up to 10). The region map is the
+  same drawing for everyone (it never depends on the hero), so the spot is no object on it: the hero's marker stands
+  at the spot, and the card's chain (world, region, the spot's ground) opens the ground.
+- **The land** is read from the world grid (its shore marked) where the spot lies: plain, forest, hills, mountain,
+  desert, swamp, tundra or volcanic ground, the coast, the edge of a settled place. A road keeps to easy ground, so a
+  spot on open ground takes the commonest other land within three cells each way when ten of the 49 are that land (a
+  valley road between hills is in the hills; a copse beside the road is not a forest). A river within a cell makes it
+  a river's side (not in a desert or on the coast). A trail is drawn a cell wide.
+- **Its plan** (`map_site_plans`, kind `wayside`): open ground, the road across it from the way in to the far edge,
+  its verges by the land (trees in a forest, boulders and rockfall in hills, reeds and pools in a swamp, dunes and
+  stones in a desert), water along the far side by a river or the sea. It is a site's ground
+  (`interior:generated:{spot}`), so everything a ground has, it has: the card, the local grid (One layout: the hero
+  arrives at the way in), people placed by the ground's rule.
+- **Designed** (Q-83): the first time it is drawn, as any site's ground, off the request: its name is "The road
+  between {a} and {b}" ("trail" for a trail), its description says what the land is and where the road leads, its
+  kind is `wayside`, and its scope is the campaign's (it is none of the world's places). The design is kept outside
+  the campaign document, as every design is (`omnix_rpg_map_interior_designs`), so a second stop at the spot shows the
+  same ground; a player's redesign works as on any site.
+- **Kept as a place** (Q-84) is campaign state: a place row the world model gains when something happens at the spot,
+  so it is a known place on the maps and can be travelled to. It needs a document version, after the needs lane's
+  (25), and is built after that lane lands. Until then a spot is drawn while the hero stands there.
+
+- **The road on the ground.** An open plan may name a road (`InteriorPlan.road`: a road two cells wide, a trail
+  one): it runs from the way in straight to the far edge, through rock in its way, over water only on a bridge
+  (`bridge`, a river's), else to the water's edge; nothing is placed on it. A designed wayside keeps its road whatever
+  its design lays out.
+
+Built (2026-12-07, phases 1 to 4): the spot and its land (`world/map_wayside.py`), the plans by land
+(`map_site_plans.wayside_plan`), the road (`map_interior_assembler`), `DrawnMaps.wayside`, `place_of`, `place_name`
+and `description` (the chain, the ground, the kind, the parent region, who may open it, the hero's marker where they
+stopped on the world and region maps), the design asked on the first drawing with the wayside's name and description
+(the map routes), and the turn's local grid on the ground (`drawn_room` follows the chain). Not built: kept places
+(phase 5, Q-84), after the needs lane; nothing makes a hero stop partway until that lane does. Tests:
+`test_wayside_grounds.py` (the id; the chain, card, ground and design for a hero standing at a spot; the marker; the
+drawing shared by every campaign; a stop on no road; a design keeps the road; every land's road, with and without a
+trail; the land read; the turn's grid). On Aurelia, the halfway stops of its roads read forest, hills (Cloudspine's
+valley road) and forest; the guild's way to its village is no spot. The published-world golden is unchanged (no
+journey in its scenario stops on the road).
+
 ## Out of scope
 
 - Moving the hero by clicking on the town or interior map outside a fight (the hero's square in a drawn room follows

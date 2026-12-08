@@ -426,7 +426,10 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
              "effect": clean_text(item.get("effect") or item.get("description")),
              # How it is worn or wielded and fights, as the world wrote it (a slot and its numbers): a world's own
              # gear, not only the kinds the engine knows by name.
-             **({"equipment": dict(_mapping(item.get("equipment")))} if _mapping(item.get("equipment")) else {})}
+             **({"equipment": dict(_mapping(item.get("equipment")))} if _mapping(item.get("equipment")) else {}),
+             # food's and drink's own quality and size, as authored (needs.md)
+             **{key: item[key] for key in ("quality", "kcal", "ml") if isinstance(item.get(key), (str, int))
+                and item.get(key)}}
             for item in lore_rows(canon, "items")  # as authored, else the lore's (a world written as lore)
             if clean_text(item.get("id"))
         ],

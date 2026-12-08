@@ -64,14 +64,22 @@ def world_graph_source(session: Mapping[str, Any]) -> dict[str, Any]:
     if not places:
         return {}
     here = _first_text(_mapping(_sections.player_state_of(simulation)).get("location_id"), simulation.get("location_id"))
+    from app.apps.rpg.world.map_wayside import wayside_spot
+
+    routes = [route for route in _sequence(world.get("routes")) if _mapping(route).get("id")]
+    spot = wayside_spot(here)
+    on_a_road = spot is not None and any(  # the graph's roads only: one with no id is none of the map's
+        {str(_mapping(route).get("from_id") or _mapping(route).get("from") or ""),
+         str(_mapping(route).get("to_id") or _mapping(route).get("to") or "")} == set(spot.ends) for route in routes)
     return {
         "schema_version": WORLD_GRAPH_SCHEMA_VERSION,
         "seed": _int(simulation.get("seed"), fallback=0),
         "locations": {key: {"name": _mapping(row).get("name"), "region_id": _mapping(row).get("region_id"),
                             "services": list(_string_sequence(_mapping(row).get("services")))}
                       for key, row in places.items()},
-        "routes": [route for route in _sequence(world.get("routes")) if _mapping(route).get("id")],
-        "current_location_id": here if here in places else "",
+        "routes": routes,
+        # a stop partway along a road (map_wayside) is the hero's place too: the map model checks its road
+        "current_location_id": here if here in places or on_a_road else "",
         # Where the hero has been, and where the roads from here lead (known, as the place's exits are in play).
         "discovered_location_ids": [place for place in (*_string_sequence(simulation.get("visited_locations")),
                                                         *_mapping(_mapping(places.get(here)).get("exits")).values())
@@ -104,14 +112,14 @@ def canonical_world_map_model(session: Mapping[str, Any]) -> CanonicalWorldMapMo
         state.get("current_location_id"),
         _mapping(state.get("player")).get("location_id"),
     )
-    if current_location_id and current_location_id not in graph.locations:
+    if current_location_id and current_location_id not in graph.locations and not _on_a_road(graph, current_location_id):
         raise MapWorldIntegrationError("current_location_not_in_world_graph", current_location_id)
     discovered = {
         item
         for item in _string_sequence(raw.get("discovered_location_ids"))
         if item in graph.locations
     }
-    if current_location_id:
+    if current_location_id in graph.locations:  # a stop on a road is no place to know (maps.md, "Wayside grounds")
         discovered.add(current_location_id)
     bindings = {
         str(key): str(value)
@@ -493,6 +501,15 @@ def _sequence(value: object) -> tuple[object, ...]:
 
 def _string_sequence(value: object) -> tuple[str, ...]:
     return tuple(sorted({str(item).strip() for item in _sequence(value) if str(item).strip()}))
+
+
+def _on_a_road(graph: RpgRegionGraph, location_id: str) -> bool:
+    """A stop partway along a road of the graph (``map_wayside.wayside_id``): both its places on the graph, a road
+    between them."""
+    from app.apps.rpg.world.map_wayside import joined, wayside_spot
+
+    spot = wayside_spot(location_id)
+    return spot is not None and all(end in graph.locations for end in spot.ends) and joined(graph.routes, spot)
 
 
 def _first_text(*values: object) -> str:

@@ -174,6 +174,14 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     return [], []
 
 
+def dangerous(simulation: Mapping[str, Any], region_id: str) -> bool:
+    """Whether a pressure of ``region_id`` is above ``ENCOUNTER_FLOOR``: its roads hold danger (encounters.md)."""
+    world_model, runtime = _d(_sections.world_model_of(simulation)), _runtime(simulation)
+    return bool(region_id) and any(
+        _pressure_region(world_model, pressure) == region_id
+        and _severity(runtime, _s(pressure["pressure_id"])) > ENCOUNTER_FLOOR for pressure in _pressures(runtime))
+
+
 def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     """The creature that bars the hero's way where they have just arrived (its id), or "": only where no one lives,
     in a region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; one of the
@@ -208,5 +216,5 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     return ""
 
 
-__all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "lever_pulls",
-           "pressure_offers", "road_encounter"]
+__all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "dangerous",
+           "lever_pulls", "pressure_offers", "road_encounter"]

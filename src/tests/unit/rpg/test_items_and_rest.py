@@ -44,7 +44,7 @@ def test_food_eases_hunger_and_other_things_cannot_be_used_like_that() -> None:
     campaign = _campaign(items=[BREAD, {"item_id": "rope", "name": "Rope", "qty": 1, "category": "tool"}])
     bread = use_item(campaign["simulation_state"], "item:bread")
     assert bread.lines == ["You eat the Lantern Bread. It eases your hunger."]
-    assert _after(campaign, bread)["survival"]["hunger"] == 25
+    assert _after(campaign, bread)["survival"]["hunger"] == 37  # unsized food is a meal: 800 kcal, 13 points
     rope = use_item(campaign["simulation_state"], "rope")
     assert rope.refused and rope.changes == [] and rope.lines == ["The Rope is not something you can use like that."]
 

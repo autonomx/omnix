@@ -66,6 +66,7 @@ function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
         <span className="rpg-item-detail-icon" aria-hidden="true">{detail.icon}</span>
         <div>
           {detail.category ? <p className="eyebrow">{detail.category}</p> : null}
+          {detail.size ? <p className="rpg-item-size">{detail.size}</p> : null}
           <h4>{detail.itemName}</h4>
         </div>
         <small>{detail.countLabel}</small>

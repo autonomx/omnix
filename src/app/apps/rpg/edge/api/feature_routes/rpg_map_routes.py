@@ -35,6 +35,8 @@ class RpgMapActionRequestBody(_TypedRequestModel):
     overlay_revision: int = _typed_field(ge=0)
     route_id: str | None = None
     client_action_id: str | None = None
+    # The player went on when the journey was asked first (needs.md): the pack will not see it through.
+    confirm_supplies: bool = False
 
 
 class RpgMapDefinitionResponse(BaseModel):
@@ -259,8 +261,14 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         destination = str(action_result.get("current_location_id") or action_result.get("target_location_id") or "")
         if (action_request.action in {"travel", "enter"} and not result.get("idempotent") and destination in world_places):
             # A journey in the campaign's own world is a turn (the travel rule moves the hero; the map follows).
-            saved = _map_travel_turn(session_id, destination, action_request)
-            action_result = {**action_result, "current_location_id": destination, "changed": True}
+            saved = _map_travel_turn(session_id, destination, action_request,
+                                     confirm_supplies=request_body.confirm_supplies)
+            from app.apps.rpg.foundation.state.access import simulation_state_of
+            from app.apps.rpg.rules.routines import hero_location
+
+            # where the journey left the hero: there, a place before a harder road, or taken in after a death
+            arrived = hero_location(simulation_state_of(saved) or {}) or destination
+            action_result = {**action_result, "current_location_id": arrived, "changed": True}
         elif on_drawn_map and action_result.get("changed") is True and not result.get("idempotent"):
             # Nothing on a drawn map changes a campaign but a turn (owner, 2026-12-05).
             raise HTTPException(status_code=409, detail={"ok": False, "error": "map_action_not_available",
@@ -367,7 +375,7 @@ def _redesign(session: dict[str, Any], maps: Any, location_id: str, instructions
     try:
         request_interior_redesign(
             scope=f"campaign:{MetaSection.from_document(session).campaign_id}", location_id=location_id,
-            name=maps.names.place(location_id), description=maps.place_text.get(location_id, ""),
+            name=maps.place_name(location_id), description=maps.description(location_id),
             art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
             current=designs.designs.get(location_id), change=instructions, site=maps.site_kind(location_id))
     except RedesignRefused as exc:
@@ -461,8 +469,10 @@ def _atlas_call(call: Any) -> Any:
         raise HTTPException(status_code=409, detail={"ok": False, "error": str(exc) or "map_atlas_unavailable"}) from exc
 
 
-def _map_travel_turn(session_id: str, destination: str, action_request: Any) -> dict[str, Any]:
-    """The journey as a structured-action turn; the campaign as it stands after it."""
+def _map_travel_turn(session_id: str, destination: str, action_request: Any, *,
+                     confirm_supplies: bool = False) -> dict[str, Any]:
+    """The journey as a structured-action turn; the campaign as it stands after it. A journey the pack will not see
+    through is refused first (409 ``travel_supplies_confirm``, with what to buy here), unless ``confirm_supplies``."""
     import uuid
 
     from app.apps.rpg.edge.api.turn_pipeline import submit_rpg_turn
@@ -470,7 +480,8 @@ def _map_travel_turn(session_id: str, destination: str, action_request: Any) -> 
     payload = submit_rpg_turn(
         session_id=session_id, command=f"I travel to {destination} by the map.",
         submission_id=f"map:{getattr(action_request, 'client_action_id', None) or uuid.uuid4().hex}", source="world_map",
-        action={"turn_kind": "structured_action", "type": "map_travel", "location_id": destination})
+        action={"turn_kind": "structured_action", "type": "map_travel", "location_id": destination,
+                **({"confirm_supplies": True} if confirm_supplies else {})})
     if payload.get("ok") is False:
         detail = {key: value for key, value in payload.items() if key != "status_code"}
         raise HTTPException(status_code=int(payload.get("status_code") or 409), detail=detail)
@@ -595,7 +606,7 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
         request_interior_design(
             campaign_id=MetaSection.from_document(session).campaign_id,
             world_id=WorldSection.from_document(session).world_id, scope=scope, location_id=location_id,
-            name=maps.names.place(location_id), description=maps.place_text.get(location_id, ""),
+            name=maps.place_name(location_id), description=maps.description(location_id),
             art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
             site=maps.site_kind(location_id))
     except Exception:  # noqa: BLE001 - asking for a design never fails the map it was asked from

@@ -19,18 +19,19 @@ from app.apps.rpg.foundation.state.changes import (
     ItemPickedUp,
     ItemRemoved,
     ItemUnequipped,
-    NeedsChanged,
     RegardChanged,
     StateChange,
+    WaterskinChanged,
 )
+from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat.stakes import WOUNDED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
 
 HEAL_SHARE = 0.30
 MIN_HEAL = 10
+_EDIBLE = survival.FOOD_KINDS | survival.DRINK_KINDS
 GIFT_REGARD = 5  # a gift warms its receiver a little
 GIFT_TRUST_CEILING = 25  # but gifts alone win no one's trust (dialogue's friendly stance is at 50)
-RELIEF = {"food": ("hunger", -25), "drink": ("thirst", -30)}
 
 
 @dataclass(frozen=True)
@@ -80,11 +81,20 @@ def _quantity(quantity: int | None, everything: bool, held: int) -> int:
     return max(1, min(held, quantity)) if quantity else 1
 
 
-def use_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
+def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "") -> ItemOutcome:
     item = _find(_pack(simulation), item_id)
     if not item:
         return ItemOutcome(lines=["You carry nothing like that."], refused=True)
     name, kind = _s(item.get("name")) or _id(item), _kind(simulation, item)
+    if _id(item) == survival.WATERSKIN:  # a draught from it; the skin stays (needs.md)
+        draught = survival.waterskin_draught(simulation)
+        if not draught:
+            return ItemOutcome(lines=["Your waterskin is empty."], refused=True)
+        skin = survival.body_of(simulation)["waterskin"]
+        drunk, said = survival.eaten(simulation, draught, now=routines.clock(simulation), roll_key=turn_key or "drink")
+        return ItemOutcome([WaterskinChanged(draughts=skin["draughts"] - 1, quality=skin["quality"]), *drunk],
+                           [" ".join(part for part in ("You drink from your waterskin. It eases your thirst.", said)
+                                     if part)], minutes=5)
     used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1)]
     if kind == "potion":
         player = _d(_sections.player_state_of(simulation))
@@ -99,11 +109,12 @@ def use_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
                 condition for condition in held if condition.get("kind") != WOUNDED)))
             lines.append("Your wound closes.")
         return ItemOutcome(changes, lines, minutes=10)
-    if kind in RELIEF:
-        need, delta = RELIEF[kind]
-        verb = "eat" if kind == "food" else "drink"
-        return ItemOutcome([*used, NeedsChanged.model_validate({need: delta})], [f"You {verb} the {name}. It eases your {need}."],
-                           minutes=10)
+    fed = survival.nourishment(simulation, item)
+    if fed:  # by its size and quality (needs.md, Q-79): a good meal leaves the hero well fed; spoiled food may sicken
+        verb = "eat" if fed["need"] == "hunger" else "drink"
+        eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item))
+        return ItemOutcome([*used, *eased], [" ".join(part for part in (
+            f"You {verb} the {name}. It eases your {fed['need']}.", said) if part)], minutes=10)
     return ItemOutcome(lines=[f"The {name} is not something you can use like that."], refused=True)
 
 
@@ -178,7 +189,7 @@ def _slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     if own:  # where the world says it is worn or wielded
         return own
     kind = _kind(simulation, item)
-    if kind == "potion" or kind in RELIEF:  # eaten or drunk, never worn (Lantern Bread is no lantern)
+    if kind == "potion" or kind in _EDIBLE:  # eaten or drunk, never worn (Lantern Bread is no lantern)
         return ""
     words = set(re.findall(r"[a-z]+", f"{kind} {_s(item.get('name'))}".casefold()))
     return next((slot for slot, names in _SLOT_WORDS if words & set(names)), "")
@@ -222,7 +233,7 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     """What these rules let the hero do with a carried thing: use it (a potion, food or drink), put it on or away (it
     has a place), drop it, or offer it for sale (the trade rule finds the buyer, or says there is none)."""
     kind, slot = _kind(simulation, item), _slot(simulation, item)
-    usable = ("use",) if kind == "potion" or kind in RELIEF else ()
+    usable = ("use",) if kind == "potion" or kind in _EDIBLE or _id(item) == survival.WATERSKIN else ()
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
     return (*usable, *wearable, "drop", "sell")
 

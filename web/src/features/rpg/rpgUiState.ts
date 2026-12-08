@@ -2,7 +2,7 @@ import type { AssetListResponse, JobListResponse, ReportListResponse } from '../
 import { jobProgressPercent } from '../../api/jobProgress';
 import { buildInteractionStoryMessages, buildJournalDetail, buildJournalEntries, buildRecentEvents, buildRpgTurnJobTimelineEvents, buildStoryMessages, buildTimelineEvents } from './rpgStoryState';
 import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, npcRelationships, partyMembers, previewHere, previewHeroSummary, previewJobs, previewSessionSummary, previewSurvival, previewWorldStateRows, quickActions } from './rpgUiPreview';
-import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
+import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 
@@ -308,12 +308,43 @@ function buildSurvivalState(session: RpgSession | undefined): RpgSurvivalPreview
     value: `${reading(id).value} / 100`,
   });
 
+  // The body over time (needs.md): the rules say it; the screen only words it.
+  const skin = recordValue(needs?.waterskin);
+  const carried = firstNumber(skin?.carried) ?? 0;
+  const draughts = firstNumber(skin?.draughts) ?? 0;
+  const waterskin = carried
+    ? `${draughts} of ${firstNumber(skin?.holds) ?? 0} draughts${skin?.quality === 'foul' ? ', foul' : ''}`
+    : 'No waterskin';
+  const effects = firstArray(needs?.effects).flatMap((row) => {
+    const effect = recordValue(row);
+    const label = firstString(effect?.label);
+    return label ? [{ kind: firstString(effect?.kind) ?? '', label, timeLeft: timeLeft(firstNumber(effect?.minutes_left) ?? 0) }] : [];
+  });
+  const worn = Object.fromEntries(Object.entries(recordValue(needs?.worn) ?? {})
+    .flatMap(([attribute, points]) => (typeof points === 'number' && points > 0 ? [[attribute, points]] : [])));
+  const goingWithout = recordValue(needs?.going_without);
+  const warnings = [
+    ...(['hunger', 'thirst'] as const).flatMap((id) => {
+      const stage = firstString(goingWithout?.[id]);
+      const what = id === 'hunger' ? 'Without food' : 'Without water';
+      return stage ? [`${what}: ${stage}`] : [];
+    }),
+    ...(Object.keys(worn).length ? [`Weakened: ${Object.entries(worn).map(([name, points]) => `${name} −${points}`).join(', ')}`] : []),
+  ];
+  const fatiguePenalty = firstNumber(needs?.fatigue_penalty) ?? 0;
+
   return {
     actions: [
-      { label: 'Eat', icon: 'E', command: 'I eat rations' },
-      { label: 'Drink', icon: 'D', command: 'I drink water' },
+      { label: 'Eat', icon: 'E', command: 'I eat a ration' },
+      { label: 'Drink', icon: 'D', command: 'I drink from my waterskin' },
+      { label: 'Find water', icon: 'W', command: 'I look for water nearby' },
+      { label: 'Forage', icon: 'F', command: 'I forage for food' },
       { label: 'Rest', icon: 'R', command: 'I rest' },
     ],
+    effects,
+    fatiguePenalty,
+    waterskin,
+    worn,
     detail: status === 'Critical'
       ? 'Immediate survival relief is recommended.'
       : status === 'Warning'
@@ -322,9 +353,15 @@ function buildSurvivalState(session: RpgSession | undefined): RpgSurvivalPreview
     needs: [need('hunger', 'Hunger'), need('thirst', 'Thirst'), need('fatigue', 'Fatigue')],
     source: 'live',
     status,
-    // The rules keep no warnings beside the levels; the preview shows what they look like.
-    warnings: [],
+    warnings: [...warnings, ...(fatiguePenalty ? [`Exhausted: −${fatiguePenalty} to every check and attack`] : [])],
   };
+}
+
+/** Game minutes left, as the screen says them: "5 h 20 min", "40 min". */
+function timeLeft(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours ? `${hours} h${rest ? ` ${rest} min` : ''}` : `${rest} min`;
 }
 
 /** What a person here remembers of the hero, as the rules keep it (memory.md): each memory's day and words. */
@@ -373,6 +410,8 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
   const roots = getSessionRecords(session);
   const quests = firstArray(...roots.flatMap((root) => [root.quests, root.active_quests, root.objectives, recordValue(root.journal)?.quests]));
   if (!quests.length) return [];
+  const people = peopleNames(session);
+  const places = placeNames(session);
   return quests.flatMap((quest, index) => {
     const record = recordValue(quest) ?? { title: quest };
     // A story the game master made but no one has offered yet is not the hero's to see (dynamic-quests.md, 3).
@@ -380,13 +419,45 @@ function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
     const title = firstString(record.title, record.name, record.id) ?? `Quest ${index + 1}`;
     const detail = firstString(record.detail, record.description, record.objective, record.next_step, record.summary) ?? '';
     const id = firstString(record.quest_id, record.id);
-    const giver = firstString(record.giver_name, record.offered_by_name);
+    const giverId = firstString(record.giver_id, record.offered_by);
+    const giver = firstString(record.giver_name, record.offered_by_name) ?? (giverId ? people.get(giverId) : undefined);
+    const where = firstArray(record.locations).flatMap((row) => {
+      const name = typeof row === 'string' ? places.get(row) : undefined;
+      return name ? [name] : [];
+    });
     return [{
       icon: questIcon(record.status), title, detail, status: firstString(record.status),
       ...(id ? { id } : {}), ...(record.archived === true ? { archived: true } : {}),
       ...(record.story === true ? { story: true } : {}), ...(giver ? { giver } : {}),
+      ...(where.length ? { places: where } : {}),
+      ...questProgress(record),
+      ...questRewards(record),
     }];
   });
+}
+
+/** Where a quest of steps stands: the step it is on, how many there are, and the summaries of those done. The
+ * steps ahead are not shown: what comes next is the story's to tell. */
+function questProgress(record: Record<string, unknown>): Pick<RpgQuestPreview, 'step' | 'steps' | 'done'> {
+  const steps = firstArray(record.steps).map((row) => firstString(recordValue(row)?.summary) ?? '');
+  if (!steps.length) return {};
+  const status = firstString(record.status) ?? '';
+  const finished = status === 'completed' || status === 'complete';
+  const stage = Math.max(0, Math.min(steps.length, firstNumber(recordValue(record.progress)?.stage) ?? 0));
+  const reached = finished ? steps.length : stage;
+  const done = steps.slice(0, reached).filter(Boolean);
+  return { step: Math.min(reached + 1, steps.length), steps: steps.length, ...(done.length ? { done } : {}) };
+}
+
+function questRewards(record: Record<string, unknown>): Pick<RpgQuestPreview, 'rewards'> {
+  const rewards = firstArray(record.rewards).flatMap((row) => {
+    if (typeof row === 'string') return row.trim() ? [row.trim()] : [];
+    const reward = recordValue(row);
+    const label = firstString(reward?.label, reward?.name, reward?.item_name, reward?.summary);
+    const amount = firstNumber(reward?.amount, reward?.quantity, reward?.count);
+    return label ? [amount !== undefined && amount !== 1 ? `${formatNumber(amount)} ${label}` : label] : [];
+  });
+  return rewards.length ? { rewards } : {};
 }
 
 function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemPreview[] {
@@ -416,8 +487,19 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
       category: firstString(record.category, record.type),
       description: firstString(record.description),
       worn: typeof record.worn === 'boolean' ? record.worn : undefined,
+      size: itemSize(record),
     };
   });
+}
+
+/** Food's or drink's size and quality as the player view gives them (needs.md); undefined for anything else. */
+function itemSize(record: Record<string, unknown>): string | undefined {
+  const kcal = firstNumber(record.kcal);
+  const ml = firstNumber(record.ml);
+  const amount = kcal !== undefined ? `${formatNumber(kcal)} kcal` : ml !== undefined ? `${formatNumber(ml)} ml` : '';
+  if (!amount) return undefined;
+  const quality = firstString(record.quality);
+  return quality && quality !== 'plain' ? `${amount}, ${quality}` : amount;
 }
 
 function buildQuickActions(session: RpgSession | undefined): RpgQuickActionPreview[] {

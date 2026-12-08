@@ -8,7 +8,7 @@ interface RpgSurvivalCardProps {
 
 /** Whether the hero's needs call for attention now: the rail shows them then, and the character sheet always. */
 export function survivalIsPressing(survival: RpgSurvivalPreview): boolean {
-  return survival.status !== 'Stable' || survival.warnings.length > 0;
+  return survival.status !== 'Stable' || survival.warnings.length > 0 || Boolean(survival.effects?.length);
 }
 
 /** Hunger, thirst and fatigue, and what eases them. */
@@ -35,6 +35,16 @@ export function RpgSurvivalCard({ onSelectCommand, survival }: RpgSurvivalCardPr
           </div>
         ))}
       </div>
+      {survival.waterskin ? (
+        <p className="rpg-survival-water"><span>Waterskin</span> <strong>{survival.waterskin}</strong></p>
+      ) : null}
+      {survival.effects?.length ? (
+        <ul className="rpg-survival-effects" aria-label="Effects">
+          {survival.effects.map((effect) => (
+            <li key={effect.kind}><strong>{effect.label}</strong> <span>{effect.timeLeft} left</span></li>
+          ))}
+        </ul>
+      ) : null}
       {survival.warnings.length ? (
         <div role="group" className="rpg-survival-warnings" aria-label="Survival warnings">
           {survival.warnings.map((warning) => <span key={warning}>{warning}</span>)}

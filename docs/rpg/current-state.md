@@ -98,6 +98,34 @@ The four strict xfails in the playthrough suite:
   (`scripts/rpg_direction_eval.py`): allowed directions taken up 13 of 15 (target 80%), impossible ones never done,
   no secret leaked. Gates: RPG unit, playthrough, prompt and session suites, the published-world golden re-recorded,
   web tests, typecheck, ruff and lint.
+- Needs over time and going without (Q-76, Q-78 to Q-82; [needs.md](design/needs.md), "As built"): built
+  2026-12-07, uncommitted. Needs rise by the hour of what the hero does; a journey walks its days in stops, eats and
+  drinks from the pack, fills the waterskin where water is free and camps; before a road the pack will not see through
+  the game asks first, with "Buy what the road needs" and "Go on anyway" (typed travel's cards; map travel's 409
+  `travel_supplies_confirm`); foraging, filling and boiling (`provision`). Past critical, going without wears
+  attributes and their maximums, then drains health to death (30 days without food, 3 without water); death is the
+  setback, final only in hardcore; fatigue past critical a penalty and at 100 a forced sleep; food in calories and
+  drink in millilitres with quality and Well fed and Sick effects; Settings → Needs (a new game at Mild); a provisions
+  stall in every town and district, free wells, staples that never sell out. Campaign document version 25; intent
+  prompt version 9. Gates (run 2026-12-08 on the tree with the wayside grounds and the new encounter
+  kinds): RPG unit 1,092 passed; playthrough 206; characterization 13; web typecheck clean and RPG web tests 456
+  passed; ruff and lint clean.
+  Open: the narrator's claims about the body are not checked by subject; made sellers' food kinds (Q-29's `sells`
+  rows) not built; the stall is "Provisions stall" in every world; the intent model gate for the `provision` family.
+  A journey never kills (Q-85, owner 2026-12-08): the hero stops partway at `map_wayside.wayside_id` before health
+  would drain (a night's time short of death once it drains) and goes on, or back, from there. Aurelia's 100-turn win rate
+  (5 fights, all won) is pending in `test_balance.py` for the owner: a smaller sample's band, or more fights early.
+- Main story (Q-91 to Q-118 decided 2026-12-08; [main-story.md](design/main-story.md)): plan, not built. An
+  expanding story: it starts personal and hidden, and widens on a scope ladder enforced by code (Personal to Epic),
+  started by the world's author or the player's premise (its destination, not its start). The game master writes
+  each act from what happened. Returning people come back changed. Forces move on a clock and can win only at
+  national stakes. Several story threads run at once (Q-94 changed): one main and up to two grown from finished
+  stories, each standing on its own; crossings must be causal; merges keep both histories and the scope ladder;
+  at most 20 acts a thread, with a runway to Epic for the main thread; stalled, neglected and dormant threads are
+  distinct (Q-115); an opening's other seeds wait while a main thread runs (Q-118). Q-116 (working titles) is Claude's
+  call, open to the owner. The Aurelia sample
+  ([main-story-sample-aurelia.md](design/main-story-sample-aurelia.md)), second draft (act 2 in full, two Ancient acts),
+  waits on the owner's review before Vesper-9 and the starter town are drafted.
 
 ## Open engineering work
 
@@ -181,6 +209,26 @@ The four strict xfails in the playthrough suite:
   drawn room; no fact changes), web RPG suite 450, typecheck, ruff and lint. Not fixed: a published world whose start names
   its map only in the scenario's grid (not on its place) opens on a drawn ground (no shipped world does);
   `web_files_over_600_lines` is 2 (`rpgUiState.ts` from another lane, `RpgWorkspace.tsx` already at HEAD).
+- Wayside grounds (Q-83, Q-84, 2026-12-07, uncommitted; maps.md, "Wayside grounds"): where a journey stops partway
+  (the needs lane's stop, not built yet), the hero stands on a ground of its own: the spot named by its road and how
+  far along (`map_wayside.wayside_id`, the contract with that lane), its land read from the world around it, a road
+  across it, designed by the AI on its first drawing (Q-83); the card, the region map's marker and the turn's local
+  grid show it. Phases 1 to 4 built; phase 5 (a stop kept as a place when something happens there, Q-84) waits for
+  the needs lane's document version. Gates: `test_wayside_grounds.py` (30), the map unit, playthrough and route tests
+  (148), and HEAD with these files alone (a worktree): RPG unit and the published-world golden (1,000 passed, the
+  golden unchanged); ruff and lint. Not looked at in the running app (nothing makes a hero stop partway yet); no
+  model gate for the designer on a wayside.
+- More kinds of encounter (Q-86 to Q-90, 2026-12-08, uncommitted; [encounters.md](design/encounters.md), "More kinds
+  of encounter"): hostile bands that ask a toll, travellers who sell, others' fights to join or stand aside from,
+  situations tried by a check, and game master specials, cast ahead for each region by the wayside call and met on
+  arriving where no one lives (`rules/wayside.py`); a Settings row for each kind; strangers leave the world unless
+  something notable passed. Campaign document v26, intent prompt v10. Gates: RPG unit 1,092 passed
+  (wayside scenarios 37); playthrough 206 passed; characterization 13 passed, the published-world golden re-recorded
+  (only its 32 document hashes changed: the new empty `wayside` section and version 26; no line, outcome or
+  state field moved); ruff and lint clean. Reviewed by an agent in four rounds (eight findings, then three low,
+  then one edge case, all fixed with tests; the fourth found nothing left). Not run: the model gates
+  (the wayside call's cards, the intent family); not looked at in the running app; the chances per kind are a first
+  guess.
 
 ## Content
 

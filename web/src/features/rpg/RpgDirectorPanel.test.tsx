@@ -147,7 +147,7 @@ describe('RpgDirectorPanel', () => {
     // Quests are written in the Game Master panel; the quest log only lists them.
     expect(screen.queryByRole('button', { name: 'Write a quest' })).toBeNull();
     expect(screen.getByText('Chapter 2')).toBeTruthy();
-    expect(screen.getByText('waiting for the one who gives it')).toBeTruthy();
+    expect(screen.getByText('Waiting for the one who gives it')).toBeTruthy();
   });
 });
 

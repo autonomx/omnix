@@ -19,22 +19,16 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping
 
-from app.apps.rpg.foundation.core.determinism import deterministic_rng
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    CampaignEnded,
     CombatAdvanced,
     CompanionHpChanged,
     ConditionsChanged,
-    DefeatRecorded,
     HpChanged,
     ItemAdded,
-    ItemRemoved,
-    LocationChanged,
-    PresenceChanged,
     GuardSet,
-    PhaseEntered,
     PurseChanged,
+    PhaseEntered,
     RegardChanged,
     StateChange,
 )
@@ -50,6 +44,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     current_actor_id,
     default_target_for_actor,
     deterministic_roll,
+    living_actor_ids,
     living_enemy_ids,
     living_party_ids,
     participant,
@@ -57,18 +52,16 @@ from app.apps.rpg.rules.combat.runtime_core import (
 from app.apps.rpg.rules.combat.runtime_turns import next_turn
 from app.apps.rpg.rules.combat.stakes import (
     BATTERED,
-    BATTERED_PENALTY,
-    DEFEAT_HOURS,
     DEFEAT_HP_SHARE,
-    DEFEAT_ITEM_LOSS_CHANCE,
-    DEFEAT_PURSE_SHARE,
     WOUND_RESTS,
     WOUNDED,
     WOUNDED_PENALTY,
     WOUNDING_SHARE,
-    is_hardcore,
+    battered,
+    setback,
 )
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
+from app.apps.rpg.rules.survival import attribute_modifier, fatigue_penalty
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -79,11 +72,13 @@ GUARD_BONUS = 2  # defending: added to the hero's defence until their next turn
 FLEE_SHARE, CALL_SHARE, CALL_CHANCE = 0.30, 0.50, 50
 # Attacking someone: how far they, and everyone who sees it, trust the hero less (combat.md).
 ATTACKED_REGARD, WITNESS_REGARD = -40, -15
+ALLY = "ally"  # the side of those who fight beside the hero for a turn of the road (encounters.md): never the party
 FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing trusts the hero more
 # pass: the hero's turn went on something else (a potion); ability: one of the hero's, its effect given;
 # confront: a foe comes at the hero (the road's danger), and the fight stands at the hero's turn;
 # sneak, parley: before blows are traded, slipping past or talking it down (encounters.md)
-Action = Literal["attack", "flee", "defend", "ability", "pass", "confront", "sneak", "parley"]
+# pay: a hostile band's toll paid before blows are traded (encounters.md, Q-90).
+Action = Literal["attack", "flee", "defend", "ability", "pass", "confront", "sneak", "parley", "pay"]
 PARLEY_DIFFICULTY = "hard"  # talking a foe down (persuading or intimidating it) is hard (encounters.md)
 
 # A person's fighting numbers by what they do (the world rates its creatures, not its people): combat.md.
@@ -141,7 +136,7 @@ def _conditions(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]
 
 def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id: str) -> dict[str, int]:
     row = participant(dict(combat), actor_id)
-    if _s(row.get("side")) == "enemy":
+    if _s(row.get("side")) in {"enemy", ALLY}:  # a foe, or one fighting beside the hero (a caravan's guard): its row's
         hindered = int(_d(row.get("hindered")).get("accuracy") or 0)  # an ability's hindrance, while it lasts
         return {"damage_min": max(1, int(row.get("damage_min") or 1)), "damage_max": max(1, int(row.get("damage_max") or 3)),
                 "accuracy_bonus": int(row.get("accuracy_bonus") or 0) - hindered, "encumbrance_penalty": 0}
@@ -194,7 +189,8 @@ def _level(simulation: Mapping[str, Any]) -> int:
 
 
 def _modifier(simulation: Mapping[str, Any], attribute: str) -> int:
-    return (int(_d(_player(simulation).get("stats")).get(attribute) or 10) - 10) // 2
+    """The hero's modifier as play reads it: worn points and effects included (needs.md)."""
+    return attribute_modifier(simulation, attribute)
 
 
 def _person(simulation: Mapping[str, Any], target_ref: str) -> tuple[str, dict[str, Any]]:
@@ -227,12 +223,17 @@ def _names(text: str, name: str) -> bool:
     return re.search(rf"(?<![a-z0-9]){re.escape(name.casefold())}(?![a-z0-9])", text) is not None
 
 
-def _person_foe(npc_id: str, person: Mapping[str, Any]) -> dict[str, Any]:
-    numbers = _calling_numbers(person)
+def _person_foe(npc_id: str, person: Mapping[str, Any], *, rank: str = "", side: str = "enemy") -> dict[str, Any]:
+    """A person in a fight, with the numbers of what they do, or of ``rank`` (a hostile band's, sized to the hero:
+    encounters.md); on the foes' side, or beside the hero (``ALLY``)."""
+    numbers = _PERSON_NUMBERS[rank] if rank in _PERSON_NUMBERS else _calling_numbers(person)
     rank = next(name for name, row in _PERSON_NUMBERS.items() if row is numbers)
     return {"actor_id": npc_id, "enemy_id": npc_id, "npc_id": npc_id, "definition_id": npc_id, "kind": "person",
-            "name": _s(person.get("name")) or npc_id, "side": "enemy", "max_hp": numbers["hp"], "tags": [rank],
+            "name": _s(person.get("name")) or npc_id, "side": side, "max_hp": numbers["hp"], "tags": [rank],
             **numbers}
+
+
+person_in_fight = _person_foe  # the wayside rule's strangers in a fight (rules/wayside.py)
 
 
 def _stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any]]) -> None:
@@ -250,9 +251,12 @@ def _stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, An
 
 
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
-           left: Mapping[str, Any] | None = None) -> dict[str, Any]:
+           left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
+           allies: tuple[dict[str, Any], ...] = (), toll: int = 0) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
-    left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2)."""
+    left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
+    whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
+    the hero pass (``toll``, Q-90)."""
     hp, max_hp = _hero_hp(simulation)
     armor = int(_d(project_equipment_stats(dict(simulation), actor_id="player").get("stats")).get("armor") or 0)
     participants: dict[str, dict[str, Any]] = {"player": {
@@ -272,6 +276,8 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
     participants[_s(enemy["actor_id"])] = {**enemy, "status_effects": []}
+    for row in (*others, *allies):
+        participants[_s(row["actor_id"])] = {**row, "status_effects": []}
     _stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
     order = build_initiative_order(encounter_id=encounter_id, participants=participants)
@@ -282,7 +288,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     return {"active": True, "encounter_id": encounter_id, "round": 1, "turn_index": 0,
             "current_actor_id": _s(_d(order[0]).get("actor_id")) if order else "player",
             "initiative_order": order, "participants": participants, "combat_log": [], "source": SOURCE,
-            **({"left": dict(left)} if left else {})}
+            **({"left": dict(left)} if left else {}), **({"toll": toll} if toll > 0 else {})}
 
 
 # -- the blows ----------------------------------------------------------------------------------------------------------
@@ -306,7 +312,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     roll = deterministic_roll(combat_seed(combat, kind, actor_id, target_id), 1, 20)
     if disadvantage:
         roll = min(roll, deterministic_roll(combat_seed(combat, kind, actor_id, target_id, 2), 1, 20))
-    penalty = _penalty(conditions, actor_id)
+    penalty = _penalty(conditions, actor_id) + (fatigue_penalty(simulation) if actor_id == "player" else 0)  # Q-80
     total = roll + numbers["accuracy_bonus"] - numbers["encumbrance_penalty"] - penalty
     defense = int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
     # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
@@ -485,7 +491,7 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
         actor = participant(combat, actor_id)
         stunned = _s(combat.pop("pending_skip_turn_actor_id", "")) == actor_id
         standing = _s(actor.get("status") or "active") == "active" and int(actor.get("hp") or 0) > 0
-        target_id = default_target_for_actor(combat, actor_id)
+        target_id = _target_of(combat, actor_id)
         if standing and not stunned and target_id:
             acted = _behaves(simulation, combat, actor_id) if _s(actor.get("side")) == "enemy" else None
             blows.append(acted or _strike(simulation, combat, conditions, actor_id, target_id))
@@ -501,6 +507,17 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
                 actor.pop("hindered", None)
         _advance(combat)
     return blows, ""
+
+
+def _target_of(combat: dict[str, Any], actor_id: str) -> str:
+    """Whom an actor strikes: the first foe standing; a foe beside others turns every other one of them on those
+    fighting beside the hero (a caravan's guards are struck too, not the hero alone)."""
+    if _s(participant(combat, actor_id).get("side")) == "enemy":
+        allies = living_actor_ids(combat, ALLY)
+        foes = living_actor_ids(combat, "enemy")
+        if allies and actor_id in foes and foes.index(actor_id) % 2 == 1:
+            return allies[0]
+    return default_target_for_actor(combat, actor_id)
 
 
 def _party_as_it_stands(simulation: Mapping[str, Any], combat: dict[str, Any]) -> dict[str, Any]:
@@ -556,6 +573,13 @@ def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[l
     return changes, lines
 
 
+def _carried(simulation: Mapping[str, Any]) -> int:
+    """The hero's coin, in copper (the trade rule's reading of the purse)."""
+    from app.apps.rpg.rules.economy.trade import purse
+
+    return purse(simulation)
+
+
 def _copper(purse: Any) -> int:
     purse = _d(purse)
     return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
@@ -563,61 +587,28 @@ def _copper(purse: Any) -> int:
 
 def _defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
             ) -> tuple[list[StateChange], int]:
-    """A lost fight (stakes.md): a setback the hero wakes to, or in hardcore the end. Records it on the section."""
-    player = _player(simulation)
-    foes = [_s(_d(row).get("name")) for row in _d(combat.get("participants")).values()
-            if _s(_d(row).get("side")) == "enemy" and _s(_d(row).get("name"))]
-    defeats = int(player.get("defeats") or 0) + 1
-    changes: list[StateChange] = [DefeatRecorded(defeats=defeats)]
-    if is_hardcore(dict(simulation)):
-        combat["defeat"] = {"hardcore": True, "ended": True, "defeated_by": foes[:1]}
-        return [*changes, CampaignEnded(reason="defeated", defeated_by=tuple(foes[:1]))], 0
+    """A lost fight (stakes.md): the shared setback (``stakes.setback``) the hero wakes to, or in hardcore the end.
+    The hero's health and the party's battered state go through the fight's own record, as its blows do."""
+    foes = tuple(_s(_d(row).get("name")) for row in _d(combat.get("participants")).values()
+                 if _s(_d(row).get("side")) == "enemy" and _s(_d(row).get("name")))
+    fell = setback(simulation, now=routines.clock(simulation), reason="defeated", defeated_by=foes)
+    if fell.record.get("hardcore"):
+        combat["defeat"] = {"hardcore": True, "ended": True, "defeated_by": list(foes[:1])}
+        return fell.changes, 0
     hero = participant(combat, "player")
     max_hp = max(1, int(hero.get("max_hp") or 20))
     hp = max(1, int(max_hp * DEFEAT_HP_SHARE))
     hero.update(hp=hp, status="active")
-    battered: list[str] = []
+    battered_ids: list[str] = []
     for actor_id, rows in conditions.items():
         if not any(row.get("kind") == BATTERED for row in rows):
-            rows.append({"kind": BATTERED, "attack_penalty": BATTERED_PENALTY, "check_penalty": BATTERED_PENALTY,
-                         "until": "full_rest", "source": "defeat", "actor_id": actor_id})
-        battered.append(actor_id)
-    store = _d(_sections.inventory_state_of(player))
-    total = _copper(store.get("currency") or player.get("currency"))
-    lost = max(1, int(total * DEFEAT_PURSE_SHARE)) if total > 0 else 0
-    if lost:
-        changes.append(PurseChanged(delta_copper=-lost, reason="defeat"))
-    item_lost: dict[str, str] = {}
-    if deterministic_rng("defeat.item_loss", defeats - 1).random() < DEFEAT_ITEM_LOSS_CHANCE:
-        worn = {_s(item_id) for item_id in _d(store.get("equipment")).values() if _s(item_id)}
-        carried = [_d(item) for item in _l(store.get("items")) if _d(item)]
-        losable = [item for item in carried if _s(item.get("item_id") or item.get("id")) not in worn
-                   and item.get("equipped") is not True and item.get("quest_item") is not True
-                   and _s(item.get("category")).casefold() != "quest"
-                   and "quest" not in {_s(tag).casefold() for tag in _l(item.get("tags"))}]
-        if losable:
-            pick = max(losable, key=lambda item: (int(item.get("value") or item.get("price") or 0) if not isinstance(
-                item.get("value"), dict) else 0, _s(item.get("name"))))
-            item_id = _s(pick.get("item_id") or pick.get("id"))
-            changes.append(ItemRemoved(item_id=item_id, quantity=1))
-            item_lost = {"item_id": item_id, "name": _s(pick.get("name")) or item_id}
-    world = _d(_sections.world_model_of(simulation))
-    places = _d(world.get("locations"))
-    here = _s(player.get("location_id") or simulation.get("location_id"))
-    woke_at = next((place for place in (_s(player.get("rest_point")), _s(world.get("start_location_id")), here)
-                    if place and place in places), here)
-    if woke_at and woke_at != here and woke_at in places:
-        place = _d(places[woke_at])
-        changes.append(LocationChanged(location_id=woke_at, location_name=_s(place.get("name"))))
-        now = routines.clock(simulation)  # who is there as the hero wakes, the hours they were out gone by
-        changes.append(PresenceChanged(location_id=woke_at, present_npc_ids=tuple(
-            routines.present_at(simulation, woke_at, now + DEFEAT_HOURS * 60, since=now))))
-    combat["defeat"] = {"hardcore": False, "defeated_by": foes[:1], "hp": hp, "max_hp": max_hp,
-                        "coin_lost_copper": lost, "item_lost": item_lost, "woke_at": woke_at,
-                        "woke_at_name": _s(_d(places.get(woke_at)).get("name")) or woke_at, "hours": DEFEAT_HOURS,
-                        "battered": battered}
+            rows.append(battered(actor_id))
+        battered_ids.append(actor_id)
+    combat["defeat"] = {**{key: fell.record[key] for key in ("defeated_by", "coin_lost_copper", "item_lost", "woke_at",
+                                                              "woke_at_name", "hours")},
+                        "hardcore": False, "hp": hp, "max_hp": max_hp, "battered": battered_ids}
     combat["revived"] = {"actor_id": "player", "hp": hp, "max_hp": max_hp}
-    return changes, DEFEAT_HOURS * 60
+    return fell.changes, fell.minutes
 
 
 def _blooded(combat: Mapping[str, Any]) -> bool:
@@ -680,13 +671,17 @@ def _met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> bool:
 
 def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = "", turn_key: str = "",
           cover: int = 0, ability: FightEffect | None = None, ability_name: str = "",
-          parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "") -> FightTurn | None:
+          parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
+          band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
+          toll: int = 0) -> FightTurn | None:
     """One turn of a fight; ``None`` when the target is neither a creature the world knows nor a person present
     (the older path's).
 
     ``cover`` is what the target's cover adds to its defence against the hero's blow (the grid's, combat.md);
     ``parley`` is how the hero talks a foe down; ``weakness`` the foe's weakness the hero's attack uses (EV-2); a
-    ``defend`` aimed at one of the party (``target_ref``) guards them."""
+    ``defend`` aimed at one of the party (``target_ref``) guards them. A wayside encounter's fight (encounters.md)
+    starts with its ``band`` of foes (their rows, as ``person_in_fight`` makes them), those who fight beside the
+    hero (``allies``) and the ``toll`` the band asks; ``pay`` pays it before blows are traded."""
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
     conditions = _conditions(simulation)
@@ -694,10 +689,23 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     regard: list[StateChange] = []
     guards: list[StateChange] = []
     log_start = len(_l(existing.get("combat_log"))) if fighting else 0
-    if fighting and action in {"sneak", "parley"} and _blooded(existing):
+    if fighting and action in {"sneak", "parley", "pay"} and _blooded(existing):
         return FightTurn([], ["Blows have been traded: there is no slipping away or talking now. Strike, break away, "
                               "or use something you carry."], refused=True, minutes=0)
-    if not fighting:
+    if fighting and action == "pay" and int(existing.get("toll") or 0) <= 0:
+        return FightTurn([], ["No one here asks a toll. Strike, break away, or use something you carry."],
+                         refused=True, minutes=0)
+    if fighting and action == "pay" and _carried(simulation) < int(existing.get("toll") or 0):
+        return FightTurn([], [f"They want {int(existing['toll'])} copper, and you carry {_carried(simulation)}."],
+                         refused=True, minutes=0)
+    if not fighting and action == "pay":
+        return FightTurn([], ["No one here asks a toll."], refused=True, minutes=0)
+    if not fighting and band:  # a wayside encounter's band, with those beside the hero (encounters.md)
+        combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront",
+                        others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
+                        toll=toll, left=_d(existing.get("left")))
+        report["reason"] = "combat_started"
+    elif not fighting:
         if action in {"flee", "defend", "sneak", "parley"}:
             return FightTurn([], [f"There is no fight to {'flee from' if action == 'flee' else 'guard against'}."],
                              refused=True, minutes=0)
@@ -737,8 +745,16 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     participant(combat, "player").pop("guarding", None)  # a raised guard lasts until the hero's next turn
     tried: list[StateChange] = []
     tried_lines: list[str] = []
+    paid: list[StateChange] = []
     if action == "confront":
         report["reason"] = "combat_confronted"  # the hero's turn is next: fight, break away, slip past, talk
+    elif not ended and action == "pay":  # the band's toll paid: it lets the hero pass (Q-90)
+        toll = int(combat.get("toll") or 0)
+        paid.append(PurseChanged(delta_copper=-toll, reason="toll"))
+        tried_lines.append(f"You pay the toll of {toll} copper, and they let you pass.")
+        combat.update(active=False, ended_reason="paid_toll")
+        report["reason"] = "combat_paid_toll"
+        ended = "paid"
     elif not ended and action in {"sneak", "parley"}:
         avoided = _avoid(simulation, combat, kind="sneak" if action == "sneak" else parley, turn_key=turn_key)
         if avoided is None:
@@ -873,6 +889,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                    for actor_id, rows in conditions.items() if rows != conditions_before.get(actor_id, []))
     changes.extend(after)
     changes.extend(regard)
+    changes.extend(paid)
     changes.extend(tried)
     practised, practice_lines = _practice(simulation, action, report)
     changes.extend(practised)

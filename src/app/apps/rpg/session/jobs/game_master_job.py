@@ -32,6 +32,8 @@ DIRECTION_PRIORITY, AREA_PRIORITY, AREA_HERE_PRIORITY = 5, 8, 7
 STORY_PRIORITY = 6  # a story for a lead, or a chapter: before the direction, after the areas the hero heads to
 AREA_START_PRIORITY = 9  # at launch, the area the hero starts in: the first turns' searches read it
 PEOPLE_PRIORITY = 8  # a town's people, made or given on arrival: with the areas ahead (population.md, 2)
+WAYSIDE_PRIORITY = 7  # the roads' encounters (encounters.md): with the area the hero stands in
+WAYSIDE_RECAST_TURNS = 20  # a region still lacking cards is cast for again after this many turns
 
 
 def enqueue_game_master(session_id: str, revision: int, why: str, *, job_store: Any = None,
@@ -65,6 +67,8 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         changes = {str(row.get("type")) for row in rows}
         if "location_changed" in changes or turn_count_of(document) <= 1:
             fill_areas_ahead(session_id, document, revision)
+        if changes & {"location_changed", "encounter_opened", "settings_changed"} or turn_count_of(document) <= 1:
+            queue_wayside(session_id, document, revision)
         # A town's people: on arriving, on the first turn, after a rewind (it may have undone their fold), and while
         # the town the hero stands in is only partly folded in (population.md, 2 and 4).
         if changes & {"location_changed", "revision_restored"} or turn_count_of(document) <= 1 or _partly_peopled(document):
@@ -99,6 +103,26 @@ def queue_stories(session_id: str, rows: list[Mapping[str, Any]], document: Mapp
                                     priority=STORY_PRIORITY)
     except Exception:
         logger.warning("rpg_game_master_story_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_wayside(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """The jobs that stock the regions next to the hero with wayside encounters (encounters.md): one for each region
+    whose deck lacks a kind the settings bring, keyed by what it has dealt and lacks, so a deck drawn from or a kind
+    turned on is stocked again, and by the stretch of turns, so a cast that stored nothing (no model, every card
+    refused) is tried again later rather than never."""
+    try:
+        from app.apps.rpg.foundation.state import access as sections
+        from app.apps.rpg.narration.game_master.wayside_call import regions_wanting
+        from app.apps.rpg.rules.wayside import drawn
+
+        simulation = sections.simulation_state_of(document) or {}
+        for region, lacks in regions_wanting(document).items():
+            enqueue_game_master(session_id, revision, f"wayside:{region}",
+                                key=f"{JOB_TYPE}:wayside:{session_id}:{region}:{drawn(simulation, region)}:"
+                                    f"{','.join(sorted(lacks))}:{revision // WAYSIDE_RECAST_TURNS}",
+                                priority=WAYSIDE_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_wayside_enqueue_failed session=%s", session_id, exc_info=True)
 
 
 def queue_people(session_id: str, document: Mapping[str, Any], revision: int) -> None:
@@ -194,6 +218,12 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
                                townsfolk_at=town_places(document))
             if report.get("reason") == "the model failed":  # an area is filled once a campaign: try again
                 raise RuntimeError("the game master's area fill failed")
+        elif document and request.why.startswith("wayside:"):
+            from app.apps.rpg.narration.game_master.wayside_call import cast
+
+            report = cast(request.session_id, document, request.why.removeprefix("wayside:"), revision=request.revision)
+            if report.get("reason") == "the model failed" or (report.get("dropped") and not report.get("proposed")):
+                raise RuntimeError("the game master's wayside casting failed")  # tried again, as an area fill is
         elif document and request.why == "people":
             from app.apps.rpg.genesis.worlds.population_authoring import people_for_arrival
 
@@ -226,5 +256,5 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
 
 
 __all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_deepening", "queue_people",
-           "queue_stories", "run_game_master_job",
+           "queue_stories", "queue_wayside", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

@@ -221,6 +221,24 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
     session["state"] = state
 
 
+def _ground(world_model: dict[str, Any], revision: Any, world: Mapping[str, Any]) -> None:
+    """Each place's ground for the needs (needs.md): from the atlas the world's author adopted, else the one its
+    revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas)."""
+    from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY, atlas_inputs_from_revision
+    from app.apps.rpg.world.map_atlas import LAND_KEY, place_fields, stored_atlas, world_model_graph
+
+    published, lore = atlas_inputs_from_revision(
+        {"canon": _record(getattr(revision, "canon", None)), "topology": _record(getattr(revision, "topology", None)),
+         "blueprint_requirements": list(getattr(revision, "blueprint_requirements", None) or ())},
+        genre=str(world.get("genre") or ""))
+    adopted = _record(_record(world.get("metadata")).get(ATLAS_KEY))
+    atlas = stored_atlas(adopted or published, world_model_graph(world_model), lore)
+    locations = _record(world_model.get("locations"))
+    for location_id, land in place_fields(atlas, world_model).items():
+        if isinstance(locations.get(location_id), dict) and land:
+            locations[location_id][LAND_KEY] = land
+
+
 def _apply_published_opening_state(
     session: dict[str, Any],
     *,
@@ -235,7 +253,14 @@ def _apply_published_opening_state(
     ``starting_items`` are the world's things the player picked for the hero's pack (Q-59), added to the kit."""
 
     location_id = str(scenario.starting_location_id)
+    from app.apps.rpg.rules.economy.staples import with_stalls
+
     world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
+    _ground(world_model, revision, world)
+    world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
+    from app.apps.rpg.rules.survival import graded_items
+
+    world_model["items"] = graded_items(world_model)  # food's and drink's quality, from their prices (needs.md)
     locations = _record(world_model.get("locations"))
     location = _record(locations.get(location_id))
     location_name = location_label(revision, location_id)

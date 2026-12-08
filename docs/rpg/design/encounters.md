@@ -80,3 +80,102 @@ rooms lie one way after another, built by code: an encounter in each from the wo
 level, met on arriving in it, the last its boss's, with the site's reward among the world's things on its floor. A
 room whose encounter is beaten or put to flight, or whose loot is taken, is cleared (`RoomCleared`). Scenario:
 `test_areas.py`.
+
+
+## More kinds of encounter (Q-86 to Q-90, owner 2026-12-08; built 2026-12-08, uncommitted)
+
+Besides a creature barring the way, the wild's roads hold people and trouble, each kind tuned in Settings.
+
+### What the player experiences
+
+Arriving where no one lives, the hero may come on a band that bars the way and names its price, a pedlar resting by
+the road with a few wares, a caravan set upon by raiders, a flooded ford or a hurt traveller, or something stranger
+the game master shaped from the region's lore. Cards offer what fits: **Pay the toll (N copper)**, talk it down, slip
+past or fight; **Help the caravan**, **Help the raiders**, **Stand aside**; the situation's own try ("Wade across");
+**Go on your way**. Its people can be talked to, traded with or fought like anyone present. A journey stops where one
+waits, as it does for a creature.
+
+### Kinds
+
+| Kind | Settings row (key) | Plays as |
+|------|--------------------|----------|
+| Hostile band | Hostile encounters (`road_encounters`, with the creatures) | a fight barring the way, with a toll |
+| Travellers | Travellers (`traveller_encounters`) | strangers present; a seller's stall and wares where they stand |
+| Others' fight | Others' fights (`others_fights`) | two sides: join one (a fight beside it) or stand aside |
+| Situation | Situations (`situation_encounters`) | one try by a check; a hazard failed hurts |
+| Game master special | Game master specials (`special_encounters`) | one of the four above (its `shape`), from the region's lore |
+
+### Rules (as built: `rules/wayside.py`, the `wayside` mechanic)
+
+- **Cast ahead (Q-87).** After a turn that arrives somewhere (or opens an encounter, or changes the settings), the
+  regions next to the hero whose deck lacks a card of a kind the settings bring are stocked by the game master's
+  wayside call (`narration/game_master/wayside_call.py`, prompt `rpg.game_master.wayside` v1; a job a region, keyed by
+  what it has dealt and lacks and by the stretch of twenty turns, so a cast that stored nothing is tried again;
+  one whose every card was refused fails and is retried). A card names new people only (a name, a calling, a line; a seller's wares by kind and
+  value), a creature of the world's bestiary within the hero's danger budget (one to three of it), and a faction or pressure the world has;
+  no number (code sets tolls, prices, strength) and no secret, in any of its words. A stranger's name is one
+  person's: none the world's people have, none on any region's cards. Code checks each card before it is stored and again
+  when it is folded in (`gm_wayside` → `fold_card` → `WaysideCardAdded`). A region keeps one card of each kind ready,
+  at most three. A card whose stranger a town has since given the same name is passed over, the deck stocked past
+  it (`usable`), and it leaves the deck when the next card is added (`WaysideCardAdded.dropped`). With no model, no card is cast, and the roads hold only the world's creatures, as before.
+- **Met on arrival.** Arriving where no one lives (not in a site's rooms), with no fight under way nor an encounter
+  at that place, after
+  the creature and room checks find nothing: one seeded roll (`wayside|<place>|<turn>`) against each kind's chance in
+  order (hostile 6, travellers 8, others' fight 4, situation 6, special 4 per cent at Normal, scaled by its row; the
+  hostile kinds count double where a pressure of the region is above the floor). The kind it lands on draws that
+  kind's first card in the region's deck, or nothing (`due`). The card is taken from the deck (`EncounterOpened`), its
+  strangers join the world's people where the hero stands (flagged `stranger`, so the place stays wild), present. An
+  encounter walked away from is ended first, as the turn's consequences would end it (`passed`).
+- **A hostile band and its toll (Q-90).** The band's first `band_size` members (one, and one more every three levels,
+  four at most) come at the hero with numbers by level (`band_rank`: hardy, fighters from level 3), barring the way (a boss left in an earlier fight is still remembered):
+  the hero chooses first. The toll is a fifth of the purse, at least two of the world's meals and at most forty
+  (`toll_for`); paying (`fight(action="pay")`, before blows) ends the fight (`paid_toll`) and spends it. A purse that
+  cannot pay is told so. Talking down, slipping past and fighting are the fight rule's, as for any foe that speaks.
+- **Travellers.** A seller's wares are offers at the world's prices for their kind and value
+  (`population.price_for`), never the model's; buying is the trade rule's.
+- **Others' fight (Q-88).** Joining a side (`help`, aimed at one of it; or striking one of the other side, people or creature) opens a fight against the other side (its
+  people with the band's numbers, or its creatures); the side helped fights beside the hero (side `ally`: struck by
+  every other foe, never the party's health). Won, each of the side helped thinks better of the hero (+20) and, when
+  the foes were people (who yield and pay nothing), the deed pays 20 experience. Standing aside, or leaving the place
+  before joining, settles it there and then: a seeded roll weighed on the two sides' strength (health times blows);
+  the side that lost thinks less of the hero (−10). It reaches only these people's regard, never a faction's.
+- **Situations.** Trying (`try`) is one check of the card's kind at a moderate difficulty; done (a success, even at a
+  cost), the person in it is helped (+20); failed, a hazard costs 2 to 4 health (never the last, counting what the failed check itself cost). Either way it ends.
+- **The end, and who stays (Q-86).** An encounter ends when its fight is over (its own, or one the hero started with one of its strangers), when the hero leaves the place, or by
+  the hero's choice (stand aside, try, go on); the turn's consequences settle it first, before anyone remembers
+  anything (`settle`). Its strangers leave the world with what was kept of them (regard, memories, their place in the
+  index and the sheet's relationships, a seller's stall), unless something notable passed between them and the hero:
+  helped, traded with, spared (beaten, they yielded), or a quest given or offered. Those stay as people of the world
+  who roam where they were met (`roams`): met again there, still selling, remembering.
+
+### State it changes
+
+Document version 26: `simulation_state.wayside` (`{"deck": {region: [card]}, "drawn": {region: count}, "encounter",
+"met": [the last 20]}`). Changes: `WaysideCardAdded`, `EncounterOpened`, `EncounterAdvanced` (who was helped or traded
+with, the fight joined), `EncounterEnded` (writes the world and the people's sections), and the owning rules' own:
+`CombatAdvanced`, `PurseChanged` (a toll), `RegardChanged`, `PresenceChanged`, `HpChanged`, `CheckResolved`,
+`ExperienceGained`. Intent: the `wayside` family and slot (`pay`, `help`, `stand_aside`, `try`, `go_on`), prompt v10.
+
+### What the narrator is told
+
+The card's words (what the hero comes upon), the toll asked, the fight's blows, the check, the result of a fight stood
+aside from, and who goes on their way. A card's words name no number; the numbers are code's lines.
+
+### Scenarios (`src/tests/unit/rpg/test_wayside_encounters.py`)
+
+A card invents people only and names no number; a special plays as a shape; the settings stop a kind; met only in the
+wild; a journey stops where one waits; a toll paid lets the hero pass, one unpaid is refused; a band beaten and spared
+stays; a traveller sells at the world's prices and leaves unless traded with; one who offers a quest stays; a side
+joined and won thanks the hero; a fight stood aside from is settled at once, by regard only; leaving it unjoined
+settles it behind the hero; a situation tried, and a hazard failed hurts but never kills; a band keeps a boss left
+  earlier; a name is one person's across the decks, and a card a town has since named is passed over; a count in
+  words is refused; an encounter walked away from ends where the next is met; striking one side joins the other, and
+  striking the wolves joins the caravan, but striking the caravan is a fight of the hero's own; a card that can no
+  longer be met leaves the deck; a fight with a traveller is the encounter's.
+
+### Open
+
+- The model gates: the wayside call's cards (how many pass the checks, how lore-fitting) and the intent gate for the
+  new family were not yet run against a real model.
+- The chances per kind are a first guess; the balance simulation does not yet meet wayside encounters.
+- A kept stranger has no day of their own: they stay where they were met.

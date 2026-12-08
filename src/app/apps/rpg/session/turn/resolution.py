@@ -8,7 +8,7 @@ trade on the pipeline), and the older path answers.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -46,6 +46,11 @@ class Resolution:
     # An ordinary action's time, which the campaign's time pace scales (settings.md); a time the action names (a
     # night's sleep, waiting until evening, a lost fight's hours) is not, nor the road's, which travel paces itself.
     paced: bool = False
+    # The minutes at the start of the turn's time whose effect on the hero's body the turn said itself (a journey, a
+    # wait, a sleep: needs.md); the body step runs only the rest (a fight met on arrival, its hours unconscious).
+    stepped: int = 0
+    # The cards that answer the game's question, when the turn asked one (a journey asked first: needs.md).
+    choices: tuple[Any, ...] = ()
 
 
 def next_turn(document: Mapping[str, Any]) -> TurnCounted:
@@ -97,9 +102,31 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
                       needs="standard_turn")
 
 
-def met_on_the_road(session: Mapping[str, Any], travel: Any) -> tuple[list[StateChange], list[str]]:
+def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
+            action_result: dict[str, Any] | None = None) -> Resolution:
+    """A travel rule's journey as the turn's resolution (typed or chosen on the map). The road stepped the hero's body
+    itself (needs.md). A death of hunger or thirst on the road is the setback, with no road encounter met; else what
+    bars the way where the hero arrives (``met_on_the_road``). A refusal may ask first, with its cards."""
+    if travel.refused:
+        return Resolution(travel.changes, travel.lines, refused=True, told=False, choices=travel.choices)
+    if travel.died:
+        return replace(_fell(session, travel.changes, travel.lines, travel.died, travel.minutes, told=told),
+                       action_result=action_result)
+    if travel.stopped:  # stopped on the road, too far gone to go on: nothing bars the way there
+        return Resolution(travel.changes, travel.lines, minutes=travel.minutes, needs="journey", told=told,
+                          stepped=travel.minutes, action_result=action_result)
+    changes, lines, fought = met_on_the_road(session, travel)
+    if fought:  # a fight met on arrival takes its own time, a lost one its hours unconscious: the body step runs them
+        changes = [*changes, TimeAdvanced(ticks=-(-fought // MINUTES_PER_TICK), minutes=fought)]
+    # The road's minutes are stepped; what is left is the fight met on arrival, awake (and a lost one's hours asleep).
+    return Resolution(changes, lines, minutes=travel.minutes + fought, needs="journey", told=told,
+                      stepped=travel.minutes, action_result=action_result)
+
+
+def met_on_the_road(session: Mapping[str, Any], travel: Any) -> tuple[list[StateChange], list[str], int]:
     """A journey's changes and lines, and what bars the way where the hero arrives: on a dangerous road, a place where
-    no one lives may hold one of the pressure's creatures (rules/pressures.py; encounters.md)."""
+    no one lives may hold one of the pressure's creatures (rules/pressures.py; encounters.md). The last value is the
+    minutes the fight met there took (0 when none was)."""
     from app.apps.rpg.rules.pressures import road_encounter
 
     arrived, _ = reduce(dict(session), travel.changes)
@@ -117,13 +144,28 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any) -> tuple[list[State
     foe = road_encounter(arrived_at, turn_key=turn_key) or room_foe(arrived_at)
     met = fight(arrived_at, action="confront", target_ref=foe, turn_key=turn_key) if foe else None
     if met is None:
-        return changes, lines
-    return [*changes, *met.changes], [*lines, *met.lines]
+        # Else, where no one lives, the region's wayside encounter the roll draws (encounters.md, Q-86 to Q-90).
+        from app.apps.rpg.rules import wayside
+
+        card = wayside.due(arrived_at, turn_key=turn_key)
+        if card is None:
+            return changes, lines, 0
+        left, left_lines = wayside.passed(arrived_at)  # the one walked away from ends before this one opens
+        opened, said, minutes = wayside.open_encounter(arrived_at, card, turn_key=turn_key)
+        return [*changes, *left, *opened], [*lines, *left_lines, *said], minutes
+    return [*changes, *met.changes], [*lines, *met.lines], met.minutes
 
 
 FREE_ACTION_MINUTES = 10
 FREE_ACTION_TOLD = ("You try it, with what is here and what you carry, and a few minutes pass. Nothing that is "
                     "neither here nor in your pack comes to hand: no dish, drink or thing the scene does not hold.")
+
+
+def _wayside_struck(simulation: Mapping[str, Any], target_id: str) -> bool:
+    """Whether an attack on ``target_id`` joins others' fight on the road (rules/wayside.struck)."""
+    from app.apps.rpg.rules import wayside
+
+    return wayside.struck(simulation, target_id)
 
 
 def free_action(session: Mapping[str, Any]) -> Resolution:
@@ -167,25 +209,45 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             if away is not None:
                 return away
         named = mechanic == "wait" and bool(slots.wait_minutes or slots.until_hour is not None or slots.tomorrow)
+        lived = None
         if mechanic == "wait":  # as long as the reading says: until evening, for three hours; else a while
             from app.apps.rpg.session.turn.world_tick import clock_minute
 
             minutes = wait_for(slots.wait_minutes, slots.until_hour, clock_minute(session) % 1440,
                                tomorrow=slots.tomorrow)
+            if named:  # a named wait stops where a need reaches a new stage (needs.md)
+                lived = _lived(session, minutes, "awake", stop_at="stage", segment="wait")
+                minutes = max(MINUTES_PER_TICK, lived.minutes) if lived.stopped or lived.died else minutes
             planned = planned.model_copy(update={"ticks": max(1, math.ceil(minutes / 10))})
         changes = resolve(planned, session)
         document, _ = reduce(dict(session), changes)  # what is seen, from where the hero then stands
         # Waiting is the game's own line, with no model call (F3: deterministic turns make none); looking is told.
-        return Resolution(changes, outcome_lines(planned, document), minutes=planned.ticks * MINUTES_PER_TICK,
-                          needs=None if mechanic == "clarify" else "wait", told=mechanic == "look", paced=not named)
+        waited = Resolution(changes, outcome_lines(planned, document), minutes=planned.ticks * MINUTES_PER_TICK,
+                            needs=None if mechanic == "clarify" else "wait", told=mechanic == "look", paced=not named)
+        return _cut_short(session, waited, lived, "You stop waiting") if lived is not None else waited
     if mechanic == "travel":
         from app.apps.rpg.session.turn.local_map import prepare_arrival
 
         prepare_arrival(_s(_d(session.get("manifest")).get("session_id")), session, planned.target_id)  # EV-7
-        travel = resolve_travel(planned, session)
-        changes, lines = (travel.changes, travel.lines) if travel.refused else met_on_the_road(session, travel)
-        return Resolution(changes, lines, minutes=travel.minutes, refused=travel.refused,
-                          needs=None if travel.refused else "travel", told=not travel.refused)
+        return journey(session, resolve_travel(planned, session))
+    if mechanic == "trade" and planned.for_journey:  # stocking up for the road, then asked about it again (needs.md)
+        from app.apps.rpg.session.turn.travel import stock_up
+
+        bought, said, refused = stock_up(session, planned.for_journey)
+        if refused:
+            return Resolution([next_turn(session)], said, refused=True, told=False)
+        stocked, _ = reduce(dict(session), bought)
+        again = resolve_travel(PlannedAction(mechanic="travel", target_id=planned.for_journey), stocked)
+        if again.refused and again.choices:
+            said, choices = [*said, *again.lines], again.choices
+        else:
+            from app.apps.rpg.session.turn.suggestions import card
+
+            goal = _s(_d(_d(_d(_sections.world_model_of(_d(_sections.simulation_state_of(session)))).get("locations"))
+                         .get(planned.for_journey)).get("name")) or planned.for_journey
+            choices = (card(f"Go to {goal}", f"go to {goal}", "move", planned.for_journey),)
+        return Resolution(timed_changes(session, bought, MINUTES_PER_TICK), said, minutes=MINUTES_PER_TICK,
+                          told=False, choices=choices, paced=True)  # a trade: its minutes raise no need
     if mechanic == "trade":
         trade = resolve_trade(session, planned.target_id, planned.second_target_id, selling=planned.reason == "sell",
                               quantity=slots.quantity)
@@ -197,9 +259,12 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         said = ("You carry nothing like that to use. The fight goes on: strike, break away, or use something you carry."
                 if planned.reason == "nothing_to_use" else "You are in a fight: strike, break away, or use something you carry.")
         return Resolution([next_turn(session)], [said], refused=True, told=False)
+    if mechanic == "fight" and planned.reason == "attack" and _wayside_struck(simulation, planned.target_id):
+        planned = planned.model_copy(update={"mechanic": "wayside", "reason": "strike"})  # joins others' fight
+        mechanic = "wayside"
     if mechanic == "fight":
         turn = fight(simulation, action={"flee": "flee", "defend": "defend", "sneak": "sneak", "persuade": "parley",  # type: ignore[arg-type]
-                                         "intimidate": "parley"}.get(planned.reason, "attack"),
+                                         "intimidate": "parley", "pay": "pay"}.get(planned.reason, "attack"),
                      target_ref=planned.target_id, turn_key=str(next_turn(session).turn_count),
                      parley="intimidate" if planned.reason == "intimidate" else "persuade", weakness=slots.weakness)
         if turn is None:
@@ -209,6 +274,15 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                           told=not turn.refused)
     if mechanic == "ability":
         return _ability(planned, session, simulation)
+    if mechanic == "wayside":  # the hero's choice about the encounter on the road (rules/wayside.py, encounters.md)
+        from app.apps.rpg.rules import wayside
+
+        acted = wayside.act(simulation, planned.reason, planned.target_id, turn_key=str(next_turn(session).turn_count))
+        if acted.refused:
+            return Resolution([next_turn(session)], acted.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, acted.changes, acted.minutes), acted.lines, minutes=acted.minutes,
+                          needs="standard_turn", action_result={"kind": "check", **acted.record} if acted.record
+                          else None, paced=not acted.fought)
     if mechanic == "grow":
         if not slots.choice and int(_d(_sections.player_state_of(simulation)).get("unspent_points") or 0) <= 0:
             return None  # nothing named and no points waiting: "learn to swim" is an attempt, told as one
@@ -244,7 +318,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                           refused=given.refused, told=not given.refused)
     if mechanic in {"use_item", "drop", "take", "equip", "unequip"}:
         counted: dict[str, Any] = {"quantity": slots.quantity, "everything": slots.everything}
-        outcome = (use_item(simulation, planned.target_id) if mechanic == "use_item"
+        turn_key = str(next_turn(session).turn_count)  # a seeded chance of sickness from spoiled food (needs.md)
+        outcome = (use_item(simulation, planned.target_id, turn_key=turn_key) if mechanic == "use_item"
                    else drop_item(simulation, planned.target_id, **counted) if mechanic == "drop"
                    else pick_up(simulation, planned.target_id, **counted) if mechanic == "take"
                    else equip_item(simulation, planned.target_id) if mechanic == "equip"
@@ -299,12 +374,103 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         searched = explore(session)
         return Resolution(timed_changes(session, searched.changes, searched.minutes), searched.lines,
                           minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes), paced=True)
+    if mechanic == "provision":  # foraging, filling, boiling (rules/survival.py, needs.md)
+        from app.apps.rpg.rules import survival
+        from app.apps.rpg.session.turn.world_tick import clock_minute
+
+        got = survival.provision(simulation, planned.reason, turn_key=str(next_turn(session).turn_count),
+                                 now=clock_minute(session))
+        if got.refused:
+            return Resolution([next_turn(session)], got.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, got.changes, got.minutes), got.lines, minutes=got.minutes,
+                          needs="standard_turn")
     if mechanic == "rest":
         rested = rest(simulation, slots.rest)
-        return Resolution(timed_changes(session, rested.changes, rested.minutes), rested.lines, minutes=rested.minutes,
-                          refused=rested.refused, needs="rest" if rested.kind == "while" else "sleep",
-                          told=not rested.refused)
+        slept = Resolution(timed_changes(session, rested.changes, rested.minutes), rested.lines, minutes=rested.minutes,
+                           refused=rested.refused, needs="rest" if rested.kind == "while" else "sleep",
+                           told=not rested.refused)
+        if rested.refused or rested.kind == "while":
+            return slept
+        return _night_cut_short(session, slept, rested)
     return None
+
+
+def _lived(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:
+    """``minutes`` of the turn's time on the hero's body, from the turn's start, stopping as ``stop_at`` says."""
+    from app.apps.rpg.rules import survival
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+
+    return survival.elapse(_d(_sections.simulation_state_of(session)), now=clock_minute(session), minutes=minutes,
+                           activity=activity, turn_key=str(next_turn(session).turn_count), segment=segment,
+                           stop_at=stop_at)
+
+
+STAGE_WORDS = {1: "{state}", 2: "{state} and weakened", 3: "{state} and weakened", 4: "{state} and failing"}
+
+
+def _stage_said(before: Mapping[str, int], after: Mapping[str, int]) -> str:
+    """The new stage a need reached, in words: "starving", "parched and weakened", ..."""
+    need = max((need for need in after if after[need] > before.get(need, 0)), key=lambda key: after[key], default="")
+    if not need:
+        return ""
+    state = {"hunger": "starving", "thirst": "parched"}[need]
+    return STAGE_WORDS.get(after[need], "{state}").format(state=state)
+
+
+def _cut_short(session: Mapping[str, Any], turn: Resolution, lived: Any, said: str) -> Resolution:
+    """A wait the body stepped (``lived``): its changes with the turn's, stopped early with why, or a death's setback."""
+    from app.apps.rpg.rules import survival
+
+    if lived.died:
+        return _fell(session, [*turn.changes, *lived.changes], turn.lines, lived.died, turn.minutes, told=turn.told)
+    lines = list(turn.lines)
+    if lived.stopped:
+        before = survival.stages(_d(_sections.simulation_state_of(session)))
+        after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
+        lines.append(f"{said}: you are {_stage_said(before, after) or 'weaker'}.")
+    # the turn's ten-minute ticks may round the wait up: the body step lives the minutes past what was stepped
+    return replace(turn, changes=[*turn.changes, *lived.changes], lines=lines, stepped=min(turn.minutes, lived.minutes))
+
+
+def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any) -> Resolution:
+    """A night's sleep stops when health would start to drain from going without, or at death (needs.md): the hours
+    slept give their share of the night's rest, without a full rest's effects. Slept through, the night's body
+    changes are the ones this check worked out (the rest only reads the survival record), so no second step runs."""
+    from app.apps.rpg.foundation.state.changes import RestTaken, ServiceUsed
+    from app.apps.rpg.rules import survival
+    from app.apps.rpg.rules.rest import night
+
+    lived = _lived(session, rested.minutes, "asleep", stop_at="drain", segment="sleep")
+    if not lived.stopped and not lived.died:
+        return replace(slept, changes=[*slept.changes, *lived.changes], stepped=rested.minutes)
+    if lived.died:
+        return _fell(session, [next_turn(session), *lived.changes], [], lived.died, lived.minutes, told=True)
+    share = max(1, lived.minutes * 100 // max(1, rested.minutes))
+    kept = [change for change in rested.changes if isinstance(change, (ServiceUsed, RestTaken))]
+    simulation = _d(_sections.simulation_state_of(session))
+    cut = night(simulation, kind=rested.kind, share_of_night=share)
+    before = survival.stages(simulation)
+    after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
+    hours = max(1, round(lived.minutes / 60))
+    line = f"You wake after {hours} hour{'s' if hours != 1 else ''}: you are {_stage_said(before, after) or 'weaker'}."
+    return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
+                   lines=[line], minutes=lived.minutes, stepped=lived.minutes)
+
+
+def _fell(session: Mapping[str, Any], changes: list[StateChange], lines: list[str], died: str, minutes: int, *,
+          told: bool) -> Resolution:
+    """A death of hunger or thirst in the turn's time (Q-78): the turn's changes so far, then the setback, its hours
+    added to the turn's."""
+    from app.apps.rpg.rules.combat.stakes import setback_turn
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+
+    if not any(isinstance(change, TimeAdvanced) for change in changes) and minutes:
+        changes = [*changes, TimeAdvanced(ticks=-(-minutes // MINUTES_PER_TICK), minutes=minutes)]
+    fallen, _ = reduce(dict(session), changes)
+    fell = setback_turn(fallen, reason=died, now=clock_minute(fallen), turn_key=str(next_turn(session).turn_count))
+    later = [TimeAdvanced(ticks=-(-fell.minutes // MINUTES_PER_TICK), minutes=fell.minutes)] if fell.minutes else []
+    return Resolution([*changes, *fell.changes, *later], [*lines, *fell.lines], minutes=minutes + fell.minutes,
+                      needs=None, told=told, stepped=minutes + fell.minutes)
 
 
 __all__ = ["FREE_ACTION_MINUTES", "Resolution", "free_action", "met_on_the_road", "resolve_turn"]

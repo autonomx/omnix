@@ -70,18 +70,21 @@ def test_a_hero_with_no_place_is_placed_where_the_world_begins() -> None:
     assert [change.type for change in resolve(PlannedAction(mechanic="wait"), campaign)][1] == "location_changed"
 
 
-def test_needs_rise_once_a_turn_and_stop_at_their_ceiling() -> None:
-    changes, receipt, _ = world_tick(_campaign(), needs="wait", minutes=0, turn_key="turn:6")
-    [needs] = changes
-    assert (needs.hunger, needs.thirst, needs.fatigue) == (1, 1, 1) and receipt == {}  # thirst stops at 100
-    assert world_tick(_campaign(survival={"enabled": False}), needs="wait", minutes=0, turn_key="t")[0] == []
-    assert world_tick(_campaign(), needs=None, minutes=0, turn_key="t")[0] == []  # time away
+def test_the_world_tick_raises_no_needs_the_body_step_does() -> None:
+    from app.apps.rpg.session.turn.body import body_step
+
+    assert world_tick(_campaign(), minutes=0, turn_key="t")[0] == []
+    lived = body_step(_campaign(), spans=[(60, "awake")], turn_key="turn:6", now=9 * 60)
+    [needs, *_] = lived.changes
+    # thirst stops at 100; past critical, fatigue rises a quarter faster at Mild (Q-78)
+    assert needs.hunger in {2, 3} and needs.thirst == 1 and needs.fatigue in {3, 4}
+    assert body_step(_campaign(survival={"enabled": False}), spans=[(60, "awake")], turn_key="t", now=0).changes == []
 
 
 def test_the_one_clock_moves_by_the_turns_minutes_and_the_play_screen_shows_it() -> None:
     campaign = _campaign()
     campaign["state"]["world"] = {"environment": {"absolute_minutes": 9 * 60 + 50, "active_events": []}}
-    changes, _, _ = world_tick(campaign, needs="wait", minutes=30, turn_key="turn:6")
+    changes, _, _ = world_tick(campaign, minutes=30, turn_key="turn:6")
     document, _ = reduce(campaign, changes)
     assert document["simulation_state"]["environment"]["absolute_minutes"] == 10 * 60 + 20
     assert document["state"]["world"]["environment"]["absolute_minutes"] == 10 * 60 + 20
@@ -107,10 +110,12 @@ def test_a_planned_turn_is_its_changes_reduced_onto_the_turn_start_campaign() ->
     assert document["simulation_state"]["survival"]["hunger"] == 11
     assert document["simulation_state"]["environment"]["absolute_minutes"] == 9 * 60 + 30
     assert [change["type"] for change in result["turn_pipeline"]["changes"]] == [
-        "turn_counted", "time_advanced", "needs_changed", "whereabouts_changed", "world_ticked",
-        "entry_met", "entry_met", "journal_written"]  # the place the hero stands in and the person there (EV-1)
+        "turn_counted", "time_advanced", "needs_changed", "body_clocked", "attributes_worn", "maximums_changed",
+        "whereabouts_changed", "world_ticked", "entry_met", "entry_met", "journal_written"]  # thirst 99: going without  # the place the hero stands in and the person there (EV-1)
     assert document["simulation_state"]["npc_index"]["npc:wren"]["location_id"] == "loc:gate"  # in the scene: here
-    assert result["resolved_result"]["outcome_lines"] == ["You wait a while in The Gate; time passes.", "Around you: Wren."]
+    # Thirst at 99 wears the hero down at once (needs.md): the narrator is told the body's new state in words.
+    assert result["resolved_result"]["outcome_lines"] == ["You wait a while in The Gate; time passes.", "Around you: Wren.",
+                                                          "You are parched and weakened."]
     assert document["runtime_state"]["player_journal"]["entries"]
 
 
@@ -153,9 +158,9 @@ def test_word_of_a_pressure_turning_reaches_the_hero() -> None:
     campaign = {"manifest": {}, "state": {"turn_count": 3}, "runtime_state": {}, "simulation_state": {
         "causal_world_runtime": runtime, "world_model": {"locations": {"loc:here": {"region_id": "region:a"}}},
         "player_state": {"location_id": "loc:here"}}}
-    _, _, seen = world_tick(campaign, needs=None, minutes=10, turn_key="turn:4")
+    _, _, seen = world_tick(campaign, minutes=10, turn_key="turn:4")
     assert seen == []  # 09:00 to 09:10: no hour crossed, so the pressures did not move
-    changes, receipt, seen = world_tick(campaign, needs=None, minutes=3 * 60, turn_key="turn:4")
+    changes, receipt, seen = world_tick(campaign, minutes=3 * 60, turn_key="turn:4")
     # The hero's region first, at most two: it grew worse, and the world held it in check the next hour (Q-10); the
     # word is where it ended, not both. Then the next of the others.
     assert seen == ["Word comes: Danger in region:a is held in check.", "Word comes: Danger in region:b is held in check."]

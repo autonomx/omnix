@@ -264,10 +264,10 @@
       "result": {
         "changed_domains": [
           "time",
+          "survival",
           "location",
           "npcs",
           "player",
-          "survival",
           "world",
           "knowledge",
           "narrative"
@@ -288,10 +288,10 @@
         "changed": true,
         "changed_domains": [
           "time",
+          "survival",
           "location",
           "npcs",
           "player",
-          "survival",
           "world",
           "knowledge",
           "narrative"

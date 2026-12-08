@@ -11,12 +11,17 @@ def _needs(simulation: dict) -> dict:
 
 
 def test_each_need_carries_its_level_and_the_most_pressing_one_leads() -> None:
-    assert _needs({"survival": {"hunger": 72, "thirst": 41, "fatigue": 86}}) == {
+    needs = _needs({"survival": {"hunger": 72, "thirst": 41, "fatigue": 86}})
+    assert {key: needs[key] for key in ("hunger", "thirst", "fatigue", "level")} == {
         "hunger": {"value": 72, "level": "warning"},
         "thirst": {"value": 41, "level": "stable"},
         "fatigue": {"value": 86, "level": "critical"},
         "level": "critical",
     }
+    # The body over time beside them (needs.md): exhausted past critical costs a point at Mild, the default.
+    assert needs["fatigue_penalty"] == 1 and needs["effects"] == [] and needs["worn"] == {}
+    assert needs["waterskin"] == {"draughts": 0, "holds": 0, "quality": "clean", "carried": 0}
+    assert needs["going_without"] == {"hunger": "", "thirst": ""}
 
 
 def test_the_levels_turn_at_the_rules_thresholds() -> None:

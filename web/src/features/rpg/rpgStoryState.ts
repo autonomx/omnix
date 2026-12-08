@@ -1,5 +1,5 @@
 import { previewJournalDetail, previewJournalEntries, previewRecentEvents, previewSessionSummary } from './rpgUiPreview';
-import { compactTimestamp, firstArray, firstNumber, firstRecord, firstString, getSessionRecords, recordValue, speakerLabel } from './rpgUiRecords';
+import { compactTimestamp, firstArray, firstNumber, firstRecord, firstString, getSessionRecords, peopleNames, recordValue, speakerLabel } from './rpgUiRecords';
 import type { RpgHeroSummaryPreview, RpgJob, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgSession, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 
 interface TimelineEvent {
@@ -189,6 +189,7 @@ export function buildInteractionStoryMessages(
   const runtime = recordValue(session?.runtime_state);
   const interactions = firstArray(runtime?.recent_interactions);
   if (!interactions.length) return [];
+  const names = peopleNames(session);
   return interactions.slice(-12).flatMap((item) => {
     const event = recordValue(item);
     if (!event) return [];
@@ -232,7 +233,9 @@ export function buildInteractionStoryMessages(
     visibleMessages.forEach((message, index) => {
       const text = firstString(message.text);
       if (!text) return;
-      const speaker = speakerLabel(firstString(message.speaker, event.speaker) ?? 'Omnix');
+      const speakerId = firstString(message.speaker_id);
+      const speaker = (speakerId && names.get(speakerId))
+        || speakerLabel(firstString(message.speaker, event.speaker) ?? 'Omnix', names);
       result.push({
         id: interactionId ? `${interactionId}:message:${index}` : undefined,
         interactionId,

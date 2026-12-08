@@ -102,19 +102,47 @@ def _needs(simulation: Mapping[str, Any]) -> dict[str, Any]:
     survival = current_survival(simulation)
     values = {need: int(survival[need]) for need in ("hunger", "thirst", "fatigue")}
     return {**{need: {"value": value, "level": need_level(value)} for need, value in values.items()},
-            "level": need_level(max(values.values()))}
+            "level": need_level(max(values.values())), **_body(simulation)}
+
+
+def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The body over time as the play screen shows it (needs.md): the water carried, the timed effects with the
+    minutes left, the attribute points going without has worn, the fatigue penalty, and how far each need has gone
+    without, in words."""
+    from app.apps.rpg.rules import routines, survival
+
+    body = survival.body_of(simulation)
+    now = routines.clock(simulation)
+    skins = survival.waterskins(simulation)
+    stage_words = {0: "", 1: "critical", 2: "weakening", 3: "weakening", 4: "failing", 5: "dead"}
+    return {
+        "waterskin": {"draughts": int(body["waterskin"]["draughts"]), "holds": skins * survival.WATERSKIN_DRAUGHTS,
+                      "quality": body["waterskin"]["quality"], "carried": skins},
+        "effects": [{"kind": row["kind"], "label": survival.EFFECTS[row["kind"]]["label"],
+                     "minutes_left": max(0, int(row["expires_at"]) - now)}
+                    for row in survival.effects_now(simulation, now) if row["kind"] in survival.EFFECTS],
+        "worn": survival.worn_points(body),
+        "fatigue_penalty": survival.fatigue_penalty(simulation),
+        "going_without": {need: stage_words.get(stage, "") for need, stage in survival.stages(simulation).items()},
+    }
 
 
 def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The sheet, each carried thing with what the item rules let the hero do with it and whether it is worn: the
     play screen offers those actions and no others."""
     from app.apps.rpg.rules.interactions.items import is_worn, pack_actions
+    from app.apps.rpg.rules.survival import nourishment
 
     player = state.get("player")
     if not isinstance(player, Mapping) or not isinstance(player.get("inventory"), list):
         return dict(state)
+
+    def fed(item: Mapping[str, Any]) -> dict[str, Any]:  # food's and drink's size and quality (needs.md)
+        eats = nourishment(simulation, item)
+        return {key: eats[key] for key in ("kcal", "ml", "quality") if key in eats}
+
     inventory = [
-        {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item)}
+        {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item), **fed(item)}
         if isinstance(item, Mapping) else item
         for item in player["inventory"]
     ]

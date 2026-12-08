@@ -4226,6 +4226,33 @@
         "title": "AssistantToolsConfigPayload",
         "type": "object"
       },
+      "AttributesWorn": {
+        "additionalProperties": false,
+        "description": "The attribute points going without has worn away, by the need that wore them, as they now stand (needs.md);\nthe hero's own ``stats`` are never touched.",
+        "properties": {
+          "type": {
+            "const": "attributes_worn",
+            "default": "attributes_worn",
+            "title": "Type",
+            "type": "string"
+          },
+          "worn": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Worn",
+            "type": "object"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "AttributesWorn",
+        "type": "object"
+      },
       "AudioToolsStatus": {
         "properties": {
           "available": {
@@ -5556,6 +5583,44 @@
           "brier_skill"
         ],
         "title": "BinaryForecastMetrics",
+        "type": "object"
+      },
+      "BodyClocked": {
+        "additionalProperties": false,
+        "description": "The body's clocks (needs.md), as they now stand: minutes each need has gone without past critical, minutes it\nhas been eased below warning since, and the minutes the hero has been awake.",
+        "properties": {
+          "awake_minutes": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Awake Minutes",
+            "type": "integer"
+          },
+          "deprived": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Deprived",
+            "type": "object"
+          },
+          "recovering": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Recovering",
+            "type": "object"
+          },
+          "type": {
+            "const": "body_clocked",
+            "default": "body_clocked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "awake_minutes"
+        ],
+        "title": "BodyClocked",
         "type": "object"
       },
       "Body_client_audio_api_voice_v1_audio_post": {
@@ -13966,6 +14031,16 @@
             "title": "Defeats",
             "type": "integer"
           },
+          "reason": {
+            "default": "defeated",
+            "enum": [
+              "defeated",
+              "starved",
+              "parched"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
           "type": {
             "const": "defeat_recorded",
             "default": "defeat_recorded",
@@ -13975,7 +14050,8 @@
         },
         "required": [
           "defeats",
-          "type"
+          "type",
+          "reason"
         ],
         "title": "DefeatRecorded",
         "type": "object"
@@ -17155,6 +17231,58 @@
         "title": "EconomyDraft",
         "type": "object"
       },
+      "EffectEnded": {
+        "additionalProperties": false,
+        "description": "A timed effect over: its time ran out, or a better one replaced it.",
+        "properties": {
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "type": {
+            "const": "effect_ended",
+            "default": "effect_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "type"
+        ],
+        "title": "EffectEnded",
+        "type": "object"
+      },
+      "EffectGained": {
+        "additionalProperties": false,
+        "description": "A timed effect on the hero (well fed, sick; needs.md) until ``expires_at`` on the campaign clock; one of a kind,\nso gaining one again replaces it.",
+        "properties": {
+          "expires_at": {
+            "minimum": 0,
+            "title": "Expires At",
+            "type": "integer"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "type": {
+            "const": "effect_gained",
+            "default": "effect_gained",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "expires_at",
+          "type"
+        ],
+        "title": "EffectGained",
+        "type": "object"
+      },
       "EmailChangeRequest": {
         "properties": {
           "display_name": {
@@ -19600,6 +19728,44 @@
           "universe_id"
         ],
         "title": "FinvizGapperDiscoveryRequest",
+        "type": "object"
+      },
+      "Foraged": {
+        "additionalProperties": false,
+        "description": "A search of a place for food or water (needs.md), counted for the day it was made, found or not.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "food",
+              "water"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "location_id": {
+            "minLength": 1,
+            "title": "Location Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "foraged",
+            "default": "foraged",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "day",
+          "kind",
+          "type"
+        ],
+        "title": "Foraged",
         "type": "object"
       },
       "ForgetCandidateResponse": {
@@ -33589,6 +33755,44 @@
         "title": "Material",
         "type": "object"
       },
+      "MaximumsChanged": {
+        "additionalProperties": false,
+        "description": "Each pool's factor in hundredths (needs.md: worn Constitution and effects); the reducer sets each pool's most\nfrom its ``base_max`` by it and holds the current under it.",
+        "properties": {
+          "hp": {
+            "default": 100,
+            "minimum": 1,
+            "title": "Hp",
+            "type": "integer"
+          },
+          "mana": {
+            "default": 100,
+            "minimum": 1,
+            "title": "Mana",
+            "type": "integer"
+          },
+          "stamina": {
+            "default": 100,
+            "minimum": 1,
+            "title": "Stamina",
+            "type": "integer"
+          },
+          "type": {
+            "const": "maximums_changed",
+            "default": "maximums_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "hp",
+          "stamina",
+          "mana"
+        ],
+        "title": "MaximumsChanged",
+        "type": "object"
+      },
       "MechanismRiskScores-Input": {
         "additionalProperties": false,
         "description": "Diagnostic mechanism heads; these are not calibrated probabilities.",
@@ -34969,6 +35173,47 @@
           "fatigue"
         ],
         "title": "NeedsChanged",
+        "type": "object"
+      },
+      "NeedsSet": {
+        "additionalProperties": false,
+        "description": "Hunger and thirst brought down to at most these (a setback after starving, needs.md); ``None`` leaves one.",
+        "properties": {
+          "hunger_at_most": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hunger At Most"
+          },
+          "thirst_at_most": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thirst At Most"
+          },
+          "type": {
+            "const": "needs_set",
+            "default": "needs_set",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "NeedsSet",
         "type": "object"
       },
       "NewsDigestRequest": {
@@ -54828,6 +55073,11 @@
               }
             ],
             "title": "Client Action Id"
+          },
+          "confirm_supplies": {
+            "default": false,
+            "title": "Confirm Supplies",
+            "type": "boolean"
           },
           "definition_revision": {
             "title": "Definition Revision",
@@ -77555,9 +77805,11 @@
                 "mapping": {
                   "ability_used": "#/components/schemas/AbilityUsed",
                   "area_detailed": "#/components/schemas/AreaDetailed",
+                  "attributes_worn": "#/components/schemas/AttributesWorn",
                   "augment_installed": "#/components/schemas/AugmentInstalled",
                   "augment_removed": "#/components/schemas/AugmentRemoved",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
+                  "body_clocked": "#/components/schemas/BodyClocked",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
@@ -77575,11 +77827,14 @@
                   "direction_given": "#/components/schemas/DirectionGiven",
                   "direction_tracked": "#/components/schemas/DirectionTracked",
                   "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
+                  "effect_ended": "#/components/schemas/EffectEnded",
+                  "effect_gained": "#/components/schemas/EffectGained",
                   "entry_met": "#/components/schemas/EntryMet",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
                   "fact_learned": "#/components/schemas/FactLearned",
                   "fact_set": "#/components/schemas/FactSet",
+                  "foraged": "#/components/schemas/Foraged",
                   "goal_added": "#/components/schemas/GoalAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
@@ -77605,8 +77860,10 @@
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
                   "location_changed": "#/components/schemas/LocationChanged",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
+                  "maximums_changed": "#/components/schemas/MaximumsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "needs_changed": "#/components/schemas/NeedsChanged",
+                  "needs_set": "#/components/schemas/NeedsSet",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "points_refunded": "#/components/schemas/PointsRefunded",
@@ -77643,6 +77900,7 @@
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "turn_counted": "#/components/schemas/TurnCounted",
+                  "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
                   "world_ticked": "#/components/schemas/WorldTicked"
                 },
@@ -77693,6 +77951,30 @@
                 },
                 {
                   "$ref": "#/components/schemas/NeedsChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/NeedsSet"
+                },
+                {
+                  "$ref": "#/components/schemas/BodyClocked"
+                },
+                {
+                  "$ref": "#/components/schemas/AttributesWorn"
+                },
+                {
+                  "$ref": "#/components/schemas/MaximumsChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/EffectGained"
+                },
+                {
+                  "$ref": "#/components/schemas/EffectEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/Foraged"
+                },
+                {
+                  "$ref": "#/components/schemas/WaterskinChanged"
                 },
                 {
                   "$ref": "#/components/schemas/QuestStatusChanged"
@@ -81803,6 +82085,39 @@
           "enabled"
         ],
         "title": "WatermarkSetting",
+        "type": "object"
+      },
+      "WaterskinChanged": {
+        "additionalProperties": false,
+        "description": "The water the hero carries, as it now stands: draughts, and whether it is clean (needs.md).",
+        "properties": {
+          "draughts": {
+            "minimum": 0,
+            "title": "Draughts",
+            "type": "integer"
+          },
+          "quality": {
+            "default": "clean",
+            "enum": [
+              "clean",
+              "foul"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "type": {
+            "const": "waterskin_changed",
+            "default": "waterskin_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "draughts",
+          "type",
+          "quality"
+        ],
+        "title": "WaterskinChanged",
         "type": "object"
       },
       "WhereaboutsChanged": {

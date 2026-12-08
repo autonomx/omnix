@@ -21,12 +21,14 @@ blows; a quiet or living world a quiet or busy one. Before settings these choice
 |---------|------------------------------------|----------------|-------|
 | Hunger, Thirst, Fatigue | Off 0%, Slow 50%, **Normal 100%**, Fast 150% | each need's rise per turn (+1, +2, +1 on a standard turn) | `world_tick._needs` |
 | Time pace | Slow 50%, **Normal**, Fast 200% | an ordinary action's minutes: look, wait a while, talk, trade, a check, a search, an ability or free action, each road | `run._paced`, `travel._leg` |
-| Road encounters | Off, Fewer 50%, **Normal**, More 150% | the chance a dangerous region's creature bars the way (severity above the floor) | `pressures.road_encounter` |
+| Hostile encounters (`road_encounters`) | Off, Fewer 50%, **Normal**, More 150% | the chance a dangerous region's creature bars the way (severity above the floor), and a hostile band's (Q-89) | `pressures.road_encounter`, `wayside.due` |
+| Others' fights | Off, Fewer, **Normal**, More | the chance of coming on others fighting in the wild (encounters.md) | `wayside.due` |
 | Damage taken | Gentle 75%, **Normal**, Deadly 125% | each blow that lands on the hero or a companion (at least 1) | `fight._strike` |
 | Prices | Low 85%, **Normal**, High 125% | every offer's price, before scarcity, trust and haggling; no reason is told | `trade.price_of` |
 | Experience | Slow 50%, **Normal**, Fast 150%, Very fast 200% | every award (quests, fights, discoveries, checks) | `progression.gain` |
 | Check difficulty | Easy −2, **Normal**, Hard +2 | every try's difficulty; experience and practice are paid by the try's own difficulty | `checks.check` |
 | World activity | Quiet, **Standard**, Busy | the game master's events a day (1, 3, 5) and the world's pressures (50%, 100%, 150% of the hours the clock crosses, at most 12) | `direction.allows`, `world_tick` |
+| Travellers, Situations, Game master specials | Off, Fewer, **Normal**, More | the chance of each kind of wayside encounter (encounters.md, Q-89); not a difficulty: a hardcore campaign may change them either way | `wayside.due` |
 | Memories per person | 10, 20, **50**, 100, 200 | how many memories of the hero each person keeps (Q-68); lowering it drops nothing until that person next gains one (Q-73); not a difficulty, so a hardcore campaign may change it either way | `people_memory` (memory.md) |
 
 - **A fraction is a seeded chance.** A percentage of a small figure (half of +1 hunger) rises by the whole part and

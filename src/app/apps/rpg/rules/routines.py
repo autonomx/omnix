@@ -74,10 +74,12 @@ def hero_location(simulation: Mapping[str, Any]) -> str:
 
 
 def is_wild(simulation: Mapping[str, Any], location_id: str = "") -> bool:
-    """Whether no one lives at the place (the hero's, by default): where the world's creatures are met (encounters.md)."""
+    """Whether no one lives at the place (the hero's, by default): where the world's creatures are met (encounters.md).
+    A stranger met on the road, or one kept who roams there (Q-86), lives nowhere."""
     here = location_id or hero_location(simulation)
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    return bool(here) and not any(_s(_d(person).get("location_id")) == here for person in people.values())
+    return bool(here) and not any(_s(_d(person).get("location_id")) == here and not _d(person).get("stranger")
+                                  and _d(person).get("roams") is not True for person in people.values())
 
 
 def clock(simulation: Mapping[str, Any]) -> int:

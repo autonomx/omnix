@@ -18,7 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field
 Family = Literal[
     "look", "inspect", "move", "talk", "ask", "decline", "buy", "sell", "attack", "flee", "defend",
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
-    "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore",
+    "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
+    "wayside",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability"]
 
@@ -82,6 +83,11 @@ class ReadingSlots(BaseModel):
     # What the hero does with a quest of the log (dynamic-quests.md, 7); unset is taking on one offered.
     quest_action: Literal["", "inactive", "active", "abandon", "archive", "restore", "decline"] = ""
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
+    # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
+    provision: Literal["", "forage_food", "forage_water", "fill", "boil"] = ""
+    # What the hero does about an encounter on the road (encounters.md): pays a band's toll, helps a side or someone in
+    # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way.
+    wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on"] = ""
 
 
 NO_SLOTS = ReadingSlots()

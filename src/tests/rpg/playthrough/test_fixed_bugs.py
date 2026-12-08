@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from app.apps.rpg.session.turn.world_tick import clock_minute
 from tests.rpg.playthrough.campaigns import POSTGRES, copper
 from tests.rpg.playthrough.scripted_model import Role
 
@@ -27,7 +28,8 @@ def test_a_published_campaign_plays_in_its_own_world(play) -> None:
     opening = play.public()
     assert opening["current_location_name"] == "Starfall Grove"
     assert opening["environment_snapshot"]["display"]["region"] == "Starfall March"
-    assert play.inventory() == {"Gateborn Compass": 1, "Iron Dagger": 1, "Lantern Bread": 2, "Travel Cloak": 1}
+    assert play.inventory() == {"Gateborn Compass": 1, "Iron Dagger": 1, "Lantern Bread": 2, "Travel Cloak": 1,
+                                "Waterskin": 1}  # needs.md: every hero sets out with a full waterskin
     assert opening["player"]["currency"] == {"gold": 0, "silver": 12, "copper": 40}
     play.turn("look around")
     play.turn("go to Starfall Village")
@@ -162,12 +164,12 @@ def test_a_worlds_creatures_fight_blow_by_blow_with_companions(play) -> None:
     the narrator is told each blow by name, and the fight keeps the turn's time passing."""
     play.turn("I ask Liora Fen to join my party as a companion.")
     play.to_the_wild()  # with Liora along
-    hunger = play.survival()["hunger"]
+    clock = clock_minute(play.stored())
     play.turn("I attack the echo wolf with my dagger.")
     told = play.model.told()
     assert "The fight begins: you against the Echo Wolf." in told
     assert "Liora Fen misses the Echo Wolf" in told or "Liora Fen hits the Echo Wolf" in told, told
-    assert play.survival()["hunger"] > hunger
+    assert clock_minute(play.stored()) > clock  # needs rise by the hour from it (needs.md), not by the turn
     hero = play.combat()["participants"]["player"]
     assert play.hp() == hero["hp"]
     assert play.party() == ["npc:liora-fen"]

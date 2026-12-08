@@ -22,6 +22,11 @@ from tests.support.rpg_line_reader.line_words import with_slots
 SKIP_CONFIDENCE = 0.8  # the grammar's own bar, below which the game asked the model
 _EXPLORE = re.compile(r"(?i)^\s*(explore|search (the area|around|the hills|the land|the woods)|go deeper"
                       r"|look for (a|the|any) (cave|way|path|ruin))")
+# Getting food and water away from a seller (needs.md): what the intent call reads as the provision family.
+_PROVISION = ((re.compile(r"(?i)\b(fill|refill)\b.*\bwaterskin\b"), "fill"),
+              (re.compile(r"(?i)\bboil\b.*\bwater\b"), "boil"),
+              (re.compile(r"(?i)\b(look|search|forage)\b.*\bfor water\b"), "forage_water"),
+              (re.compile(r"(?i)\bforage\b|\bhunt for food\b|\bgather (food|berries)\b"), "forage_food"))
 CLARIFICATIONS = {
     "give_without_item": "What do you want to give, and to whom?",
     "attack_without_target": "Who or what do you want to attack?",
@@ -88,6 +93,10 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     if _EXPLORE.search(text):  # a search of the area for what is hidden (EV-10)
         return {"readings": [{"family": "explore", "target_id": "", "second_target_id": "", "confidence": 0.95,
                               "slots": {}}]}
+    provision = next((how for pattern, how in _PROVISION if pattern.search(text)), "")
+    if provision:
+        return {"readings": [{"family": "provision", "target_id": "", "second_target_id": "", "confidence": 0.95,
+                              "slots": {"provision": provision}}]}
     reading, planned, question = grammar_plan(document, text)
     if question:
         about = {"give_without_item": "give", "attack_without_target": "attack",

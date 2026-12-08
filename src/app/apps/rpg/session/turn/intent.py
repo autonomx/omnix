@@ -59,6 +59,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "grow": ("spend the hero's growth points (a skill's rank, an ability, an attribute), or ask someone here to "
              "install or remove an augment or to retrain the hero (respec)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in", frozenset({""})),
+    "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, or boil "
+                  "water clean", frozenset({""})),
+    "wayside": ("deal with an encounter on the road: pay the toll a band asks, help one side of a fight here (aimed at "
+                "one of that side) or someone in trouble, stand aside, try what the situation asks, or go on your way",
+                frozenset({"", "person"})),
     "check": ("try something risky: persuade, intimidate, deceive, haggle, sneak, climb, pick a lock, recall "
               "lore, search, notice", frozenset({"", "person", "creature", "item", "place"})),
 }
@@ -66,7 +71,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "8",
+    "rpg.turn_intent.readings", "10",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -79,7 +84,9 @@ _PROMPT = prompt_template(
     "about: their topics in SCENE, or a place, group, person or thing in SCENE), step (from the person's steps in "
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
-    "target's weaknesses in SCENE, when an attack uses it). When the line is unclear and no reading fits, "
+    "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill or boil, for "
+    "the provision family), and wayside (pay, help, stand_aside, try or go_on, for the wayside family). When the line is "
+    "unclear and no reading fits, "
     "question is the one short question to ask the player, and question_about the family it is about; it asks only "
     "what the line leaves open (which of SCENE is meant, or what the hero means to do) and never supposes that "
     "anything not in SCENE is here (no \"the broth he slid over\"). Idioms and figures of speech mean what they mean "

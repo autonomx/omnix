@@ -49,6 +49,8 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
     # What came of a player's direction (game-master-directions.md): folded after the rest, knowing what folded.
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",
+    # A region's wayside encounters, cast ahead (docs/rpg/design/encounters.md, Q-86 to Q-90).
+    "gm_wayside": "app.apps.rpg.rules.wayside:fold_card",
 }
 # A turn folds in at most this many of an area's entries, places first, then people, then the rest (EV-10); the
 # others stay pending for the turns after.

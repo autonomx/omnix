@@ -52,7 +52,7 @@ order = ["foundation", "rules", "world", "narration", "genesis", "session", "edg
 # Each context is a package under app/apps/rpg (R-3); its entries are the
 # context root and the former top-level entries now inside it.
 foundation = ["foundation", "foundation.core", "foundation.compat", "foundation.safe_values", "foundation.events", "foundation.debug_logging", "foundation.performance_trace", "foundation.analytics", "foundation.response_trace_headers", "foundation.llm_priority", "foundation.llm_app_gateway", "foundation.provider_access", "foundation.narrative_provider", "foundation.persistence", "foundation.foreground_turn_record", "foundation.systems", "foundation.sandbox"]
-rules = ["rules", "rules.action_resolver", "rules.items", "rules.economy", "rules.combat", "rules.interactions", "rules.party", "rules.player", "rules.character", "rules.validation", "rules.survival", "rules.survival_action_context", "rules.survival_tick_runtime", "rules.quest", "rules.choice"]
+rules = ["rules", "rules.action_resolver", "rules.items", "rules.economy", "rules.combat", "rules.interactions", "rules.party", "rules.player", "rules.character", "rules.validation", "rules.survival", "rules.survival_action_context", "rules.quest", "rules.choice"]
 world = ["world", "world.world_graph", "world.locations", "world.spatial", "world.tactical_spatial", "world.tactical_spatial_service", "world.map_actions", "world.map_actor_footprints", "world.map_content_editor", "world.map_content_validation", "world.map_contracts", "world.map_effective_geometry", "world.map_geometry_patch", "world.map_geometry_patch_service", "world.map_grid_contracts", "world.map_hierarchy", "world.map_instance_runtime", "world.map_living_overlay", "world.map_living_state", "world.map_observer_runtime", "world.map_observer_service", "world.map_overlay_projection", "world.map_projection", "world.map_repository", "world.map_serialization", "world.map_settlement_assembler", "world.map_world_integration", "world.grid_runtime_performance", "world.grid_runtime_performance_service", "world.npc", "world.npc_evolution", "world.social", "world.memory", "world.scene"]
 narration = ["narration", "narration.ai", "narration.cognitive", "narration.narrative", "narration.narrative_engine", "narration.narrative_delivery", "narration.narrative_reference", "narration.narrative_repository", "narration.narrative_retirement", "narration.response_generation", "narration.dialogue", "narration.dialogue_state", "narration.npc_dialogue", "narration.presentation", "narration.coherence", "narration.prompt_profiles", "narration.visual", "narration.story", "narration.journal", "narration.campaign_journal_runtime"]
 genesis = ["genesis", "genesis.creator", "genesis.profiles", "genesis.modding", "genesis.worlds", "genesis.forge"]
@@ -185,6 +185,7 @@ modules = [
   "app.apps.rpg.rules.consequences",
   "app.apps.rpg.rules.dialogue.plan",
   "app.apps.rpg.rules.direction",
+  "app.apps.rpg.rules.economy.staples",
   "app.apps.rpg.rules.economy.trade",
   "app.apps.rpg.rules.exploration",
   "app.apps.rpg.rules.hero_knowledge",
@@ -233,6 +234,7 @@ modules = [
   "app.apps.rpg.session.service",
   "app.apps.rpg.session.session_runtime_store",
   "app.apps.rpg.session.survival_persistence",
+  "app.apps.rpg.session.turn.body",
   "app.apps.rpg.session.turn.dialogue",
   "app.apps.rpg.session.turn.intent",
   "app.apps.rpg.session.turn.local_map",
@@ -252,6 +254,7 @@ modules = [
   "app.apps.rpg.session.turn_budget",
   "app.apps.rpg.session.turn_presenter",
   "app.apps.rpg.session.upgrades.interaction_timeline",
+  "app.apps.rpg.session.upgrades.needs",
   "app.apps.rpg.world.causal_reducer",
   "app.apps.rpg.world.causal_runtime",
   "app.apps.rpg.world.causal_runtime_projection",

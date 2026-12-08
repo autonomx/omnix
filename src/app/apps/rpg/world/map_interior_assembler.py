@@ -83,6 +83,9 @@ FLOORS = frozenset({".", ",", "k", "r", "y", "n", "g"})  # wood, tile, carpet, s
 SHAPES = frozenset({"square", "round", "open"})
 # An open site's edges: water along its far side, rock all round it, or cliffs along its two sides.
 EDGES = frozenset({"", "water", "rock", "cliffs"})
+# An open ground's road, by its width in cells: a road two, a trail one; its floor is the yard's, a bridge's wood.
+ROADS = {"": 0, "road": 2, "trail": 1}
+_ROAD_FLOOR, _BRIDGE_FLOOR = "y", "."
 WATER, ROCK = "=", "o"
 _WATER_ROWS = 3
 # The sizes a plan's building grows through (columns, rows, walls included), all inside the map with a margin.
@@ -125,6 +128,10 @@ class InteriorPlan:
     fitted: bool = True
     shape: str = "square"
     edge: str = ""  # an open site's (``EDGES``); a walled shape has none
+    # An open ground's road (``ROADS``): from the way in to the far edge, kept clear; ``bridge``: it crosses the
+    # water along the far side (a river) on a bridge, rather than stopping at its bank (maps.md, "Wayside grounds").
+    road: str = ""
+    bridge: bool = False
 
     def __post_init__(self) -> None:
         names = [room.name for room in self.rooms]
@@ -132,6 +139,8 @@ class InteriorPlan:
             raise ValueError("invalid_interior_plan")
         if self.edge not in EDGES or (self.edge and self.shape != "open"):
             raise ValueError("invalid_interior_edge")
+        if self.road not in ROADS or ((self.road or self.bridge) and self.shape != "open"):
+            raise ValueError("invalid_interior_road")
         if not (8 <= self.size[0] <= COLUMNS - 2 and 6 <= self.size[1] <= ROWS - 1):
             raise ValueError("invalid_interior_size")
 
@@ -220,6 +229,7 @@ def _lay_out(plan: InteriorPlan, size: tuple[int, int], salt: int) -> _Layout:
     blocked: set[Cell] = {(column, row) for row, line in enumerate(grid) for column, code in enumerate(line)
                           if code in _CLOSED}
     inside_door = (door[0], door[1] - 1)
+    clear = _road_cells(plan, door) | {inside_door}  # walked on, never built on
     pieces: list[tuple[str, str, int, int, int, int]] = []
     afloat: set[Cell] = set()  # the water pieces are moored in
     centres = [0, 0]
@@ -228,9 +238,9 @@ def _lay_out(plan: InteriorPlan, size: tuple[int, int], salt: int) -> _Layout:
         for index, piece in order:
             centres[1] += piece.where == "center"
             if piece.where == "water":
-                spot = _mooring(grid, room, piece.width, piece.height, afloat, salt, index)
+                spot = _mooring(grid, room, piece.width, piece.height, afloat | clear, salt, index)
             else:
-                spot = _spot(room, piece.where, piece.width, piece.height, blocked | {inside_door}, salt, index)
+                spot = _spot(room, piece.where, piece.width, piece.height, blocked | clear, salt, index)
             if spot is None:
                 continue
             cells = {(spot[0] + dx, spot[1] + dy) for dx in range(piece.width) for dy in range(piece.height)}
@@ -330,7 +340,20 @@ def _open_shell(plan: InteriorPlan, salt: int) -> tuple[list[list[str]], list[In
     front_cells = frozenset((column, row) for row in range(front_top, bottom) for column in range(left, right + 1)
                             if grid[row][column] != ROCK)
     rooms.insert(0, InteriorRoom(front.name, front.label, front.floor, front_cells, front_top, (left, right)))
+    for column, row in _road_cells(plan, door):  # through rock in its way; over the water only on a bridge
+        grid[row][column] = _BRIDGE_FLOOR if grid[row][column] == WATER else _ROAD_FLOOR
     return grid, rooms, door
+
+
+def _road_cells(plan: InteriorPlan, door: Cell) -> set[Cell]:
+    """An open ground's road: from the way in straight to the far edge, as wide as its kind, stopping at the water
+    along the far side unless it crosses it on a bridge; none without one."""
+    width = ROADS[plan.road]
+    if not width:
+        return set()
+    start = max(0, min(COLUMNS - width, door[0] - (width - 1) // 2))
+    top = _WATER_ROWS if plan.edge == "water" and not plan.bridge else 0
+    return {(column, row) for column in range(start, start + width) for row in range(top, ROWS)}
 
 
 def _rock_edge(grid: list[list[str]], edge: str, door: Cell, salt: int) -> None:

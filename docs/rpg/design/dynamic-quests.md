@@ -291,6 +291,12 @@ game master's stall counter (`direction.meaningful`).
 | Decline | available | The existing `decline` action, which costs no regard (Q-24). |
 | Archive / restore | completed, failed, abandoned, expired | Moves the quest out of the log or back. Nothing changes in the world. |
 
+**How the log shows a quest** (`web/src/features/rpg/RpgQuestLog.tsx`, 2026-12-07): a card per quest, quests under
+way first. Each card has a coloured state badge in words ("Under way", "On offer", "Set aside", "Done", "Failed"), who
+gave it and the places it leads to (by the campaign's names for their ids), the objective as "Next", the step it is
+on of how many with a bar, the steps already done (folded away; the steps ahead are never shown), and its rewards. The
+views show how many quests each holds; abandoning or declining is marked and asks first.
+
 **Every consumer of quest status, and what it does with the new statuses.** For `held`, every consumer ignores the
 quest except:
 - the offer rule and expiry;

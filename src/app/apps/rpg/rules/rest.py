@@ -109,17 +109,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
         to_morning = (WAKE_MINUTE - int(_d(simulation.get("environment")).get("absolute_minutes") or 0)) % 1440 or 1440
         if to_morning <= LONGEST_NIGHT:
             minutes = max(minutes, to_morning)
-    hp = _d(_d(player.get("resources")).get("hp"))
-    restored = int((int(hp.get("max") or 0) - int(hp.get("current") or 0)) * share)
-    changes: list[StateChange] = [NeedsChanged(fatigue=fatigue)]
-    if restored > 0:
-        changes.append(HpChanged(delta=restored))
-    # Stamina and mana (what the hero's abilities spend) come back in full with a night's rest, else by health's share.
-    pools = {name: _d(_d(player.get("resources")).get(name)) for name in ("stamina", "mana")}
-    back = {name: int((int(pool.get("max") or 0) - int(pool.get("current") or 0)) * (1 if full else share))
-            for name, pool in pools.items()}
-    if back["stamina"] > 0 or back["mana"] > 0:
-        changes.append(ResourcesChanged(stamina=back["stamina"], mana=back["mana"], reason="rest"))
+    changes, restored = _restored(simulation, kind)
     if room:
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
     if full:
@@ -137,4 +127,43 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
     return RestOutcome(changes, lines, minutes=minutes, kind=kind)
 
 
-__all__ = ["RESTS", "RestOutcome", "rest"]
+def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 100) -> tuple[list[StateChange], int]:
+    """What a rest of ``kind`` gives back, for ``share_of_night`` percent of it: fatigue (half while going without,
+    needs.md), a share of missing health (none while going without, half while sick), and stamina and mana (in full
+    after a whole night, else by health's share)."""
+    from app.apps.rpg.rules import survival
+
+    _minutes, fatigue, share, full = RESTS[kind]
+    player = _d(_sections.player_state_of(simulation))
+    hp = _d(_d(player.get("resources")).get("hp"))
+    healing = survival.healing_share(simulation)
+    restored = int((int(hp.get("max") or 0) - int(hp.get("current") or 0)) * share * healing * share_of_night
+                   // 10_000)
+    eased = survival.rest_relief(simulation, fatigue) * share_of_night // 100
+    changes: list[StateChange] = [NeedsChanged(fatigue=eased)] if eased else []
+    if restored > 0:
+        changes.append(HpChanged(delta=restored))
+    # Stamina and mana (what the hero's abilities spend) come back in full with a night's rest, else by health's share.
+    whole = 1 if full and share_of_night >= 100 else share * share_of_night / 100
+    pools = {name: _d(_d(player.get("resources")).get(name)) for name in ("stamina", "mana")}
+    back = {name: int((int(pool.get("max") or 0) - int(pool.get("current") or 0)) * whole)
+            for name, pool in pools.items()}
+    if back["stamina"] > 0 or back["mana"] > 0:
+        changes.append(ResourcesChanged(stamina=back["stamina"], mana=back["mana"], reason="rest"))
+    return changes, restored
+
+
+NIGHT_MINUTES = RESTS["camp"][0]
+
+
+def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: int = 100) -> RestOutcome:
+    """A night's rest where the hero is, for the state as it stands, with no time and no waking place (needs.md): a
+    journey's camp, a forced sleep, a sleep cut short (``share_of_night`` percent of it, without a full rest's
+    effects)."""
+    changes, _restored_hp = _restored(simulation, kind, share_of_night)
+    if share_of_night >= 100 and RESTS[kind][3]:
+        changes.extend(_full_rest(simulation))
+    return RestOutcome(changes, [], kind=kind)
+
+
+__all__ = ["NIGHT_MINUTES", "RESTS", "RestOutcome", "night", "rest"]

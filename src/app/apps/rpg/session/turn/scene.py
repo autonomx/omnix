@@ -225,9 +225,15 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         place = _d(place)
         add(str(place_id), "place", _names(place.get("name"), *_l(place.get("aliases")),
                                            *_place_kind_names(_s(place.get("description")))), str(place_id) in exits)
+    settlement = _s(_d(here_location.get("land")).get("settlement"))
     for provider_id, offers in _d(world.get("offers")).items():
         provider = _d(_d(world.get("providers")).get(provider_id))
-        here = _s(provider.get("location_id")) == location_id
+        if provider.get("always_present") is True:  # a settlement's provisions stall: there anywhere in it, else not
+            if not settlement or _s(provider.get("settlement")) != settlement:
+                continue
+            here = True
+        else:
+            here = _s(provider.get("location_id")) == location_id
         for offer in _l(offers):
             offer = _d(offer)
             # By its service only where it is sold ("any news of Malrec?" in the village is no question about the

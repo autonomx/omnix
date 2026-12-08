@@ -232,6 +232,14 @@ def validate_survival_state(simulation_state: Dict[str, Any]) -> Dict[str, Any]:
         "last_water_turn",
         "last_rest_turn",
         "events",
+        # the body over time (needs.md)
+        "deprived",
+        "recovering",
+        "awake_minutes",
+        "worn",
+        "effects",
+        "foraged",
+        "waterskin",
     }
     extra_keys = sorted(key for key in survival.keys() if key not in known_keys)
     if extra_keys:

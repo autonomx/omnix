@@ -23,7 +23,8 @@ from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
 from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
-from app.apps.rpg.session.turn.world_tick import world_tick
+from app.apps.rpg.session.turn.body import body_said, body_step, lived_through
+from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 from app.apps.rpg.foundation.state import access as _sections
 
 # Each mechanic as the turn's outcome names it: its action type and family.
@@ -35,7 +36,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "equip": "equip_item", "unequip": "unequip_item", "ability": "use_ability", "hotbar": "hotbar_slot",
                 "check": "skill_check",
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
-                "explore": "explore", "settings": "settings"}
+                "explore": "explore", "settings": "settings", "provision": "provision"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -43,7 +44,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "talk": "social", "fight": "combat", "equip": "inventory", "unequip": "inventory", "ability": "combat",
            "hotbar": "loadout",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
-           "explore": "exploration", "settings": "meta"}
+           "explore": "exploration", "settings": "meta", "provision": "survival"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -80,7 +81,7 @@ def _reported(changes: list[StateChange]) -> list[dict[str, Any]]:
             for change in changes]
 
 
-def _offered(document: dict[str, Any], planned: PlannedAction | None) -> dict[str, Any]:
+def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tuple[Any, ...] = ()) -> dict[str, Any]:
     """What the play screen offers after the turn (RQ-7.3): suggestions from the scene, and the answers to the
     game's question when it asked one."""
     from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
@@ -92,8 +93,8 @@ def _offered(document: dict[str, Any], planned: PlannedAction | None) -> dict[st
         return [{**row.model_dump(), "action": {**row.action, "offered_turn": offered_at}} if row.action
                 else row.model_dump() for row in rows]
 
-    answers: list[dict[str, Any]] = []
-    if planned is not None and planned.mechanic == "clarify":
+    answers: list[dict[str, Any]] = dealt(list(asked))  # a rule's own question (a journey asked first)
+    if not answers and planned is not None and planned.mechanic == "clarify":
         answers = (dealt([Suggestion(label=command, command=command, action=dict(action))
                           for command, action in zip(planned.options, planned.option_actions or ({},) * len(planned.options))])
                    if planned.options else dealt(choices(document, planned.reason)))
@@ -121,7 +122,9 @@ def turn_consequences(document: dict[str, Any],
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); last, what the world's people saw the hero do,
-    and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md)."""
+    and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md). First of all, the wayside
+    encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
+    strangers who leave the world are gone before anyone remembers anything."""
     from app.apps.rpg.rules.consequences import consequences, epilogue
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers
@@ -129,11 +132,13 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.quest.arrival import quest_rewards
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
+    from app.apps.rpg.rules.wayside import settle as settle_wayside
 
     changes: list[StateChange] = []
     lines: list[str] = []
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
-    for step in (lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
+    for step in (lambda simulation: settle_wayside(simulation, applied),
+                 lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
                  lambda simulation: consequences(simulation, [*applied, *changes]),
@@ -195,11 +200,17 @@ def run_planned_turn(
     tick_changes: list[StateChange] = []
     causal: dict[str, Any] = {}
     seen: list[str] = []
-    if resolution.minutes:  # the world moves on only when time passed
-        tick_changes, causal, seen = world_tick(document, needs=resolution.needs, minutes=resolution.minutes,
-                                                turn_key=turn_id)
+    # step 6a: what the turn's time did to the hero's body; a setback's hours or a forced sleep run the turn on
+    lived = lived_through(document, minutes=resolution.minutes, stepped=resolution.stepped, needs=resolution.needs,
+                          changes=resolution.changes, now=clock_minute(session), turn_key=turn_id)
+    if lived.changes:
+        document, _ = reduce(document, lived.changes)
+    minutes = resolution.minutes + lived.minutes
+    if minutes:  # the world moves on only when time passed
+        tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id)
         document, _ = reduce(document, tick_changes)
-    applied = [*folded.changes, *resolution.changes, *tick_changes]
+    seen = [*lived.lines, *body_said(session, document), *seen]
+    applied = [*folded.changes, *resolution.changes, *lived.changes, *tick_changes]
     quested: list[StateChange] = []
     quest_lines: list[str] = []
     if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # step 5: what it led to
@@ -273,7 +284,7 @@ def run_planned_turn(
             "changes": _reported(applied),
             **({"proposals": folded.reported()} if folded else {}),
             **({"action_result": resolution.action_result} if resolution.action_result else {}),
-            "presentation": _offered(document, planned),
+            "presentation": _offered(document, planned, resolution.choices),
         },
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
@@ -340,10 +351,14 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     seen: list[str] = []
     tick_changes: list[StateChange] = []
     if ticks:
-        tick_changes, causal, seen = world_tick(document, needs=None, minutes=ticks * MINUTES_PER_TICK,
-                                                turn_key=turn_id)
+        lived = body_step(document, spans=[(ticks * MINUTES_PER_TICK, "none")], turn_key=turn_id,
+                          now=clock_minute(session), away=True)  # away, no need rises; effects still run out
+        document, _ = reduce(document, lived.changes)
+        changes.extend(lived.changes)
+        tick_changes, causal, seen = world_tick(document, minutes=ticks * MINUTES_PER_TICK, turn_key=turn_id)
         document, _ = reduce(document, tick_changes)
         changes.extend(tick_changes)
+        tick_changes = [*lived.changes, *tick_changes]
     if ticks or folded.changes:  # a deadline may run out away; what the load folded in leads where it leads
         document, quested, quest_lines = turn_consequences(document, [*folded.changes, *tick_changes])
         changes.extend(quested)
@@ -580,17 +595,27 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
 def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A journey chosen on the world map: the travel rule's, its lines the game's own; a road that cannot be taken
     refuses the request, with no turn taken."""
-    from app.apps.rpg.session.turn.resolution import Resolution, met_on_the_road
+    from app.apps.rpg.session.turn.resolution import journey
     from app.apps.rpg.session.turn.travel import resolve_travel
 
-    planned = PlannedAction(mechanic="travel", target_id=_s(action.get("location_id")), reason="map_travel")
+    planned = PlannedAction(mechanic="travel", target_id=_s(action.get("location_id")), reason="map_travel",
+                            confirmed=action.get("confirm_supplies") is True)
     travel = resolve_travel(planned, session)
+    if travel.refused and travel.choices:  # asked first (needs.md): the play screen asks, and sends it confirmed
+        return {"ok": False, "error": "travel_supplies_confirm", "status_code": 409, "detail": " ".join(travel.lines),
+                **({"shortfall": dict(travel.stock), "offered_turn": _sections.turn_count_of(session)}
+                   if travel.stock.get("ration") or travel.stock.get("waterskin") else {})}
     if travel.refused:
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
-    changes, lines = met_on_the_road(session, travel)
-    resolution = Resolution(changes, lines, minutes=travel.minutes, needs="travel", told=False,
-                            action_result={"kind": "map_travel", "current_location_id": travel.destination,
-                                           "detail": " ".join(travel.lines)})
+    from dataclasses import replace
+
+    from app.apps.rpg.rules.routines import hero_location
+
+    resolution = journey(session, travel, told=False)
+    ended, _ = reduce(dict(session), resolution.changes)  # where the hero is: arrived, or taken in after a death
+    resolution = replace(resolution, action_result={
+        "kind": "map_travel", "current_location_id": hero_location(_d(_sections.simulation_state_of(ended))),
+        "detail": " ".join(resolution.lines)})
     reading = IntentCandidate(family="move", target_id=planned.target_id, target_kind="place", confidence=1.0,
                               reason="map_travel")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
@@ -794,6 +819,10 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     if readings:
         reading = replace_reading(readings[0], reason=readings[0].reason if readings[0].family == "check" else "card")
         planned = plan_action(reading, fighting=fighting)
+        if planned is not None and card.get("confirm_supplies") is True:  # asked first, the player went on
+            planned = planned.model_copy(update={"confirmed": True})
+        if planned is not None and planned.mechanic == "trade" and _s(card.get("for_journey")):  # stocking up
+            planned = planned.model_copy(update={"for_journey": _s(card.get("for_journey"))})
     if not readings or planned is None:
         return {"ok": False, "error": "card_refused", "status_code": 409, "detail": "That cannot be done now."}
     text = _s(ctx.player_input)

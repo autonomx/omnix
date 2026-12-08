@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { applyRpgMapAction } from './api/rpgMapActionClient';
+import { applyRpgMapAction, stockUpForJourney, suppliesQuestion, type RpgSuppliesQuestion } from './api/rpgMapActionClient';
 import { ApiError } from '../../api/errors';
 import {
   getRpgMapChain,
@@ -80,8 +80,13 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
     refetchInterval: 2500,
     refetchIntervalInBackground: false,
   });
+  // A journey the pack will not see through is asked first (needs.md): buy what the road needs and go, or go anyway.
+  const [asked, setAsked] = useState<{ capability: RpgMapActionCapability; question: RpgSuppliesQuestion } | null>(null);
   const actionMutation = useMutation({
-    mutationFn: (capability: RpgMapActionCapability) => {
+    mutationFn: async ({ capability, confirmSupplies = false, stockUp = false }: MapActionInput) => {
+      if (stockUp && capability.target_location_id) {
+        await stockUpForJourney(sessionId, capability.target_location_id, asked?.question.offeredTurn);
+      }
       const definitionRevision = definitionQuery.data?.definition_revision ?? '';
       const overlayRevision = overlayQuery.data?.overlay_revision ?? -1;
       return applyRpgMapAction(sessionId, viewMapId, {
@@ -91,7 +96,13 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
         overlay_revision: overlayRevision,
         route_id: capability.route_id,
         target_object_id: capability.target_object_id,
+        ...(confirmSupplies ? { confirm_supplies: true } : {}),
       });
+    },
+    onMutate: () => setAsked(null),
+    onError: (error, { capability }) => {
+      const question = suppliesQuestion(error);
+      if (question) setAsked({ capability, question });
     },
     onSuccess: (response) => {
       const overlayResponse: RpgMapOverlayResponse = {
@@ -183,7 +194,14 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
       {overlay.availability === 'ready' ? null : (
         <MapStateMessage compact title="Live position unavailable" detail={humanizeReason(overlay.unavailable_reason)} tone="warning" />
       )}
-      {actionMutation.isError ? (
+      {asked ? (
+        <RpgMapSuppliesQuestion
+          question={asked.question}
+          onBuyAndGo={() => actionMutation.mutate({ capability: asked.capability, stockUp: true })}
+          onGoAnyway={() => actionMutation.mutate({ capability: asked.capability, confirmSupplies: true })}
+          onStay={() => setAsked(null)}
+        />
+      ) : actionMutation.isError ? (
         <MapStateMessage compact title="Map action rejected" detail={errorMessage(actionMutation.error)} tone="error" />
       ) : null}
       <RpgMapViewportSurface
@@ -210,7 +228,7 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
         isApplyingAction={actionMutation.isPending}
         item={selectedObject}
         objectState={objectState}
-        onAction={(capability) => actionMutation.mutate(capability)}
+        onAction={(capability) => actionMutation.mutate({ capability })}
         onClose={() => setSelectedObjectId(null)}
         onPeek={(childMapId) => setViewMapId(childMapId)}
       />
@@ -322,6 +340,46 @@ function MapUnavailable({ error, onBack }: { error: unknown; onBack: (() => void
       {onBack ? <button className="rpg-secondary-button" onClick={onBack} type="button">Back to where you are</button> : null}
     </div>
   );
+}
+
+interface MapActionInput {
+  capability: RpgMapActionCapability;
+  confirmSupplies?: boolean;
+  stockUp?: boolean;
+}
+
+/** The journey asked first (needs.md): what would happen, and buying what the road needs here, going anyway, or staying. */
+export function RpgMapSuppliesQuestion({ onBuyAndGo, onGoAnyway, onStay, question }: {
+  onBuyAndGo: () => void;
+  onGoAnyway: () => void;
+  onStay: () => void;
+  question: RpgSuppliesQuestion;
+}) {
+  const short = question.shortfall;
+  const wanted = [
+    short?.ration ? `${short.ration} ration${short.ration > 1 ? 's' : ''}` : '',
+    short?.waterskin ? `${short.waterskin} waterskin${short.waterskin > 1 ? 's' : ''}` : '',
+  ].filter(Boolean).join(', ');
+  return (
+    <div className="rpg-map-state-message rpg-map-state-warning rpg-map-supplies" role="alertdialog" aria-label="Supplies for the road">
+      <strong>Your supplies will not see you through</strong>
+      <span>{question.detail}</span>
+      <div className="rpg-map-supplies-actions">
+        {wanted ? (
+          <button className="rpg-primary-button" onClick={onBuyAndGo} type="button">
+            Buy and go ({wanted}{short?.copper ? `, ${coins(short.copper)}` : ''})
+          </button>
+        ) : null}
+        <button className="rpg-secondary-button" onClick={onGoAnyway} type="button">Go anyway</button>
+        <button className="rpg-secondary-button" onClick={onStay} type="button">Stay</button>
+      </div>
+    </div>
+  );
+}
+
+function coins(copper: number): string {
+  const parts = [[Math.floor(copper / 100), 'gold'], [Math.floor(copper / 10) % 10, 'silver'], [copper % 10, 'copper']] as const;
+  return parts.filter(([amount]) => amount).map(([amount, coin]) => `${amount} ${coin}`).join(', ') || 'nothing';
 }
 
 function MapStateMessage({ compact = false, detail, title, tone = 'neutral' }: { compact?: boolean; detail: string; title: string; tone?: 'neutral' | 'warning' | 'error' }) {

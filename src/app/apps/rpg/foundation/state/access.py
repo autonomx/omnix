@@ -172,6 +172,12 @@ def exploration_of(simulation: Any) -> Any:
     return _kept(simulation, "exploration")
 
 
+def wayside_of(simulation: Any) -> Any:
+    """Wayside encounters (encounters.md, Q-86 to Q-90): ``{"deck": {region id: [card]}, "drawn": {region id: count},
+    "encounter": the one under way, or none, "met": [the last ones ended]}``."""
+    return _kept(simulation, "wayside")
+
+
 def interaction_seq_of(runtime: Any) -> Any:
     return _kept(runtime, "interaction_seq")
 
@@ -218,7 +224,7 @@ FIELD_ACCESSORS = {
     "world_facts": world_facts_of, "group_standing": group_standing_of,
     "npc_goal_state": goal_state_of, "people_memory": people_memory_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
-    "interaction_seq": interaction_seq_of,
+    "wayside": wayside_of, "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
     "performance": performance_of,
@@ -231,6 +237,6 @@ __all__ = [
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",
     "npc_index_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
-    "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "world_facts_of",
-    "world_model_of",
+    "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",
+    "world_facts_of", "world_model_of",
 ]

@@ -96,14 +96,57 @@ _SITES: dict[str, tuple[str, str, _Area, tuple[_Area, ...]]] = {
 }
 _WALLED_SIZE = {"tower": (14, 12), "dungeon": (16, 10)}
 
+# Where a journey stops on the road (maps.md, "Wayside grounds"): by the land there, (edge, roadside, areas beyond).
+# The road runs across the ground from the way in; a river is crossed on a bridge, the sea's shore is the road's end.
+WAYSIDE = "wayside"
+_MILESTONE: _Piece = ("statue", "Milestone", 1, 1, "side")
+_ROCKFALL: _Piece = ("rubble", "Rockfall", 2, 1, "free")
+_MEADOW: _Area = ("Meadow", "g", (_TREE, _TREE, _STANDING_TREE, _BOULDER))
+_WAYSIDES: dict[str, tuple[str, _Area, tuple[_Area, ...]]] = {
+    "plain": ("", ("Roadside", "g", (_MILESTONE, _BOULDER, _STANDING_TREE, _TREE)),
+              (_MEADOW, ("Field", "g", (("hay", "Hay", 2, 1, "free"), ("hay", "Hay", 2, 1, "free"), _TREE)))),
+    "forest": ("", ("Woods", "g", (*(_TREE,) * 4, *(_STANDING_TREE,) * 3, _BOULDER)),
+               (("Thicket", "g", (*(_TREE,) * 3, *(_STANDING_TREE,) * 2)),
+                ("Old wood", "g", (*(_TREE,) * 3, _STANDING_TREE, _BOULDER)))),
+    "hills": ("cliffs", ("Slope", "y", (_MILESTONE, _BOULDER, _BOULDER, _ROCKFALL, _TREE)),
+              (("Scree", "y", (_BOULDER, _BOULDER, _RUBBLE)),)),
+    "mountain": ("cliffs", ("Mountain track", "y", (_BOULDER, _BOULDER, _ROCKFALL, _ROCKFALL)),
+                 (("Scree", "y", (_BOULDER, _BOULDER, _BOULDER, _RUBBLE)),)),
+    "desert": ("", ("Sands", "y", (("boulder", "Stone", 1, 1, "free"), ("boulder", "Stone", 1, 1, "free"), _RUBBLE)),
+               (("Dunes", "y", (_BOULDER, ("rubble", "Bleached stones", 2, 1, "free"))),)),
+    "swamp": ("water", ("Mire", "g", (_TREE, _STANDING_TREE, _STANDING_TREE, _BOULDER)),
+              (("Reeds", "g", (_STANDING_TREE, _TREE)),)),
+    "tundra": ("rock", ("Frozen ground", "y", (_BOULDER, _BOULDER, _RUBBLE, _MILESTONE)), ()),
+    "volcanic": ("rock", ("Ash field", "y", (_RUBBLE, _RUBBLE, _BOULDER, _BOULDER)), ()),
+    "coast": ("water", ("Roadside", "g", (_MILESTONE, _BOULDER, _TREE)),
+              (("Shore", "y", (_BOULDER, ("boat", "Boat", 3, 2, "water"))),)),
+    "river": ("water", ("Roadside", "g", (_MILESTONE, _BOULDER, _STANDING_TREE)),
+              (("Riverbank", "g", (_TREE, _STANDING_TREE, ("boat", "Boat", 3, 2, "water"))), _MEADOW)),
+    "urban": ("", ("Outskirts", "r", (_MILESTONE, ("well", "Well", 1, 1, "free"), _BARREL, _CRATES)),
+              (("Yards", "y", (("cart", "Cart", 2, 1, "free"), _CRATES, _TREE)),)),
+}
+WAYSIDE_SETTINGS = tuple(_WAYSIDES)
+
 
 def site_kinds() -> tuple[str, ...]:
-    return tuple(_SITES)
+    return (*_SITES, WAYSIDE)
+
+
+def wayside_plan(setting: str, *, trail: bool = False) -> InteriorPlan:
+    """A stop on the road, laid out by the land it lies in (open country where it names none): the road across it
+    (a trail a cell wide), and a river crossed on a bridge."""
+    edge, front, backs = _WAYSIDES.get(setting, _WAYSIDES["plain"])
+    rooms = tuple(RoomPlan(f"area{index}", label, floor, tuple(PlannedPiece(*piece) for piece in pieces))
+                  for index, (label, floor, pieces) in enumerate((front, *backs)))
+    return InteriorPlan(rooms, (14, 9), fitted=False, shape="open", edge=edge, road="trail" if trail else "road",
+                        bridge=setting == "river")
 
 
 def site_plan(site: str, setting: str = "") -> InteriorPlan:
     """A site's kind's own plan (a landmark's for a kind it does not know); on a coast, an open site with no edge of
-    its own has water along its far side."""
+    its own has water along its far side; a wayside's is its land's (``wayside_plan``)."""
+    if site == WAYSIDE:
+        return wayside_plan(setting)
     shape, edge, front, backs = _SITES.get(site, _SITES["landmark"])
     if shape == "open" and not edge and setting == "coast":
         edge = "water"
@@ -116,4 +159,4 @@ def site_plan(site: str, setting: str = "") -> InteriorPlan:
     return InteriorPlan(rooms, _WALLED_SIZE.get(site, (14, 9)), fitted=False, shape=shape, edge=edge)
 
 
-__all__ = ["site_kinds", "site_plan"]
+__all__ = ["WAYSIDE", "WAYSIDE_SETTINGS", "site_kinds", "site_plan", "wayside_plan"]

@@ -2,8 +2,9 @@
 
 The one clock, the simulation's environment, advances by the turn's minutes (its weather with it); the world's
 people go where their day takes them at the new hour, and who is present where the hero stands follows; on each day
-the clock crosses, people take the beats of their goals (``rules/routines.py``, EV-4); the hero's needs rise for the
-turn; and the world's causal runtime ticks (its pressures and the subsystems they push on).
+the clock crosses, people take the beats of their goals (``rules/routines.py``, EV-4); and the world's causal runtime
+ticks (its pressures and the subsystems they push on). The hero's needs are the turn's body step's
+(``session/turn/body.py``, needs.md), not the world's.
 Events join here as their mechanics move onto the pipeline (RQ-4.3, RQ-4.4).
 """
 from __future__ import annotations
@@ -12,7 +13,6 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state.changes import (
-    NeedsChanged,
     PersonWhereabouts,
     PresenceChanged,
     StateChange,
@@ -21,8 +21,6 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.contracts import scaled_by_setting
-from app.apps.rpg.rules.survival import SURVIVAL_MAX
-from app.apps.rpg.rules.survival_tick_runtime import SURVIVAL_TICK_RATE_PROFILES
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
@@ -40,22 +38,6 @@ def _environment(document: Mapping[str, Any]) -> dict[str, Any]:
 def clock_minute(document: Mapping[str, Any]) -> int:
     """The campaign clock's absolute minutes now."""
     return int(_environment(document).get("absolute_minutes") or 0)
-
-
-def _needs(document: Mapping[str, Any], *, ticks: int, profile: str, turn_key: str) -> NeedsChanged | None:
-    """The hero's needs risen for the turn: the profile's rates at the campaign's settings (settings.md)."""
-    simulation = _d(_sections.simulation_state_of(document))
-    survival = _d(_sections.survival_of(simulation))
-    if survival.get("enabled") is False or ticks <= 0:
-        return None
-    rates = SURVIVAL_TICK_RATE_PROFILES.get(profile, SURVIVAL_TICK_RATE_PROFILES["standard_turn"])
-    def rise(need: str) -> int:
-        now = int(survival.get(need) or 0)
-        by = scaled_by_setting(simulation, need, int(rates.get(need, 0)) * ticks, roll_key=turn_key)
-        return max(0, min(SURVIVAL_MAX, now + by) - now)
-
-    hunger, thirst, fatigue = rise("hunger"), rise("thirst"), rise("fatigue")
-    return NeedsChanged(hunger=hunger, thirst=thirst, fatigue=fatigue) if hunger or thirst or fatigue else None
 
 
 def _people(document: Mapping[str, Any], environment: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
@@ -107,23 +89,16 @@ def _word(event_ids: list[str], runtime: Mapping[str, Any], region: str) -> list
 def world_tick(
     document: Mapping[str, Any],
     *,
-    needs: str | None,
     minutes: int,
     turn_key: str,
 ) -> tuple[list[StateChange], dict[str, Any], list[str]]:
     """The world's changes for this turn, the causal runtime's receipt ({} for a world without one), and what the
     hero sees of it (people coming and going, and word of the world's pressures turning).
 
-    ``needs`` is the turn's survival profile: the hero's needs rise by it once per turn, as the profiles are tuned;
-    ``None`` presses on no one (time away, a trade). The world's pressures move by its time, not its turns: once for
-    each hour the clock crosses (a blow in a fight, none; a night's sleep, eight), at most ``MAX_PRESSURE_TICKS``.
-    The campaign's settings scale both: each need's rate, and the pressures' hours by the world's activity.
+    The world's pressures move by its time, not its turns: once for each hour the clock crosses (a blow in a fight,
+    none; a night's sleep, eight), at most ``MAX_PRESSURE_TICKS``; the campaign's world activity scales the hours.
     """
     changes: list[StateChange] = []
-    if needs:
-        risen = _needs(document, ticks=1, profile=needs, turn_key=turn_key)
-        if risen is not None:
-            changes.append(risen)
     sections: dict[str, Any] = {}
     seen: list[str] = []
     if minutes > 0:

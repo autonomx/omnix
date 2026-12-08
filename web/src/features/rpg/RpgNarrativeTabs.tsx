@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { VirtualList } from '../../design/VirtualList';
-import { WholeStory } from './RpgDirectorDrafts';
-import { useDirector } from './RpgDirectorPanel';
+import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
 import { RpgLinkedText } from './rpgLoreLinks';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
 import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 
 export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history';
 type RpgHistoryFilter = 'all' | 'said' | 'did';
-type RpgQuestFilter = 'all' | 'active' | 'inactive' | 'available' | 'ended' | 'archived';
-type RpgQuestAction = 'inactive' | 'active' | 'abandon' | 'archive' | 'restore' | 'decline';
-/** Sends a quest-log action as a turn: the words for the record and the card the server checks. */
-export type RpgQuestActionHandler = (command: string, card: Record<string, unknown>) => void;
 
 interface RpgNarrativeTabsProps {
   initialTab?: RpgNarrativeTab;
@@ -94,7 +89,7 @@ export function RpgNarrativeTabs({
           selectedIndex={selectedJournalIndex}
         />
       ) : null}
-      {activeTab === 'quests' ? <QuestsPanel onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} /> : null}
+      {activeTab === 'quests' ? <RpgQuestLog onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} /> : null}
       {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}
       {activeTab === 'history' ? <HistoryPanel logEntries={logEntries} recentEvents={recentEvents} /> : null}
     </section>
@@ -188,142 +183,6 @@ function WorldChangesPanel({ worldChanges }: { worldChanges: RpgWorldChangesPrev
           <ul>{worldChanges.word.map((line) => <li key={line}><RpgLinkedText text={line} /></li>)}</ul>
         </article>
       ) : null}
-    </div>
-  );
-}
-
-const questFilters: Array<{ id: RpgQuestFilter; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'active', label: 'Under way' },
-  { id: 'inactive', label: 'Set aside' },
-  { id: 'available', label: 'On offer' },
-  { id: 'ended', label: 'Ended' },
-  { id: 'archived', label: 'Archived' },
-];
-
-const endedStatuses = new Set(['completed', 'complete', 'failed', 'abandoned', 'expired']);
-
-const questStatusLabels: Record<string, string> = {
-  awaiting_chapter: 'waiting for what comes next',
-  held: 'waiting for the one who gives it',
-  inactive: 'set aside',
-};
-
-function questMatchesFilter(quest: RpgQuestPreview, filter: RpgQuestFilter): boolean {
-  const status = quest.status ?? '';
-  if (filter === 'archived') return Boolean(quest.archived);
-  if (quest.archived) return false;
-  if (filter === 'all') return true;
-  if (filter === 'ended') return endedStatuses.has(status);
-  if (filter === 'active') return status === 'active' || status === 'awaiting_chapter';
-  return status === filter;
-}
-
-function questMatchesSearch(quest: RpgQuestPreview, search: string): boolean {
-  const needle = search.trim().toLowerCase();
-  if (!needle) return true;
-  return [quest.title, quest.detail, quest.giver ?? ''].some((text) => text.toLowerCase().includes(needle));
-}
-
-/** What the log lets the player do with a quest in this state (dynamic-quests.md, 7). */
-function questActions(quest: RpgQuestPreview): Array<{ action: RpgQuestAction; label: string }> {
-  const status = quest.status ?? '';
-  if (quest.archived) return [{ action: 'restore', label: 'Bring back' }];
-  if (status === 'active') return [{ action: 'inactive', label: 'Set aside' }, { action: 'abandon', label: 'Abandon' }];
-  if (status === 'inactive') return [{ action: 'active', label: 'Take up again' }, { action: 'abandon', label: 'Abandon' }];
-  if (status === 'awaiting_chapter') return [{ action: 'abandon', label: 'Abandon' }];
-  if (status === 'available' && quest.story) return [{ action: 'decline', label: 'Decline' }];
-  if (endedStatuses.has(status)) return [{ action: 'archive', label: 'Archive' }];
-  return [];
-}
-
-const questActionCommands: Record<RpgQuestAction, string> = {
-  inactive: 'I set aside the quest',
-  active: 'I take up the quest again',
-  abandon: 'I abandon the quest',
-  archive: 'I archive the quest',
-  restore: 'I bring back the quest',
-  decline: 'I decline the quest',
-};
-
-/** The hero's quests: searchable, filtered by where each stands, and managed from the log. Search also finds
- * archived quests; the plain views leave them out. */
-function QuestsPanel({ onQuestAction, quests, sessionId }: { onQuestAction?: RpgQuestActionHandler; quests: RpgQuestPreview[]; sessionId?: string }) {
-  const stories = useDirector(sessionId).data?.stories ?? {};
-  const [filter, setFilter] = useState<RpgQuestFilter>('all');
-  const [search, setSearch] = useState('');
-  const [confirming, setConfirming] = useState<{ id: string; action: RpgQuestAction } | null>(null);
-  const shown = useMemo(() => quests.filter((quest) => (
-    search.trim() ? questMatchesSearch(quest, search) && (filter === 'all' || questMatchesFilter(quest, filter))
-      : questMatchesFilter(quest, filter)
-  )), [filter, quests, search]);
-  const act = (quest: RpgQuestPreview, action: RpgQuestAction) => {
-    if (!quest.id || !onQuestAction) return;
-    if ((action === 'abandon' || action === 'decline')
-        && (confirming?.id !== quest.id || confirming.action !== action)) {
-      setConfirming({ id: quest.id, action });
-      return;
-    }
-    setConfirming(null);
-    onQuestAction(`${questActionCommands[action]} ${quest.title}.`,
-      { family: 'quest', target_id: quest.id, slots: { quest_action: action } });
-  };
-  return (
-    <div aria-labelledby="rpg-quests-tab" className="rpg-list-stack" id="rpg-quests-panel" role="tabpanel">
-      {quests.length ? (
-        <div className="rpg-quest-tools">
-          <input
-            aria-label="Search quests"
-            className="rpg-quest-search"
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search quests"
-            type="search"
-            value={search}
-          />
-          <div role="group" aria-label="Show quests" className="rpg-history-filters">
-            {questFilters.map((row) => (
-              <button aria-pressed={filter === row.id} key={row.id} onClick={() => setFilter(row.id)} type="button">{row.label}</button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-      {shown.length ? shown.map((quest) => {
-        const key = quest.id ?? quest.title;
-        const actions = onQuestAction && quest.id ? questActions(quest) : [];
-        // A turn may have changed the quest since: a confirmation counts only while its action is still offered.
-        const asking = confirming && confirming.id === quest.id && actions.some((row) => row.action === confirming.action)
-          ? confirming.action : null;
-        return (
-          <article className="rpg-journal-detail rpg-quest-entry" key={key}>
-            <div className="rpg-section-heading">
-              <h3>{quest.title}</h3>
-              {quest.status ? <span className="rpg-pill">{questStatusLabels[quest.status] ?? quest.status}</span> : null}
-              {quest.archived ? <span className="rpg-pill">archived</span> : null}
-            </div>
-            {quest.giver ? <small>From {quest.giver}</small> : null}
-            {quest.detail ? <p>{quest.detail}</p> : null}
-            {quest.id && stories[quest.id] ? <WholeStory story={stories[quest.id]} /> : null}
-            {asking === 'abandon' ? (
-              <p className="rpg-quest-confirm" role="alert">
-                {quest.giver ? `${quest.giver} will think less of you.` : 'If someone asked it of you, they will think less of you.'} Abandon it?
-              </p>
-            ) : null}
-            {asking === 'decline' ? (
-              <p className="rpg-quest-confirm" role="alert">It will not be offered again. Decline it?</p>
-            ) : null}
-            {actions.length ? (
-              <div className="rpg-quest-actions">
-                {actions.map((row) => (
-                  <button key={row.action} onClick={() => act(quest, row.action)} type="button">
-                    {row.action === asking ? `Yes, ${row.action} it` : row.label}
-                  </button>
-                ))}
-                {asking ? <button onClick={() => setConfirming(null)} type="button">Keep it</button> : null}
-              </div>
-            ) : null}
-          </article>
-        );
-      }) : <p>{quests.length ? 'No quests match.' : 'No quests yet.'}</p>}
     </div>
   );
 }

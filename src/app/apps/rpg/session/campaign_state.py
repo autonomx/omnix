@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 24
+CURRENT_SCHEMA_VERSION = 26
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -433,6 +433,24 @@ def _to_v24_people_memory(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v25_needs(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 25 (docs/rpg/design/needs.md): needs by the hour, going without, food and water
+    (``upgrades/needs.py``)."""
+    from app.apps.rpg.session.upgrades.needs import upgrade_needs
+
+    return upgrade_needs(document)
+
+
+def _to_v26_wayside(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 26 (docs/rpg/design/encounters.md, Q-86 to Q-90): wayside encounters, none dealt or met yet. A region's
+    deck and an encounter are only ever written by new changes, so an older campaign holds none; its settings read the
+    new kinds at their defaults."""
+    simulation = _sections.simulation_state_of(document)
+    if isinstance(simulation, dict) and not isinstance(_sections.wayside_of(simulation), dict):
+        simulation["wayside"] = {}
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -456,6 +474,8 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (22, _to_v22_directions),
     (23, _to_v23_backstory),
     (24, _to_v24_people_memory),
+    (25, _to_v25_needs),
+    (26, _to_v26_wayside),
 )
 
 

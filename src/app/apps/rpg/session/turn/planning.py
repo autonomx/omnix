@@ -15,12 +15,12 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
-                           "settings"]
+                           "settings", "provision", "wayside"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
-                             "explore",
+                             "explore", "provision",
                              "party", "talk", "ask", "look", "inspect"})
 
 
@@ -37,6 +37,8 @@ class PlannedAction(BaseModel):
     options: tuple[str, ...] = ()  # a question's answers, as the commands they send (RQ-7.3)
     option_actions: tuple[dict[str, Any], ...] = ()  # and as the cards they are (EV-9), one for each
     slots: ReadingSlots = NO_SLOTS  # what the rules need of the line besides its target (EV-9)
+    confirmed: bool = False  # the player went on when asked first (needs.md): set only by a card or the map, never the model
+    for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
 
 
 def plan_action(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction | None:
@@ -57,6 +59,11 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family == "attack" and (fighting or (reading.target_kind in {"creature", "person"} and reading.target_id)):
         # A creature the world knows or a person present, or in a fight the foe in front of the hero (combat.md).
         return PlannedAction(mechanic="fight", target_id=reading.target_id or "", ticks=0, reason="attack")
+    if reading.family == "wayside":  # an encounter on the road (encounters.md): in its fight, paying the toll alone
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="pay" if reading.slots.wayside == "pay" else "busy")
+        return PlannedAction(mechanic="wayside", target_id=reading.target_id or "", ticks=0,
+                             reason=reading.slots.wayside or "help")
     if reading.family == "ability" and reading.target_id:
         # In a fight, aimed at a foe present (to open one), or with no fight on: the ability rule's (combat.md).
         return PlannedAction(mechanic="ability", target_id=reading.target_id, ticks=0,
@@ -134,6 +141,11 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="rest", ticks=0, reason=reading.reason)
     if reading.family == "wait":
         return PlannedAction(mechanic="wait", ticks=3, reason=reading.reason)  # a while: half an hour
+    if reading.family == "provision":  # forage, fill, boil (needs.md); which of them, asked when the reading lacks it
+        if reading.slots.provision:
+            return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)
+        return PlannedAction(mechanic="clarify", ticks=0, reason="provision_without_kind",
+                             question="Do you look for food, look for water, fill your waterskin or boil its water?")
     if reading.family == "explore":  # a search of the area for what is hidden (EV-10)
         return PlannedAction(mechanic="explore", ticks=0, reason=reading.reason)
     return None

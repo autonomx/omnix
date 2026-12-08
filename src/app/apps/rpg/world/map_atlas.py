@@ -16,6 +16,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from app.apps.rpg.rules.survival import LAND
 from app.apps.rpg.world.world_graph import RpgLocationNode, RpgRegionGraph
 
 ATLAS_VERSION = 1
@@ -423,8 +424,64 @@ def _text(value: object) -> str:
     return str(value).strip() if isinstance(value, (str, int)) else ""
 
 
+LAND_KEY = LAND  # a world model place's ground as the needs read it (needs.md): kind, site, size, setting, ...
+
+
+def world_model_graph(world_model: Mapping[str, Any]) -> RpgRegionGraph:
+    """A campaign's own places and roads (its world model) as a region graph."""
+    from app.apps.rpg.world.map_world_integration import region_graph_from_topology
+
+    locations = world_model.get("locations")
+    return region_graph_from_topology({"locations": dict(locations) if isinstance(locations, Mapping) else {},
+                                       "routes": list(world_model.get("routes") or ())})
+
+
+def atlas_from_world_model(world_model: Mapping[str, Any], genre: str = "") -> MapAtlas:
+    """The atlas a campaign's own world model implies, with no model and no world revision (the document upgrade's,
+    needs.md): its regions' and places' names and descriptions as the lore, the campaign's ``genre`` for its style."""
+    locations = world_model.get("locations")
+    places = dict(locations) if isinstance(locations, Mapping) else {}
+    regions = world_model.get("regions")
+    region_rows = ([dict(row, id=key) for key, row in regions.items() if isinstance(row, Mapping)]
+                   if isinstance(regions, Mapping)
+                   else [dict(row) for row in regions or () if isinstance(row, Mapping)])
+    lore = AtlasLore(
+        genre=genre[:4000],
+        region_names={_text(row.get("id")): _text(row.get("name")) for row in region_rows if _text(row.get("id"))},
+        region_text={_text(row.get("id")): f"{_text(row.get('name'))}. {_text(row.get('summary') or row.get('description'))}"
+                     for row in region_rows if _text(row.get("id"))},
+        place_text={str(key): ". ".join(filter(None, (_text(row.get("name")), _text(row.get("description")))))
+                    for key, row in places.items() if isinstance(row, Mapping)},
+        start_location_id=_text(world_model.get("start_location_id")))
+    return derive_atlas(world_model_graph(world_model), lore)
+
+
+def place_fields(atlas: MapAtlas, world_model: Mapping[str, Any]) -> dict[str, dict[str, str]]:
+    """Each place's ground (needs.md), as the world model keeps it under ``LAND_KEY``: the atlas's kind, site, size and
+    setting, its region's terrain, and the settlement it is in (the town, or the city's district: ``unit_at``),
+    counted as if every hidden place were shown."""
+    from app.apps.rpg.world.population_unit import unit_at
+
+    locations = world_model.get("locations")
+    places = dict(locations) if isinstance(locations, Mapping) else {}
+    shown = {**world_model, "locations": {key: {**dict(row), "hidden": False} for key, row in places.items()
+                                          if isinstance(row, Mapping)}}
+    terrains = {region.id: region.terrain for region in atlas.regions}
+    fields: dict[str, dict[str, str]] = {}
+    for location_id, row in shown["locations"].items():
+        place = atlas.place(location_id)
+        unit = unit_at(atlas, shown, location_id)
+        land = {"kind": place.kind if place else "", "site": place.site if place else "",
+                "size": place.size if place else "", "setting": place.setting if place else "",
+                "terrain": terrains.get(_text(row.get("region_id")), ""),
+                "settlement": _text(unit.get("id")) if unit else ""}
+        fields[location_id] = {key: value for key, value in land.items() if value}
+    return fields
+
+
 __all__ = [
-    "ART_STYLES", "ATLAS_VERSION", "BUILDING_ROLES", "DIRECTIONS", "PLACE_KINDS", "PLACE_SETTINGS", "REGION_TERRAINS",
-    "SEA_SIDES", "SITE_KINDS", "TOWN_SIZES", "AtlasLore", "AtlasPlace", "AtlasRegion", "MapAtlas", "atlas_document",
-    "checked_atlas", "derive_atlas", "stored_atlas",
+    "ART_STYLES", "ATLAS_VERSION", "BUILDING_ROLES", "DIRECTIONS", "LAND_KEY", "PLACE_KINDS", "PLACE_SETTINGS",
+    "REGION_TERRAINS", "SEA_SIDES", "SITE_KINDS", "TOWN_SIZES", "AtlasLore", "AtlasPlace", "AtlasRegion", "MapAtlas",
+    "atlas_document", "atlas_from_world_model", "checked_atlas", "derive_atlas", "place_fields", "stored_atlas",
+    "world_model_graph",
 ]

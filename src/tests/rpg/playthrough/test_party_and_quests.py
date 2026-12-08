@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.apps.rpg.session.turn.world_tick import clock_minute
 from tests.rpg.playthrough.campaigns import POSTGRES, copper, in_worlds
 from tests.rpg.playthrough.scripted_model import Role
 
@@ -17,11 +18,11 @@ COMPANION = {"aurelia": ("Liora Fen", "npc:liora-fen", "go to Starfall Village")
 def test_companion_joins_and_follows(launch, world) -> None:
     play = launch(world)
     name, npc_id, travel = COMPANION[world]
-    needs = play.survival()
+    clock = clock_minute(play.stored())
     play.turn(f"I ask {name} to join my party as a companion.")
     assert play.party() == [npc_id]
     assert play.turn_count() == 1
-    assert play.survival()["hunger"] > (needs.get("hunger") or 0)  # the joining turn passes time too
+    assert clock_minute(play.stored()) > clock  # the joining turn passes time too (needs rise by its hours)
     play.turn(travel)
     assert npc_id in play.present()  # a companion goes where the hero goes
     assert play.party() == [npc_id]

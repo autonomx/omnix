@@ -84,8 +84,40 @@ describe('RpgNarrativeTabs quests and history', () => {
     );
     const panel = screen.getByRole('tabpanel', { name: 'Quests' });
     expect(within(panel).getByRole('heading', { name: 'Black Rain Rising' })).toBeInTheDocument();
-    expect(panel).toHaveTextContent('active');
+    expect(panel).toHaveTextContent('Under way');
     expect(panel).toHaveTextContent('Prevent a flood.');
+  });
+
+  it('shows who gave a quest, where it leads, the step it is on and what is done, never the steps ahead', () => {
+    renderWithProviders(
+      <RpgNarrativeTabs
+        initialTab="quests"
+        journalDetail={journalDetail}
+        journalEntries={days(1)}
+        logEntries={[]}
+        quests={[
+          { icon: '*', id: 'quest:offer', title: 'Borrowed Face', detail: 'Secure the body.', status: 'available' },
+          { icon: '*', id: 'quest:signal', title: 'A Clean Signal', detail: 'Bring the frame back to Brother Static.',
+            status: 'active', giver: 'Brother Static', places: ['The Undertone', 'Saint Voltage Night Market'],
+            step: 3, steps: 3, done: ['Show Brother Static the licence', 'Get a clean frame from Oren Pike'],
+            rewards: ['A favour owed'] },
+        ]}
+        recentEvents={[]}
+      />,
+    );
+    const panel = screen.getByRole('tabpanel', { name: 'Quests' });
+    const cards = within(panel).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(cards).toEqual(['A Clean Signal', 'Borrowed Face']);  // under way first
+    const signal = within(panel).getByRole('heading', { name: 'A Clean Signal' }).closest('article') as HTMLElement;
+    expect(signal).toHaveTextContent('From Brother Static');
+    expect(signal).toHaveTextContent('The Undertone · Saint Voltage Night Market');
+    expect(signal).toHaveTextContent('Step 3 of 3');
+    expect(within(signal).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+    expect(signal).toHaveTextContent('Get a clean frame from Oren Pike');
+    expect(signal).toHaveTextContent('A favour owed');
+    expect(within(panel).getByRole('heading', { name: 'Borrowed Face' }).closest('article')).toHaveTextContent('On offer');
+    const views = within(panel).getByRole('group', { name: 'Show quests' });
+    expect(within(views).getByRole('button', { name: 'On offer' })).toHaveTextContent('1');  // how many each view holds
   });
 
   it('searches and filters the log, and sends its actions as cards', () => {

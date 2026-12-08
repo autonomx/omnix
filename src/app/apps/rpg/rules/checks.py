@@ -19,7 +19,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
@@ -84,12 +84,13 @@ def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
     skills = _d(player.get("skills"))
     skill = growth_tree.check_skill(skills, kind)
     rank = growth_tree.hero_effects(_d(skills.get(skill))).get("check", 0) if skill else 0
-    modifier = (int(_d(player.get("stats")).get(attribute) or 10) - 10) // 2
+    modifier = survival.attribute_modifier(simulation, attribute)  # worn points and effects included (needs.md)
     situation = 0
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
         trust = int(_d(_d(simulation.get("relationship_state")).get(target_id)).get("trust") or 0)
         situation = 2 if trust >= 50 else -2 if trust < 0 else 0
     situation -= sum(int(_d(row).get("attack_penalty") or 0) for row in _l(player.get("conditions")))
+    situation -= survival.fatigue_penalty(simulation)  # Q-80: an exhausted hero does worse at everything
     return rank + modifier + situation, skill
 
 

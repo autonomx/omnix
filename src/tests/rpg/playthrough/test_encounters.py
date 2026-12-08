@@ -33,6 +33,8 @@ def test_on_a_dangerous_road_something_bars_the_way_and_can_be_slipped_past(laun
     """Aurelia's roads are dangerous from the start (severity 70: a 30% chance where no one lives)."""
     play = launch("aurelia")
     play.turn("go to Starfall Village")
+    for _ in range(4):  # food for the days of walking back and forth (needs.md: a road the pack will not see
+        play.turn("I buy a Travel ration.")  # through is asked first, and the hero would stay in the village)
     for trip in range(24):
         arrived = play.turn("go to Skybridge Pass" if trip % 2 == 0 else "go to Starfall Village")
         if play.combat().get("active"):

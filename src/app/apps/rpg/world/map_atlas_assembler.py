@@ -128,6 +128,18 @@ def region_map_definition(geography: WorldGeography, region_id: str, names: Atla
         terrain=MapTerrain(cell=REGION_CELL, rows=rows, rivers=rivers), art_style=atlas.art_style))
 
 
+def region_point(geography: WorldGeography, region_id: str, point: Point) -> Point:
+    """Where a world point lies on a region's map (as ``region_map_definition`` places what it draws)."""
+    origin = geography.region_window(region_id)
+    return ((point[0] - origin[0]) * _SCALE_NUMERATOR // _SCALE_DENOMINATOR,
+            (point[1] - origin[1]) * _SCALE_NUMERATOR // _SCALE_DENOMINATOR)
+
+
+def host_of(atlas: MapAtlas, location_id: str) -> str:
+    """A place's end of a road: a building's is its town."""
+    return _host_of(atlas, location_id)
+
+
 def place_point(atlas: MapAtlas, geography: WorldGeography, location_id: str) -> Point | None:
     """Where a place stands in the world: a building at its town."""
     place = atlas.place(location_id)
@@ -262,5 +274,5 @@ def _center(cell_index: tuple[int, int], cell: int) -> Point:
     return cell_index[0] * cell + cell // 2, cell_index[1] * cell + cell // 2
 
 
-__all__ = ["REGION_CELL", "REGION_HEIGHT", "REGION_WIDTH", "WORLD_MAP_ID", "AtlasNames", "place_point",
-           "region_map_definition", "region_map_id", "settlement_map_id", "world_map_definition"]
+__all__ = ["REGION_CELL", "REGION_HEIGHT", "REGION_WIDTH", "WORLD_MAP_ID", "AtlasNames", "host_of", "place_point",
+           "region_map_definition", "region_point", "region_map_id", "settlement_map_id", "world_map_definition"]

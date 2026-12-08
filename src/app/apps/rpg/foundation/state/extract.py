@@ -178,6 +178,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "item_unequipped": "inventory", "hp_changed": "player", "experience_gained": "player",
     "skill_progressed": "player", "location_changed": "location", "presence_changed": "npcs",
     "time_advanced": "time", "turn_counted": "time", "needs_changed": "survival",
+    "needs_set": "survival", "body_clocked": "survival", "attributes_worn": "survival", "effect_gained": "survival",
+    "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
     "companion_left": "party", "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
@@ -204,4 +206,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "fact_effects_added": "world",
     # A town's made people (population.md): the world's rows, and a light person made full.
     "population_folded": "world", "person_deepened": "world",
+    # Wayside encounters (encounters.md, Q-86 to Q-90): the region's deck and the encounter are the world's.
+    "wayside_card_added": "world", "encounter_opened": "world", "encounter_advanced": "world",
+    "encounter_ended": "world",
 }

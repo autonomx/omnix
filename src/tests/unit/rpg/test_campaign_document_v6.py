@@ -61,13 +61,16 @@ def test_every_campaign_shape_upcasts_validates_and_round_trips(shape: str) -> N
     assert v5["manifest"]["schema_version"] == 5
     v6 = upcast_campaign_document(deepcopy(v5))
 
-    assert v6["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 24
+    assert v6["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 26
+    assert v6["simulation_state"]["wayside"] == {}  # version 26: no wayside encounter dealt or met (encounters.md)
     CampaignState.model_validate(v6)
     CampaignStateView(v6).validate()  # every section reads
     expected = _facts(v5)
     if shape == "starter":  # the starter world names its places by its own ids
         expected["location"] = legacy_ids(STARTER).get(expected["location"], expected["location"])
-    assert _facts(v6) == expected  # the upgrade changes no fact a player can check
+    if "inventory" in expected and ("Waterskin", 1) not in expected["inventory"]:
+        expected["inventory"] = sorted([*expected["inventory"], ("Waterskin", 1)])  # version 25 gives one (needs.md)
+    assert _facts(v6) == expected  # the upgrade changes no other fact a player can check
     assert "simulation_state" not in v6["setup_payload"].get("metadata", {})
     assert CampaignStateView(v6).world.binding_kind == BINDING[shape]
     if shape == "starter":

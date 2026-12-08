@@ -44,15 +44,18 @@ MECHANIC_OWNERS = {
     "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
     "note_preference": "app.apps.rpg.rules.direction",  # a wish the game master's panel offered (EV-0)
     "explore": "app.apps.rpg.rules.exploration",  # a search for what is hidden (EV-10)
+    "provision": "app.apps.rpg.rules.survival",  # foraging, filling, boiling (needs.md)
     "act": "app.apps.rpg.session.turn.resolution",  # a free action: no rule of the game decides it
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
+    "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
-                      "app.apps.rpg.rules.people_memory")  # what people saw the hero do (memory.md)
+                      "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
+                      "app.apps.rpg.rules.wayside")  # an encounter on the road ended (encounters.md)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -71,6 +74,7 @@ FOLD_IN_OWNERS = {
     "population": "app.apps.rpg.rules.population:fold_population",
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",  # what came of a player's direction
+    "gm_wayside": "app.apps.rpg.rules.wayside:fold_card",  # a region's wayside encounters (encounters.md)
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -80,6 +84,8 @@ CHANGE_WRITES = {
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
     "journal_written": {"narrative", "time"},  # the journal entry, and the calendar it is dated by
     "regard_changed": {"npcs"},
+    # a wayside encounter's strangers leave the world with what was kept of them: regard, memories, the index
+    "encounter_ended": {"world", "npcs"},
     "resources_changed": {"player"},
     "ability_used": {"player"},
     "hotbar_changed": {"player"},
@@ -124,6 +130,21 @@ def _peopled(here: str) -> c.PopulationFolded:
                               crowd={here: {"evening": 12}})
 
 
+def _met(here: str) -> tuple[c.WaysideCardAdded, c.EncounterOpened]:
+    """A region's wayside card, and its encounter met (encounters.md): a pedlar with a stall where the hero stands."""
+    card = {"card_id": "way:r:0", "kind": "traveller", "title": "A pedlar", "told": "A pedlar rests by the road.",
+            "strangers": [{"name": "Ilse Varrow", "calling": "pedlar", "line": "Tired."}]}
+    person = {"id": "way:r:0:1", "name": "Ilse Varrow", "location_id": here, "stranger": "way:r:0@1"}
+    opened = c.EncounterOpened(encounter={"encounter_id": "way:r:0@1", "card_id": "way:r:0", "region_id": "r",
+                                          "place": here, "kind": "traveller", "shape": "traveller",
+                                          "strangers": [person["id"]]},
+                               people=[{"npc": person, "provider": {"provider_id": person["id"], "location_id": here,
+                                                                    "service_kinds": ["shop_goods"]},
+                                        "offers": [{"offer_id": "way:r:0:1:rope", "label": "Rope",
+                                                    "service_kind": "shop_goods", "price": {"copper": 9}}]}])
+    return c.WaysideCardAdded(region_id="r", card=card), opened
+
+
 def _examples(doc: dict) -> list:
     sim = doc["simulation_state"]
     here = sim["player_state"]["location_id"]
@@ -145,6 +166,11 @@ def _examples(doc: dict) -> list:
         (c.LocationChanged(location_id="location:aurelia:starfall-village", location_name="Starfall Village"), doc),
         (c.PresenceChanged(location_id=here, present_npc_ids=(npc,)), doc), (c.TimeAdvanced(ticks=1, minutes=10), doc),
         (c.TurnCounted(turn_count=9), doc), (c.NeedsChanged(hunger=1), doc),
+        (c.NeedsSet(hunger_at_most=0), doc), (c.BodyClocked(awake_minutes=60), doc),
+        (c.AttributesWorn(worn={"hunger": {"strength": 1}}), doc), (c.EffectGained(kind="well_fed", expires_at=9), doc),
+        (c.EffectEnded(kind="well_fed"), reduce(doc, [c.EffectGained(kind="well_fed", expires_at=9)])[0]),
+        (c.Foraged(location_id=here, day=1, kind="water"), doc), (c.WaterskinChanged(draughts=2), doc),
+        (c.MaximumsChanged(hp=95), doc),
         (c.QuestStatusChanged(quest_id="quest:voices-in-the-phone", status="active"), doc),
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),
         (c.CompanionJoined(npc_id=npc, name="Elyra"), doc), (c.CompanionLeft(npc_id=npc), joined),
@@ -229,6 +255,12 @@ def _examples(doc: dict) -> list:
          reduce(doc, [c.LevelReached(level=2, xp=0, xp_to_next=200, unspent_points=2, points_gained=2)])[0]),
         (c.PointsRefunded(points=1, attributes={"strength": 11}), doc),
         (c.AugmentInstalled(augment_id="smartlink"), doc), (c.AugmentRemoved(augment_id="smartlink"), doc),
+        (_met(here)[0], doc),
+        (_met(here)[1], reduce(doc, [_met(here)[0]])[0]),
+        (c.EncounterAdvanced(encounter={"encounter_id": "way:r:0@1", "traded": ["way:r:0:1"]}),
+         reduce(doc, list(_met(here)))[0]),
+        (c.EncounterEnded(encounter_id="way:r:0@1", outcome="passed_on", gone=["way:r:0:1"]),
+         reduce(doc, [*_met(here), c.RegardChanged(npc_id="way:r:0:1", name="Ilse Varrow", delta=5)])[0]),
     ]
 
 

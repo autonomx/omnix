@@ -32,7 +32,15 @@ from .changes import (
     ItemRemoved,
     ItemUnequipped,
     LocationChanged,
+    AttributesWorn,
+    BodyClocked,
+    EffectEnded,
+    EffectGained,
+    Foraged,
+    MaximumsChanged,
     NeedsChanged,
+    NeedsSet,
+    WaterskinChanged,
     PresenceChanged,
     PurseChanged,
     QuestPlaceReached,
@@ -41,6 +49,10 @@ from .changes import (
     FactEffectsAdded,
     PersonDeepened,
     PopulationFolded,
+    WaysideCardAdded,
+    EncounterOpened,
+    EncounterAdvanced,
+    EncounterEnded,
     GoalAdded,
     KnowledgeAdded,
     LeadNoted,
@@ -117,6 +129,9 @@ from .changes import (
 
 JsonPatch = list[dict[str, Any]]
 TRADE_LEDGER_KEPT = 50
+NEED_MOST = 100  # a need never rises past this (rules/survival.py SURVIVAL_MAX)
+WATERSKIN_ITEM = "item:waterskin"  # the game's waterskin (rules/survival.py reads these)
+WATERSKIN_HOLDS = 5  # draughts a waterskin holds
 DIALOGUE_EXCHANGES_KEPT = 8
 _PLAYER = ("simulation_state", "player_state")
 _STORE = _PLAYER + ("inventory_state",)
@@ -321,6 +336,9 @@ def _move_hero(writer: _Writer, change: LocationChanged) -> None:
         writer.set(("simulation_state", "location_state"), {"current_location_id": location_id,
                                                              "current_location": copy_state(place),
                                                              "available_exits": dict(exits)})
+    elif _world_places(writer):  # a spot no place of the world names (a stop on a road): the last place's is gone
+        writer.set(("simulation_state", "location_state"), {"current_location_id": location_id,
+                                                             "current_location": {}, "available_exits": {}})
     if not change.location_name:
         return
     name = change.location_name
@@ -349,9 +367,13 @@ def _move_hero(writer: _Writer, change: LocationChanged) -> None:
             "region_id": str(place.get("region_id") or context.get("region_id") or "")})
 
 
-def _world_place(writer: _Writer, location_id: str) -> dict[str, Any]:
+def _world_places(writer: _Writer) -> dict[str, Any]:
     places = writer.get(("simulation_state", "world_model", "locations"))
-    place = places.get(location_id) if isinstance(places, dict) else None
+    return places if isinstance(places, dict) else {}
+
+
+def _world_place(writer: _Writer, location_id: str) -> dict[str, Any]:
+    place = _world_places(writer).get(location_id)
     return dict(place) if isinstance(place, dict) else {}
 
 
@@ -371,6 +393,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         items = _items(writer)
         _take(items, change.item_id, change.quantity)
         _write_items(writer, items)
+        _water_held(writer, change.item_id, items)
     elif isinstance(change, ItemDropped):
         items = _items(writer)
         taken = _take(items, change.item_id, change.quantity)
@@ -378,6 +401,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _put(ground, taken)
         _write_items(writer, items)
         writer.set(("simulation_state", "world_items", "by_location", change.location_id), ground)
+        _water_held(writer, change.item_id, items)
     elif isinstance(change, ItemPickedUp):
         ground = _ground(writer, change.location_id)
         taken = _take(ground, change.item_id, change.quantity)
@@ -580,8 +604,18 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, NeedsChanged):
         survival = dict(writer.get(("simulation_state", "survival")) or {})
         for need in ("hunger", "thirst", "fatigue"):
-            survival[need] = max(0, int(survival.get(need) or 0) + getattr(change, need))
+            survival[need] = max(0, min(NEED_MOST, int(survival.get(need) or 0) + getattr(change, need)))
         writer.set(("simulation_state", "survival"), survival)
+    elif isinstance(change, NeedsSet):
+        survival = dict(writer.get(("simulation_state", "survival")) or {})
+        for need, most in (("hunger", change.hunger_at_most), ("thirst", change.thirst_at_most)):
+            if most is not None:
+                survival[need] = min(int(survival.get(need) or 0), most)
+        writer.set(("simulation_state", "survival"), survival)
+    elif isinstance(change, (BodyClocked, AttributesWorn, EffectGained, EffectEnded, Foraged, WaterskinChanged)):
+        _body(writer, change)
+    elif isinstance(change, MaximumsChanged):
+        _set_factors(writer, {"hp": change.hp, "stamina": change.stamina, "mana": change.mana})
     elif isinstance(change, QuestStatusChanged):
         rows, index = _quest_rows(writer, change.quest_id)
         before = rows[index].get("status")
@@ -676,6 +710,17 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _add_knowledge(writer, change.npc_id, [dict(fact) for fact in change.facts])
     elif isinstance(change, PopulationFolded):
         _fold_population(writer, change)
+    elif isinstance(change, WaysideCardAdded):
+        _add_wayside_card(writer, change)
+    elif isinstance(change, EncounterOpened):
+        _open_encounter(writer, change)
+    elif isinstance(change, EncounterAdvanced):
+        held = writer.get(_WAYSIDE + ("encounter",))
+        if not isinstance(held, dict) or held.get("encounter_id") != change.encounter.get("encounter_id"):
+            raise ChangeRejected("no such wayside encounter under way")
+        writer.set(_WAYSIDE + ("encounter",), dict(change.encounter))
+    elif isinstance(change, EncounterEnded):
+        _end_encounter(writer, change)
     elif isinstance(change, PersonDeepened):
         person = writer.get(_WORLD + ("npcs", change.npc_id))
         if not isinstance(person, dict) or person.get("light") is not True:
@@ -932,6 +977,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _show_party(writer)
     elif isinstance(change, DefeatRecorded):
         writer.set(_PLAYER + ("defeats",), change.defeats)
+        writer.set(_PLAYER + ("last_defeat",), change.reason)
     elif isinstance(change, CampaignEnded):
         writer.set(("simulation_state", "campaign_end"), {
             "ended": True, "reason": change.reason, "defeated_by": list(change.defeated_by),
@@ -991,13 +1037,10 @@ def _grow_pools(writer: _Writer, hp: int, stamina: int, mana: int) -> None:
         pool = writer.get(_PLAYER + ("resources", name)) or (writer.get(("state", "player", "resources", name))
                                                              if sheet else None)
         pool = dict(pool) if isinstance(pool, dict) else {"current": 0, "max": 0}
-        pool.update(max=int(pool.get("max") or 0) + gain, current=int(pool.get("current") or 0) + gain)
-        writer.set(_PLAYER + ("resources", name), pool)
-        if name == "hp":
-            writer.set(_PLAYER + ("hp",), pool["current"])
-            writer.set(_PLAYER + ("max_hp",), pool["max"])
-        if sheet:  # the play screen's sheet shows it
-            writer.set(("state", "player", "resources", name), dict(pool))
+        before = int(pool.get("max") or 0)
+        _sized(pool, base=_base(pool) + gain)
+        pool["current"] = min(pool["max"], int(pool.get("current") or 0) + max(gain, pool["max"] - before))
+        _write_pool(writer, name, pool, sheet)
 
 
 def _growth(writer: _Writer) -> dict[str, Any]:
@@ -1093,14 +1136,91 @@ def _shrink_pools(writer: _Writer, hp: int, stamina: int, mana: int) -> None:
         pool = writer.get(_PLAYER + ("resources", name)) or (writer.get(("state", "player", "resources", name))
                                                              if sheet else None)
         pool = dict(pool) if isinstance(pool, dict) else {"current": 0, "max": 0}
-        most = max(1, int(pool.get("max") or 0) - loss)
-        pool.update(max=most, current=min(int(pool.get("current") or 0), most))
-        writer.set(_PLAYER + ("resources", name), pool)
-        if name == "hp":
-            writer.set(_PLAYER + ("hp",), pool["current"])
-            writer.set(_PLAYER + ("max_hp",), pool["max"])
-        if sheet:
-            writer.set(("state", "player", "resources", name), dict(pool))
+        _sized(pool, base=max(1, _base(pool) - loss))
+        pool["current"] = min(int(pool.get("current") or 0), pool["max"])
+        _write_pool(writer, name, pool, sheet)
+
+
+def _base(pool: dict[str, Any]) -> int:
+    """A pool's most before what presses on it (needs.md): its ``base_max``, or, for one kept before that, its most."""
+    return int(pool["base_max"]) if isinstance(pool.get("base_max"), int) else int(pool.get("max") or 0)
+
+
+def _sized(pool: dict[str, Any], *, base: int | None = None, factor: int | None = None) -> None:
+    """A pool's most from its base and its factor (hundredths): ``max(1, round(base x factor / 100))``; a pool with
+    nothing pressing on it (factor 100) keeps no factor, so older documents stay as they were."""
+    base = _base(pool) if base is None else base
+    factor = int(pool.get("factor") or 100) if factor is None else factor
+    pool["max"] = base if factor == 100 else max(1, (base * factor + 50) // 100)
+    if factor == 100 and "factor" not in pool and "base_max" not in pool:
+        return
+    pool["base_max"], pool["factor"] = base, factor
+
+
+def _write_pool(writer: _Writer, name: str, pool: dict[str, Any], sheet: bool) -> None:
+    writer.set(_PLAYER + ("resources", name), pool)
+    if name == "hp":
+        writer.set(_PLAYER + ("hp",), pool["current"])
+        writer.set(_PLAYER + ("max_hp",), pool["max"])
+    if sheet:  # the play screen's sheet shows it
+        writer.set(("state", "player", "resources", name), dict(pool))
+
+
+def _set_factors(writer: _Writer, factors: dict[str, int]) -> None:
+    """Each pool's factor set (``MaximumsChanged``): its most follows, and its current is held under it."""
+    sheet = isinstance(writer.get(("state", "player")), dict)
+    for name, factor in factors.items():
+        pool = writer.get(_PLAYER + ("resources", name)) or (writer.get(("state", "player", "resources", name))
+                                                             if sheet else None)
+        if not isinstance(pool, dict):
+            continue
+        pool = dict(pool)
+        if int(pool.get("factor") or 100) == factor and ("base_max" in pool or factor == 100):
+            continue
+        base = _base(pool)
+        pool["base_max"], pool["factor"] = base, factor
+        _sized(pool)
+        pool["current"] = min(int(pool.get("current") or 0), pool["max"])
+        _write_pool(writer, name, pool, sheet)
+
+
+def _body(writer: _Writer, change: Any) -> None:
+    """The body's own records in the survival section (needs.md)."""
+    survival = dict(writer.get(("simulation_state", "survival")) or {})
+    if isinstance(change, BodyClocked):
+        survival.update(deprived=dict(change.deprived), recovering=dict(change.recovering),
+                        awake_minutes=change.awake_minutes)
+    elif isinstance(change, AttributesWorn):
+        survival["worn"] = {need: dict(points) for need, points in change.worn.items() if points}
+    elif isinstance(change, EffectGained):
+        kept = [dict(row) for row in survival.get("effects") or () if isinstance(row, dict) and row.get("kind") != change.kind]
+        survival["effects"] = [*kept, {"kind": change.kind, "expires_at": change.expires_at}]
+    elif isinstance(change, EffectEnded):
+        survival["effects"] = [dict(row) for row in survival.get("effects") or ()
+                               if isinstance(row, dict) and row.get("kind") != change.kind]
+    elif isinstance(change, Foraged):
+        searched = {place: dict(row) for place, row in dict(survival.get("foraged") or {}).items()
+                    if isinstance(row, dict) and row.get("day") == change.day}  # older days' searches go
+        row = searched.get(change.location_id, {"day": change.day, "food": 0, "water": 0})
+        row[change.kind] = int(row.get(change.kind) or 0) + 1
+        searched[change.location_id] = row
+        survival["foraged"] = searched
+    elif isinstance(change, WaterskinChanged):
+        survival["waterskin"] = {"draughts": change.draughts, "quality": change.quality}
+    writer.set(("simulation_state", "survival"), survival)
+
+
+def _water_held(writer: _Writer, item_id: str, items: list[dict[str, Any]]) -> None:
+    """A waterskin given up takes its water with it (needs.md): what is carried is held to what the skins left hold."""
+    if item_id != WATERSKIN_ITEM:
+        return
+    survival = writer.get(("simulation_state", "survival"))
+    skin = survival.get("waterskin") if isinstance(survival, dict) else None
+    if not isinstance(skin, dict):
+        return
+    room = WATERSKIN_HOLDS * sum(_quantity(item) for item in items if _key(item) == WATERSKIN_ITEM)
+    if int(skin.get("draughts") or 0) > room:
+        writer.set(("simulation_state", "survival", "waterskin"), {**skin, "draughts": room})
 
 
 def _play_invention(writer: _Writer, change: InventionAdded) -> None:
@@ -1192,6 +1312,90 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
     if change.slice == 0:
         record["crowd"] = {place: dict(counts) for place, counts in change.crowd.items()}
     writer.set(("simulation_state", "population", change.unit_id), record)
+
+
+_WAYSIDE = ("simulation_state", "wayside")
+WAYSIDE_MET_KEPT = 20  # the last encounters ended, kept for the record
+
+
+def _add_wayside_card(writer: _Writer, change: WaysideCardAdded) -> None:
+    """A card the game master cast, at the end of its region's deck, the cards it names as dropped gone from it; a
+    card already dealt or drawn is refused."""
+    card_id = str(change.card.get("card_id") or "")
+    deck = [dict(row) for row in writer.get(_WAYSIDE + ("deck", change.region_id)) or () if isinstance(row, dict)]
+    met = writer.get(_WAYSIDE + ("met",)) or ()
+    held = writer.get(_WAYSIDE + ("encounter",))
+    if not card_id or any(row.get("card_id") == card_id for row in deck) or any(
+            isinstance(row, dict) and row.get("card_id") == card_id for row in met) or (
+            isinstance(held, dict) and held.get("card_id") == card_id):
+        raise ChangeRejected(f"the wayside card {card_id or '?'} is dealt already")
+    deck = [row for row in deck if row.get("card_id") not in change.dropped]
+    writer.set(_WAYSIDE + ("deck", change.region_id), [*deck, dict(change.card)])
+
+
+def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
+    """The encounter under way, its card taken from its region's deck, and its strangers among the world's people
+    (a seller with their stall and wares)."""
+    encounter = dict(change.encounter)
+    held = writer.get(_WAYSIDE + ("encounter",))
+    if isinstance(held, dict) and held:
+        raise ChangeRejected("a wayside encounter is under way already")
+    region, card_id = str(encounter.get("region_id") or ""), str(encounter.get("card_id") or "")
+    deck = [dict(row) for row in writer.get(_WAYSIDE + ("deck", region)) or () if isinstance(row, dict)]
+    if not any(row.get("card_id") == card_id for row in deck):
+        raise ChangeRejected(f"the wayside card {card_id or '?'} is not in {region or '?'}'s deck")
+    writer.set(_WAYSIDE + ("deck", region), [row for row in deck if row.get("card_id") != card_id])
+    writer.set(_WAYSIDE + ("drawn", region), int(writer.get(_WAYSIDE + ("drawn", region)) or 0) + 1)
+    for made in change.people:
+        npc = dict(made.get("npc") or {})
+        npc_id = str(npc.get("id") or "")
+        if not npc_id or writer.get(_WORLD + ("npcs", npc_id)) is not None:
+            raise ChangeRejected(f"{npc_id or 'a stranger'} is already one of the world's people")
+        writer.set(_WORLD + ("npcs", npc_id), npc)
+        if isinstance(made.get("provider"), dict):
+            writer.set(_WORLD + ("providers", npc_id), dict(made["provider"]))
+            writer.set(_WORLD + ("offers", npc_id), [dict(row) for row in made.get("offers") or () if isinstance(row, dict)])
+    writer.set(_WAYSIDE + ("encounter",), encounter)
+
+
+def _end_encounter(writer: _Writer, change: EncounterEnded) -> None:
+    """The encounter over: its strangers gone leave the world, and what the campaign kept of them (their regard,
+    memories, place in the index and the sheet's relationships); those kept stay, people who roam where they were
+    met."""
+    held = writer.get(_WAYSIDE + ("encounter",))
+    if not isinstance(held, dict) or held.get("encounter_id") != change.encounter_id:
+        raise ChangeRejected(f"the wayside encounter {change.encounter_id} is not under way")
+    people = writer.get(_WORLD + ("npcs",))
+    people = dict(people) if isinstance(people, dict) else {}
+    names = []
+    for npc_id in change.gone:
+        names.append(str((people.pop(npc_id, None) or {}).get("name") or ""))
+    for npc_id in change.kept:
+        if isinstance(people.get(npc_id), dict):
+            people[npc_id] = {**{key: value for key, value in people[npc_id].items() if key != "stranger"},
+                              "roams": True}
+    writer.set(_WORLD + ("npcs",), people)
+    for key in ("providers", "offers"):
+        rows = writer.get(_WORLD + (key,))
+        if isinstance(rows, dict) and any(npc_id in rows for npc_id in change.gone):
+            writer.set(_WORLD + (key,), {npc_id: row for npc_id, row in rows.items() if npc_id not in change.gone})
+    for key in ("relationship_state", "people_memory", "npc_index"):
+        rows = writer.get(("simulation_state", key))
+        if isinstance(rows, dict) and any(npc_id in rows for npc_id in change.gone):
+            writer.set(("simulation_state", key), {npc_id: row for npc_id, row in rows.items() if npc_id not in change.gone})
+    sheet = writer.get(("state", "relationships"))
+    if isinstance(sheet, list) and any(isinstance(row, dict) and row.get("name") in names for row in sheet):
+        writer.set(("state", "relationships"), [row for row in sheet
+                                                if not (isinstance(row, dict) and _name_gone(row, names))])
+    met = [dict(row) for row in writer.get(_WAYSIDE + ("met",)) or () if isinstance(row, dict)]
+    met.append({"encounter_id": change.encounter_id, "card_id": str(held.get("card_id") or ""),
+                "kind": str(held.get("kind") or ""), "outcome": change.outcome, "kept": list(change.kept)})
+    writer.set(_WAYSIDE + ("met",), met[-WAYSIDE_MET_KEPT:])
+    writer.set(_WAYSIDE + ("encounter",), {})
+
+
+def _name_gone(row: dict[str, Any], names: list[str]) -> bool:
+    return bool(row.get("name")) and row.get("name") in names
 
 
 def _join_roads(writer: _Writer, place_id: str, name: str, roads: Any) -> None:

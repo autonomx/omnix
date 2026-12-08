@@ -88,7 +88,8 @@ def price_for(world_model: Mapping[str, Any], kind: str, value: str = "ordinary"
     """What a made seller asks for a thing of ``kind``: the middle of the world's own prices for the kind (else a
     plain fallback), moved by how dear the model says it is. Never the model's number."""
     prices = sorted(_copper(_d(_d(offer).get("price"))) for rows in _d(world_model.get("offers")).values()
-                    for offer in _l(rows) if _s(_d(offer).get("service_kind")) == kind)
+                    for offer in _l(rows) if _s(_d(offer).get("service_kind")) == kind
+                    and _d(offer).get("staple") is not True)  # the stall's staples follow the world's prices
     prices = [price for price in prices if price > 0]
     middle = prices[len(prices) // 2] if prices else FALLBACK_COPPER.get(kind, 10)
     return _coins(max(1, round(middle * VALUE.get(value, 1.0))))

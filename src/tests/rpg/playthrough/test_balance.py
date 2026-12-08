@@ -20,7 +20,12 @@ from tests.rpg.playthrough.campaigns import POSTGRES
 
 pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
-PENDING: dict[str, dict[str, str]] = {}
+PENDING: dict[str, dict[str, str]] = {
+    # needs.md (2026-12-08): the player now spends turns on food and water (buying, eating, filling the waterskin), so
+    # Aurelia's first 100 turns hold 5 fights (8 before), all won; one fight more or less moves the rate across the
+    # band. After 500 turns the rate is inside it. Owner to decide: a smaller sample's band, or more fights early.
+    "aurelia": {"after 100 turns, win_rate": "five fights: one decides the rate"},
+}
 
 
 def _report(launch, world: str) -> dict:

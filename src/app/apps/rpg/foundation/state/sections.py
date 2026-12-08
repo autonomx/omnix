@@ -389,7 +389,8 @@ class NpcsSection(Section):
 
 _WORLD_KEYS = ("world_model", "causal_world_runtime", "causal_runtime_projection", "faction_pressure", "factions",
                "events", "world_events", "world_event_state", "active_rumors", "incidents", "consequences",
-               "environment", "campaign_mechanics", "lore_layer", "area_detail", "exploration", "population")
+               "environment", "campaign_mechanics", "lore_layer", "area_detail", "exploration", "population",
+               "wayside")
 
 
 class WorldSection(Section):

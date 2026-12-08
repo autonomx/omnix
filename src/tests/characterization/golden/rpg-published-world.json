@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:d623bd03ccbb03ba752893ba3d11baea1090b9ec9ccd1afdc97e89678abe22a8",
+    "document_hash": "sha256:6efafe36bf76983d34e75f97e4e04c2bf798b93d97c04ec3427286acb66f77c6",
     "facts": {
       "combat": {
         "active": false,
@@ -15,7 +15,8 @@
         "Gateborn Compass": 1,
         "Iron Dagger": 1,
         "Lantern Bread": 2,
-        "Travel Cloak": 1
+        "Travel Cloak": 1,
+        "Waterskin": 1
       },
       "location_id": "location:aurelia:arrival-grove",
       "location_name": "Starfall Grove",
@@ -89,14 +90,8 @@
   },
   "turns": [
     {
-      "changes": {
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
-        }
-      },
-      "document_hash": "sha256:700010cd463a7d845fc6ce0e3851558476b247cec5c91af65215a37a115b5e9c",
+      "changes": {},
+      "document_hash": "sha256:86bfdb2386a0d539554b327c8fa1017a05e2690179dc3044e7374aa9d34d1ee1",
       "facts": {
         "combat": {
           "active": false,
@@ -111,7 +106,8 @@
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
         "location_name": "Starfall Grove",
@@ -176,9 +172,9 @@
           }
         },
         "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
+          "fatigue": 0,
+          "hunger": 0,
+          "thirst": 0
         },
         "turn_count": 1
       },
@@ -243,10 +239,10 @@
         "survival": {
           "fatigue": 1,
           "hunger": 1,
-          "thirst": 2
+          "thirst": 1
         }
       },
-      "document_hash": "sha256:f98ccf1648be1d6a5e145f1f54159f185f0059da93b7c18dcfde8a3bf10d413c",
+      "document_hash": "sha256:f6eb41d48444efabfa847929aad82eae69683c84f5d632d6f4c0ddd6b6d1a1a8",
       "facts": {
         "combat": {
           "active": false,
@@ -261,7 +257,8 @@
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
         "location_name": "Starfall Grove",
@@ -326,9 +323,9 @@
           }
         },
         "survival": {
-          "fatigue": 2,
-          "hunger": 2,
-          "thirst": 4
+          "fatigue": 1,
+          "hunger": 1,
+          "thirst": 1
         },
         "turn_count": 2
       },
@@ -404,11 +401,10 @@
         },
         "survival": {
           "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
+          "hunger": 1
         }
       },
-      "document_hash": "sha256:0c45016013bcf2370d95a9d52be2a94ab8cf88dd0dd886f126b100f2161e506c",
+      "document_hash": "sha256:63fbbac486a5cd7707974ba254e94085e9a4f1ed603c1aa0c3f19dc63bd80219",
       "facts": {
         "combat": {
           "active": false,
@@ -423,7 +419,8 @@
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
         "location_name": "Starfall Grove",
@@ -490,9 +487,9 @@
           }
         },
         "survival": {
-          "fatigue": 3,
-          "hunger": 3,
-          "thirst": 6
+          "fatigue": 2,
+          "hunger": 2,
+          "thirst": 1
         },
         "turn_count": 3
       },
@@ -564,11 +561,10 @@
         },
         "survival": {
           "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
+          "thirst": 1
         }
       },
-      "document_hash": "sha256:c0d4211de02036dbe2bb6a8949bb9ce8149edd9f6a25b22889c05a4633a22d4f",
+      "document_hash": "sha256:ec00a2fdf6be87536f83f3fd828d0c99e0a862f61b6e4d7c660fa5ecab71d596",
       "facts": {
         "combat": {
           "active": false,
@@ -583,7 +579,8 @@
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
         "location_name": "Starfall Grove",
@@ -650,9 +647,9 @@
           }
         },
         "survival": {
-          "fatigue": 4,
-          "hunger": 4,
-          "thirst": 8
+          "fatigue": 3,
+          "hunger": 2,
+          "thirst": 2
         },
         "turn_count": 4
       },
@@ -729,12 +726,12 @@
           }
         },
         "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
+          "fatigue": 2,
+          "hunger": 2,
+          "thirst": 4
         }
       },
-      "document_hash": "sha256:cfa4718dc13c2d1dd25c1a750da76ac807a4fb2f52c3728e58bf91ebb1c8ea0d",
+      "document_hash": "sha256:6d039197436e6cc612f3e6c4871e99b6879f13e99eda7ab65f6cdf61095006c9",
       "facts": {
         "combat": {
           "active": false,
@@ -749,7 +746,8 @@
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
         "location_name": "Starfall Grove",
@@ -817,8 +815,8 @@
         },
         "survival": {
           "fatigue": 5,
-          "hunger": 5,
-          "thirst": 10
+          "hunger": 4,
+          "thirst": 6
         },
         "turn_count": 5
       },
@@ -910,12 +908,12 @@
           "Echo beasts on the March roads": "available"
         },
         "survival": {
-          "fatigue": 2,
-          "hunger": 2,
-          "thirst": 3
+          "fatigue": 1,
+          "hunger": 1,
+          "thirst": 2
         }
       },
-      "document_hash": "sha256:4dd91f044de2361038a0bed2c858ebf598a1515db4b7f8d15378557d52fe21a9",
+      "document_hash": "sha256:6bf3d27660d099bad6632939b31cbafa0ad82eb521c14ed97a34db0db553b91b",
       "facts": {
         "combat": {
           "active": false,
@@ -930,7 +928,366 @@
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:starfall-village",
+        "location_name": "Starfall Village",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:brindle-gearwing",
+          "npc:captain-rhea-sunward",
+          "npc:liora-fen",
+          "npc:orik-stonewake"
+        ],
+        "purse_copper": 160,
+        "quests": {
+          "Echo beasts on the March roads": "available",
+          "First Night in Aurelia": "active",
+          "The Hollow Meridian": "available",
+          "Voices in the Phone": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 6,
+          "hunger": 5,
+          "thirst": 8
+        },
+        "turn_count": 6
+      },
+      "model_calls": [
+        "dialogue",
+        "intent",
+        "narration"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/campaign_calendar",
+        "runtime_state/causal_applied_turn_keys",
+        "runtime_state/causal_last_applied_tick",
+        "runtime_state/causal_last_applied_turn_key",
+        "runtime_state/current_scene",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/player_journal",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "simulation_state/causal_runtime_projection",
+        "simulation_state/causal_world_runtime",
+        "simulation_state/current_location",
+        "simulation_state/current_location_id",
+        "simulation_state/current_location_name",
+        "simulation_state/direction",
+        "simulation_state/economy_state",
+        "simulation_state/environment",
+        "simulation_state/hero_knowledge",
+        "simulation_state/location_id",
+        "simulation_state/location_name",
+        "simulation_state/location_state",
+        "simulation_state/merchant_state",
+        "simulation_state/npc_index",
+        "simulation_state/player_state",
+        "simulation_state/present_npc_state",
+        "simulation_state/present_npcs",
+        "simulation_state/previous_location",
+        "simulation_state/quest_state",
+        "simulation_state/survival",
+        "simulation_state/tick",
+        "simulation_state/travel_state",
+        "simulation_state/visited_locations",
+        "simulation_state/world_event_state",
+        "state/current_location",
+        "state/current_location_id",
+        "state/current_location_name",
+        "state/current_map_instance_id",
+        "state/current_turn",
+        "state/location",
+        "state/map_state",
+        "state/player",
+        "state/quests",
+        "state/scene",
+        "state/title",
+        "state/turn_count",
+        "state/world"
+      ],
+      "response": {
+        "changed_domains": [
+          "time",
+          "survival",
+          "location",
+          "npcs",
+          "player",
+          "world",
+          "quests",
+          "knowledge",
+          "direction",
+          "narrative"
+        ],
+        "source": "narrative_engine_scene_turn_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "time",
+            "survival",
+            "location",
+            "npcs",
+            "player",
+            "world",
+            "quests",
+            "knowledge",
+            "direction",
+            "narrative"
+          ],
+          "revision": 6
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 6,
+        "location": "Starfall Village",
+        "player_level": 1,
+        "state_revision": 6,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "go to Starfall Village",
+      "turn_rows": 1
+    },
+    {
+      "changes": {
+        "survival": {
+          "thirst": 1
+        }
+      },
+      "document_hash": "sha256:5a2aed963d1fa3e2ecf12406d019f970b9e7feff4884d999cdc7d277567b540b",
+      "facts": {
+        "combat": {
+          "active": false,
+          "participants": {}
+        },
+        "equipment": [
+          "Iron Dagger",
+          "Travel Cloak"
+        ],
+        "hp": 100,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Iron Dagger": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:starfall-village",
+        "location_name": "Starfall Village",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:brindle-gearwing",
+          "npc:captain-rhea-sunward",
+          "npc:liora-fen",
+          "npc:orik-stonewake"
+        ],
+        "purse_copper": 160,
+        "quests": {
+          "Echo beasts on the March roads": "available",
+          "First Night in Aurelia": "active",
+          "The Hollow Meridian": "available",
+          "Voices in the Phone": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 6,
+          "hunger": 5,
+          "thirst": 9
+        },
+        "turn_count": 7
+      },
+      "model_calls": [
+        "dialogue",
+        "intent",
+        "narration"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/campaign_calendar",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/player_journal",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "simulation_state/environment",
+        "simulation_state/hero_knowledge",
+        "simulation_state/survival",
+        "simulation_state/tick",
+        "state/current_turn",
+        "state/turn_count",
+        "state/world"
+      ],
+      "response": {
+        "changed_domains": [
+          "knowledge",
+          "time",
+          "survival",
+          "world",
+          "narrative"
+        ],
+        "source": "narrative_engine_scene_turn_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "knowledge",
+            "time",
+            "survival",
+            "world",
+            "narrative"
+          ],
+          "revision": 7
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 7,
+        "location": "Starfall Village",
+        "player_level": 1,
+        "state_revision": 7,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "look around",
+      "turn_rows": 1
+    },
+    {
+      "changes": {
+        "survival": {
+          "fatigue": 1,
+          "hunger": 1,
+          "thirst": 1
+        }
+      },
+      "document_hash": "sha256:a3b1e75b2edaa4012f12f876c1ce3d328caed23ae76a1efe7f292e30a221a07c",
+      "facts": {
+        "combat": {
+          "active": false,
+          "participants": {}
+        },
+        "equipment": [
+          "Iron Dagger",
+          "Travel Cloak"
+        ],
+        "hp": 100,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Iron Dagger": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -1002,366 +1359,8 @@
         },
         "survival": {
           "fatigue": 7,
-          "hunger": 7,
-          "thirst": 13
-        },
-        "turn_count": 6
-      },
-      "model_calls": [
-        "dialogue",
-        "intent",
-        "narration"
-      ],
-      "patched_sections": [
-        "manifest/current_turn",
-        "manifest/turn_count",
-        "runtime_state/campaign_calendar",
-        "runtime_state/causal_applied_turn_keys",
-        "runtime_state/causal_last_applied_tick",
-        "runtime_state/causal_last_applied_turn_key",
-        "runtime_state/current_scene",
-        "runtime_state/interaction_id_by_turn",
-        "runtime_state/interaction_lifecycles",
-        "runtime_state/interaction_seq",
-        "runtime_state/interaction_timeline",
-        "runtime_state/last_interaction",
-        "runtime_state/player_journal",
-        "runtime_state/recent_interactions",
-        "runtime_state/state_revision",
-        "simulation_state/causal_runtime_projection",
-        "simulation_state/causal_world_runtime",
-        "simulation_state/current_location",
-        "simulation_state/current_location_id",
-        "simulation_state/current_location_name",
-        "simulation_state/direction",
-        "simulation_state/economy_state",
-        "simulation_state/environment",
-        "simulation_state/hero_knowledge",
-        "simulation_state/location_id",
-        "simulation_state/location_name",
-        "simulation_state/location_state",
-        "simulation_state/merchant_state",
-        "simulation_state/npc_index",
-        "simulation_state/player_state",
-        "simulation_state/present_npc_state",
-        "simulation_state/present_npcs",
-        "simulation_state/previous_location",
-        "simulation_state/quest_state",
-        "simulation_state/survival",
-        "simulation_state/tick",
-        "simulation_state/travel_state",
-        "simulation_state/visited_locations",
-        "simulation_state/world_event_state",
-        "state/current_location",
-        "state/current_location_id",
-        "state/current_location_name",
-        "state/current_map_instance_id",
-        "state/current_turn",
-        "state/location",
-        "state/map_state",
-        "state/player",
-        "state/quests",
-        "state/scene",
-        "state/title",
-        "state/turn_count",
-        "state/world"
-      ],
-      "response": {
-        "changed_domains": [
-          "time",
-          "location",
-          "npcs",
-          "player",
-          "survival",
-          "world",
-          "quests",
-          "knowledge",
-          "direction",
-          "narrative"
-        ],
-        "source": "narrative_engine_scene_turn_v1",
-        "state": {
-          "changed": true,
-          "changed_domains": [
-            "time",
-            "location",
-            "npcs",
-            "player",
-            "survival",
-            "world",
-            "quests",
-            "knowledge",
-            "direction",
-            "narrative"
-          ],
-          "revision": 6
-        }
-      },
-      "session_summary": {
-        "interaction_seq": 6,
-        "location": "Starfall Village",
-        "player_level": 1,
-        "state_revision": 6,
-        "title": "Wren — Starfall Grove"
-      },
-      "status": 200,
-      "step": "go to Starfall Village",
-      "turn_rows": 1
-    },
-    {
-      "changes": {
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
-        }
-      },
-      "document_hash": "sha256:8add04f50058dec6ecdcb28daeb28b3f31900b5184e717f6a2d17903287b433d",
-      "facts": {
-        "combat": {
-          "active": false,
-          "participants": {}
-        },
-        "equipment": [
-          "Iron Dagger",
-          "Travel Cloak"
-        ],
-        "hp": 100,
-        "inventory": {
-          "Gateborn Compass": 1,
-          "Iron Dagger": 1,
-          "Lantern Bread": 2,
-          "Travel Cloak": 1
-        },
-        "location_id": "location:aurelia:starfall-village",
-        "location_name": "Starfall Village",
-        "party": [
-          "npc:liora-fen"
-        ],
-        "present_npc_ids": [
-          "npc:brindle-gearwing",
-          "npc:captain-rhea-sunward",
-          "npc:liora-fen",
-          "npc:orik-stonewake"
-        ],
-        "purse_copper": 160,
-        "quests": {
-          "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
-        },
-        "skills": {
-          "archery": {
-            "level": 1,
-            "xp": 0
-          },
-          "blades": {
-            "level": 0,
-            "xp": 5
-          },
-          "brandfire": {
-            "level": 0,
-            "xp": 0
-          },
-          "echo_art": {
-            "level": 0,
-            "xp": 0
-          },
-          "herbcraft": {
-            "level": 0,
-            "xp": 0
-          },
-          "lore": {
-            "level": 0,
-            "xp": 0
-          },
-          "persuasion": {
-            "level": 0,
-            "xp": 0
-          },
-          "rootsong": {
-            "level": 0,
-            "xp": 0
-          },
-          "stealth": {
-            "level": 0,
-            "xp": 0
-          },
-          "warding": {
-            "level": 0,
-            "xp": 0
-          },
-          "waystep": {
-            "level": 0,
-            "xp": 0
-          },
-          "weavecraft": {
-            "level": 0,
-            "xp": 0
-          }
-        },
-        "survival": {
-          "fatigue": 8,
-          "hunger": 8,
-          "thirst": 15
-        },
-        "turn_count": 7
-      },
-      "model_calls": [
-        "dialogue",
-        "intent",
-        "narration"
-      ],
-      "patched_sections": [
-        "manifest/current_turn",
-        "manifest/turn_count",
-        "runtime_state/campaign_calendar",
-        "runtime_state/interaction_id_by_turn",
-        "runtime_state/interaction_lifecycles",
-        "runtime_state/interaction_seq",
-        "runtime_state/interaction_timeline",
-        "runtime_state/last_interaction",
-        "runtime_state/player_journal",
-        "runtime_state/recent_interactions",
-        "runtime_state/state_revision",
-        "simulation_state/environment",
-        "simulation_state/hero_knowledge",
-        "simulation_state/survival",
-        "simulation_state/tick",
-        "state/current_turn",
-        "state/turn_count",
-        "state/world"
-      ],
-      "response": {
-        "changed_domains": [
-          "knowledge",
-          "time",
-          "survival",
-          "world",
-          "narrative"
-        ],
-        "source": "narrative_engine_scene_turn_v1",
-        "state": {
-          "changed": true,
-          "changed_domains": [
-            "knowledge",
-            "time",
-            "survival",
-            "world",
-            "narrative"
-          ],
-          "revision": 7
-        }
-      },
-      "session_summary": {
-        "interaction_seq": 7,
-        "location": "Starfall Village",
-        "player_level": 1,
-        "state_revision": 7,
-        "title": "Wren — Starfall Grove"
-      },
-      "status": 200,
-      "step": "look around",
-      "turn_rows": 1
-    },
-    {
-      "changes": {
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
-        }
-      },
-      "document_hash": "sha256:c7c5a4ca67800648e5b97d41719fc5fc6d646acbc2fcf799d4e44cb0751422fc",
-      "facts": {
-        "combat": {
-          "active": false,
-          "participants": {}
-        },
-        "equipment": [
-          "Iron Dagger",
-          "Travel Cloak"
-        ],
-        "hp": 100,
-        "inventory": {
-          "Gateborn Compass": 1,
-          "Iron Dagger": 1,
-          "Lantern Bread": 2,
-          "Travel Cloak": 1
-        },
-        "location_id": "location:aurelia:starfall-village",
-        "location_name": "Starfall Village",
-        "party": [
-          "npc:liora-fen"
-        ],
-        "present_npc_ids": [
-          "npc:brindle-gearwing",
-          "npc:captain-rhea-sunward",
-          "npc:liora-fen",
-          "npc:orik-stonewake"
-        ],
-        "purse_copper": 160,
-        "quests": {
-          "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
-        },
-        "skills": {
-          "archery": {
-            "level": 1,
-            "xp": 0
-          },
-          "blades": {
-            "level": 0,
-            "xp": 5
-          },
-          "brandfire": {
-            "level": 0,
-            "xp": 0
-          },
-          "echo_art": {
-            "level": 0,
-            "xp": 0
-          },
-          "herbcraft": {
-            "level": 0,
-            "xp": 0
-          },
-          "lore": {
-            "level": 0,
-            "xp": 0
-          },
-          "persuasion": {
-            "level": 0,
-            "xp": 0
-          },
-          "rootsong": {
-            "level": 0,
-            "xp": 0
-          },
-          "stealth": {
-            "level": 0,
-            "xp": 0
-          },
-          "warding": {
-            "level": 0,
-            "xp": 0
-          },
-          "waystep": {
-            "level": 0,
-            "xp": 0
-          },
-          "weavecraft": {
-            "level": 0,
-            "xp": 0
-          }
-        },
-        "survival": {
-          "fatigue": 9,
-          "hunger": 9,
-          "thirst": 17
+          "hunger": 6,
+          "thirst": 10
         },
         "turn_count": 8
       },
@@ -1433,10 +1432,10 @@
         "survival": {
           "fatigue": 1,
           "hunger": 1,
-          "thirst": 2
+          "thirst": 1
         }
       },
-      "document_hash": "sha256:76b371c2a154666949b3ef7b074eba25afaff52fe20f4eaa35fd9143736470b6",
+      "document_hash": "sha256:c3f071b23d6088d48494295fcc010d2e2060e6ab660d80b2ec7afe72c22c878f",
       "facts": {
         "combat": {
           "active": false,
@@ -1451,7 +1450,8 @@
           "Gateborn Compass": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -1522,9 +1522,9 @@
           }
         },
         "survival": {
-          "fatigue": 10,
-          "hunger": 10,
-          "thirst": 19
+          "fatigue": 8,
+          "hunger": 7,
+          "thirst": 11
         },
         "turn_count": 9
       },
@@ -1596,7 +1596,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:a792c785c247c02cb167ebb673605b674ecd704664edb6f4b478df27f87922a0",
+      "document_hash": "sha256:c40c471f74cfcecd71e5ed0110ea0b799bb7d0d7b2609a0a7e1f6ed35400953b",
       "facts": {
         "combat": {
           "active": false,
@@ -1612,7 +1612,8 @@
           "Healing Potion": 1,
           "Iron Dagger": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -1683,9 +1684,9 @@
           }
         },
         "survival": {
-          "fatigue": 10,
-          "hunger": 10,
-          "thirst": 19
+          "fatigue": 8,
+          "hunger": 7,
+          "thirst": 11
         },
         "turn_count": 10
       },
@@ -1766,7 +1767,7 @@
         },
         "purse_copper": 5
       },
-      "document_hash": "sha256:779d80a4928ab58e0b4e70a2a2914723418a3d1e26fa432eaa7b6432df8f9a6d",
+      "document_hash": "sha256:75ce3ffdf956fcb00849bf965dcd3379b6993d7ef4b8a83abf2298da00783209",
       "facts": {
         "combat": {
           "active": false,
@@ -1780,7 +1781,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -1851,9 +1853,9 @@
           }
         },
         "survival": {
-          "fatigue": 10,
-          "hunger": 10,
-          "thirst": 19
+          "fatigue": 8,
+          "hunger": 7,
+          "thirst": 11
         },
         "turn_count": 11
       },
@@ -1921,7 +1923,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:c6ff31895c2d67df18040069911aa2b9a2de52e35269ba2d1a6db38e22fb222c",
+      "document_hash": "sha256:f692c220bc31e05fbd46ee1233b6e1804f33ea6201ca9602ec69cb4aa23b8563",
       "facts": {
         "combat": {
           "active": false,
@@ -1935,7 +1937,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -2006,9 +2009,9 @@
           }
         },
         "survival": {
-          "fatigue": 10,
-          "hunger": 10,
-          "thirst": 19
+          "fatigue": 8,
+          "hunger": 7,
+          "thirst": 11
         },
         "turn_count": 12
       },
@@ -2079,12 +2082,10 @@
           ]
         },
         "survival": {
-          "fatigue": 2,
-          "hunger": 2,
-          "thirst": 3
+          "thirst": 1
         }
       },
-      "document_hash": "sha256:f2fe71cf04f845cfd9f0da9960203e8c52c8cdba82cb5f1371e23b80b56c22e2",
+      "document_hash": "sha256:de0f969f437935f61f813b7557aac01ad36e336e83a353e2ad346234a5dd335f",
       "facts": {
         "combat": {
           "active": false,
@@ -2098,7 +2099,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:wayfarer-guild",
         "location_name": "Wayfarers' Guild",
@@ -2168,9 +2170,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
-          "hunger": 12,
-          "thirst": 22
+          "fatigue": 8,
+          "hunger": 7,
+          "thirst": 12
         },
         "turn_count": 13
       },
@@ -2225,10 +2227,10 @@
       "response": {
         "changed_domains": [
           "time",
+          "survival",
           "location",
           "npcs",
           "player",
-          "survival",
           "world",
           "knowledge",
           "narrative"
@@ -2238,10 +2240,10 @@
           "changed": true,
           "changed_domains": [
             "time",
+            "survival",
             "location",
             "npcs",
             "player",
-            "survival",
             "world",
             "knowledge",
             "narrative"
@@ -2265,10 +2267,10 @@
         "survival": {
           "fatigue": 1,
           "hunger": 1,
-          "thirst": 2
+          "thirst": 1
         }
       },
-      "document_hash": "sha256:8b4cedae5667cf64694a354a6684098f24d9d4d20735c3b6187b36a83a020f7a",
+      "document_hash": "sha256:a9f8ac8b85c98f8a4bbc3d0f32227745153bdf520d89e64ef5cddc211d8223f1",
       "facts": {
         "combat": {
           "active": false,
@@ -2282,7 +2284,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:wayfarer-guild",
         "location_name": "Wayfarers' Guild",
@@ -2352,9 +2355,9 @@
           }
         },
         "survival": {
-          "fatigue": 13,
-          "hunger": 13,
-          "thirst": 24
+          "fatigue": 9,
+          "hunger": 8,
+          "thirst": 13
         },
         "turn_count": 14
       },
@@ -2436,12 +2439,10 @@
           ]
         },
         "survival": {
-          "fatigue": 2,
-          "hunger": 2,
-          "thirst": 3
+          "thirst": 1
         }
       },
-      "document_hash": "sha256:fdad8025f26249edcaff552704dab973c3f43f7783245cffc3b65545f8668b7c",
+      "document_hash": "sha256:af2b48fa3849505826f006571a42c2c22a023f1114969a7abc2222bfddd47f3c",
       "facts": {
         "combat": {
           "active": false,
@@ -2455,7 +2456,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 1,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -2526,9 +2528,9 @@
           }
         },
         "survival": {
-          "fatigue": 15,
-          "hunger": 15,
-          "thirst": 27
+          "fatigue": 9,
+          "hunger": 8,
+          "thirst": 14
         },
         "turn_count": 15
       },
@@ -2580,9 +2582,9 @@
       "response": {
         "changed_domains": [
           "time",
+          "survival",
           "location",
           "npcs",
-          "survival",
           "world",
           "narrative"
         ],
@@ -2591,9 +2593,9 @@
           "changed": true,
           "changed_domains": [
             "time",
+            "survival",
             "location",
             "npcs",
-            "survival",
             "world",
             "narrative"
           ],
@@ -2617,7 +2619,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:fb3e24e13a3709a11cbba545817711fb56892360db69fa7308453d0d953ae8de",
+      "document_hash": "sha256:6d5a1ffc13cab643241129958f1cbd18bc850789231dbddc3e7f34e74d7ee185",
       "facts": {
         "combat": {
           "active": false,
@@ -2631,7 +2633,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -2702,9 +2705,9 @@
           }
         },
         "survival": {
-          "fatigue": 15,
-          "hunger": 15,
-          "thirst": 27
+          "fatigue": 9,
+          "hunger": 8,
+          "thirst": 14
         },
         "turn_count": 16
       },
@@ -2763,10 +2766,10 @@
       "changes": {
         "purse_copper": -10,
         "survival": {
-          "hunger": -15
+          "hunger": -8
         }
       },
-      "document_hash": "sha256:7dd5321d3f4b26a0af85d051c07b46354a326a939dd988379f4c4ac72836dc78",
+      "document_hash": "sha256:78bf321070edebe3708ae3184269443b7165fff357774a02ee409b8f342fa55b",
       "facts": {
         "combat": {
           "active": false,
@@ -2780,7 +2783,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -2851,9 +2855,9 @@
           }
         },
         "survival": {
-          "fatigue": 15,
+          "fatigue": 9,
           "hunger": 0,
-          "thirst": 27
+          "thirst": 14
         },
         "turn_count": 17
       },
@@ -2920,7 +2924,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:8ee643f634fa9246789d02a98d213bb78ef8394ebd97b1efbe774c5fd6b9c1e1",
+      "document_hash": "sha256:7c2d9a2ea9c7fa92fcba2ded48ec7182b9812d3e7041408a630ddd86ec03e498",
       "facts": {
         "combat": {
           "active": false,
@@ -2934,7 +2938,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -3005,9 +3010,9 @@
           }
         },
         "survival": {
-          "fatigue": 15,
+          "fatigue": 9,
           "hunger": 0,
-          "thirst": 27
+          "thirst": 14
         },
         "turn_count": 18
       },
@@ -3085,12 +3090,12 @@
           ]
         },
         "survival": {
-          "fatigue": -15,
-          "hunger": 2,
-          "thirst": 2
+          "fatigue": -9,
+          "hunger": 9,
+          "thirst": 17
         }
       },
-      "document_hash": "sha256:191e044515ba165e4583279d2bd5ec043285dd24bfb86a140654658547897beb",
+      "document_hash": "sha256:94bcbdd64a3445236d61b823870aa975496423034e5610089326ab55e5430eaa",
       "facts": {
         "combat": {
           "active": false,
@@ -3104,7 +3109,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -3175,8 +3181,8 @@
         },
         "survival": {
           "fatigue": 0,
-          "hunger": 2,
-          "thirst": 29
+          "hunger": 9,
+          "thirst": 31
         },
         "turn_count": 19
       },
@@ -3263,7 +3269,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:690c23be93a696a2f3811c9eea511eb7308f58a7639cb5cb4f88fb67fd9321a9",
+      "document_hash": "sha256:90f008384f3e7c34a58a71aa06a97ebc494211a6650769417d5994fe25fed92d",
       "facts": {
         "combat": {
           "active": false,
@@ -3277,7 +3283,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -3348,8 +3355,8 @@
         },
         "survival": {
           "fatigue": 1,
-          "hunger": 3,
-          "thirst": 31
+          "hunger": 10,
+          "thirst": 33
         },
         "turn_count": 20
       },
@@ -3425,12 +3432,12 @@
           ]
         },
         "survival": {
-          "fatigue": 2,
-          "hunger": 2,
-          "thirst": 3
+          "fatigue": 11,
+          "hunger": 11,
+          "thirst": 23
         }
       },
-      "document_hash": "sha256:3f00150a2e0edc5613029fa81171f48c773971d5c77de99c38939a743d7c72b6",
+      "document_hash": "sha256:bd80cea0c4b15316bcd4e132001b058e2769fa21044515ecc54721c1f3a82d23",
       "facts": {
         "combat": {
           "active": true,
@@ -3448,7 +3455,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -3516,9 +3524,9 @@
           }
         },
         "survival": {
-          "fatigue": 3,
-          "hunger": 5,
-          "thirst": 34
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 21
       },
@@ -3585,11 +3593,11 @@
       "response": {
         "changed_domains": [
           "time",
+          "survival",
           "location",
           "npcs",
           "player",
           "combat",
-          "survival",
           "facts",
           "world",
           "knowledge",
@@ -3601,11 +3609,11 @@
           "changed": true,
           "changed_domains": [
             "time",
+            "survival",
             "location",
             "npcs",
             "player",
             "combat",
-            "survival",
             "facts",
             "world",
             "knowledge",
@@ -3635,14 +3643,9 @@
             "player": 99
           }
         },
-        "hp": -1,
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
-        }
+        "hp": -1
       },
-      "document_hash": "sha256:cfc41fd0404d0b3317d44e9e462e13611ac9d76b12b34df95953093ee0933e3d",
+      "document_hash": "sha256:9953e31c5e1237a8f6c3132cdfdcb555a382ceb4281d05210f0b790804acb979",
       "facts": {
         "combat": {
           "active": true,
@@ -3660,7 +3663,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -3728,9 +3732,9 @@
           }
         },
         "survival": {
-          "fatigue": 4,
-          "hunger": 6,
-          "thirst": 36
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 22
       },
@@ -3802,7 +3806,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:d237b1ee08c08a161dde7954f0e66011bcd41b8f56edcf8a22c9e87075130d5c",
+      "document_hash": "sha256:11096aacd08dae239d7f8b2588a09324d08350eac44af47a9bfefa935ac8c080",
       "facts": {
         "combat": {
           "active": true,
@@ -3820,7 +3824,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -3888,9 +3893,9 @@
           }
         },
         "survival": {
-          "fatigue": 4,
-          "hunger": 6,
-          "thirst": 36
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 23
       },
@@ -3939,14 +3944,9 @@
             "level": 1,
             "xp": 5
           }
-        },
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
         }
       },
-      "document_hash": "sha256:d13fb1b963872732d9eea736fd9ca538093dc8befc759008d2c7b73ae9271a5d",
+      "document_hash": "sha256:28d68629828a86272f467ee798b3f5d920897ae157b287a6a154f408fc810838",
       "facts": {
         "combat": {
           "active": true,
@@ -3964,7 +3964,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -4032,9 +4033,9 @@
           }
         },
         "survival": {
-          "fatigue": 5,
-          "hunger": 7,
-          "thirst": 38
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 24
       },
@@ -4113,14 +4114,9 @@
             "level": 1,
             "xp": 10
           }
-        },
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
         }
       },
-      "document_hash": "sha256:c27cbeec946dab76d9c129c753077360a2ed2ff141626ecbbe3ef184e291e973",
+      "document_hash": "sha256:b7418f9460ef2231cda1c4fe9f010c684496d0f1960d61674f59655824e196bc",
       "facts": {
         "combat": {
           "active": true,
@@ -4138,7 +4134,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -4206,9 +4203,9 @@
           }
         },
         "survival": {
-          "fatigue": 6,
-          "hunger": 8,
-          "thirst": 40
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 25
       },
@@ -4276,14 +4273,9 @@
       "changes": {
         "combat": {
           "active": false
-        },
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
         }
       },
-      "document_hash": "sha256:12bafc8394369f586a2e115071394abb682a73fb1c0d756c8d4e3286b46301eb",
+      "document_hash": "sha256:27d3d7a69e1da8a623699056d7771bae44f218641ebb344b60c60f99e7e9c2c7",
       "facts": {
         "combat": {
           "active": false,
@@ -4301,7 +4293,8 @@
           "Gateborn Compass": 1,
           "Healing Potion": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -4369,9 +4362,9 @@
           }
         },
         "survival": {
-          "fatigue": 7,
-          "hunger": 9,
-          "thirst": 42
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 26
       },
@@ -4438,7 +4431,7 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:0e76c08a05aab52db34cd6e81c1ce4c090ff90b7a9ac9c92762e711d5fe76b66",
+      "document_hash": "sha256:187d4689f35c4ef370ac4aa0578a5a39023d3e67fba2837d9b4f1cf8b492beb0",
       "facts": {
         "combat": {
           "active": false,
@@ -4455,7 +4448,8 @@
         "inventory": {
           "Gateborn Compass": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -4523,9 +4517,9 @@
           }
         },
         "survival": {
-          "fatigue": 7,
-          "hunger": 9,
-          "thirst": 42
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 27
       },
@@ -4596,7 +4590,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:0960b5e162efa140605d2bba11d34474e8e9f1d96720eb5a17186e0ff17db365",
+      "document_hash": "sha256:4e1d8103413c8e527d3b22d3b5832e168256558aa2cc784ec0d177dccc37a888",
       "facts": {
         "combat": {
           "active": false,
@@ -4613,7 +4607,8 @@
         "inventory": {
           "Gateborn Compass": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:skybridge-pass",
         "location_name": "Skybridge Pass",
@@ -4681,9 +4676,9 @@
           }
         },
         "survival": {
-          "fatigue": 7,
-          "hunger": 9,
-          "thirst": 42
+          "fatigue": 12,
+          "hunger": 21,
+          "thirst": 56
         },
         "turn_count": 28
       },
@@ -4745,12 +4740,12 @@
           "removed": []
         },
         "survival": {
-          "fatigue": 2,
-          "hunger": 2,
-          "thirst": 3
+          "fatigue": 10,
+          "hunger": 8,
+          "thirst": -4
         }
       },
-      "document_hash": "sha256:a2ec677de897dae55ed5ae993fcf50b4f42eecbbf94fb8f4f6fa540511677b62",
+      "document_hash": "sha256:8764a5afad44630127cc52382beb7223481f8e77b6861ce7f1a74e23b2d709b5",
       "facts": {
         "combat": {
           "active": false,
@@ -4767,7 +4762,8 @@
         "inventory": {
           "Gateborn Compass": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:starfall-village",
         "location_name": "Starfall Village",
@@ -4839,9 +4835,9 @@
           }
         },
         "survival": {
-          "fatigue": 9,
-          "hunger": 11,
-          "thirst": 45
+          "fatigue": 22,
+          "hunger": 29,
+          "thirst": 52
         },
         "turn_count": 29
       },
@@ -4903,9 +4899,9 @@
         "changed_domains": [
           "knowledge",
           "time",
+          "survival",
           "location",
           "npcs",
-          "survival",
           "world",
           "narrative"
         ],
@@ -4915,9 +4911,9 @@
           "changed_domains": [
             "knowledge",
             "time",
+            "survival",
             "location",
             "npcs",
-            "survival",
             "world",
             "narrative"
           ],
@@ -4951,12 +4947,12 @@
           ]
         },
         "survival": {
-          "fatigue": 2,
-          "hunger": 2,
-          "thirst": 3
+          "fatigue": 1,
+          "hunger": 1,
+          "thirst": 2
         }
       },
-      "document_hash": "sha256:608ca360c1ecd78fc5480d6ffb4399aae5c0a0bbb3658d64d074c8c316101a4a",
+      "document_hash": "sha256:c93d3af430c28c9c097e98f353b43a521255908f7034bf2eb5188aeab68f2b03",
       "facts": {
         "combat": {
           "active": false,
@@ -4973,7 +4969,8 @@
         "inventory": {
           "Gateborn Compass": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
         "location_name": "Starfall Grove",
@@ -5042,9 +5039,9 @@
           }
         },
         "survival": {
-          "fatigue": 11,
-          "hunger": 13,
-          "thirst": 48
+          "fatigue": 23,
+          "hunger": 30,
+          "thirst": 54
         },
         "turn_count": 30
       },
@@ -5098,9 +5095,9 @@
       "response": {
         "changed_domains": [
           "time",
+          "survival",
           "location",
           "npcs",
-          "survival",
           "world",
           "knowledge",
           "narrative"
@@ -5110,9 +5107,9 @@
           "changed": true,
           "changed_domains": [
             "time",
+            "survival",
             "location",
             "npcs",
-            "survival",
             "world",
             "knowledge",
             "narrative"
@@ -5139,7 +5136,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:c14b8097e53f2368263ab6f407d7842c525c62d13e022163ce403fcb642d8cb2",
+      "document_hash": "sha256:4e4d2e8b08643e97f06809169a0bdb47e7dc95d0b1295ef031fc24b9a181578c",
       "facts": {
         "combat": {
           "active": false,
@@ -5156,7 +5153,8 @@
         "inventory": {
           "Gateborn Compass": 1,
           "Lantern Bread": 2,
-          "Travel Cloak": 1
+          "Travel Cloak": 1,
+          "Waterskin": 1
         },
         "location_id": "location:aurelia:arrival-grove",
         "location_name": "Starfall Grove",
@@ -5225,9 +5223,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
-          "hunger": 14,
-          "thirst": 50
+          "fatigue": 24,
+          "hunger": 31,
+          "thirst": 56
         },
         "turn_count": 31
       },

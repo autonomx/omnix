@@ -40,6 +40,13 @@ export interface RpgSurvivalNeedPreview {
   value: string;
 }
 
+/** A timed effect on the hero (needs.md): well fed, sick; with the game time it has left. */
+export interface RpgSurvivalEffectPreview {
+  kind: string;
+  label: string;
+  timeLeft: string;
+}
+
 export interface RpgSurvivalPreview {
   actions: RpgQuickActionPreview[];
   detail: string;
@@ -47,6 +54,11 @@ export interface RpgSurvivalPreview {
   source: 'live' | 'preview';
   status: 'Stable' | 'Warning' | 'Critical';
   warnings: string[];
+  /** The body over time (needs.md): timed effects, the water carried, attribute points going without has worn. */
+  effects?: RpgSurvivalEffectPreview[];
+  waterskin?: string;
+  worn?: Record<string, number>;
+  fatiguePenalty?: number;
 }
 
 export interface RpgPartyMemberPreview {
@@ -70,6 +82,15 @@ export interface RpgQuestPreview {
   story?: boolean;
   /** Who gave it and where it goes, by name, for search. */
   giver?: string;
+  /** The places it leads to, by name. */
+  places?: string[];
+  /** The step it is on (1-based) and how many it has; a quest of no steps has neither. */
+  step?: number;
+  steps?: number;
+  /** What the hero has already done for it, step by step (the steps ahead stay unseen). */
+  done?: string[];
+  /** What it promises, as the world words it. */
+  rewards?: string[];
 }
 
 /** Who is here and where the paths lead, by name (the player view's). */
@@ -128,6 +149,8 @@ export interface RpgInventoryItemPreview {
   category?: string;
   description?: string;
   worn?: boolean;
+  /** Food's or drink's size and quality, as the rules read it (needs.md): "800 kcal, plain". */
+  size?: string;
 }
 
 export interface RpgHotbarAbilityPreview {

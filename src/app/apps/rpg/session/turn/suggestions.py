@@ -83,9 +83,38 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
         offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
                     card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
     if not blooded:  # before blows: slipping past, and for a foe that speaks, talking it down (encounters.md)
+        toll = int(_d(_sections.combat_state_of(simulation)).get("toll") or 0)
+        if toll:  # a band's toll, paid to pass (Q-90)
+            offered.insert(0, card(f"Pay the toll ({toll} copper)", "I pay the toll.", "wayside", wayside="pay"))
         offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
         if foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes):
             offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))
+    return offered
+
+
+def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
+    """The encounter under way on the road (encounters.md): others' fight to join or stand aside from, a situation
+    to try or leave, or travellers to leave to their road."""
+    from app.apps.rpg.rules import wayside
+
+    encounter = wayside.encounter_of(simulation)
+    if not encounter or _s(encounter.get("place")) != routines.hero_location(simulation):
+        return []
+    here = set(wayside.strangers_here(simulation))
+    shape = _s(encounter.get("shape"))
+    offered: list[Suggestion] = []
+    if shape == "skirmish" and encounter.get("joined") is None:
+        for side in map(_d, _l(encounter.get("sides"))):
+            first = next((_s(npc) for npc in _l(side.get("strangers")) if _s(npc) in here), "")
+            if first:
+                offered.append(card(f"Help {_s(side.get('name'))}", f"I help {_s(side.get('name'))}.", "wayside", first,
+                                    wayside="help"))
+        offered.append(card("Stand aside", "I stand aside and watch.", "wayside", wayside="stand_aside"))
+    elif shape == "situation":
+        tried = _s(_d(encounter.get("situation")).get("try")) or "Try it"
+        offered.append(card(tried, f"I try: {tried.casefold()}.", "wayside", wayside="try"))
+    if shape in {"traveller", "situation"}:
+        offered.append(card("Go on your way", "I go on my way.", "wayside", wayside="go_on"))
     return offered
 
 
@@ -175,7 +204,8 @@ def suggestions(document: Mapping[str, Any]) -> list[Suggestion]:
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return [*_fight(simulation)[:MAX_SUGGESTIONS], *_ready_abilities(document), *standing_cards(True)]
     people = _people_here(simulation)
-    offered = _growth(document)
+    offered = _wayside(simulation)  # the road's encounter first: it is what stands before the hero
+    offered += _growth(document)
     offered += _quest_steps(simulation, people)
     # No "Talk to" card for each person here: the play screen names them, and a line is said to the one picked.
     available = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))

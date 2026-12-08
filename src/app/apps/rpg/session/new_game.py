@@ -179,8 +179,8 @@ RELATIONSHIP_PRESETS: dict[str, str] = {
 STARTER_GEAR_CATALOG: dict[str, dict[str, Any]] = {
     "travel cloak": {"id": "travel_cloak", "name": "Travel Cloak", "quantity": 1, "type": "clothing", "slot": "Cloak"},
     "iron dagger": {"id": "iron_dagger", "name": "Iron Dagger", "quantity": 1, "type": "weapon", "slot": "Weapon"},
-    "trail rations": {"id": "trail_rations", "name": "Trail Rations", "quantity": 1, "type": "food"},
-    "rations": {"id": "trail_rations", "name": "Trail Rations", "quantity": 1, "type": "food"},
+    "trail rations": {"id": "trail_rations", "name": "Trail Rations", "quantity": 1, "type": "food", "kcal": 2500},
+    "rations": {"id": "trail_rations", "name": "Trail Rations", "quantity": 1, "type": "food", "kcal": 2500},
     "torch": {"id": "torch", "name": "Torch", "quantity": 1, "type": "tool"},
     "shortbow": {"id": "shortbow", "name": "Shortbow", "quantity": 1, "type": "weapon", "slot": "Weapon"},
     "arrow bundle": {"id": "arrow_bundle", "name": "Arrow Bundle", "quantity": 1, "type": "ammunition"},
@@ -198,13 +198,14 @@ STARTER_GEAR_CATALOG: dict[str, dict[str, Any]] = {
 DEFAULT_INVENTORY = [
     {"id": "travel_cloak", "name": "Travel Cloak", "quantity": 1, "type": "clothing"},
     {"id": "iron_dagger", "name": "Iron Dagger", "quantity": 1, "type": "weapon"},
-    {"id": "trail_rations", "name": "Trail Rations", "quantity": 3, "type": "food"},
+    {"id": "trail_rations", "name": "Trail Rations", "quantity": 3, "type": "food", "kcal": 2500},
     {"id": "torch", "name": "Torch", "quantity": 2, "type": "tool"},
+    {"id": "item:waterskin", "name": "Waterskin", "quantity": 1, "type": "gear"},  # full (needs.md)
 ]
 DEFAULT_EQUIPMENT = [{"slot": "Weapon", "name": "Iron Dagger"}, {"slot": "Cloak", "name": "Travel Cloak"}]
 DEFAULT_CURRENCY = {"gold": 0, "silver": 10, "copper": 0}
 REQUIRED_STARTER_ITEMS = [
-    {"id": "water_skin", "name": "Water Skin", "quantity": 1, "type": "drink"},
+    {"id": "item:waterskin", "name": "Waterskin", "quantity": 1, "type": "gear"},  # the game's, full (needs.md)
     {"id": "small_pouch", "name": "Small Pouch", "quantity": 1, "type": "container"},
 ]
 
@@ -451,7 +452,7 @@ def _simulation_state_stub(seed: int, *, hardcore: bool = False, settings: dict[
         "turn_index": 0,
         "presentation_state": {"visual_state": {"image_requests": [], "visual_assets": []}},
         "memory_state": {"actor_memory": {}, "world_memory": {"rumors": []}},
-        "survival": {"enabled": True, "events": []},
+        "survival": {"enabled": True, "events": [], "waterskin": {"draughts": 5, "quality": "clean"}},
     }
 
 

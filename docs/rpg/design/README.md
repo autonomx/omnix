@@ -27,8 +27,10 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [population.md](population.md) | Population: a town's people made when the hero first arrives, the world's and copied per campaign (plan, 2026-12-06) | no |
 | [ability-trees.md](ability-trees.md) | Ability trees: the world's paths, points for skill ranks, abilities and attributes, augments, respec (built 2026-12-06, uncommitted) | no |
 | [settings.md](settings.md) | Settings: the player tunes needs, time pace, danger, prices, experience, checks and world activity; the wizard's choices are presets (built 2026-12-07, uncommitted) | no |
+| [needs.md](needs.md) | Needs: hunger, thirst and fatigue rise with time; journeys eat from the pack; foraging; going without wears the body down; food quality and timed effects (plan, 2026-12-07; Q-76, Q-78 decided, not built) | no |
 | [memory.md](memory.md) | Memory: people remember what the hero confided, promised and did, for the whole campaign (plan, 2026-12-07; Q-68 to Q-75 decided, ready to build) | no |
 | [game-master-directions.md](game-master-directions.md) | Game master directions: the player tells the game master what they want next, in their own words (built 2026-12-07, uncommitted; Q-49 to Q-54 decided; model gates left) | no |
+| [main-story.md](main-story.md) | Main story: an expanding story that starts personal and grows epic, with several story threads, acts written by the game master from what happened, forces on a clock (plan, 2026-12-08; Q-91 to Q-118 decided; reviewed in rounds) | no |
 
 ## Note template
 

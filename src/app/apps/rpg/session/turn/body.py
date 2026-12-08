@@ -1,0 +1,155 @@
+"""The turn's body step (docs/rpg/design/needs.md): what the turn's time did to the hero's body, between the
+resolution and the world's tick.
+
+Every turn that takes time runs it: its minutes by what the hero was doing (a lost fight's last hours unconscious),
+through ``rules/survival.elapse``. A turn that steps time itself (travel, waiting, sleeping) has already said what its
+time did and gives those minutes as ``stepped``; the step runs only what is left (a fight met on arrival). A death of hunger or thirst ends the turn in the setback (Q-78): its outcome is the
+setback's, and its time runs on by the setback's hours. An exhausted hero (fatigue 100, Q-80) sleeps where they are
+once no fight holds them.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import DefeatRecorded, StateChange
+from app.apps.rpg.rules import survival
+
+# What each of the turn's survival profiles is to the body.
+ACTIVITY = {"standard_turn": "awake", "wait": "awake", "travel": "road", "rest": "resting", "sleep": "asleep",
+            "survival_action": "awake", "journey": "awake", None: "none"}
+# a journey's turn ("journey": its minutes past the road, a fight met on arrival, are awake) never kills (Q-85): the
+# forced sleep after it stops where the road's walk would (``survival.elapse``'s "road")
+
+
+@dataclass(frozen=True)
+class BodyStep:
+    changes: list[StateChange] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)
+    minutes: int = 0  # extra minutes the turn runs on by (a setback's hours, a forced sleep)
+    died: str = ""
+
+
+def spans(minutes: int, needs: str | None, changes: list[StateChange]) -> list[tuple[int, str]]:
+    """The turn's minutes by what the hero was doing: a lost fight's last hours are spent unconscious (asleep)."""
+    from app.apps.rpg.rules.combat.stakes import DEFEAT_HOURS
+
+    activity = ACTIVITY.get(needs, "awake")
+    lost = any(isinstance(change, DefeatRecorded) and change.reason == "defeated" for change in changes)
+    out = min(minutes, DEFEAT_HOURS * 60) if lost else 0
+    return [(span, kind) for span, kind in ((minutes - out, activity), (out, "asleep")) if span > 0]
+
+
+def lived_through(document: dict[str, Any], *, minutes: int, stepped: int, needs: str | None,
+                  changes: list[StateChange], now: int, turn_key: str) -> BodyStep:
+    """What a resolved turn's time did to the hero's body (``document`` with its changes applied; ``now`` the clock
+    at the turn's start): the minutes past ``stepped`` through the body step; for a turn that stepped all its time
+    itself and did not end in a setback, an exhausted hero's forced sleep. The extra minutes (a setback's hours, the
+    sleep) come with their own ``TimeAdvanced``."""
+    from dataclasses import replace
+
+    from app.apps.rpg.foundation.state.changes import TimeAdvanced
+    from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK
+
+    lived = BodyStep()
+    from app.apps.rpg.rules.routines import hero_location
+    from app.apps.rpg.world.map_wayside import is_wayside
+
+    # after a journey, or where one stopped on the road, the forced sleep stops where the road's walk would
+    here = hero_location(_d(_sections.simulation_state_of(document)))
+    stop_at = "spent" if needs == "journey" or is_wayside(here) else ""
+    if minutes > stepped:
+        lived = body_step(document, spans=spans(minutes - stepped, needs, changes), turn_key=turn_key,
+                          now=now + stepped, away=any(isinstance(change, DefeatRecorded) for change in changes),
+                          stop_at=stop_at)
+    elif minutes and not any(isinstance(change, DefeatRecorded) for change in changes):
+        lived = forced_sleep(document, now=now + minutes, turn_key=turn_key, stop_at=stop_at)
+    if lived.minutes:
+        lived = replace(lived, changes=[*lived.changes, TimeAdvanced(ticks=-(-lived.minutes // MINUTES_PER_TICK),
+                                                                     minutes=lived.minutes)])
+    return lived
+
+
+def in_fight(document: Mapping[str, Any]) -> bool:
+    return _d(_sections.combat_state_of(_d(_sections.simulation_state_of(document)))).get("active") is True
+
+
+def body_step(document: dict[str, Any], *, spans: list[tuple[int, str]], turn_key: str, now: int,
+              away: bool = False, stop_at: str = "") -> BodyStep:
+    """The body's changes for the turn's spans from ``now`` on the clock, and a death's or a forced sleep's own
+    (not after time ``away``: the hero was not playing, or lay unconscious after a defeat, which was their sleep)."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+
+    changes: list[StateChange] = []
+    ran = 0
+    fighting = in_fight(document)
+    for index, (minutes, activity) in enumerate(spans):
+        simulation = _d(_sections.simulation_state_of(document))
+        lived = survival.elapse(simulation, now=now + ran, minutes=minutes, activity=activity, turn_key=turn_key,
+                                segment=f"body{index}", in_fight=fighting)
+        document, _ = reduce(document, lived.changes)
+        changes += lived.changes
+        ran += lived.minutes
+        if lived.died:
+            from app.apps.rpg.rules.combat.stakes import setback_turn
+
+            fell = setback_turn(document, reason=lived.died, now=now + ran, turn_key=turn_key)
+            return BodyStep([*changes, *fell.changes], fell.lines, minutes=fell.minutes, died=lived.died)
+    if not fighting and not away:
+        slept = forced_sleep(document, now=now + ran, turn_key=turn_key, stop_at=stop_at)
+        if slept.changes:
+            return BodyStep([*changes, *slept.changes], slept.lines, minutes=slept.minutes, died=slept.died)
+    return BodyStep(changes)
+
+
+def forced_sleep(document: dict[str, Any], *, now: int, turn_key: str, stop_at: str = "") -> BodyStep:
+    """Q-80: at fatigue 100, with going without's effects on, the hero falls asleep where they are: a camp night.
+    A death of hunger or thirst in it is the setback, as in the turn's own time. After a journey (``stop_at``
+    "spent") the sleep ends where the road's walk would stop, with its share of the night (none when already there)."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.rest import NIGHT_MINUTES, night
+
+    simulation = _d(_sections.simulation_state_of(document))
+    if (survival.going_without(simulation) <= 0 or survival.body_of(simulation)["fatigue"] < survival.SURVIVAL_MAX
+            or in_fight(document)):
+        return BodyStep()
+    rested = night(simulation, kind="camp")
+    document, _ = reduce(document, rested.changes)
+    lived = survival.elapse(_d(_sections.simulation_state_of(document)), now=now, minutes=NIGHT_MINUTES,
+                            activity="asleep", turn_key=turn_key, segment="collapsed", stop_at=stop_at)
+    if lived.stopped:
+        if not lived.minutes:
+            return BodyStep()
+        rested = night(simulation, kind="camp", share_of_night=max(1, lived.minutes * 100 // NIGHT_MINUTES))
+        return BodyStep([*rested.changes, *lived.changes], ["You can go no further and sleep where you stand, "
+                                                             "until thirst or hunger wakes you."], minutes=lived.minutes)
+    said = ["You can go no further and sleep where you stand."]
+    if lived.died:
+        from app.apps.rpg.rules.combat.stakes import setback_turn
+
+        document, _ = reduce(document, lived.changes)
+        fell = setback_turn(document, reason=lived.died, now=now + lived.minutes, turn_key=turn_key)
+        return BodyStep([*rested.changes, *lived.changes, *fell.changes], [*said, *fell.lines],
+                        minutes=lived.minutes + fell.minutes, died=lived.died)
+    return BodyStep([*rested.changes, *lived.changes], said, minutes=NIGHT_MINUTES)
+
+
+def body_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
+    """How the hero's body stands, in words, when the turn changed it (needs.md): the narrator is told the state,
+    never numbers."""
+    was = survival.body_words(_d(_sections.simulation_state_of(before)))
+    now = survival.body_words(_d(_sections.simulation_state_of(after)))
+    if now == was:
+        return []
+    if not now:
+        return ["You are no longer hungry, thirsty or tired."]
+    return [f"You are {_listed(now)}."]
+
+
+def _listed(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+__all__ = ["ACTIVITY", "BodyStep", "body_said", "body_step", "forced_sleep", "in_fight", "lived_through", "spans"]

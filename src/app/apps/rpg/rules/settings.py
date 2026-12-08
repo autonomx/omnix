@@ -44,6 +44,14 @@ GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", 
                                        ("economy", "Economy & growth"), ("world", "World"))
 
 
+# How often a kind of encounter comes (Q-89): a share of the game's own chance of it.
+_FREQUENCY = (Option("off", "Off", 0), Option("fewer", "Fewer", 50), Option("normal", "Normal", 100),
+              Option("more", "More", 150))
+
+
+NEVER = 10_000  # "Never" as an amount: more days than any campaign lasts, so fewer days reads as harder
+
+
 def _need(key: str, label: str) -> Setting:
     return Setting(key, "survival", label, f"How fast {label.lower()} rises as you play. Off: it never rises.",
                    (Option("off", "Off", 0), Option("slow", "Slow", 50), Option("normal", "Normal", 100),
@@ -54,14 +62,31 @@ SETTINGS: tuple[Setting, ...] = (
     _need("hunger", "Hunger"),
     _need("thirst", "Thirst"),
     _need("fatigue", "Fatigue"),
+    # Q-78, Q-80, Q-81 (needs.md): what going without does past critical. A new game starts at Mild.
+    Setting("going_without", "survival", "Effects of going without",
+            "What hunger, thirst and fatigue past critical do: worn strength, lost health and in the end death "
+            "without food or water, and a penalty and a forced sleep when exhausted. Off: they are only labels.",
+            (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
+             Option("harsh", "Harsh", 150)), default="mild"),
+    Setting("food_days", "survival", "Days to die without food",
+            "How long the hero lasts without food. Never: going without wears them down but never kills.",
+            (Option("15", "15 days", 15), Option("30", "30 days", 30), Option("45", "45 days", 45),
+             Option("never", "Never", NEVER)), default="30", harder=-1),
+    Setting("water_days", "survival", "Days to die without water",
+            "How long the hero lasts without water. Never: going without wears them down but never kills.",
+            (Option("2", "2 days", 2), Option("3", "3 days", 3), Option("5", "5 days", 5),
+             Option("never", "Never", NEVER)), default="3", harder=-1),
     Setting("time_pace", "time", "Time pace",
             "How long ordinary actions take: looking, talking, trading, trying something, the road. Sleeping until "
             "morning and waiting for a set time take as long as they say.",
             (Option("slow", "Slow", 50), Option("normal", "Normal", 100), Option("fast", "Fast", 200)), harder=0),
-    Setting("road_encounters", "danger", "Road encounters",
-            "How often a dangerous region's creatures bar your way in the wild.",
-            (Option("off", "Off", 0), Option("fewer", "Fewer", 50), Option("normal", "Normal", 100),
-             Option("more", "More", 150))),
+    # Q-89 (encounters.md): one row for each kind of encounter; the key stays the hostile row's, as it was.
+    Setting("road_encounters", "danger", "Hostile encounters",
+            "How often a dangerous region's creatures, or a hostile band, bar your way in the wild.",
+            _FREQUENCY),
+    Setting("others_fights", "danger", "Others' fights",
+            "How often you come on others fighting in the wild (a caravan set upon), to join or to stand aside.",
+            _FREQUENCY),
     Setting("damage_taken", "danger", "Damage taken", "How hard blows land on you and your companions.",
             (Option("gentle", "Gentle", 75), Option("normal", "Normal", 100), Option("deadly", "Deadly", 125))),
     Setting("prices", "economy", "Prices", "What sellers ask, before haggling, trust and scarcity move it.",
@@ -79,6 +104,15 @@ SETTINGS: tuple[Setting, ...] = (
             default="standard", harder=0),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
+    Setting("traveller_encounters", "world", "Travellers",
+            "How often you meet travellers in the wild: a pedlar with wares, pilgrims, a courier.", _FREQUENCY,
+            harder=0),
+    Setting("situation_encounters", "world", "Situations",
+            "How often the wild puts something in your way to deal with: a hurt traveller, a flooded ford, a shrine.",
+            _FREQUENCY, harder=0),
+    Setting("special_encounters", "world", "Game master specials",
+            "How often the game master brings an encounter of its own making, shaped from the region's lore.",
+            _FREQUENCY, harder=0),
     Setting("memory_per_person", "world", "Memories per person",
             "How many things each person remembers of you. When one is full, the least important memory goes. A "
             "lower number forgets nothing at once: a person's memories are cut when they next gain one.",
@@ -91,9 +125,9 @@ EVENTS_PER_DAY = {"quiet": 1, "standard": 3, "busy": 5}
 
 # The New Game wizard's choices as the settings they start a campaign with (Q-48); a choice not named keeps Normal.
 _DIFFICULTY = {"story": {"hunger": "slow", "thirst": "slow", "fatigue": "slow", "road_encounters": "fewer",
-                         "checks": "easy"},
+                         "others_fights": "fewer", "checks": "easy"},
                "harsh": {"hunger": "fast", "thirst": "fast", "fatigue": "fast", "road_encounters": "more",
-                         "checks": "hard"}}
+                         "others_fights": "more", "checks": "hard", "going_without": "harsh"}}  # Q-81: the rest start at Mild
 _ECONOMY = {"relaxed": {"prices": "low"}, "strict": {"prices": "high"}}
 _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "deadly"}}
 _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activity": "busy"}}
@@ -191,6 +225,10 @@ def change(simulation: Mapping[str, Any], requested: Mapping[str, Any]) -> Chang
     if not wanted:
         return Changed(lines=["The settings are already so."], refused=True)
     if _hardcore(simulation):
+        spared = [BY_KEY[key] for key, value in wanted.items() if value in {"off", "never"} and key in _NEVER_SPARED]
+        if spared:  # Q-78: a hardcore hero is never spared going without, whatever it was set to before
+            named = ", ".join(setting.label.lower() for setting in spared)
+            return Changed(lines=[f"A hardcore campaign cannot turn off {named}."], refused=True)
         easier = [BY_KEY[key] for key, value in wanted.items()
                   if BY_KEY[key].harder and (_amount(BY_KEY[key], value) - _amount(BY_KEY[key], now[key]))
                   * BY_KEY[key].harder < 0]
@@ -199,7 +237,31 @@ def change(simulation: Mapping[str, Any], requested: Mapping[str, Any]) -> Chang
             return Changed(lines=[f"A hardcore campaign's settings only get harder ({named})."], refused=True)
     ordered = {setting.key: wanted[setting.key] for setting in SETTINGS if setting.key in wanted}
     said = ", ".join(_said(BY_KEY[key], value) for key, value in ordered.items())
-    return Changed(changes=[SettingsChanged(settings=ordered)], lines=[f"Settings changed: {said}."])
+    changed: list[StateChange] = [SettingsChanged(settings=ordered)]
+    return Changed(changes=[*changed, *_held_short(simulation, changed)], lines=[f"Settings changed: {said}."])
+
+
+def _held_short(simulation: Mapping[str, Any], changed: list[StateChange]) -> list[StateChange]:
+    """Fewer days without food or water never kill at once (needs.md): going without's count is held where the new
+    span's health drain starts."""
+    from app.apps.rpg.foundation.state.changes import BodyClocked
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules import survival
+
+    after = _sections.simulation_state_of(reduce({"simulation_state": dict(simulation)}, changed)[0])
+    body = survival.body_of(simulation)
+    held = dict(body["deprived"])
+    for need in survival.WITHOUT:
+        span_minutes, never = survival.span(after, need)
+        drain_from = span_minutes * survival.DRAIN_FROM[need] // 1000
+        if not never and held[need] > drain_from:
+            held[need] = drain_from
+    if held == body["deprived"]:
+        return []
+    return [BodyClocked(deprived=held, recovering=dict(body["recovering"]), awake_minutes=int(body["awake_minutes"]))]
+
+
+_NEVER_SPARED = frozenset({"going_without", "food_days", "water_days"})
 
 
 def _amount(setting: Setting, value: str) -> int:
@@ -220,6 +282,6 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-__all__ = ["BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount",
+__all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount",
            "catalog", "change", "check_shift", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "scaled",
            "settings"]

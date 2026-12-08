@@ -119,6 +119,27 @@ def _name(session: Mapping[str, Any], place_id: str) -> str:
 
 
 def _food_offer(session: Mapping[str, Any], place_id: str) -> tuple[str, str]:
+    """Food to buy at ``place_id`` and its seller: where the hero stands, the most calories for the coin among all
+    who sell here (a provisions stall's rations among them, needs.md); elsewhere, a meal from someone there."""
+    if place_id == _here(session):
+        from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
+
+        simulation = _d(session.get("simulation_state"))
+        best: tuple[float, str, str] | None = None
+        for provider in sellers_here(simulation):
+            for offer in offers_of(simulation, provider):
+                kind = _s(offer.get("service_kind") or offer.get("kind"))
+                added = [_d(row) for row in _l(_d(offer.get("effects")).get("items_added"))]
+                food = kind in {"meal", "food", "drink_meal"} or (
+                    kind == "staples" and bool(added) and bool(added[0].get("kcal")))  # a ration, a snack
+                price = _copper(_d(offer.get("price")))
+                if not food or price <= 0:
+                    continue
+                kcal = int(offer.get("kcal") or (added[0].get("kcal") if added else 0) or 800)
+                if best is None or kcal / price > best[0]:
+                    best = (kcal / price, _s(offer.get("label")), _s(provider.get("provider_name")))
+        if best is not None:
+            return best[1], best[2]
     world = _world(session)
     for provider_id, offers in sorted(_d(world.get("offers")).items()):
         person = _d(_d(world.get("npcs")).get(provider_id))
@@ -142,19 +163,30 @@ def _lodging(session: Mapping[str, Any], place_id: str) -> tuple[str, int]:
     return "", 0
 
 
+def _spoils(session: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The spoils of fights the hero carries (not food)."""
+    return [_d(item) for item in _l(_d(_player(session).get("inventory_state")).get("items"))
+            if _s(_d(item).get("source")) == "loot" and _s(_d(item).get("category") or _d(item).get("type")) != "food"]
+
+
+def _buyers(session: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """Who buys a carried spoil's kind: (where they are, the spoil's name, their name)."""
+    found = []
+    for provider_id, provider in sorted(_d(_world(session).get("providers")).items()):
+        kinds = set(_l(_d(_d(provider).get("buys")).get("item_types")))
+        for item in _spoils(session) if kinds else ():
+            if _s(item.get("category") or item.get("type")) in kinds:
+                found.append((_s(_d(provider).get("location_id")), _s(item.get("name")),
+                              _s(_d(provider).get("provider_name"))))
+    return found
+
+
+SPOILS_TO_CARRY = 5  # a pack holding this many spoils is worth a walk to someone who buys them
+
+
 def _spoils_to_sell(session: Mapping[str, Any]) -> tuple[str, str] | None:
     """A spoil of a fight the hero carries (not food), and someone here who buys its kind; else ``None``."""
-    world = _world(session)
-    carried = [_d(item) for item in _l(_d(_player(session).get("inventory_state")).get("items"))
-               if _s(_d(item).get("source")) == "loot" and _s(_d(item).get("category") or _d(item).get("type")) != "food"]
-    for provider_id, provider in sorted(_d(world.get("providers")).items()):
-        kinds = set(_l(_d(_d(provider).get("buys")).get("item_types")))
-        if _s(_d(provider).get("location_id")) != _here(session) or not kinds:
-            continue
-        for item in carried:
-            if _s(item.get("category") or item.get("type")) in kinds:
-                return _s(item.get("name")), _s(_d(provider).get("provider_name"))
-    return None
+    return next(((name, buyer) for place, name, buyer in _buyers(session) if place == _here(session)), None)
 
 
 _GEAR_SLOTS = {"main_hand": "damage_max", "body": "armor", "off_hand": "armor", "head": "armor"}
@@ -242,10 +274,25 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
         potion = next((_s(_d(item).get("name")) for item in _l(_d(_player(session).get("inventory_state")).get("items"))
                        if "potion" in _s(_d(item).get("name")).casefold()), "")
         return f"I drink the {potion}." if potion else "attack"
+    thirst = int(_d(simulation.get("survival")).get("thirst") or 0)
+    if thirst > 60 and int(_d(_d(simulation.get("survival")).get("waterskin")).get("draughts") or 0) > 0:
+        return "I drink from my Waterskin."  # needs.md: the water carried first
+    if thirst > 60:  # the skin is dry: filled where water is free (a town's well, a river), or off to such a place
+        from app.apps.rpg.rules import survival
+
+        if survival.waterskins(simulation):
+            if survival.fills_freely(simulation, _here(session)):
+                return "I fill my waterskin."
+            step = _path_to(session, {place for place in _d(_world(session).get("locations"))
+                                      if survival.fills_freely(simulation, place)})
+            if step:
+                return f"go to {_name(session, step)}"
     hunger = int(_d(simulation.get("survival")).get("hunger") or 0)
     if hunger > 60:
+        from app.apps.rpg.rules.survival import nourishment
+
         food = next((_s(_d(item).get("name")) for item in _l(_d(_player(session).get("inventory_state")).get("items"))
-                     if _s(_d(item).get("category") or _d(item).get("type")) in {"food", "consumable"}
+                     if nourishment(simulation, _d(item)).get("need") == "hunger"  # food, never a potion (needs.md)
                      and _s(_d(item).get("name"))), "")
         if food:
             return f"I eat the {food}."
@@ -272,6 +319,11 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
     spoils = _spoils_to_sell(session)
     if spoils:  # what the fights left them, sold to someone here who buys its kind (food is kept)
         return f"I sell my {spoils[0]} to {spoils[1]}."
+    carried = sum(int(item.get("qty") or item.get("quantity") or 1) for item in _spoils(session))
+    if carried >= SPOILS_TO_CARRY:  # a full pack: off to someone who buys what it holds
+        step = _path_to(session, {place for place, _, _ in _buyers(session) if place})
+        if step:
+            return f"go to {_name(session, step)}"
     gear = _gear_step(session)
     if gear:  # better gear, put on or bought with coin to spare, or improved (EV-5)
         return gear
@@ -342,6 +394,24 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
     return "look around"
 
 
+def _answered(session: Mapping[str, Any], planned: Any, resolution: Any, text: str) -> tuple[Any, Any]:
+    """A journey the game asked about first (needs.md): the reasonable player buys what the road needs when the
+    purse runs to it, else goes on anyway, as the play screen's cards would have them."""
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+    from app.apps.rpg.session.turn.travel import shortfall
+
+    actions = [_d(getattr(choice, "action", None)) for choice in resolution.choices]
+    if not any(action.get("confirm_supplies") is True for action in actions):
+        return planned, resolution
+    stock = next((_s(action.get("for_journey")) for action in actions if _s(action.get("for_journey"))), "")
+    if stock and 0 < int(shortfall(session, stock).get("copper") or 0) <= _purse(session):
+        answer = PlannedAction(mechanic="trade", for_journey=stock)
+    else:
+        answer = planned.model_copy(update={"confirmed": True})
+    return answer, resolve_turn(answer, session, text)
+
+
 def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     """One turn on the pipeline's rules, in memory; ``False`` when no rule of the pipeline plays it."""
     from app.apps.rpg.session.turn.intent import valid_readings
@@ -357,6 +427,8 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     planned = (plan_action(readings[0], fighting=_d(simulation.get("combat_state")).get("active") is True)
                if readings else None)
     resolution = resolve_turn(planned, session, text) if planned is not None else None
+    if resolution is not None and resolution.refused and resolution.choices and planned is not None:
+        planned, resolution = _answered(session, planned, resolution, text)  # a journey asked first (needs.md)
     if resolution is None and planned is not None and planned.mechanic == "talk" and planned.target_id:
         # A conversation needs the model's line, which the simulation does not call: the person is taken to answer.
         from app.apps.rpg.foundation.state.changes import DialogueExchanged
@@ -367,14 +439,24 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     if resolution is None:
         return session, False
     try:
+        from app.apps.rpg.session.turn.body import lived_through
+        from app.apps.rpg.session.turn.world_tick import clock_minute
+
         document, _ = reduce(session, resolution.changes)
-        if resolution.minutes:
-            ticked, _, _ = world_tick(document, needs=resolution.needs, minutes=resolution.minutes,
-                                      turn_key=f"sim:{_d(document.get('state')).get('turn_count')}")
+        key = f"sim:{_d(document.get('state')).get('turn_count')}"
+        body = lived_through(document, minutes=resolution.minutes, stepped=resolution.stepped,
+                             needs=resolution.needs, changes=resolution.changes, now=clock_minute(session),
+                             turn_key=key)  # the body step (needs.md), as run_planned_turn takes it
+        lived: list[Any] = list(body.changes)
+        extra = body.minutes
+        if lived:
+            document, _ = reduce(document, lived)
+        if resolution.minutes + extra:
+            ticked, _, _ = world_tick(document, minutes=resolution.minutes + extra, turn_key=key)
             document, _ = reduce(document, ticked)
         else:
             ticked = []
-        document, _, _ = turn_consequences(document, [*resolution.changes, *ticked])  # step 5: what it led to
+        document, _, _ = turn_consequences(document, [*resolution.changes, *lived, *ticked])  # step 5: what it led to
     except ChangeRejected:
         return session, False
     return document, True
@@ -441,7 +523,8 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         tally.defeats += int(_player(document).get("defeats") or 0) > defeats
         hp, max_hp = _hp(document)
         tally.low_hp_turns += hp < max_hp * 0.25
-        tally.starving_turns += int(_d(_d(document.get("simulation_state")).get("survival")).get("hunger") or 0) >= 80
+        body = _d(_d(document.get("simulation_state")).get("survival"))  # hungry or thirsty past critical (needs.md)
+        tally.starving_turns += max(int(body.get("hunger") or 0), int(body.get("thirst") or 0)) >= 85
         if turn in checkpoints:
             report[turn] = _measures(document, tally, turn)
     return report

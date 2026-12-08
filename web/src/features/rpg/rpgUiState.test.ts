@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
-import { rpgTurnOutputText } from './rpgStoryState';
+import { buildInteractionStoryMessages, rpgTurnOutputText } from './rpgStoryState';
 import { createRpgWorkspaceState, progressPercent, safeSessionId } from './rpgUiState';
-import { speakerLabel } from './rpgUiRecords';
+import { peopleNames, speakerLabel } from './rpgUiRecords';
+import type { RpgHeroSummaryPreview, RpgSession } from './rpgUiTypes';
 import { fixture } from '../../test/fixture';
 
 describe('rpg UI state', () => {
@@ -311,7 +312,26 @@ describe('rpg UI state', () => {
       { id: 'thirst', label: 'Thirst', percent: 41, severity: 'stable', value: '41 / 100' },
       { id: 'fatigue', label: 'Fatigue', percent: 86, severity: 'critical', value: '86 / 100' },
     ]);
-    expect(state.survival.actions.map((action) => action.command)).toEqual(['I eat rations', 'I drink water', 'I rest']);
+    expect(state.survival.actions.map((action) => action.command)).toEqual([
+      'I eat a ration', 'I drink from my waterskin', 'I look for water nearby', 'I forage for food', 'I rest']);
+  });
+
+  it('words the body over time the player view gives (needs.md): effects, the waterskin, worn points, the penalty', () => {
+    const state = createRpgWorkspaceState({ selectedSessionId: 'body-live', inventory: { sessions: [{
+      session_id: 'body-live',
+      title: 'Body campaign',
+      needs: {
+          hunger: { value: 90, level: 'critical' }, thirst: { value: 20, level: 'stable' },
+          fatigue: { value: 88, level: 'critical' }, level: 'critical',
+          waterskin: { draughts: 3, holds: 5, quality: 'foul', carried: 1 },
+          effects: [{ kind: 'sick', label: 'Sick', minutes_left: 320 }],
+          worn: { strength: 2 }, fatigue_penalty: 1, going_without: { hunger: 'weakening', thirst: '' },
+      },
+    }] } });
+    expect(state.survival.waterskin).toBe('3 of 5 draughts, foul');
+    expect(state.survival.effects).toEqual([{ kind: 'sick', label: 'Sick', timeLeft: '5 h 20 min' }]);
+    expect(state.survival.warnings).toEqual([
+      'Without food: weakening', 'Weakened: strength −2', 'Exhausted: −1 to every check and attack']);
   });
 
   it('hydrates a bounded session summary from the selected session detail', () => {
@@ -846,6 +866,33 @@ describe('createRpgWorkspaceState and the campaign as loaded', () => {
     expect(state.activeQuests).toHaveLength(6);
     expect(state.activeQuests[0]).toMatchObject({ title: 'Quest 0', status: 'completed', detail: '' });
   });
+
+  it('names a quest\'s giver and places, and tells the steps done but not those ahead', () => {
+    const signal = {
+      quest_id: 'ent:quests:clean-signal', title: 'A Clean Signal', status: 'active',
+      objective: 'Bring the frame back to Brother Static at the Undertone',
+      giver_id: 'ent:actors:brother-static', locations: ['ent:places:undertone', 'ent:places:market'],
+      progress: { stage: 1 }, rewards: [{ label: 'Credits', amount: 40 }, 'A favour owed'],
+      steps: [{ summary: 'Show Brother Static the licence' }, { summary: 'Get a frame from Oren Pike' },
+        { summary: 'Bring the frame back' }],
+    };
+    const state = createRpgWorkspaceState({
+      inventory: { sessions: [listed] },
+      selectedSessionId: 'session:played',
+      selectedSession: {
+        manifest: listed.manifest, state: { quests: [signal] },
+        simulation_state: {
+          npc_index: { 'ent:actors:brother-static': { name: 'Brother Static' } },
+          world_model: { locations: { 'ent:places:undertone': { name: 'The Undertone' }, 'ent:places:market': { name: 'Saint Voltage Night Market' } } },
+        },
+      },
+    });
+    expect(state.activeQuests[0]).toMatchObject({
+      giver: 'Brother Static', places: ['The Undertone', 'Saint Voltage Night Market'],
+      step: 2, steps: 3, done: ['Show Brother Static the licence'], rewards: ['40 Credits', 'A favour owed'],
+    });
+    expect(JSON.stringify(state.activeQuests[0])).not.toContain('Get a frame from Oren Pike');  // the step ahead
+  });
 });
 
 describe('speakerLabel', () => {
@@ -855,5 +902,34 @@ describe('speakerLabel', () => {
     expect(speakerLabel('npc:')).toBe('Someone');
     expect(speakerLabel('Captain Rhea')).toBe('Captain Rhea');
     expect(speakerLabel('Omnix (Narrator)')).toBe('Omnix (Narrator)');
+    expect(speakerLabel('ent:actors:oren-pike')).toBe('Oren pike');  // a world's own ids, not only npc: ones
+  });
+
+  it('names a stored turn\'s speaker as the campaign does (the owner saw "ent:actors:oren-pike", 2026-12-07)', () => {
+    const session = {
+      id: 'rpg_1',
+      simulation_state: {
+        npc_index: { 'ent:actors:oren-pike': { name: 'Oren Pike' } },
+        world_model: { npcs: { 'ent:actors:nadi-vale': { name: 'Inspector Nadi Vale' } } },
+      },
+      runtime_state: {
+        recent_interactions: [{
+          interaction_id: 'interaction:8',
+          player_input: 'i walk up to nadi vale',
+          visible_response: {
+            format_version: 'rpg_visible_response_v2',
+            narration: 'She looks up.',
+            messages: [
+              { kind: 'npc', speaker: 'ent:actors:nadi-vale', speaker_id: 'ent:actors:nadi-vale', text: 'Morning.' },
+              { kind: 'npc', speaker: 'ent:actors:oren-pike', speaker_id: 'ent:actors:oren-pike', text: 'Frames.' },
+            ],
+          },
+        }],
+      },
+    } as unknown as RpgSession;
+    const hero = { avatar: 'L', name: 'Lonewarrior' } as RpgHeroSummaryPreview;
+    const speakers = buildInteractionStoryMessages(session, hero).filter((row) => row.tone === 'npc').map((row) => row.speaker);
+    expect(speakers).toEqual(['Inspector Nadi Vale', 'Oren Pike']);
+    expect(peopleNames(session).get('ent:actors:oren-pike')).toBe('Oren Pike');
   });
 });

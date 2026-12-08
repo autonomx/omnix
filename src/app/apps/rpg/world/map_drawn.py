@@ -28,8 +28,10 @@ from app.apps.rpg.world.map_atlas_assembler import (
     INTERIOR_PREFIX,
     WORLD_MAP_ID,
     AtlasNames,
+    host_of,
     region_map_definition,
     region_map_id,
+    region_point,
     settlement_map_id,
     world_map_definition,
 )
@@ -38,7 +40,8 @@ from app.apps.rpg.world.map_geography import WorldGeography
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_grid_ground import grid_ground_definition
 from app.apps.rpg.world.map_interior_assembler import interior_map_definition
-from app.apps.rpg.world.map_site_plans import site_plan
+from app.apps.rpg.world.map_site_plans import WAYSIDE, site_plan, wayside_plan
+from app.apps.rpg.world.map_wayside import WaysidePlace, wayside_place, wayside_spot
 from app.apps.rpg.world.map_people import GridStanding, people_at_home, people_in_room, people_on_ground
 from app.apps.rpg.world.map_repository import MapDefinitionNotFound, MapDefinitionRepository
 from app.apps.rpg.world.map_serialization import with_definition_revision
@@ -109,17 +112,51 @@ class DrawnMaps:
     own_grids: frozenset[str] = frozenset()  # places the world gives a grid of their own (authored, or EV-10 rooms)
     authored: Mapping[str, GridMapDefinition] = field(default_factory=dict)  # place -> its authored grid (Q-77)
     _grounds: frozenset[str] | None = field(default=None, init=False, repr=False)
+    _waysides: dict[str, WaysidePlace | None] = field(default_factory=dict, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.repository is None:
             self.repository = LazyMapRepository(self._build, self._all_ids)
 
+    # --- places --------------------------------------------------------------------------------------------------
+
+    def wayside(self, location_id: str) -> WaysidePlace | None:
+        """The spot on a road a journey stopped at (maps.md, "Wayside grounds"), worked out from its id alone (so the
+        kept drawing builds its ground for any campaign), or ``None`` for any other place."""
+        if location_id not in self._waysides:
+            spot = wayside_spot(location_id)
+            self._waysides[location_id] = None if spot is None or location_id in self.model.graph.locations else (
+                wayside_place(spot, geography=self.geography, roads=self.repository.get(WORLD_MAP_ID).route_geometry,
+                              hosts={key: host_of(self.atlas, key) for key in spot.ends},
+                              positions=self.geography.positions))
+        return self._waysides[location_id]
+
+    def place_of(self, location_id: str) -> AtlasPlace | None:
+        """A place as the atlas has it, a wayside's as its spot makes it."""
+        place = self.atlas.place(location_id)
+        if place is None and (wayside := self.wayside(location_id)) is not None:
+            return wayside.place
+        return place
+
+    def place_name(self, location_id: str) -> str:
+        wayside = self.wayside(location_id)
+        return wayside.name(self.names.places) if wayside is not None else self.names.place(location_id)
+
+    def description(self, location_id: str) -> str:
+        """What a place's description says (a wayside's: its land and road), for its designer."""
+        wayside = self.wayside(location_id)
+        return wayside.description(self.names.places) if wayside is not None else self.place_text.get(location_id, "")
+
     # --- the hierarchy -------------------------------------------------------------------------------------------
 
     def chain(self, location_id: str) -> tuple[str, ...]:
-        """The maps from the world down to the deepest one holding a place: world, region, town, room."""
+        """The maps from the world down to the deepest one holding a place: world, region, town, room; a wayside's
+        ground under the region of its road's nearer end."""
         node = self.model.graph.locations.get(location_id)
         if node is None:
+            wayside = self.wayside(location_id)
+            if wayside is not None:
+                return WORLD_MAP_ID, region_map_id(wayside.region_id), INTERIOR_PREFIX + location_id
             return (WORLD_MAP_ID,)
         chain = [WORLD_MAP_ID, region_map_id(node.region_id)]
         place = self.atlas.place(location_id)
@@ -148,7 +185,10 @@ class DrawnMaps:
 
     def site_kind(self, location_id: str) -> str:
         """What a site whose ground is designed is (a port, a ruin; ``landmark`` when its name says nothing), or
-        ``""`` for a building, a venue (drawn indoors by its role), a ground drawn from its grid and any other place."""
+        ``""`` for a building, a venue (drawn indoors by its role), a ground drawn from its grid and any other place.
+        A wayside is one (``wayside``)."""
+        if self.wayside(location_id) is not None:
+            return WAYSIDE
         place = self.atlas.place(location_id)
         if place is None or place.role or location_id not in self.grounds() or self.ground_grid(location_id):
             return ""
@@ -177,7 +217,7 @@ class DrawnMaps:
         if not map_id.startswith(INTERIOR_PREFIX):
             return None
         key = map_id.removeprefix(INTERIOR_PREFIX)
-        place = self.atlas.place(key)
+        place = self.place_of(key)
         opener = key if place is not None and place.kind != "town" else key.rsplit(":", 1)[0]
         been = {*self.visited, self.model.current_location_id} - {""}
         if opener in been or any(self._venue_of(location_id) == opener for location_id in been):
@@ -207,7 +247,7 @@ class DrawnMaps:
         known = self._known()
         visible = tuple(sorted(item.id for item in definition.objects if self._seen(definition, item, known)))
         player = self._player_object(definition, here)
-        hero = (player.x, player.y) if player is not None else None
+        hero = (player.x, player.y) if player is not None else self._wayside_point(definition, here)
         people: tuple[MapMarker, ...] = ()
         if definition.level == "interior" and player is not None and player.kind == "entrance":
             if self.ground_grid(map_id.removeprefix(INTERIOR_PREFIX)) is not None:
@@ -257,6 +297,18 @@ class DrawnMaps:
         node = self.model.graph.locations.get(here)
         if definition.level == "world" and node is not None:
             return next((item for item in definition.objects if item.id == f"region:{node.region_id}"), None)
+        return None
+
+    def _wayside_point(self, definition: MapDefinition, here: str) -> tuple[int, int] | None:
+        """Where the hero stopped on the road stands on the world map, or on their region's: the spot is no object on
+        it (a map's drawing never depends on the hero)."""
+        wayside = self.wayside(here)
+        if wayside is None:
+            return None
+        if definition.level == "world":
+            return wayside.point
+        if definition.map_id == region_map_id(wayside.region_id):
+            return region_point(self.geography, wayside.region_id, wayside.point)
         return None
 
     # --- building the maps ---------------------------------------------------------------------------------------
@@ -322,7 +374,7 @@ class DrawnMaps:
             return ""
         if not self.can_design or key in self.designs or key in self.designing or key in self.settled:
             return ""
-        if not self.place_text.get(key, "").strip():
+        if not self.description(key).strip():
             return ""
         return key
 
@@ -337,6 +389,8 @@ class DrawnMaps:
 
     def _venue_or_building(self, key: str) -> str | None:
         """The parent map of a named building's inside or a site's ground, or ``None`` when the place is neither."""
+        if (wayside := self.wayside(key)) is not None:
+            return region_map_id(wayside.region_id)
         place = self.atlas.place(key)
         if place is not None and place.kind == "building" and place.host:
             return settlement_map_id(place.host)
@@ -348,26 +402,33 @@ class DrawnMaps:
         key = map_id.removeprefix(INTERIOR_PREFIX)
         parent = self._venue_or_building(key)
         if parent is not None:
-            place: AtlasPlace = self.atlas.place(key)  # type: ignore[assignment]
+            place: AtlasPlace = self.place_of(key)  # type: ignore[assignment]
+            name = self.place_name(key)
             grid = self.ground_grid(key)
             if grid is not None:  # a site drawn from the world's own grid (Q-77)
-                return grid_ground_definition(grid, map_id=map_id, location_id=key, name=self.names.place(key),
+                return grid_ground_definition(grid, map_id=map_id, location_id=key, name=name,
                                               seed=self.model.seed, parent_map_id=parent,
                                               art_style=self.atlas.art_style)
             site = self.site_kind(key)
+            wayside = self.wayside(key)
             design = self.designs.get(key)
             if design is not None:
                 plan = design.plan
                 if not site and plan.shape == "open":  # a building is walled, whatever its design asks
                     plan = replace(plan, shape="square", edge="")
-                return interior_map_definition(map_id=map_id, location_id=key, name=self.names.place(key),
+                if wayside is not None:  # a wayside keeps its road across it, whatever its design lays out
+                    plan = replace(plan, shape="open", road="trail" if wayside.trail else "road",
+                                   bridge=wayside.setting == "river" and plan.edge == "water")
+                return interior_map_definition(map_id=map_id, location_id=key, name=name,
                                                role=place.role, seed=self.model.seed, parent_map_id=parent,
                                                art_style=self.atlas.art_style, plan=plan, drawings=design.drawings,
                                                design="redesigning" if key in self.designing else "designed",
                                                design_undo=key in self.undoable and key not in self.designing)
-            return interior_map_definition(map_id=map_id, location_id=key, name=self.names.place(key), role=place.role,
+            plan = (wayside_plan(wayside.setting, trail=wayside.trail) if wayside is not None
+                    else site_plan(site, place.setting) if site else None)
+            return interior_map_definition(map_id=map_id, location_id=key, name=name, role=place.role,
                                            seed=self.model.seed, parent_map_id=parent, art_style=self.atlas.art_style,
-                                           plan=site_plan(site, place.setting) if site else None,
+                                           plan=plan,
                                            design="pending" if key in self.designing or self.designable(map_id) else "")
         town_id, _, index = key.rpartition(":")
         if town_id not in self._towns():

@@ -509,7 +509,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               <>
                 <RpgCombatSurface fight={fight} />
                 {localMap.mapInstanceId ? (
-                  <RpgTacticalGrid heroName={localMap.heroName} mapInstanceId={localMap.mapInstanceId} playerActorId={localMap.playerActorId} />
+                  <RpgTacticalGrid heroName={localMap.heroName} mapInstanceId={localMap.mapInstanceId} playerActorId={localMap.playerActorId} sessionId={selectedLiveSessionId ?? ''} />
                 ) : null}
               </>
             ) : null}
