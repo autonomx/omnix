@@ -40,6 +40,7 @@ HAGGLE_DISCOUNT = 0.90
 UNTRADED_GOODS_COPPER = 5  # what a shop pays for goods it does not sell itself: a token
 RELIEF = {"meal": ("hunger", -35), "drink": ("thirst", -30)}
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
+DEALINGS_TOLD = 3  # the most of the hero's past trades with someone that their line's writer is told
 
 
 def copper(price: Mapping[str, Any]) -> int:
@@ -50,6 +51,20 @@ def coins(total: int) -> str:
     """A sum as the play screen says it: "1 gold, 2 silver", "8 copper"."""
     parts = [(total // 100, "gold"), (total // 10 % 10, "silver"), (total % 10, "copper")]
     return ", ".join(f"{amount} {coin}" for amount, coin in parts if amount) or "nothing"
+
+
+def dealings_with(simulation: Mapping[str, Any], provider_id: str) -> tuple[str, ...]:
+    """The hero's last trades with ``provider_id`` from the campaign's ledger (``TradeRemembered``), oldest first, as
+    their line's writer is told them: "the hero bought 2 × Healing Potion from them for 6 silver"."""
+    rows = [_d(row) for row in _l(_d(simulation.get("trade")).get("ledger"))
+            if _s(_d(row).get("provider_id")) == provider_id and _s(_d(row).get("what"))]
+    told: list[str] = []
+    for row in rows[-DEALINGS_TOLD:]:
+        what, paid = _s(row.get("what")), int(row.get("copper") or 0)
+        price = f"for {coins(paid)}" if paid else "for nothing"
+        told.append(f"the hero sold them {what} {price}" if _s(row.get("deal")) == "sold"
+                    else f"the hero bought {what} from them {price}")
+    return tuple(told)
 
 
 @dataclass(frozen=True)
@@ -377,5 +392,5 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "") -
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid)}."], kind="sold")
 
 
-__all__ = ["MOST_AT_ONCE", "TradeOutcome", "buy", "coins", "copper", "haggled", "price_of", "sell", "sellers_here",
-           "stock_left"]
+__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "TradeOutcome", "buy", "coins", "copper", "dealings_with", "haggled",
+           "price_of", "sell", "sellers_here", "stock_left"]

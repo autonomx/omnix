@@ -25,9 +25,6 @@ from app.apps.rpg.narration.presentation.speaker_cards import (
 from app.apps.rpg.session.player_activity_runtime import (
     _build_transaction_menus_for_state as _build_transaction_menus_for_state,
 )
-from app.apps.rpg.narration.presentation.memory_inspector import (
-    build_memory_ui_summary as build_memory_ui_summary,
-)
 from app.apps.rpg.narration.presentation.runtime_bridge_n1222 import (
     build_runtime_presentation_payload as build_runtime_presentation_payload,
 )
@@ -97,7 +94,6 @@ def build_frontend_bootstrap_payload(session: dict[str, Any]) -> dict[str, Any]:
             "available_checks": _safe_list(current_scene.get("available_checks")),
             "present_npc_ids": _safe_list(current_scene.get("present_npc_ids")),
         },
-        "memory_summary": build_memory_ui_summary(simulation_state),
         "combat_result": _safe_dict(turn_result.get("combat_result")),
         "xp_result": _safe_dict(turn_result.get("xp_result")),
         "skill_xp_result": _safe_dict(turn_result.get("skill_xp_result")),

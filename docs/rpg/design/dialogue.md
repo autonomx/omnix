@@ -31,7 +31,10 @@ and a pick holds over turns until the hero starts talking with someone else or t
     offered for its price; `when_trusted` shared at the trust it needs, else held back; `never` withheld;
   - a quest hook: asked for work, help or a job, the first quest still available whose places include where the
     speaker is, offered by them;
-  - their wares, when they sell and are asked what or for how much.
+  - their wares, when they sell and are asked what or for how much;
+  - the hero's last three trades with them, oldest first, from the campaign's trade ledger (`TradeRemembered`,
+    `rules/economy/trade.dealings_with`), as `past_trades_with_hero`: they may recall them, never as a new offer,
+    a debt or a promise.
 - **What it makes real** (changes, before the commit): `KnowledgeShared` for each fact shared, `QuestOffered`
   (the quest now names who offered it), `DialogueExchanged` (what was said, kept for continuity; the hero is now talking to them).
 - **The line.** One model call writes the speaker's answer from the plan and the player's words, as a small scene:

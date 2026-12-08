@@ -5,7 +5,8 @@ from typing import Any
 
 import pytest
 
-from app.apps.rpg.foundation.state.changes import DialogueExchanged, KnowledgeShared, QuestOffered
+from app.apps.rpg.foundation.state.changes import DialogueExchanged, KnowledgeShared, QuestOffered, TradeRemembered
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.dialogue.plan import line_keeps_the_plan, line_names_the_wares, plan_changes
 from tests.support.rpg_reading import answered, planned
 from app.apps.rpg.session.turn import dialogue as turn_dialogue
@@ -85,6 +86,25 @@ def test_asked_what_they_sell_they_list_their_wares_with_prices() -> None:
     assert line_names_the_wares(plan, "A room is 3 silver, and the stew is 5 copper.")
     assert not line_names_the_wares(plan, "Welcome, traveler.")  # the prices are the game's: the plan lists them
     assert line_keeps_the_plan(plan, "Welcome, traveler.")  # but the line itself may be shown
+
+
+def test_a_trader_is_told_the_heros_last_trades_with_them_from_the_ledger() -> None:
+    document = {"simulation_state": _simulation()}
+    trades = [TradeRemembered(provider_id=ORIK, provider_name="Orik", deal="bought", what="Stew", copper=5),
+              TradeRemembered(provider_id="npc:else", provider_name="Else", deal="bought", what="Rope", copper=8),
+              TradeRemembered(provider_id=ORIK, provider_name="Orik", deal="sold", what="Old Boots", copper=12),
+              TradeRemembered(provider_id=ORIK, provider_name="Orik", deal="bought", what="2 × Room", copper=60),
+              TradeRemembered(provider_id=ORIK, provider_name="Orik", deal="bought", what="Water", copper=0)]
+    simulation = reduce(document, trades)[0]["simulation_state"]
+    plan = planned(simulation, ORIK, "Good evening.")
+    assert plan is not None and plan.dealings == (  # his last three, oldest first; another trader's are not his
+        "the hero sold them Old Boots for 1 silver, 2 copper",
+        "the hero bought 2 × Room from them for 6 silver",
+        "the hero bought Water from them for nothing",
+    )
+    assert plan.context()["past_trades_with_hero"] == list(plan.dealings)
+    stranger = planned(_simulation(), ORIK, "Good evening.")
+    assert stranger is not None and "past_trades_with_hero" not in stranger.context()
 
 
 def _offering(line: str, *things: str) -> str:

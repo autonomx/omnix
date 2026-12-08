@@ -926,6 +926,14 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-60 | The point-buy "Archery" and "Survival" were recorded but did nothing in play. | Removed: point-buy keeps the six attributes that set checks and starting health, stamina and mana; skills (Marksmanship among them) grow in the ability tree. | Owner, 2026-12-07 (as recommended). |
 | Q-61 | Where does an optional free-text character background take effect? | The narrator and the characters know it, and the Game Master may draw story quests from it. Player text is data in prompts, length-capped. | Owner, 2026-12-07. |
 | Q-62 | Pronouns in the wizard. | A Gender choice, Male or Female, sent as the pronouns the game uses (he/him, she/her). | Owner, 2026-12-07. |
+| Q-68 | People's memory of the hero (docs/rpg/design/memory.md): how many memories does each person keep? | 50 per person by default, and the player can change it in Settings. | Owner, 2026-12-07. |
+| Q-69 | A person's memory is full and something new is worth keeping. Which memory goes? | The least important one; an older memory is not dropped for being old. | Owner, 2026-12-07. |
+| Q-70 | Do trivial memories fade with time? | No: a memory stays until a more important one pushes it out. A person remembers the hero for the whole campaign. | Owner, 2026-12-07. |
+| Q-71 | Who proposes a memory of a conversation? | The line writer, in one more line after `OFFERS:` (`REMEMBERS:`), up to 2 per exchange; no extra model call. Code decides what is kept. | Owner, 2026-12-07 (as recommended). |
+| Q-72 | How many memories reach a speaker's line? | Up to 5, those on the topics asked about first, plus up to 2 open promises. | Owner, 2026-12-07 (as recommended). |
+| Q-73 | The player lowers "Memories per person" in Settings. | Nothing is dropped then; the new limit applies when a person next gains a memory, and their list is cut to it, least important first. | Owner, 2026-12-07. |
+| Q-74 | What do people remember without being told? | What they saw: an attack, a kill, a theft, a gift, a heal, a rescue, a quest done for them. Not travel, trade (the ledger has it) or ordinary talk. | Owner, 2026-12-07 (as recommended). |
+| Q-75 | Does the player see what people remember? | Yes: a read-only "Remembers" list on the person's card in the world rail. | Owner, 2026-12-07 (as recommended). |
 
 ## 8. Risks
 

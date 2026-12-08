@@ -29,7 +29,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "18",
+    "rpg.ai_compact_dialogue.plan", "19",
     "Answer as the speaker in the PLAN, as a small scene at the LENGTH below: first, in the present tense and the "
     "third person, what they do as they answer (a gesture, a look, what their hands are busy with, the room around "
     "them), then the words they say, in double quotes, in their voice and stance. After the words, one last line "
@@ -39,7 +39,9 @@ _LINE_PROMPT = prompt_template(
     "empty list when they offer nothing; a seat, the room, what they tell and what they ask of the hero are no "
     "offers). No name label or markdown; never tell what the hero does, thinks or feels. Share what "
     "may_reveal holds, offer what "
-    "offers_quest or offers_to_tell_for_a_price hold, and name each of wares with its price as written. Asked what to "
+    "offers_quest or offers_to_tell_for_a_price hold, and name each of wares with its price as written. "
+    "past_trades_with_hero is what the hero bought from them or sold them before: they may recall it as one who was "
+    "there, never as a new offer, a debt or a promise, and never with a price it does not give. Asked what to "
     "do or how, point to heros_quests: where each goes on, in the speaker's own words, never quoting a quest's title "
     "(one that is done is done: do not send them back to it). Asked of a place or person, they may tell what "
     "common_knowledge holds, in their own way. When what_these_words_do names a step, the hero's words do it now: "

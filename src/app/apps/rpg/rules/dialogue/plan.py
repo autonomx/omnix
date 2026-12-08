@@ -28,7 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import quest_open, standing_band, standing_with
-from app.apps.rpg.rules.economy.trade import coins, price_of, stock_left
+from app.apps.rpg.rules.economy.trade import coins, dealings_with, price_of, stock_left
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
 from app.apps.rpg.rules.secrets import meaning_words as _words, names_a_secret as _names_a_secret, sayable
 from app.apps.rpg.rules.wording import in_sentence
@@ -67,6 +67,7 @@ class DialoguePlan:
     wares: tuple[str, ...] = ()  # "Healing Potion for 3 silver"
     ware_names: tuple[str, ...] = ()  # each named in the line, or the line lists them itself
     sells: tuple[str, ...] = ()  # all they have in stock, asked about or not: theirs to offer (rules/dialogue/offers.py)
+    dealings: tuple[str, ...] = ()  # the hero's last trades with them, oldest first (rules/economy/trade.dealings_with)
     player_said: str = ""
     step: str = ""  # the quest step the line answers, accepted (EV-3): the exchange carries it to the quest rule
     news: tuple[str, ...] = ()  # the word going about that they tell (EV-4)
@@ -85,7 +86,7 @@ class DialoguePlan:
             "heros_quests": [dict(quest) for quest in self.hero_quests],
             "what_these_words_do": [dict(step) for step in self.settled_now],
             "common_knowledge": [dict(known) for known in self.common_knowledge],
-            "wares": list(self.wares),
+            "wares": list(self.wares), "past_trades_with_hero": list(self.dealings),
         }.items() if value}
 
     def fallback_line(self) -> str:
@@ -458,7 +459,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         wares=tuple(f"{in_sentence(_s(offer.get('label')))} for {_charged(simulation, world, speaker_id, here, offer)}"
                     for offer in on_sale),
         ware_names=tuple(_s(offer.get("label")) for offer in on_sale),
-        sells=tuple(_s(offer.get("label")) for offer in offers),
+        sells=tuple(_s(offer.get("label")) for offer in offers), dealings=dealings_with(simulation, speaker_id),
         player_said=text, step=step if settled else "",
         news=tuple(news), heard=tuple(heard),
     )

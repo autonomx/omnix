@@ -6,7 +6,6 @@ import re
 from copy import deepcopy
 from typing import Any, Dict, Iterable, List, Mapping, Sequence, Set
 
-from app.apps.rpg.narration.memory_prompt import build_relevant_memory_context_from_runtime
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list, safe_str as _safe_str
 
@@ -154,39 +153,12 @@ def _extract_actor_ids(context: Mapping[str, Any]) -> List[str]:
     return out
 
 
-def _extract_location_id(context: Mapping[str, Any]) -> str:
-    context = _safe_dict(context)
-    scene = _safe_dict(context.get("scene") or context.get("current_scene"))
-    grounded = _safe_dict(context.get("grounded"))
-    resolved = _safe_dict(context.get("resolved_result"))
-    runtime = _safe_dict(context.get("runtime_state"))
-    current_scene = _safe_dict(runtime.get("current_scene"))
-    player = _safe_dict(_safe_dict(context.get("simulation_state")).get("player_state"))
-    return _clean_id(
-        scene.get("location_id")
-        or grounded.get("location_id")
-        or current_scene.get("location_id")
-        or resolved.get("location_id")
-        or player.get("location_id")
-    )
-
-
 def _derive_relevant_memory(context: Mapping[str, Any]) -> Dict[str, Any]:
+    """The memory entries the caller passed; the campaign keeps no entry store of its own."""
     context = _safe_dict(context)
-    direct = _safe_dict(
+    return _safe_dict(
         context.get("relevant_memory")
         or _safe_dict(context.get("turn_grounding_packet")).get("relevant_memory")
-    )
-    if direct:
-        return direct
-    runtime_state = _safe_dict(context.get("runtime_state"))
-    if not runtime_state:
-        return {}
-    return build_relevant_memory_context_from_runtime(
-        runtime_state,
-        player_input=context.get("player_input") or context.get("player_action"),
-        actor_ids=_extract_actor_ids(context),
-        location_id=_extract_location_id(context),
     )
 
 

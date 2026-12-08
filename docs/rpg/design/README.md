@@ -27,6 +27,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [population.md](population.md) | Population: a town's people made when the hero first arrives, the world's and copied per campaign (plan, 2026-12-06) | no |
 | [ability-trees.md](ability-trees.md) | Ability trees: the world's paths, points for skill ranks, abilities and attributes, augments, respec (built 2026-12-06, uncommitted) | no |
 | [settings.md](settings.md) | Settings: the player tunes needs, time pace, danger, prices, experience, checks and world activity; the wizard's choices are presets (built 2026-12-07, uncommitted) | no |
+| [memory.md](memory.md) | Memory: people remember what the hero confided, promised and did, for the whole campaign (plan, 2026-12-07; Q-68 to Q-75 decided, ready to build) | no |
 | [game-master-directions.md](game-master-directions.md) | Game master directions: the player tells the game master what they want next, in their own words (built 2026-12-07, uncommitted; Q-49 to Q-54 decided; model gates left) | no |
 
 ## Note template
