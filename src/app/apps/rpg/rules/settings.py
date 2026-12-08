@@ -2,7 +2,7 @@
 
 The player tunes how the game plays from the play screen's Settings panel: how fast the hero's needs rise, how long
 ordinary actions take, how often the roads bring danger and how hard blows land, prices, experience, how hard a try
-is, and how busy the world is. Each is a closed choice; a campaign keeps its choices in
+is, how busy the world is, and how much each person remembers of the hero. Each is a closed choice; a campaign keeps its choices in
 ``simulation_state.campaign_rules.settings`` and every rule reads them here, a setting not kept reading as its default
 (the game as it played before settings). A change is a turn that takes no time (``change``), undone like any other;
 a hardcore campaign's settings only get harder. The New Game wizard's difficulty, economy, combat lethality and world
@@ -77,6 +77,12 @@ SETTINGS: tuple[Setting, ...] = (
             "pressures move.",
             (Option("quiet", "Quiet", 50), Option("standard", "Standard", 100), Option("busy", "Busy", 150)),
             default="standard", harder=0),
+    # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
+    # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
+    Setting("memory_per_person", "world", "Memories per person",
+            "How many things each person remembers of you. When one is full, the least important memory goes. A "
+            "lower number forgets nothing at once: a person's memories are cut when they next gain one.",
+            tuple(Option(str(count), str(count), count) for count in (10, 20, 50, 100, 200)), default="50", harder=0),
 )
 BY_KEY: dict[str, Setting] = {setting.key: setting for setting in SETTINGS}
 DEFAULTS: dict[str, str] = {setting.key: setting.default for setting in SETTINGS}
@@ -150,6 +156,11 @@ def check_shift(simulation: Mapping[str, Any]) -> int:
     return amount(simulation, "checks")
 
 
+def memory_per_person(simulation: Mapping[str, Any]) -> int:
+    """How many memories of the hero each person keeps (Q-68): 50 unless the campaign chose otherwise."""
+    return amount(simulation, "memory_per_person")
+
+
 def events_per_day(simulation: Mapping[str, Any]) -> int:
     return EVENTS_PER_DAY.get(settings(simulation)["world_activity"], EVENTS_PER_DAY["standard"])
 
@@ -210,5 +221,5 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount",
-           "catalog", "change", "check_shift", "events_per_day", "paced_minutes", "percent_of", "preset", "scaled",
+           "catalog", "change", "check_shift", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "scaled",
            "settings"]

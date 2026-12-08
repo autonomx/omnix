@@ -10,6 +10,9 @@ group or person the world names), and the quest step it answers (EV-3). No word 
 
 Asked for news (``rules/rumours.NEWS``), someone tells the word going about where they are that the hero has not
 heard (EV-4): it is heard, and what its beat set is known.
+
+What the speaker remembers of the hero reaches the line (``rules/people_memory.recall``, memory.md), with what a
+memory of this line may be about, for the writer's ``REMEMBERS:`` line.
 """
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import quest_open, standing_band, standing_with
 from app.apps.rpg.rules.economy.trade import coins, dealings_with, price_of, stock_left
+from app.apps.rpg.rules.people_memory import recall, subjects as memory_subjects
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
 from app.apps.rpg.rules.secrets import meaning_words as _words, names_a_secret as _names_a_secret, sayable
 from app.apps.rpg.rules.wording import in_sentence
@@ -68,6 +72,8 @@ class DialoguePlan:
     ware_names: tuple[str, ...] = ()  # each named in the line, or the line lists them itself
     sells: tuple[str, ...] = ()  # all they have in stock, asked about or not: theirs to offer (rules/dialogue/offers.py)
     dealings: tuple[str, ...] = ()  # the hero's last trades with them, oldest first (rules/economy/trade.dealings_with)
+    remembers: tuple[str, ...] = ()  # what they remember of the hero, each with its day (rules/people_memory.recall)
+    memory_subjects: dict[str, str] = field(default_factory=dict)  # what a memory of this line may be about
     player_said: str = ""
     step: str = ""  # the quest step the line answers, accepted (EV-3): the exchange carries it to the quest rule
     news: tuple[str, ...] = ()  # the word going about that they tell (EV-4)
@@ -87,6 +93,7 @@ class DialoguePlan:
             "what_these_words_do": [dict(step) for step in self.settled_now],
             "common_knowledge": [dict(known) for known in self.common_knowledge],
             "wares": list(self.wares), "past_trades_with_hero": list(self.dealings),
+            "remembers_of_hero": list(self.remembers), "memory_subjects": dict(self.memory_subjects),
         }.items() if value}
 
     def fallback_line(self) -> str:
@@ -460,6 +467,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
                     for offer in on_sale),
         ware_names=tuple(_s(offer.get("label")) for offer in on_sale),
         sells=tuple(_s(offer.get("label")) for offer in offers), dealings=dealings_with(simulation, speaker_id),
+        remembers=recall(simulation, speaker_id, topics),
+        memory_subjects=memory_subjects(simulation, speaker_id, topics, secrets),
         player_said=text, step=step if settled else "",
         news=tuple(news), heard=tuple(heard),
     )

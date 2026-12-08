@@ -4,7 +4,7 @@ import { buildInteractionStoryMessages, buildJournalDetail, buildJournalEntries,
 import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, npcRelationships, partyMembers, previewHere, previewHeroSummary, previewJobs, previewSessionSummary, previewSurvival, previewWorldStateRows, quickActions } from './rpgUiPreview';
 import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
-import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -327,6 +327,17 @@ function buildSurvivalState(session: RpgSession | undefined): RpgSurvivalPreview
   };
 }
 
+/** What a person here remembers of the hero, as the rules keep it (memory.md): each memory's day and words. */
+function buildMemories(value: unknown): RpgPersonMemoryPreview[] {
+  return firstArray(value).flatMap((row) => {
+    const memory = recordValue(row);
+    const text = firstString(memory?.text);
+    if (!text) return [];
+    const promise = firstString(memory?.promise);
+    return [{ id: firstString(memory?.id) ?? '', day: firstNumber(memory?.day) ?? 1, text, ...(promise ? { promise } : {}) }];
+  });
+}
+
 function buildHere(session: RpgSession | undefined): RpgHerePreview {
   if (!session) return previewHere;
   const here = recordValue(session.here);
@@ -334,7 +345,8 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
   const talkTo = firstArray(here?.talk_to).flatMap((row) => {
     const id = firstString(recordValue(row)?.id);
     const name = firstString(recordValue(row)?.name);
-    return id && name ? [{ id, name }] : [];
+    const remembers = buildMemories(recordValue(row)?.remembers);
+    return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}) }] : [];
   });
   const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
   const talkingWith = talkTo.some((person) => person.id === focus) ? focus : '';

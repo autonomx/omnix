@@ -183,7 +183,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",
-    "dialogue_exchanged": "npcs", "knowledge_shared": "npcs", "quest_offered": "quests",
+    "dialogue_exchanged": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",
     "combat_advanced": "combat", "companion_hp_changed": "party", "level_reached": "player",
     "defeat_recorded": "player", "campaign_ended": "meta", "whereabouts_changed": "npcs",
     "regard_changed": "npcs", "resources_changed": "player", "ability_used": "player", "hotbar_changed": "player", "interaction_recorded": "interactions", "interactions_replayed": "interactions",

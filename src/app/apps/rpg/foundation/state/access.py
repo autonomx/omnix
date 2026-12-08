@@ -134,6 +134,12 @@ def goal_state_of(simulation: Any) -> Any:
     return _kept(simulation, "npc_goal_state")
 
 
+def people_memory_of(simulation: Any) -> Any:
+    """What each of the world's people remembers of the hero (memory.md): ``{npc id: [{"memory_id", "day", "kind",
+    "subject", "event", "text", "importance", "status"}]}``, oldest first."""
+    return _kept(simulation, "people_memory")
+
+
 def active_rumors_of(simulation: Any) -> Any:
     """The rumours going about (EV-4): ``[{"rumour_id", "place_id", "text_id", "text", "source", "day", "heard"}]``."""
     return _kept(simulation, "active_rumors")
@@ -210,7 +216,7 @@ FIELD_ACCESSORS = {
     "campaign_end": campaign_end_of, "presentation_state": presentation_state_of, "memory_state": memory_state_of,
     "climate_survival": climate_survival_of, "needs": needs_of, "hero_knowledge": hero_knowledge_of,
     "world_facts": world_facts_of, "group_standing": group_standing_of,
-    "npc_goal_state": goal_state_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
+    "npc_goal_state": goal_state_of, "people_memory": people_memory_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
     "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
@@ -223,7 +229,7 @@ __all__ = [
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
     "combat_state_of", "direction_of", "economy_state_of", "exploration_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",
-    "npc_index_of", "party_state_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
+    "npc_index_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "world_facts_of",
     "world_model_of",

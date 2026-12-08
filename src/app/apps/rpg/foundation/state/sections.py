@@ -354,11 +354,13 @@ class NpcRuntime(Typed):
 
 _NPC_RUNTIME_KEYS = ("npc_reputation_state", "npc_knowledge_state", "npc_dialogue_recall_state",
                      "npc_emotion_state", "npc_schedule_state", "npc_goal_state", "npc_evolution_state",
-                     "npc_minds", "npc_decisions", "npc_history_state", "relationship_state", "social_state")
+                     "npc_minds", "npc_decisions", "npc_history_state", "relationship_state", "social_state",
+                     "people_memory")
 
 
 class NpcsSection(Section):
-    """Runtime state of the world's people: where each is, who is present, cursors and regard."""
+    """Runtime state of the world's people: where each is, who is present, cursors and regard, and what each remembers
+    of the hero (``people_memory``, memory.md)."""
 
     PATHS = (("simulation_state", "npc_index"), ("simulation_state", "present_npc_state"),
              ("runtime_state", "current_scene", "present_npc_ids"), ("simulation_state", "present_npcs"),

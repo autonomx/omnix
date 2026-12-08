@@ -762,6 +762,28 @@ class TradeRemembered(_Change):
     copper: int = Field(default=0, ge=0)
 
 
+MemoryKind = Literal["confided", "promised", "lied", "asked", "did", "saw"]
+MemoryStatus = Literal["", "open", "kept", "broken"]
+
+
+class MemoryNoted(_Change):
+    """Something one of the world's people remembers of the hero (docs/rpg/design/memory.md): it replaces the memory
+    they keep of the same kind, subject and event, and their list is then cut to ``keep`` (the campaign's memories
+    per person, as the rule read it), least important first and, between equals, oldest first."""
+
+    type: Literal["memory_noted"] = "memory_noted"
+    npc_id: str = Field(min_length=1)
+    memory_id: str = Field(min_length=1, max_length=200)
+    day: int = Field(default=0, ge=0)
+    kind: MemoryKind
+    subject: str = Field(min_length=1, max_length=200)  # a topic id of theirs, or "hero"
+    event: str = ""  # what they saw (``saw`` only): its own memory beside others of the same subject
+    text: str = Field(min_length=1, max_length=160)
+    importance: int = Field(default=2, ge=1, le=5)
+    status: MemoryStatus = ""  # a promise's: open, kept or broken
+    keep: int = Field(default=50, ge=1)
+
+
 class ConditionsChanged(_Change):
     """An actor's lingering conditions (battered, wounded), as the rule left them: the hero or a companion."""
 
@@ -918,7 +940,7 @@ StateChange = Annotated[
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | NeedsChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
-    | StockTaken | TradeRemembered | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
+    | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | ResourcesChanged | AbilityUsed | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent

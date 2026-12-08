@@ -1,0 +1,282 @@
+"""What the world's people remember of the hero (docs/rpg/design/memory.md; owner decisions Q-68 to Q-75). Pure.
+
+A person keeps what the hero confided, promised, lied about, asked or did in talk with them, and what they saw the
+hero do, for the whole campaign, in the campaign document (``simulation_state.people_memory``), so Undo, transfer and
+replay keep it as they keep everything else. Nothing fades with time (Q-70).
+
+- **Proposed (the line writer).** Answering the hero, the writer may propose up to 2 memories of the exchange in a
+  ``REMEMBERS:`` line after its ``OFFERS:`` line (Q-71). ``read_memories`` reads them; ``remembered`` decides: a
+  known kind, a subject the line was about (or the hero), a sentence of at most 160 characters that names none of
+  the speaker's secrets and is about what was said, its importance clamped to 1 to 5. What is kept is a
+  ``MemoryNoted`` change, so a replay never asks the model again.
+- **Witnessed (the rules, no model).** ``witnessed`` reads what the turn's rules already decided (Q-74): an attack on
+  the person or seen by them, a fight the hero won in their sight, a lock forced in their sight, a gift to them, a
+  quest of theirs done. A quest of theirs ending settles the promises made on it: kept, or broken.
+- **Kept (Q-68, Q-69, Q-73).** Each change carries the campaign's memories per person (Settings, default 50); the
+  reducer cuts a person's list to it when they gain a memory, least important first. A lowered limit drops nothing
+  until then.
+- **Recalled (Q-72).** ``recall`` gives the line writer up to 5 memories (on the line's topics first, then of the
+  hero), each with its day, and up to 2 open promises.
+
+The engine has no rule for healing another or for a rescue, and no theft but a lock forced: those are remembered
+when a rule decides them.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    CombatAdvanced,
+    CombatEnded,
+    ItemRemoved,
+    MemoryNoted,
+    QuestStatusChanged,
+    RegardChanged,
+    StateChange,
+)
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.secrets import meaning_words, names_a_secret
+from app.apps.rpg.rules.settings import memory_per_person
+
+HERO = "hero"  # a memory of the hero themself, on no topic of the speaker's
+KINDS = ("confided", "promised", "lied", "asked", "did")  # what the line writer may propose
+MAX_PROPOSED = 2
+MAX_TEXT = 160
+RECALLED, PROMISES_RECALLED = 5, 2
+MINUTES_PER_DAY = 24 * 60
+_SETTLED = ("kept", "broken")  # how a promise the line writer saw settled may stand
+_PROMISE_SETTLED = {"completed": "kept", "failed": "broken", "abandoned": "broken", "expired": "broken"}
+# What the rules saw the hero do, and how much it matters to the one who saw it.
+ATTACKED, SAW_ATTACK, WON_A_FIGHT, FORCED_A_LOCK, GIFT, QUEST_DONE = (
+    "attacked", "saw_attack", "won_a_fight", "forced_a_lock", "gift", "quest_done")
+IMPORTANCE = {ATTACKED: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, WON_A_FIGHT: 2}
+
+
+def memory_id(revision: int, npc_id: str, tag: str) -> str:
+    """A memory's id holds the revision that noted it (revisions never go back) and what noted it in the turn."""
+    return f"memory:{int(revision)}:{npc_id}:{tag}"[:200]
+
+
+def today(simulation: Mapping[str, Any]) -> int:
+    """The campaign day as the player sees it (day 1 is the first)."""
+    return routines.clock(simulation) // MINUTES_PER_DAY + 1
+
+
+def memories_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """What ``npc_id`` remembers of the hero, oldest first."""
+    return [_d(row) for row in _l(_d(_sections.people_memory_of(simulation)).get(npc_id)) if _d(row)]
+
+
+def _when(day: int, now: int) -> str:
+    ago = max(0, now - day)
+    return f"day {day}, " + ("today" if ago == 0 else "yesterday" if ago == 1 else f"{ago} days ago")
+
+
+def _told(row: Mapping[str, Any], now: int) -> str:
+    status = _s(row.get("status"))
+    said = f"{_when(int(row.get('day') or 1), now)}: {_s(row.get('text'))}"
+    if _s(row.get("kind")) == "promised":
+        standing = "still open" if status in {"", "open"} else status
+        return f"{said} (a promise the hero made, on {_s(row.get('subject'))}: {standing})"
+    return said
+
+
+def recall(simulation: Mapping[str, Any], npc_id: str, topics: Iterable[str]) -> tuple[str, ...]:
+    """What reaches ``npc_id``'s line (Q-72): up to 5 memories, those on the line's ``topics`` first, then those of the
+    hero themself, each ranked by importance and then the newest; and up to 2 open promises not among them. A memory
+    on another topic waits for the talk to turn to it. By day, oldest first, each with its day (a promise with its
+    subject, which the writer names to settle it)."""
+    rows = memories_of(simulation, npc_id)
+    asked = set(topics)
+
+    def ranked(indexes: list[int]) -> list[int]:
+        return sorted(indexes, key=lambda index: (-int(rows[index].get("importance") or 0), -index))
+
+    chosen = ranked([index for index, row in enumerate(rows) if _s(row.get("subject")) in asked])[:RECALLED]
+    chosen += ranked([index for index, row in enumerate(rows)
+                      if _s(row.get("subject")) == HERO and index not in chosen])[: RECALLED - len(chosen)]
+    promises = [index for index in reversed(range(len(rows))) if index not in chosen
+                and _s(rows[index].get("kind")) == "promised" and _s(rows[index].get("status")) in {"", "open"}]
+    now = today(simulation)
+    told = sorted([*chosen, *promises[:PROMISES_RECALLED]], key=lambda index: (int(rows[index].get("day") or 1), index))
+    return tuple(_told(rows[index], now) for index in told)
+
+
+def subjects(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[str],
+             secrets: Iterable[str] = ()) -> dict[str, str]:
+    """What a memory of this line may be about, as the writer is told it: each of the line's topics with what it is,
+    the quests of the speaker's the hero has taken up, the subjects of the promises they keep open, and the hero. Never a secret: a topic whose name would tell one
+    is named by its id."""
+    world = _d(_sections.world_model_of(simulation))
+    secrets = tuple(secrets)
+    names: dict[str, str] = {}
+    for family in ("locations", "npcs", "groups"):
+        names.update({_s(key): _s(_d(row).get("name")) for key, row in _d(world.get(family)).items()})
+    for entry in _l(world.get("knowledge")):
+        if _s(_d(entry).get("npc_id")) == speaker_id:
+            names.update({_s(_d(fact).get("fact_id")): ", ".join(_s(topic) for topic in _l(_d(fact).get("topics")))
+                          for fact in _l(_d(entry).get("facts"))})
+    for routine in _l(world.get("routines")):
+        if _s(_d(routine).get("npc_id")) == speaker_id:
+            names.update({f"goal:{_s(_d(goal).get('goal_id'))}": _s(_d(goal).get("summary"))
+                          for goal in _l(_d(routine).get("goals")) if _d(goal).get("hidden") is not True})
+    quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
+    names.update({_s(row.get("quest_id") or row.get("id")): _s(row.get("title")) for row in quests})
+    names.update({_s(key): _s(_d(row).get("title")) for key, row in _d(world.get("quests")).items()})
+    found = {_s(topic): names.get(_s(topic), "") for topic in topics if _s(topic)}
+    found.update({_s(row.get("quest_id") or row.get("id")): _s(row.get("title")) for row in quests
+                  if _s(row.get("giver_id") or row.get("offered_by")) == speaker_id
+                  and _s(row.get("status")) in {"active", "inactive"}})
+    for row in memories_of(simulation, speaker_id):  # a promise still open, which the hero's words may settle
+        if _s(row.get("kind")) == "promised" and _s(row.get("status")) in {"", "open"} and _s(row.get("subject")):
+            found.setdefault(_s(row.get("subject")), names.get(_s(row.get("subject")), ""))
+    found = {key: (label if label and not names_a_secret(label, secrets) else key) for key, label in found.items() if key}
+    return {**found, HERO: "the hero themself"}
+
+
+def read_memories(raw: Any) -> list[dict[str, Any]] | None:
+    """The writer's ``REMEMBERS:`` reading, ``{"memories": [{"kind", "subject", "text", "importance"}]}``, as a list
+    (the first 2), or the list alone; ``None`` when it is not one. Only the first JSON value is read: whatever follows
+    it (another line the writer added) is not the reading's."""
+    text = _s(raw)
+    found = re.search(r"[\{\[]", text)
+    try:
+        answer = json.JSONDecoder().raw_decode(text, found.start())[0] if found else None
+    except ValueError:
+        return None
+    memories = answer if isinstance(answer, list) else _d(answer).get("memories")
+    if not isinstance(memories, list):
+        return None
+    return [dict(row) for row in memories if isinstance(row, dict)][:MAX_PROPOSED]
+
+
+def _importance(value: Any) -> int:
+    try:
+        return max(1, min(5, int(value)))
+    except (TypeError, ValueError, OverflowError):  # not a number, NaN, or an infinity the JSON reader allows
+        return 2
+
+
+def remembered(simulation: Mapping[str, Any], speaker_id: str, proposals: Sequence[Mapping[str, Any]], *,
+               about: Mapping[str, str], secrets: Iterable[str], said: str, revision: int) -> list[StateChange]:
+    """The memories the writer proposed that ``speaker_id`` keeps (memory.md, "Decision"): a known kind, a subject of
+    ``about`` (``subjects``), one sentence of at most 160 characters that names none of ``secrets`` and shares a word
+    of meaning with what the hero ``said`` (every kind is of the hero's words or deeds: a memory is of this exchange,
+    never of something the turn did not have, nor of what only the speaker said). A new promise is open; a promise
+    proposed as ``kept`` or ``broken`` settles the open promise the speaker keeps on its subject, its words and day
+    as they were, and is dropped when they keep none (a quest of theirs ending settles one too: ``witnessed``)."""
+    secrets = tuple(secrets)
+    spoken = meaning_words(said)
+    keep = memory_per_person(simulation)
+    promises = {_s(row.get("subject")): row for row in memories_of(simulation, speaker_id)
+                if _s(row.get("kind")) == "promised" and _s(row.get("status")) in {"", "open"}}
+    changes: list[StateChange] = []
+    for row in proposals[:MAX_PROPOSED]:
+        kind, subject = _s(row.get("kind")).strip(), _s(row.get("subject")).strip()
+        text = " ".join(_s(row.get("text")).split())
+        if (kind not in KINDS or subject not in about or not text or len(text) > MAX_TEXT
+                or names_a_secret(text, secrets) or not meaning_words(text) & spoken):
+            continue
+        settled = _s(row.get("status")).strip().casefold() if kind == "promised" else ""
+        settled = settled if settled in _SETTLED else ""
+        if settled and subject not in promises:
+            continue
+        held = promises.get(subject, {}) if settled else {}
+        changes.append(MemoryNoted(npc_id=speaker_id, memory_id=memory_id(revision, speaker_id, f"said{len(changes)}"),
+                                   day=int(held.get("day") or today(simulation)), kind=kind,  # type: ignore[arg-type]
+                                   subject=subject, text=_s(held.get("text")) or text,
+                                   importance=_importance(held.get("importance") or row.get("importance")),
+                                   status=settled or ("open" if kind == "promised" else ""),  # type: ignore[arg-type]
+                                   keep=keep))
+    return changes
+
+
+def _people(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {_s(key): _d(row) for key, row in _d(_d(_sections.world_model_of(simulation)).get("npcs")).items()
+            if _s(_d(row).get("name"))}
+
+
+def _fallen(changes: Sequence[StateChange]) -> list[dict[str, Any]]:
+    """The foes a fight won this turn left fallen: the fight rule's last blow ends it with the foes' side defeated (a
+    fight's ``CombatAdvanced``, ``active`` false; ``rules/exploration._won`` reads it the same way)."""
+    fight = next((change for change in reversed(changes) if isinstance(change, CombatAdvanced)), None)
+    state = _d(fight.combat_state) if fight is not None else {}
+    won = (state.get("active") is False and _s(state.get("ended_reason")) == "enemy_side_defeated") or any(
+        isinstance(change, CombatEnded) and change.outcome == "victory" for change in changes)
+    if not won:
+        return []
+    return [_d(row) for row in _d(state.get("participants")).values()
+            if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) <= 0]
+
+
+def _item_name(simulation: Mapping[str, Any], item_id: str) -> str:
+    for row in _l(_d(_sections.world_model_of(simulation)).get("items")):
+        if _s(_d(row).get("id")) == item_id and _s(_d(row).get("name")):
+            return _s(_d(row).get("name"))
+    return item_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ")
+
+
+def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, revision: int) -> list[StateChange]:
+    """What the people of the world saw the hero do this turn, as the rules decided it (Q-74), and the promises a quest
+    of theirs ending settles. ``simulation`` is as the turn leaves it."""
+    people = _people(simulation)
+    keep = memory_per_person(simulation)
+    day = today(simulation)
+    noted: list[StateChange] = []
+
+    def note(npc_id: str, event: str, subject: str, text: str) -> None:
+        if npc_id in people:
+            noted.append(MemoryNoted(npc_id=npc_id, memory_id=memory_id(revision, npc_id, event), day=day, kind="saw",
+                                     subject=subject, event=event, text=text[:MAX_TEXT], importance=IMPORTANCE[event],
+                                     keep=keep))
+
+    attacked = [change.npc_id for change in changes if isinstance(change, RegardChanged) and change.reason == "attacked"]
+    for change in changes:
+        if isinstance(change, RegardChanged) and change.reason == "attacked":
+            note(change.npc_id, ATTACKED, HERO, "The hero attacked me.")
+        elif isinstance(change, RegardChanged) and change.reason == "saw_an_attack" and attacked:
+            victim = _s(people.get(attacked[0], {}).get("name")) or "someone"
+            note(change.npc_id, SAW_ATTACK, attacked[0], f"I saw the hero attack {victim}.")
+        elif isinstance(change, RegardChanged) and change.reason == "pick_lock:noticed":
+            note(change.npc_id, FORCED_A_LOCK, HERO, "I saw the hero try to force a lock.")
+        elif isinstance(change, ItemRemoved) and change.to_npc:
+            note(change.to_npc, GIFT, HERO, f"The hero gave me {_item_name(simulation, change.item_id)}.")
+    fallen = _fallen(changes)
+    if fallen:
+        names = ", ".join(dict.fromkeys(_s(row.get("name")) for row in fallen if _s(row.get("name"))))
+        beaten = {_s(row.get("npc_id")) for row in fallen if _s(row.get("kind")) == "person"}
+        companions = [_s(_d(row).get("npc_id")) for row in
+                      _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))]
+        for npc_id in dict.fromkeys([*companions, *routines.present_now(simulation)[1]]):
+            if names and npc_id and npc_id not in beaten:
+                note(npc_id, WON_A_FIGHT, HERO, f"I saw the hero win a fight against {names}.")
+    quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
+              for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
+    for change in changes:
+        if not isinstance(change, QuestStatusChanged) or change.status not in _PROMISE_SETTLED:
+            continue
+        quest = quests.get(change.quest_id, {})
+        giver = _s(quest.get("giver_id") or quest.get("offered_by"))
+        if giver not in people:
+            continue
+        if change.status == "completed":
+            note(giver, QUEST_DONE, change.quest_id, f"The hero did {_s(quest.get('title')) or 'what I asked'} for me.")
+        on = {change.quest_id, _s(quest.get("lead_topic"))} - {""}
+        for row in memories_of(simulation, giver):
+            if (_s(row.get("kind")) == "promised" and _s(row.get("subject")) in on
+                    and _s(row.get("status")) in {"", "open"}):
+                noted.append(MemoryNoted(
+                    npc_id=giver, memory_id=memory_id(revision, giver, f"settled:{_s(row.get('subject'))}"),
+                    day=int(row.get("day") or day), kind="promised", subject=_s(row.get("subject")),
+                    text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
+                    status=_PROMISE_SETTLED[change.status], keep=keep))  # type: ignore[arg-type]
+    return noted
+
+
+__all__ = ["HERO", "IMPORTANCE", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+           "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

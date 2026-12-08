@@ -10,7 +10,6 @@ decide (owner, 2026-12-06: by meaning, not a list of phrases, and in the same ca
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -32,11 +31,12 @@ def holdings(plan: DialoguePlan) -> list[str]:
 
 def read_offers(raw: Any) -> list[dict[str, Any]] | None:
     """The reader's answer, ``{"offers": [{"thing": ..., "holds": n}]}``, as a list; ``None`` when it is not one
-    (no reading: the answer stands as written)."""
+    (no reading: the answer stands as written). Only the first JSON object is read: a line the writer added after it
+    (a ``REMEMBERS:`` line, its mark misspelled) does not undo the reading."""
     text = _s(raw)
-    found = re.search(r"\{.*\}", text, re.DOTALL)
+    found = text.find("{")
     try:
-        answer = json.loads(found.group(0)) if found else None
+        answer = json.JSONDecoder().raw_decode(text, found)[0] if found >= 0 else None
     except ValueError:
         return None
     offers = _d(answer).get("offers")

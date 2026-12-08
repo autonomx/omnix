@@ -822,6 +822,20 @@ describe('createRpgWorkspaceState and the campaign as loaded', () => {
     expect(state.here.talkingWith).toBe('npc:static');
   });
 
+  it('keeps what each person here remembers of the hero, and drops a memory with no words', () => {
+    const remembers = [{ id: 'memory:9:npc:static:said0', day: 4, text: 'The hero promised to find my brother.', promise: 'open' },
+      { id: 'memory:2:npc:static:gift', day: '1', text: 'The hero gave me bread.' }, { id: 'memory:x', day: 2, text: '' }];
+    const state = createRpgWorkspaceState({
+      inventory: { sessions: [listed] },
+      selectedSessionId: 'session:played',
+      selectedSession: {
+        manifest: listed.manifest, state: {},
+        here: { people: ['Brother Static'], exits: [], talk_to: [{ id: 'npc:static', name: 'Brother Static', remembers }] },
+      },
+    });
+    expect(state.here.talkTo?.[0].remembers).toEqual([remembers[0], { ...remembers[1], day: 1 }]);
+  });
+
   it('keeps every quest with how it stands', () => {
     const quests = Array.from({ length: 6 }, (_, index) => ({ title: `Quest ${index}`, status: index ? 'available' : 'completed' }));
     const state = createRpgWorkspaceState({

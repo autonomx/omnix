@@ -194,6 +194,7 @@ modules = [
   "app.apps.rpg.rules.interactions.item_model",
   "app.apps.rpg.rules.interactions.items",
   "app.apps.rpg.rules.inventions",
+  "app.apps.rpg.rules.people_memory",
   "app.apps.rpg.rules.player.progression",
   "app.apps.rpg.rules.player.requests",
   "app.apps.rpg.rules.pressures",

@@ -120,8 +120,10 @@ def turn_consequences(document: dict[str, Any],
                       applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
-    and the side quests a high pressure raises (rules/pressures.py)."""
+    and the side quests a high pressure raises (rules/pressures.py); last, what the world's people saw the hero do,
+    and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md)."""
     from app.apps.rpg.rules.consequences import consequences, epilogue
+    from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import quest_rewards
@@ -130,6 +132,7 @@ def turn_consequences(document: dict[str, Any],
 
     changes: list[StateChange] = []
     lines: list[str] = []
+    revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
     for step in (lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
@@ -137,7 +140,8 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: ([], epilogue(simulation, [*applied, *changes])),
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],
                                                 pull=lambda runtime, pulls: pull_levers(runtime, pulls, cause="hero")),
-                 pressure_offers):
+                 pressure_offers,
+                 lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), [])):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)

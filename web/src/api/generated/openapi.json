@@ -33802,6 +33802,103 @@
         "title": "MemoryListResponse",
         "type": "object"
       },
+      "MemoryNoted": {
+        "additionalProperties": false,
+        "description": "Something one of the world's people remembers of the hero (docs/rpg/design/memory.md): it replaces the memory\nthey keep of the same kind, subject and event, and their list is then cut to ``keep`` (the campaign's memories\nper person, as the rule read it), least important first and, between equals, oldest first.",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "event": {
+            "default": "",
+            "title": "Event",
+            "type": "string"
+          },
+          "importance": {
+            "default": 2,
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Importance",
+            "type": "integer"
+          },
+          "keep": {
+            "default": 50,
+            "minimum": 1,
+            "title": "Keep",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "confided",
+              "promised",
+              "lied",
+              "asked",
+              "did",
+              "saw"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "memory_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Memory Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "",
+            "enum": [
+              "",
+              "open",
+              "kept",
+              "broken"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "memory_noted",
+            "default": "memory_noted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "memory_id",
+          "kind",
+          "subject",
+          "text",
+          "type",
+          "day",
+          "event",
+          "importance",
+          "status",
+          "keep"
+        ],
+        "title": "MemoryNoted",
+        "type": "object"
+      },
       "MemoryRecord": {
         "additionalProperties": false,
         "description": "Approved or otherwise active curated memory owned by Omnix.",
@@ -77508,6 +77605,7 @@
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
                   "location_changed": "#/components/schemas/LocationChanged",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
+                  "memory_noted": "#/components/schemas/MemoryNoted",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "phase_entered": "#/components/schemas/PhaseEntered",
@@ -77631,6 +77729,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/TradeRemembered"
+                },
+                {
+                  "$ref": "#/components/schemas/MemoryNoted"
                 },
                 {
                   "$ref": "#/components/schemas/ConditionsChanged"

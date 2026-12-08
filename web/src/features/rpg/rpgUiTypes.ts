@@ -85,6 +85,17 @@ export interface RpgHerePreview {
 export interface RpgPersonHerePreview {
   id: string;
   name: string;
+  /** What they remember of the hero, newest first (docs/rpg/design/memory.md, Q-75); read-only. */
+  remembers?: RpgPersonMemoryPreview[];
+}
+
+export interface RpgPersonMemoryPreview {
+  id: string;
+  /** The campaign day it happened. */
+  day: number;
+  text: string;
+  /** A promise the hero made them: open, kept or broken. */
+  promise?: string;
 }
 
 export interface RpgQuickActionPreview {

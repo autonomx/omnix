@@ -93,6 +93,7 @@ from .changes import (
     StockTaken,
     TimeAdvanced,
     TradeRemembered,
+    MemoryNoted,
     TurnCounted,
     AbilityUsed,
     CheckResolved,
@@ -571,6 +572,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                        "what": change.what, "copper": change.copper,
                        "tick": int(writer.get(("simulation_state", "tick")) or 0)})
         writer.set(("simulation_state", "trade", "ledger"), ledger[-TRADE_LEDGER_KEPT:])
+    elif isinstance(change, MemoryNoted):
+        _note_memory(writer, change)
     elif isinstance(change, JournalWritten):
         writer.set(("runtime_state", "campaign_calendar"), change.calendar)
         writer.set(("runtime_state", "player_journal"), change.journal)
@@ -935,6 +938,23 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             "tick": int(writer.get(("simulation_state", "tick")) or 0)})
     else:  # pragma: no cover - the vocabulary is closed
         raise ChangeRejected(f"unknown change {change!r}")
+
+
+def _note_memory(writer: _Writer, change: MemoryNoted) -> None:
+    """One memory of the hero (memory.md): it replaces the one of the same kind, subject and event, joins the list as
+    its newest, and the list is cut to ``keep``, least important first and, between equals, oldest first (so a new
+    memory less important than all those kept is not kept). Only a person who gains a memory has their list cut."""
+    path = ("simulation_state", "people_memory", change.npc_id)
+    key = (change.kind, change.subject, change.event)
+    rows = [dict(row) for row in writer.get(path) or () if isinstance(row, dict)
+            and (row.get("kind"), row.get("subject"), row.get("event", "")) != key]
+    rows.append({"memory_id": change.memory_id, "day": change.day, "kind": change.kind, "subject": change.subject,
+                 "event": change.event, "text": change.text, "importance": change.importance, "status": change.status})
+    if len(rows) > change.keep:
+        ranked = sorted(range(len(rows)), key=lambda index: (-int(rows[index].get("importance") or 0), -index))
+        kept = set(ranked[: change.keep])
+        rows = [row for index, row in enumerate(rows) if index in kept]
+    writer.set(path, rows)
 
 
 def _restore(writer: _Writer, change: RevisionRestored) -> None:

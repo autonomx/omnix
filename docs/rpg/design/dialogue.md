@@ -34,7 +34,10 @@ and a pick holds over turns until the hero starts talking with someone else or t
   - their wares, when they sell and are asked what or for how much;
   - the hero's last three trades with them, oldest first, from the campaign's trade ledger (`TradeRemembered`,
     `rules/economy/trade.dealings_with`), as `past_trades_with_hero`: they may recall them, never as a new offer,
-    a debt or a promise.
+    a debt or a promise;
+  - what they remember of the hero (memory.md): up to 5 memories, those on the line's topics first, then those of
+    the hero themself, and up to 2 open promises, each with its day (`remembers_of_hero`), and what a memory of this
+    line may be about (`memory_subjects`).
 - **What it makes real** (changes, before the commit): `KnowledgeShared` for each fact shared, `QuestOffered`
   (the quest now names who offered it), `DialogueExchanged` (what was said, kept for continuity; the hero is now talking to them).
 - **The line.** One model call writes the speaker's answer from the plan and the player's words, as a small scene:
@@ -45,7 +48,9 @@ and a pick holds over turns until the hero starts talking with someone else or t
   never shown, listing each thing it offers, hands over, sets out or invites the hero to take, matched to a number in
   `holds_to_offer` (all the speaker sells, what they tell for a price, the quest offered) or to 0; the rules
   (`rules/dialogue/offers.py`) decide that anything matched to nothing is beyond the plan. It is the same call, so the
-  reading adds no call of its own; with no OFFERS line in shape, the answer stands as written. An answer that fails is
+  reading adds no call of its own; with no OFFERS line in shape, the answer stands as written. After it, one more line,
+  never shown: `REMEMBERS:`, at most 2 things the speaker would remember of the exchange, which
+  `rules/people_memory.remembered` decides (memory.md; prompt `rpg.ai_compact_dialogue.plan` v20). An answer that fails is
   asked for once more (a third call on that turn, counted under F3's one revision), told why (`_AGAIN`; the first answer is never sent back, since it
   may hold a secret). The better of the two is shown: one that passes, else one that only leaves out the wares (the
   narrator is told the prices, and the wares card lists them), else one that offers too much (it changes nothing:

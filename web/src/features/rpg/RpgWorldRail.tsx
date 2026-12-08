@@ -6,13 +6,15 @@ import { rpgLocalMap } from './rpgLocalMap';
 import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
-import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgPersonHerePreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
 import './RpgWorldRail.css';
 
 const MAP_ART_SRC = '/rpg/glimmerdeep-pass-map.svg';
 /** The conditions that change what the hero does now; the rest are in the World panel. */
 const NEAR_CONDITIONS: ReadonlySet<string> = new Set(['Weather', 'Temperature', 'Light', 'Hazards']);
+/** How a promise the hero made stands, as a person's memory of it says. */
+const PROMISE_LABELS: Readonly<Record<string, string>> = { open: 'still open', kept: 'kept', broken: 'broken' };
 
 interface RpgReportAssetPreview {
   id: unknown;
@@ -42,6 +44,24 @@ interface RpgWorldRailProps {
   rpgJobCount: number;
   selectedSessionSummary: RpgSessionSummaryPreview;
   worldStateRows: RpgWorldStateRowPreview[];
+}
+
+/** What a person here remembers of the hero, newest first; read-only: it changes only through turns (memory.md, Q-75). */
+function RpgHereMemories({ person }: { person: RpgPersonHerePreview }) {
+  if (!person.remembers?.length) return null;
+  return (
+    <details className="rpg-here-memory">
+      <summary>What {person.name} remembers</summary>
+      <ul aria-label={`What ${person.name} remembers of you`}>
+        {person.remembers.map((memory) => (
+          <li key={memory.id || `${memory.day}-${memory.text}`}>
+            <span className="rpg-here-memory-day">Day {memory.day}</span>
+            <span>{memory.text}{memory.promise ? ` (promise ${PROMISE_LABELS[memory.promise] ?? memory.promise})` : ''}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 /** What the hero can act on where they stand: the map, who is here and where the paths lead. */
@@ -77,8 +97,7 @@ export function RpgWorldRail({
   const mapStateRecord = recordValue(stateRecord.map_state);
   const queriedMapId = typeof mapStateRecord.current_map_id === 'string' ? mapStateRecord.current_map_id.trim() : '';
   const activeMapId = currentMapId?.trim() || queriedMapId;
-  const visibleJobCards = jobCards.slice(0, 3);
-  const visibleAssets = rpgAssets.slice(0, 3);
+  const [visibleJobCards, visibleAssets] = [jobCards.slice(0, 3), rpgAssets.slice(0, 3)];
   const { heroName, mapInstanceId, playerActorId } = rpgLocalMap(sessionRecord, selectedSessionSummary.id);
   const canOpenLiveMap = !isPreview && Boolean(selectedSessionSummary.id.trim() && (activeMapId || mapInstanceId));
   const [isMapOpen, setIsMapOpen] = useState(false);
@@ -117,6 +136,7 @@ export function RpgWorldRail({
               ))}
             </div>
           ) : <p className="rpg-here-empty">No one else is here.</p>}
+          {(here.talkTo ?? []).map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}
           {here.exits.length ? (
             <>
               <p className="eyebrow">Paths</p>

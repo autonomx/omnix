@@ -62,7 +62,8 @@ def _redact_quests(view: dict[str, Any]) -> None:
 
 def _here(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     """Who is here and where the paths lead, by name: what looking around tells the hero, and no more of the world.
-    ``talk_to`` names the same people with their ids, for the play screen to say a line to one of them."""
+    ``talk_to`` names the same people with their ids, for the play screen to say a line to one of them, and what each
+    remembers of the hero."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules import routines
 
@@ -73,11 +74,24 @@ def _here(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     people = {**(raw_index if isinstance(raw_index, Mapping) else {}),
               **(raw_people if isinstance(raw_people, Mapping) else {})}
     location_id, present = routines.present_now(simulation)
-    talk_to = [{"id": str(npc_id), "name": str(person.get("name") or "")}
+    talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""), **_remembers(simulation, str(npc_id))}
                for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,
             "exits": routines.paths_from(world, location_id)}
+
+
+def _remembers(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """What a person here remembers of the hero, by day, newest first, for their card (Q-75): each memory's day and
+    words, and a promise's standing. None when they remember nothing. A memory never names a secret of theirs
+    (memory.md)."""
+    from app.apps.rpg.rules.contracts import memories_of
+
+    rows = [{"id": str(row.get("memory_id") or ""), "day": int(row.get("day") or 1), "text": str(row.get("text") or ""),
+             **({"promise": str(row.get("status") or "open")} if row.get("kind") == "promised" else {})}
+            for _, row in sorted(enumerate(memories_of(simulation, npc_id)), reverse=True,
+                                 key=lambda item: (int(item[1].get("day") or 1), item[0])) if row.get("text")]
+    return {"remembers": rows} if rows else {}
 
 
 def _needs(simulation: Mapping[str, Any]) -> dict[str, Any]:

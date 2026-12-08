@@ -118,6 +118,25 @@ describe('RpgWorldRail', () => {
     expect(onSelectCommand).not.toHaveBeenCalled();
   });
 
+  it('lists what a person here remembers of the hero, read-only', () => {
+    const here = {
+      people: ['Brother Static', 'Nadi Vale'], exits: [],
+      talkTo: [{ id: 'npc:static', name: 'Brother Static', remembers: [
+        { id: 'memory:9:npc:static:said0', day: 4, text: 'The hero promised to find my brother.', promise: 'open' },
+        { id: 'memory:2:npc:static:gift', day: 1, text: 'The hero gave me Lantern Bread.' },
+      ] }, { id: 'npc:nadi', name: 'Nadi Vale' }],
+    };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+
+    const list = screen.getByRole('list', { name: 'What Brother Static remembers of you' });
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Day 4The hero promised to find my brother. (promise still open)',
+      'Day 1The hero gave me Lantern Bread.',
+    ]);
+    expect(within(list).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText('What Nadi Vale remembers')).not.toBeInTheDocument();
+  });
+
   it('says so when no one else is here and offers no paths it does not know', () => {
     renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={{ people: [], exits: [] }} />);
     expect(screen.getByText('No one else is here.')).toBeInTheDocument();

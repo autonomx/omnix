@@ -51,7 +51,8 @@ MECHANIC_OWNERS = {
 TICK_OWNERS = ("app.apps.rpg.rules.routines",)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
-                      "app.apps.rpg.rules.exploration")
+                      "app.apps.rpg.rules.exploration",
+                      "app.apps.rpg.rules.people_memory")  # what people saw the hero do (memory.md)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -151,6 +152,8 @@ def _examples(doc: dict) -> list:
         (c.CombatEnded(), fighting), (c.WorldTicked(simulation={"environment": {"absolute_minutes": 600}}), doc),
         (c.JournalWritten(calendar={"day": 1}, journal={"entries": []}), doc), (c.ServiceReserved(offer_id="offer:room", service_kind="lodging"), doc),
         (c.StockTaken(offer_id="offer:bread", remaining=1), doc), (c.TradeRemembered(provider_id=npc, deal="bought"), doc),
+        (c.MemoryNoted(npc_id=npc, memory_id="memory:1:x:said0", kind="confided", subject="hero",
+                       text="The hero said their sister was taken."), doc),
         (c.ConditionsChanged(actor_id="player"), doc), (c.RestTaken(location_id=here), doc),
         (c.ServiceUsed(offer_id="offer:room"), reserved), (c.CompanionOrdered(npc_id=npc, order="keep watch"), joined),
         (c.DialogueExchanged(npc_id=npc), doc), (c.KnowledgeShared(npc_id=npc, fact_id="fact:x"), doc),

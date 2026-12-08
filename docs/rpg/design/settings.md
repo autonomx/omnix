@@ -27,6 +27,7 @@ blows; a quiet or living world a quiet or busy one. Before settings these choice
 | Experience | Slow 50%, **Normal**, Fast 150%, Very fast 200% | every award (quests, fights, discoveries, checks) | `progression.gain` |
 | Check difficulty | Easy −2, **Normal**, Hard +2 | every try's difficulty; experience and practice are paid by the try's own difficulty | `checks.check` |
 | World activity | Quiet, **Standard**, Busy | the game master's events a day (1, 3, 5) and the world's pressures (50%, 100%, 150% of the hours the clock crosses, at most 12) | `direction.allows`, `world_tick` |
+| Memories per person | 10, 20, **50**, 100, 200 | how many memories of the hero each person keeps (Q-68); lowering it drops nothing until that person next gains one (Q-73); not a difficulty, so a hardcore campaign may change it either way | `people_memory` (memory.md) |
 
 - **A fraction is a seeded chance.** A percentage of a small figure (half of +1 hunger) rises by the whole part and
   by one more on a seeded roll the size of the rest (`settings.scaled`, `setting.<key>|<turn key>`), so a slow need

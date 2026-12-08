@@ -127,6 +127,19 @@ The four strict xfails in the playthrough suite:
   done, 0 of 4 impossible, no leak. Director Short 5 of 6 ready (4 and 6 of 6 before). Stories 8 of 15 folded against
   11 of 15 by the commit before on the same day (an A/B; Fisher p about 0.46; chapters, whose prompt did not change,
   0 and 1 of 3): no sign the one added sentence costs anything, though 15 leads cannot rule out a small effect.
+- People's memory of the hero (Q-68 to Q-75, 2026-12-07, branch rpg-wizard-choices; `docs/rpg/design/memory.md`): people keep what
+  the hero confided, promised, lied about, asked or did in talk (the line writer's `REMEMBERS:` line, decided by
+  `rules/people_memory.py`) and what they saw (an attack, a won fight, a lock forced, a gift, a quest of theirs done),
+  up to "Memories per person" (Settings, default 50); a line is told up to 5 and 2 open promises; the Here card lists
+  them. Document version 24, `MemoryNoted` (92 change types), line prompt v20. Reviewed (an agent's review; its eight
+  findings fixed: a won fight now read from the fight's last blow, the `REMEMBERS:` line anchored to a line of its
+  own, memories judged against the hero's line, promises the line may settle, witnessing in `turn_consequences`).
+  Gates run (scratch DB): RPG unit, the RPG suites, the playthrough suite (205, one empty parameter set skipped), the
+  campaign transfer and upgrade tests, prompts, lint, ruff, web RPG rail and state tests, typecheck. Published-world
+  golden re-recorded: all 32 document hashes moved, and each matches the old one once version 24, the empty
+  `people_memory` and `memory_per_person: "50"` are taken out (no memory is noted in its play). Not yet run: the
+  dialogue model gate for v20 (with v19's trade line).
+  The engine has no rule to heal another or to rescue, so neither is remembered yet.
 - One layout (Q-63 to Q-66, 2026-12-07, committed on `rpg-wizard-choices`; `docs/rpg/design/maps.md`, "One layout"): a place drawn as an
   interior has its local grid built from the drawing, people on the same squares in both views, and the Local map
   draws the room's art under the grid. Gates run (scratch DB): RPG unit and RPG suites, the campaign transfer test,

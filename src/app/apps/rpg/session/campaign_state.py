@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 23
+CURRENT_SCHEMA_VERSION = 24
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -424,6 +424,15 @@ def _to_v23_backstory(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v24_people_memory(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 24 (docs/rpg/design/memory.md): what each of the world's people remembers of the hero, nothing yet. A
+    memory is only ever written by a turn's ``MemoryNoted``, so an older campaign holds none."""
+    simulation = _sections.simulation_state_of(document)
+    if isinstance(simulation, dict) and not isinstance(_sections.people_memory_of(simulation), dict):
+        simulation["people_memory"] = {}
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -446,6 +455,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (21, _to_v21_settings),
     (22, _to_v22_directions),
     (23, _to_v23_backstory),
+    (24, _to_v24_people_memory),
 )
 
 

@@ -1,10 +1,11 @@
-# Memory: the people of the world remember the hero (plan, 2026-12-07)
+# Memory: the people of the world remember the hero (built 2026-12-07, branch rpg-wizard-choices)
 
 Owner decisions: roadmap §7 Q-68 (50 memories per person by default, configurable in Settings), Q-69 (when a
 person's memory is full, the least important memory goes), Q-70 (memories do not fade; they stay until pushed out),
 Q-71 (the line writer proposes them in a `REMEMBERS:` line), Q-72 (up to 5 reach a line, plus 2 open promises),
 Q-73 (a lowered limit applies when a person next gains a memory), Q-74 (the witnessed events), Q-75 (a read-only
-"Remembers" list on the person's card). All decided 2026-12-07; ready to build.
+"Remembers" list on the person's card). All decided 2026-12-07 and built the same day; "As built" below records the
+details the decisions left open.
 
 Today a person remembers the hero as numbers (trust, group standing, the facts they shared, the trades in the
 ledger) and the last 8 exchanges with them, of which 2 reach their line once the scene is over. What the hero
@@ -77,6 +78,51 @@ speaker's secrets are never in it.
 - The person's card lists what they remember, newest first, with its day; it changes only through turns.
 - A proposal naming a secret, or a subject the speaker cannot be asked of, is dropped.
 - Undo of the day-1 turn removes the day-1 memory; transfer carries all memories.
+
+## As built
+
+- **Code.** `rules/people_memory.py` owns the mechanic: `read_memories` and `remembered` (the writer's proposals),
+  `witnessed` (what the rules saw), `recall` and `subjects` (what the line writer is told). `MemoryNoted` is reduced
+  by `reducer._note_memory`; `rules/dialogue/plan.py` carries `remembers_of_hero` and `memory_subjects`;
+  `session/turn/dialogue.py` splits the `REMEMBERS:` line off before the `OFFERS:` line and decides the shown
+  answer's proposals (prompt `rpg.ai_compact_dialogue.plan` v20, 120 more tokens); `session/turn/run.turn_consequences`
+  runs `witnessed` as its last step, wherever consequences run (a turn, what a load folded in, a return), so a quest
+  the turn completed or that expired is seen. The `REMEMBERS:` mark starts a line (a speaker's "he remembers: ..."
+  is their words), its reading stops at an `OFFERS` line whichever comes first, and both readings take only their
+  first JSON value. A held reply (EV-9) still stands when the line's topics only widen `memory_subjects`.
+- **Document version 24.** `simulation_state.people_memory` is a new top-level key, so it is a new version, as the
+  population (19) and directions (22) were: an older campaign upgrades to an empty map; a new one gains the key with
+  its first memory. Owned by the npcs section.
+- **Registered** as a consequence owner (`CONSEQUENCE_OWNERS` in `test_mechanic_owners.py`), with `memory_noted`
+  writing the npcs section (`CHANGE_WRITES`), not as a `PipelineMechanic`: no command of the player's plans a
+  memory; it is judged after every turn, as what the hero knows is. The writer's proposals are part of `talk`.
+- **Memories per person** is a closed choice like the other settings: 10, 20, 50 (default), 100 or 200.
+  `MemoryNoted.keep` carries the limit the rule read, so the reducer reads no setting.
+- **Replacement** is by kind, subject and, for `saw`, the event (`attacked`, `saw_attack`, `won_a_fight`,
+  `forced_a_lock`, `gift`, `quest_done`): an attack seen and a gift are both of the hero, and both are kept; a second
+  gift replaces the first. A promise settled keeps its words and day, with its new status.
+- **Witnessed, today.** An attack on them (5) or seen (4, of the one attacked), a quest of theirs done (4), a gift to
+  them (3), a lock forced in their sight (3: the engine has no theft, and a lock forced is the nearest wrong it
+  sees), a fight the hero won in their sight (its last blow leaves the foes' side defeated), for those present and
+  companions (2). The engine has no rule that heals
+  another or rescues anyone, so neither is remembered yet. A quest of theirs completed keeps the promises made on it
+  (subject the quest, or the topic its story came from); failed, abandoned or expired breaks them.
+- **"Nothing the turn did not commit"** is checked as: the memory's words share a word of meaning with the hero's
+  line (every kind is of the hero's words or deeds, never what only the speaker said), and only the shown answer's
+  proposals count; none when the plan's own line answers. An importance that is no number in 1 to 5 reads as 2.
+- **Promises the line settles.** A promise on a place, a person or the hero has no quest to settle it, so the line
+  writer may: told an open promise with its subject, it may propose it again as `promised` with `status` `kept` or
+  `broken` when the hero's words keep or break it; the rules accept that only for a promise the speaker keeps open,
+  which keeps its words and day. Open promises' subjects are always among `memory_subjects`.
+- **Recall** fills its 5 with memories on the line's topics, then with memories of the hero themself; a memory on
+  another topic waits for the talk to turn to it (the "unrelated topic" scenario). Each is told as "day 1, 49 days
+  ago: ...". The writer is given the subjects a memory may take (`memory_subjects`: the line's topics with what each
+  is, the speaker's quests under way, and `hero`).
+- **The card** (Q-75) is the world rail's Here card: under the people here, "What Orik remembers" opens a read-only
+  list by day, newest first, each with its day and a promise's standing (`here.talk_to[].remembers`); recall tells
+  them by day too, so a day-1 promise settled on day 40 stays a day-1 memory.
+- **Version 21's upgrade** builds on `settings.preset`, so a campaign older than version 21 now also gains
+  `memory_per_person` at its default; one between 21 and 23 reads the default without it. Either way it reads 50.
 
 ## Out of scope
 
