@@ -51,6 +51,13 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",
     # A region's wayside encounters, cast ahead (docs/rpg/design/encounters.md, Q-86 to Q-90).
     "gm_wayside": "app.apps.rpg.rules.wayside:fold_card",
+    # Story threads (docs/rpg/design/main-story.md): an act, a force move, a sequel, a premise's first call, and a
+    # thread grown from a finished story.
+    "gm_arc_act": "app.apps.rpg.rules.arc.acts:fold_act",
+    "gm_arc_move": "app.apps.rpg.rules.arc.clock:fold_move",
+    "gm_arc_sequel": "app.apps.rpg.rules.arc.choices:fold_sequel",
+    "gm_arc_start": "app.apps.rpg.rules.arc.acts:fold_start",
+    "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
 }
 # A turn folds in at most this many of an area's entries, places first, then people, then the rest (EV-10); the
 # others stay pending for the turns after.

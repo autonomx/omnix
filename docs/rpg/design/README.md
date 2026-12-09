@@ -30,7 +30,10 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [needs.md](needs.md) | Needs: hunger, thirst and fatigue rise with time; journeys eat from the pack; foraging; going without wears the body down; food quality and timed effects (plan, 2026-12-07; Q-76, Q-78 decided, not built) | no |
 | [memory.md](memory.md) | Memory: people remember what the hero confided, promised and did, for the whole campaign (plan, 2026-12-07; Q-68 to Q-75 decided, ready to build) | no |
 | [game-master-directions.md](game-master-directions.md) | Game master directions: the player tells the game master what they want next, in their own words (built 2026-12-07, uncommitted; Q-49 to Q-54 decided; model gates left) | no |
-| [main-story.md](main-story.md) | Main story: an expanding story that starts personal and grows epic, with several story threads, acts written by the game master from what happened, forces on a clock (plan, 2026-12-08; Q-91 to Q-118 decided; reviewed in rounds) | no |
+| [main-story.md](main-story.md) | Main story: an expanding story that starts personal and grows epic, with several story threads, acts written by the game master from what happened, forces on a clock (plan, 2026-12-08; Q-91 to Q-122 decided; agent-reviewed in 4 rounds; Aurelia sample approved as the benchmark) | no |
+| [dice.md](dice.md) | Dice on screen: the hero's rolls shown as dice, offered before the roll and rolled by the player's click (plan, 2026-12-08; Q-123 to Q-127 decided, not built) | no |
+| [real-people.md](real-people.md) | Real people: everyone has a bio and a personality; nobody helps a stranger for nothing; asks, arranged quest steps, a hidden personality on the person's card (plan, 2026-12-08; Q-131 to Q-143 decided; agent-reviewed against the code in 8 rounds, satisfied (the last two on the asks' paths); three forwarded reviews taken; not built) | no |
+| [item-descriptions.md](item-descriptions.md) | Item descriptions: a thing that came with none is described once for its world by the default chat model, on its lore or inventory card (built 2026-12-08, uncommitted; Q-129) | no |
 
 ## Note template
 

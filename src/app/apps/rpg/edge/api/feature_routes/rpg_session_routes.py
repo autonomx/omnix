@@ -74,6 +74,9 @@ class RpgApplyTurnRequestBody(_TypedRequestModel):
     # A direction for the game master from its panel, in the player's words (``text``), or one taken back
     # (``withdraw``: its id); game-master-directions.md.
     direction: dict[str, str] | None = None
+    # A choice a story thread offers (main-story.md): ``{thread_id, choice}``, choice one of retry, let_go, begin and
+    # decline.
+    story: dict[str, str] | None = None
     # The person present the player picked to say a typed line to (their npc id); the line goes to them unless it
     # names someone else.
     addressee: str | None = Field(default=None, max_length=200)
@@ -557,6 +560,7 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         preference = raw_payload.pop("preference", None)
         settings = raw_payload.pop("settings", None)
         direction = raw_payload.pop("direction", None)
+        story = raw_payload.pop("story", None)
         addressee = str(raw_payload.pop("addressee", None) or "").strip()
         command = _foreground_turn_command(raw_payload)
         if isinstance(preference, dict) and preference:
@@ -574,6 +578,11 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,
                 action={"turn_kind": "structured_action", "type": "settings", "settings": dict(settings)})
+        if isinstance(story, dict) and story:
+            return await execute_foreground_rpg_turn(
+                session_id=session_id, command=command, request=http_request,
+                action={"turn_kind": "structured_action", "type": "story_arc",
+                        "thread_id": str(story.get("thread_id") or "")[:120], "choice": str(story.get("choice") or "")[:20]})
         if isinstance(card, dict) and card:
             return await execute_foreground_rpg_turn(
                 session_id=session_id, command=command, request=http_request,

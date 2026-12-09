@@ -14,7 +14,7 @@ import logging
 from typing import Any, Iterator, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import JournalWritten, PressuresMoved, StateChange, TimeAdvanced, WorldTicked
+from app.apps.rpg.foundation.state.changes import FactSet, JournalWritten, PressuresMoved, StateChange, TimeAdvanced, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.rules.ability_use import known as known_abilities
@@ -36,7 +36,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "equip": "equip_item", "unequip": "unequip_item", "ability": "use_ability", "hotbar": "hotbar_slot",
                 "check": "skill_check",
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
-                "explore": "explore", "settings": "settings", "provision": "provision"}
+                "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -44,13 +44,14 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "talk": "social", "fight": "combat", "equip": "inventory", "unequip": "inventory", "ability": "combat",
            "hotbar": "loadout",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
-           "explore": "exploration", "settings": "meta", "provision": "survival"}
+           "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
 # setting changed. What
 # a turn leads to (quests, pressures) and the foes on the grid do not follow them.
-_NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "grow", "note_preference", "settings"})
+_NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "grow", "note_preference", "settings",
+                                        "story_arc"})
 
 
 def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str) -> JournalWritten:
@@ -121,13 +122,15 @@ def turn_consequences(document: dict[str, Any],
                       applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
-    and the side quests a high pressure raises (rules/pressures.py); last, what the world's people saw the hero do,
+    and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
+    (rules/arc/turn.py, main-story.md); last, what the world's people saw the hero do,
     and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
     strangers who leave the world are gone before anyone remembers anything."""
-    from app.apps.rpg.rules.consequences import consequences, epilogue
+    from app.apps.rpg.rules.arc.turn import arc_turn
+    from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.people_memory import witnessed
-    from app.apps.rpg.rules.pressures import lever_pulls, pressure_offers
+    from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import quest_rewards
     from app.apps.rpg.rules.quest.progress import quest_progress
@@ -137,6 +140,11 @@ def turn_consequences(document: dict[str, Any],
     changes: list[StateChange] = []
     lines: list[str] = []
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
+    # The facts that held before the turn's steps (those the turn's mechanic wrote count as new), so a ``pressure``
+    # fact effect moves its pressure once, when its condition comes to hold, not each time a fact is written again.
+    written_first = {change.fact_id for change in applied if isinstance(change, FactSet)}
+    held_before = {fact: row for fact, row in world_facts(_d(_sections.simulation_state_of(document))).items()
+                   if fact not in written_first}
     for step in (lambda simulation: settle_wayside(simulation, applied),
                  lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
@@ -145,7 +153,14 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: ([], epilogue(simulation, [*applied, *changes])),
                  lambda simulation: lever_pulls(simulation, [*applied, *changes],
                                                 pull=lambda runtime, pulls: pull_levers(runtime, pulls, cause="hero")),
+                 # a ``pressure`` fact effect come to hold, with its package's source (main-story.md, State section)
+                 lambda simulation: fact_effect_pulls(simulation, [*applied, *changes],
+                                                      pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
+                                                                                                     cause=cause),
+                                                      held_before=held_before),
                  pressure_offers,
+                 # the story threads: acts moved on or ended, threads woken (main-story.md)
+                 lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), [])):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
@@ -658,6 +673,8 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
         return _direction_turn(ctx, session, action)
     if action.get("type") == "settings":
         return _settings_turn(ctx, session, action)
+    if action.get("type") == "story_arc":
+        return _story_arc_turn(ctx, session, action)
     try:
         definition, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=ctx.session_id)
         if action.get("type") == "tactical_move":
@@ -885,6 +902,25 @@ def _settings_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) ->
                             action_result={"kind": "settings", "detail": " ".join(changed.lines)})
     planned = PlannedAction(mechanic="settings", ticks=0, reason="settings")
     reading = IntentCandidate(family="status", confidence=1.0, reason="settings")
+    request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
+    return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+
+
+def _story_arc_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
+    """A choice a story thread offers (main-story.md, 3 and 6): Retry or Let it go, Begin or Decline; no time and no
+    model call. One the thread does not offer refuses the request, with no turn taken."""
+    from app.apps.rpg.rules.arc.choices import choose  # the mechanic's owning rule
+    from app.apps.rpg.session.turn.resolution import Resolution
+
+    revision = int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)
+    chosen = choose(_d(_sections.simulation_state_of(session)), _s(action.get("thread_id")), _s(action.get("choice")),
+                    revision=revision)
+    if chosen.refused:
+        return {"ok": False, "error": "story_arc_refused", "status_code": 409, "detail": " ".join(chosen.lines)}
+    resolution = Resolution(chosen.changes, chosen.lines, told=False,
+                            action_result={"kind": "story_arc", "detail": " ".join(chosen.lines)})
+    planned = PlannedAction(mechanic="story_arc", ticks=0, reason=_s(action.get("choice")))
+    reading = IntentCandidate(family="status", confidence=1.0, reason="story_arc")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 

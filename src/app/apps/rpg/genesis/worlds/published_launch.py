@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Callable, Mapping
 
@@ -25,6 +26,7 @@ from .published_world_setup import (
     location_label,
     opening_kit,
     opening_quests,
+    withheld_seeds,
     picked_starting_items,
     session_world_model,
 )
@@ -248,6 +250,8 @@ def _apply_published_opening_state(
     present_at_start: tuple[str, ...],
     lead_seed_id: str = "",
     starting_items: Any = (),
+    story_running: bool = False,
+    arc_opening: tuple[str, ...] = (),
 ) -> None:
     """Replace the new-game bootstrap with the published world: its place, people, kit, quests and weather;
     ``starting_items`` are the world's things the player picked for the hero's pack (Q-59), added to the kit."""
@@ -342,7 +346,8 @@ def _apply_published_opening_state(
             # The quest the opening starts on is taken up now: a deadline it has runs from the opening's clock.
             "quests": [{**quest, "accepted_at_minute": int(environment.get("absolute_minutes") or 0)}
                        if quest["status"] == "active" else quest
-                       for quest in opening_quests(revision, scenario, lead_seed_id=lead_seed_id)],
+                       for quest in opening_quests(revision, scenario, lead_seed_id=lead_seed_id,
+                                                   story_running=story_running, arc_opening=arc_opening)],
             "relationships": [],
             "party": [],
             "quick_actions": quick_actions,
@@ -484,6 +489,36 @@ def _with_completed_creation(session: dict[str, Any], session_id: str) -> dict[s
                                                                                    status="completed"))
 
 
+def _main_story(world: Mapping[str, Any], canon: Mapping[str, Any],
+                new_game: Mapping[str, Any] | None) -> tuple[str, dict[str, Any] | None]:
+    """The new campaign's main story (main-story.md, 1): the player's premise from the wizard (Q-96), and the
+    world's own arc, checked against the canon it is launched from (one that no longer fits is left out)."""
+    from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY, ArcRefused, checked_main_story, clean_premise
+
+    premise = clean_premise(dict(new_game or {}).get("main_story_premise"))
+    raw = _record(_record(world.get("metadata")).get(MAIN_STORY_KEY))
+    if not raw:
+        return premise, None
+    try:
+        return premise, checked_main_story(raw, canon)
+    except ArcRefused as exc:
+        logging.getLogger(__name__).info("rpg_main_story_left_out world=%s reason=%s", world.get("world_id"), exc)
+        return premise, None
+
+
+def _begin_main_story(session: dict[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,
+                      withheld: list[str]) -> dict[str, Any]:
+    """The main thread begun before the campaign's first save (Q-35's moment), or nothing to begin."""
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.arc.setup import begin_main_story
+
+    revision = int(sections.state_revision_of(sections.runtime_state_of(session)) or 0)
+    changes = begin_main_story(_record(sections.simulation_state_of(session)), main_story=main_story,
+                               premise=premise, withheld=withheld, revision=revision)
+    return reduce(session, changes)[0] if changes else session
+
+
 def launch_published_scenario(
     *,
     sessions: CampaignSessions,
@@ -541,6 +576,7 @@ def launch_published_scenario(
         raise KeyError(f"world_not_found:{world_id}")
 
     canon = _record(revision.canon)
+    premise, main_story = _main_story(world, canon, new_game)
     gameplay_payload = dict(gameplay or {})
     player_payload = dict(player or {})
     player_payload.setdefault("name", "Alyndra")
@@ -617,6 +653,8 @@ def launch_published_scenario(
         world=world,
         lead_seed_id=lead_seed_id,
         starting_items=dict(new_game or {}).get("starting_items") or (),
+        story_running=bool(main_story or premise),
+        arc_opening=() if premise else tuple(str(quest) for quest in (main_story or {}).get("opening") or ()),
         present_at_start=tuple(
             actor.actor_id for actor in starting_snapshot.actors if actor.actor_id != protagonist_actor_id
         ),
@@ -675,6 +713,12 @@ def launch_published_scenario(
         session = prepare(session)
     # The author's own stories, held until their givers meet the hero (director-quests.md, Q-35).
     session = fold_author_stories(session, world)
+    # The main story (main-story.md, 1): the author's arc, or the player's premise in its place (Q-96).
+    session = _begin_main_story(session, main_story=main_story, premise=premise,
+                                withheld=withheld_seeds(revision, scenario, lead_seed_id=lead_seed_id,
+                                                        arc_opening=() if premise else tuple(
+                                                            str(quest) for quest in (main_story or {}).get("opening") or ()))
+                                if main_story or premise else [])
     if _record(world.get("metadata")).get("story_quests") is False:
         # Its author switched the game master's stories off (Q-21): the campaign keeps the setting it was made with.
         simulation = _record(session.get("simulation_state"))

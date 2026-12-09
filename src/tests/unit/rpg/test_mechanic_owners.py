@@ -48,14 +48,17 @@ MECHANIC_OWNERS = {
     "act": "app.apps.rpg.session.turn.resolution",  # a free action: no rule of the game decides it
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
+    "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
-TICK_OWNERS = ("app.apps.rpg.rules.routines",)
+TICK_OWNERS = ("app.apps.rpg.rules.routines",
+               "app.apps.rpg.rules.arc.clock")  # the story threads' clocks, dormancy and fading (main-story.md)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
-                      "app.apps.rpg.rules.wayside")  # an encounter on the road ended (encounters.md)
+                      "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
+                      "app.apps.rpg.rules.arc.turn")  # the story threads' acts, sleepers and stories (main-story.md)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -75,6 +78,11 @@ FOLD_IN_OWNERS = {
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",  # what came of a player's direction
     "gm_wayside": "app.apps.rpg.rules.wayside:fold_card",  # a region's wayside encounters (encounters.md)
+    "gm_arc_act": "app.apps.rpg.rules.arc.acts:fold_act",  # story threads (main-story.md)
+    "gm_arc_move": "app.apps.rpg.rules.arc.clock:fold_move",
+    "gm_arc_sequel": "app.apps.rpg.rules.arc.choices:fold_sequel",
+    "gm_arc_start": "app.apps.rpg.rules.arc.acts:fold_start",
+    "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -98,7 +106,8 @@ CHANGE_WRITES = {
     # a rewind puts back the game of an earlier revision: the sheet and the simulation whole (paths above any one
     # section), and every section in them
     "revision_restored": {"player", "inventory", "location", "time", "party", "combat", "quests", "survival", "npcs",
-                          "world", "economy", "narrative", "knowledge", "facts", "direction", "meta", "(no section)"},
+                          "world", "economy", "narrative", "knowledge", "facts", "direction", "arc", "meta",
+                          "(no section)"},
 }
 
 
@@ -143,6 +152,52 @@ def _met(here: str) -> tuple[c.WaysideCardAdded, c.EncounterOpened]:
                                         "offers": [{"offer_id": "way:r:0:1:rope", "label": "Rope",
                                                     "service_kind": "shop_goods", "price": {"copper": 9}}]}])
     return c.WaysideCardAdded(region_id="r", card=card), opened
+
+
+def _threaded(doc: dict, *more) -> dict:
+    """A campaign with a running main story thread (main-story.md), and ``more`` changes after it."""
+    started = c.ArcStarted(thread_id="main-1", source="author", thread={
+        "main": True, "throughline": {"title": "The Meridian Tithe", "force": {"kind": "group", "id": "faction:x"}}})
+    return reduce(doc, [started, *more])[0]
+
+
+def _arc_examples(doc: dict) -> list:
+    linked = c.ArcActLinked(thread_id="main-1", quest_id="gm:c:act-1", act=1, scope="personal", title="Twenty Silver")
+    wanted = c.ArcJobWanted(thread_id="main-1", job="act", act=2, revision=3, minute=60)
+    ended = c.ArcEnded(thread_id="main-1", outcome="resolved", ending="The gate held.")
+    side = c.ArcStarted(thread_id="grown-x", source="grown", thread={"throughline": {"title": "Shards"}})
+    return [
+        (c.ArcStarted(thread_id="main-1", source="author", thread={"main": True}), doc),
+        (c.ArcFormed(thread_id="main-1", throughline={"title": "T"}),
+         reduce(doc, [c.ArcStarted(thread_id="main-1", source="premise", thread={"main": True, "status": "forming"})])[0]),
+        (linked, _threaded(doc)),
+        (c.ArcRevealed(thread_id="main-1", part="link", link="Someone takes the carts.", title="Twenty Silver"),
+         _threaded(doc)),
+        (c.ArcRetitled(thread_id="main-1", title="The Meridian Tithe"), _threaded(doc)),
+        (c.ArcProgressed(thread_id="main-1", minute=90), _threaded(doc, linked)),
+        (c.ArcGroundChanged(thread_id="main-1", delta=3, reason="clock", fired=[3], minute=90, clock=True), _threaded(doc)),
+        (c.ArcRecorded(thread_id="main-1", entry={"kind": "act", "quest_id": "gm:c:act-1"}), _threaded(doc, linked)),
+        (wanted, _threaded(doc)),
+        (c.ArcJobWanted(thread_id="grown-y", job="grow", revision=3, minute=60, quest_id="gm:c:story"), _threaded(doc)),
+        (c.ArcWoven(thread_id="main-1", quest_id="gm:c:story"), _threaded(doc)),
+        (c.ArcCrossed(thread_ids=["main-1", "grown-x"], through="the ferryman", quest_id="gm:c:act-1",
+                      changes=["arc:grown-x:ferry = sunk"]), _threaded(doc, side)),
+        (c.ArcMerged(from_thread="grown-x", into="main-1", quest_id="gm:c:act-2"), _threaded(doc, side)),
+        (c.ArcCandidateKept(candidate={"quest_id": "gm:c:story", "kept_at_minute": 60}), _threaded(doc)),
+        (c.ArcCandidateDropped(quest_id="gm:c:story"),
+         _threaded(doc, c.ArcCandidateKept(candidate={"quest_id": "gm:c:story", "kept_at_minute": 60}))),
+        (c.ArcStalled(thread_id="main-1", failed_days=1, minute=60), _threaded(doc, wanted)),
+        (c.ArcResumed(thread_id="main-1"), _threaded(doc, wanted, c.ArcStalled(thread_id="main-1", failed_days=1, minute=60))),
+        (c.ArcDormant(thread_id="main-1", until={"reach": "location:x"}, minute=60), _threaded(doc)),
+        (c.ArcWoke(thread_id="main-1"),
+         _threaded(doc, c.ArcDormant(thread_id="main-1", until={"reach": "location:x"}, minute=60))),
+        (c.ArcFaded(thread_id="main-1", reason="let_go"), _threaded(doc)),
+        (ended, _threaded(doc)),
+        (c.ArcSequelOffered(thread_id="main-1", offer="The carters still refuse.", sequel={"title": "After"}),
+         _threaded(doc, ended)),
+        (c.ArcSequelAnswered(thread_id="main-1", answer="decline"),
+         _threaded(doc, ended, c.ArcSequelOffered(thread_id="main-1", offer="The carters still refuse.", sequel={}))),
+    ]
 
 
 def _examples(doc: dict) -> list:
@@ -261,6 +316,7 @@ def _examples(doc: dict) -> list:
          reduce(doc, list(_met(here)))[0]),
         (c.EncounterEnded(encounter_id="way:r:0@1", outcome="passed_on", gone=["way:r:0:1"]),
          reduce(doc, [*_met(here), c.RegardChanged(npc_id="way:r:0:1", name="Ilse Varrow", delta=5)])[0]),
+        *_arc_examples(doc),
     ]
 
 

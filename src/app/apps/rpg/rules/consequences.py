@@ -11,8 +11,8 @@ mechanic:
 
 - ``price``: ``{"provider" | "region": id, "percent": n}``, a seller's or a region's prices moved
   (``rules/economy/trade.py``, ``price_factor``);
-- ``waive``: ``{"provider": id, "offer": key}``, an offer given free once (a new arrival's first night), while the
-  condition holds (``waived``);
+- ``waive``: ``{"provider": id, "offer": key, "days": n}``, an offer given free once (a new arrival's first night),
+  while the condition holds, or with ``days`` each time for that many days after it came to hold (``waived``);
 - ``closes``: ``{"provider": id}``, a seller who no longer trades (``trade.sellers_here``);
 - ``place``: ``{"location": id, "line": text}``, a line added to a place's description (``place_lines``);
 - ``whereabouts``: ``{"npc": id, "location": id, "activity": text}``, a person's day replaced: they keep to one place,
@@ -20,7 +20,10 @@ mechanic:
 - ``standing``: ``{"group": id, "delta": n}``, a group's standing with the hero moved, once, when the condition comes
   to hold (``StandingChanged``; a change of band is told);
 - ``quest``: ``{"opens" | "closes": id}``, a quest offered to the hero or closed to them, once, when the condition comes
-  to hold; a quest's own ``requires`` and ``forbids`` facts gate its offer too (``quest_open``).
+  to hold; a quest's own ``requires`` and ``forbids`` facts gate its offer too (``quest_open``). A story thread's act
+  is closed only while held or offered, and its thread writes a replacement (main-story.md, Q-120);
+- ``pressure``: ``{"id": pressure id, "delta": n}``, a pressure moved, once, when the condition comes to hold
+  (``rules/pressures.py``, ``fact_effect_pulls``), carrying the package's source in its cause.
 
 Group standing is shown in words, by band (``standing_band``); a group's members (``group_members``, the play
 section, or ``members`` on the group) answer for it in conversation.
@@ -94,13 +97,33 @@ def _waiver_fact(provider_id: str, offer_key: str) -> str:
     return f"waived:{provider_id}:{offer_key}"
 
 
+def _waiver_since(provider_id: str, offer_key: str) -> str:
+    return f"waived-since:{provider_id}:{offer_key}"
+
+
 def waived(simulation: Mapping[str, Any], provider_id: str, offer_key: str) -> str:
-    """Why the offer is free this once ("" when it is not): a waiver that holds and has not been used."""
-    if fact_value(simulation, _waiver_fact(provider_id, offer_key)) is True:
-        return ""
-    return next((_s(effect.get("why")) or "it is on the house"
-                 for effect in holding(simulation, "waive")
-                 if _s(effect.get("provider")) == provider_id and _s(effect.get("offer")) == offer_key), "")
+    """Why the offer is free ("" when it is not): a waiver that holds and has not been used; one with ``days`` is
+    free each time for that many days after its condition came to hold (main-story.md, State section)."""
+    from app.apps.rpg.rules.routines import clock
+
+    for effect in holding(simulation, "waive"):
+        if _s(effect.get("provider")) != provider_id or _s(effect.get("offer")) != offer_key:
+            continue
+        why = _s(effect.get("why")) or "it is on the house"
+        days = effect.get("days")
+        if isinstance(days, int) and days > 0:
+            since = fact_value(simulation, _waiver_since(provider_id, offer_key))
+            if isinstance(since, int) and clock(simulation) < since + days * 24 * 60:
+                return why
+            continue
+        if fact_value(simulation, _waiver_fact(provider_id, offer_key)) is not True:
+            return why
+    return ""
+
+
+def _lasting_waiver(simulation: Mapping[str, Any], provider_id: str, offer_key: str) -> bool:
+    return any(_s(effect.get("provider")) == provider_id and _s(effect.get("offer")) == offer_key
+               and isinstance(effect.get("days"), int) and effect["days"] > 0 for effect in holding(simulation, "waive"))
 
 
 def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
@@ -202,7 +225,7 @@ def _used_waivers(simulation: Mapping[str, Any], applied: Sequence[StateChange])
         if isinstance(change, (ServiceReserved, StockTaken)) and change.offer_id in offers:
             provider, offer = offers[change.offer_id]
             key = _s(offer.get("offer_key")) or change.offer_id.rsplit(":", 1)[-1]
-            if waived(simulation, provider, key) and all(fact.fact_id != _waiver_fact(provider, key) for fact in used):
+            if waived(simulation, provider, key) and not _lasting_waiver(simulation, provider, key)                     and all(fact.fact_id != _waiver_fact(provider, key) for fact in used):
                 used.append(FactSet(fact_id=_waiver_fact(provider, key), value=True, source="waiver"))
     return used
 
@@ -249,11 +272,23 @@ def consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange],
                 lines.append(f"A new quest is open to you: {_s(quest.get('title')) or opens}.")
             # One the log holds is failed; one it does not is never offered (``quest_open``).
             closing = _s(logged.get(closes, {}).get("status"))
-            if closes in logged and closing in {"available", "active", "inactive", "awaiting_chapter"}:
+            act = isinstance(logged.get(closes, {}).get("arc"), Mapping)
+            if act and closing in {"active", "inactive"}:
+                pass  # an act the hero has taken up is theirs: no effect closes it (main-story.md, 3; Q-120)
+            elif act and closing in {"held", "available"}:  # closed: its thread writes a replacement (Q-120)
+                changes.append(QuestStatusChanged(quest_id=closes, status="expired"))
+            elif closes in logged and closing in {"available", "active", "inactive", "awaiting_chapter"}:
                 changes.append(QuestStatusChanged(quest_id=closes, status="failed"))
                 lines.append(f"{_s(logged[closes].get('title')) or closes} is closed to you now.")
             elif closes in logged and closing == "held":  # never offered: it lapses unseen
                 changes.append(QuestStatusChanged(quest_id=closes, status="expired"))
+        if isinstance(row.get("waive"), Mapping) and isinstance(_d(row["waive"]).get("days"), int):
+            # A lasting waiver counts its days from when its condition came to hold.
+            from app.apps.rpg.rules.routines import clock
+
+            effect = _d(row["waive"])
+            changes.append(FactSet(fact_id=_waiver_since(_s(effect.get("provider")), _s(effect.get("offer"))),
+                                   value=clock(simulation), source="waiver"))
         if _s(row.get("told")):
             lines.append(_s(row.get("told")))
     return changes, lines

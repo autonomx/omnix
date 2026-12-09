@@ -1,0 +1,4507 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG main story writers (main-story.md, model gates)",
+  "measured_on": "2026-12-08",
+  "provider": {
+    "model": "haiku",
+    "effort": "low"
+  },
+  "elapsed_s": 645.9,
+  "acts": {
+    "asked": 3,
+    "tries": 6,
+    "folded": 2,
+    "first_try": 1,
+    "scopes": [
+      "personal",
+      "personal"
+    ],
+    "failed_calls": 0,
+    "refusals": {
+      "_Refused: an ending's effect needs Local stakes; the act is Personal": 1,
+      "_Refused: its reward is outside the level's budget (…-… xp, …-… copper)": 1,
+      "_Refused: an act that reveals the link writes its working premise (link)": 1,
+      "_Refused: its hidden truth comes out before its reveal": 1
+    },
+    "route_refusals": 0,
+    "tie_refusals": 0,
+    "with_returning": 1,
+    "call_ms": {
+      "median": 47989.3,
+      "max": 71037.2
+    },
+    "prompt_secret_leaks": 0,
+    "truth_in_player_view": 0,
+    "unrevealed_names_on_card": 0
+  },
+  "moves": {
+    "asked": 1,
+    "folded": 0,
+    "refusals": [
+      "refused by its check: a move that did not come"
+    ],
+    "unrevealed_names_in_rumour": 0,
+    "prompt_secret_leaks": 0
+  },
+  "premises": {
+    "tried": 3,
+    "folded": 3,
+    "first_try": 1,
+    "refusals": [
+      "_Refused: it names the story's force before a way reveals it",
+      "_Refused: an ending's effect needs Local stakes; the act is Personal"
+    ],
+    "prompt_secret_leaks": 0
+  },
+  "growth": {
+    "tried": 3,
+    "grows": 3,
+    "started": 3,
+    "refusals": []
+  },
+  "quality": {
+    "coherence": 3,
+    "widening": 2,
+    "returning": 2,
+    "earned": 4,
+    "craft": 2,
+    "weakness": "Both acts stay at personal and village scale, so the wider stakes of the Meridian Gate and the Glass Synod never get a step to climb toward, and act 2's returning Orik has no change traceable to act 1.",
+    "not_judged": [
+      "epic_end_keeps_its_ties",
+      "hero_knows_enough_before_the_finale"
+    ],
+    "ms": 7657.0,
+    "passed": false
+  },
+  "rows": {
+    "climbed": [
+      {
+        "act": 1,
+        "tries": [
+          {
+            "ms": 33788.4,
+            "call_ms": 33731.5,
+            "error": "",
+            "job": "act:main-1:1",
+            "failed": false,
+            "reply_chars": 6467,
+            "prompt_chars": 19484,
+            "folded": false,
+            "refused": "_Refused: an ending's effect needs Local stakes; the act is Personal",
+            "title": "The Letter at the Mile Post",
+            "scope": "personal",
+            "finale": false,
+            "stages": 3,
+            "ways": [
+              3,
+              3,
+              3
+            ],
+            "returning": [],
+            "package": {
+              "title": "The Letter at the Mile Post",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Liora needs Wren to reach Starfall Village before dark. The road runs past a carter's loaded crates and a grey-coated buyer who pays newcomers for small keepsakes.",
+              "stakes": "A newcomer who sells a keepsake loses the last thing tying them to their own name, and Liora loses a friend she is trying to keep alive.",
+              "truth": "A grey-coated buyer pays carters to collect Earthborn keepsakes, because the keepsakes map the Hollow Meridian for a gate. Dace Ferrow takes each letter to men who want a permanent gate again. Pell Hadley carries the crates without knowing what they hold.",
+              "keeper": "npc:orik-stonewake",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "pell-hadley",
+                  "name": "Pell Hadley",
+                  "description": "A broad, tired carter with a mule and two crates he has been paid to deliver. He jokes too readily and avoids looking at the crates.",
+                  "role": "carter",
+                  "location_id": "waystone-mile",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "waystone-mile",
+                      "activity": "waits with the mule and the crates"
+                    }
+                  ]
+                },
+                {
+                  "key": "dace-ferrow",
+                  "name": "Dace Ferrow",
+                  "description": "A thin man in a grey coat with a leather tally book. He is polite, buys small things from newcomers, and asks no questions about where they came from.",
+                  "role": "buyer",
+                  "location_id": "waystone-mile",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 17,
+                      "location_id": "waystone-mile",
+                      "activity": "buys keepsakes from travellers at the mile post"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "waystone-mile",
+                  "name": "Waystone Mile",
+                  "description": "A milestone on the grove road, where carts stop to rest and travellers leave notes under a flat stone.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "2 hours"
+                    },
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "1 hour"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "folded-letter",
+                  "name": "Folded Letter",
+                  "description": "A letter written in a language Wren cannot read, in a looping hand, addressed to someone called Mara.",
+                  "type": "quest",
+                  "location_id": "waystone-mile"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "At the grove waystone, Liora asks Wren to walk to Starfall Village. Pell Hadley is loading crates for the road.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ride with Pell",
+                      "told": "Pell shrugs and offers a ride, saying the village road is long and the crates are heavy.",
+                      "sets": [
+                        {
+                          "fact": "pell_ride",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "pell-hadley",
+                          "about": [
+                            "village",
+                            "road"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk the old road",
+                      "told": "Liora takes the grove road on foot, and the milestones pass slowly under a pale sky.",
+                      "sets": [
+                        {
+                          "fact": "road_walked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "waystone-mile"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Pell about the crates",
+                      "told": "Wren asks what is inside the crates, and Pell's grin slips as he answers too quickly.",
+                      "sets": [
+                        {
+                          "fact": "crates_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "pell-hadley"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "At Waystone Mile, a buyer in grey is paying travellers for small keepsakes. A folded letter lies under the flat stone.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "ask Dace what he buys",
+                      "told": "Dace smiles and explains that he collects things people no longer need, paying fairly for each one.",
+                      "sets": [
+                        {
+                          "fact": "dace_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dace-ferrow",
+                          "about": [
+                            "keepsakes",
+                            "buyer"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "sell the letter to Dace",
+                      "told": "Wren hands over the folded letter, and Dace writes a price in his tally book without reading it.",
+                      "sets": [
+                        {
+                          "fact": "letter_sold",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "folded-letter",
+                          "target": "dace-ferrow"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "pull the letter back",
+                      "told": "Wren reaches for the letter before Dace can close his hand over it, and Dace lets it go with a thin smile.",
+                      "sets": [
+                        {
+                          "fact": "letter_kept",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dace-ferrow"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "At Starfall Village, Orik and Liora wait at the inn door. Wren has seen the buyer and must decide what to tell them.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "tell Orik about the grey buyer",
+                      "told": "Orik sets down his cup and asks what the buyer looked like, then goes quiet when Wren describes the tally book.",
+                      "sets": [
+                        {
+                          "fact": "orik_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "buyer",
+                            "letter"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "show Liora the letter",
+                      "told": "Liora reads the first line and her hand tightens on the table edge.",
+                      "sets": [
+                        {
+                          "fact": "liora_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "folded-letter",
+                          "target": "npc:liora-fen"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "tell Liora what Dace said",
+                      "told": "Liora listens without interrupting, then asks Wren to repeat the buyer's exact words.",
+                      "sets": [
+                        {
+                          "fact": "liora_heard",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "buyer",
+                            "keepsakes"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:orik-stonewake",
+                  "text": "Buyers in grey have been at the mile post for a season, and newcomers who sell to them forget their own names within a week.",
+                  "topics": [
+                    "buyer",
+                    "keepsakes"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "dace-ferrow",
+                  "summary": "Dace wants the letters and the keepsakes delivered without anyone asking why.",
+                  "beats": [
+                    {
+                      "when": {
+                        "dace_talked": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "buyer_warned",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "waystone-mile",
+                        "activity": "waits by the mile post with a tally book, watching the road"
+                      },
+                      "rumour": "a grey coat has been asking travellers what they carry",
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "The Village Gate",
+                  "when": {
+                    "orik_told": true
+                  },
+                  "told": "Orik sends word down the road, and the village keeps its watch on the mile post. Wren sleeps under a roof for the first time in this world.",
+                  "effects": [
+                    {
+                      "opens": "quest:the-memory-that-burned"
+                    }
+                  ]
+                },
+                {
+                  "title": "A Letter Kept",
+                  "when": {
+                    "liora_told": true
+                  },
+                  "told": "Liora folds the letter back into Wren's hand and tells them to keep it safe, which is the only instruction she has given all day."
+                },
+                {
+                  "title": "Dark on the Road",
+                  "told": "The village lights come up over the rise as Wren arrives, and the first night in Aurelia begins with more questions than answers."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 80
+              }
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 42126.4,
+            "call_ms": 42100.9,
+            "error": "",
+            "job": "act:main-1:1",
+            "failed": false,
+            "reply_chars": 6129,
+            "prompt_chars": 19484,
+            "folded": true,
+            "refused": "",
+            "title": "Copper for Small Glass",
+            "scope": "personal",
+            "finale": false,
+            "stages": 3,
+            "ways": [
+              2,
+              3,
+              2
+            ],
+            "returning": [],
+            "package": {
+              "title": "Copper for Small Glass",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "On the road to Starfall Village, a carter offers copper for the strange glass Wren carried through the gate, and Liora warns that the offer is too generous.",
+              "stakes": "The glass holds Wren's own memories of home. If it leaves in a stranger's cart, those memories go with it, and Wren loses the one thread back to where they came from.",
+              "truth": "A grey-coated buyer pays carters to gather Earthborn glass for memories. Tobin Hale sells the glass to the buyer, believing it's only trade. The buyer means to read the memories as a map.",
+              "keeper": "npc:liora-fen",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "tobin-hale",
+                  "name": "Tobin Hale",
+                  "description": "A broad, sunburnt carter with a cart of quarry stone and a habit of counting copper twice. He buys small Earthborn things for a buyer he has never met face to face.",
+                  "role": "carter",
+                  "location_id": "quarry-crossing",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "quarry-crossing",
+                      "activity": "hauling stone and watching the road for travellers with odd goods"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "quarry-crossing",
+                  "name": "Quarry Crossing",
+                  "description": "A stone bridge over a dry cut, where carts stop to water their horses and nobody asks many questions.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "40 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "30 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "earth-phone",
+                  "name": "Wren's Cracked Phone",
+                  "description": "A cracked glass slate from Earth, still faintly lit, that holds photos and messages Wren cannot read here.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:arrival-grove"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "At the gate scar in Starfall Grove, Wren finds a cracked glass slate in the moss, and Liora Fen asks Wren to keep it close.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Liora about the glass",
+                      "told": "Liora turns the slate over in her hands and says the carters on this road pay well for Earthborn things.",
+                      "sets": [
+                        {
+                          "fact": "glass_named",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "glass"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "take the glass from the moss",
+                      "told": "Wren pulls the slate free of the moss. It is warm, and the light on its face flickers.",
+                      "sets": [
+                        {
+                          "fact": "glass_held",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:arrival-grove"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "On the road at Quarry Crossing, a carter named Tobin Hale offers copper for the glass and pretends not to care where it goes.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "sell the glass to Tobin",
+                      "told": "Tobin counts out the copper twice, then slides the glass into a crate of grey straw without looking at it.",
+                      "sets": [
+                        {
+                          "fact": "glass_sold",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "earth-phone",
+                          "target": "tobin-hale"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Tobin about who buys",
+                      "told": "Tobin's smile thins. He says the buyer pays on delivery and asks no names, and that is all he knows.",
+                      "sets": [
+                        {
+                          "fact": "tobin_pressed",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Tobin shrugs off the question and drives his cart on toward the village.",
+                        "sets": [
+                          {
+                            "fact": "tobin_wary",
+                            "value": true
+                          }
+                        ]
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "tobin-hale"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora what a carter means",
+                      "told": "Liora says a carter who never asks questions is usually carrying someone else's business.",
+                      "sets": [
+                        {
+                          "fact": "buyer_named",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "buyer",
+                            "carter"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The lanterns of Starfall Village come into sight, and the glass is either still Wren's or already in a grey crate on the road north.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "show the glass to Orik Stonewake",
+                      "told": "Orik turns the slate over under the lamp and asks where it was found, then goes quiet for a long moment.",
+                      "sets": [
+                        {
+                          "fact": "village_glass_shown",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "glass"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk into the village",
+                      "told": "The road bends down into Starfall Village, and the lamps are lit in every window.",
+                      "sets": [
+                        {
+                          "fact": "village_reached",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:starfall-village"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:liora-fen",
+                  "text": "Carters on this road pay copper for Earthborn glass, and nobody asks where it goes.",
+                  "topics": [
+                    "glass",
+                    "carters"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "tobin-hale",
+                  "summary": "A carter who buys Earthborn glass for the grey buyer and never asks why.",
+                  "beats": [
+                    {
+                      "when": {
+                        "glass_sold": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "glass_lost_to_buyer",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "quarry-crossing",
+                        "activity": "driving a cart of grey straw crates north along the cut"
+                      },
+                      "rumour": "Grey crates rolling north from Quarry Crossing, and a carter who will not look anyone in the eye.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "glass_lost_to_buyer": true
+              },
+              "endings": [
+                {
+                  "title": "Copper Spent",
+                  "when": {
+                    "glass_sold": true
+                  },
+                  "told": "The copper is in Wren's pocket and the glass is gone north in a grey crate. Liora says nothing, which is worse than anything she could have said.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "tobin-hale",
+                        "location": "quarry-crossing",
+                        "activity": "counting copper a third time at the bridge"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Lamps at the Bottom of the Road",
+                  "when": {
+                    "village_reached": true
+                  },
+                  "told": "Starfall Village opens below them, and the glass is still warm in Wren's hand. Whatever it holds, it is still theirs."
+                },
+                {
+                  "title": "The Road Goes On",
+                  "told": "Nothing is settled at the edge of the village. Wren has the glass, or half a memory of having had it, and the road keeps running."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 60
+              },
+              "finale": false,
+              "notes": [
+                "Why Tobin's crates are grey, and who first told him to buy Earthborn things.",
+                "Whether the cracked slate's light means anything to Liora's foster mother's old route."
+              ]
+            },
+            "prompt_secrets": [],
+            "truth_in_view": false,
+            "unrevealed_name_on_card": "",
+            "checked": 3,
+            "revealed_after": []
+          }
+        ]
+      },
+      {
+        "act": 2,
+        "tries": [
+          {
+            "ms": 48037.5,
+            "call_ms": 47989.3,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 5718,
+            "prompt_chars": 21873,
+            "folded": true,
+            "refused": "",
+            "title": "Grey Crates Before Dawn",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              1,
+              2,
+              2,
+              1
+            ],
+            "returning": [
+              "npc:orik-stonewake"
+            ],
+            "package": {
+              "title": "Grey Crates Before Dawn",
+              "giver": "npc:orik-stonewake",
+              "scope": "personal",
+              "premise": "Orik has watched grey crates leave Starfall before dawn for a month, always under the post's seal, and he wants to know where they go.",
+              "stakes": "If the crates keep leaving unseen, whatever they hold goes north for good, and Orik loses the last trace of what the Loom took from his daughter.",
+              "truth": "A buyer in grey hires carters to haul Earthborn glass north, keeping each memory as a map. Ada Pennick stamps the crate receipts so the cargo passes unasked.",
+              "keeper": "ada-pennick",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "finale": false,
+              "link": "Grey crates carry Earthborn glass north to a buyer who keeps the memories inside.",
+              "people": [
+                {
+                  "key": "ada-pennick",
+                  "name": "Ada Pennick",
+                  "description": "A careful post clerk who stamps every parcel leaving Starfall and keeps a carbon copy of each receipt.",
+                  "role": "village post clerk",
+                  "location_id": "location:aurelia:starfall-village",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 17,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "sorts parcels at the post window"
+                    }
+                  ]
+                }
+              ],
+              "places": [],
+              "items": [
+                {
+                  "key": "grey_manifest",
+                  "name": "Grey Manifest",
+                  "description": "A carbon copy of crate receipts, each one stamped with a small glass seal.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:starfall-village"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Orik has seen the grey carts leave Starfall before dawn, always with the post's seal on their load.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Orik about the grey crates",
+                      "told": "Orik wipes a glass with his thumb and says the carts leave before the lamps are lit, always with the post's seal on the lid.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "orik_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "orik-stonewake",
+                          "about": [
+                            "crates"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The post keeps the papers, and Ada Pennick is the only one who can say what was shipped.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Ada Pennick for the crate receipts",
+                      "told": "Ada sighs, passes over a folded carbon copy of the receipts, and does not quite meet your eyes.",
+                      "reveals": [],
+                      "gives": [
+                        "grey_manifest"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "ada_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ada-pennick",
+                          "about": [
+                            "receipts"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Ada for the receipts",
+                      "told": "You lean on the window ledge until Ada gives up the carbon copy, though her hand trembles on the stamp.",
+                      "reveals": [],
+                      "gives": [
+                        "grey_manifest"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "ada_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "ada-pennick"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Ada slams the shutter and says the receipts are the customer's business, not yours.",
+                        "sets": [
+                          {
+                            "fact": "ada_wary",
+                            "value": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "summary": "The manifest lists weights and destinations that make no sense for the village, and Ada's answers are carefully empty.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "show Orik the manifest",
+                      "told": "Orik reads the seal under the lamp and goes very still. The glass marks are not from any shop in Starfall, and the cargo is memory, sold north.",
+                      "reveals": [
+                        "link"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "manifest_with_orik",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "grey_manifest",
+                          "target": "orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Ada what the crates hold",
+                      "told": "Ada says it is glassware and nothing more, then looks at the stamp in her hand as if it might bite her.",
+                      "reveals": [
+                        "link"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "ada_admits",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ada-pennick",
+                          "about": [
+                            "crates",
+                            "memory"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The next cart is booked for the gate at first light, and the choice is whether to stop it.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "ask Orik to hold the next cart at the gate",
+                      "told": "Orik takes his coat down from the hook. He will stand in the road himself if he has to.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "cart_held",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "orik-stonewake",
+                          "about": [
+                            "cart"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "orik-stonewake",
+                  "text": "The grey crates leave before dawn, always stamped with the post's glass seal, and always northbound.",
+                  "topics": [
+                    "crates"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "ada-pennick",
+                  "summary": "Ada answers to whoever pays for the stamps, and she warns that buyer when pressed.",
+                  "beats": [
+                    {
+                      "when": {
+                        "ada_wary": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "crates_moved",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "loads the last grey crate onto a northbound cart"
+                      },
+                      "rumour": "A grey cart left the village before dawn with no lamp lit.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "crates_moved": true
+              },
+              "endings": [
+                {
+                  "title": "The Cart Stops at the Gate",
+                  "when": {
+                    "cart_held": true
+                  },
+                  "told": "Orik stands in the road until the cart turns back, and the crates stay in Starfall another week.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "orik-stonewake",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "keeps the grey cart locked in his yard"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Manifest Goes to Orik",
+                  "when": {
+                    "manifest_with_orik": true
+                  },
+                  "told": "Orik puts the carbon copy in his coat and says nothing more, but he does not sleep that night.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "orik-stonewake",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "reads the manifest by the lamp each night"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Copies on the Shelf",
+                  "told": "The receipts stay on the post shelf, and the cart goes out before the lamps are lit."
+                }
+              ],
+              "reward": {
+                "xp": 60,
+                "copper": 90
+              },
+              "notes": [
+                "Who in Starfall first arranged for the post to stamp Earthborn glass, and why Ada was chosen.",
+                "Whether Orik's daughter's memory is among the crates already sent north."
+              ],
+              "returning": {
+                "npc:orik-stonewake": "Now knows the crates are sealed by the post, and fears his daughter's memory went north in one of them."
+              }
+            },
+            "prompt_secrets": [],
+            "truth_in_view": false,
+            "unrevealed_name_on_card": "",
+            "checked": 3,
+            "revealed_after": [
+              "link"
+            ]
+          }
+        ]
+      },
+      {
+        "act": 3,
+        "tries": [
+          {
+            "ms": 49548.8,
+            "call_ms": 49540.0,
+            "error": "",
+            "job": "act:main-1:3",
+            "failed": false,
+            "reply_chars": 6973,
+            "prompt_chars": 23968,
+            "folded": false,
+            "refused": "_Refused: its reward is outside the level's budget (72-288 xp, 120-480 copper)",
+            "title": "The Tag on the Crate",
+            "scope": "personal",
+            "finale": false,
+            "stages": 3,
+            "ways": [
+              2,
+              2,
+              2
+            ],
+            "returning": [
+              "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+              "npc:orik-stonewake"
+            ],
+            "package": {
+              "title": "The Tag on the Crate",
+              "giver": "npc:orik-stonewake",
+              "scope": "personal",
+              "premise": "Orik asks Wren to find the one crate that carries his daughter's memory before the early cart clears Quarry Crossing.",
+              "stakes": "If the crate reaches the north road, his daughter's memory is gone for good, and Orik will never learn where it went.",
+              "truth": "The men in grey paid Ada to stamp Earthborn glass for northern crates. They sealed Orik's daughter's memory into one crate so the buyer could read it.",
+              "keeper": "pell-dacey",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "deadline_hours": 36,
+              "people": [
+                {
+                  "key": "pell-dacey",
+                  "name": "Pell Dacey",
+                  "description": "A loader at the quarry crossing who keeps the north carts' ledger and has never once read the labels on the crates.",
+                  "role": "crate loader",
+                  "location_id": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                  "schedule": [
+                    {
+                      "from_hour": 5,
+                      "to_hour": 9,
+                      "location_id": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                      "activity": "loading crates onto the early north cart"
+                    },
+                    {
+                      "from_hour": 10,
+                      "to_hour": 20,
+                      "location_id": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                      "activity": "watering the carthorses and counting the ledger"
+                    }
+                  ]
+                }
+              ],
+              "places": [],
+              "items": [
+                {
+                  "key": "crate-tag",
+                  "name": "Brass Crate Tag",
+                  "description": "A small brass tag stamped with the post's number for a held crate, sealed for the northern carts.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:starfall-village"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Orik wants the number on the held crate's tag. Ada at the post knows what the number means, and she is no longer sure she should say.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "ask Ada what the tag's number means",
+                      "told": "Ada turns the brass tag over twice before she speaks, and then slides it across the counter without looking at it.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "tag_read",
+                          "value": true
+                        }
+                      ],
+                      "gives": [
+                        "crate-tag"
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                          "about": [
+                            "tag"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Ada for the stamp book",
+                      "told": "Ada's hand stops on the stamp book. She says the book is hers to keep, and that the number on the tag was never meant for a village post.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "tag_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Ada closes the stamp book and tells Wren to ask Orik whether he wants trouble on his doorstep.",
+                        "sets": []
+                      }
+                    }
+                  ]
+                },
+                {
+                  "summary": "The tag's number matches the early cart at Quarry Crossing. Pell Dacey loads it every morning and does not ask what is inside.",
+                  "deadline_hours": 16,
+                  "ways": [
+                    {
+                      "label": "ask Pell about the north cart",
+                      "told": "Pell reads the number, shrugs, and says the cart leaves before the bell for anyone who has the right tag.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "cart_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "tag_read",
+                          "value": true
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "pell-dacey",
+                          "about": [
+                            "cart",
+                            "crate"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Pell over the ledger",
+                      "told": "Pell goes pale, then loud, and starts counting crates to prove he has nothing to hide.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "pell_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "tag_read",
+                          "value": true
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "pell-dacey"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The early cart is on the road. Wren has one chance to turn the tag's crate back before it passes the dry cut.",
+                  "deadline_hours": 8,
+                  "ways": [
+                    {
+                      "label": "trade the crate tag for the crate",
+                      "told": "Pell reads the brass tag, weighs it in his palm, and pulls the grey crate back down off the cart.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "tag_traded",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "cart_known",
+                          "value": true
+                        },
+                        {
+                          "kind": "give",
+                          "subject": "crate-tag",
+                          "target": "pell-dacey"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "stand in front of the early cart",
+                      "told": "The cart stops at the dry cut, and Pell calls the men in grey to come and deal with the only person in the road.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "cart_held",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "cart_known",
+                          "value": true
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "intimidate",
+                          "target": "pell-dacey"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                  "text": "The stamp numbers on held crates come from a list the post never keeps, sent by men who do not give their names.",
+                  "topics": [
+                    "tag",
+                    "crate"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "npc:orik-stonewake",
+                  "text": "His daughter's memory was last seen in a glass vial on the post shelf, the afternoon before the first held crate left.",
+                  "topics": [
+                    "memory",
+                    "crate"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "pell-dacey",
+                  "text": "The early cart carries whatever it is told to carry, and Pell has never opened a sealed crate in his life.",
+                  "topics": [
+                    "cart",
+                    "crate"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 48
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "pell-dacey",
+                  "summary": "Pell loads the north carts for the men in grey and will hide any crate someone asks about before the bell.",
+                  "beats": [
+                    {
+                      "when": {
+                        "pell_pressed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "crate_gone",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                        "activity": "sending the grey crate north on the early cart"
+                      },
+                      "rumour": "A grey crate went north before the bell, and nobody at the crossing will say whose it was.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "crate_gone": true
+              },
+              "endings": [
+                {
+                  "title": "The Crate Turns Back",
+                  "when": {
+                    "cart_known": true,
+                    "tag_traded": true
+                  },
+                  "told": "Pell pulls the grey crate off the early cart and sets it on the road, and Orik's daughter's memory is returned to the post shelf.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "pell-dacey",
+                        "location": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                        "activity": "rolling the grey crate back toward the post"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Held at the Dry Cut",
+                  "when": {
+                    "cart_held": true
+                  },
+                  "told": "The early cart stops at the dry cut and waits there until the post's men come to fetch it, and the crate is left under guard for Orik to claim.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "pell-dacey",
+                        "location": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                        "activity": "guarding the stopped cart at the dry cut"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Gone North",
+                  "told": "The early cart clears the dry cut before anyone can stop it, and Orik's daughter's glass goes north in a grey crate."
+                }
+              ],
+              "reward": {
+                "xp": 60,
+                "copper": 96
+              },
+              "finale": false,
+              "notes": [
+                "Who first arranged for the post to stamp Earthborn glass, and whether Ada knew what the numbers were for.",
+                "Where the grey crate's glass goes once the buyer's cart reaches the north road."
+              ],
+              "returning": {
+                "npc:orik-stonewake": "Has written his daughter's name on the post's crate list and now asks every cart driver who passes whether they have seen it.",
+                "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick": "Has begun keeping her own copy of the stamp book, and lies badly when anyone asks why."
+              }
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 40822.4,
+            "call_ms": 40769.9,
+            "error": "",
+            "job": "act:main-1:3",
+            "failed": false,
+            "reply_chars": 6933,
+            "prompt_chars": 23968,
+            "folded": false,
+            "refused": "_Refused: an act that reveals the link writes its working premise (link)",
+            "title": "The Weights at Quarry Crossing",
+            "scope": "local",
+            "finale": false,
+            "stages": 3,
+            "ways": [
+              3,
+              3,
+              2
+            ],
+            "returning": [],
+            "package": {
+              "title": "The Weights at Quarry Crossing",
+              "giver": "npc:orik-stonewake",
+              "scope": "local",
+              "premise": "Ada Pennick's post stamp is on every crate that went north, and Orik now fears his daughter's memory is in one of them. The only other record of those crates is a water tally kept by the quarry keeper, who writes down the weight of every cart that stops to drink.",
+              "stakes": "If the tally is destroyed or moved north, no one in Starfall will know which Earthborn glass left the valley, and the crates already sent will never be traced back to their owners.",
+              "truth": "The buyer pays carters and Wendra Holt to weigh every Earthborn glass that passes. Ada Pennick stamps the post's Earthborn crates so the buyer can find them on the road. The tally book is a map the buyer uses to choose which memories to take.",
+              "keeper": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "wendra-holt",
+                  "name": "Wendra Holt",
+                  "description": "A square, tired woman who keeps the water tally at Quarry Crossing and writes down every cart's weight in a book she does not show strangers.",
+                  "role": "quarry keeper and water-tally clerk",
+                  "location_id": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                      "activity": "weighing carts and keeping the tally"
+                    },
+                    {
+                      "from_hour": 18,
+                      "to_hour": 6,
+                      "location_id": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                      "activity": "sleeping in the keeper's room above the trough"
+                    }
+                  ]
+                }
+              ],
+              "places": [],
+              "items": [
+                {
+                  "key": "tally_book",
+                  "name": "Quarry Tally Book",
+                  "description": "A cloth-bound book of cart weights, dates and stamp numbers, every line written in the same careful hand.",
+                  "type": "quest",
+                  "location_id": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Ada Pennick admits the post stamps are not for postage. Orik asks what the stamps are for, and the answer is either a plain lie or the truth.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Ada what the stamp marks",
+                      "told": "Ada wipes her hands on her apron and says the stamp is only a stamp, then stops, because she has said it too quickly.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ada_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                          "about": [
+                            "stamp"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Ada about the receipts",
+                      "told": "Ada's hands shake on the receipt book. She says she was told to stamp what came in and not to ask why.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ada_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Ada closes the receipt book and asks you to come back when Orik is not listening.",
+                        "sets": [
+                          {
+                            "fact": "ada_refused",
+                            "value": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "label": "ask Orik about the weight marks",
+                      "told": "Orik remembers the stamps going on in the spring, and says the post never stamped anything before the Earthborn began arriving.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "orik_stamp_recalled",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "stamp"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The carts that stop at Quarry Crossing are weighed and written down. The keeper's book is the only place those weights are kept.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Wendra about the carter's tally",
+                      "told": "Wendra says the tally is for the carters' water fees, and she closes her book before you can read a line.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "wendra_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "wendra-holt",
+                          "about": [
+                            "tally"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "take the tally book while Wendra sleeps",
+                      "told": "The trough creaks in the dark. The book is under the keeper's bench, heavy with cart weights and stamp numbers.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "tally_taken",
+                          "value": true
+                        }
+                      ],
+                      "gives": [
+                        "tally_book"
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Wendra for the book",
+                      "told": "Wendra looks at the book, then at you, and says she has kept the tally for six years and no one has asked her why.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "wendra_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "wendra-holt"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Wendra puts the book in a drawer and sits on it.",
+                        "sets": [
+                          {
+                            "fact": "wendra_refused",
+                            "value": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "summary": "The tally and the post's manifest are two halves of one list. Set side by side, the weights match the stamped crates to the ounce.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "lay the tally beside Orik's manifest",
+                      "told": "The weights line up with the stamped crates, one by one. Every heavy cart is an Earthborn glass sent north to a buyer who pays by weight, because weight is how memory is measured. The tally is a list of memories the buyer means to take.",
+                      "reveals": [
+                        "link"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "tally_matched",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "tally_book",
+                          "target": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Ada to compare the stamps",
+                      "told": "Ada says the stamps are numbered to match the tally lines, and she has never once checked them against each other.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ada_compared",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                          "about": [
+                            "tally"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:orik-stonewake",
+                  "text": "The post began stamping Earthborn crates in spring, on orders that came by cart from the north, and no one in the post asked why.",
+                  "topics": [
+                    "stamp",
+                    "tally"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                  "text": "Wendra Holt writes every cart's weight into her book, and the post's stamp numbers follow the same order.",
+                  "topics": [
+                    "tally",
+                    "stamp"
+                  ],
+                  "shares": "when_trusted"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "wendra-holt",
+                  "summary": "Wendra has kept the weights for a buyer's carter for six years and will protect the book from anyone who asks about it.",
+                  "beats": [
+                    {
+                      "when": {
+                        "wendra_pressed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "ledger_burned",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                        "activity": "burning the tally pages in the trough furnace"
+                      },
+                      "rumour": "The quarry keeper burned her book the night someone asked about it.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "ledger_burned": true
+              },
+              "endings": [
+                {
+                  "title": "The Weights Match",
+                  "when": {
+                    "tally_matched": true
+                  },
+                  "told": "The stamps and the weights agree, and Orik sits down on the trough's edge as if his legs have given out. The buyer's list is in his hands, and he knows whose memories it names.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "wendra-holt",
+                        "location": "gm:rpg_IGKv_2EpsMi4zp87:quarry-crossing",
+                        "activity": "keeping her tally under lock"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Book Stays Shut",
+                  "when": {
+                    "wendra_talked": true
+                  },
+                  "told": "Wendra keeps the book closed and thanks you for the water. The crates have gone north, and the weights stay with her."
+                },
+                {
+                  "title": "Stamps Unread",
+                  "told": "The stamps stay a mystery, and the carts keep moving north with their weights unwritten."
+                }
+              ],
+              "reward": {
+                "xp": 80,
+                "copper": 150
+              }
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 71049.6,
+            "call_ms": 71037.2,
+            "error": "",
+            "job": "act:main-1:3",
+            "failed": false,
+            "reply_chars": 7964,
+            "prompt_chars": 23968,
+            "folded": false,
+            "refused": "_Refused: its hidden truth comes out before its reveal",
+            "title": "The Receipt Under the Stamp",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              3,
+              3,
+              2,
+              2
+            ],
+            "returning": [
+              "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+              "npc:orik-stonewake"
+            ],
+            "package": {
+              "title": "The Receipt Under the Stamp",
+              "giver": "npc:orik-stonewake",
+              "scope": "local",
+              "premise": "Orik asks you to find which sealed crate carries his daughter's memory, and the post's receipt book is the only record of it.",
+              "stakes": "If you fail, his daughter's memory goes north past recall, and the next cart crosses the gate without anyone asking what it holds.",
+              "truth": "Ada Pennick stamps Earthborn glass because the factor Mercer Dole paid her quietly. Dole sends each memory north so a patron can map the gate. Orik's daughter's memory was sealed in the third crate on the early cart.",
+              "keeper": "npc:orik-stonewake",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "mercer-dole",
+                  "name": "Mercer Dole",
+                  "description": "A tidy man in a grey coat who counts crates the way other men count coins, and who asks more questions than he answers.",
+                  "role": "grey-coated post factor",
+                  "location_id": "sorting-shed",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 20,
+                      "location_id": "sorting-shed",
+                      "activity": "counting sealed crates against the receipt book"
+                    },
+                    {
+                      "from_hour": 20,
+                      "to_hour": 8,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "sleeping at the inn's back room"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "sorting-shed",
+                  "name": "Sorting Shed",
+                  "description": "A low stone shed off the North Road where the post stacks sealed crates for the carts.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "30 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "receipt-book",
+                  "name": "Receipt Book",
+                  "description": "The post's ledger of sealed crates, each stamp with a date and a name written in pen.",
+                  "type": "quest",
+                  "location_id": "sorting-shed"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Orik and Ada each have a piece of the crate trail, and Ada will not say more unless pushed.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Orik which crate carried the glass",
+                      "told": "Orik says the glass with his daughter's name left on the early cart, stamped at dusk, and he has not slept since.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "orik_route_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "crates",
+                            "daughter"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Ada where the receipts are kept",
+                      "told": "Ada says the receipt book sits in the sorting shed, and the factor holds the only key.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ada_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                          "about": [
+                            "receipts",
+                            "shed"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Ada about the stamp",
+                      "told": "Ada's hand stops on the counter. She says the stamp is not hers to lift, and that you should ask who pays for it.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ada_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Ada shuts the post window and says the stamp is not hers to lift.",
+                        "sets": [
+                          {
+                            "fact": "ada_shut_window",
+                            "value": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "summary": "The sorting shed holds the book, and the factor is never far from it.",
+                  "deadline_hours": 16,
+                  "ways": [
+                    {
+                      "label": "slip into the sorting shed",
+                      "told": "The shed door is unlatched on the north side. Inside, the receipt book lies open beside a crate with its seal still wet, and you take it.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "shed_entered",
+                          "value": true
+                        }
+                      ],
+                      "gives": [
+                        "receipt-book"
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "sorting-shed"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Dole where the receipts go",
+                      "told": "Dole looks up from his ledger and asks why the post's business concerns you.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "dole_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "mercer-dole",
+                          "about": [
+                            "receipts"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk the North Road with Orik",
+                      "told": "Orik walks beside you without speaking, and at the shed gate he tells you which lamp the factor keeps lit all night.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "orik_walked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "shed"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The book names every crate, and one line in pen names whose memory it was.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "read the last page with Ada",
+                      "told": "Ada reads the last page aloud. The book lists each crate by its stamp and a name, and under the final entry is one line naming a memory. The question under all of this is who decides what the Gate becomes: closed, opened, or a guarded bridge, and what it costs the people who come through it.",
+                      "reveals": [
+                        "question"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "book_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                          "about": [
+                            "receipts"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "show Orik the page with the name",
+                      "told": "Orik reads the line twice, then puts his hand flat on the page and does not take it away.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "orik_saw_book",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "book"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The third crate is on the cart at dawn, and the factor will sign it out only if he is given a reason.",
+                  "deadline_hours": 8,
+                  "ways": [
+                    {
+                      "label": "stand with Orik at the gate and make the factor hear you",
+                      "told": "Dole hears you out, then offers Orik a chair and a quiet word about the cost of standing in a road.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "cart_held",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "mercer-dole"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Dole smiles and asks Orik to step aside for the carter.",
+                        "sets": [
+                          {
+                            "fact": "gate_lost",
+                            "value": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "label": "trade the receipt book for the third crate",
+                      "told": "Dole takes the book, reads the name on the last page, and signs the third crate out to the north road without looking up.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "trade_for_crate",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "receipt-book",
+                          "target": "mercer-dole"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+                  "text": "Ada keeps the receipt book in the sorting shed, and she knows which crate carried whose name.",
+                  "topics": [
+                    "receipts",
+                    "shed"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 60
+                },
+                {
+                  "npc": "npc:orik-stonewake",
+                  "text": "Orik has heard carters talk of a grey-coated buyer who pays the post for its stamps.",
+                  "topics": [
+                    "crates",
+                    "buyer"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "mercer-dole",
+                  "summary": "Dole keeps the post's crates moving north and wants no one reading the receipt book.",
+                  "beats": [
+                    {
+                      "when": {
+                        "ada_pressed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "dole_watching",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "sorting-shed",
+                        "activity": "counting the crates before dawn and watching the North Road"
+                      },
+                      "rumour": "The factor has been asking after the post's receipts.",
+                      "chance": 0.7
+                    },
+                    {
+                      "when": {
+                        "trade_for_crate": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "orik_daughter_lost",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "sorting-shed",
+                        "activity": "sealing the third crate for the north road"
+                      },
+                      "rumour": "A village woman's memory crate went north at dawn.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "orik_daughter_lost": true
+              },
+              "endings": [
+                {
+                  "title": "Orik Stands in the Road",
+                  "when": {
+                    "cart_held": true
+                  },
+                  "told": "Orik stands in the road until the cart turns back, and the third crate stays in Starfall another week.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "mercer-dole",
+                        "location": "sorting-shed",
+                        "activity": "writing a letter to the north road"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Third Crate Goes North",
+                  "when": {
+                    "trade_for_crate": true
+                  },
+                  "told": "Dole gives up the book and the crate goes north with the morning cart. The stamp stays on the glass."
+                },
+                {
+                  "title": "The Shed Locks Its Door",
+                  "told": "The shed is locked before dawn, the book is gone from the counter, and the crates stay where they are for now."
+                }
+              ],
+              "reward": {
+                "xp": 90,
+                "copper": 140
+              },
+              "returning": {
+                "npc:orik-stonewake": "Sits at the gate after dark asking every carter what they hold, and no longer trusts a sealed crate.",
+                "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick": "Keeps the sorting shed key on a cord around her neck and no longer sleeps through the night."
+              },
+              "notes": [
+                "Who in Starfall first asked the post to stamp Earthborn glass, and why Ada was chosen.",
+                "Whether Orik's daughter's memory is among the crates already sent north.",
+                "What the factor's patron wants with memories once they are mapped."
+              ]
+            },
+            "prompt_secrets": []
+          }
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "ground": 3,
+        "asked": true,
+        "job": "move:main-1:3",
+        "call_ms": 5075.4,
+        "error": "",
+        "failed": false,
+        "move": {
+          "fact": "quarry_carter_rates_rise",
+          "rumour": "Carters at Quarry Crossing say the northbound rate has climbed since the last cart. The new buyers pay in full before loading and ask no questions about what goes in the crates.",
+          "effects": [
+            {
+              "price": {
+                "provider": "Quarry Crossing carters",
+                "percent": 15
+              }
+            }
+          ]
+        },
+        "prompt_secrets": [],
+        "folded": false,
+        "refused": "refused by its check: a move that did not come",
+        "unrevealed_name_in_rumour": ""
+      }
+    ],
+    "thread": {
+      "throughline": {
+        "tone": "Wonder first, dread underneath. People matter more than monsters: few fights, hard choices. Teen rating, memory horror but no gore.",
+        "force": {
+          "id": "faction:glass-synod",
+          "aims": "Open a permanent gate, and harvest transcendent memories.",
+          "kind": "group",
+          "name": "Glass Synod",
+          "hidden_aims": "The Synod gathers Earth memories as a map, to tune the Hollow Meridian to Earth and make a permanent gate again, the thing whose collapse shattered Veyr. It works through others (carters, clerks, a court that needs money) and would rather a kingdom tear itself apart than be seen to act."
+        },
+        "title": "The Meridian Tithe",
+        "premise": "The Meridian Gate is waking after nine centuries, and the Earthborn come through faster every season. Someone has worked out that what they carry is worth more than they are.",
+        "question": "Who decides what the Gate becomes (closed, opened, or a guarded bridge), and what will it cost the people who come through it?",
+        "epic_facts": [
+          "gate_fate"
+        ]
+      },
+      "record": [
+        {
+          "kind": "act",
+          "quest_id": "gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2",
+          "act": 1,
+          "title": "Copper for Small Glass",
+          "scope": "personal",
+          "status": "completed",
+          "ways": [
+            "ask Liora about the glass",
+            "sell the glass to Tobin",
+            "show the glass to Orik Stonewake"
+          ],
+          "ending": {
+            "key": "e1",
+            "title": "Copper Spent",
+            "told": "The copper is in Wren's pocket and the glass is gone north in a grey crate. Liora says nothing, which is worse than anything she could have said."
+          },
+          "facts": [
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2:glass_named",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2:glass_held",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2:glass_sold",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2:tobin_pressed",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2:buyer_named",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2:village_glass_shown",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-1-2:village_reached"
+          ],
+          "cast": [
+            "gm:rpg_IGKv_2EpsMi4zp87:tobin-hale",
+            "npc:orik-stonewake",
+            "npc:liora-fen"
+          ],
+          "minute": 540
+        },
+        {
+          "kind": "act",
+          "quest_id": "gm:rpg_IGKv_2EpsMi4zp87:act-main-1-2-6",
+          "act": 2,
+          "title": "Grey Crates Before Dawn",
+          "scope": "personal",
+          "status": "completed",
+          "ways": [
+            "ask Orik about the grey crates",
+            "ask Ada Pennick for the crate receipts",
+            "show Orik the manifest",
+            "ask Orik to hold the next cart at the gate"
+          ],
+          "ending": {
+            "key": "e1",
+            "title": "The Cart Stops at the Gate",
+            "told": "Orik stands in the road until the cart turns back, and the crates stay in Starfall another week."
+          },
+          "facts": [
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-2-6:orik_told",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-2-6:ada_talked",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-2-6:ada_pressed",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-2-6:manifest_with_orik",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-2-6:ada_admits",
+            "quest:gm:rpg_IGKv_2EpsMi4zp87:act-main-1-2-6:cart_held"
+          ],
+          "cast": [
+            "gm:rpg_IGKv_2EpsMi4zp87:ada-pennick",
+            "npc:orik-stonewake"
+          ],
+          "minute": 540
+        },
+        {
+          "kind": "person",
+          "act": 2,
+          "person": "npc:orik-stonewake",
+          "name": "Orik Stonewake",
+          "line": "Now knows the crates are sealed by the post, and fears his daughter's memory went north in one of them."
+        },
+        {
+          "kind": "move",
+          "at": 3,
+          "failed": true
+        }
+      ],
+      "revealed": [
+        "link"
+      ],
+      "ground": 3
+    },
+    "verdict": {
+      "coherence": 3,
+      "widening": 2,
+      "returning": 2,
+      "earned": 4,
+      "craft": 2,
+      "weakness": "Both acts stay at personal and village scale, so the wider stakes of the Meridian Gate and the Glass Synod never get a step to climb toward, and act 2's returning Orik has no change traceable to act 1.",
+      "not_judged": [
+        "epic_end_keeps_its_ties",
+        "hero_knows_enough_before_the_finale"
+      ],
+      "ms": 7657.0
+    },
+    "premises": [
+      {
+        "premise": "The demon king has returned, and the hero was summoned to this world to fight him.",
+        "folded": true,
+        "first_try": false,
+        "tries": [
+          {
+            "job": "start:main-1",
+            "call_ms": 51001.7,
+            "error": "",
+            "failed": false,
+            "folded": false,
+            "refused": "_Refused: it names the story's force before a way reveals it",
+            "throughline": {
+              "title": "The Debts of Starfall",
+              "premise": "A demon king has returned to Aurelia, and the one summoned to stop him must learn who is waking him before the March pays the price. It begins with an ordinary debt in a village that nobody thinks matters.",
+              "question": "Who is buying the March's small debts, and what do they plan to do with the roads those debts unlock?",
+              "force": {
+                "id": "faction:ashen-remnant",
+                "name": "Ashen Remnant",
+                "new": false,
+                "aims": "Guard the old ash-roads and keep the shard trade flowing through the March.",
+                "hidden_aims": "Buy up village debts to hold relay sites for their master's gate beneath Moonroot."
+              },
+              "tone": "Plain, wry, unhurried. Ordinary village trouble carries the weight. Speech is understated and grounded in farm and road life."
+            },
+            "act_title": "Rent Due at Starfall",
+            "act_scope": "personal",
+            "package": {
+              "title": "Rent Due at Starfall",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Dun Hobb, a fence-mender on the east road, is behind on his rent, and a stranger in a grey coat has bought his paper. Liora asks Wren to help before the shed is taken.",
+              "stakes": "If Hobb loses his shed, his family leaves the March, and the road he mends falls to whoever holds his paper.",
+              "truth": "The grey-coated men are Ashen Remnant agents who buy village debts. They bought Hobb's debt so they could claim his shed as a relay.",
+              "keeper": "wick-harrow",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "finale": false,
+              "people": [
+                {
+                  "key": "dun-hobb",
+                  "name": "Dun Hobb",
+                  "description": "A fence-mender with cracked hands and a stubborn jaw. He is proud, tired, and behind on rent for the first time in his life.",
+                  "role": "fence-mender",
+                  "location_id": "hobb-shed",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "hobb-shed",
+                      "activity": "mending fences along the east road"
+                    }
+                  ]
+                },
+                {
+                  "key": "wick-harrow",
+                  "name": "Wick Harrow",
+                  "description": "The village ledger clerk. He is careful, mostly honest, and wary of anyone asking about other people's paper.",
+                  "role": "village ledger clerk",
+                  "location_id": "location:aurelia:starfall-village",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 17,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "keeping the village ledger"
+                    }
+                  ]
+                },
+                {
+                  "key": "ansel-crane",
+                  "name": "Ansel Crane",
+                  "description": "A polite man in a long grey coat who speaks softly and never gives his full business.",
+                  "role": "debt buyer",
+                  "location_id": "location:aurelia:starfall-village",
+                  "schedule": [
+                    {
+                      "from_hour": 9,
+                      "to_hour": 19,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "waiting near the ledger house for papers to be signed"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "hobb-shed",
+                  "name": "Hobb's Fence Shed",
+                  "description": "A low timber shed at the edge of the east road, full of split rails, wire, and the smell of oil.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "15 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "debt-tally",
+                  "name": "Hobb's Debt Tally",
+                  "description": "A notched wooden tally with Hobb's name burned into it, marking what he still owes.",
+                  "type": "quest",
+                  "location_id": "hobb-shed"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Hobb has missed his rent, and a stranger in a grey coat now holds his paper. Hobb is wary of talking, but he has the tally.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Hobb what happened",
+                      "told": "Hobb rubs his raw hands and says a quiet man in a grey coat bought his paper at the ledger. He hands over the notched tally, because he wants someone to take it off his hands.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "hobb_talked",
+                          "value": true
+                        }
+                      ],
+                      "gives": [
+                        "debt-tally"
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dun-hobb",
+                          "about": [
+                            "debt",
+                            "coat"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "coax Hobb to show the books",
+                      "told": "Hobb glances at the gate and then at you. He mutters that he has nothing to hide, and shows you the old ledger pages from the shed.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "hobb_pressed",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Hobb shuts the shed door and says nothing more about his paper."
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dun-hobb"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The ledger house holds the paper's record. Wick Harrow knows who bought it, and he can be asked or pushed.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Wick about the buyer",
+                      "told": "Wick checks the book and admits the paper was sold to a polite stranger. He will not say more without a reason.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "wick_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "wick-harrow",
+                          "about": [
+                            "debt",
+                            "buyer"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Wick",
+                      "told": "You lean on the counter and ask why a clerk would sell a neighbour's paper so quickly. Wick goes pale and reaches for the ledger.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ledger_pressed",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Wick closes the ledger and calls for the constable."
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "wick-harrow"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "trade the tally for the paper",
+                      "told": "You put Hobb's tally on the counter. Wick studies the notches, then slides the signed paper across to you.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "tally_traded",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "debt-tally",
+                          "target": "wick-harrow"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The grey-coated buyer waits by the ledger house for Hobb's signature. Whatever he wants from the shed is now plain to see.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "talk to the buyer at the ledger house",
+                      "told": "Ansel Crane smiles and says the Ashen Remnant keeps its paper in good order, and that Hobb's shed is only a step on a longer road.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "ansel_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ansel-crane",
+                          "about": [
+                            "Ashen Remnant",
+                            "wagon"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "confront Ansel Crane",
+                      "told": "You put a hand on his coat and ask whose men are waiting on the east road. Ansel's smile thins. He admits the Ashen Remnant bought the paper to hold Hobb's shed as a relay.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "ansel_confronted",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "intimidate",
+                          "target": "ansel-crane"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "bring the tally to Liora",
+                      "told": "Liora turns the tally over in her fingers and says that the Ashen Remnant has been buying up March debts for a season. She asks you to keep the paper safe.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "tally_to_liora",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "debt-tally"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "wick-harrow",
+                  "text": "The buyer's papers are signed, but the seal is smudged past reading.",
+                  "topics": [
+                    "debt"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 30
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "ansel-crane",
+                  "summary": "Ansel wants Hobb's paper signed over before the week turns, and he will take the shed if the clerk is pushed.",
+                  "beats": [
+                    {
+                      "when": {
+                        "ledger_pressed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "shed_taken",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "sending men to claim the shed at the east road"
+                      },
+                      "rumour": "Grey coats were seen counting the posts of Hobb's shed.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "shed_taken": true
+              },
+              "endings": [
+                {
+                  "title": "Rent Paid, Road Kept",
+                  "when": {
+                    "tally_traded": true
+                  },
+                  "told": "Wick hands Hobb his paper back, and the shed stays where it has always been. Hobb says nothing for a long while, then thanks you and goes back to his rails.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ansel-crane",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "watching the ledger house from across the square"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Buyer Leaves Empty-Handed",
+                  "when": {
+                    "ansel_confronted": true
+                  },
+                  "told": "Ansel Crane tips his hat and walks east with his paper still in his pocket. He says the road will not stay empty for long.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ansel-crane",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "waiting at the edge of the east road"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Shed Goes Quietly",
+                  "told": "Hobb's paper changes hands at the ledger, and by week's end the shed has a new lock on its door. Hobb takes his tools to a rented corner in the village and does not speak of the east road again."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 80
+              }
+            },
+            "prompt_secrets": []
+          },
+          {
+            "job": "start:main-1",
+            "call_ms": 70175.8,
+            "error": "",
+            "failed": false,
+            "folded": true,
+            "refused": "",
+            "throughline": {
+              "title": "The Silver Under Starfall",
+              "premise": "A demon-lord has returned to Aurelia, and you were pulled across the worlds to stop him.",
+              "question": "Will Wren keep the grey buyers from opening a road to Earth before the new moon?",
+              "force": {
+                "id": "faction:ashen-remnant",
+                "name": "Ashen Remnant",
+                "new": false,
+                "aims": "rebuild the forge-kingdoms of Ashen East",
+                "hidden_aims": "Archon Malrec plans a permanent gate to Earth, fed by stolen gate-scar shards"
+              },
+              "tone": "grounded, understated, frontier-weary, with small kindnesses and cold stakes"
+            },
+            "act_title": "Rent Before the New Moon",
+            "act_scope": "personal",
+            "package": {
+              "title": "Rent Before the New Moon",
+              "giver": "npc:orik-stonewake",
+              "scope": "personal",
+              "premise": "A widow named Marta Quill owes twenty silver in back rent to a broker who will not wait, and the broker's book is the only thing standing between her and the road.",
+              "stakes": "If Wren fails, Marta is taken for debt and the buyers keep their shards.",
+              "truth": "The men in grey buy overdue rent debts so tenants forfeit their gate-scar shards. Dun Harrow sells the debt papers to them for a cut of each forfeit. Marta Quill's shard was meant to power a gate toward Earth.",
+              "keeper": "marta-quill",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "marta-quill",
+                  "name": "Marta Quill",
+                  "description": "A widow who mends linen for the inn and keeps her late husband's cold glass chip in the flour bin.",
+                  "role": "tenant",
+                  "location_id": "location:aurelia:starfall-village",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 22,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "mends linen and counts her coins"
+                    }
+                  ]
+                },
+                {
+                  "key": "dun-harrow",
+                  "name": "Dun Harrow",
+                  "description": "A tired rent broker with ink on his cuffs who keeps the district's debt book under the counter.",
+                  "role": "rent broker",
+                  "location_id": "rent-shed",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 20,
+                      "location_id": "rent-shed",
+                      "activity": "collects rent and keeps the debt book"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "rent-shed",
+                  "name": "Dun's Rent Shed",
+                  "description": "A low wooden shed behind the village well, smelling of damp paper and tallow.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "10 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "gate-scar-ridge",
+                  "name": "Gate-Scar Ridge",
+                  "description": "A bare ridge where old portal burns have scorched the grass into glass.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "40 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "debt_paper",
+                  "name": "Marta's debt paper",
+                  "description": "A ledger slip with a grey seal pressed under the ink.",
+                  "type": "quest",
+                  "location_id": "rent-shed"
+                },
+                {
+                  "key": "gate_shard",
+                  "name": "Gate-scar shard",
+                  "description": "A cold glass fragment that hums when held near a scar.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:starfall-village"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Marta Quill owes twenty silver to the rent broker and has until the new moon to pay.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Dun Harrow for more time",
+                      "told": "Dun pulls the rent book from under the counter and taps the date with one finger.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "dun_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dun-harrow",
+                          "about": [
+                            "rent"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Dun Harrow on Marta's behalf",
+                      "told": "You lean across the counter and argue Marta's case until Dun grumbles and gives ground.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "dun_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dun-harrow"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Dun shrugs; the book is not his to bend, and he says so twice.",
+                        "sets": [
+                          {
+                            "fact": "dun_refused",
+                            "value": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "label": "ask Orik whether the inn can lend silver",
+                      "told": "Orik counts the inn's coins and shakes his head; he can spare nothing until the harvest.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "orik_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "orik-stonewake",
+                          "about": [
+                            "silver"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Marta's paper is kept in the rent shed, and something else is hidden in her flour bin.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "search the rent shed for Marta's paper",
+                      "told": "The shed is locked, but the slip is tucked in the strongbox beneath a stack of old receipts.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "paper_found",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "rent-shed"
+                        }
+                      ],
+                      "gives": [
+                        "debt_paper"
+                      ]
+                    },
+                    {
+                      "label": "walk the ridge above the village",
+                      "told": "The wind is cold and the scars hum faintly, and someone has been digging near the stakes.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ridge_walked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gate-scar-ridge"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Marta what she hid",
+                      "told": "Marta wrings her hands and hands over a cold glass chip she kept in the flour bin.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "shard_found",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "marta-quill",
+                          "about": [
+                            "shard"
+                          ]
+                        }
+                      ],
+                      "gives": [
+                        "gate_shard"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The trail of the grey coats is clear now, and Wren must hear it said aloud.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Orik what the grey coats want",
+                      "told": "Orik sets down his mug: the Ashen Remnant men pay brokers to call in debts, then take the shards.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "force_named",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "orik-stonewake",
+                          "about": [
+                            "grey coats"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk the ridge where the grey coats dig",
+                      "told": "On the ridge the stakes bear the Ashen Remnant's mark, and the diggers answer to someone in grey.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "ridge_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gate-scar-ridge"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora what the grey coats are",
+                      "told": "Liora traces the grey seal with her thumb and says the Ashen Remnant has bought these papers for years.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "liora_named",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "liora-fen",
+                          "about": [
+                            "grey coats"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Wren must decide what to do with the shard and the paper before the broker calls the debt.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "give the gate shard to Dun Harrow",
+                      "told": "Wren sets the shard on the counter, and Dun pockets it without a word.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "shard_given",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "gate_shard",
+                          "target": "dun-harrow"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "burn Marta's debt paper",
+                      "told": "Wren holds the slip to the lamp, and Marta watches it curl to ash.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "paper_burned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "debt_paper",
+                          "target": "marta-quill"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk with Marta about her debt",
+                      "told": "Marta asks what Wren will do, and Wren has no good answer yet.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "marta_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "marta-quill",
+                          "about": [
+                            "debt"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [],
+              "opposition": [
+                {
+                  "npc": "dun-harrow",
+                  "summary": "Dun Harrow keeps the debt book and wants Marta's paper called in early.",
+                  "beats": [
+                    {
+                      "when": {
+                        "dun_asked": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "debt_called",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "rent-shed",
+                        "activity": "calls the debt in early"
+                      },
+                      "rumour": "Dun is calling Marta's rent in early.",
+                      "chance": 0.5
+                    },
+                    {
+                      "when": {
+                        "debt_called": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "marta_taken",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "has Marta taken to the cells"
+                      },
+                      "rumour": "Marta Quill has been taken for debt.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "marta_taken": true
+              },
+              "endings": [
+                {
+                  "title": "The Shard Changes Hands",
+                  "when": {
+                    "shard_given": true
+                  },
+                  "told": "Marta's rent is paid, and the shard is gone to the buyers.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dun-harrow",
+                        "location": "rent-shed",
+                        "activity": "carries the shard out of the village"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Slip Goes to Ash",
+                  "when": {
+                    "paper_burned": true
+                  },
+                  "told": "The debt is gone with the paper, and Marta sleeps through the night for the first time in a month.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dun-harrow",
+                        "location": "rent-shed",
+                        "activity": "counts an empty debt book"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Nothing Is Settled",
+                  "told": "Wren leaves the rent unpaid and the question unanswered.",
+                  "effects": []
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 80
+              }
+            },
+            "prompt_secrets": []
+          }
+        ]
+      },
+      {
+        "premise": "Someone in Starfall Village is selling the memories of the people who come through the gate.",
+        "folded": true,
+        "first_try": false,
+        "tries": [
+          {
+            "job": "start:main-1",
+            "call_ms": 66057.5,
+            "error": "",
+            "failed": false,
+            "folded": false,
+            "refused": "_Refused: an ending's effect needs Local stakes; the act is Personal",
+            "throughline": {
+              "title": "The Weight of Remembered Silver",
+              "premise": "Someone in Starfall Village is selling the memories of the people who come through the gate.",
+              "question": "Who is buying the memories of gate travelers, and what does the buyer need them for?",
+              "force": {
+                "id": "",
+                "name": "Maret Dorrow",
+                "new": true,
+                "aims": "buy recollections from travelers at a fair price and keep the trade quiet",
+                "hidden_aims": "send the bought memories east to feed the Hollow Meridian's sealed gate"
+              },
+              "tone": "Quiet dread under ordinary money worries; understated, close, a little melancholy."
+            },
+            "act_title": "Twenty Silver Before the Bell",
+            "act_scope": "personal",
+            "package": {
+              "title": "Twenty Silver Before the Bell",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "finale": false,
+              "premise": "Hanne Mott is twenty silver short of her rent, and Liora Fen says Starfall Village has a stranger who pays well for what gate travelers carry. Wren is asked to walk over and see what the widow is hiding.",
+              "stakes": "If Wren fails, Hanne loses her house, and the grey-coat buyer keeps taking recollections from every traveler who steps off the gate road.",
+              "truth": "The grey-coat buyer takes recollections from gate travelers because a sealed gate beneath the Hollow Meridian needs them to stay open. Hanne Mott sold her dead husband's memory to the buyer so she could pay her rent. The buyer answers to the Hollow Meridian and sends every recollection east to feed it.",
+              "keeper": "npc:orik-stonewake",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "widow",
+                  "name": "Hanne Mott",
+                  "description": "The miller's widow in Starfall Village. Behind on rent and too proud to say so.",
+                  "role": "widow behind on rent",
+                  "location_id": "location:aurelia:starfall-village",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 20,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "sweeps the stoop and avoids the rent collector"
+                    }
+                  ]
+                },
+                {
+                  "key": "buyer",
+                  "name": "The Grey-Coat Buyer",
+                  "description": "A tall stranger in a dove-grey coat who pays in clean silver and gives no name at first.",
+                  "role": "memory buyer",
+                  "location_id": "mill-cellar",
+                  "schedule": [
+                    {
+                      "from_hour": 18,
+                      "to_hour": 23,
+                      "location_id": "mill-cellar",
+                      "activity": "counts silver at the grey table"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "mill-cellar",
+                  "name": "Old Mill Cellar",
+                  "description": "Damp stone below a mill wheel that stopped last spring. A grey table stands under a cloth.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "20 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "grey_token",
+                  "name": "Pewter Grey Token",
+                  "description": "A small pewter token stamped with a mason's mark, left beside the grey table.",
+                  "type": "quest",
+                  "location_id": "mill-cellar"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Liora brings Wren to Starfall Village, where Hanne Mott is twenty silver short of her rent and the village has its own opinions about the stranger in grey.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Hanne where the rent money came from",
+                      "told": "Hanne turns her cup in her hands. 'A man in grey bought something I would rather not name aloud. It covered the rent. It did not cover the rest.'",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "hanne_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "widow",
+                          "about": [
+                            "rent",
+                            "grey man"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Orik what the village knows of the grey man",
+                      "told": "Orik wipes the bar slowly. 'Gate folk come through every week. Some of them leave a little lighter than they arrived.' He will not say more.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "orik_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "grey man"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk Hanne to the inn and wait with her",
+                      "told": "Hanne lets you sit with her by the inn fire. She does not sleep. Neither do you.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "widow_sheltered",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:starfall-village"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Hanne's account does not add up, and the mill cellar hides a table that should not be there.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "press Hanne on what she sold",
+                      "told": "You press her until she looks away. 'Don't ask me which one,' she says. 'I can't tell you which one.'",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "hanne_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "widow"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Hanne shuts the door on you and says nothing more.",
+                        "sets": [
+                          {
+                            "fact": "hanne_shut_out",
+                            "value": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "label": "search the grey table in the mill cellar",
+                      "told": "Under the cloth lies a grey table, a cold cup, and a pewter token stamped with a mason's mark.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "mill_reached",
+                          "value": true
+                        }
+                      ],
+                      "gives": [
+                        "grey_token"
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "mill-cellar"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Hanne for the buyer's receipt",
+                      "told": "Hanne fishes a folded slip from her apron. The slip has no name on it, only a figure and a mark.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "receipt_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "widow",
+                          "about": [
+                            "receipt",
+                            "mark"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The grey coat's owner is named at last, and the cellar's trade has a destination.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "confront the buyer at the mill",
+                      "told": "The grey-coat buyer lifts the hood. 'Maret Dorrow. I answer to the Hollow Meridian, and the Meridian is always hungry.'",
+                      "reveals": [
+                        "link",
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "buyer_confronted",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "buyer",
+                          "about": [
+                            "memories",
+                            "rent"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "take the grey token to Orik",
+                      "told": "Orik turns the token over. 'I know this mark. It was stamped on the crates that left the mill. The buyer is Maret Dorrow, and she sends everything east.'",
+                      "reveals": [
+                        "link",
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "token_shown",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "grey_token",
+                          "target": "npc:orik-stonewake"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "keep Hanne at the inn and tell her the truth",
+                      "told": "Hanne sits by Orik's fire. 'Maret Dorrow pays, Wren. Ask her what she does with what she buys.'",
+                      "reveals": [
+                        "link",
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "widow_sheltered_truth",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:starfall-village"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:orik-stonewake",
+                  "text": "The mill wheel stopped last spring, and its cellar has been locked since.",
+                  "topics": [
+                    "mill"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "buyer",
+                  "summary": "Keeps the trade quiet and moves the grey table whenever the village starts asking questions.",
+                  "beats": [
+                    {
+                      "when": {
+                        "hanne_talked": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "buyer_warned",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "mill-cellar",
+                        "activity": "packs the grey table into a cart before dusk"
+                      },
+                      "rumour": "a grey coat was seen leaving the mill cellar before dusk",
+                      "chance": 0.7
+                    },
+                    {
+                      "when": {
+                        "buyer_warned": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "hanne_sold_all",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "waits at the widow's door with a heavy purse"
+                      },
+                      "rumour": "the miller's widow sold the last of her husband in a single afternoon",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "hanne_sold_all": true
+              },
+              "endings": [
+                {
+                  "title": "The Token Goes to Orik",
+                  "when": {
+                    "token_shown": true
+                  },
+                  "told": "Orik nails the grey token above the inn door. Hanne keeps her house through the winter, and the village starts watching the gate road more carefully.",
+                  "effects": [
+                    {
+                      "opens": "quest:the-memory-that-burned"
+                    }
+                  ]
+                },
+                {
+                  "title": "The Buyer Is Named",
+                  "when": {
+                    "buyer_confronted": true
+                  },
+                  "told": "The grey coat leaves the mill with its table in a cart and a name now spoken aloud in Starfall. Hanne still owes rent, but the trade has a face.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "buyer",
+                        "location": "location:aurelia:hollow-meridian",
+                        "activity": "carries the grey table east toward the sealed gate"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Twenty Silver, Short",
+                  "told": "The rent is not paid, and the grey coat does not come back. Hanne sweeps her stoop and says nothing about what she sold."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 90
+              },
+              "notes": [
+                "Who sold the memory of Orik's daughter to the grey coat?",
+                "Why the mason's mark matches the crates that left the mill"
+              ],
+              "link": "A grey-coated agent buys strangers' recollections to power the Hollow Meridian's gate."
+            },
+            "prompt_secrets": []
+          },
+          {
+            "job": "start:main-1",
+            "call_ms": 78371.1,
+            "error": "",
+            "failed": false,
+            "folded": true,
+            "refused": "",
+            "throughline": {
+              "title": "The Quiet Market",
+              "premise": "Someone in Starfall Village is selling the memories of the people who come through the gate.",
+              "question": "Who is taking the memories of Starfall's arrivals, and where do the memories go?",
+              "force": {
+                "id": "faction:glass-synod",
+                "name": "Glass Synod",
+                "new": false,
+                "aims": "keep its glass archive running and its members unnamed",
+                "hidden_aims": "buy arrivals' memories cheaply through local middlemen and ship the best of them to the Synod's vaults"
+              },
+              "tone": "quiet, dry, small-town unease with a slow-building chill"
+            },
+            "act_title": "Rent Owed at the Mill",
+            "act_scope": "local",
+            "package": {
+              "title": "Rent Owed at the Mill",
+              "giver": "npc:orik-stonewake",
+              "scope": "local",
+              "premise": "Dorrit Hale, a washerwoman in Starfall Village, is twenty silver behind on her rent and has been selling her things. Orik asks you to help her before the inn puts her out.",
+              "stakes": "Dorrit loses her room at the inn and the last clear memory of her husband, and the village never learns who took it.",
+              "truth": "Brindle Gearwing sells arrivals' memories to the Glass Synod to pay goblin patent collectors. The Glass Synod buys these memories through the mill's back room to keep its glass archive secret.",
+              "keeper": "npc:brindle-gearwing",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "dorrit",
+                  "name": "Dorrit Hale",
+                  "description": "A widow who does the inn's washing and rents the back room. Quiet, proud, and two months behind on rent.",
+                  "role": "washerwoman and tenant",
+                  "location_id": "location:aurelia:starfall-village",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 14,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "washing linen at the mill-stream"
+                    },
+                    {
+                      "from_hour": 14,
+                      "to_hour": 22,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "mending in the inn's back room"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "glasshouse",
+                  "name": "Mill-Back Glasshouse",
+                  "description": "A low room behind the mill, lined with cold glass vials on racks and sealed crates stacked to the beams.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "15 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "sold_vial",
+                  "name": "Cold Glass Vial",
+                  "description": "A stoppered glass vial the size of a thumb, cold to the touch, its cap sealed with pale wax.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:starfall-village"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Orik says Dorrit Hale owes twenty silver in rent and has been parting with her belongings. The inn will put her out in two days.",
+                  "deadline_hours": 48,
+                  "ways": [
+                    {
+                      "label": "ask Dorrit why she is short on rent",
+                      "told": "She says she owes nothing she cannot cover, then looks at the wall above the washtub.",
+                      "sets": [
+                        {
+                          "fact": "dorrit_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dorrit",
+                          "about": [
+                            "rent",
+                            "silver"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Dorrit about what she sold",
+                      "told": "She goes white. It was a day, not a coat, she says. Leave it be.",
+                      "sets": [
+                        {
+                          "fact": "dorrit_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dorrit"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "She shuts the back-room door and does not open it again today.",
+                        "sets": [
+                          {
+                            "fact": "dorrit_shut_out",
+                            "value": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "label": "read the rent book with Orik",
+                      "told": "Orik shows you the columns. Dorrit's line has three months of small payments and then nothing.",
+                      "sets": [
+                        {
+                          "fact": "rent_book_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:orik-stonewake",
+                          "about": [
+                            "rent",
+                            "ledger"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Dorrit will not say where the day went. The trail leads to Brindle and the mill's back room.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Brindle what the mill's back room buys",
+                      "told": "Brindle wipes grease off a gear and says the back room pays well for glass, and that the collectors are always after him.",
+                      "sets": [
+                        {
+                          "fact": "brindle_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "mill",
+                            "collectors"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "get Dorrit to say where the sold day went",
+                      "told": "Dorrit turns a wet sheet over in her hands and tells you a name she cannot quite say.",
+                      "sets": [
+                        {
+                          "fact": "dorrit_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dorrit"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "She will say only that it is somewhere warm and that she signed for it.",
+                        "sets": [
+                          {
+                            "fact": "dorrit_silent",
+                            "value": true
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "label": "search Dorrit's trunk for the vial",
+                      "told": "Under her spare shawl you find a stoppered vial, cold as creek water, with a tag reading the date of her husband's death.",
+                      "sets": [
+                        {
+                          "fact": "trunk_searched",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dorrit",
+                          "about": [
+                            "trunk"
+                          ]
+                        }
+                      ],
+                      "gives": [
+                        "sold_vial"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The vial's wax carries a seal that leads into the mill's back room, where the crates are stamped.",
+                  "deadline_hours": 24,
+                  "reveal": true,
+                  "ways": [
+                    {
+                      "label": "confront Brindle in the glasshouse",
+                      "told": "Brindle sets down his file. The Glass Synod pays me for what arrivals forget, he says, and the collectors take the rest.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "brindle_confessed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "synod",
+                            "glass"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "set the vial on Brindle's bench",
+                      "told": "Brindle's hands stop over the vial when he sees the Synod's wax seal on its cap.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "vial_delivered",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "sold_vial",
+                          "target": "npc:brindle-gearwing"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Brindle about the Synod's crates",
+                      "told": "Brindle stacks the crates higher, each stamped with the Glass Synod's mark, and says nothing about who owns them.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "synod_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "npc:brindle-gearwing"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Brindle locks the glasshouse door and leaves you standing in the cold.",
+                        "sets": [
+                          {
+                            "fact": "glasshouse_locked",
+                            "value": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:brindle-gearwing",
+                  "text": "The back room at the mill pays silver for glass vials and never asks about the lids.",
+                  "topics": [
+                    "mill",
+                    "vial"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 30
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "npc:brindle-gearwing",
+                  "summary": "Brindle keeps the mill's back room working and moves the crates out at night, and he will not let the vials leave the glasshouse unsealed.",
+                  "beats": [
+                    {
+                      "when": {
+                        "brindle_asked": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "brindle_warned",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "glasshouse",
+                        "activity": "moving crates out before dawn"
+                      },
+                      "rumour": "crates of glass leaving the mill at night",
+                      "chance": 0.6
+                    },
+                    {
+                      "when": {
+                        "brindle_warned": true,
+                        "dorrit_told": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "dorrit_memory_lost",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "glasshouse",
+                        "activity": "sealing the last vial from Dorrit's day"
+                      },
+                      "rumour": "Dorrit has gone quiet and cannot remember her husband's last day",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "dorrit_memory_lost": true
+              },
+              "endings": [
+                {
+                  "title": "The Glass Goes Quiet",
+                  "when": {
+                    "brindle_confessed": true
+                  },
+                  "told": "Brindle sits on a crate and says the collectors are paid through spring and the Synod has stopped asking for more. Dorrit's rent is covered from the Synod's silver, though she never sees the coin.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "npc:brindle-gearwing",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "paying the collectors in the square"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Day Returned",
+                  "when": {
+                    "vial_delivered": true
+                  },
+                  "told": "Brindle hands back the copy of Dorrit's last day with the lid still warm. Dorrit holds the vial in both hands for a long time and does not ask who took it.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dorrit",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "mending in the inn's back room, rent paid"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Rent Owed",
+                  "told": "The crates leave the mill before the lamps are lit. Orik takes Dorrit's last coat as the rent, and nobody in Starfall speaks of the glasshouse again."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 60
+              }
+            },
+            "prompt_secrets": []
+          }
+        ]
+      },
+      {
+        "premise": "The hero wakes with a debt they do not remember owing, and the lender knows their real name.",
+        "folded": true,
+        "first_try": true,
+        "tries": [
+          {
+            "job": "start:main-1",
+            "call_ms": 59393.0,
+            "error": "",
+            "failed": false,
+            "folded": true,
+            "refused": "",
+            "throughline": {
+              "title": "The Name Owed",
+              "premise": "The hero wakes with a debt they do not remember owing, and the lender knows their real name.",
+              "question": "Whose name did Wren sign away, and who is still collecting on it?",
+              "force": {
+                "id": "faction:ashen-remnant",
+                "name": "Ashen Remnant",
+                "new": false,
+                "aims": "keep war-debts paid in working hands and sworn names",
+                "hidden_aims": "bind drifters' true names to the war-debts that keep their engines running"
+              },
+              "tone": "quiet, dry, slow-burning dread, with ordinary people and ordinary money"
+            },
+            "act_title": "Twenty Silver for Sela Marr",
+            "act_scope": "personal",
+            "package": {
+              "title": "Twenty Silver for Sela Marr",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "finale": false,
+              "premise": "Liora brings Wren to a mill where a widow is being pressed for twenty silver rent she says she never borrowed, and a tally chit in the grain house carries Wren's name.",
+              "stakes": "If the chit is not answered by dusk, Sela Marr loses her mill and the bound name stays with Wren.",
+              "truth": "Corvin Heddle bought Sela's grain loan so the bound name could hold Wren. Wren once signed a true-name bond under a stranger's name during a famine.",
+              "keeper": "corvin-heddle",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "notes": [
+                "Sela's late husband and the grain house's first notice",
+                "Who else holds a tally chit with a true name on it"
+              ],
+              "people": [
+                {
+                  "key": "sela-marr",
+                  "name": "Sela Marr",
+                  "description": "A widow who keeps the grove mill alone since her husband died. Proud, tired, and sure she has never borrowed a copper.",
+                  "role": "miller and tenant",
+                  "location_id": "millhouse",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 20,
+                      "location_id": "millhouse",
+                      "activity": "sorting flour and waiting for the rent"
+                    }
+                  ]
+                },
+                {
+                  "key": "corvin-heddle",
+                  "name": "Corvin Heddle",
+                  "description": "A soft-spoken tallyman who keeps the grain house books. He calls every debtor by name and never raises his voice.",
+                  "role": "tallyman",
+                  "location_id": "grain-house",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 18,
+                      "location_id": "grain-house",
+                      "activity": "tallying the book at the desk"
+                    }
+                  ]
+                }
+              ],
+              "places": [
+                {
+                  "key": "millhouse",
+                  "name": "Grove Mill",
+                  "description": "A grey mill on the stream at the edge of Starfall Grove, with a rent notice pinned to its door.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "10 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "grain-house",
+                  "name": "Grain House",
+                  "description": "A stone grain house on the grove road, its tally shelves locked behind a brass grille.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "15 minutes"
+                    },
+                    {
+                      "to": "millhouse",
+                      "travel_time": "10 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "debt-chit",
+                  "name": "Grey Tally Chit",
+                  "description": "A small grey chit with Wren's name pressed into wax, its seal dull and ash-coloured.",
+                  "type": "quest",
+                  "location_id": "grain-house"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Liora walks Wren down to the grove mill, where a rent notice for twenty silver is pinned to the door.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "walk to the mill",
+                      "told": "Sela Marr meets you at the mill door with the rent notice folded in her apron pocket.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "mill_visited",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "millhouse"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora about the rent book",
+                      "told": "Liora says the grain house keeps every tally in the grove, and she has heard one name spoken there more than once.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "rent_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "rent",
+                            "book"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The tallyman at the grain house says Wren's name is written on a chit he is holding.",
+                  "deadline_hours": 18,
+                  "ways": [
+                    {
+                      "label": "press Corvin for the chit",
+                      "told": "Corvin Heddle says the chit has your name on it, and he will show it only at the desk, when he is ready.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "chit_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "corvin-heddle"
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "He stamps the desk twice and tells you to come back with silver.",
+                        "sets": [
+                          {
+                            "fact": "chit_pressed",
+                            "value": false
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "label": "ask Sela how long she has owed",
+                      "told": "Sela says her husband borrowed nothing, and the grain house has never sent a second notice before this one.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "sela_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "sela-marr",
+                          "about": [
+                            "rent"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "take the chit from the desk",
+                      "told": "While Corvin turns to the shelf, you slip the grey chit off the desk and into your coat.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "chit_taken",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "grain-house"
+                        }
+                      ],
+                      "gives": [
+                        "debt-chit"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Corvin admits the chit names Wren by a name nobody has spoken aloud in the grove.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "hold the chit to the lamp",
+                      "told": "The ash-grey seal on the chit is the mark of the Ashen Remnant, and Corvin does not try to hide it from you.",
+                      "reveals": [
+                        "force"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "chit_shown",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "chit_taken",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Corvin who keeps the book",
+                      "told": "Corvin says the book is kept by people who never sleep under their own roofs, and he will not say more.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "book_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "corvin-heddle",
+                          "about": [
+                            "book"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Dusk comes; the chit must be answered at the desk or Sela loses the mill.",
+                  "deadline_hours": 6,
+                  "ways": [
+                    {
+                      "label": "hand the chit back to Corvin",
+                      "told": "Corvin takes the chit without a word, and the book closes over your name like water.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "chit_returned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "debt-chit",
+                          "target": "corvin-heddle"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "wait out dusk at the mill",
+                      "told": "Sela sits in the doorway with you until the grain house bell rings across the stream.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "waited_dusk",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "millhouse"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:liora-fen",
+                  "text": "Every grain tally sold in the March runs back through one book, and the tallyman at the grain house carries its key.",
+                  "topics": [
+                    "book"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 30
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "corvin-heddle",
+                  "summary": "Corvin wants the chit kept closed so the bound name stays under the book's seal.",
+                  "beats": [
+                    {
+                      "when": {
+                        "chit_shown": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "name_taken",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "grain-house",
+                        "activity": "sealing the chit into the book"
+                      },
+                      "rumour": "The tallyman has a new seal and a lighter purse this week.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "name_taken": true
+              },
+              "endings": [
+                {
+                  "title": "The Book Closes",
+                  "when": {
+                    "chit_returned": true
+                  },
+                  "told": "Corvin returns the chit to the book, and the name beneath Wren's is sealed again."
+                },
+                {
+                  "title": "A Second Ledger",
+                  "when": {
+                    "book_asked": true
+                  },
+                  "told": "Wren learns who keeps the book and writes the name down where Sela can see it.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "corvin-heddle",
+                        "location": "grain-house",
+                        "activity": "counting coins behind the brass grille"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Sela Put Out",
+                  "told": "The rent goes unpaid at dusk, and the mill door is nailed shut by the bell.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "sela-marr",
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "sleeping in the grove barn"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 60
+              }
+            },
+            "prompt_secrets": []
+          }
+        ]
+      }
+    ],
+    "growth": [
+      {
+        "story": "The Ledger at the Lantern",
+        "job": "grow:grown-story-0-1ea61441",
+        "call_ms": 6659.8,
+        "error": "",
+        "grows": true,
+        "scope": "local",
+        "throughline": {
+          "title": "The Three Missing Pages",
+          "premise": "The ledger's three cut-out pages list the Lantern's guests and debts from the night a stranger paid in old Meridian coin. Someone wanted those names erased. The stranger may return to finish what the cutting began, and the village's secrets are tied to the Hollow Meridian's reach into Starfall March.",
+          "question": "Who was the stranger, and what did the removed pages record?",
+          "force": {
+            "id": "npc:archon-malrec",
+            "name": "Archon Malrec",
+            "aims": [
+              "recruit the protagonist",
+              "extend the Hollow Meridian's reach into the March"
+            ],
+            "hidden_aims": [
+              "learn which Starfall residents already owe him or have agreed to terms",
+              "use the stranger's coin to mark people for a later gate opening"
+            ]
+          },
+          "tone": "quiet unease, with a slow-building sense of being watched"
+        },
+        "loose_ends": [
+          "The stranger's old Meridian coin is still in Orik's till, and it hums faintly when held near the well.",
+          "Orik suspects a regular guest's name was among the cut pages but cannot recall whose.",
+          "A cloaked courier has asked Liora Fen at the arrival grove whether an inn ledger has been found.",
+          "The well water near the Lantern has shown a faint lantern-shaped reflection at night that no one else has noticed.",
+          "Captain Rhea Sunward has quietly asked the guard roster for every person who was in the village the night of the payment."
+        ],
+        "refused": "",
+        "started": true
+      },
+      {
+        "story": "Brindle's Borrowed Parts",
+        "job": "grow:grown-story-1-b9070833",
+        "call_ms": 6703.6,
+        "error": "",
+        "grows": true,
+        "scope": "local",
+        "throughline": {
+          "title": "The Voice Beyond the Static",
+          "premise": "The radio Brindle built from borrowed parts picked up a voice that was not from Earth. Brindle wants to reach Earth, and that voice answered from somewhere else. Someone on the other end is listening, and the signal may have been tuned to find the Earthborn hero.",
+          "question": "Whose voice came through the radio, and why was it waiting for an Earthborn to hear it?",
+          "force": {
+            "id": "npc:archon-malrec",
+            "name": "Archon Malrec",
+            "aims": [
+              "open a permanent gate to Earth",
+              "replace Aurelia's gods with human imagination",
+              "recruit the protagonist"
+            ],
+            "hidden_aims": [
+              "use the radio as a patient lure, pulling Brindle's signal toward the Hollow Meridian",
+              "test whether an Earthborn's voice can open a path through the static"
+            ]
+          },
+          "tone": "eerie mystery with rising wonder, where small technical fixes uncover a larger hunger"
+        },
+        "loose_ends": [
+          "The clerk who signed off on the crystal loan from the guild storeroom has noticed the storeroom log shows an entry nobody made.",
+          "Brindle keeps replaying the recording and swears a second voice answers under the first, speaking in a language Brindle half-recognizes from old relic manuals.",
+          "Miri Kestrel has asked quietly whether the radio's frequency is registered with the guild, and whether anyone else has picked it up.",
+          "Liora Fen reports that Echo Wolves in the grove have been turning toward the radio mast at night."
+        ],
+        "refused": "",
+        "started": true
+      },
+      {
+        "story": "A Captain's Quiet Errand",
+        "job": "grow:grown-story-2-7aa0d725",
+        "call_ms": 8004.3,
+        "error": "",
+        "grows": true,
+        "scope": "local",
+        "throughline": {
+          "title": "The Broken Seal",
+          "premise": "Captain Rhea Sunward sent Wren to carry a sealed letter to Skybridge Pass without the guard knowing, but the seal was already broken when it arrived. Someone inside the Starfall Village guard read her orders and passed them along. The leak is a traitor in her own ranks, and the letter's contents may already be in enemy hands.",
+          "question": "Who in the guard opened the letter, who were they reporting to, and what did the letter reveal about Skybridge Pass?",
+          "force": {
+            "id": "faction:ashen-remnant",
+            "name": "Ashen Remnant",
+            "aims": [
+              "learn the fortification plans for Skybridge Pass",
+              "turn Rhea's guard against her",
+              "make the Pass look weak to the Crown"
+            ],
+            "hidden_aims": [
+              "use a sympathetic guardsman as a long-term informant inside Starfall",
+              "trade the Pass's defenses for shard supplies during the shortage"
+            ]
+          },
+          "tone": "tense, intimate mystery with a slow-burning sense of betrayal; trust erodes before the culprit is named"
+        },
+        "loose_ends": [
+          "Rhea does not yet know the seal was broken, and Wren must decide whether to tell her or investigate quietly first.",
+          "Only a few guards had access to the letter before it left the village; each has a plausible motive and a reason to deny it.",
+          "The courier who first handled the letter on the road to the pass has gone missing or stopped answering messages.",
+          "A sealed reply or unfamiliar mark appeared on the pass's supply crates, suggesting the traitor is already passing information outward.",
+          "Orik Stonewake or Brindle Gearwing may have noticed unusual traffic near the guard barracks and could offer clues if approached carefully."
+        ],
+        "refused": "",
+        "started": true
+      }
+    ],
+    "model_calls": 15
+  }
+}

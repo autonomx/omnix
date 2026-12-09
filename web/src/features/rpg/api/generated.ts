@@ -2770,6 +2770,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/main-story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Main Story */
+        get: operations["rpg_world_main_story_api_rpg_worlds__world_id__main_story_get"];
+        /** Rpg World Save Main Story */
+        put: operations["rpg_world_save_main_story_api_rpg_worlds__world_id__main_story_put"];
+        post?: never;
+        /** Rpg World Remove Main Story */
+        delete: operations["rpg_world_remove_main_story_api_rpg_worlds__world_id__main_story_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/map-atlas": {
         parameters: {
             query?: never;
@@ -3668,6 +3687,446 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * ArcActLinked
+         * @description A thread's act folded in: its quest, its number and scope; the established scope rises to it at most.
+         */
+        ArcActLinked: {
+            /** Act */
+            act: number;
+            /** Cast */
+            cast?: string[];
+            /**
+             * Finale
+             * @default false
+             */
+            finale: boolean;
+            /** Notes */
+            notes?: string[];
+            /** Places */
+            places?: string[];
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * Replaces
+             * @default false
+             */
+            replaces: boolean;
+            /** Scope */
+            scope: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_act_linked";
+        };
+        /** ArcCandidateDropped */
+        ArcCandidateDropped: {
+            /** Quest Id */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_candidate_dropped";
+        };
+        /**
+         * ArcCandidateKept
+         * @description A growth that found no slot, kept for when one frees (section 7).
+         */
+        ArcCandidateKept: {
+            /** Candidate */
+            candidate?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_candidate_kept";
+        };
+        /**
+         * ArcCrossed
+         * @description Two threads met causally (Q-114): what they share, the act that made the connection, and what changed.
+         */
+        ArcCrossed: {
+            /** Changes */
+            changes?: string[];
+            /** Quest Id */
+            quest_id: string;
+            /** Thread Ids */
+            thread_ids: string[];
+            /**
+             * Through
+             * @default
+             */
+            through: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_crossed";
+        };
+        /**
+         * ArcDormant
+         * @description A thread asleep until its condition holds (Q-115).
+         */
+        ArcDormant: {
+            /** Minute */
+            minute: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_dormant";
+            /** Until */
+            until?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ArcEnded
+         * @description A thread ended by its finale (``resolved``) or its force's win (``lost``, the main thread's alone).
+         */
+        ArcEnded: {
+            /**
+             * Ending
+             * @default
+             */
+            ending: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "resolved" | "lost";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_ended";
+        };
+        /**
+         * ArcFaded
+         * @description A thread let go, neglected or asleep past its time (Q-115).
+         */
+        ArcFaded: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "let_go" | "neglected" | "dormant_expired";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_faded";
+        };
+        /**
+         * ArcFormed
+         * @description A premise's main thread receives its throughline from the first call (``gm_arc_start``), and runs.
+         */
+        ArcFormed: {
+            /** Notes */
+            notes?: string[];
+            /** Thread Id */
+            thread_id: string;
+            /** Throughline */
+            throughline?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_formed";
+        };
+        /**
+         * ArcGroundChanged
+         * @description A thread's force gained or lost ground (section 4): the thresholds it fired for the first time, and the minute
+         *     it stood at its cap from (none: no longer at it).
+         */
+        ArcGroundChanged: {
+            /** At Cap Since */
+            at_cap_since?: number | null;
+            /**
+             * Clock
+             * @default false
+             */
+            clock: boolean;
+            /** Delta */
+            delta: number;
+            /** Fired */
+            fired?: number[];
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_ground_changed";
+        };
+        /**
+         * ArcJobWanted
+         * @description The game master is asked for a thread's next piece (an act, a force move, a premise's start, a sequel, a
+         *     growth), bound to the revision of the turn that asked: a proposal from another timeline is refused (section 3).
+         *     A growth's ``thread_id`` is the id the grown thread would take; it waits in the section's ``growing``.
+         */
+        ArcJobWanted: {
+            /**
+             * Act
+             * @default 0
+             */
+            act: number;
+            /**
+             * Job
+             * @enum {string}
+             */
+            job: "act" | "move" | "start" | "sequel" | "grow";
+            /** Minute */
+            minute: number;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /** Revision */
+            revision: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_job_wanted";
+        };
+        /**
+         * ArcMerged
+         * @description A thread became part of another (Q-114): both records are kept.
+         */
+        ArcMerged: {
+            /** From Thread */
+            from_thread: string;
+            /** Into */
+            into: string;
+            /**
+             * Quest Id
+             * @default
+             */
+            quest_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_merged";
+        };
+        /**
+         * ArcProgressed
+         * @description A stage of a thread's current act completed: the clock reads when (section 4).
+         */
+        ArcProgressed: {
+            /** Minute */
+            minute: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_progressed";
+        };
+        /**
+         * ArcRecorded
+         * @description An entry of a thread's record: an act's ending, a force move, a woven story's ending, an interruption, a
+         *     recurring person's line (section 2).
+         */
+        ArcRecorded: {
+            /** Entry */
+            entry?: {
+                [key: string]: unknown;
+            };
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_recorded";
+        };
+        /** ArcResumed */
+        ArcResumed: {
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_resumed";
+        };
+        /**
+         * ArcRetitled
+         * @description The card takes the throughline's title (Q-116); the working title stays in its history.
+         */
+        ArcRetitled: {
+            /** Thread Id */
+            thread_id: string;
+            /** Title */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_retitled";
+        };
+        /**
+         * ArcRevealed
+         * @description A part of a thread's throughline the hero now knows (Q-105): its way's told line said it.
+         */
+        ArcRevealed: {
+            /**
+             * Link
+             * @default
+             */
+            link: string;
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "link" | "title" | "premise" | "question" | "force";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_revealed";
+        };
+        /** ArcSequelAnswered */
+        ArcSequelAnswered: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "begin" | "decline";
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_sequel_answered";
+        };
+        /**
+         * ArcSequelOffered
+         * @description A sequel to an ended main thread (section 6): its hidden throughline and the one line offered.
+         */
+        ArcSequelOffered: {
+            /** Offer */
+            offer: string;
+            /** Sequel */
+            sequel?: {
+                [key: string]: unknown;
+            };
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_sequel_offered";
+        };
+        /**
+         * ArcStalled
+         * @description A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries.
+         */
+        ArcStalled: {
+            /** Failed Days */
+            failed_days: number;
+            /** Minute */
+            minute: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_stalled";
+        };
+        /**
+         * ArcStarted
+         * @description A story thread begins (section 1, 7): its whole first row (source, main, throughline, scope), ``forming`` for a
+         *     premise's main thread until its first call folds, else ``running``.
+         */
+        ArcStarted: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "author" | "premise" | "sequel" | "grown" | "pledge" | "director";
+            /** Thread */
+            thread?: {
+                [key: string]: unknown;
+            };
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_started";
+        };
+        /** ArcWoke */
+        ArcWoke: {
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_woke";
+        };
+        /**
+         * ArcWoven
+         * @description A story quest tied into a thread (section 5).
+         */
+        ArcWoven: {
+            /** Quest Id */
+            quest_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "arc_woven";
+        };
+        /**
          * AreaDetailed
          * @description An entry of a larger area filled in as the hero approaches it (evolution roadmap EV-10): its id (an invention
          *     beside it, ``InventionAdded``), its kind, and for a rumour or a piece of lore its line.
@@ -4472,6 +4931,66 @@ export interface components {
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
         /**
+         * EncounterAdvanced
+         * @description A wayside encounter as the turn leaves it (who the hero helped, the fight it led to).
+         */
+        EncounterAdvanced: {
+            /** Encounter */
+            encounter?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_advanced";
+        };
+        /**
+         * EncounterEnded
+         * @description A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those
+         *     ``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where
+         *     they were met.
+         */
+        EncounterEnded: {
+            /** Encounter Id */
+            encounter_id: string;
+            /** Gone */
+            gone?: string[];
+            /** Kept */
+            kept?: string[];
+            /**
+             * Outcome
+             * @default
+             */
+            outcome: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_ended";
+        };
+        /**
+         * EncounterOpened
+         * @description A wayside encounter begins where the hero stands: the card drawn (taken from its region's deck), and its
+         *     strangers joining the world's people for as long as it lasts (``people``: each a person's row, and a seller's
+         *     ``provider`` and ``offers``), present with the hero.
+         */
+        EncounterOpened: {
+            /** Encounter */
+            encounter?: {
+                [key: string]: unknown;
+            };
+            /** People */
+            people?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_opened";
+        };
+        /**
          * EntryMet
          * @description An entry of the world the hero now knows (evolution roadmap EV-1): a person or creature met, a place
          *     visited, a thing held, a quest or group heard of. A stronger kind replaces a weaker one, never the reverse.
@@ -4534,6 +5053,7 @@ export interface components {
         FactEffect: {
             closes?: components["schemas"]["ClosesEffect"] | null;
             place?: components["schemas"]["PlaceEffect"] | null;
+            pressure?: components["schemas"]["PressureEffect"] | null;
             price?: components["schemas"]["PriceEffect"] | null;
             quest?: components["schemas"]["QuestEffect"] | null;
             standing?: components["schemas"]["StandingEffect"] | null;
@@ -6890,6 +7410,16 @@ export interface components {
              */
             suggestions: components["schemas"]["Suggestion"][];
         };
+        /**
+         * PressureEffect
+         * @description A pressure moved once, when the effect's condition comes to hold (main-story.md, ``rules/pressures.py``).
+         */
+        PressureEffect: {
+            /** Delta */
+            delta: number;
+            /** Id */
+            id: string;
+        };
         /** PressureLever */
         PressureLever: {
             /** Action */
@@ -7595,6 +8125,10 @@ export interface components {
             } | null;
             /** Settings */
             settings?: {
+                [key: string]: string;
+            } | null;
+            /** Story */
+            story?: {
                 [key: string]: string;
             } | null;
             /** Text */
@@ -12109,6 +12643,64 @@ export interface components {
             /** Worlds */
             worlds: components["schemas"]["RpgWorldSummary"][];
         };
+        /**
+         * RpgWorldMainStoryBody
+         * @description An author's main story (main-story.md): checked against the world's latest revision when saved.
+         */
+        RpgWorldMainStoryBody: {
+            /** Epic Facts */
+            epic_facts?: string[];
+            /** Force */
+            force: {
+                [key: string]: unknown;
+            };
+            /** Opening */
+            opening?: string[];
+            /** Premise */
+            premise: string;
+            /** Question */
+            question: string;
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @default
+             */
+            tone?: string;
+        };
+        /**
+         * RpgWorldMainStoryResponse
+         * @description World Forge's main story: as saved, whether it still fits the latest revision, and what the form may name.
+         */
+        RpgWorldMainStoryResponse: {
+            /**
+             * Choices
+             * @default {}
+             */
+            choices: {
+                [key: string]: unknown;
+            };
+            /** Main Story */
+            main_story: {
+                [key: string]: unknown;
+            } | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /** World Id */
+            world_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** RpgWorldMapAtlasResponse */
         RpgWorldMapAtlasResponse: {
             /** Adopted */
@@ -13031,7 +13623,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -13122,6 +13714,8 @@ export interface components {
         VersionDiagnostics: core["schemas"]["VersionDiagnostics"];
         /** WaiveEffect */
         WaiveEffect: {
+            /** Days */
+            days?: number | null;
             /** Offer */
             offer: string;
             /** Provider */
@@ -13150,6 +13744,30 @@ export interface components {
              * @enum {string}
              */
             type: "waterskin_changed";
+        };
+        /**
+         * WaysideCardAdded
+         * @description An encounter the game master cast for a region's roads (encounters.md, Q-86 to Q-90), checked by code, added to
+         *     the region's deck; arriving somewhere wild there may draw it. The deck's cards that can no longer be met (``dropped``:
+         *     a stranger a town has since given the same name) leave it.
+         */
+        WaysideCardAdded: {
+            /** Card */
+            card?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Dropped
+             * @default []
+             */
+            dropped: string[];
+            /** Region Id */
+            region_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "wayside_card_added";
         };
         /**
          * WhereaboutsChanged
@@ -18631,6 +19249,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgLoreReviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_main_story_api_rpg_worlds__world_id__main_story_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_save_main_story_api_rpg_worlds__world_id__main_story_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgWorldMainStoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_remove_main_story_api_rpg_worlds__world_id__main_story_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldMainStoryResponse"];
                 };
             };
             /** @description Validation Error */

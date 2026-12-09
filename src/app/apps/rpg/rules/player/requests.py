@@ -72,7 +72,7 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
                               refused=True, minutes=0)
     if status != "available":
         return RequestOutcome(lines=[f"{title} is already under way."], refused=True, minutes=0)
-    if quest.get("story") and _active_stories(quests) >= MAX_ACTIVE_STORIES:
+    if quest.get("story") and not isinstance(quest.get("arc"), Mapping) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
         return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
     objective = _s(quest.get("objective"))
     return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active")],
@@ -96,7 +96,20 @@ def _active_stories(quests: list[dict[str, Any]]) -> int:
     """Stories under way: active ones, and a player's own held quest, taken already (director-quests.md)."""
     from app.apps.rpg.rules.quest.director import under_way
 
-    return sum(1 for row in quests if under_way(row))
+    # A story thread's act counts toward no limit of the stories' (main-story.md, 3).
+    return sum(1 for row in quests if under_way(row) and not isinstance(row.get("arc"), Mapping))
+
+
+def _act_ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[StateChange]:
+    """A story thread's act given up still ends: its last ending applies, with no reward (main-story.md, 3)."""
+    from app.apps.rpg.rules.consequences import world_facts
+    from app.apps.rpg.rules.quest.story import ending_changes
+
+    if not isinstance(quest.get("arc"), Mapping):
+        return []
+    endings = list(quest.get("endings") or [])
+    last = {**dict(quest), "endings": endings[-1:]}  # the last (no-condition) ending, whatever the facts
+    return ending_changes(last, world_facts(simulation))[0]
 
 
 def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> RequestOutcome:
@@ -121,7 +134,8 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
     if action == "decline":
         if quest.get("story") is not True:
             return RequestOutcome(lines=[f"{title} is not a story offered to you."], refused=True, minutes=0)
-        return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)],
+        return RequestOutcome([*_act_ending(simulation, quest),
+                               QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)],
                               [f"You decline {title}."], minutes=0)
     if action == "archive" or action == "restore":
         return RequestOutcome([QuestArchived(quest_id=quest_id, archived=action == "archive")],
@@ -130,11 +144,12 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="inactive", by_log=True)],
                               [f"You set {title} aside."], minutes=0)
     if action == "active":
-        if quest.get("story") and _active_stories(quests) >= MAX_ACTIVE_STORIES:
+        if quest.get("story") and not isinstance(quest.get("arc"), Mapping) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
             return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="active", by_log=True)],
                               [f"You take up {title} again."], minutes=0)
-    changes: list[StateChange] = [QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)]
+    changes: list[StateChange] = [*_act_ending(simulation, quest),
+                                  QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)]
     giver = _s(quest.get("giver_id") or quest.get("offered_by"))
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(giver))
     if person:  # the giver notices (Q-20); a quest of the world's own, or of someone gone, only ends

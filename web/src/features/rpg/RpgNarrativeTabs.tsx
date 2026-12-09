@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { VirtualList } from '../../design/VirtualList';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
+import { RpgStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import { RpgLinkedText } from './rpgLoreLinks';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
 import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
@@ -14,7 +15,11 @@ interface RpgNarrativeTabsProps {
   logEntries: RpgJournalEntryPreview[];
   journalDetail: RpgJournalDetailPreview;
   onQuestAction?: RpgQuestActionHandler;
+  /** After a story thread's choice was taken (a turn). */
+  onStoryChanged?: () => void;
   quests?: RpgQuestPreview[];
+  /** The story threads the hero knows of (main-story.md, 4), shown above the quests. */
+  stories?: RpgStoryCard[];
   recentEvents: string[];
   /** The campaign played: its quests' stories (director-quests.md; the player writes them in the Game Master panel). */
   sessionId?: string;
@@ -53,8 +58,8 @@ const emptyTurnRow: RpgJournalEntryPreview = {
 };
 
 export function RpgNarrativeTabs({
-  initialTab = 'journal', journalEntries, logEntries, journalDetail, onQuestAction, quests = [], recentEvents,
-  sessionId, worldChanges = emptyWorldChanges,
+  initialTab = 'journal', journalEntries, logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
+  recentEvents, sessionId, stories = [], worldChanges = emptyWorldChanges,
 }: RpgNarrativeTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgNarrativeTab>(initialTab);
   const [selectedJournalIndex, setSelectedJournalIndex] = useState(0);
@@ -89,7 +94,12 @@ export function RpgNarrativeTabs({
           selectedIndex={selectedJournalIndex}
         />
       ) : null}
-      {activeTab === 'quests' ? <RpgQuestLog onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} /> : null}
+      {activeTab === 'quests' ? (
+        <>
+          <RpgStoryCards cards={stories} onChanged={onStoryChanged} sessionId={sessionId} />
+          <RpgQuestLog onQuestAction={onQuestAction} quests={quests} sessionId={sessionId} />
+        </>
+      ) : null}
       {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}
       {activeTab === 'history' ? <HistoryPanel logEntries={logEntries} recentEvents={recentEvents} /> : null}
     </section>

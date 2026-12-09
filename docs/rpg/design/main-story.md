@@ -2,10 +2,10 @@
 
 Status: **plan, 2026-12-08.** The owner decided the shape as Q-91 to Q-95, the details as Q-96 to Q-103, and an
 expanding story as Q-104 to Q-109, several story threads at once as Q-110 to Q-114 (Q-94 reversed), and the
-sample's review as Q-115 to Q-118 (roadmap §7). One choice is open to the owner's overruling: Q-116, the card's
-working title, which was Claude's call. Nothing is built. A sample arc for Aurelia, rewritten as an expanding story with two side threads,
-is in `main-story-sample-aurelia.md`, for the owner's review. The rule that governs all of it does not change: deterministic code
-decides what happens, and the model proposes (roadmap §4, §7).
+sample's review as Q-115 to Q-118, and the plan's last review as Q-119 to Q-122 (roadmap §7). Nothing is built. A
+sample arc for Aurelia is in `main-story-sample-aurelia.md`. The owner approved it as the model gate's quality
+benchmark (Q-122). The rule that governs all of it does not change: deterministic code decides what happens, and the
+model proposes (roadmap §4, §7).
 
 A campaign can have a main story that starts small and grows into an epic. The hero arrives needing work and a room,
 helps find a missing merchant, and only later learns that the merchant carried letters between nobles. The letters
@@ -76,7 +76,8 @@ Hermes view, player view or other prompt reads it. The one reader is the arc wri
 all of it. It holds:
 - `title`, `premise` and `question` (the central question: "Who is draining the salt roads, and can they be
   stopped?"). They are hidden from the player until acts reveal them (Q-105).
-- `force`: a faction, person or pressure of the world, by id, and what it wants. Its aims may be marked hidden.
+- `force`: a faction, person or pressure of the world, by id, and what it wants: its public `aims` and its
+  `hidden_aims`. The force itself is always hidden until an act reveals it (Q-105), so there is no flag for that.
 - `opening`: optionally, the world's quests that open the arc, by id. They are the arc's **prologue**, not acts. They
   play as authored. They have no scope, count toward no limit and run no clock. An authored quest has no endings, so
   the record keeps each one's status (completed, failed, open) and the facts it set, as the prologue. The game master's act 1 is written when the last of them ends, however it ends, or 7 campaign
@@ -139,9 +140,14 @@ Each makes the hero important in the first hour. So while a main thread runs:
   themselves (the classic new game's hook).
 - **What does not:** the opening's other seed quests are not put in the log. They stay world quests that their givers
   can offer in play, as any quest in the world can be. An act may also lean on them.
-- **A seed quest with no giver** (Aurelia's *Voices in the Phone*) cannot be offered by anyone. It is offered once the
-  main thread's act 1 has ended, the first time the hero is at one of the quest's places. So it still comes, but after
-  the first small story, not in the first hour.
+- **A seed quest with no giver** (Aurelia's *Voices in the Phone*) cannot be offered by anyone. It is withheld, not
+  removed, and comes as an event: the phone rings. Precisely:
+  1. The main thread's act 1 ends, however it ends.
+  2. From the next turn on, the first turn that finds the hero at one of the quest's places offers it. A hero already
+     there when act 1 ends gets it on the next turn, without leaving and coming back.
+  3. It is offered once.
+
+  So it still comes, but after the first small story, not in the first hour.
 - **The finale's seed** stays held back (Q-102).
 
 ### 2. The throughline and the record
@@ -171,7 +177,8 @@ quests:
     (the canon's `leader`: "Archon Malrec" and "Malrec"), while `force` is unrevealed.
 
   A name matches as a whole phrase, case ignored, at word boundaries: "the Glass Synod" is caught, "glass beads" and
-  "glass-buttoned" are not. A single-word name matches only that word. The premise, the question and the force's
+  "glass-buttoned" are not. A single-word name matches only that word, as written and capitalised: "Stone" is
+  caught, "the old stone bridge" is not (as built, 2026-12-08). The premise, the question and the force's
   hidden aims are sentences, not names, so no text match can police them. The prompt forbids them before their reveal
   (the aims always), and the quality gate's judge scores any act that gives one away.
 - **Every act from act 2 on is tied to the story** (`ties_to_the_story`). The fold refuses an act whose cast,
@@ -183,7 +190,9 @@ quests:
 - **A working title until the real one is revealed** (Q-116). When a thread's card first appears (the `link` is
   revealed), it carries the title of the act that revealed it ("Carts to Nowhere") and the link's working premise. When
   a way reveals the throughline's `title` ("The Meridian Tithe"), the card takes it (`ArcRetitled`), and the old title
-  stays in `title_history`. A side thread works the same way.
+  stays in `title_history`; the card shows it as an earlier revelation. A side thread works the same way. The retitle
+  is never a bare rename: it happens on the turn the revealing way is taken, and that way's told line is the
+  revelation that explains it.
 - **The record** (`arc.record`) is what has happened, kept by code:
   - each act's title, scope, the ways the hero took (by label), the ending taken, and the facts it set;
   - the force's moves (section 4);
@@ -233,6 +242,9 @@ Code can check that someone came back with something new, though not that it is 
   If none of these is present, the fold refuses the act. Someone who is merely mentioned is not checked. A changed
   title or role, as such, is not a change type: the package expresses it as a goal or as knowledge ("Pell speaks for
   the carters now").
+- **Their line in the record.** The act names what each returning person has become (`returning: {person: line}`).
+  The line is checked like the act's other texts (no secret, no unrevealed name). It is recorded (`ArcRecorded`,
+  kind `person`) when the act ends, so the card does not show it before the hero meets them.
 - **Whether the change is meaningful** is measured by the quality gate's judge, across a run of acts (Gates).
 - **Their memory carries it.** People's memory (`memory.md`, Q-68 to Q-75) already keeps what the hero confided,
   promised and did, so the tavern keeper remembers the hero from when they couldn't afford a room.
@@ -256,13 +268,18 @@ scope**, the highest any of its acts has reached.
   its tier: one to discover it, one to understand what it means now (Q-117).
 - **The outer limits** (Q-110). These are the only hard limits. They exist because a fully open writer can wander,
   and nothing but code stops a thread circling one tier for ever.
-  - Every thread has at most 20 acts, counted per thread. Act 20 ends it.
+  - Every thread has at most 20 acts, counted per thread. Act 20 ends it. A main thread's act 20 must be marked
+    `finale: true`, and the fold refuses it otherwise.
   - A main thread's finale comes only at Epic scope.
   - **The runway.** Scope rises one tier an act at most, so a main thread must leave itself room to reach Epic by act
     20. When the acts left (counting the one being written) equal the tiers still to climb, every remaining act must
     rise one tier. The fold refuses one that does not. So a main thread at Regional by act 17 climbs National, Ancient
     and Epic in acts 18, 19 and 20. The prompt warns the writer when the acts left are within two of that point, so the
     climb comes from the story and not from the rule. The quality gate reports how often the runway forced a climb.
+  - **The runway's invariant.** After every main-thread act folds, the acts left must be at least the tiers still to
+    climb. The runway rule keeps this true. `rules/arc.py` also asserts it after every fold, so a bug in the rule
+    shows as a refused fold and a test failure, not a thread that cannot end. For example, act 15 at Personal leaves 5
+    acts for 5 tiers, and every act from 16 to 20 must climb.
   - Other threads may end at any scope. Act 20 ends them wherever they stand.
 - **Scope sets the stakes code allows.** An act's reward is held to the hero's level budget as now. Its scope bounds
   what its endings, fact effects and force moves may change. The fold judges each change by its kind and target, and
@@ -275,7 +292,7 @@ scope**, the highest any of its acts has reached.
   | A region's prices (`price` on a region); a pressure moved by up to 10 (`pressure`, new) | Regional |
   | A faction's standing (`standing`); a pressure moved by more than 10; a faction's leader (the canon's `leader`), their whereabouts or fate | National |
   | Knowledge added on the world's history or cosmology topics; a creature of the bestiary's highest threat in the act | Ancient |
-  | A fact in the author's `epic_facts` (the Gate's fate) | Epic |
+  | A fact in the author's `epic_facts` (the Gate's fate), by the main thread's finale only (Q-119) | Epic |
 
   Each row names the fact-effect kind that makes the change (`rules/consequences.py`). Every kind already exists
   except `pressure`, which the State section adds. Roads and routes have no kind, so no act or move closes a road;
@@ -315,6 +332,13 @@ series, so an act does not use the story quest's chapters.
   - standing directions (`game-master-directions.md`), since a direction may be about the main story;
   - the hero's level and budgets.
 
+  Its standing instructions carry the storytelling the owner approved with the sample (Q-122):
+  - the scope ladder is a limit, not a demand: an act need not be more dramatic than the one before it;
+  - no other story has to be pulled into this one;
+  - the hero has no special importance until their actions have earned it on the page;
+  - keep the contrast between the ordinary beginning and the extraordinary end. The people met when the hero was
+    nobody stay in the story, and the end comes back to them.
+
   Its result is a proposal of a new kind, `gm_arc_act`, which the next turn folds in.
 - **The fold** is the story package's (`dynamic-quests.md` §3), with every check. It adds:
   - `ties_to_the_story` (section 2);
@@ -324,7 +348,12 @@ series, so an act does not use the story quest's chapters.
   - `act` is the next number, and the proposal's revision is in the timeline;
   - `finale` is allowed (section 2b);
   - creatures come from the world's bestiary only (Q-87). An act may name one bestiary creature, and invents none,
-    unlike a story package's one invented creature.
+    unlike a story package's one invented creature;
+  - **route coherence** (Q-122), a static walk of the act. Every way must be reachable: each item it holds is given
+    by a way of an earlier stage or lies at a place; each fact it needs is set by an earlier way, an `on_failure`, a
+    beat, or already holds; each person it reads has a whereabouts. Every stage must have a way that can be taken,
+    and every ending except the last must have a reachable `when`. Fluent prose does not get an act past this: an act
+    whose routes do not connect is refused.
 
   The act may carry its own hidden truth and keeper, as any story does, and its ways may reveal parts (section 2).
 - **Which facts an act may write and read.** A story package's facts are its own: every fact it sets becomes
@@ -337,8 +366,11 @@ series, so an act does not use the story quest's chapters.
     another thread only when its `crosses` names that fact, and the fold then checks the crossing (section 7). This is
     the one way an act changes another thread's state. Reading another thread's fact needs no crossing, but the
     fact must hold, as for any outside fact.
-  - **Epic facts.** An act at Epic scope may set a world fact named in the author's `epic_facts`, by its bare name
-    (`gate_fate`), so the world's own fact effects answer it. No other act may write a world fact.
+  - **Epic facts, the finale's alone** (Q-119). Only the main thread's finale, an act at Epic scope marked
+    `finale: true`, may set a world fact named in the author's `epic_facts`, by its bare name (`gate_fate`), so the
+    world's own fact effects answer it. Its endings decide which value. Reaching Epic is not the same as reaching the
+    finale: an Epic act that is not the finale, and any side thread's act, is refused if it sets one. No other act
+    may write a world fact.
 
   An act's endings read only facts that the act itself sets, its thread's facts, or outside facts that hold when it
   folds. A fact another thread may set later cannot be read, because the fold could not check it.
@@ -363,7 +395,11 @@ series, so an act does not use the story quest's chapters.
   notice (`rules/checks.py`, `CHECK_KINDS`). A way may not name another.
 - **The offer.** As a story quest's: held until its giver is with the hero, then offered. Three differences:
   - the giver must be in the hero's region or at a place the hero knows, so the card (once the link is revealed) or
-    the quest log can say whom to see;
+    the quest log can say whom to see. A hidden place counts only once the hero knows it. The giver is never a
+    hidden or secret person, nobody without a name, and never the unrevealed force, its leader, or anyone sharing
+    the leader's family name: their name goes on the card. The act writer is shown who qualifies (`GIVERS`, from
+    `acts.act_givers`, each marked when the hero has met them). The unrevealed force may still return in an act's
+    cast, as the opposition, since the player's record drops it until the force is revealed;
   - **an act held 3 campaign days unoffered is offered by word.** The giver sends for the hero: the act moves to
     `available` with a notice naming whom to see and where, and the clock can run from then. An act is never stuck
     held because the hero never meets its giver;
@@ -379,11 +415,26 @@ series, so an act does not use the story quest's chapters.
   | `completed` | an ending's `when` holds at the last stage | that ending | -2 | the giver's thanks |
   | `failed` | its deadline runs out, or its `fail_when` holds | the first ending whose `when` holds, else the last (no-condition) ending | +2 | the giver -10, as now |
   | `abandoned` | the player abandons it in the log | the last (no-condition) ending | +2 | the giver -10 |
-  | `expired`, closed | a fact effect closes it while held or offered | none (recorded as closed) | 0 | none |
+  | `expired`, closed | a fact effect closes it while held or offered | none (recorded as an interruption) | 0 | none; a replacement act is queued (Q-120) |
   | `failed`, by the force | the main thread is lost at ground 10 | the loss (section 4) | none | none; no next act is queued |
   | `expired`, by fading | its thread fades (section 7) | none | none | none; no next act is queued |
 
   Closing uses the existing status `expired`, with the reason in the record, so no new quest status is needed.
+
+  **A closed act is replaced, never left dangling** (Q-120). Other stories change the world, and an act may stop
+  making sense: the authorities shut down the smuggling ring the act was about.
+  - **Only a held or offered act can be closed.** An act the hero has accepted is theirs. No fact effect closes it,
+    and it runs to its own end: its endings, its deadline or its `fail_when`.
+  - **What closes it.** A `quest` fact effect that closes an act changes that act's thread. So it comes only from:
+    - an act of the same thread;
+    - an act of another thread, through a crossing that names it (section 7);
+    - a world fact effect the author wrote.
+
+    A force move never closes an act, its own thread's or another's, so a move cannot bypass the crossing rules.
+  - **What follows.** The thread records the interruption (`ArcRecorded`: the act, and the facts that closed it). The
+    job writing a replacement is queued at once with the same act number, and the act writer gets the closing facts
+    and what they changed. The thread is never left pointing at an expired act. The clock does not run until the
+    replacement is offered, as between any two acts.
 
   An act that fails or is abandoned therefore always records an ending, because a story quest's last ending has no
   condition. **That ending applies:** its facts are set and its fact effects hold, as for a completed act, but no
@@ -394,7 +445,8 @@ series, so an act does not use the story quest's chapters.
   failure the thread is `stalled`, and its clock does not run. After 3 failed days, the thread offers **Retry**, and
   for a side thread or a main thread alike **Let it go**, each a turn that takes no time. They appear on the card
   if the thread is revealed. Otherwise they appear in the Game Master panel, as "a story waits on the game master",
-  with nothing more said. A success returns the thread to `running` (`ArcResumed`). Let it go ends the thread
+  with nothing more said. (As built, 2026-12-08: that bare card sits among the Stories cards above the quest log,
+  with no title or record. A hidden main thread's sequel offer shows there too, with Begin and Decline.) A success returns the thread to `running` (`ArcResumed`). Let it go ends the thread
   `faded` with the reason `let_go`. For a main thread, that also means no sequel.
 
 ### 4. The clock (Q-93)
@@ -428,7 +480,7 @@ still raise a pressure.
   - a place's line changed (`place`);
   - a person's whereabouts (`whereabouts`), as the direction call's `gm_move_person` moves people;
   - a pressure raised (`pressure`);
-  - a quest closed to the hero (`quest`).
+  - an ordinary quest closed to the hero (`quest`; never an act, Q-120).
 
   The proposal has every existing check, stays within what the thread's established scope allows (section 2b), and
   never moves a protected person or touches the hero. Folded in, the move
@@ -456,6 +508,9 @@ still raise a pressure.
   in. The fold marks it woven (`ArcWoven`) only if it passes `ties_to_the_story`. Otherwise it folds as an ordinary
   story, so a failed weave costs the player nothing.
 - **What it does.** A woven story's ending goes into the record. Completing it pushes the force back by 1.
+- **Woven or grown, never both** (Q-121). A story marked woven belongs to that thread, and its loose ends are that
+  thread's. It is never proposed for growth into a thread of its own (section 7), so the same events never have two
+  owners. A story whose weave did not happen stays free to grow.
 
 ### 6. Sequels (Q-94)
 
@@ -495,7 +550,8 @@ what the excavation was about, or never does.
   waits for Epic scope (Q-110), and sequels follow it (section 6).
 - **Grown threads** come from play (Q-112). When a finished story quest (`dynamic-quests.md`) leaves a loose end worth
   more, the game master may propose continuing it as a thread (`gm_thread_grow`). Only story quests grow, not acts: an
-  act's loose ends belong to its own thread. The growth job is queued when the story ends. It writes:
+  act's loose ends belong to its own thread. A woven story does not grow either: it already belongs to a thread
+  (Q-121). The growth job is queued when the story ends. It writes:
   - a full throughline (title, premise, question), hidden as any is (Q-105);
   - a force: a world faction, person or pressure, or a person of the story (Q-87);
   - the finished story's scope, Personal or Local;
@@ -539,7 +595,8 @@ Only the player's own choices, or the story's own logic, may let a thread fade.
   - a person is at a place (their whereabouts).
 
   A dormant thread holds its slot, its clock does not run, and its card (if revealed) says it is waiting, without
-  saying for what. When the condition holds, the next act is written (`ArcWoke`).
+  saying for what. Dormancy also stops the neglect count: `at_cap_since` is cleared when the thread falls asleep, and
+  neglect starts counting again only from when it wakes and its ground next stands at 8. When the condition holds, the next act is written (`ArcWoke`).
   - A **side thread** unwoken 30 campaign days after `dormant_since` fades with the reason `dormant_expired`.
   - A **main thread** never fades this way. After 30 days, the next act is written anyway, from the record.
 - **When every slot is full,** a story that could grow stays an ordinary finished story. Its growth is kept as a
@@ -613,8 +670,12 @@ ends, and nothing tells the hero what they missed.
 
 ## State it changes (StateChange types)
 
-- **One writer of the `arc` section: `rules/arc.py`.** It owns the arc in three roles, each registered in
-  `src/tests/unit/rpg/test_mechanic_owners.py`:
+- **One writer of the `arc` section: the `rules/arc/` package** (written `rules/arc.py` elsewhere in this note). Its
+  modules: `threads.py` (readers and limits), `setup.py` (the campaign's creation, Q-118's held seeds), `acts.py`
+  (an act's checks and fold, the scope ladder, crossings, merges), `turn.py` (the consequence step), `clock.py` (the
+  daily step, the ground and the moves), `growth.py` (weaving, growing a thread, candidates), `choices.py` (the
+  player's choices and the sequel) and `view.py` (what leaves the server). It owns the arc in three roles, each
+  registered in `src/tests/unit/rpg/test_mechanic_owners.py`:
   - a mechanic, `story_arc`, in `PipelineMechanic`, with rows in `MECHANIC_OWNERS` and `CHANGE_WRITES`, for the
     player's own arc turns (Retry, Let it go, Begin, Decline). Story pace is a campaign setting: `rules/settings.py`
     owns it, as it owns every setting, and `rules/arc.py` reads it;
@@ -664,6 +725,10 @@ ends, and nothing tells the hero what they missed.
   - **`pressure: {id, delta}`**, new: a pressure moved, once, when the condition comes to hold. `rules/pressures.py`,
     which owns `PressuresMoved`, reads the holding effects at its step and emits the move with the cause
     `fact_effect`, as it does for the hero's levers today. The world tick's escalation then works as for any move.
+    **Provenance:** an effect a package wrote carries its source, the quest id and, for an act, the thread id, and
+    `PressuresMoved` carries it in its cause. The pressure keeps the source of its last move. When a dormant thread
+    wakes on that pressure, `rules/arc.py` credits the crossing to exactly that act. A world-authored effect has no
+    thread, so it credits none.
   - **`waive` gains `days`**, optional: the offer is free each time while the condition holds, for that many days
     after it came to hold. Without `days`, a waive is free once, as today. Act 1 of the Aurelia sample needs it for a
     month's room.
@@ -709,7 +774,7 @@ truth.
 On World Forge's Stories page, a **Main story** section with:
 - title, premise and question;
 - the force, picked from the world's factions, people and pressures;
-- its aims, and whether they are hidden;
+- its public aims and its hidden aims (`hidden_aims`);
 - the opening quests, picked from the world's quests;
 - tone.
 
@@ -740,9 +805,14 @@ first draft, Aurelia's, is `main-story-sample-aurelia.md`.
 - The published-world golden: unchanged in play for worlds without an arc; its diff is only the document version.
   The golden launches Aurelia's Gateborn opening, so once Aurelia's arc is published (Q-99), the golden's opening log
   changes too (Q-118: the seeds no longer enter it), and that diff is explained in the commit that publishes it.
-- Model gates, with Haiku at low effort (the gate model):
-  - the act writer on a scripted run that climbs from Personal to National (about 8 acts). It measures how many acts
-    fold and how many pass `ties_to_the_story`. A judge scores:
+- Model gates, on Sonnet 5.5 at low effort (owner, 2026-12-09: the act writer uses the default chat model, set to
+  Sonnet 5.5; Haiku low stayed below the craft target), run by `scripts/rpg_arc_eval.py` on a disposable
+  database (measurements in `docs/measurements/rpg-main-story-*.json`):
+  - the act writer on a scripted run that climbs from Personal to National (about 8 acts). Its benchmark is the
+    Aurelia sample's acts 1 and 2 (Q-122). Act 1 benchmarks natural dialogue, understated storytelling, personal
+    stakes, and an ordinary quest made interesting. Act 2 benchmarks investigation, several approaches, returning
+    people, conditional progress and failing forward. It measures how many acts fold, how many pass
+    `ties_to_the_story`, and how many are refused for route coherence. A judge scores:
     - coherence across acts;
     - whether the stakes widen naturally rather than jump;
     - whether returning people's changes follow from what happened (Q-109);
@@ -838,7 +908,23 @@ first draft, Aurelia's, is `main-story-sample-aurelia.md`.
 - **Waits:** at "Waits" pace, no ground is gained across 10 days.
 - **Rewind:** undoing the turn that ended an act drops the pending `gm_arc_act` (`rewind.md`). A job still running
   when its turn is undone returns a proposal whose revision is not in the new timeline, and the fold refuses it, even
-  though its act number is the next one.
+  though its act number is the next one. Undoing the turn on which a `pressure` effect fired restores the pressure,
+  its source and any dormant thread it woke, and no crossing record survives from the undone timeline.
+- **Epic facts, finale only (Q-119):** a main thread's Epic act that is not the finale sets `gate_fate` and is
+  refused. A side thread's Epic act setting it is refused. The finale sets it, and the world's effects answer.
+- **Runway's invariant:** after each main-thread fold, acts left ≥ tiers left. A main thread's act 20 without
+  `finale: true` is refused.
+- **Closed act (Q-120):** a held act is closed by another thread's act through a named crossing. The thread records
+  the interruption, and a replacement act with the same number is written from the closing facts. An accepted act
+  is not closed by the same effect. A force move that closes an act is refused.
+- **Woven or grown (Q-121):** a woven story with a loose end is never proposed for growth. The same story, with the
+  weave roll failing, grows.
+- **Dormant pauses neglect:** a side thread at ground 8 for 10 days falls asleep, wakes 20 days later, and does not
+  fade on its first day awake. Neglect counts again from when it is next at 8.
+- **Giverless seed:** act 1 ends with the hero in Starfall Village, and *Voices in the Phone* is offered on the next
+  turn, once.
+- **Route coherence:** an act with a way that needs an item no way gives and no place holds, a fact nothing sets, or
+  an ending that no way can reach is refused.
 - **Hidden parts:** an act whose stage 2 told line names the force before any way reveals it is refused. A way with
   `reveals: [force]` names it, and folds. "Glass beads" and "glass-buttoned" in an Aurelia act do not match "the Glass
   Synod".
@@ -857,6 +943,21 @@ first draft, Aurelia's, is `main-story-sample-aurelia.md`.
 7. Sequels.
 
 The section holds a list of threads from step 1, so step 6 adds behaviour, not a new document shape.
+
+**The first milestone** is steps 1 to 4 proven on one complete scripted main thread, before any side thread is built.
+It covers:
+1. campaign creation and act 1;
+2. acts progressing and folding, with every check;
+3. facts, reveals and returning people;
+4. the clock and its moves;
+5. a finale that sets a real world fact (Aurelia's `gate_fate`), which the world's own effects answer.
+
+No new narrative feature is added before it works in a real simulation.
+
+**Threads do not depend on the main story.** Step 6 is built and tested in a campaign with no main thread as well as
+with one. Growing, waking, crossing between two side threads, and fading all work without a main thread.
+`rules/arc.py` treats the main thread as a thread with `main: true` and two extra rules (the finale at Epic, the
+loss at 10), not as the root the others hang from.
 
 ## Out of scope
 
@@ -912,6 +1013,17 @@ here.
 | ID | Decision |
 |----|----------|
 | Q-115 | Stalled (the model failed), neglected (the player left it) and dormant (the story waits on a condition) are separate states. A stalled thread never fades by itself: it retries daily and offers Retry or Let it go. A neglected side thread fades after 14 days at ground 8. A dormant thread wakes on its condition or fades after 30 days. Replaces Q-111's 7-day fade. |
-| Q-116 | A thread's card first carries a working title, the revealing act's; it takes the throughline's title when an act reveals it, keeping the first in its history. (Either way was acceptable to the review; this is Claude's choice, open to the owner's overruling.) |
+| Q-116 | A thread's card first carries a working title, the revealing act's; it takes the throughline's title when an act reveals it, keeping the first in its history. The retitle happens with the revelation that explains it, never as a bare rename. (Claude's choice; the owner kept it, 2026-12-08.) |
 | Q-117 | The quality gate's judge also scores three things. First, emotional continuity: the epic end keeps the people met when the hero was nobody. Second, influence earned on the page. Third, a finale whose choices the hero understands. A great revelation may take more than one act at its tier: that is the guideline's room, not a rule. |
-| Q-118 | While a main thread runs, the opening puts only its intro quests, the arc's opening and the player's own chosen hook in the log. Its other story seeds stay world quests, offered in play by their givers. A seed with no giver is offered after act 1 ends, the first time the hero is at one of its places (Claude's extension, open to the owner's overruling). |
+| Q-118 | While a main thread runs, the opening puts only its intro quests, the arc's opening and the player's own chosen hook in the log. Its other story seeds stay world quests, offered in play by their givers. A seed with no giver is withheld, not removed: it is offered once, on the first turn after act 1 ends that finds the hero at one of its places, including a place they are already at. (Claude's extension; the owner kept it, 2026-12-08.) |
+
+## Owner decisions: the plan's last review (2026-12-08)
+
+The owner gave a verdict on the fourth draft of the sample and a review of the plan.
+
+| ID | Decision |
+|----|----------|
+| Q-119 | Only the main thread's finale (Epic, `finale: true`) may set an author's `epic_facts`. Other Epic acts, and every side thread's act, are refused if they try. A main thread's act 20 must be marked `finale: true`, and the runway's invariant (acts left at least tiers left) is asserted after every main-thread fold. |
+| Q-120 | A fact effect may close an act only while it is held or offered; an accepted act runs to its own end. A closing changes that act's thread, so it comes only from that thread's act, another thread's act through a crossing, or a world effect the author wrote; a force move never closes an act. A closed act is recorded as an interruption and replaced at once by an act written from the closing facts. |
+| Q-121 | A story is woven or grown, never both. A woven story belongs to that thread and is never proposed for growth; a story whose weave did not happen stays free to grow. |
+| Q-122 | The fourth draft's acts 1 and 2 are the act writer's quality benchmark: act 1 for dialogue, understatement and personal stakes; act 2 for investigation, several approaches, returning people and failing forward. The fold checks route coherence: every way reachable, every ending reachable. The writer's standing instructions keep the sample's philosophy: no escalation for its own sake, no forced convergence, no unearned importance, and the ordinary beginning kept in the end. Brindle's `shards` hook is added to Aurelia. The first milestone is one complete scripted main thread through to a finale that sets a world fact. Side threads must work without a main thread. |

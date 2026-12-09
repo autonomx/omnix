@@ -44,12 +44,9 @@ def test_companion_takes_a_command_and_leaves(launch, world) -> None:
 def test_quest_from_offer_to_reward(launch, world) -> None:
     play = launch(world)
     quests = play.quests()
-    assert quests["Voices in the Phone"]["status"] == "available"  # offered by the opening
+    # Aurelia's main story runs: the opening's giverless seed waits for its act 1 (main-story.md, Q-118).
+    assert "Voices in the Phone" not in quests and "The Hollow Meridian" not in quests
     assert quests["First Night in Aurelia"]["status"] == "active"
-
-    play.turn("I accept the quest Voices in the Phone.")
-    assert play.quests()["Voices in the Phone"]["status"] == "active"
-    assert "You take on the quest Voices in the Phone" in play.model.told()
 
     purse = play.purse()
     play.turn("go to Starfall Village")  # Aurelia's first night, step by step: the village, the guild, a companion

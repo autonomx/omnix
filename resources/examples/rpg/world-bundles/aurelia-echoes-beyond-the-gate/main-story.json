@@ -1,0 +1,17 @@
+{
+  "title": "The Meridian Tithe",
+  "premise": "The Meridian Gate is waking after nine centuries, and the Earthborn come through faster every season. Someone has worked out that what they carry is worth more than they are.",
+  "question": "Who decides what the Gate becomes (closed, opened, or a guarded bridge), and what will it cost the people who come through it?",
+  "force": {
+    "id": "faction:glass-synod",
+    "aims": "Open a permanent gate, and harvest transcendent memories.",
+    "hidden_aims": "The Synod gathers Earth memories as a map, to tune the Hollow Meridian to Earth and make a permanent gate again, the thing whose collapse shattered Veyr. It works through others (carters, clerks, a court that needs money) and would rather a kingdom tear itself apart than be seen to act."
+  },
+  "opening": [
+    "quest:first-night-in-aurelia"
+  ],
+  "epic_facts": [
+    "gate_fate"
+  ],
+  "tone": "Wonder first, dread underneath. People matter more than monsters: few fights, hard choices. Teen rating, memory horror but no gore."
+}

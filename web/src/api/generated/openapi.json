@@ -2174,6 +2174,856 @@
         "title": "ApplyOperationsRequestBody",
         "type": "object"
       },
+      "ArcActLinked": {
+        "additionalProperties": false,
+        "description": "A thread's act folded in: its quest, its number and scope; the established scope rises to it at most.",
+        "properties": {
+          "act": {
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Act",
+            "type": "integer"
+          },
+          "cast": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cast",
+            "type": "array"
+          },
+          "finale": {
+            "default": false,
+            "title": "Finale",
+            "type": "boolean"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "replaces": {
+            "default": false,
+            "title": "Replaces",
+            "type": "boolean"
+          },
+          "scope": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_act_linked",
+            "default": "arc_act_linked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "quest_id",
+          "act",
+          "scope",
+          "type",
+          "finale",
+          "replaces",
+          "title"
+        ],
+        "title": "ArcActLinked",
+        "type": "object"
+      },
+      "ArcCandidateDropped": {
+        "additionalProperties": false,
+        "properties": {
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_candidate_dropped",
+            "default": "arc_candidate_dropped",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "type"
+        ],
+        "title": "ArcCandidateDropped",
+        "type": "object"
+      },
+      "ArcCandidateKept": {
+        "additionalProperties": false,
+        "description": "A growth that found no slot, kept for when one frees (section 7).",
+        "properties": {
+          "candidate": {
+            "additionalProperties": true,
+            "title": "Candidate",
+            "type": "object"
+          },
+          "type": {
+            "const": "arc_candidate_kept",
+            "default": "arc_candidate_kept",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ArcCandidateKept",
+        "type": "object"
+      },
+      "ArcCrossed": {
+        "additionalProperties": false,
+        "description": "Two threads met causally (Q-114): what they share, the act that made the connection, and what changed.",
+        "properties": {
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "thread_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Thread Ids",
+            "type": "array"
+          },
+          "through": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Through",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_crossed",
+            "default": "arc_crossed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_ids",
+          "quest_id",
+          "type",
+          "through"
+        ],
+        "title": "ArcCrossed",
+        "type": "object"
+      },
+      "ArcDormant": {
+        "additionalProperties": false,
+        "description": "A thread asleep until its condition holds (Q-115).",
+        "properties": {
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_dormant",
+            "default": "arc_dormant",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "additionalProperties": true,
+            "title": "Until",
+            "type": "object"
+          }
+        },
+        "required": [
+          "thread_id",
+          "minute",
+          "type"
+        ],
+        "title": "ArcDormant",
+        "type": "object"
+      },
+      "ArcEnded": {
+        "additionalProperties": false,
+        "description": "A thread ended by its finale (``resolved``) or its force's win (``lost``, the main thread's alone).",
+        "properties": {
+          "ending": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Ending",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "resolved",
+              "lost"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_ended",
+            "default": "arc_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "outcome",
+          "type",
+          "ending"
+        ],
+        "title": "ArcEnded",
+        "type": "object"
+      },
+      "ArcFaded": {
+        "additionalProperties": false,
+        "description": "A thread let go, neglected or asleep past its time (Q-115).",
+        "properties": {
+          "reason": {
+            "enum": [
+              "let_go",
+              "neglected",
+              "dormant_expired"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_faded",
+            "default": "arc_faded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "reason",
+          "type"
+        ],
+        "title": "ArcFaded",
+        "type": "object"
+      },
+      "ArcFormed": {
+        "additionalProperties": false,
+        "description": "A premise's main thread receives its throughline from the first call (``gm_arc_start``), and runs.",
+        "properties": {
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "throughline": {
+            "additionalProperties": true,
+            "title": "Throughline",
+            "type": "object"
+          },
+          "type": {
+            "const": "arc_formed",
+            "default": "arc_formed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "type"
+        ],
+        "title": "ArcFormed",
+        "type": "object"
+      },
+      "ArcGroundChanged": {
+        "additionalProperties": false,
+        "description": "A thread's force gained or lost ground (section 4): the thresholds it fired for the first time, and the minute\nit stood at its cap from (none: no longer at it).",
+        "properties": {
+          "at_cap_since": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Cap Since"
+          },
+          "clock": {
+            "default": false,
+            "title": "Clock",
+            "type": "boolean"
+          },
+          "delta": {
+            "maximum": 10,
+            "minimum": -10,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "fired": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fired",
+            "type": "array"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Reason",
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_ground_changed",
+            "default": "arc_ground_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "delta",
+          "type",
+          "clock",
+          "reason",
+          "minute"
+        ],
+        "title": "ArcGroundChanged",
+        "type": "object"
+      },
+      "ArcJobWanted": {
+        "additionalProperties": false,
+        "description": "The game master is asked for a thread's next piece (an act, a force move, a premise's start, a sequel, a\ngrowth), bound to the revision of the turn that asked: a proposal from another timeline is refused (section 3).\nA growth's ``thread_id`` is the id the grown thread would take; it waits in the section's ``growing``.",
+        "properties": {
+          "act": {
+            "default": 0,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Act",
+            "type": "integer"
+          },
+          "job": {
+            "enum": [
+              "act",
+              "move",
+              "start",
+              "sequel",
+              "grow"
+            ],
+            "title": "Job",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "quest_id": {
+            "default": "",
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_job_wanted",
+            "default": "arc_job_wanted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "job",
+          "revision",
+          "minute",
+          "type",
+          "act",
+          "quest_id"
+        ],
+        "title": "ArcJobWanted",
+        "type": "object"
+      },
+      "ArcMerged": {
+        "additionalProperties": false,
+        "description": "A thread became part of another (Q-114): both records are kept.",
+        "properties": {
+          "from_thread": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "From Thread",
+            "type": "string"
+          },
+          "into": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Into",
+            "type": "string"
+          },
+          "quest_id": {
+            "default": "",
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_merged",
+            "default": "arc_merged",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_thread",
+          "into",
+          "type",
+          "quest_id"
+        ],
+        "title": "ArcMerged",
+        "type": "object"
+      },
+      "ArcProgressed": {
+        "additionalProperties": false,
+        "description": "A stage of a thread's current act completed: the clock reads when (section 4).",
+        "properties": {
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_progressed",
+            "default": "arc_progressed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "minute",
+          "type"
+        ],
+        "title": "ArcProgressed",
+        "type": "object"
+      },
+      "ArcRecorded": {
+        "additionalProperties": false,
+        "description": "An entry of a thread's record: an act's ending, a force move, a woven story's ending, an interruption, a\nrecurring person's line (section 2).",
+        "properties": {
+          "entry": {
+            "additionalProperties": true,
+            "title": "Entry",
+            "type": "object"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_recorded",
+            "default": "arc_recorded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "type"
+        ],
+        "title": "ArcRecorded",
+        "type": "object"
+      },
+      "ArcResumed": {
+        "additionalProperties": false,
+        "properties": {
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_resumed",
+            "default": "arc_resumed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "type"
+        ],
+        "title": "ArcResumed",
+        "type": "object"
+      },
+      "ArcRetitled": {
+        "additionalProperties": false,
+        "description": "The card takes the throughline's title (Q-116); the working title stays in its history.",
+        "properties": {
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_retitled",
+            "default": "arc_retitled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "title",
+          "type"
+        ],
+        "title": "ArcRetitled",
+        "type": "object"
+      },
+      "ArcRevealed": {
+        "additionalProperties": false,
+        "description": "A part of a thread's throughline the hero now knows (Q-105): its way's told line said it.",
+        "properties": {
+          "link": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Link",
+            "type": "string"
+          },
+          "part": {
+            "enum": [
+              "link",
+              "title",
+              "premise",
+              "question",
+              "force"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_revealed",
+            "default": "arc_revealed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "part",
+          "type",
+          "link",
+          "title"
+        ],
+        "title": "ArcRevealed",
+        "type": "object"
+      },
+      "ArcSequelAnswered": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "enum": [
+              "begin",
+              "decline"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_sequel_answered",
+            "default": "arc_sequel_answered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "answer",
+          "type"
+        ],
+        "title": "ArcSequelAnswered",
+        "type": "object"
+      },
+      "ArcSequelOffered": {
+        "additionalProperties": false,
+        "description": "A sequel to an ended main thread (section 6): its hidden throughline and the one line offered.",
+        "properties": {
+          "offer": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Offer",
+            "type": "string"
+          },
+          "sequel": {
+            "additionalProperties": true,
+            "title": "Sequel",
+            "type": "object"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_sequel_offered",
+            "default": "arc_sequel_offered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "offer",
+          "type"
+        ],
+        "title": "ArcSequelOffered",
+        "type": "object"
+      },
+      "ArcStalled": {
+        "additionalProperties": false,
+        "description": "A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries.",
+        "properties": {
+          "failed_days": {
+            "minimum": 1,
+            "title": "Failed Days",
+            "type": "integer"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_stalled",
+            "default": "arc_stalled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "failed_days",
+          "minute",
+          "type"
+        ],
+        "title": "ArcStalled",
+        "type": "object"
+      },
+      "ArcStarted": {
+        "additionalProperties": false,
+        "description": "A story thread begins (section 1, 7): its whole first row (source, main, throughline, scope), ``forming`` for a\npremise's main thread until its first call folds, else ``running``.",
+        "properties": {
+          "source": {
+            "enum": [
+              "author",
+              "premise",
+              "sequel",
+              "grown",
+              "pledge",
+              "director"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "thread": {
+            "additionalProperties": true,
+            "title": "Thread",
+            "type": "object"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_started",
+            "default": "arc_started",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "source",
+          "type"
+        ],
+        "title": "ArcStarted",
+        "type": "object"
+      },
+      "ArcWoke": {
+        "additionalProperties": false,
+        "properties": {
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_woke",
+            "default": "arc_woke",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "type"
+        ],
+        "title": "ArcWoke",
+        "type": "object"
+      },
+      "ArcWoven": {
+        "additionalProperties": false,
+        "description": "A story quest tied into a thread (section 5).",
+        "properties": {
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Thread Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arc_woven",
+            "default": "arc_woven",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "quest_id",
+          "type"
+        ],
+        "title": "ArcWoven",
+        "type": "object"
+      },
       "ArchiveCharacterResponse": {
         "properties": {
           "character": {
@@ -17477,6 +18327,101 @@
         "title": "EmailSettingsWrite",
         "type": "object"
       },
+      "EncounterAdvanced": {
+        "additionalProperties": false,
+        "description": "A wayside encounter as the turn leaves it (who the hero helped, the fight it led to).",
+        "properties": {
+          "encounter": {
+            "additionalProperties": true,
+            "title": "Encounter",
+            "type": "object"
+          },
+          "type": {
+            "const": "encounter_advanced",
+            "default": "encounter_advanced",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EncounterAdvanced",
+        "type": "object"
+      },
+      "EncounterEnded": {
+        "additionalProperties": false,
+        "description": "A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those\n``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where\nthey were met.",
+        "properties": {
+          "encounter_id": {
+            "minLength": 1,
+            "title": "Encounter Id",
+            "type": "string"
+          },
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "kept": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kept",
+            "type": "array"
+          },
+          "outcome": {
+            "default": "",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "type": {
+            "const": "encounter_ended",
+            "default": "encounter_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "encounter_id",
+          "type",
+          "outcome"
+        ],
+        "title": "EncounterEnded",
+        "type": "object"
+      },
+      "EncounterOpened": {
+        "additionalProperties": false,
+        "description": "A wayside encounter begins where the hero stands: the card drawn (taken from its region's deck), and its\nstrangers joining the world's people for as long as it lasts (``people``: each a person's row, and a seller's\n``provider`` and ``offers``), present with the hero.",
+        "properties": {
+          "encounter": {
+            "additionalProperties": true,
+            "title": "Encounter",
+            "type": "object"
+          },
+          "people": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "type": {
+            "const": "encounter_opened",
+            "default": "encounter_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EncounterOpened",
+        "type": "object"
+      },
       "EntryMet": {
         "additionalProperties": false,
         "description": "An entry of the world the hero now knows (evolution roadmap EV-1): a person or creature met, a place\nvisited, a thing held, a quest or group heard of. A stronger kind replaces a weaker one, never the reverse.",
@@ -18881,6 +19826,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/PlaceEffect"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pressure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PressureEffect"
               },
               {
                 "type": "null"
@@ -45334,6 +46289,29 @@
         "title": "PresentationHints",
         "type": "object"
       },
+      "PressureEffect": {
+        "additionalProperties": false,
+        "description": "A pressure moved once, when the effect's condition comes to hold (main-story.md, ``rules/pressures.py``).",
+        "properties": {
+          "delta": {
+            "maximum": 25,
+            "minimum": -25,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "delta"
+        ],
+        "title": "PressureEffect",
+        "type": "object"
+      },
       "PressureLever": {
         "additionalProperties": false,
         "properties": {
@@ -51354,6 +52332,20 @@
               }
             ],
             "title": "Settings"
+          },
+          "story": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story"
           },
           "text": {
             "anyOf": [
@@ -62065,6 +63057,117 @@
           "worlds"
         ],
         "title": "RpgWorldListResponse",
+        "type": "object"
+      },
+      "RpgWorldMainStoryBody": {
+        "additionalProperties": false,
+        "description": "An author's main story (main-story.md): checked against the world's latest revision when saved.",
+        "properties": {
+          "epic_facts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Epic Facts",
+            "type": "array"
+          },
+          "force": {
+            "additionalProperties": true,
+            "title": "Force",
+            "type": "object"
+          },
+          "opening": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Opening",
+            "type": "array"
+          },
+          "premise": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Premise",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "tone": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "premise",
+          "question",
+          "force"
+        ],
+        "title": "RpgWorldMainStoryBody",
+        "type": "object"
+      },
+      "RpgWorldMainStoryResponse": {
+        "additionalProperties": true,
+        "description": "World Forge's main story: as saved, whether it still fits the latest revision, and what the form may name.",
+        "properties": {
+          "choices": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Choices",
+            "type": "object"
+          },
+          "main_story": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Story"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "problem": {
+            "default": "",
+            "title": "Problem",
+            "type": "string"
+          },
+          "published": {
+            "default": false,
+            "title": "Published",
+            "type": "boolean"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "published",
+          "main_story",
+          "problem",
+          "choices"
+        ],
+        "title": "RpgWorldMainStoryResponse",
         "type": "object"
       },
       "RpgWorldMapAtlasResponse": {
@@ -77804,6 +78907,28 @@
               "discriminator": {
                 "mapping": {
                   "ability_used": "#/components/schemas/AbilityUsed",
+                  "arc_act_linked": "#/components/schemas/ArcActLinked",
+                  "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
+                  "arc_candidate_kept": "#/components/schemas/ArcCandidateKept",
+                  "arc_crossed": "#/components/schemas/ArcCrossed",
+                  "arc_dormant": "#/components/schemas/ArcDormant",
+                  "arc_ended": "#/components/schemas/ArcEnded",
+                  "arc_faded": "#/components/schemas/ArcFaded",
+                  "arc_formed": "#/components/schemas/ArcFormed",
+                  "arc_ground_changed": "#/components/schemas/ArcGroundChanged",
+                  "arc_job_wanted": "#/components/schemas/ArcJobWanted",
+                  "arc_merged": "#/components/schemas/ArcMerged",
+                  "arc_progressed": "#/components/schemas/ArcProgressed",
+                  "arc_recorded": "#/components/schemas/ArcRecorded",
+                  "arc_resumed": "#/components/schemas/ArcResumed",
+                  "arc_retitled": "#/components/schemas/ArcRetitled",
+                  "arc_revealed": "#/components/schemas/ArcRevealed",
+                  "arc_sequel_answered": "#/components/schemas/ArcSequelAnswered",
+                  "arc_sequel_offered": "#/components/schemas/ArcSequelOffered",
+                  "arc_stalled": "#/components/schemas/ArcStalled",
+                  "arc_started": "#/components/schemas/ArcStarted",
+                  "arc_woke": "#/components/schemas/ArcWoke",
+                  "arc_woven": "#/components/schemas/ArcWoven",
                   "area_detailed": "#/components/schemas/AreaDetailed",
                   "attributes_worn": "#/components/schemas/AttributesWorn",
                   "augment_installed": "#/components/schemas/AugmentInstalled",
@@ -77829,6 +78954,9 @@
                   "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
                   "effect_ended": "#/components/schemas/EffectEnded",
                   "effect_gained": "#/components/schemas/EffectGained",
+                  "encounter_advanced": "#/components/schemas/EncounterAdvanced",
+                  "encounter_ended": "#/components/schemas/EncounterEnded",
+                  "encounter_opened": "#/components/schemas/EncounterOpened",
                   "entry_met": "#/components/schemas/EntryMet",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
@@ -77901,6 +79029,7 @@
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "turn_counted": "#/components/schemas/TurnCounted",
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
+                  "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
                   "world_ticked": "#/components/schemas/WorldTicked"
                 },
@@ -78206,6 +79335,84 @@
                 },
                 {
                   "$ref": "#/components/schemas/DirectionAnswered"
+                },
+                {
+                  "$ref": "#/components/schemas/WaysideCardAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/EncounterOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/EncounterAdvanced"
+                },
+                {
+                  "$ref": "#/components/schemas/EncounterEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcStarted"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcFormed"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcActLinked"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcRevealed"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcRetitled"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcProgressed"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcGroundChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcRecorded"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcJobWanted"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcWoven"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcCrossed"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcMerged"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcCandidateKept"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcCandidateDropped"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcStalled"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcResumed"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcDormant"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcWoke"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcFaded"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcSequelOffered"
+                },
+                {
+                  "$ref": "#/components/schemas/ArcSequelAnswered"
                 }
               ]
             },
@@ -82019,6 +83226,19 @@
       "WaiveEffect": {
         "additionalProperties": false,
         "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 90,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
           "offer": {
             "maxLength": 80,
             "minLength": 1,
@@ -82118,6 +83338,43 @@
           "quality"
         ],
         "title": "WaterskinChanged",
+        "type": "object"
+      },
+      "WaysideCardAdded": {
+        "additionalProperties": false,
+        "description": "An encounter the game master cast for a region's roads (encounters.md, Q-86 to Q-90), checked by code, added to\nthe region's deck; arriving somewhere wild there may draw it. The deck's cards that can no longer be met (``dropped``:\na stranger a town has since given the same name) leave it.",
+        "properties": {
+          "card": {
+            "additionalProperties": true,
+            "title": "Card",
+            "type": "object"
+          },
+          "dropped": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "region_id": {
+            "minLength": 1,
+            "title": "Region Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "wayside_card_added",
+            "default": "wayside_card_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region_id",
+          "type",
+          "dropped"
+        ],
+        "title": "WaysideCardAdded",
         "type": "object"
       },
       "WhereaboutsChanged": {
@@ -106743,6 +108000,138 @@
           }
         },
         "summary": "Rpg Lore Review Decide",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/main-story": {
+      "delete": {
+        "operationId": "rpg_world_remove_main_story_api_rpg_worlds__world_id__main_story_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMainStoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Remove Main Story",
+        "tags": [
+          "rpg-world"
+        ]
+      },
+      "get": {
+        "operationId": "rpg_world_main_story_api_rpg_worlds__world_id__main_story_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMainStoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Main Story",
+        "tags": [
+          "rpg-world"
+        ]
+      },
+      "put": {
+        "operationId": "rpg_world_save_main_story_api_rpg_worlds__world_id__main_story_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgWorldMainStoryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldMainStoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Save Main Story",
         "tags": [
           "rpg-world"
         ]

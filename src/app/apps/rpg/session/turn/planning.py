@@ -15,7 +15,7 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
-                           "settings", "provision", "wayside"]
+                           "settings", "provision", "wayside", "story_arc"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).

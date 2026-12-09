@@ -435,9 +435,13 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         ],
         # The world's groups (its factions, unions, networks), by what the world says of them, for a question about
         # one ("what is the union?": the intent gate found none named in a world written as lore).
+        # A group's leader (a person's id) is the story threads' to guard and to judge: naming them before the force
+        # is revealed, and their fate at National stakes (main-story.md, 2 and 2b).
         "groups": {clean_text(row.get("id")): {"name": clean_text(row.get("name")),
                                           "summary": clean_text(row.get("summary") or row.get("agenda")
-                                                           or row.get("description"))}
+                                                           or row.get("description")),
+                                          **({"leader": clean_text(row.get("leader"))}
+                                             if clean_text(row.get("leader")) else {})}
                    for row in [*_rows(canon.get("factions")), *lore_rows(canon, "groups")]
                    if clean_text(row.get("id")) and clean_text(row.get("name"))},
         "offers": offers,
@@ -747,11 +751,14 @@ def opening_kit(
     }
 
 
-def opening_quests(revision: Any, scenario: Any, *, lead_seed_id: str = "") -> list[dict[str, Any]]:
+def opening_quests(revision: Any, scenario: Any, *, lead_seed_id: str = "", story_running: bool = False,
+                   arc_opening: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     """The quest log at the opening: the world's intro quests, then the quests the opening's story seeds lead to.
 
     ``lead_seed_id`` names the seed the player chose to start with (a classic new game's opening hook): its quest
-    leads the log, and is the active one.
+    leads the log, and is the active one. While a main story runs (``story_running``; main-story.md, Q-118) only the
+    intro quests, the arc's opening quests and the seed the player picked enter it: the other seeds stay world quests
+    their givers may offer in play (``withheld_seeds``).
     """
 
     canon = _mapping(getattr(revision, "canon", None))
@@ -772,10 +779,36 @@ def opening_quests(revision: Any, scenario: Any, *, lead_seed_id: str = "") -> l
     for seed_id in seed_ids:
         seed = _mapping(seeds.get(seed_id))
         quest = quests.get(clean_text(seed.get("quest_id")))
+        if story_running and seed_id != lead_seed_id:  # the small start is not undone (Q-118)
+            continue
         if quest and all(quest is not existing for existing, _ in ordered):
             ordered.append((quest, clean_text(seed.get("hook"))))
+    for quest_id in arc_opening if story_running else ():  # the arc's prologue (main-story.md, 1)
+        quest = quests.get(clean_text(quest_id))
+        if quest and all(quest is not existing for existing, _ in ordered):
+            ordered.append((quest, ""))
     return [{**world_quest_row(quest, start, hook=hook), "status": "active" if index == 0 else "available"}
             for index, (quest, hook) in enumerate(ordered)]
+
+
+def withheld_seeds(revision: Any, scenario: Any, *, lead_seed_id: str = "",
+                   arc_opening: tuple[str, ...] = ()) -> list[str]:
+    """The opening's seed quests a running main story holds back that have no giver to offer them (Q-118): each comes
+    later as an event, after the main story's act 1 (``rules/arc/setup.withheld_offers``). A finale's seed stays held
+    back (Q-102)."""
+    canon = _mapping(getattr(revision, "canon", None))
+    quests = {clean_text(row.get("id")): row for row in _rows(canon.get("quests")) if clean_text(row.get("id"))}
+    seeds = {clean_text(row.get("id")): row for row in getattr(revision, "adventure_seeds", ()) or () if isinstance(row, Mapping)}
+    held = []
+    for seed_id in (clean_text(seed) for seed in getattr(scenario, "opening_seed_ids", ()) or ()):
+        quest_id = clean_text(_mapping(seeds.get(seed_id)).get("quest_id"))
+        quest = _mapping(quests.get(quest_id))
+        if seed_id == lead_seed_id or quest_id in arc_opening or not quest:
+            continue
+        if clean_text(quest.get("tier")) in {"finale", "intro"} or clean_text(quest.get("giver_id")):
+            continue
+        held.append(quest_id)
+    return held
 
 
 def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> dict[str, Any]:
@@ -819,6 +852,7 @@ __all__ = [
     "location_label",
     "opening_kit",
     "opening_quests",
+    "withheld_seeds",
     "picked_starting_items",
     "published_locations",
     "session_world_model",

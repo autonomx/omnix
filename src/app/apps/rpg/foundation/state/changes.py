@@ -1045,6 +1045,213 @@ class EncounterEnded(_Change):
     gone: list[str] = Field(default_factory=list)
 
 
+# -- story threads: a campaign's main story and the threads beside it (docs/rpg/design/main-story.md) ------------
+
+ArcSource = Literal["author", "premise", "sequel", "grown", "pledge", "director"]
+ARC_SCOPES = ("personal", "local", "regional", "national", "ancient", "epic")  # the scope ladder (Q-104), in order
+ARC_SIDE_THREADS = 2  # unresolved threads beside the main one (Q-111)
+ARC_UNRESOLVED = frozenset({"forming", "running", "stalled", "dormant"})  # the statuses that hold a slot (Q-111)
+ArcPart = Literal["link", "title", "premise", "question", "force"]
+ArcJob = Literal["act", "move", "start", "sequel", "grow"]
+
+
+class ArcStarted(_Change):
+    """A story thread begins (section 1, 7): its whole first row (source, main, throughline, scope), ``forming`` for a
+    premise's main thread until its first call folds, else ``running``."""
+
+    type: Literal["arc_started"] = "arc_started"
+    thread_id: str = Field(min_length=1, max_length=120)
+    source: ArcSource
+    thread: dict[str, Any] = Field(default_factory=dict)
+
+
+class ArcFormed(_Change):
+    """A premise's main thread receives its throughline from the first call (``gm_arc_start``), and runs."""
+
+    type: Literal["arc_formed"] = "arc_formed"
+    thread_id: str = Field(min_length=1, max_length=120)
+    throughline: dict[str, Any] = Field(default_factory=dict)
+    notes: list[str] = Field(default_factory=list)
+
+
+class ArcActLinked(_Change):
+    """A thread's act folded in: its quest, its number and scope; the established scope rises to it at most."""
+
+    type: Literal["arc_act_linked"] = "arc_act_linked"
+    thread_id: str = Field(min_length=1, max_length=120)
+    quest_id: str = Field(min_length=1)
+    act: int = Field(ge=1, le=20)
+    scope: str = Field(min_length=1, max_length=20)
+    notes: list[str] = Field(default_factory=list)  # the act's loose ends, private to the thread's writer
+    finale: bool = False
+    replaces: bool = False  # a replacement for an act closed by another story (Q-120)
+    title: str = Field(default="", max_length=120)
+    cast: list[str] = Field(default_factory=list)  # everyone the act's package names by id (section 2a)
+    places: list[str] = Field(default_factory=list)
+
+
+class ArcRevealed(_Change):
+    """A part of a thread's throughline the hero now knows (Q-105): its way's told line said it."""
+
+    type: Literal["arc_revealed"] = "arc_revealed"
+    thread_id: str = Field(min_length=1, max_length=120)
+    part: ArcPart
+    link: str = Field(default="", max_length=300)  # the link's working premise, when the part is the link
+    title: str = Field(default="", max_length=120)  # the card's working title, the revealing act's (Q-116)
+
+
+class ArcRetitled(_Change):
+    """The card takes the throughline's title (Q-116); the working title stays in its history."""
+
+    type: Literal["arc_retitled"] = "arc_retitled"
+    thread_id: str = Field(min_length=1, max_length=120)
+    title: str = Field(min_length=1, max_length=120)
+
+
+class ArcProgressed(_Change):
+    """A stage of a thread's current act completed: the clock reads when (section 4)."""
+
+    type: Literal["arc_progressed"] = "arc_progressed"
+    thread_id: str = Field(min_length=1, max_length=120)
+    minute: int = Field(ge=0)
+
+
+class ArcGroundChanged(_Change):
+    """A thread's force gained or lost ground (section 4): the thresholds it fired for the first time, and the minute
+    it stood at its cap from (none: no longer at it)."""
+
+    type: Literal["arc_ground_changed"] = "arc_ground_changed"
+    thread_id: str = Field(min_length=1, max_length=120)
+    delta: int = Field(ge=-10, le=10)
+    clock: bool = False  # gained by the clock: the next interval counts from ``minute``
+    reason: str = Field(default="", max_length=80)
+    fired: list[int] = Field(default_factory=list)
+    at_cap_since: int | None = None
+    minute: int = Field(default=0, ge=0)
+
+
+class ArcRecorded(_Change):
+    """An entry of a thread's record: an act's ending, a force move, a woven story's ending, an interruption, a
+    recurring person's line (section 2)."""
+
+    type: Literal["arc_recorded"] = "arc_recorded"
+    thread_id: str = Field(min_length=1, max_length=120)
+    entry: dict[str, Any] = Field(default_factory=dict)
+
+
+class ArcJobWanted(_Change):
+    """The game master is asked for a thread's next piece (an act, a force move, a premise's start, a sequel, a
+    growth), bound to the revision of the turn that asked: a proposal from another timeline is refused (section 3).
+    A growth's ``thread_id`` is the id the grown thread would take; it waits in the section's ``growing``."""
+
+    type: Literal["arc_job_wanted"] = "arc_job_wanted"
+    thread_id: str = Field(min_length=1, max_length=120)
+    job: ArcJob
+    act: int = Field(default=0, ge=0, le=20)
+    revision: int = Field(ge=0)
+    minute: int = Field(ge=0)
+    quest_id: str = ""  # a growth's finished story
+
+
+class ArcWoven(_Change):
+    """A story quest tied into a thread (section 5)."""
+
+    type: Literal["arc_woven"] = "arc_woven"
+    thread_id: str = Field(min_length=1, max_length=120)
+    quest_id: str = Field(min_length=1)
+
+
+class ArcCrossed(_Change):
+    """Two threads met causally (Q-114): what they share, the act that made the connection, and what changed."""
+
+    type: Literal["arc_crossed"] = "arc_crossed"
+    thread_ids: list[str] = Field(min_length=2, max_length=2)
+    through: str = Field(default="", max_length=200)
+    quest_id: str = Field(min_length=1)
+    changes: list[str] = Field(default_factory=list)
+
+
+class ArcMerged(_Change):
+    """A thread became part of another (Q-114): both records are kept."""
+
+    type: Literal["arc_merged"] = "arc_merged"
+    from_thread: str = Field(min_length=1, max_length=120)
+    into: str = Field(min_length=1, max_length=120)
+    quest_id: str = ""
+
+
+class ArcCandidateKept(_Change):
+    """A growth that found no slot, kept for when one frees (section 7)."""
+
+    type: Literal["arc_candidate_kept"] = "arc_candidate_kept"
+    candidate: dict[str, Any] = Field(default_factory=dict)
+
+
+class ArcCandidateDropped(_Change):
+    type: Literal["arc_candidate_dropped"] = "arc_candidate_dropped"
+    quest_id: str = Field(min_length=1)
+
+
+class ArcStalled(_Change):
+    """A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries."""
+
+    type: Literal["arc_stalled"] = "arc_stalled"
+    thread_id: str = Field(min_length=1, max_length=120)
+    failed_days: int = Field(ge=1)
+    minute: int = Field(ge=0)
+
+
+class ArcResumed(_Change):
+    type: Literal["arc_resumed"] = "arc_resumed"
+    thread_id: str = Field(min_length=1, max_length=120)
+
+
+class ArcDormant(_Change):
+    """A thread asleep until its condition holds (Q-115)."""
+
+    type: Literal["arc_dormant"] = "arc_dormant"
+    thread_id: str = Field(min_length=1, max_length=120)
+    until: dict[str, Any] = Field(default_factory=dict)
+    minute: int = Field(ge=0)
+
+
+class ArcWoke(_Change):
+    type: Literal["arc_woke"] = "arc_woke"
+    thread_id: str = Field(min_length=1, max_length=120)
+
+
+class ArcFaded(_Change):
+    """A thread let go, neglected or asleep past its time (Q-115)."""
+
+    type: Literal["arc_faded"] = "arc_faded"
+    thread_id: str = Field(min_length=1, max_length=120)
+    reason: Literal["let_go", "neglected", "dormant_expired"]
+
+
+class ArcEnded(_Change):
+    """A thread ended by its finale (``resolved``) or its force's win (``lost``, the main thread's alone)."""
+
+    type: Literal["arc_ended"] = "arc_ended"
+    thread_id: str = Field(min_length=1, max_length=120)
+    outcome: Literal["resolved", "lost"]
+    ending: str = Field(default="", max_length=600)
+
+
+class ArcSequelOffered(_Change):
+    """A sequel to an ended main thread (section 6): its hidden throughline and the one line offered."""
+
+    type: Literal["arc_sequel_offered"] = "arc_sequel_offered"
+    thread_id: str = Field(min_length=1, max_length=120)
+    offer: str = Field(min_length=1, max_length=300)
+    sequel: dict[str, Any] = Field(default_factory=dict)
+
+
+class ArcSequelAnswered(_Change):
+    type: Literal["arc_sequel_answered"] = "arc_sequel_answered"
+    thread_id: str = Field(min_length=1, max_length=120)
+    answer: Literal["begin", "decline"]
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -1061,7 +1268,10 @@ StateChange = Annotated[
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
-    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded,
+    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded
+    | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
+    | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
+    | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -63,7 +63,8 @@ def test_mechanics_change_real_state_and_survival_reads_whole_words(play) -> Non
     calls = len(play.model.calls)
     shown = play.turn("Check my quests")["visible_response"]["plain_text"]
     assert "Active quests: First Night in Aurelia" in shown
-    assert "Quests you could take on: Voices in the Phone, The Hollow Meridian" in shown
+    # Aurelia's main story runs, so the opening's other seeds wait (main-story.md, Q-118): nothing else is on offer.
+    assert "Voices in the Phone" not in shown and "The Hollow Meridian" not in shown
     # The intent call reads the line (EV-9); the game reads the answer off the campaign: no model rephrases it (RQ-2.5).
     assert play.model.roles(calls) == ["intent"]
 

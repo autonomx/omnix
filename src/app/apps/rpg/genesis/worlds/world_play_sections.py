@@ -360,6 +360,8 @@ class WaiveEffect(_Section):
     provider: str = Field(min_length=1)
     offer: str = Field(min_length=1, max_length=80)
     why: str = Field(default="", max_length=120)
+    # Free each time for this many days after its condition came to hold (main-story.md); none: free once.
+    days: int | None = Field(default=None, ge=1, le=90)
 
 
 class ClosesEffect(_Section):
@@ -375,6 +377,13 @@ class WhereaboutsEffect(_Section):
     npc: str = Field(min_length=1)
     location: str = ""  # none: gone
     activity: str = Field(default="", max_length=200)
+
+
+class PressureEffect(_Section):
+    """A pressure moved once, when the effect's condition comes to hold (main-story.md, ``rules/pressures.py``)."""
+
+    id: str = Field(min_length=1)
+    delta: int = Field(ge=-25, le=25)
 
 
 class StandingEffect(_Section):
@@ -393,7 +402,7 @@ class QuestEffect(_Section):
         return self
 
 
-_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest")
+_EFFECTS = ("price", "waive", "closes", "place", "whereabouts", "standing", "quest", "pressure")
 
 
 class FactEffect(_Section):
@@ -408,13 +417,14 @@ class FactEffect(_Section):
     whereabouts: WhereaboutsEffect | None = None
     standing: StandingEffect | None = None
     quest: QuestEffect | None = None
+    pressure: PressureEffect | None = None
     told: str = Field(default="", max_length=600)
 
     @model_validator(mode="after")
     def _one_effect(self) -> "FactEffect":
         if sum(getattr(self, effect) is not None for effect in _EFFECTS) != 1:
             raise ValueError("fact_effect_has_one_effect")
-        if (self.standing is not None or self.quest is not None) and not self.when:
+        if (self.standing is not None or self.quest is not None or self.pressure is not None) and not self.when:
             raise ValueError("fact_effect_once_needs_a_condition")
         return self
 
@@ -669,6 +679,8 @@ def play_section_findings(
                 unknown.append(f"play_section_unknown_person:fact_effects:{effect.whereabouts.npc}")
         if effect.standing is not None and effect.standing.group not in group_ids:
             unknown.append(f"play_section_unknown_group:fact_effects:{effect.standing.group}")
+        if effect.pressure is not None and effect.pressure.id not in {pressure.pressure_id for pressure in sections.pressures}:
+            unknown.append(f"play_section_unknown_pressure:fact_effects:{effect.pressure.id}")
         if effect.quest is not None and (effect.quest.opens or effect.quest.closes) not in quest_ids:
             unknown.append(f"play_section_unknown_quest:fact_effects:{effect.quest.opens or effect.quest.closes}")
     for members in sections.group_members:

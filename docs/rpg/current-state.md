@@ -115,17 +115,141 @@ The four strict xfails in the playthrough suite:
   A journey never kills (Q-85, owner 2026-12-08): the hero stops partway at `map_wayside.wayside_id` before health
   would drain (a night's time short of death once it drains) and goes on, or back, from there. Aurelia's 100-turn win rate
   (5 fights, all won) is pending in `test_balance.py` for the owner: a smaller sample's band, or more fights early.
-- Main story (Q-91 to Q-118 decided 2026-12-08; [main-story.md](design/main-story.md)): plan, not built. An
-  expanding story: it starts personal and hidden, and widens on a scope ladder enforced by code (Personal to Epic),
-  started by the world's author or the player's premise (its destination, not its start). The game master writes
-  each act from what happened. Returning people come back changed. Forces move on a clock and can win only at
-  national stakes. Several story threads run at once (Q-94 changed): one main and up to two grown from finished
-  stories, each standing on its own; crossings must be causal; merges keep both histories and the scope ladder;
-  at most 20 acts a thread, with a runway to Epic for the main thread; stalled, neglected and dormant threads are
-  distinct (Q-115); an opening's other seeds wait while a main thread runs (Q-118). Q-116 (working titles) is Claude's
-  call, open to the owner. The Aurelia sample
-  ([main-story-sample-aurelia.md](design/main-story-sample-aurelia.md)), second draft (act 2 in full, two Ancient acts),
-  waits on the owner's review before Vesper-9 and the starter town are drafted.
+- Main story (Q-91 to Q-122 decided 2026-12-08; [main-story.md](design/main-story.md)): built through the first
+  milestone, uncommitted (2026-12-08), document version 27. The `arc` section and its 22 changes, the `rules/arc/`
+  package (threads, setup, acts, turn, clock, growth, choices, view), the story pace setting, the act, start, move,
+  sequel and growth writers (`narration/game_master/arc_call.py`, five prompts), the act fold with the scope ladder,
+  the runway, the returning-person check, reveals and retitles, route coherence, crossings and merges, the way
+  fields (`on_failure`, `gives`, `reveals`) and the fact-effect additions (`pressure`, `waive` with `days`, in the
+  world's play sections too). A campaign begins its main thread at launch from the world's arc (World Forge's
+  Stories page: Main story) or the wizard's premise; while it runs the opening's other seeds wait (Q-118) and a
+  giverless one is offered after act 1. The Stories cards sit above the quest log (Retry, Let it go, Begin, Decline
+  as turns). Aurelia's arc (*The Meridian Tithe*) is published in its bundle (revision 7) with Brindle's `shards`
+  hook. The milestone test plays one scripted main thread from Personal to its Epic finale, which sets `gate_fate`
+  and the world's effects answer (`test_story_arc.py`).
+  Agent review, round 1 (12 findings, fixed). An act or start refused in its own timeline now stalls the thread, and
+  a job left waiting a whole day (an undone turn, a sequel that failed) is asked again under a new key. Neglect counts
+  from the latest of the cap, a stage and the offer. A crossing's `through`, a woven story and a sequel's offer name
+  no unrevealed title or force. The turn report drops a move's ground and an act's finale. A pressure force is named.
+  A hidden thread that offers a choice shows as "A story waits on the Game Master" among the Stories cards; the plan
+  put it in the Game Master panel. Returning people's lines (`returning`) reach the record. A wake credits the act
+  that set its fact.
+  The same pass found and fixed four more bugs:
+  - the act and start prompts did not render (unescaped braces);
+  - a pressure effect fired again when a fact was written again;
+  - a same-turn pressure move was invisible to the wake (tuple deltas);
+  - a way's `gives` named the item by its id.
+  Agent review, round 2 (7 findings, fixed). A force move's rumour and lines, an act's truth (unless its reveal
+  stage reveals the part) and a sequel's offer name nothing the hero has not learned of either story. The writers get
+  those names as `THREAD.unspoken`, and a single-word name matches only as written. A woven story is checked on what
+  its writer wrote. A pending move ends with its story. Seeds held for a main story that is let go are released.
+  Agent review, round 3 (2 findings, 2 low, fixed). A published world's launch now keeps each faction's
+  `leader`, so a group force's leader is guarded and the scope table's leader row applies. Campaigns made before this
+  lack it. A truth naming a hidden part needs every way of its reveal stage to reveal it. A person force's family name
+  is guarded. An interrupted act the hero never saw stays unnamed.
+  Agent review, round 4: satisfied, with six minor findings, all fixed. Two growths competing for one slot start one
+  thread and keep the other as a candidate (now tested). The reducer holds the two-side-thread limit too. A grown
+  thread's id carries a short hash, so stories whose slugs agree grow apart. The force (or its leader) met again stays
+  off the card until the force is revealed. World Forge's dead "hidden" checkbox is now a "What it hides" field
+  (`hidden_aims`). A failed Remove says so, and at most 10 opening quests can be picked. The golden's only change is
+  the dead `hidden` flag dropped from the main thread's force; all 32 stored documents compared. The playthrough's
+  200-turn goal-beats test failed once under two workers; it passed alone twice and in a later full two-worker run.
+  Not reproduced; cause unknown. The suspected cause was wrong: each import gets its own world id. The count does not
+  depend on the seed: six launches with different session seeds all reached 11 beats by day 36 (8 needed), every one
+  heard, and a later full two-worker run passed (206 tests). The one failure came before review rounds 5-7 changed how
+  the main story is checked and stored, and its output kept no traceback. A timing cause under load (work off the
+  turn's thread with the PostgreSQL job store) is not ruled out.
+  Agent review, round 5: satisfied, all round-4 fixes verified. Its five minor findings were fixed: the bundle's
+  `main-story.json` lost the dead `hidden` key, the epic facts are capped at 10 like the opening quests, the reducer and
+  the threads share one set of unresolved statuses, and tests now cover a group force's leader met again, a failed
+  read, a failed Remove and the quest cap.
+  Model gates (2026-12-08, Haiku low, `scripts/rpg_arc_eval.py`, `docs/measurements/rpg-main-story-*.json`). They
+  found two engine bugs, both fixed and tested: an act that sent the hero to talk to a person it invented was always
+  refused (the route check read the person's home from the wrong field), and an act whose link was revealed in its
+  reveal stage was refused for telling its truth early. They also found prompt gaps, now closed: the act example
+  lacked a scope, invented a creature, paired a talk with a check, ended on a National effect and never showed
+  `reveals`; the arc prompts never stated the stage range, empty ways, the new-entry limits, the knowledge price band,
+  `shares` values, who counts as returning, what a move's scope allows, the link rule and the history topics.
+  Agent review round 6 found three faults in the gate itself, all fixed with tests: its play never named the way
+  taken in a stage of several, so those ways' reveals never counted (which inflated the refusals for naming the
+  force); its leak check ran while the act was still held; and its route count matched the wrong messages. The
+  judge now reads the benchmark (the sample's acts 1 and 2). Round 7 then made the gate's play a real turn a
+  stage (the turn's consequences, fact-effect pulls and arc step, with rewards and the giver's thanks), and its tests
+  show the per-stage leak check runs and fires on a planted leak. Round 8 was satisfied; after it the gate also plays
+  lever pulls and checks the story's cards for unrevealed names after the reveal, with a control test for a link
+  that stays hidden. Three runs with the corrected gate (the last
+  turn-faithful; `rpg-main-story-2026-12-08.json` is that run, `rpg-main-story-climb-2026-12-08.json` the run that
+  climbed furthest):
+  - acts: 17 of 27 tries folded (63%), 13 of 19 acts on the first try; with three tries an act the climb's length
+    varies widely (it stalled at act 3, at act 7, and once climbed Local to National through act 9); the refusals
+    left vary (an effect above the act's scope, a returning person given no change, a reward outside the budget, a
+    missing link line, and once the hidden truth told early: a premise naming the sealed crate the truth turns on);
+  - premise first calls 7 of 9 within three tries; moves 4 of 5; growth 7 of 9 started, the rest declined;
+  - no world secret in a prompt in the two runs checked with the literal prompt match (an earlier run's sentence
+    matcher misfired on whole prompts and is not counted; the climb run checked folded acts only, not its three
+    refused tries); no truth or unrevealed name in the player's view or on a card;
+  - the act call takes 48-66 s (median), up to 86 s;
+  - quality below the target of 4: coherence 3-4, widening 2, returning 2-4, earned 2-4, craft 2-3. The judge says
+    the stakes repeat and climb slowly, and in the long climb the force and the question come out too early; the
+    finale criteria are not judged (the climb stops at National).
+  Runs 13 to 21 followed prompt and check changes from the owner's reviews of printed samples. The changes:
+  - the act writer is told the sample's pacing, each earlier act's stakes, what came out and who people are;
+  - a way does one mechanic a turn (checked);
+  - price effects take ids;
+  - the reveal ways find different things;
+  - shapes vary across acts;
+  - endings settle the stakes;
+  - loose ends are leads;
+  - the giver comes from a list of people the hero can be sent to (`acts.act_givers`), never the unrevealed force;
+  - "revealed" and "ending" are the rules' own facts, and an ending may read "revealed" on the act's last turn.
+
+  The gate's judge now reads the endings played. Its report counts tries per written act and refusals an act
+  repeats.
+
+  On Haiku low (runs 13 to 18), 5 to 8 acts were asked and 2 to 8 folded. Craft held at 2-3, and no run reached 4 on
+  every count. On Sonnet 5.5 low:
+  - run 19 wrote 6 of 6 acts first try, to National (judge 4/4/3/4/4);
+  - run 20 (`rpg-main-story-sonnet-scored-2026-12-08.json`) wrote 3 of 4 acts and stalled at act 4 on a standing
+    effect in a Regional act. It passed the quality target: coherence 5, widening 4, returning 4, earned 5, craft 4;
+  - run 21 (`rpg-main-story-sonnet-run21-2026-12-08.json`, after the giver list and variety rules) wrote 5 of 5 first try,
+    Personal to National, with no refusals, no leaks, and moves, premises and growth all folded. The judge gave
+    4/4/3/3/4: a princess gave the National act with no played reason, now a writer rule.
+
+  On the final code (review round 14 satisfied), measured 2026-12-08:
+  - Sonnet 5.5 low, run 22 (`rpg-main-story-sonnet-2026-12-08.json`): 6 of 6 acts first
+    try, Personal to National, no refusals or leaks, all moves, premises and growth folded. The judge gave 5/4/4/4/4,
+    which passes. Its weakness: the acts repeat one shape (a victim brought, the next middleman traced, a written
+    tally spelling out the scheme).
+  - Haiku low, run 23: stalled at act 3, 2 of 6 tries folded, judge 4/4/3/4/3. Refusals: the truth told before its
+    reveal (twice), no tie to the story, and once every way of a reveal stage setting the reserved "revealed" fact.
+    A reveal-stage way's own "revealed" row is now dropped, not refused: the rules set it as the way is taken
+    (`story._rules_reveal_dropped`; review round 15 satisfied).
+  - Haiku low, run 24 (`rpg-main-story-2026-12-08-final.json`): 8 of 9 tries folded, 7 first try, Personal to
+    National, no leaks; judge 4/4/4/4/3, so craft is still below 4. Its weakness: most acts reveal the plan through
+    someone who confesses it outright. The writer is now told that no one hands the hero the truth by confessing it.
+  - Haiku low, run 25 (`rpg-main-story-haiku-run25-2026-12-08.json`, with that rule): 8 of 12 tries folded, 6 first
+    try (two tries were provider failures), Personal to National, no leaks; act call median 85 s. Judge 4/3/4/4/2:
+    "acts 2 through 8 are structurally near-identical". Across runs 13 to 25 Haiku has not reached 4 on craft, and the
+    variety rules have not moved it; Sonnet 5.5 passes on the same code.
+
+  Owner, 2026-12-09: the act writer uses the default chat model (the story job's), which the owner sets to
+  Sonnet 5.5, and the main-story gate runs on Sonnet 5.5 (`rpg_arc_eval.py`'s default), not Haiku low.
+  Committed alone, apart from the concurrent play-screen and people work (2026-12-09). In the commit's own tree:
+  the RPG suites with the playthrough, the RPG unit suites, prompt and published-world goldens, the gate's
+  tests, permissions, all RPG web tests and the web typecheck pass; ruff clean; lint at its three non-RPG
+  findings. Two tests the main story had broken were fixed then: the Aurelia bundle test's counts (its
+  re-export added world revisions 6 and 7) and the entry-point inventory (the main-story routes);
+  `PERMISSIONS.md` was regenerated. `changes.py` is now over 1,200 lines (1,283), a split to come.
+  Found on the way, outside the main story (not fixed):
+  - stories, acts, director quests and invented quests store their reward as `{"xp", "currency"}`, which
+    `quest_rewards` never reads (it reads a `rewards` list), so each pays 50 xp a stage and none of its coin. The
+    director drafts show the player an xp the quest never pays;
+  - acts, stories, director quests, invented quests, invented sellers' prices and priced knowledge write silver =
+    copper // 100, where the economy counts 10 copper a silver. It is live for invented sellers: an item priced 150
+    copper sells for 60. Elsewhere it is unpaid or only spoken today.
+  Open: the narrator is not yet told a thread's revealed parts or the force's word (it sees the act as a story
+  quest's stage); the finale criteria, unjudged until a climb passes National; Vesper-9 and the starter town have
+  no arc yet.
 
 ## Open engineering work
 

@@ -514,6 +514,23 @@ class DirectionSection(Section):
                    extensions=_split(held, {"last_event_turn", "wishes", "directions"}))
 
 
+class ArcSection(Section):
+    """A campaign's story threads (docs/rpg/design/main-story.md): the main story and the threads beside it, each its
+    throughline, record, scope, clock and current act; and the growths waiting for a slot (``candidates``)."""
+
+    PATHS = (("simulation_state", "arc"),)
+
+    threads: list[dict[str, Any]] = Field(default_factory=list)
+    candidates: list[dict[str, Any]] = Field(default_factory=list)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> ArcSection:
+        held = _mapping(read_path(document, ("simulation_state", "arc")))
+        return cls(threads=[dict(row) for row in held.get("threads") or () if isinstance(row, Mapping)],
+                   candidates=[dict(row) for row in held.get("candidates") or () if isinstance(row, Mapping)],
+                   extensions=_split(held, {"threads", "candidates"}))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -549,6 +566,7 @@ SECTIONS: dict[str, type[Section]] = {
     "knowledge": KnowledgeSection,
     "facts": FactsSection,
     "direction": DirectionSection,
+    "arc": ArcSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 26
+CURRENT_SCHEMA_VERSION = 27
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -451,6 +451,15 @@ def _to_v26_wayside(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v27_arc(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 27 (docs/rpg/design/main-story.md, Q-91 to Q-122): story threads, none begun. A running campaign gets
+    no main story (Q-101); its stories may still grow side threads (Q-112)."""
+    simulation = _sections.simulation_state_of(document)
+    if isinstance(simulation, dict) and not isinstance(_sections.arc_of(simulation), dict):
+        simulation["arc"] = {"threads": [], "candidates": []}
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -476,6 +485,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (24, _to_v24_people_memory),
     (25, _to_v25_needs),
     (26, _to_v26_wayside),
+    (27, _to_v27_arc),
 )
 
 

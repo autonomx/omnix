@@ -48,10 +48,13 @@ MAX_OPPOSITION_GOALS, MAX_BEATS = 2, 4
 MAX_KNOWLEDGE = 8
 STANDING_MOST = 20  # the most an ending moves a group's standing
 HELD_DAYS, OFFER_DAYS, CHAPTER_DAYS, LEAD_DAYS = 2, 1, 1, 1  # what lapses after how many campaign days (sections 1-6)
+ACT_BY_WORD_DAYS = 3  # a story thread's act held this long is offered by word (main-story.md, 3)
 STORY_BEATS_PER_STORY, STORY_BEATS_PER_DAY = 2, 4  # the opposition's own allowance (section 5)
 STORIES_PER_DAY = 1  # new stories a campaign day (section 6)
 SHARES = ("freely", "for_price", "when_trusted", "never")
 _LOCAL_FACT = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
+# A story's own facts the rules write (``revealed_fact``, ``ending_fact``): a package may read them, never set them
+_ENGINE_FACTS = frozenset({"revealed", "ending"})
 _CONDITION_KINDS = ("reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard")
 # What leaves the server of a story quest's row (section 4): the rest is the rules' alone.
 
@@ -205,6 +208,8 @@ class _Package:
             return raw
         if not _LOCAL_FACT.match(raw):
             raise _Refused(f"{raw!r} is no fact name of the story's")
+        if not reading and raw in _ENGINE_FACTS:
+            raise _Refused(f"{raw!r} is the rules' own fact of a story: the truth told, the ending reached")
         return story_fact(self.quest_id, raw)
 
     def when(self, value: Any) -> dict[str, Any]:
@@ -303,9 +308,64 @@ def _reached(conditions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return conditions
 
 
-def _stages(package: _Package, rows: Sequence[Any], *, chapter: int) -> list[dict[str, Any]]:
+_REVEAL_PARTS = ("link", "title", "premise", "question", "force")  # a thread's throughline parts (main-story.md, 2)
+GIVES_MOST = 2
+# A way's conditions that are something the hero does on a turn (each its own mechanic), not a state that holds
+_EVENT_KINDS = ("talk", "check", "give", "defeat")
+
+
+def _way_extras(package: _Package, way: Mapping[str, Any], conditions: list[dict[str, Any]], *,
+                act: bool) -> dict[str, Any]:
+    """A way's two new fields, a story's and an act's alike (main-story.md, 3): ``on_failure`` (``{told, sets}``,
+    fired by a failed check of the way's) and ``gives`` (the package's own items, handed over when it is taken); and
+    an act's ``reveals`` (the throughline's parts its told line says). An act's way plans one mechanic: never a
+    ``talk`` beside a check (a persuade reading plans a check, not a talk), and at most one of a talk, a check, a gift
+    or a fight at all: each is its own turn's mechanic, and a way's conditions must all hold on one turn."""
+    made: dict[str, Any] = {}
+    checks = [condition for condition in conditions if condition.get("check")]
+    if act and checks and any(condition.get("talk") for condition in conditions):
+        raise _Refused("a way plans one mechanic: a check aimed at a person names them as its target, beside no talk")
+    if act and sum(1 for condition in conditions if any(condition.get(kind) for kind in _EVENT_KINDS)) > 1:
+        raise _Refused("a way plans one mechanic: at most one talk, check, give or defeat; its other conditions are "
+                       "where the hero is, what they hold and what holds")
+    failing = _d(way.get("on_failure"))
+    if failing:
+        if not checks:
+            raise _Refused("only a way with a check fails forward (on_failure)")
+        made["on_failure"] = {**({"told": _text(failing.get("told"))} if _s(failing.get("told")) else {}),
+                              **({"sets": package.sets(failing.get("sets"))} if _l(failing.get("sets")) else {})}
+    if _l(way.get("gives")):
+        own = {entry_id for entry_id, family in package.keys.values() if family == "item"}
+        gives = [package.ref(item, "item") for item in _l(way.get("gives"))[:GIVES_MOST]]
+        if any(item not in own for item in gives):
+            raise _Refused("a way gives only the package's own items")
+        made["gives"] = list(dict.fromkeys(gives))
+    if act and _l(way.get("reveals")):
+        parts = [_s(part) for part in _l(way.get("reveals"))]
+        if any(part not in _REVEAL_PARTS for part in parts):
+            raise _Refused(f"a way reveals only {', '.join(_REVEAL_PARTS)}")
+        made["reveals"] = list(dict.fromkeys(parts))
+    return made
+
+
+def _rules_reveal_dropped(rows: Sequence[Any], reveal: Any) -> list[Any]:
+    """A reveal stage's way that sets "revealed" true says what the rules do when it is taken: that row is dropped,
+    not refused. Set anywhere else, it still is refused (the truth passed off as told early)."""
+    try:
+        at = int(reveal)
+    except (TypeError, ValueError):
+        return list(rows)
+    def told(row: Any) -> bool:
+        return _s(_d(row).get("fact")) == "revealed" and _d(row).get("value", True) is True
+
+    return [{**_d(stage), "ways": [{**_d(way), "sets": [row for row in _l(_d(way).get("sets")) if not told(row)]}
+                                   if "sets" in _d(way) else way for way in _l(_d(stage).get("ways"))]}
+            if index == at and "ways" in _d(stage) else stage for index, stage in enumerate(rows)]
+
+
+def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool = False) -> list[dict[str, Any]]:
     """A chapter's stages as the quest rule reads them: one way, its conditions ``all_of`` beside its ``label``,
-    ``told`` and ``sets``; more, ``any_of`` them, each so."""
+    ``told`` and ``sets``; more, ``any_of`` them, each so. ``act``: a story thread's act (main-story.md, 3)."""
     if not MIN_STAGES <= len(rows) <= MAX_STAGES:
         raise _Refused(f"a chapter has {MIN_STAGES} to {MAX_STAGES} stages")
     stages = []
@@ -321,9 +381,11 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int) -> list[dic
             label = _text(way.get("label"), 80)
             if not label or not 1 <= len(conditions) <= MAX_CONDITIONS:
                 raise _Refused(f"each way has a label and 1 to {MAX_CONDITIONS} conditions, not one in c{chapter}s{index + 1}")
-            played.append({"all_of": _reached([_condition(package, row) for row in conditions]), "label": label,
+            made = _reached([_condition(package, row) for row in conditions])
+            played.append({"all_of": made, "label": label,
                            **({"told": _text(way.get("told"))} if _s(way.get("told")) else {}),
-                           **({"sets": package.sets(way.get("sets"))} if _l(way.get("sets")) else {})})
+                           **({"sets": package.sets(way.get("sets"))} if _l(way.get("sets")) else {}),
+                           **_way_extras(package, way, made, act=act)})
         step: dict[str, Any] = {"id": f"c{chapter}s{index + 1}", "summary": summary}
         if len(played) == 1:
             step.update(played[0])
@@ -495,9 +557,68 @@ def _opposition(package: _Package, rows: Sequence[Any]) -> list[GoalAdded]:
     return made
 
 
-def _endings(package: _Package, rows: Sequence[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+PERCENT_MOST, PRESSURE_MOST = 100, 25  # an act ending's price move, and its pressure move (main-story.md, 2b)
+
+
+def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] | None:
+    """An act ending's fact effect of the kinds a story's has not (main-story.md, 2b): a seller's or region's prices,
+    a seller who stops trading or gives an offer free, a place's line, a quest closed, a pressure moved. None: not one
+    of these."""
+    world = _d(_sections.world_model_of(package.simulation))
+    providers = _d(world.get("providers"))
+    regions = {_s(_d(row).get("region_id")) for row in _d(world.get("locations")).values()} | set(_d(world.get("regions")))
+    if isinstance(effect.get("price"), Mapping):
+        price = _d(effect["price"])
+        percent = int(price.get("percent") or 0)
+        where = ({"provider": _s(price.get("provider"))} if _s(price.get("provider")) in providers
+                 else {"region": _s(price.get("region"))} if _s(price.get("region")) in regions - {""} else {})
+        if not where or not 0 < abs(percent) <= PERCENT_MOST:
+            raise _Refused(f"a price effect names a seller or region of the world's, and moves at most {PERCENT_MOST}%")
+        return {"price": {**where, "percent": percent, **({"why": _text(price.get("why"), 200)} if _s(price.get("why")) else {})}}
+    if isinstance(effect.get("closes"), Mapping) or isinstance(effect.get("waive"), Mapping):
+        kind = "closes" if isinstance(effect.get("closes"), Mapping) else "waive"
+        row = _d(effect[kind])
+        if _s(row.get("provider")) not in providers:
+            raise _Refused(f"a {kind} effect names a seller of the world's")
+        if kind == "closes":
+            return {"closes": {"provider": _s(row.get("provider"))}}
+        days = row.get("days")
+        if days is not None and not (isinstance(days, int) and 1 <= days <= 90):
+            raise _Refused("a free offer lasts 1 to 90 days")
+        return {"waive": {"provider": _s(row.get("provider")), "offer": _text(row.get("offer"), 60),
+                          **({"days": days} if days else {}), **({"why": _text(row.get("why"), 200)} if _s(row.get("why")) else {})}}
+    if isinstance(effect.get("place"), Mapping):
+        row = _d(effect["place"])
+        line = _text(row.get("line"), 300)
+        if not line:
+            raise _Refused("a place effect has a line")
+        return {"place": {"location": package.ref(row.get("location"), "place"), "line": line}}
+    if _s(effect.get("closes_quest")) or isinstance(effect.get("quest"), Mapping):
+        closes = _s(effect.get("closes_quest")) or _s(_d(effect.get("quest")).get("closes"))
+        opens = _s(_d(effect.get("quest")).get("opens"))
+        if opens:
+            return {"quest": {"opens": package.ref(opens, "quest")}}
+        logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(package.simulation)).get("quests"))}
+        if closes not in logged and closes not in _d(world.get("quests")):
+            raise _Refused(f"{closes!r} is no quest to close")
+        return {"quest": {"closes": closes}}
+    if isinstance(effect.get("pressure"), Mapping):
+        row = _d(effect["pressure"])
+        known = {_s(_d(item).get("pressure_id")) for item in _l(_d(_d(package.simulation.get("causal_world_runtime"))
+                                                                     .get("pressure_plan")).get("pressures"))}
+        delta = int(row.get("delta") or 0)
+        if _s(row.get("id")) not in known or not 0 < abs(delta) <= PRESSURE_MOST:
+            raise _Refused(f"a pressure effect names a pressure of the world's and moves it by at most {PRESSURE_MOST}")
+        return {"pressure": {"id": _s(row.get("id")), "delta": delta}}
+    return None
+
+
+def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False
+             ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The endings, tried in order (the last has no ``when``: there is always one), and their fact effects, each
-    of which holds when its ending is the one taken."""
+    of which holds when its ending is the one taken. ``act``: a story thread's act, whose endings may also move prices,
+    close a seller, give an offer free, add a place's line, close a quest, move a pressure, and set the thread's
+    ground (main-story.md, 2b and 4)."""
     fewest, most = package.limits.endings
     if not fewest <= len(rows) <= most:
         raise _Refused(f"a story has {fewest} to {most} endings")
@@ -508,10 +629,14 @@ def _endings(package: _Package, rows: Sequence[Any]) -> tuple[list[dict[str, Any
         if bool(_d(row.get("when"))) == last:
             raise _Refused("every ending but the last has a when; the last has none")
         key = f"e{index + 1}"
+        ground = row.get("ground")
+        if act and ground is not None and not (isinstance(ground, int) and not isinstance(ground, bool) and 0 <= ground <= 10):
+            raise _Refused("an ending sets the force's ground from 0 to 10")
         endings.append({"key": key, "title": _text(row.get("title"), 120) or key,
                         **({"when": package.when(row.get("when"))} if not last else {}),
                         **({"told": _text(row.get("told"))} if _s(row.get("told")) else {}),
-                        **({"sets": package.sets(row.get("sets"))} if _l(row.get("sets")) else {})})
+                        **({"sets": package.sets(row.get("sets"))} if _l(row.get("sets")) else {}),
+                        **({"ground": ground} if act and ground is not None else {})})
         when = {ending_fact(package.quest_id): key}
         _most(package, _l(row.get("effects")), EFFECTS_MOST, "effects an ending")
         for effect in map(_d, _l(row.get("effects"))[:EFFECTS_MOST]):
@@ -530,6 +655,8 @@ def _endings(package: _Package, rows: Sequence[Any]) -> tuple[list[dict[str, Any
                 effects.append({"when": when, "standing": {"group": _s(standing.get("group")), "delta": delta}})
             elif _s(effect.get("opens")):
                 effects.append({"when": when, "quest": {"opens": package.ref(effect.get("opens"), "quest")}})
+            elif act and (more := _act_effect(package, effect)) is not None:
+                effects.append({"when": when, **more})
             else:
                 raise _Refused("an ending's effect moves a person, a group's standing, or opens a quest")
     return endings, effects
@@ -595,7 +722,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     keeper = package.ref(raw.get("keeper"), "person")
     giver = _s(lead.get("npc_id"))
     chapters = max(1, min(MAX_CHAPTERS, int(raw.get("chapters") or 1)))
-    stages = _stages(package, _l(raw.get("stages")), chapter=1)
+    stages = _stages(package, _rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")), chapter=1)
     reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
     if not 0 <= reveal < len(stages):
         raise _Refused("a story names the stage that reveals its truth")
@@ -676,7 +803,16 @@ def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if stories_today(simulation) >= STORIES_PER_DAY:
         return refused("the day's new story is made already")
     try:
-        return Folded(_check_package(document, lead_id, lead, _d(payload.get("package"))))
+        changes = _check_package(document, lead_id, lead, _d(payload.get("package")))
+        weave = _s(payload.get("weave"))  # asked to tie into a story thread: the thread's rule judges it (main-story.md, 5)
+        if weave:
+            from app.apps.rpg.rules.arc.growth import weave_free
+
+            weave = weave if weave_free(simulation, weave, changes) else ""
+        if weave:
+            changes = [change.model_copy(update={"quest": {**change.quest, "weave": weave}})
+                       if isinstance(change, QuestAdded) else change for change in changes]
+        return Folded(changes)
     except _Refused as exc:
         return refused(str(exc))
     except (TypeError, ValueError, ArithmeticError) as exc:  # a number no story holds (1e999, Infinity)
@@ -778,9 +914,24 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
             changes += more
             lines += said
             continue
+        act = isinstance(quest.get("arc"), Mapping)  # a story thread's act never lapses (main-story.md, 3)
+        if act and status in {"held", "available", "active", "inactive"}:
+            # Its thread ended without it: lost to the force (failed, no regard lost), or faded or merged (expired).
+            ended_as = _thread_ended(simulation, _s(_d(quest.get("arc")).get("id")))
+            if ended_as:
+                changes.append(QuestStatusChanged(quest_id=quest_id, status=ended_as))
+                continue
         if status == "held":
-            if now >= int(quest.get("added_at_minute") or 0) + HELD_DAYS * MINUTES_PER_DAY:
+            by_word = act and now >= int(quest.get("added_at_minute") or 0) + ACT_BY_WORD_DAYS * MINUTES_PER_DAY
+            if not act and now >= int(quest.get("added_at_minute") or 0) + HELD_DAYS * MINUTES_PER_DAY:
                 changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))
+            elif by_word and _s(quest.get("giver_id")) not in present:
+                # Its giver sends for the hero: offered by word, naming whom to see and where.
+                changes += [QuestStatusChanged(quest_id=quest_id, status="available"),
+                            QuestOffered(quest_id=quest_id, npc_id=_s(quest.get("giver_id")))]
+                lines.append(QuestNotice(f"Word comes from {_s(quest.get('giver_name')) or 'someone'}"
+                                         f"{_where(simulation, _s(quest.get('giver_id')))}: they would see you about "
+                                         f"{_s(quest.get('title'))}."))
             elif _s(quest.get("giver_id")) in present:
                 if _facts_hold(_d(quest.get("fail_when")), facts):
                     changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))
@@ -789,7 +940,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
                             QuestOffered(quest_id=quest_id, npc_id=_s(quest.get("giver_id")))]
                 lines.append(QuestNotice(f"{_s(quest.get('giver_name')) or 'Someone'} has a request: "
                                          f"{_s(quest.get('title'))}."))
-        elif status == "available" and quest.get("offered_at_minute") is not None \
+        elif status == "available" and not act and quest.get("offered_at_minute") is not None \
                 and now >= int(quest["offered_at_minute"]) + OFFER_DAYS * MINUTES_PER_DAY:
             changes.append(QuestStatusChanged(quest_id=quest_id, status="expired"))  # no regard lost (Q-24)
         elif status == "awaiting_chapter" and quest.get("awaiting_since_minute") is not None \
@@ -803,6 +954,26 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
         if row.get("status") == "pending" and now >= int(row.get("minute") or 0) + LEAD_DAYS * MINUTES_PER_DAY:
             changes.append(LeadUsed(lead_id=lead_id, outcome="lapsed"))
     return changes, lines
+
+
+def _thread_ended(simulation: Mapping[str, Any], thread_id: str) -> str:
+    """How an act's thread ending ends the act still open (main-story.md, 4 and 7): "failed" when its force won,
+    "expired" when the thread faded or merged; "" while it runs, or when it ended by its own finale."""
+    from app.apps.rpg.rules.arc.threads import thread
+
+    status = _s(_d(thread(simulation, thread_id)).get("status"))
+    return "failed" if status == "lost" else "expired" if status in {"faded", "merged"} else ""
+
+
+def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """Where a person keeps, as a notice says it (" in Starfall Village"); "" when nowhere the world names."""
+    from app.apps.rpg.rules.consequences import moved_people
+
+    world = _d(_sections.world_model_of(simulation))
+    moved = moved_people(simulation).get(npc_id)
+    place = moved[0] if moved else _s(_d(_d(world.get("npcs")).get(npc_id)).get("location_id"))
+    name = _s(_d(_d(world.get("locations")).get(place)).get("name"))
+    return f" in {name}" if name else ""
 
 
 # -- what leaves the server --------------------------------------------------------------------------------------
@@ -863,8 +1034,12 @@ def public_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"row": {}, "play": {}, "provenance": {}})
     if isinstance(change, BeatAdvanced) and change.goal_id.startswith("story-"):
         return change.model_copy(update={"location_id": "", "activity": ""})
-    if isinstance(change, FactSet) and change.fact_id.startswith("quest:gm:") and not change.known:
-        return change.model_copy(update={"value": "", "told": ""})
+    if isinstance(change, FactSet) and change.fact_id.startswith(("quest:gm:", "arc:")) and not change.known:
+        return change.model_copy(update={"value": "", "told": ""})  # a story's or a thread's own fact (main-story.md)
+    if change.type.startswith("arc_"):
+        from app.apps.rpg.rules.arc.view import public_arc_change
+
+        return public_arc_change(change)
     return change
 
 

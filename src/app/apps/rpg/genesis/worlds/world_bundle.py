@@ -29,10 +29,12 @@ MAX_WORLD_BUNDLE_ASSETS = 1_000
 # The import's and adoption's records, the author's play sections, and the inventions approved from the review queue
 # (EV-0 part 2: written only by a review decision), and the map atlas and its proposal (docs/rpg/design/maps.md:
 # written only by the atlas's own routes).
-# The author's own stories (docs/rpg/design/director-quests.md): written only by the Stories page's routes.
+# The author's own stories (docs/rpg/design/director-quests.md) and main story (main-story.md): written only by the
+# Stories page's routes.
 RESERVED_WORLD_METADATA_KEYS = frozenset({"world_bundle_import", "world_adoption", "play_sections",
                                           "lore_review_approved", "map_atlas", "map_atlas_proposal",
-                                          "director_stories", "progression_tree", "progression_tree_proposal"})
+                                          "director_stories", "main_story", "progression_tree",
+                                          "progression_tree_proposal"})
 
 _IMAGE_MIME_EXTENSIONS = {
     "image/gif": ".gif",

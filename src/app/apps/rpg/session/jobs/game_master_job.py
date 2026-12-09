@@ -75,6 +75,7 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
             queue_people(session_id, document, revision)
         queue_stories(session_id, rows, document, revision)
         queue_deepening(session_id, rows, document, revision)
+        queue_arcs(session_id, document, revision)
     except Exception:
         logger.warning("rpg_game_master_enqueue_failed session=%s", session_id, exc_info=True)
 
@@ -103,6 +104,20 @@ def queue_stories(session_id: str, rows: list[Mapping[str, Any]], document: Mapp
                                     priority=STORY_PRIORITY)
     except Exception:
         logger.warning("rpg_game_master_story_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_arcs(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """The story threads' jobs (main-story.md): one for each piece a thread waits for (an act, a move, a premise's
+    start, a sequel, a growth), keyed by the thread, the piece and the revision it was asked at, so each is asked
+    once, and asked again only when a later turn asks again (a stalled thread's daily retry, Retry, a rewind)."""
+    try:
+        from app.apps.rpg.narration.game_master.arc_call import jobs_wanted
+
+        for thread_id, job, asked_at, key in jobs_wanted(document):
+            enqueue_game_master(session_id, revision, f"arc:{thread_id}:{job}:{asked_at}",
+                                key=f"{JOB_TYPE}:arc:{session_id}:{key}", priority=STORY_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_arc_enqueue_failed session=%s", session_id, exc_info=True)
 
 
 def queue_wayside(session_id: str, document: Mapping[str, Any], revision: int) -> None:
@@ -190,6 +205,7 @@ def fill_areas_at_launch(session_id: str) -> None:
         if document:
             revision = int(sections.state_revision_of(sections.runtime_state_of(document)) or 0)
             fill_areas_ahead(session_id, document, revision, at_launch=True)
+            queue_arcs(session_id, document, revision)  # a main story's first act, or a premise's first call
     except Exception:
         logger.warning("rpg_game_master_launch_fill_failed session=%s", session_id, exc_info=True)
 
@@ -234,6 +250,13 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             report = deepen(request.session_id, document, request.why.removeprefix("deepen:"), revision=request.revision)
             if report.get("reason") == "the model failed":  # tried again, as an area fill is
                 raise RuntimeError("the game master's deepening failed")
+        elif document and request.why.startswith("arc:"):
+            from app.apps.rpg.narration.game_master.arc_call import write
+
+            # One attempt: a failed act or start is stored as failed, which stalls the thread; it is asked again a
+            # day later (main-story.md, 3).
+            thread_id, job, asked_at = request.why.removeprefix("arc:").rsplit(":", 2)
+            report = write(request.session_id, document, thread_id, job, int(asked_at or 0))
         elif document and request.why.startswith(("story:", "chapter:")):
             from app.apps.rpg.narration.game_master.story_call import write_chapter, write_story
 
@@ -255,6 +278,6 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
         "proposed": int(report.get("proposed") or 0), "dropped": list(report.get("dropped") or ())},))
 
 
-__all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_deepening", "queue_people",
+__all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_arcs", "queue_deepening", "queue_people",
            "queue_stories", "queue_wayside", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

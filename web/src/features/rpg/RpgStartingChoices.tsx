@@ -1,4 +1,4 @@
-import { BACKSTORY_MAX_CHARS, STARTING_ITEM_PICKS } from './rpgCreateCampaignState';
+import { BACKSTORY_MAX_CHARS, MAIN_STORY_PREMISE_MAX_CHARS, STARTING_ITEM_PICKS } from './rpgCreateCampaignState';
 import './RpgStartingChoices.css';
 
 /** One of the world's things a new hero may pick for their pack (the launched revision's, Q-59). */
@@ -55,6 +55,29 @@ export function RpgStartingItemsPicker({ choices, picked, onChange }: {
 }
 
 /** The hero's own account of who they were: optional, and data to the narrator, never an instruction. */
+/** The player's premise for the main story (main-story.md, Q-96): the Game Master writes the rest from it. */
+export function RpgMainStoryPremiseField({ className, value, onChange }: {
+  className: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={className}>
+      <span>Main story (optional)</span>
+      <textarea
+        value={value}
+        maxLength={MAIN_STORY_PREMISE_MAX_CHARS}
+        rows={3}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="The story you want to live through: a theme, a trouble, a question. The Game Master writes the rest."
+      />
+      <small>
+        It replaces the world's own main story. Leave it empty to play the world's. {value.length}/{MAIN_STORY_PREMISE_MAX_CHARS}
+      </small>
+    </label>
+  );
+}
+
 export function RpgBackstoryField({ className, value, onChange }: {
   className: string;
   value: string;

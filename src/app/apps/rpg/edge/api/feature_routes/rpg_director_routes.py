@@ -58,6 +58,33 @@ class RpgDirectorCampaignResponse(BaseModel):
     sizes: dict[str, Any] = {}
 
 
+class RpgWorldMainStoryBody(BaseModel):
+    """An author's main story (main-story.md): checked against the world's latest revision when saved."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=120)
+    premise: str = Field(min_length=1, max_length=600)
+    question: str = Field(min_length=1, max_length=300)
+    force: dict[str, Any]
+    opening: list[str] = Field(default_factory=list, max_length=10)
+    epic_facts: list[str] = Field(default_factory=list, max_length=10)
+    tone: str = Field(default="", max_length=200)
+
+
+class RpgWorldMainStoryResponse(BaseModel):
+    """World Forge's main story: as saved, whether it still fits the latest revision, and what the form may name."""
+
+    model_config = ConfigDict(extra="allow")
+
+    ok: bool
+    world_id: str
+    published: bool = False
+    main_story: dict[str, Any] | None = None
+    problem: str = ""
+    choices: dict[str, Any] = {}
+
+
 class RpgDirectorWorldResponse(BaseModel):
     """World Forge's Stories page: saved stories (with whether each still fits), drafts, secrets, people, sizes."""
 
@@ -199,6 +226,40 @@ def register_rpg_director_routes(router: APIRouter, state) -> None:
             return done(drafts.discard("world", world_id, draft_id))
         except drafts.DraftError as exc:
             raise _refused(exc) from exc
+
+    # -- a world's main story (main-story.md, Q-91, Q-99) ----------------------------------------------------------
+
+    @router.get("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse, tags=["rpg-world"])
+    def rpg_world_main_story(world_id: str) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page
+
+        try:
+            return {"ok": True, **main_story_page(world_id)}
+        except WorldNotFound as exc:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
+
+    @router.put("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse, tags=["rpg-world"])
+    def rpg_world_save_main_story(world_id: str, request_body: RpgWorldMainStoryBody) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page, save_main_story
+
+        try:
+            save_main_story(world_id, request_body.model_dump())
+            return {"ok": True, **main_story_page(world_id)}
+        except WorldNotFound as exc:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail={"ok": False, "error": str(exc)}) from exc
+
+    @router.delete("/api/rpg/worlds/{world_id}/main-story", response_model=RpgWorldMainStoryResponse,
+                   tags=["rpg-world"])
+    def rpg_world_remove_main_story(world_id: str) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.author_main_story import WorldNotFound, main_story_page, remove_main_story
+
+        try:
+            remove_main_story(world_id)
+            return {"ok": True, **main_story_page(world_id)}
+        except WorldNotFound as exc:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "world_not_found"}) from exc
 
     @router.delete("/api/rpg/worlds/{world_id}/stories/{story_key}", response_model=RpgDirectorDraftResponse,
                    tags=["rpg-world"])

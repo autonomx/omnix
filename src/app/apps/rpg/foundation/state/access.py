@@ -145,6 +145,11 @@ def active_rumors_of(simulation: Any) -> Any:
     return _kept(simulation, "active_rumors")
 
 
+def arc_of(simulation: Any) -> Any:
+    """The story threads (main-story.md): ``{"threads": [...], "candidates": [...]}``."""
+    return _kept(simulation, "arc")
+
+
 def direction_of(simulation: Any) -> Any:
     """The game master's bookkeeping (EV-0): ``{"last_event_turn", "events", "complications", "wishes"}``."""
     return _kept(simulation, "direction")
@@ -223,6 +228,7 @@ FIELD_ACCESSORS = {
     "climate_survival": climate_survival_of, "needs": needs_of, "hero_knowledge": hero_knowledge_of,
     "world_facts": world_facts_of, "group_standing": group_standing_of,
     "npc_goal_state": goal_state_of, "people_memory": people_memory_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
+    "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
     "wayside": wayside_of, "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
@@ -231,7 +237,7 @@ FIELD_ACCESSORS = {
 }
 
 __all__ = [
-    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of",
+    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
     "combat_state_of", "direction_of", "economy_state_of", "exploration_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",

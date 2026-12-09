@@ -4,7 +4,7 @@ import { BASE_STAT, DEFAULT_PRONOUNS, MAX_STAT, STARTING_ITEM_PICKS, STAT_POOL, 
 import './RpgCreateCampaignWizard.css';
 import { BasicSelect, FALLBACK_PROGRESS_STEPS, OptionSelect, PENDING_PROGRESS_STEPS, ProgressModal, StatPointBuy, SummaryRow, SystemToggles, type SystemKey, clampProgress, getCreationError, getCreationProgress, getCreationProgressValue, getCreationStatus, normalizeStageIndex } from './RpgCampaignCharacterParts';
 import type { LaunchResponseWithProgress } from './RpgCampaignCharacterParts';
-import { RpgBackstoryField, RpgStartingItemsPicker, type StartingItemChoice } from './RpgStartingChoices';
+import { RpgBackstoryField, RpgMainStoryPremiseField, RpgStartingItemsPicker, type StartingItemChoice } from './RpgStartingChoices';
 
 /** The character step of the one campaign flow: world → opening → character → play (RQ-7.4). */
 interface RpgCampaignCharacterStepProps {
@@ -57,6 +57,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   const [powerSource, setPowerSource] = useState('mundane');
   const [origin, setOrigin] = useState('');
   const [backstory, setBackstory] = useState('');
+  const [mainStoryPremise, setMainStoryPremise] = useState('');
   const [startingItems, setStartingItems] = useState<string[]>([]);
   const [motivationPrimary, setMotivationPrimary] = useState('survival');
   const [motivationTarget, setMotivationTarget] = useState('');
@@ -123,6 +124,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
       buildRpgNewGameRequest({
         background,
         backstory,
+        mainStoryPremise,
         buildKey,
         capabilities,
         characterName,
@@ -150,6 +152,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
     [
       background,
       backstory,
+      mainStoryPremise,
       buildKey,
       capabilities,
       characterName,
@@ -337,6 +340,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             <OptionSelect label="Background" value={background} onChange={setBackground} options={backgrounds} detail={selectedBackground.detail} />
             <OptionSelect label="Power source" value={powerSource} onChange={setPowerSource} options={powerSources} detail={selectedPower.detail} />
             <RpgBackstoryField className="rpg-create-field-wide" value={backstory} onChange={setBackstory} />
+            <RpgMainStoryPremiseField className="rpg-create-field-wide" value={mainStoryPremise} onChange={setMainStoryPremise} />
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:6efafe36bf76983d34e75f97e4e04c2bf798b93d97c04ec3427286acb66f77c6",
+    "document_hash": "sha256:22c7b75daf9c6b0aeed2501f1fb0e5cbf32072ebe2cc662471951f9397957101",
     "facts": {
       "combat": {
         "active": false,
@@ -26,9 +26,7 @@
       ],
       "purse_copper": 160,
       "quests": {
-        "First Night in Aurelia": "active",
-        "The Hollow Meridian": "available",
-        "Voices in the Phone": "available"
+        "First Night in Aurelia": "active"
       },
       "skills": {
         "archery": {
@@ -91,7 +89,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:86bfdb2386a0d539554b327c8fa1017a05e2690179dc3044e7374aa9d34d1ee1",
+      "document_hash": "sha256:9393fda2844a716b8d40755729d1d9fd83b5a353bed2eae9c120a8ff13c00038",
       "facts": {
         "combat": {
           "active": false,
@@ -117,9 +115,7 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "available"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -242,7 +238,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:f6eb41d48444efabfa847929aad82eae69683c84f5d632d6f4c0ddd6b6d1a1a8",
+      "document_hash": "sha256:b9fa52ebdd69a0402aa0214d5e092438ffdd0abb7729aa49145a93e69be1f6d9",
       "facts": {
         "combat": {
           "active": false,
@@ -268,9 +264,7 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "available"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -404,7 +398,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:63fbbac486a5cd7707974ba254e94085e9a4f1ed603c1aa0c3f19dc63bd80219",
+      "document_hash": "sha256:37212a07b7ff2190171e6f95d0ed6513786c6f92d10f94773ccf959592f783a2",
       "facts": {
         "combat": {
           "active": false,
@@ -432,9 +426,7 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "available"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -555,16 +547,8 @@
       "turn_rows": 1
     },
     {
-      "changes": {
-        "quests": {
-          "Voices in the Phone": "active"
-        },
-        "survival": {
-          "fatigue": 1,
-          "thirst": 1
-        }
-      },
-      "document_hash": "sha256:ec00a2fdf6be87536f83f3fd828d0c99e0a862f61b6e4d7c660fa5ecab71d596",
+      "changes": {},
+      "document_hash": "sha256:e13c81651a8c37bf1441050cecdf6956630629eabf5f16ee5b17d3f927b4181a",
       "facts": {
         "combat": {
           "active": false,
@@ -592,9 +576,7 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -647,61 +629,38 @@
           }
         },
         "survival": {
-          "fatigue": 3,
+          "fatigue": 2,
           "hunger": 2,
-          "thirst": 2
+          "thirst": 1
         },
         "turn_count": 4
       },
       "model_calls": [
         "dialogue",
-        "intent",
-        "narration"
+        "intent"
       ],
       "patched_sections": [
         "manifest/current_turn",
         "manifest/turn_count",
-        "runtime_state/campaign_calendar",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
         "runtime_state/interaction_seq",
         "runtime_state/interaction_timeline",
         "runtime_state/last_interaction",
-        "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
-        "simulation_state/direction",
-        "simulation_state/environment",
-        "simulation_state/hero_knowledge",
-        "simulation_state/quest_state",
-        "simulation_state/survival",
-        "simulation_state/tick",
         "state/current_turn",
-        "state/quests",
-        "state/turn_count",
-        "state/world"
+        "state/turn_count"
       ],
       "response": {
         "changed_domains": [
-          "time",
-          "quests",
-          "survival",
-          "world",
-          "knowledge",
-          "direction",
-          "narrative"
+          "time"
         ],
-        "source": "narrative_engine_resolved_turn_v1",
+        "source": "rpg_turn_pipeline_v1",
         "state": {
           "changed": true,
           "changed_domains": [
-            "time",
-            "quests",
-            "survival",
-            "world",
-            "knowledge",
-            "direction",
-            "narrative"
+            "time"
           ],
           "revision": 4
         }
@@ -731,7 +690,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:6d039197436e6cc612f3e6c4871e99b6879f13e99eda7ab65f6cdf61095006c9",
+      "document_hash": "sha256:b4ce887eb79abe64a6bd9eb797e9d0b64b151f77e9ebaff160ca7c4719abe823",
       "facts": {
         "combat": {
           "active": false,
@@ -759,9 +718,7 @@
         ],
         "purse_copper": 160,
         "quests": {
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -814,9 +771,9 @@
           }
         },
         "survival": {
-          "fatigue": 5,
+          "fatigue": 4,
           "hunger": 4,
-          "thirst": 6
+          "thirst": 5
         },
         "turn_count": 5
       },
@@ -913,7 +870,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:6bf3d27660d099bad6632939b31cbafa0ad82eb521c14ed97a34db0db553b91b",
+      "document_hash": "sha256:da5d9fe515e2f54aa0809535a6f68f4e032ff99af2cee9bb469fb8d4900237cf",
       "facts": {
         "combat": {
           "active": false,
@@ -945,9 +902,7 @@
         "purse_copper": 160,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -1000,9 +955,9 @@
           }
         },
         "survival": {
-          "fatigue": 6,
+          "fatigue": 5,
           "hunger": 5,
-          "thirst": 8
+          "thirst": 7
         },
         "turn_count": 6
       },
@@ -1015,9 +970,6 @@
         "manifest/current_turn",
         "manifest/turn_count",
         "runtime_state/campaign_calendar",
-        "runtime_state/causal_applied_turn_keys",
-        "runtime_state/causal_last_applied_tick",
-        "runtime_state/causal_last_applied_turn_key",
         "runtime_state/current_scene",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
@@ -1027,19 +979,15 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
-        "simulation_state/causal_runtime_projection",
-        "simulation_state/causal_world_runtime",
         "simulation_state/current_location",
         "simulation_state/current_location_id",
         "simulation_state/current_location_name",
         "simulation_state/direction",
-        "simulation_state/economy_state",
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
         "simulation_state/location_id",
         "simulation_state/location_name",
         "simulation_state/location_state",
-        "simulation_state/merchant_state",
         "simulation_state/npc_index",
         "simulation_state/player_state",
         "simulation_state/present_npc_state",
@@ -1050,7 +998,6 @@
         "simulation_state/tick",
         "simulation_state/travel_state",
         "simulation_state/visited_locations",
-        "simulation_state/world_event_state",
         "state/current_location",
         "state/current_location_id",
         "state/current_location_name",
@@ -1110,10 +1057,11 @@
     {
       "changes": {
         "survival": {
+          "fatigue": 1,
           "thirst": 1
         }
       },
-      "document_hash": "sha256:5a2aed963d1fa3e2ecf12406d019f970b9e7feff4884d999cdc7d277567b540b",
+      "document_hash": "sha256:7621588310bf5c755ccbaf4cd9a3589b2c14b81c37454822bf3ded1123848327",
       "facts": {
         "combat": {
           "active": false,
@@ -1145,9 +1093,170 @@
         "purse_copper": 160,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 0
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 6,
+          "hunger": 5,
+          "thirst": 8
+        },
+        "turn_count": 7
+      },
+      "model_calls": [
+        "dialogue",
+        "intent",
+        "narration"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/campaign_calendar",
+        "runtime_state/causal_applied_turn_keys",
+        "runtime_state/causal_last_applied_tick",
+        "runtime_state/causal_last_applied_turn_key",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/player_journal",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "simulation_state/causal_runtime_projection",
+        "simulation_state/causal_world_runtime",
+        "simulation_state/economy_state",
+        "simulation_state/environment",
+        "simulation_state/hero_knowledge",
+        "simulation_state/merchant_state",
+        "simulation_state/survival",
+        "simulation_state/tick",
+        "simulation_state/travel_state",
+        "simulation_state/world_event_state",
+        "state/current_turn",
+        "state/turn_count",
+        "state/world"
+      ],
+      "response": {
+        "changed_domains": [
+          "knowledge",
+          "time",
+          "survival",
+          "world",
+          "narrative"
+        ],
+        "source": "narrative_engine_scene_turn_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "knowledge",
+            "time",
+            "survival",
+            "world",
+            "narrative"
+          ],
+          "revision": 7
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 7,
+        "location": "Starfall Village",
+        "player_level": 1,
+        "state_revision": 7,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "look around",
+      "turn_rows": 1
+    },
+    {
+      "changes": {
+        "survival": {
+          "thirst": 1
+        }
+      },
+      "document_hash": "sha256:25367d6165873936335dc4ce300a48595a990cb78fa314a11207e63aea3c4f20",
+      "facts": {
+        "combat": {
+          "active": false,
+          "participants": {}
+        },
+        "equipment": [
+          "Iron Dagger",
+          "Travel Cloak"
+        ],
+        "hp": 100,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Iron Dagger": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:starfall-village",
+        "location_name": "Starfall Village",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:brindle-gearwing",
+          "npc:captain-rhea-sunward",
+          "npc:liora-fen",
+          "npc:orik-stonewake"
+        ],
+        "purse_copper": 160,
+        "quests": {
+          "Echo beasts on the March roads": "available",
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -1203,164 +1312,6 @@
           "fatigue": 6,
           "hunger": 5,
           "thirst": 9
-        },
-        "turn_count": 7
-      },
-      "model_calls": [
-        "dialogue",
-        "intent",
-        "narration"
-      ],
-      "patched_sections": [
-        "manifest/current_turn",
-        "manifest/turn_count",
-        "runtime_state/campaign_calendar",
-        "runtime_state/interaction_id_by_turn",
-        "runtime_state/interaction_lifecycles",
-        "runtime_state/interaction_seq",
-        "runtime_state/interaction_timeline",
-        "runtime_state/last_interaction",
-        "runtime_state/player_journal",
-        "runtime_state/recent_interactions",
-        "runtime_state/state_revision",
-        "simulation_state/environment",
-        "simulation_state/hero_knowledge",
-        "simulation_state/survival",
-        "simulation_state/tick",
-        "state/current_turn",
-        "state/turn_count",
-        "state/world"
-      ],
-      "response": {
-        "changed_domains": [
-          "knowledge",
-          "time",
-          "survival",
-          "world",
-          "narrative"
-        ],
-        "source": "narrative_engine_scene_turn_v1",
-        "state": {
-          "changed": true,
-          "changed_domains": [
-            "knowledge",
-            "time",
-            "survival",
-            "world",
-            "narrative"
-          ],
-          "revision": 7
-        }
-      },
-      "session_summary": {
-        "interaction_seq": 7,
-        "location": "Starfall Village",
-        "player_level": 1,
-        "state_revision": 7,
-        "title": "Wren — Starfall Grove"
-      },
-      "status": 200,
-      "step": "look around",
-      "turn_rows": 1
-    },
-    {
-      "changes": {
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 1
-        }
-      },
-      "document_hash": "sha256:a3b1e75b2edaa4012f12f876c1ce3d328caed23ae76a1efe7f292e30a221a07c",
-      "facts": {
-        "combat": {
-          "active": false,
-          "participants": {}
-        },
-        "equipment": [
-          "Iron Dagger",
-          "Travel Cloak"
-        ],
-        "hp": 100,
-        "inventory": {
-          "Gateborn Compass": 1,
-          "Iron Dagger": 1,
-          "Lantern Bread": 2,
-          "Travel Cloak": 1,
-          "Waterskin": 1
-        },
-        "location_id": "location:aurelia:starfall-village",
-        "location_name": "Starfall Village",
-        "party": [
-          "npc:liora-fen"
-        ],
-        "present_npc_ids": [
-          "npc:brindle-gearwing",
-          "npc:captain-rhea-sunward",
-          "npc:liora-fen",
-          "npc:orik-stonewake"
-        ],
-        "purse_copper": 160,
-        "quests": {
-          "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
-        },
-        "skills": {
-          "archery": {
-            "level": 1,
-            "xp": 0
-          },
-          "blades": {
-            "level": 0,
-            "xp": 5
-          },
-          "brandfire": {
-            "level": 0,
-            "xp": 0
-          },
-          "echo_art": {
-            "level": 0,
-            "xp": 0
-          },
-          "herbcraft": {
-            "level": 0,
-            "xp": 0
-          },
-          "lore": {
-            "level": 0,
-            "xp": 0
-          },
-          "persuasion": {
-            "level": 0,
-            "xp": 0
-          },
-          "rootsong": {
-            "level": 0,
-            "xp": 0
-          },
-          "stealth": {
-            "level": 0,
-            "xp": 0
-          },
-          "warding": {
-            "level": 0,
-            "xp": 0
-          },
-          "waystep": {
-            "level": 0,
-            "xp": 0
-          },
-          "weavecraft": {
-            "level": 0,
-            "xp": 0
-          }
-        },
-        "survival": {
-          "fatigue": 7,
-          "hunger": 6,
-          "thirst": 10
         },
         "turn_count": 8
       },
@@ -1435,7 +1386,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:c3f071b23d6088d48494295fcc010d2e2060e6ab660d80b2ec7afe72c22c878f",
+      "document_hash": "sha256:f386972ae64be70864f0d0dc5cd958da7f2ec90a984a93eb434362649a9d4ac4",
       "facts": {
         "combat": {
           "active": false,
@@ -1467,9 +1418,7 @@
         "purse_copper": 160,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -1522,9 +1471,9 @@
           }
         },
         "survival": {
-          "fatigue": 8,
-          "hunger": 7,
-          "thirst": 11
+          "fatigue": 7,
+          "hunger": 6,
+          "thirst": 10
         },
         "turn_count": 9
       },
@@ -1596,7 +1545,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:c40c471f74cfcecd71e5ed0110ea0b799bb7d0d7b2609a0a7e1f6ed35400953b",
+      "document_hash": "sha256:80ccd53bb0744fb73183306e0baff6838c05283af2457a846f63e7df12e392fa",
       "facts": {
         "combat": {
           "active": false,
@@ -1629,9 +1578,7 @@
         "purse_copper": 124,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -1684,9 +1631,9 @@
           }
         },
         "survival": {
-          "fatigue": 8,
-          "hunger": 7,
-          "thirst": 11
+          "fatigue": 7,
+          "hunger": 6,
+          "thirst": 10
         },
         "turn_count": 10
       },
@@ -1767,7 +1714,7 @@
         },
         "purse_copper": 5
       },
-      "document_hash": "sha256:75ce3ffdf956fcb00849bf965dcd3379b6993d7ef4b8a83abf2298da00783209",
+      "document_hash": "sha256:0ca720e06e76a47f18dfac8ca5f7229ce2f9cb9248eb921433ec941842bd915b",
       "facts": {
         "combat": {
           "active": false,
@@ -1798,9 +1745,7 @@
         "purse_copper": 129,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -1853,9 +1798,9 @@
           }
         },
         "survival": {
-          "fatigue": 8,
-          "hunger": 7,
-          "thirst": 11
+          "fatigue": 7,
+          "hunger": 6,
+          "thirst": 10
         },
         "turn_count": 11
       },
@@ -1923,7 +1868,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:f692c220bc31e05fbd46ee1233b6e1804f33ea6201ca9602ec69cb4aa23b8563",
+      "document_hash": "sha256:cf7125f66ac11920abfce3e33e3c3b322a45b9b98923e544e5db43088498856c",
       "facts": {
         "combat": {
           "active": false,
@@ -1954,9 +1899,7 @@
         "purse_copper": 129,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -2009,9 +1952,9 @@
           }
         },
         "survival": {
-          "fatigue": 8,
-          "hunger": 7,
-          "thirst": 11
+          "fatigue": 7,
+          "hunger": 6,
+          "thirst": 10
         },
         "turn_count": 12
       },
@@ -2085,7 +2028,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:de0f969f437935f61f813b7557aac01ad36e336e83a353e2ad346234a5dd335f",
+      "document_hash": "sha256:c0004cf60f252b084745f0268a228de66ff7ba55d7f3ba44349212608ee9fb05",
       "facts": {
         "combat": {
           "active": false,
@@ -2115,9 +2058,7 @@
         "purse_copper": 129,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -2170,9 +2111,9 @@
           }
         },
         "survival": {
-          "fatigue": 8,
-          "hunger": 7,
-          "thirst": 12
+          "fatigue": 7,
+          "hunger": 6,
+          "thirst": 11
         },
         "turn_count": 13
       },
@@ -2265,12 +2206,10 @@
     {
       "changes": {
         "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 1
+          "fatigue": 1
         }
       },
-      "document_hash": "sha256:a9f8ac8b85c98f8a4bbc3d0f32227745153bdf520d89e64ef5cddc211d8223f1",
+      "document_hash": "sha256:90f83e53b9fa896ca4da128ffb7b7a75cc0d105829a09cc3c9e213d421cd7075",
       "facts": {
         "combat": {
           "active": false,
@@ -2300,9 +2239,7 @@
         "purse_copper": 129,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -2355,9 +2292,9 @@
           }
         },
         "survival": {
-          "fatigue": 9,
-          "hunger": 8,
-          "thirst": 13
+          "fatigue": 8,
+          "hunger": 6,
+          "thirst": 11
         },
         "turn_count": 14
       },
@@ -2369,9 +2306,6 @@
         "manifest/current_turn",
         "manifest/turn_count",
         "runtime_state/campaign_calendar",
-        "runtime_state/causal_applied_turn_keys",
-        "runtime_state/causal_last_applied_tick",
-        "runtime_state/causal_last_applied_turn_key",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
         "runtime_state/interaction_seq",
@@ -2380,15 +2314,9 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
-        "simulation_state/causal_runtime_projection",
-        "simulation_state/causal_world_runtime",
-        "simulation_state/economy_state",
         "simulation_state/environment",
-        "simulation_state/merchant_state",
         "simulation_state/survival",
         "simulation_state/tick",
-        "simulation_state/travel_state",
-        "simulation_state/world_event_state",
         "state/current_turn",
         "state/turn_count",
         "state/world"
@@ -2442,7 +2370,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:af2b48fa3849505826f006571a42c2c22a023f1114969a7abc2222bfddd47f3c",
+      "document_hash": "sha256:42d233fbc203acdf0313f597894af62457918311ce0327cd5268206ab62f81e8",
       "facts": {
         "combat": {
           "active": false,
@@ -2473,9 +2401,7 @@
         "purse_copper": 129,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -2528,9 +2454,9 @@
           }
         },
         "survival": {
-          "fatigue": 9,
-          "hunger": 8,
-          "thirst": 14
+          "fatigue": 8,
+          "hunger": 6,
+          "thirst": 12
         },
         "turn_count": 15
       },
@@ -2619,7 +2545,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:6d5a1ffc13cab643241129958f1cbd18bc850789231dbddc3e7f34e74d7ee185",
+      "document_hash": "sha256:6da9d87a49d23c28a0f6d6676fa3fe8cdb393bb32d2458c1db61c22a5106ac29",
       "facts": {
         "combat": {
           "active": false,
@@ -2650,9 +2576,7 @@
         "purse_copper": 129,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -2705,9 +2629,9 @@
           }
         },
         "survival": {
-          "fatigue": 9,
-          "hunger": 8,
-          "thirst": 14
+          "fatigue": 8,
+          "hunger": 6,
+          "thirst": 12
         },
         "turn_count": 16
       },
@@ -2766,10 +2690,10 @@
       "changes": {
         "purse_copper": -10,
         "survival": {
-          "hunger": -8
+          "hunger": -6
         }
       },
-      "document_hash": "sha256:78bf321070edebe3708ae3184269443b7165fff357774a02ee409b8f342fa55b",
+      "document_hash": "sha256:3d85cef15c11fd18f8d44719bb59f264384f23aad4b8403a656d7cf63686a8e7",
       "facts": {
         "combat": {
           "active": false,
@@ -2800,9 +2724,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -2855,9 +2777,9 @@
           }
         },
         "survival": {
-          "fatigue": 9,
+          "fatigue": 8,
           "hunger": 0,
-          "thirst": 14
+          "thirst": 12
         },
         "turn_count": 17
       },
@@ -2870,6 +2792,9 @@
         "manifest/current_turn",
         "manifest/turn_count",
         "runtime_state/campaign_calendar",
+        "runtime_state/causal_applied_turn_keys",
+        "runtime_state/causal_last_applied_tick",
+        "runtime_state/causal_last_applied_turn_key",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
         "runtime_state/interaction_seq",
@@ -2878,11 +2803,17 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/causal_runtime_projection",
+        "simulation_state/causal_world_runtime",
+        "simulation_state/economy_state",
         "simulation_state/environment",
+        "simulation_state/merchant_state",
         "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "simulation_state/trade",
+        "simulation_state/travel_state",
+        "simulation_state/world_event_state",
         "state/current_turn",
         "state/player",
         "state/turn_count",
@@ -2924,7 +2855,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:7c2d9a2ea9c7fa92fcba2ded48ec7182b9812d3e7041408a630ddd86ec03e498",
+      "document_hash": "sha256:831775d64fc3553ff50c2a98ac1ca9791e43da70f601d2955138217a545e0f1f",
       "facts": {
         "combat": {
           "active": false,
@@ -2955,9 +2886,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -3010,9 +2939,9 @@
           }
         },
         "survival": {
-          "fatigue": 9,
+          "fatigue": 8,
           "hunger": 0,
-          "thirst": 14
+          "thirst": 12
         },
         "turn_count": 18
       },
@@ -3090,12 +3019,12 @@
           ]
         },
         "survival": {
-          "fatigue": -9,
+          "fatigue": -8,
           "hunger": 9,
           "thirst": 17
         }
       },
-      "document_hash": "sha256:94bcbdd64a3445236d61b823870aa975496423034e5610089326ab55e5430eaa",
+      "document_hash": "sha256:1cadfccea9cbd35d673028dafb589018054a2eaa1f7354c140416d35bf4ef736",
       "facts": {
         "combat": {
           "active": false,
@@ -3125,9 +3054,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -3182,7 +3109,7 @@
         "survival": {
           "fatigue": 0,
           "hunger": 9,
-          "thirst": 31
+          "thirst": 29
         },
         "turn_count": 19
       },
@@ -3264,12 +3191,12 @@
     {
       "changes": {
         "survival": {
-          "fatigue": 1,
+          "fatigue": 2,
           "hunger": 1,
           "thirst": 2
         }
       },
-      "document_hash": "sha256:90f008384f3e7c34a58a71aa06a97ebc494211a6650769417d5994fe25fed92d",
+      "document_hash": "sha256:62a1b4370a03ca47d387e34817a7a3aa50cfdb5640832253c7781f9496364c9a",
       "facts": {
         "combat": {
           "active": false,
@@ -3299,9 +3226,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -3354,9 +3279,9 @@
           }
         },
         "survival": {
-          "fatigue": 1,
+          "fatigue": 2,
           "hunger": 10,
-          "thirst": 33
+          "thirst": 31
         },
         "turn_count": 20
       },
@@ -3437,7 +3362,7 @@
           "thirst": 23
         }
       },
-      "document_hash": "sha256:bd80cea0c4b15316bcd4e132001b058e2769fa21044515ecc54721c1f3a82d23",
+      "document_hash": "sha256:9f14984899b6948efb1d8a5e2a3b709391ed483b2aa4ba499d6b005232797826",
       "facts": {
         "combat": {
           "active": true,
@@ -3469,9 +3394,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -3524,9 +3447,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 21
       },
@@ -3645,7 +3568,7 @@
         },
         "hp": -1
       },
-      "document_hash": "sha256:9953e31c5e1237a8f6c3132cdfdcb555a382ceb4281d05210f0b790804acb979",
+      "document_hash": "sha256:3cfb8362e978e3023d79b60a1e0bbeca15857945d888ecde4c3da3d8d9fcc3fb",
       "facts": {
         "combat": {
           "active": true,
@@ -3677,9 +3600,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -3732,9 +3653,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 22
       },
@@ -3806,7 +3727,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:11096aacd08dae239d7f8b2588a09324d08350eac44af47a9bfefa935ac8c080",
+      "document_hash": "sha256:abff9d36ad1b139c67fb5e4fe3c833a6cffb23c86dbd2e0c62a107b5bab05d78",
       "facts": {
         "combat": {
           "active": true,
@@ -3838,9 +3759,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -3893,9 +3812,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 23
       },
@@ -3946,7 +3865,7 @@
           }
         }
       },
-      "document_hash": "sha256:28d68629828a86272f467ee798b3f5d920897ae157b287a6a154f408fc810838",
+      "document_hash": "sha256:2b424e2dde0b022104aee14c0081ee21922c1a34724daadc100fc53e6adc0133",
       "facts": {
         "combat": {
           "active": true,
@@ -3978,9 +3897,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -4033,9 +3950,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 24
       },
@@ -4116,7 +4033,7 @@
           }
         }
       },
-      "document_hash": "sha256:b7418f9460ef2231cda1c4fe9f010c684496d0f1960d61674f59655824e196bc",
+      "document_hash": "sha256:a6b0d2852d5db96fe593cdb01ffdd6b495b6eb0cb8a6da4d034ad77a34626cab",
       "facts": {
         "combat": {
           "active": true,
@@ -4148,9 +4065,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -4203,9 +4118,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 25
       },
@@ -4275,7 +4190,7 @@
           "active": false
         }
       },
-      "document_hash": "sha256:27d3d7a69e1da8a623699056d7771bae44f218641ebb344b60c60f99e7e9c2c7",
+      "document_hash": "sha256:8f672591a8d0756995197b883c580604bf080b8604aade8d136489b3cbd98041",
       "facts": {
         "combat": {
           "active": false,
@@ -4307,9 +4222,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -4362,9 +4275,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 26
       },
@@ -4431,7 +4344,7 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:187d4689f35c4ef370ac4aa0578a5a39023d3e67fba2837d9b4f1cf8b492beb0",
+      "document_hash": "sha256:64454b9d06c797b81d9753a9da50e781b8c558a77a480f27c1e505e39a40180c",
       "facts": {
         "combat": {
           "active": false,
@@ -4462,9 +4375,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -4517,9 +4428,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 27
       },
@@ -4531,9 +4442,6 @@
         "manifest/current_turn",
         "manifest/turn_count",
         "runtime_state/campaign_calendar",
-        "runtime_state/causal_applied_turn_keys",
-        "runtime_state/causal_last_applied_tick",
-        "runtime_state/causal_last_applied_turn_key",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
         "runtime_state/interaction_seq",
@@ -4542,15 +4450,9 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
-        "simulation_state/causal_runtime_projection",
-        "simulation_state/causal_world_runtime",
-        "simulation_state/economy_state",
         "simulation_state/environment",
-        "simulation_state/merchant_state",
         "simulation_state/player_state",
         "simulation_state/tick",
-        "simulation_state/travel_state",
-        "simulation_state/world_event_state",
         "state/current_turn",
         "state/player",
         "state/turn_count",
@@ -4590,7 +4492,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:4e1d8103413c8e527d3b22d3b5832e168256558aa2cc784ec0d177dccc37a888",
+      "document_hash": "sha256:a1ce6f0be1580c9dec08c8754e4ff54ae46964db66c517ebf2f50706f65747f2",
       "facts": {
         "combat": {
           "active": false,
@@ -4621,9 +4523,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -4676,9 +4576,9 @@
           }
         },
         "survival": {
-          "fatigue": 12,
+          "fatigue": 13,
           "hunger": 21,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 28
       },
@@ -4745,7 +4645,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:8764a5afad44630127cc52382beb7223481f8e77b6861ce7f1a74e23b2d709b5",
+      "document_hash": "sha256:5c120e10c27b6975bb271882a42ab44ff6e2f6b1c260c4983e78baa770ba6ae1",
       "facts": {
         "combat": {
           "active": false,
@@ -4780,213 +4680,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
-        },
-        "skills": {
-          "archery": {
-            "level": 1,
-            "xp": 10
-          },
-          "blades": {
-            "level": 0,
-            "xp": 5
-          },
-          "brandfire": {
-            "level": 0,
-            "xp": 0
-          },
-          "echo_art": {
-            "level": 0,
-            "xp": 0
-          },
-          "herbcraft": {
-            "level": 0,
-            "xp": 0
-          },
-          "lore": {
-            "level": 0,
-            "xp": 0
-          },
-          "persuasion": {
-            "level": 0,
-            "xp": 0
-          },
-          "rootsong": {
-            "level": 0,
-            "xp": 0
-          },
-          "stealth": {
-            "level": 0,
-            "xp": 0
-          },
-          "warding": {
-            "level": 0,
-            "xp": 0
-          },
-          "waystep": {
-            "level": 0,
-            "xp": 0
-          },
-          "weavecraft": {
-            "level": 0,
-            "xp": 0
-          }
-        },
-        "survival": {
-          "fatigue": 22,
-          "hunger": 29,
-          "thirst": 52
-        },
-        "turn_count": 29
-      },
-      "model_calls": [
-        "intent",
-        "narration"
-      ],
-      "patched_sections": [
-        "manifest/current_turn",
-        "manifest/turn_count",
-        "runtime_state/campaign_calendar",
-        "runtime_state/causal_applied_turn_keys",
-        "runtime_state/causal_last_applied_tick",
-        "runtime_state/causal_last_applied_turn_key",
-        "runtime_state/current_scene",
-        "runtime_state/interaction_id_by_turn",
-        "runtime_state/interaction_lifecycles",
-        "runtime_state/interaction_seq",
-        "runtime_state/interaction_timeline",
-        "runtime_state/last_interaction",
-        "runtime_state/player_journal",
-        "runtime_state/recent_interactions",
-        "runtime_state/state_revision",
-        "simulation_state/causal_runtime_projection",
-        "simulation_state/causal_world_runtime",
-        "simulation_state/current_location",
-        "simulation_state/current_location_id",
-        "simulation_state/current_location_name",
-        "simulation_state/economy_state",
-        "simulation_state/environment",
-        "simulation_state/hero_knowledge",
-        "simulation_state/location_id",
-        "simulation_state/location_name",
-        "simulation_state/location_state",
-        "simulation_state/merchant_state",
-        "simulation_state/npc_index",
-        "simulation_state/player_state",
-        "simulation_state/present_npc_state",
-        "simulation_state/present_npcs",
-        "simulation_state/previous_location",
-        "simulation_state/survival",
-        "simulation_state/tick",
-        "simulation_state/travel_state",
-        "simulation_state/world_event_state",
-        "state/current_location",
-        "state/current_location_id",
-        "state/current_location_name",
-        "state/current_map_instance_id",
-        "state/current_turn",
-        "state/location",
-        "state/map_state",
-        "state/player",
-        "state/scene",
-        "state/title",
-        "state/turn_count",
-        "state/world"
-      ],
-      "response": {
-        "changed_domains": [
-          "knowledge",
-          "time",
-          "survival",
-          "location",
-          "npcs",
-          "world",
-          "narrative"
-        ],
-        "source": "narrative_engine_scene_turn_v1",
-        "state": {
-          "changed": true,
-          "changed_domains": [
-            "knowledge",
-            "time",
-            "survival",
-            "location",
-            "npcs",
-            "world",
-            "narrative"
-          ],
-          "revision": 29
-        }
-      },
-      "session_summary": {
-        "interaction_seq": 29,
-        "location": "Starfall Village",
-        "player_level": 1,
-        "state_revision": 29,
-        "title": "Wren — Starfall Grove"
-      },
-      "status": 200,
-      "step": "go to Starfall Village",
-      "turn_rows": 1
-    },
-    {
-      "changes": {
-        "location_id": "location:aurelia:arrival-grove",
-        "location_name": "Starfall Grove",
-        "present_npc_ids": {
-          "added": [
-            "npc:naia-of-the-open-hand"
-          ],
-          "removed": [
-            "npc:brindle-gearwing",
-            "npc:captain-rhea-sunward",
-            "npc:miri-kestrel",
-            "npc:orik-stonewake"
-          ]
-        },
-        "survival": {
-          "fatigue": 1,
-          "hunger": 1,
-          "thirst": 2
-        }
-      },
-      "document_hash": "sha256:c93d3af430c28c9c097e98f353b43a521255908f7034bf2eb5188aeab68f2b03",
-      "facts": {
-        "combat": {
-          "active": false,
-          "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
-            "player": 92
-          }
-        },
-        "equipment": [
-          "Travel Cloak"
-        ],
-        "hp": 100,
-        "inventory": {
-          "Gateborn Compass": 1,
-          "Lantern Bread": 2,
-          "Travel Cloak": 1,
-          "Waterskin": 1
-        },
-        "location_id": "location:aurelia:arrival-grove",
-        "location_name": "Starfall Grove",
-        "party": [
-          "npc:liora-fen"
-        ],
-        "present_npc_ids": [
-          "npc:liora-fen",
-          "npc:naia-of-the-open-hand"
-        ],
-        "purse_copper": 119,
-        "quests": {
-          "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -5040,8 +4734,207 @@
         },
         "survival": {
           "fatigue": 23,
+          "hunger": 29,
+          "thirst": 50
+        },
+        "turn_count": 29
+      },
+      "model_calls": [
+        "intent",
+        "narration"
+      ],
+      "patched_sections": [
+        "manifest/current_turn",
+        "manifest/turn_count",
+        "runtime_state/campaign_calendar",
+        "runtime_state/causal_applied_turn_keys",
+        "runtime_state/causal_last_applied_tick",
+        "runtime_state/causal_last_applied_turn_key",
+        "runtime_state/current_scene",
+        "runtime_state/interaction_id_by_turn",
+        "runtime_state/interaction_lifecycles",
+        "runtime_state/interaction_seq",
+        "runtime_state/interaction_timeline",
+        "runtime_state/last_interaction",
+        "runtime_state/player_journal",
+        "runtime_state/recent_interactions",
+        "runtime_state/state_revision",
+        "simulation_state/causal_runtime_projection",
+        "simulation_state/causal_world_runtime",
+        "simulation_state/current_location",
+        "simulation_state/current_location_id",
+        "simulation_state/current_location_name",
+        "simulation_state/economy_state",
+        "simulation_state/environment",
+        "simulation_state/location_id",
+        "simulation_state/location_name",
+        "simulation_state/location_state",
+        "simulation_state/merchant_state",
+        "simulation_state/npc_index",
+        "simulation_state/player_state",
+        "simulation_state/present_npc_state",
+        "simulation_state/present_npcs",
+        "simulation_state/previous_location",
+        "simulation_state/survival",
+        "simulation_state/tick",
+        "simulation_state/travel_state",
+        "simulation_state/world_event_state",
+        "state/current_location",
+        "state/current_location_id",
+        "state/current_location_name",
+        "state/current_map_instance_id",
+        "state/current_turn",
+        "state/location",
+        "state/map_state",
+        "state/player",
+        "state/scene",
+        "state/title",
+        "state/turn_count",
+        "state/world"
+      ],
+      "response": {
+        "changed_domains": [
+          "time",
+          "survival",
+          "location",
+          "npcs",
+          "world",
+          "narrative"
+        ],
+        "source": "narrative_engine_scene_turn_v1",
+        "state": {
+          "changed": true,
+          "changed_domains": [
+            "time",
+            "survival",
+            "location",
+            "npcs",
+            "world",
+            "narrative"
+          ],
+          "revision": 29
+        }
+      },
+      "session_summary": {
+        "interaction_seq": 29,
+        "location": "Starfall Village",
+        "player_level": 1,
+        "state_revision": 29,
+        "title": "Wren — Starfall Grove"
+      },
+      "status": 200,
+      "step": "go to Starfall Village",
+      "turn_rows": 1
+    },
+    {
+      "changes": {
+        "location_id": "location:aurelia:arrival-grove",
+        "location_name": "Starfall Grove",
+        "present_npc_ids": {
+          "added": [
+            "npc:naia-of-the-open-hand"
+          ],
+          "removed": [
+            "npc:brindle-gearwing",
+            "npc:captain-rhea-sunward",
+            "npc:miri-kestrel",
+            "npc:orik-stonewake"
+          ]
+        },
+        "survival": {
+          "fatigue": 1,
+          "hunger": 1,
+          "thirst": 2
+        }
+      },
+      "document_hash": "sha256:406d9287b359d1cbf8d4e3ed2187d4c8126f086b3463459da7e63bee9df81880",
+      "facts": {
+        "combat": {
+          "active": false,
+          "participants": {
+            "enemy:creature-echo-wolf:1": 5,
+            "npc:liora-fen": 100,
+            "player": 92
+          }
+        },
+        "equipment": [
+          "Travel Cloak"
+        ],
+        "hp": 100,
+        "inventory": {
+          "Gateborn Compass": 1,
+          "Lantern Bread": 2,
+          "Travel Cloak": 1,
+          "Waterskin": 1
+        },
+        "location_id": "location:aurelia:arrival-grove",
+        "location_name": "Starfall Grove",
+        "party": [
+          "npc:liora-fen"
+        ],
+        "present_npc_ids": [
+          "npc:liora-fen",
+          "npc:naia-of-the-open-hand"
+        ],
+        "purse_copper": 119,
+        "quests": {
+          "Echo beasts on the March roads": "available",
+          "First Night in Aurelia": "active"
+        },
+        "skills": {
+          "archery": {
+            "level": 1,
+            "xp": 10
+          },
+          "blades": {
+            "level": 0,
+            "xp": 5
+          },
+          "brandfire": {
+            "level": 0,
+            "xp": 0
+          },
+          "echo_art": {
+            "level": 0,
+            "xp": 0
+          },
+          "herbcraft": {
+            "level": 0,
+            "xp": 0
+          },
+          "lore": {
+            "level": 0,
+            "xp": 0
+          },
+          "persuasion": {
+            "level": 0,
+            "xp": 0
+          },
+          "rootsong": {
+            "level": 0,
+            "xp": 0
+          },
+          "stealth": {
+            "level": 0,
+            "xp": 0
+          },
+          "warding": {
+            "level": 0,
+            "xp": 0
+          },
+          "waystep": {
+            "level": 0,
+            "xp": 0
+          },
+          "weavecraft": {
+            "level": 0,
+            "xp": 0
+          }
+        },
+        "survival": {
+          "fatigue": 24,
           "hunger": 30,
-          "thirst": 54
+          "thirst": 52
         },
         "turn_count": 30
       },
@@ -5054,6 +4947,9 @@
         "manifest/current_turn",
         "manifest/turn_count",
         "runtime_state/campaign_calendar",
+        "runtime_state/causal_applied_turn_keys",
+        "runtime_state/causal_last_applied_tick",
+        "runtime_state/causal_last_applied_turn_key",
         "runtime_state/current_scene",
         "runtime_state/interaction_id_by_turn",
         "runtime_state/interaction_lifecycles",
@@ -5063,14 +4959,18 @@
         "runtime_state/player_journal",
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
+        "simulation_state/causal_runtime_projection",
+        "simulation_state/causal_world_runtime",
         "simulation_state/current_location",
         "simulation_state/current_location_id",
         "simulation_state/current_location_name",
+        "simulation_state/economy_state",
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
         "simulation_state/location_id",
         "simulation_state/location_name",
         "simulation_state/location_state",
+        "simulation_state/merchant_state",
         "simulation_state/npc_index",
         "simulation_state/player_state",
         "simulation_state/present_npc_state",
@@ -5079,6 +4979,7 @@
         "simulation_state/survival",
         "simulation_state/tick",
         "simulation_state/travel_state",
+        "simulation_state/world_event_state",
         "state/current_location",
         "state/current_location_id",
         "state/current_location_name",
@@ -5136,7 +5037,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:4e4d2e8b08643e97f06809169a0bdb47e7dc95d0b1295ef031fc24b9a181578c",
+      "document_hash": "sha256:4a2363668c625a14fc9229fa6c29893d38e81478f7f802b9bf95226c5caa0bde",
       "facts": {
         "combat": {
           "active": false,
@@ -5168,9 +5069,7 @@
         "purse_copper": 119,
         "quests": {
           "Echo beasts on the March roads": "available",
-          "First Night in Aurelia": "active",
-          "The Hollow Meridian": "available",
-          "Voices in the Phone": "active"
+          "First Night in Aurelia": "active"
         },
         "skills": {
           "archery": {
@@ -5223,9 +5122,9 @@
           }
         },
         "survival": {
-          "fatigue": 24,
+          "fatigue": 25,
           "hunger": 31,
-          "thirst": 56
+          "thirst": 54
         },
         "turn_count": 31
       },

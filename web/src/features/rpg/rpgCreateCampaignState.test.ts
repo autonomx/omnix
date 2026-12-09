@@ -126,6 +126,16 @@ describe('RPG campaign creation state', () => {
     expect(request.starting_items).toEqual(['item:rope', 'item:lantern', 'item:bread']);
   });
 
+  it('sends a main-story premise only when one is written, held to its limit', () => {
+    expect('main_story_premise' in buildRpgNewGameRequest({ ...baseSelections, mainStoryPremise: '   ' })).toBe(false);
+    const request = buildRpgNewGameRequest({
+      ...baseSelections,
+      mainStoryPremise: `  A thief's redemption. ${'x'.repeat(1200)}`,
+    }) as Record<string, unknown>;
+    expect(String(request.main_story_premise).startsWith("A thief's redemption.")).toBe(true);
+    expect(String(request.main_story_premise)).toHaveLength(1000);
+  });
+
   it('sends the chosen gender as the pronouns the game uses', () => {
     expect(genderPronouns('she/her')).toBe('she/her');
     expect(genderPronouns('Female')).toBe('she/her');

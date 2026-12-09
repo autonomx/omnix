@@ -53,6 +53,31 @@ from .changes import (
     EncounterOpened,
     EncounterAdvanced,
     EncounterEnded,
+    ArcActLinked,
+    ArcCandidateDropped,
+    ArcCandidateKept,
+    ArcCrossed,
+    ArcDormant,
+    ArcEnded,
+    ArcFaded,
+    ArcFormed,
+    ArcGroundChanged,
+    ArcJobWanted,
+    ArcMerged,
+    ArcProgressed,
+    ArcRecorded,
+    ArcResumed,
+    ArcRetitled,
+    ArcRevealed,
+    ArcSequelAnswered,
+    ArcSequelOffered,
+    ArcStalled,
+    ArcStarted,
+    ArcWoke,
+    ArcWoven,
+    ARC_SCOPES,
+    ARC_SIDE_THREADS,
+    ARC_UNRESOLVED,
     GoalAdded,
     KnowledgeAdded,
     LeadNoted,
@@ -721,6 +746,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(_WAYSIDE + ("encounter",), dict(change.encounter))
     elif isinstance(change, EncounterEnded):
         _end_encounter(writer, change)
+    elif isinstance(change, _ARC_CHANGES):
+        _arc(writer, change)
     elif isinstance(change, PersonDeepened):
         person = writer.get(_WORLD + ("npcs", change.npc_id))
         if not isinstance(person, dict) or person.get("light") is not True:
@@ -1588,3 +1615,195 @@ def reduce(document: dict[str, Any], changes: list[StateChange], *,
         if isinstance(change, (ItemRemoved, ItemDropped)):
             _unequip_gone(writer)
     return writer.document, writer.patch()
+
+
+# -- story threads (docs/rpg/design/main-story.md) ----------------------------------------------------------------
+
+_ARC = ("simulation_state", "arc")
+ARC_CANDIDATES_KEPT, ARC_RECORD_KEPT = 3, 200  # the newest growths waiting for a slot (section 7); a thread's record
+ARC_GROUND_MOST = 10
+_ARC_CHANGES = (ArcStarted, ArcFormed, ArcActLinked, ArcRevealed, ArcRetitled, ArcProgressed, ArcGroundChanged,
+                ArcRecorded, ArcJobWanted, ArcWoven, ArcCrossed, ArcMerged, ArcCandidateKept, ArcCandidateDropped,
+                ArcStalled, ArcResumed, ArcDormant, ArcWoke, ArcFaded, ArcEnded, ArcSequelOffered, ArcSequelAnswered)
+_ARC_UNRESOLVED = ARC_UNRESOLVED
+
+
+def _arc_threads(writer: _Writer) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    held = dict(writer.get(_ARC) or {})
+    return held, [dict(row) for row in held.get("threads") or () if isinstance(row, dict)]
+
+
+def _arc_thread(rows: list[dict[str, Any]], thread_id: str) -> dict[str, Any]:
+    row = next((row for row in rows if row.get("id") == thread_id), None)
+    if row is None:
+        raise ChangeRejected(f"no story thread {thread_id}")
+    return row
+
+
+def _arc_note(row: dict[str, Any], entry: dict[str, Any]) -> None:
+    row["record"] = [*(dict(item) for item in row.get("record") or () if isinstance(item, dict)), entry][-ARC_RECORD_KEPT:]
+
+
+def _arc_done(row: dict[str, Any], *jobs: str) -> None:
+    """The jobs a thread no longer waits for."""
+    wanted = {str(key): value for key, value in dict(row.get("wanted") or {}).items() if key not in jobs}
+    if wanted:
+        row["wanted"] = wanted
+    else:
+        row.pop("wanted", None)
+
+
+def _arc(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
+    """A story thread's change: the ``arc`` section is these changes' alone (main-story.md, State section)."""
+    held, rows = _arc_threads(writer)
+    if isinstance(change, (ArcCandidateKept, ArcCandidateDropped)):
+        candidates = [dict(row) for row in held.get("candidates") or () if isinstance(row, dict)]
+        if isinstance(change, ArcCandidateKept):
+            quest_id = str(change.candidate.get("quest_id") or "")
+            candidates = [*(row for row in candidates if row.get("quest_id") != quest_id), dict(change.candidate)]
+        else:
+            quest_id = change.quest_id
+            candidates = [row for row in candidates if row.get("quest_id") != quest_id]
+        # A growth answered (kept, or dropped) no longer waits.
+        growing = {str(key): dict(value) for key, value in dict(held.get("growing") or {}).items()
+                   if isinstance(value, dict) and value.get("quest_id") != quest_id}
+        writer.set(_ARC, {**held, "threads": rows, "candidates": candidates[-ARC_CANDIDATES_KEPT:],
+                          **({"growing": growing} if "growing" in held else {})})
+        return
+    if isinstance(change, ArcJobWanted) and change.job == "grow":  # a growth: the thread it would be does not exist yet
+        growing = {str(key): dict(value) for key, value in dict(held.get("growing") or {}).items()}
+        growing[change.thread_id] = {"job": "grow", "revision": change.revision, "since_minute": change.minute,
+                                     "quest_id": change.quest_id}
+        writer.set(_ARC, {**held, "threads": rows, "growing": growing})
+        return
+    if isinstance(change, ArcStarted):
+        if any(row.get("id") == change.thread_id for row in rows):
+            raise ChangeRejected(f"story thread {change.thread_id} is already begun")
+        main = change.thread.get("main") is True
+        if main and any(row.get("main") is True and row.get("status") in _ARC_UNRESOLVED for row in rows):
+            raise ChangeRejected("a campaign has one main story at a time")
+        if not main and sum(1 for row in rows if row.get("main") is not True
+                            and row.get("status") in _ARC_UNRESOLVED) >= ARC_SIDE_THREADS:
+            raise ChangeRejected(f"at most {ARC_SIDE_THREADS} story threads beside the main one (Q-111)")
+        status = "forming" if change.thread.get("status") == "forming" else "running"
+        rows.append({**dict(change.thread), "id": change.thread_id, "source": change.source, "main": main,
+                     "status": status, "ground": 0, "moves_fired": [], "revealed": [], "record": [], "acts": [],
+                     "notes": [str(note) for note in change.thread.get("notes") or ()][:3]})
+        growing = {str(key): value for key, value in dict(held.get("growing") or {}).items() if key != change.thread_id}
+        writer.set(_ARC, {**held, "threads": rows, "candidates": list(held.get("candidates") or []),
+                          **({"growing": growing} if "growing" in held else {})})
+        return
+    if isinstance(change, ArcCrossed):
+        for thread_id in change.thread_ids:
+            _arc_note(_arc_thread(rows, thread_id), {"kind": "crossing", "threads": list(change.thread_ids),
+                                                     "through": change.through, "quest_id": change.quest_id,
+                                                     "changes": list(change.changes)})
+        writer.set(_ARC, {**held, "threads": rows})
+        return
+    if isinstance(change, ArcMerged):
+        merged, into = _arc_thread(rows, change.from_thread), _arc_thread(rows, change.into)
+        merged.update(status="merged", merged_into=change.into)
+        merged.pop("wanted", None)
+        merged.pop("act", None)
+        _arc_note(into, {"kind": "merge", "from": change.from_thread, "quest_id": change.quest_id})
+        writer.set(_ARC, {**held, "threads": rows})
+        return
+    row = _arc_thread(rows, change.thread_id)  # type: ignore[attr-defined]
+    if isinstance(change, ArcFormed):
+        if row.get("status") != "forming":
+            raise ChangeRejected(f"story thread {change.thread_id} is not forming")
+        row.update(status="running", throughline=dict(change.throughline),
+                   notes=[str(note) for note in change.notes][:3])
+    elif isinstance(change, ArcActLinked):
+        if change.scope not in ARC_SCOPES:
+            raise ChangeRejected(f"no scope {change.scope}")
+        established = str(row.get("scope") or "")
+        rank = ARC_SCOPES.index(established) if established in ARC_SCOPES else -1
+        row["scope"] = change.scope if ARC_SCOPES.index(change.scope) > rank else established
+        acts = [dict(item) for item in row.get("acts") or () if isinstance(item, dict)]
+        acts = [item for item in acts if not (change.replaces and int(item.get("act") or 0) == change.act)]
+        row["acts"] = [*acts, {"quest_id": change.quest_id, "act": change.act, "scope": change.scope,
+                               "title": change.title, "cast": list(change.cast), "places": list(change.places),
+                               **({"finale": True} if change.finale else {})}]
+        row["act"] = {"quest_id": change.quest_id, "number": change.act, "last_progress_minute": None}
+        row["notes"] = [str(note) for note in change.notes][:3]
+        _arc_done(row, "act", "start", "sequel")
+    elif isinstance(change, ArcRevealed):
+        row["revealed"] = list(dict.fromkeys([*(str(part) for part in row.get("revealed") or ()), change.part]))
+        if change.part == "link":
+            row["link"] = change.link
+            if change.title and not row.get("title"):
+                row["title"] = change.title
+    elif isinstance(change, ArcRetitled):
+        if row.get("title") and row.get("title") != change.title:
+            row["title_history"] = [*(str(title) for title in row.get("title_history") or ()), str(row["title"])]
+        row["title"] = change.title
+    elif isinstance(change, ArcProgressed):
+        act = dict(row.get("act") or {})
+        if act:
+            row["act"] = {**act, "last_progress_minute": change.minute}
+        row.pop("clock_minute", None)
+    elif isinstance(change, ArcGroundChanged):
+        row["ground"] = max(0, min(ARC_GROUND_MOST, int(row.get("ground") or 0) + change.delta))
+        row["moves_fired"] = sorted({*(int(mark) for mark in row.get("moves_fired") or ()), *change.fired})
+        if change.clock:
+            row["clock_minute"] = change.minute
+        if change.at_cap_since is None:
+            row.pop("at_cap_since", None)
+        else:
+            row["at_cap_since"] = change.at_cap_since
+    elif isinstance(change, ArcRecorded):
+        entry = dict(change.entry)
+        _arc_note(row, entry)
+        act = dict(row.get("act") or {})
+        if entry.get("kind") in {"act", "interruption"} and act.get("quest_id") == entry.get("quest_id"):
+            row.pop("act", None)  # the act is over: the thread points at no ended act
+        if entry.get("kind") == "move":
+            _arc_done(row, "move")
+    elif isinstance(change, ArcJobWanted):
+        wanted = {str(key): dict(value) for key, value in dict(row.get("wanted") or {}).items() if isinstance(value, dict)}
+        wanted[change.job] = {"act": change.act, "revision": change.revision, "since_minute": change.minute,
+                              **({"quest_id": change.quest_id} if change.quest_id else {})}
+        row["wanted"] = wanted
+    elif isinstance(change, ArcWoven):
+        row["woven"] = list(dict.fromkeys([*(str(item) for item in row.get("woven") or ()), change.quest_id]))
+    elif isinstance(change, ArcStalled):
+        row.update(status="stalled", failed_days=change.failed_days)
+        row.setdefault("stalled_since", change.minute)
+    elif isinstance(change, ArcResumed):
+        if row.get("status") == "stalled":
+            row["status"] = "running" if row.get("throughline") else "forming"
+        row.pop("let_go_offered", None)
+        row.pop("failed_days", None)
+        row.pop("stalled_since", None)
+    elif isinstance(change, ArcDormant):
+        row.update(status="dormant", dormant_until=dict(change.until), dormant_since=change.minute)
+        row.pop("at_cap_since", None)  # dormancy stops the neglect count (section 7)
+    elif isinstance(change, ArcWoke):
+        if row.get("status") != "dormant":
+            raise ChangeRejected(f"story thread {change.thread_id} is not asleep")
+        row["status"] = "running"
+        row.pop("dormant_until", None)
+        row.pop("dormant_since", None)
+    elif isinstance(change, (ArcFaded, ArcEnded)):
+        if row.get("status") not in _ARC_UNRESOLVED:
+            raise ChangeRejected(f"story thread {change.thread_id} has ended already")
+        if isinstance(change, ArcFaded):
+            row.update(status="faded", faded=change.reason)
+        else:
+            row.update(status=change.outcome, ending=change.ending)
+        for key in ("act", "failed_days", "stalled_since", "dormant_until", "dormant_since"):
+            row.pop(key, None)
+        # A move still pending ends with its story; the loss (asked after its ``ArcEnded``) and a sequel may still come.
+        _arc_done(row, "act", "start", "grow", "move")
+    elif isinstance(change, ArcSequelOffered):
+        if row.get("main") is not True or row.get("status") not in {"resolved", "lost"}:
+            raise ChangeRejected("a sequel follows an ended main story")
+        row["sequel"] = {"offered": change.offer, "throughline": dict(change.sequel), "answered": None}
+        _arc_done(row, "sequel")
+    elif isinstance(change, ArcSequelAnswered):
+        sequel = dict(row.get("sequel") or {})
+        if not sequel.get("offered") or sequel.get("answered"):
+            raise ChangeRejected("no sequel waits for an answer")
+        row["sequel"] = {**sequel, "answered": change.answer}
+    writer.set(_ARC, {**held, "threads": rows})

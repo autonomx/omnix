@@ -4,6 +4,7 @@ import { buildInteractionStoryMessages, buildJournalDetail, buildJournalEntries,
 import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, npcRelationships, partyMembers, previewHere, previewHeroSummary, previewJobs, previewSessionSummary, previewSurvival, previewWorldStateRows, quickActions } from './rpgUiPreview';
 import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
+import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 
 export interface RpgWorkspaceState {
@@ -13,6 +14,7 @@ export interface RpgWorkspaceState {
   here: RpgHerePreview;
   partyMembers: RpgPartyMemberPreview[];
   activeQuests: RpgQuestPreview[];
+  storyCards: RpgStoryCard[];
   quickActions: RpgQuickActionPreview[];
   storyMessages: RpgStoryMessagePreview[];
   recentEvents: string[];
@@ -98,6 +100,7 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     here: buildHere(selectedSession),
     partyMembers: buildPartyMembers(selectedSession),
     activeQuests: buildActiveQuests(selectedSession),
+    storyCards: buildStoryCards(selectedSession),
     quickActions: buildQuickActions(selectedSession),
     storyMessages,
     recentEvents,

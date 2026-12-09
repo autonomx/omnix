@@ -32,6 +32,8 @@ export interface CampaignCreationSelections {
   background: string;
   /** The player's own words about their hero (Q-61), optional. */
   backstory?: string;
+  /** The player's premise for the campaign's main story (main-story.md, Q-96), optional: it replaces the world's. */
+  mainStoryPremise?: string;
   buildKey: BuildKey;
   capabilities: Record<Capability, boolean>;
   characterName: string;
@@ -90,6 +92,8 @@ export function genderLabel(pronouns: string): string {
  * keeps the same bounds: `STARTING_ITEM_PICKS`, `BACKSTORY_MAX_CHARS`). */
 export const STARTING_ITEM_PICKS = 3;
 export const BACKSTORY_MAX_CHARS = 600;
+/** The longest main-story premise the server keeps (`rules/arc/setup.PREMISE_MOST`). */
+export const MAIN_STORY_PREMISE_MAX_CHARS = 1000;
 
 export const BASE_STAT = 8;
 export const MAX_STAT = 16;
@@ -264,6 +268,9 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
     seed,
     initial_stats: derivedStats,
     starting_items: [...new Set(selections.startingItems ?? [])].slice(0, STARTING_ITEM_PICKS),
+    ...((selections.mainStoryPremise ?? '').trim()
+      ? { main_story_premise: (selections.mainStoryPremise ?? '').trim().slice(0, MAIN_STORY_PREMISE_MAX_CHARS) }
+      : {}),
     features: {
       autosave: selections.systems.autosave,
       validator: selections.systems.grounding,

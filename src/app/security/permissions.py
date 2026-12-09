@@ -258,6 +258,10 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], str] = {
     ("POST", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}/undo"): "rpg:author",
     ("DELETE", "/api/rpg/worlds/{world_id}/stories/drafts/{draft_id}"): "rpg:author",
     ("DELETE", "/api/rpg/worlds/{world_id}/stories/{story_key}"): "rpg:author",
+    # A world's main story begins every new campaign and names its hidden force (main-story.md): authoring.
+    ("GET", "/api/rpg/worlds/{world_id}/main-story"): "rpg:author",
+    ("PUT", "/api/rpg/worlds/{world_id}/main-story"): "rpg:author",
+    ("DELETE", "/api/rpg/worlds/{world_id}/main-story"): "rpg:author",
     # Credentials and connections.
     ("POST", "/api/assistant/tools/connect/{tool_id}/oauth-client"): "tools:connections:admin",
     # Enabling tools and loosening their approval policy is the workspace

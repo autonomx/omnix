@@ -82,6 +82,9 @@ def is_wild(simulation: Mapping[str, Any], location_id: str = "") -> bool:
                                   and _d(person).get("roams") is not True for person in people.values())
 
 
+START_MINUTE = 9 * 60  # a campaign's clock before its first world tick sets the environment (9:00 on day one)
+
+
 def clock(simulation: Mapping[str, Any]) -> int:
     """The campaign clock's absolute minutes (the simulation's environment)."""
     return int(_d(simulation.get("environment")).get("absolute_minutes") or 0)
@@ -415,6 +418,6 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
     return lines
 
 
-__all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
+__all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
            "clock", "comings_and_goings", "companions", "daily_beats", "described", "fold_beat", "fold_move", "goals",
            "hero_location", "is_wild", "moves", "next_beat", "present_at", "present_now", "reached", "whereabouts"]

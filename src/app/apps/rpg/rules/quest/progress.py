@@ -21,6 +21,8 @@ from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
     CombatAdvanced,
     DialogueExchanged,
+    FactSet,
+    ItemAdded,
     ItemRemoved,
     QuestProgressed,
     QuestStatusChanged,
@@ -150,6 +152,10 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         title = _s(quest.get("title")) or quest_id
         failed = _failed(quest, steps, now, facts)
         if failed:
+            if _is_act(quest):  # a failed act still ends: its ending applies, with no reward (main-story.md, 3)
+                ended, said_end = story.ending_changes(quest, facts)
+                changes.extend(ended)
+                lines.extend(said_end)
             changes.append(QuestStatusChanged(quest_id=quest_id, status="failed"))
             lines.append(f"{title} has failed: {failed}.")
             giver = _s(quest.get("giver_id") or quest.get("offered_by"))
@@ -166,6 +172,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             counts[key] = counts.get(key, 0) + amount
         if counts != {key: int(value) for key, value in _d(progress.get("counts")).items()}:
             changes.append(QuestProgressed(quest_id=quest_id, counts=counts))
+        first = stage
         while stage < len(steps):
             ways = step_ways(steps[stage])
             step_id = _s(steps[stage].get("id"))
@@ -173,6 +180,10 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                            if way and all(_holds(condition, simulation, applied, counts,
                                                  step_address(quest_id, step_id, index)) for condition in way)), None)
             if branch is None:
+                if stage == first and quest.get("story") is True:  # a failed check of the stage's fails forward
+                    fell, said_fell = _failed_forward(quest, steps[stage], simulation, applied, counts)
+                    changes.extend(fell)
+                    lines.extend(said_fell)
                 break
             told = ways[branch][1]
             if quest.get("story") is True:  # what the way taken leaves holds for the ending it may select
@@ -181,7 +192,11 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                 facts.update({_s(_d(row).get("fact")): {"value": _d(row).get("value", True)}
                               for row in _l(taken.get("sets")) if _s(_d(row).get("fact"))})
                 if story.is_reveal_way(quest, stage):
-                    changes.extend(story.reveal_changes(simulation, quest))
+                    revealing = story.reveal_changes(simulation, quest)
+                    changes.extend(revealing)
+                    if revealing:  # the truth is out for an ending this same turn selects
+                        facts[story.revealed_fact(quest_id)] = {"value": True}
+                changes.extend(_given(simulation, taken))
             stage += 1
             following = _s(steps[stage].get("summary")) if stage < len(steps) else ""
             changes.append(QuestStepCompleted(quest_id=quest_id, stage=stage, step_id=_s(steps[stage - 1].get("id")),
@@ -218,6 +233,55 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             changes.extend(paid)
             changes.extend(giver_thanks(simulation, quest))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
+    return changes, lines
+
+
+def _is_act(quest: Mapping[str, Any]) -> bool:
+    return quest.get("story") is True and isinstance(quest.get("arc"), Mapping)
+
+
+def _given(simulation: Mapping[str, Any], way: Mapping[str, Any]) -> list[StateChange]:
+    """A way's ``gives``: the package's own items, into the hero's pack when it is taken (main-story.md, 3)."""
+    # The world's items are a list of rows by ``id`` (an invented item is appended there, ``InventionAdded``).
+    items = {_s(_d(row).get("id")): _d(row) for row in _l(_d(_sections.world_model_of(simulation)).get("items"))}
+    lore = _d(_d(_sections.lore_layer_of(simulation)).get("entries"))
+    made: list[StateChange] = []
+    for item_id in map(_s, _l(way.get("gives"))):
+        row = items.get(item_id) or _d(lore.get(item_id))
+        if item_id:
+            made.append(ItemAdded(item_id=item_id, name=_s(row.get("name")) or item_id, category=_s(row.get("type"))))
+    return made
+
+
+def _failed_forward(quest: Mapping[str, Any], step: Mapping[str, Any], simulation: Mapping[str, Any],
+                    applied: Sequence[StateChange], counts: Mapping[str, int]) -> tuple[list[StateChange], list[str]]:
+    """A story's fail-forward (main-story.md, 3): each way of the current stage with an ``on_failure`` whose check
+    failed this turn (its kind and target matching the turn's ``CheckResolved`` of band ``failure``) and whose other
+    conditions hold sets its facts and tells its line. The way is not taken."""
+    quest_id = _s(quest.get("quest_id") or quest.get("id"))
+    failures = [change for change in applied if isinstance(change, CheckResolved) and change.band == "failure"]
+    if not failures:
+        return [], []
+    rows = [_d(way) for way in _l(step.get("any_of"))] or [_d(step)]
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    for index, way in enumerate(rows):
+        failing = _d(way.get("on_failure"))
+        conditions = [_d(row) for row in _l(way.get("all_of"))]
+        checks = [condition for condition in conditions if condition.get("check")]
+        if not failing or not checks:
+            continue
+        address = step_address(quest_id, _s(step.get("id")), index)
+        matched = any(change.kind == _s(check["check"]) and (not _s(check.get("target")) or change.target_id == _s(check["target"]))
+                      for check in checks for change in failures)
+        others = all(_holds(condition, simulation, applied, counts, address) for condition in conditions
+                     if not condition.get("check"))
+        if not matched or not others:
+            continue
+        changes += [FactSet(fact_id=_s(row.get("fact")), value=row.get("value", True), source=f"{quest_id}:on_failure",
+                            told=_s(row.get("told"))) for row in map(_d, _l(failing.get("sets"))) if _s(row.get("fact"))]
+        if _s(failing.get("told")):
+            lines.append(_s(failing["told"]))
     return changes, lines
 
 

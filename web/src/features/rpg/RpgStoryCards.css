@@ -1,0 +1,68 @@
+/* The Stories cards (main-story.md, 4): each revealed story thread, above the quest log. */
+@layer features {
+  .rpg-story-cards {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .rpg-story-cards h4 {
+    margin: 0;
+  }
+
+  .rpg-story-card {
+    background: color-mix(in srgb, var(--bg-slate-130) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 30%, transparent);
+    border-radius: 0.6rem;
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .rpg-story-card header {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rpg-story-card p {
+    margin: 0;
+  }
+
+  .rpg-story-card-tag {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 45%, transparent);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    padding: 0 0.45rem;
+  }
+
+  .rpg-story-card-status,
+  .rpg-story-card small {
+    opacity: 0.75;
+  }
+
+  .rpg-story-card-question,
+  .rpg-story-card-ending,
+  .rpg-story-card-offer {
+    font-style: italic;
+  }
+
+  .rpg-story-card-record {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+
+  .rpg-story-card-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .rpg-story-cards-error {
+    color: var(--fg-red-890);
+    margin: 0;
+  }
+}

@@ -620,3 +620,16 @@ def test_the_newest_leads_are_kept_by_revision_not_by_key_order() -> None:
         document = _apply(document, [noted, c.LeadUsed(lead_id=noted.lead_id, outcome="lapsed")])
     kept = _sim(document)["direction"]["leads"]
     assert lead_id(1000, LIORA) not in kept and lead_id(2000 + LEADS_KEPT - 1, LIORA) in kept and len(kept) == LEADS_KEPT
+
+
+def test_a_storys_reveal_way_may_say_the_truth_came_out_and_no_other_way_may() -> None:
+    document, lead = _with_lead(_document())
+    told = _package()
+    told["stages"][1]["ways"][0]["sets"] = [{"fact": "revealed", "value": True}]  # the reveal stage: what the rules do
+    document, changes = _folded(document, lead, told)
+    quest = next(change for change in changes if isinstance(change, c.QuestAdded))
+    assert "sets" not in quest.quest["steps"][1]
+    document, lead = _with_lead(_document())
+    early = _package()
+    early["stages"][0]["ways"][0]["sets"].append({"fact": "revealed", "value": True})
+    assert "the rules' own fact" in story.fold_story(document, {"lead_id": lead, "package": early}).refused

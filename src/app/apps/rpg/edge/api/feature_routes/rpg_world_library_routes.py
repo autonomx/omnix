@@ -42,6 +42,7 @@ from app.apps.rpg.genesis.worlds.starter_bubble import (
     predictive_materialization_queue,
 )
 from app.apps.rpg.genesis.worlds.starter_bubble_service import promote_starter_bubble
+from app.apps.rpg.rules.arc.setup import PREMISE_MOST  # the player's premise for the main story (Q-96)
 
 from pydantic import BaseModel as _TypedRequestBaseModel, ConfigDict as _TypedRequestConfigDict
 from typing import Any as _TypedRequestAny
@@ -118,7 +119,8 @@ _ROUTE_SENTINEL = "_omnix_rpg_world_library_routes_registered"
 # (``launch_published_scenario``'s ``new_game``): its stats, seed, class and the world's items it picked; never a level,
 # place or anything else a client may not choose.
 _WIZARD_CHOICES = ("background", "primary_capability", "secondary_capabilities", "power_source",
-                   "generated_class_name", "generated_class_summary", "seed", "initial_stats", "starting_items")
+                   "generated_class_name", "generated_class_summary", "seed", "initial_stats", "starting_items",
+                   "main_story_premise")
 
 
 def _body(value: object) -> Mapping[str, Any]:
@@ -585,7 +587,9 @@ def register_rpg_world_library_routes(router: APIRouter, state) -> None:
                     raw_features if isinstance(raw_features := payload.get("features"), Mapping) else {}
                 ),
                 new_game={key: gameplay[key] for key in _WIZARD_CHOICES if key in gameplay
-                          and (key != "seed" or (isinstance(gameplay[key], int) and not isinstance(gameplay[key], bool)))},
+                          and (key != "seed" or (isinstance(gameplay[key], int) and not isinstance(gameplay[key], bool)))
+                          and (key != "main_story_premise" or (isinstance(gameplay[key], str)
+                                                               and len(gameplay[key]) <= PREMISE_MOST))},
                 sessions=SESSION_CAMPAIGN_SESSIONS,
             )
         except Exception as exc:

@@ -42,6 +42,7 @@ def player_session_view(session: Any) -> Any:
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
     view["runtime_state"] = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
+    view["stories"] = _stories(simulation)
     view["here"] = _here(simulation)
     view["needs"] = _needs(simulation)
     return view
@@ -58,6 +59,13 @@ def _redact_quests(view: dict[str, Any]) -> None:
     quest_state = view["simulation_state"].get("quest_state")
     if isinstance(quest_state, Mapping) and isinstance(quest_state.get("quests"), list):
         view["simulation_state"]["quest_state"] = {**quest_state, "quests": public_rows(quest_state["quests"])}
+
+
+def _stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The story threads' cards: the revealed ones, only as far as the hero knows them (main-story.md, 4)."""
+    from app.apps.rpg.rules.arc.view import stories_view
+
+    return stories_view(simulation)
 
 
 def _here(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:

@@ -1,6 +1,8 @@
 # Sample main story: Aurelia, "The Meridian Tithe" (expanding story)
 
-Status: **fourth draft, 2026-12-08** (Q-99), revised after two review rounds. It follows `main-story.md` through
+Status: **fourth draft, approved 2026-12-08** as the act writer's quality benchmark (Q-122), with act 2's small
+clarifications made: two routes into the reveal, Orik's goal, the lent cart, and the sealed gate's failure. It was
+revised after four review rounds. It follows `main-story.md` through
 Q-118, including:
 - the way fields `on_failure`, `gives` and `reveals`;
 - the rule of one mechanic per way;
@@ -63,7 +65,9 @@ feed the Hollow Meridian.
 **This playthrough opens at Gateborn.** Under Q-118 the log at the start holds *First Night in Aurelia* only. Of the
 opening's seeds:
 - the finale (*The Hollow Meridian*) is held back (Q-102);
-- *Voices in the Phone*, which has no giver, is offered after act 1 ends, when the hero is next in Starfall Village.
+- *Voices in the Phone*, which has no giver, is withheld, not removed. It is offered once, on the first turn after
+  act 1 ends that finds the hero in Starfall Village. If they are there already, it is the very next turn. The phone
+  rings.
 
 **What this draft needs beyond the plan's rules:**
 - **Bundle content (Q-99):** Brindle's freely shared knowledge `shards` is marked `hook: true`, so it can lead to a
@@ -217,13 +221,16 @@ checks):
   - knowledge shared freely (`KnowledgeAdded`): *"The other carters talk to me now. They didn't before."*
 - **Captain Rhea Sunward:** a new goal (`GoalAdded`): *learn who signs the convoys' passes*. This bears on her public
   goal, *expose a traitor in the guard*. The goal says what she wants, not who it is, so it gives nothing away.
-- **Orik Stonewake:** knowledge shared freely (`KnowledgeAdded`): *"The old toll-house east of here has a cellar gate
-  of portal masonry. I set stones like that, forty years ago."* His public role, retired portal mason, is canon. The
-  memory is new.
+- **Orik Stonewake:**
+  - knowledge shared freely (`KnowledgeAdded`): *"The old toll-house east of here has a cellar gate of portal masonry.
+    I set that gate, forty years ago."* His public role, retired portal mason, is canon. The memory is new.
+  - a new goal (`GoalAdded`): *learn who is using the gate I set*. This is the change in Orik himself, not only his
+    past told to the hero, and it is the root of act 7, where he goes down to see it sealed.
 
 **Cast:**
 - **Sergeant Coll Danner** (new): Rhea's man, twenty years in the guard. He signs the convoys' waybills, and he is
-  the opposition.
+  the opposition. His whereabouts: Starfall's Low Gate by day and the guardhouse by night, so a check aimed at him
+  is made where he is.
 - Pell, Rhea and Orik (returning, above).
 
 **Places and items:**
@@ -246,8 +253,9 @@ Valecourt, and because the man who first paid him wore the guard's own colours.*
   `found_the_carts`.
 - **Ask Orik about the old road east** (talk to Orik about the road, the toll-house or Moonroot). Told: *Orik is
   quiet a while. "There was a toll-house past the second milestone, with a cellar gate older than the road. Portal
-  masonry. I set stones like it, forty years ago." He goes into the back and comes out with a roll of oiled leather.
-  "If it's shut, these will open it. Bring them back."* Sets `found_the_carts`. Gives *Orik's mason tools*.
+  masonry. I set that gate, forty years ago." He goes into the back and comes out with a roll of oiled leather.
+  "If it's shut, these will open it. Bring them back, and tell me who's been through my gate."* Sets
+  `found_the_carts`. Gives *Orik's mason tools*.
 
 **Stage 2. What the carts carry**
 - **Break open a crate** (reach the old Moonroot waystation). Told: *The yard is full of carts. Eleven, and Pell's is
@@ -257,15 +265,28 @@ Valecourt, and because the man who first paid him wore the guard's own colours.*
   `saw_the_glass` and `convoy: expected`. Gives *a crate of empty glass*.
 - **Watch a convoy arrive** (a sneak check, at the old Moonroot waystation). Told: *Carts in, crates out, and down
   through the cellar's old gate, which opens for a man with a key that glows faintly. The man checking the waybills
-  wears a sergeant's sash.* Sets `saw_the_glass`, `saw_the_sergeant` and `convoy: expected`.
+  wears a sergeant's sash of Starfall's guard, and in the lamplight you know the face: the sergeant who keeps the Low
+  Gate, Coll Danner.* Sets `saw_the_glass`, `saw_the_sergeant` and `convoy: expected`.
   - **On failure:** *A cart-dog barks. The convoy rolls out early, and someone seals the cellar gate behind it.* Sets
     `gate_sealed`.
 - **Open the sealed gate** (a pick_lock check, at the old Moonroot waystation; hold *Orik's mason tools*;
   `gate_sealed` holds). Told: *Orik's tools know the gate better than you do. Behind it the crates go down a stair
   that ends in packed earth, as if the stair had once gone further. On the bottom step, a crate with its waybill
   still on it.* Sets `saw_the_glass` and `convoy: expected`. Gives *a crate of empty glass*.
+  - **On failure:** *One of Orik's picks snaps in the lock, loud as a dropped bell. Down the track a dog starts
+    barking. The gate stays shut tonight, the next convoy will come another night, and you will have to tell Orik.*
+    Sets `convoy: warned` and `broke_oriks_pick`. The way stays open, and the record keeps the pick for Orik's next
+    scene.
 
 **Stage 3. Who signs the waybills** (the reveal stage; both ways tell the truth, and both reveal the thread's link)
+
+There are two routes in, and each is complete on its own:
+- **Physical evidence:** break open a crate (or open the sealed gate), which gives the crate and its waybill. Show
+  Rhea the waybill. She sends for Danner, and he tells the truth in front of her.
+- **Observation:** watch a convoy arrive, and know the sergeant's face (`saw_the_sergeant`). Confront Danner where he
+  is, and persuade him to tell it.
+
+A hero who never saw the sergeant has no reason to confront him, so the second way needs `saw_the_sergeant`.
 - **Show Rhea the waybill** (talk to Rhea; hold *a crate of empty glass*). Told: *Rhea turns the waybill over. It is
   written on crown scrip, and she counts the stars without being asked: eight. Then she reads the signature, and sends
   for its owner. Coll Danner comes in, looks at the crate and then at her, and doesn't pretend. "They pay my boy's
@@ -273,7 +294,7 @@ Valecourt, and because the man who first paid him wore the guard's own colours.*
   traitor here." Rhea's hand is on his sash, and she has not taken it yet.* Sets `danner_exposed` and
   `danner: before_rhea`. Reveals `link`: *"Someone is taking the March's carts in the crown's name, and filling them
   with empty glass."*
-- **Confront Danner** (a persuade check, target Danner). Told: the same truth, in Danner's voice, and *the waybill in
+- **Confront Danner** (a persuade check, target Danner; `saw_the_sergeant` holds). Told: the same truth, in Danner's voice, and *the waybill in
   his coat is on eight-star scrip like Pell's.* He does not run, not yet. Sets `danner_exposed` and
   `danner: cornered`. Reveals `link`, as above.
   - **On failure:** *Danner denies everything, calmly, and that night a rider leaves the guardhouse going east.* Sets
@@ -313,8 +334,9 @@ Valecourt, and because the man who first paid him wore the guard's own colours.*
 
 Endings 1 to 3 set `thread:carts_returned`, a thread fact that later acts read (act 6's refusal needs it).
 
-**Reward:** on completion, 25 silver from the carters' pooled thanks, Pell's cart for the hero's use, and the
-experience for four stages.
+**Reward:** on completion, 25 silver from the carters' pooled thanks, and the experience for four stages. Pell gets
+his cart back with the others, and **lends it to the hero** for their use; it stays Pell's. (*Empty Yard* is reached
+only by failing, so it pays nothing, and the cart is not lent.)
 
 **Scope check:** a guardsman's whereabouts and fate, regard, items, and the carts of one settlement's carters are
 Personal and Local.
@@ -443,6 +465,9 @@ begin at Moonroot's edge, not in Valecourt.
   bundle content. The story: the boy who sells Brindle his shards has stopped coming. The hero finds him at a glass
   field in the Ashen East, where war machines sleep beneath glass (the region's public description). The boy is
   unhurt, and listening to something hum under the glass.
+- **The hook starts an ordinary investigation.** The knowledge is still freely shared: it is a source the game master
+  may draw a story from, not a quest. The first story ends when the boy is found, and the hero can finish it without
+  learning what lies beneath the field. The unanswered hum is the loose end that makes it worth growing.
 - **Not woven:** it is a reveal-lead story begun while the main thread runs, so the weave roll (`rpg.arc.weave`, 1 in
   3) applies. In this playthrough it rolls no weave, and the story folds as an ordinary one.
 - **How it grows:** when the story ends, about the time main act 3 begins, its loose end grows into a thread. The
@@ -467,7 +492,7 @@ the candidate was kept, code would have dropped the candidate instead.
 
 | Person | Act 1 | Later, with the change the fold checks |
 |--------|-------|----------------------------------------|
-| Orik Stonewake | the landlord: collect a debt or sleep in the stable | the toll-house memory and his tools (act 2, knowledge and an item); keeps the carters' table (act 4, goal); goes beneath Moonroot (act 7, goal); pours the last drink (act 9) |
+| Orik Stonewake | the landlord: collect a debt or sleep in the stable | the gate he set and his tools, and wants to know who uses it (act 2, knowledge, an item and a goal); keeps the carters' table (act 4, goal); goes beneath Moonroot (act 7, goal); pours the last drink (act 9) |
 | Pell Harrow | the debtor who won't meet anyone's eye | wants the truth and speaks for the carters (act 2, goal and knowledge); leads the carters' refusal (act 6, goal) |
 | Captain Rhea Sunward | writes it down, and that is all | learns who signs the waybills (act 2, goal); must keep the Compact out of the war (act 5, goal) |
 | Miri Kestrel | counts the stars on a seal | sponsors the hero's warrant (act 3, goal) |
@@ -476,9 +501,17 @@ the candidate was kept, code would have dropped the candidate instead.
 Whether each change is earned on the page is what the quality gate's judge scores, with emotional continuity: the
 epic end still holds the people the hero met when they were nobody (Q-117).
 
-## 8. Still for the owner
+## 8. The owner's verdict (2026-12-08)
 
-- **Q-116**, the working title on the card, was Claude's choice between two options the review accepted. Keep it?
-- **Q-118's giverless seed** (*Voices in the Phone* offered after act 1 ends, where the hero next is) is Claude's
-  extension of the owner's decision. Keep it?
-- Is act 2 now at act 1's level? Both are the benchmark for the model gate.
+| Item | Decision |
+|------|----------|
+| Act 1 | Approved |
+| Act 2 | Approved, with the clarifications now made (Q-122) |
+| Q-116, the working title | Kept |
+| Q-118, the delayed phone quest | Kept, with the precise trigger above |
+| Brindle's `shards` hook | To be added to Aurelia |
+| Hollis's thread, Brindle's thread | Approved |
+
+What to protect when the AI writer is built: the contrast between the ordinary beginning and the extraordinary end.
+The hero starts out needing a room at Orik's inn. Nine acts later, the fate of two worlds depends on their decisions,
+and Orik still remembers the first night.

@@ -20,12 +20,13 @@ from app.apps.rpg.foundation.state.changes import (
     WorldTicked,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.arc.clock import arc_day
 from app.apps.rpg.rules.contracts import scaled_by_setting
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
 
-DEFAULT_START_MINUTE = 9 * 60
+DEFAULT_START_MINUTE = routines.START_MINUTE
 
 
 def _environment(document: Mapping[str, Any]) -> dict[str, Any]:
@@ -110,6 +111,11 @@ def world_tick(
     if after // routines.MINUTES_PER_DAY > before // routines.MINUTES_PER_DAY:  # a new day: people act on their goals
         beats, told = routines.daily_beats(_d(_sections.simulation_state_of(document)), before=before, after=after)
         changes.extend(beats)
+        seen = [*seen, *told]
+        # and the story threads' clocks run (main-story.md, 4 and 7)
+        revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
+        days, told = arc_day(_d(_sections.simulation_state_of(document)), before=before, after=after, revision=revision)
+        changes.extend(days)
         seen = [*seen, *told]
     receipt: dict[str, Any] = {}
     runtime: dict[str, Any] = {}

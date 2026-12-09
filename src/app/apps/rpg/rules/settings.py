@@ -113,6 +113,11 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("special_encounters", "world", "Game master specials",
             "How often the game master brings an encounter of its own making, shaped from the region's lore.",
             _FREQUENCY, harder=0),
+    # Q-93 (main-story.md, 4): how often an untouched story's force gains ground, in campaign days. Fewer is harder.
+    Setting("story_pace", "world", "Story pace",
+            "How fast a story's adversary moves while you leave its current part untouched. Waits: never.",
+            (Option("waits", "Waits", NEVER), Option("slow", "Slow", 3), Option("normal", "Normal", 2),
+             Option("fast", "Fast", 1)), harder=-1),
     Setting("memory_per_person", "world", "Memories per person",
             "How many things each person remembers of you. When one is full, the least important memory goes. A "
             "lower number forgets nothing at once: a person's memories are cut when they next gain one.",
@@ -193,6 +198,11 @@ def check_shift(simulation: Mapping[str, Any]) -> int:
 def memory_per_person(simulation: Mapping[str, Any]) -> int:
     """How many memories of the hero each person keeps (Q-68): 50 unless the campaign chose otherwise."""
     return amount(simulation, "memory_per_person")
+
+
+def story_pace_days(simulation: Mapping[str, Any]) -> int:
+    """Every how many campaign days an untouched story's force gains ground (main-story.md, 4); ``NEVER``: it waits."""
+    return amount(simulation, "story_pace")
 
 
 def events_per_day(simulation: Mapping[str, Any]) -> int:
@@ -282,6 +292,6 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-__all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount",
+__all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount", "story_pace_days",
            "catalog", "change", "check_shift", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "scaled",
            "settings"]

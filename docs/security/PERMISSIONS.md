@@ -168,6 +168,9 @@ role to permission list; `owner` cannot be changed).
 | POST | `/api/rpg/world-sharing/github/device/{flow_id}/poll` | `rpg:author` |
 | PUT | `/api/rpg/world-sharing/github/token` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/adopt` | `rpg:author` |
+| DELETE | `/api/rpg/worlds/{world_id}/main-story` | `rpg:author` |
+| GET | `/api/rpg/worlds/{world_id}/main-story` | `rpg:author` |
+| PUT | `/api/rpg/worlds/{world_id}/main-story` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/map-atlas/adopt` | `rpg:author` |
 | POST | `/api/rpg/worlds/{world_id}/map-atlas/discard` | `rpg:author` |
 | GET | `/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}` | `rpg:author` |

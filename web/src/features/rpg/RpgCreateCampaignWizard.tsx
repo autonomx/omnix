@@ -260,6 +260,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           seed: request.seed,
           initial_stats: request.initial_stats,
           starting_items: request.starting_items,
+          ...(typeof request.main_story_premise === 'string' ? { main_story_premise: request.main_story_premise } : {}),
           genesis: request.genesis,
         },
         features: request.features ?? {},

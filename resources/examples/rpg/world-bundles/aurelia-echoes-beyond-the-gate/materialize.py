@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 BUNDLE_FILENAME = "aurelia-echoes-beyond-the-gate.omnix-world.zip"
-SOURCE_BUNDLE_SHA256 = "0155020dbe1381d80943e4bb87b4149c89530b020f2a4dc17d6cc6bdfd6da7e0"
+SOURCE_BUNDLE_SHA256 = "ba27ddb65e82c2d05502fa7f7862fcf9b12cfbb6395ab350c753c689d8c4e8a0"
 WORLD_ID = "world:aurelia-echoes-beyond-the-gate"
 FIXED_ZIP_TIME = (2026, 7, 17, 9, 30, 0)
 ARTWORK: dict[str, tuple[str, dict[str, str]]] = {
@@ -91,6 +91,9 @@ def _build_bundle(source_dir: Path) -> bytes:
     tree = source_dir / "progression-tree.json"  # the world's growth tree (ability-trees.md)
     if tree.exists():
         payload["world"]["metadata"]["progression_tree"] = json.loads(tree.read_text(encoding="utf-8"))
+    story = source_dir / "main-story.json"  # the author's main story (main-story.md, Q-99)
+    if story.exists():
+        payload["world"]["metadata"]["main_story"] = json.loads(story.read_text(encoding="utf-8"))
     world_bytes = _json(payload)
     manifest["assets"] = [assets[key] for key in sorted(assets)]
     manifest["data_sha256"] = hashlib.sha256(world_bytes).hexdigest()

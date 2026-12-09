@@ -96,6 +96,89 @@ def lever_pulls(simulation: Mapping[str, Any], applied: Sequence[StateChange], *
     return [PressuresMoved(moves=moves, runtime=moved, cause=event.event_id)], lines
 
 
+FACT_EFFECT_CAUSE = "fact_effect"  # a pressure moved by a fact effect (main-story.md, State section)
+
+
+def effect_cause(source: Mapping[str, Any]) -> str:
+    """A ``pressure`` fact effect's cause, with its provenance: ``fact_effect`` for a world's own effect,
+    ``fact_effect|<quest id>|<thread id>`` for one a package (an act's: with its thread) wrote."""
+    quest_id, thread_id = _s(_d(source).get("quest_id")), _s(_d(source).get("thread_id"))
+    return "|".join(part for part in (FACT_EFFECT_CAUSE, quest_id, thread_id) if part) if quest_id else FACT_EFFECT_CAUSE
+
+
+def cause_source(cause: str) -> dict[str, str]:
+    """What :func:`effect_cause` wrote: the quest and thread a fact effect's move came from ({} for none)."""
+    parts = _s(cause).split("|")
+    if parts[0] != FACT_EFFECT_CAUSE or len(parts) < 2:
+        return {}
+    return {"quest_id": parts[1], **({"thread_id": parts[2]} if len(parts) > 2 and parts[2] else {})}
+
+
+def fact_effect_pulls(simulation: Mapping[str, Any], applied: Sequence[StateChange], *,
+                      pull: Callable[[Mapping[str, Any], Mapping[str, float], str], tuple[dict[str, Any], Any]],
+                      held_before: Mapping[str, Any] | None = None) -> tuple[list[StateChange], list[str]]:
+    """The ``pressure`` fact effects whose condition came to hold this turn (main-story.md, State section): each
+    moves its pressure once, with the cause ``fact_effect`` and the package's source when a package wrote it.
+    ``pull(runtime, pulls, cause)`` moves them (``world.causal_runtime.pull_levers``). ``held_before`` is the
+    facts that held before the turn's steps, so a fact written again with the value it had (a repeated failure's
+    ``on_failure``) moves nothing; without it, every fact written this turn counts as new."""
+    from app.apps.rpg.rules.consequences import fact_effects, world_facts
+
+    written = {change.fact_id for change in applied if isinstance(change, FactSet)}
+    if not written:
+        return [], []
+    runtime = _runtime(simulation)
+    names = {_s(row["pressure_id"]): _s(row.get("name")) or _s(row["pressure_id"]) for row in _pressures(runtime)}
+    now = world_facts(simulation)
+    before = {str(fact): _d(row) for fact, row in held_before.items()} if held_before is not None else {
+        fact: row for fact, row in now.items() if fact not in written}
+    by_cause: dict[str, dict[str, float]] = {}
+    for row in fact_effects(simulation):
+        effect, when = _d(row.get("pressure")), _d(row.get("when"))
+        holds = all(fact in now and now[fact].get("value") == value for fact, value in when.items())
+        held = all(fact in before and before[fact].get("value") == value for fact, value in when.items())
+        if not effect or not when or not holds or held or _s(effect.get("id")) not in names:
+            continue
+        cause = effect_cause(_d(row.get("source")))
+        pulls = by_cause.setdefault(cause, {})
+        pulls[_s(effect["id"])] = pulls.get(_s(effect["id"]), 0.0) + float(effect.get("delta") or 0)
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    for cause, pulls in sorted(by_cause.items()):
+        moved, event = pull(runtime, pulls, cause)
+        if event is None:
+            continue
+        moves = [{"pressure_id": key, "severity_before": _severity(runtime, key), "severity_after": _severity(moved, key)}
+                 for key in sorted(pulls)]
+        changes.append(PressuresMoved(moves=moves, runtime=moved, cause=cause))
+        lines += [f"{names[key]}: it {'grows worse' if delta > 0 else 'eases'}." for key, delta in sorted(pulls.items())]
+        runtime = moved
+    return changes, lines
+
+
+def escalated(simulation: Mapping[str, Any], pressure_id: str) -> bool:
+    """Whether a pressure has escalated: its severity at or above its escalation threshold, or the world says so."""
+    runtime = _runtime(simulation)
+    row = next((row for row in _pressures(runtime) if _s(row["pressure_id"]) == pressure_id), None)
+    if row is None:
+        return False
+    status = _s(_d(runtime.get("pressure_statuses")).get(pressure_id))
+    threshold = float(row["escalation_threshold"]) if row.get("escalation_threshold") is not None else 101.0
+    return status == "escalated" or _severity(runtime, pressure_id) >= threshold
+
+
+def last_move_source(simulation: Mapping[str, Any], pressure_id: str) -> dict[str, str]:
+    """The source of the last event that moved a pressure (main-story.md, 7): a fact effect a package wrote gives its
+    quest and thread; the world's own tick, the hero's levers or a world's effect give none."""
+    events = [_d(event) for event in _l(_runtime(simulation).get("events"))]
+    for event in reversed(events):
+        # An event moved this turn still holds its deltas as a tuple (``pull_levers``); a saved one, as a list.
+        deltas = event.get("deltas")
+        if any(_s(_d(delta).get("target_id")) == pressure_id for delta in (deltas if isinstance(deltas, (list, tuple)) else ())):
+            return cause_source(_s(_d(event.get("payload")).get("cause"))) if _s(event.get("event_type")) == "lever_pulled" else {}
+    return {}
+
+
 def _plural(name: str) -> str:
     if name.endswith("f"):
         return name[:-1] + "ves"

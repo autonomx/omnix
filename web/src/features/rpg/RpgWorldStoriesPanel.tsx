@@ -3,6 +3,7 @@ import { errorStatus } from '../../api/errors';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpgWorldStoriesClient, type RpgWorldStoriesState } from './api/rpgDirectorClient';
 import { BriefForm, DraftCard, draftsRefetch } from './RpgDirectorDrafts';
+import { RpgWorldMainStory } from './RpgWorldMainStory';
 
 /**
  * A world's own stories (docs/rpg/design/director-quests.md, Q-35..Q-39): the author writes a brief, may build it on
@@ -40,6 +41,8 @@ export function RpgWorldStoriesPanel({ worldId }: { worldId: string }) {
   return (
     <section className="rpg-director rpg-world-stories" aria-label="The world's own stories">
       <h3>Stories</h3>
+      <RpgWorldMainStory worldId={worldId} />
+      <h4>Quests</h4>
       <p className="rpg-authoring-feedback">Quests you write for this world. Each reaches campaigns started after you save it, and travels with the world when it is shared.</p>
       {error ? <p className="rpg-authoring-feedback" role="alert">{String((error as Error).message)}</p> : null}
       {page?.published ? (
