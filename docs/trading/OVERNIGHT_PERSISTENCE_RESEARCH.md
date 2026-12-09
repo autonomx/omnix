@@ -140,6 +140,24 @@ t <= -1. The core sleeve is judged only on F2 at 2 bp (it is market exposure, no
   module stays as the record of what was frozen.
 - Core sleeve: positive (+5.6 bp/night), in line with 2016-2026.
 
+## SCO-1: small caps held only overnight (pre-registered 2026-12-09, before the holdout was fetched)
+
+The one variant that beat its own buy-and-hold in 2016-2026 is IWM held only overnight (Sharpe 0.66-0.86 vs
+0.46; IWM's intraday session lost 6.5-8.8% a year; weekly alpha vs IWM +4.7%/yr, t 1.46). It was picked after
+seeing the data, so it gets a one-shot test on years this project has never touched: 2001-01-02..2015-12-31
+(Alpaca history starts 2016; Yahoo daily bars go back to 2000). Literature context: Cliff, Cooper & Gulen
+(2008) and Lou, Polk & Skouras (2019) report the overnight/intraday split for US stocks over earlier years.
+
+- Rule: hold IWM from the closing auction to the next opening auction every session, 1x; 2 bp round trip.
+  Overnight return = (open + any dividend going ex that morning) / prior close - 1.
+- C1: overnight Sharpe (rf 0) > IWM buy-and-hold Sharpe over 2001-2015.
+- C2: weekly alpha of the overnight returns against IWM buy-and-hold > 0 with t >= 1.65.
+- C4: overnight net return positive in >= 10 of the 15 calendar years.
+- PASS = C1, C2 and C4. Reported, not judged: C3 (intraday leg negative), the same tests on IJR (S&P 600,
+  replication) and SPY (context), and 5-year sub-periods.
+- Evaluator `research/ovnx/sco1_holdout.py`, SHA-256
+  `cbbba246d04bace5011ca11ff7780f4ef0830c718e5f89dc857434e019274e04`.
+
 ## Where AI fits
 
 - **Idea generation and critique:** an AI sparring agent ranked ideas from the literature (Cliff-Cooper-Gulen
