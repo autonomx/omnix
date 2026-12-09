@@ -288,6 +288,18 @@
                  {"conditions": [{"kind": "talk", "subject": "ent:actors:tamsin-rho", "about": ["ghostline", "independent", "channel", "veil", "own"]}],
                   "told": "Tamsin builds a Ghostline channel no corporation owns, and Moth gets a voice no one can repossess.",
                   "sets": [{"fact": "choir_channel", "value": "ghostline", "told": "Ghostline built an independent channel to Moth."}]}]}
+     ]},
+    {"id": "ent:quests:a-day-for-a-bunk", "giver_id": "ent:actors:dex-marlowe",
+     "steps": [
+       {"id": "voucher", "summary": "Hear Dex Marlowe out about the voucher he was paid with", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["voucher", "day", "bunk", "guest", "payment", "paid", "job"]}]}]},
+       {"id": "worth", "summary": "Find out what a certified day is worth (Pell at his kiosk, or Ines the guide)", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:pell-sato", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}]}, {"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["voucher", "day", "worth", "price", "certified", "sell"]}]}]},
+       {"id": "answer", "summary": "Tell Dex what the voucher is worth", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:dex-marlowe", "about": ["voucher", "worth", "price", "day", "value"]}]}]}
+     ]},
+    {"id": "ent:quests:a-shift-nobody-worked", "giver_id": "ent:actors:juno-rask",
+     "steps": [
+       {"id": "hand", "summary": "Hear Juno Rask out about the crane hand who remembers a shift he never worked", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["shift", "crane", "hand", "log", "crew", "remember", "job"]}]}]},
+       {"id": "log", "summary": "Look at the shift log in the cab of crane four", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:tidebreak-docks"}, {"kind": "check", "subject": "search"}], "told": "Tucked behind the slate, in the crane hand's own scrawl: a broker's receipt for one day, certified and sold, paid in strike scrip."}]},
+       {"id": "tell", "summary": "Tell Juno what you found", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["receipt", "broker", "day", "sold", "shift", "log"]}]}]}
      ]}
   ]
 }

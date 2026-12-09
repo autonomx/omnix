@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 BUNDLE_FILENAME = "aurelia-echoes-beyond-the-gate.omnix-world.zip"
-SOURCE_BUNDLE_SHA256 = "ba27ddb65e82c2d05502fa7f7862fcf9b12cfbb6395ab350c753c689d8c4e8a0"
+SOURCE_BUNDLE_SHA256 = "ac1c8a2853703d2fa4d0f3126842a4f4262c383a117faacacd6bac169a16409d"
 WORLD_ID = "world:aurelia-echoes-beyond-the-gate"
 FIXED_ZIP_TIME = (2026, 7, 17, 9, 30, 0)
 ARTWORK: dict[str, tuple[str, dict[str, str]]] = {
@@ -34,7 +34,8 @@ def _json(value: Any) -> bytes:
 
 
 def _source_bundle(source_dir: Path) -> bytes:
-    parts = sorted((source_dir / "bundle-parts").glob("*.b64"))
+    # By number: past 99 parts a name sort reads 100.b64 before 11.b64.
+    parts = sorted((source_dir / "bundle-parts").glob("*.b64"), key=lambda part: int(part.stem))
     if not parts:
         raise FileNotFoundError("Aurelia source bundle parts are missing")
     encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)

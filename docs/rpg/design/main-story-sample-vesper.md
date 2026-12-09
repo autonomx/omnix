@@ -33,7 +33,9 @@ intimidate in act 1; sneak and deceive in the later acts. Money is the world's s
     continuity, sealed records no court or rival can open. When the succession comes, the board will gather the pieces
     and have the whole certified as the founder.
 - **Opening (the prologue):** `ent:quests:clean-signal` (*A Clean Signal*, Brother Static's intro quest), in the
-  *Last Call at the Undertone* opening.
+  *Last Call at the Undertone* opening. The other two openings have their own (`openings`, Q-144): *A Day for a
+  Bunk* (Borrowed Night, Dex Marlowe at Black Rain Station) and *A Shift Nobody Worked* (Black Rain Rising, Juno
+  Rask at the Tidebreak Docks).
 - **Epic facts:** `memory_title`, with the values `owned` (a stored day is its keeper's property), `held_in_trust`
   (stored days are held for the person by witness circles and the CCA) and `personal` (a day is its liver's, and may
   not be sold whole). Bundle content needed, below.

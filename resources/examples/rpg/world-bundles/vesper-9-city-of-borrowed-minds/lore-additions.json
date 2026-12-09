@@ -154,6 +154,64 @@
           ],
           "image_role": "cover",
           "image_prompt": "Cyberpunk RPG concept art for A Clean Signal. A mechanic-priest at a cluttered bench behind a nightclub bar, reflashing a cheap identity chip by votive candlelight while bass shakes the pump-chamber walls. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:quests:a-day-for-a-bunk",
+          "kind": "quest",
+          "name": "A Day for a Bunk",
+          "tier": "side",
+          "short_summary": "Dex Marlowe took a certified day of a stranger's life as payment for a bunk, and wants to know what it is worth before the lockdown lifts.",
+          "description": "The station is locked down and Dex Marlowe's capsule bunks are full of commuters who can't get out. One of last night's guests paid with no coin at all: a thumb-sized voucher for one certified day of his own life, and he was gone before Dex could argue. Dex has never taken one before and has no idea whether he was robbed.\n\nIt is a small errand among the station's people: ask the ones who trade in everything what a day of someone's life fetches, and bring Dex an answer. The answer is more than a bunk, and the person who knows it says that someone has been buying such days by the dozen.",
+          "public_truth": "In the Sump Levels people pay with what they have, and lately that includes certified days of their own lives.",
+          "lived_detail": "Dex keeps the voucher in a noodle tin under the counter, between the bunk keys and a jar of spare fuses; its seal glows faintly when he tilts it to the light.",
+          "hidden_truth": "The guest had sold that day once already. The voucher is the copy he kept, and the broker who bought the original pays for quiet days only.",
+          "consequence": "Dex learns what the voucher is worth, the hero gets a dry bunk for the night, and hears that someone in the city buys ordinary days by the dozen.",
+          "stakes": "A dry bunk for the night and Dex Marlowe's goodwill",
+          "objectives": [
+            "Hear Dex Marlowe out about the voucher",
+            "Find out what a certified day is worth",
+            "Tell Dex what it is worth"
+          ],
+          "rewards": [
+            "A free capsule bunk for the night",
+            "Dex Marlowe's goodwill"
+          ],
+          "giver_id": "ent:actors:dex-marlowe",
+          "group_ids": [],
+          "location_ids": [
+            "ent:places:black-rain-station"
+          ],
+          "image_role": "cover",
+          "image_prompt": "Cyberpunk RPG concept art for A Day for a Bunk. A bunkhouse keeper in a dead station corridor tilts a thumb-sized memory voucher toward a flickering strip light, capsule bunks stacked behind him and commuters waiting out a lockdown. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:quests:a-shift-nobody-worked",
+          "kind": "quest",
+          "name": "A Shift Nobody Worked",
+          "tier": "side",
+          "short_summary": "One of Juno Rask's crane hands swears he worked yesterday's shift; the shift log and his own crew say he never came in.",
+          "description": "The strike has the docks half still, and Juno Rask needs every hand she trusts. One of them is sure he ran the night shift on crane four; his crew say the cab stood empty, and the shift log agrees with them. He isn't lying, and he isn't drunk, and Juno has no time for a mystery on her own crew.\n\nA small errand on the docks: look at the log, find what the man can't remember, and tell Juno. What turns up is a receipt for one day of his life, sold for strike pay, and the start of a question about who on the docks is buying.",
+          "public_truth": "Dockers short of strike pay have been selling what they can, and some of them can't say afterwards what they sold.",
+          "lived_detail": "The shift log is a cracked slate bolted inside the cab of crane four, smelling of rain and diesel, its last entries thumbed in by gloved hands.",
+          "hidden_truth": "He sold the day to a broker for strike scrip. The broker's buyer wanted a quiet day, not a crane shift, and the man's memory of the shift is one he was sold back.",
+          "consequence": "Juno learns her crane hand sold a day of his life, and the hero hears that someone on the docks is buying them.",
+          "stakes": "A crane hand's place on the crew, and Juno Rask's trust",
+          "objectives": [
+            "Hear Juno Rask out about her crane hand",
+            "Look at the shift log on crane four",
+            "Tell Juno what you found"
+          ],
+          "rewards": [
+            "A union meal chit",
+            "Juno Rask's trust"
+          ],
+          "giver_id": "ent:actors:juno-rask",
+          "group_ids": [],
+          "location_ids": [
+            "ent:places:tidebreak-docks"
+          ],
+          "image_role": "cover",
+          "image_prompt": "Cyberpunk RPG concept art for A Shift Nobody Worked. A crane operator and a confused docker in a rain-streaked crane cab above striking docks, a cracked slate shift log between them. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
         }
       ]
     },

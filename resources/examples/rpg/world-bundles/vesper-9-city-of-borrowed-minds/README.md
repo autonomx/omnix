@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `0bf61355c36942d2b3ae6e25b393444032b61cba2a3bb698401e51528d8acbe1`
+Bundle SHA-256: `a53e2a0cf36c94fc8fd04ee28457469ba98282e42db5ef5fdd786aa4ebcda59a`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -25,7 +25,9 @@ Three files beside the catalogue are applied when the bundle is built (`material
 - `lore-additions.json`: lore the catalogue lacks, appended to its topics. Three people at Black Rain Station (Ines
   Okoro, a guide who will join the hero; Pell Sato, a platform vendor; Dex Marlowe, a bunkhouse keeper), two
   consumables (the Stim Patch and the Ration Bar) and the Clean Licence Frame Oren Pike sells. A gentle opening for new players, Last Call at the Undertone, and
-  its intro quest, A Clean Signal.
+  its intro quest, A Clean Signal. The first quests of the main story for the other two openings: A Day for a Bunk
+  (Dex Marlowe was paid with a certified day of a stranger's life, at Black Rain Station) and A Shift Nobody Worked
+  (one of Juno Rask's crane hands remembers a shift he never worked, at Tidebreak Docks).
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
   Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
   steps of every quest: A Clean Signal, and the six contracts (Contract Zero, Borrowed Face, The Last Honest Backup,
@@ -42,7 +44,8 @@ Three files beside the catalogue are applied when the bundle is built (`material
   the lore.
 - `main-story.json`: the world's main story, "Whose Yesterday", written into the world's metadata
   (`docs/rpg/design/main-story-sample-vesper.md`): Helix Meridian's Continuity Board behind it, A Clean Signal as its
-  prologue, and the epic fact `memory_title` its finale sets.
+  prologue at the Undertone, each other opening's own first quest (`openings`, Q-144: A Day for a Bunk for Borrowed
+  Night, A Shift Nobody Worked for Black Rain Rising), and the epic fact `memory_title` its finale sets.
 - `fact-effects.json`: what the world's facts change, added to the play sections' `fact_effects`: each value of
   `memory_title` (`owned`, `held_in_trust`, `personal`) moves the hero's standing with Helix Meridian, the Ghostline
   Collective or the Civic Continuity Authority, and changes what Halcyon's lobby shows.

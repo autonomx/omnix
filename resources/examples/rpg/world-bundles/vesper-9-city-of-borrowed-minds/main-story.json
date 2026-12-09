@@ -10,6 +10,14 @@
   "opening": [
     "ent:quests:clean-signal"
   ],
+  "openings": {
+    "scenario:borrowed-night": [
+      "ent:quests:a-day-for-a-bunk"
+    ],
+    "scenario:black-rain-rising": [
+      "ent:quests:a-shift-nobody-worked"
+    ]
+  },
   "epic_facts": [
     "memory_title"
   ],

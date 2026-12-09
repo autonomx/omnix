@@ -121,12 +121,15 @@ def launch_vesper(tmp_path, monkeypatch, *, opening: str = "", new_game: dict[st
     return _launch_scenario(world_id, match, {"name": "Wren", "pronouns": "they/them"}, new_game=new_game), world_id
 
 
-def new_starter_game(seed: int = 7, opening_hook: str = "") -> str:
+def new_starter_game(seed: int = 7, opening_hook: str = "", starting_location: str = "") -> str:
     """A classic new game: an opening of the starter world, The Market Road (installed on first use). ``opening_hook``
-    is the hook the player picked (``tavern_rumor``): its seed leads the log, as the main story leaves it (Q-118)."""
+    is the hook the player picked (``tavern_rumor``): its seed leads the log, as the main story leaves it (Q-118).
+    ``starting_location`` picks the opening by its starting-place key (``market_district``); "" is the Rusty Flagon."""
     from app.apps.rpg.session.new_game import RpgNewGameRequest, create_new_game_session
 
-    options = {"story_options": {"opening_hook": opening_hook}} if opening_hook else {}
+    options: dict[str, Any] = {"story_options": {"opening_hook": opening_hook}} if opening_hook else {}
+    if starting_location:
+        options["starting_location"] = starting_location
     return str(create_new_game_session(RpgNewGameRequest(seed=seed, **options))["session_id"])
 
 

@@ -34,6 +34,43 @@ def test_a_bundled_world_begins_its_author_s_main_story(launch, world: str) -> N
     assert hidden and hidden[:60] not in str(play.public())
 
 
+# Each opening that is not the story's own, its own first quest of the main story (Q-144), at its own place.
+OWN_WAYS_IN = [
+    ("starter", "market_district", "quest:market-road:spilled-load"),
+    ("starter", "northern_road", "quest:market-road:broken-milestone"),
+    ("starter", "old_quarry", "quest:market-road:dusk-at-the-quarry"),
+    ("starter", "glimmerdeep_pass", "quest:market-road:runes-in-the-snow"),
+    ("vesper", "borrowed-night", "ent:quests:a-day-for-a-bunk"),
+    ("vesper", "black-rain-rising", "ent:quests:a-shift-nobody-worked"),
+    ("aurelia", "guild-initiation", "quest:a-page-cut-from-the-registry"),
+    ("aurelia", "moonroot-expedition", "quest:the-lost-scholars-notes"),
+]
+
+
+@pytest.mark.parametrize(("world", "opening", "quest_id"), OWN_WAYS_IN)
+def test_each_opening_begins_the_main_story_on_its_own_first_quest(model, tmp_path, monkeypatch, world: str,
+                                                                    opening: str, quest_id: str) -> None:
+    from app.apps.rpg.foundation.state import access
+    from app.apps.rpg.rules.arc.threads import main_thread
+    from tests.rpg.playthrough.campaigns import Playthrough, launch_aurelia, launch_vesper, new_starter_game
+
+    if world == "starter":
+        session_id = new_starter_game(seed=7, starting_location=opening)
+    elif world == "vesper":
+        session_id, _ = launch_vesper(tmp_path, monkeypatch, opening=opening)
+    else:
+        session_id, _ = launch_aurelia(tmp_path, monkeypatch, opening=opening)
+    simulation = Playthrough(session_id).simulation()
+    row = main_thread(simulation)
+    assert row is not None and row["opening"] == [quest_id]
+    logged = {str(quest.get("quest_id") or quest.get("id")): quest for quest in access.quest_state_of(simulation)["quests"]}
+    assert quest_id in logged, sorted(logged)
+    from app.apps.rpg.rules.routines import hero_location
+
+    quest = access.world_model_of(simulation)["quests"][quest_id]
+    assert hero_location(simulation) in quest["locations"]  # it starts where the opening does
+
+
 def test_the_starter_town_holds_back_its_giverless_seeds_while_act_1_runs(launch) -> None:
     """Q-118: At the Rusty Flagon seeds four quests. Rats in the Cellar is the arc's opening, Bran offers the rumour
     in play, and the two with no giver wait on the main thread until its act 1 ends."""

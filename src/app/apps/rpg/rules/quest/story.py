@@ -555,10 +555,14 @@ def _new_profile(package: _Package, simulation: Mapping[str, Any], name: str, ra
     raw = _d(raw)
     # Whom they shield and the favour they want are named as the package names anything: its own keys (a place or a
     # person it adds later, too) or the world's ids, resolved here; the rest of the profile is checked as an author's.
+    # A shield naming no one is dropped, not refused (Q-147): the writer names a relative neither the world nor the
+    # package has ("her brother"), and the act is worth more than that line of the profile.
     shields, favour, reason = [], "", ""
     try:
-        for row in _l(raw.get("shields"))[:3]:
-            shields.append(_shielded(package, row))
+        for row in _l(raw.get("shields"))[:12]:  # dropped ones first, then the three a profile keeps
+            if (found := _shielded(package, row)) and found not in shields:
+                shields.append(found)
+        shields = shields[:3]
         if _s(raw.get("favour_item")):
             favour = package.ref(raw.get("favour_item"), "item")
     except _Refused as exc:
@@ -587,13 +591,14 @@ def _concerns(package: _Package, rows: Any, what: str) -> list[str]:
 
 
 def _shielded(package: _Package, value: Any) -> str:
-    """A person, group or place a new person shields, by the package's key or the world's id."""
+    """A person, group or place a new person shields, by the package's key or the world's id, or "" for one that
+    names nothing of either (dropped, Q-147)."""
     for family in ("person", "group", "place"):
         try:
             return package.ref(value, family)
         except _Refused:
             continue
-    raise _Refused(f"shields names {_s(value)!r}, no person, group or place of the world's or the package's")
+    return ""
 
 
 def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, list[dict[str, Any]]]:

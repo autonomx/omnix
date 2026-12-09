@@ -296,10 +296,11 @@ The four strict xfails in the playthrough suite:
   is not the Town Council's leader. `src/tests/rpg/playthrough/test_main_story.py` launches each world and finds its
   main thread. Launched new, the starter town's openings now start on the arc's prologue (Rats in the Cellar, at the
   Rusty Flagon) and hold back the opening's own seeds (Q-118), as Vesper-9's do with A Clean Signal.
-  Open: the finale criteria, unjudged until a climb passes National; whether an opening that is not the arc's own (4 of
-  the starter town's 5 new-game openings, two of Vesper-9's, two of Aurelia's) should start on the arc's prologue
-  elsewhere or keep its own seeds (a new owner question, in `main-story.md`); the demo beginning no main story is
-  Claude's choice for the owner to confirm.
+  Each opening has its own way in (Q-144, owner 2026-12-09): `main_story.openings` maps a scenario to its own
+  prologue quest, picked at launch by `arc/setup.for_opening`. Eight quests were written for it, drafts for the
+  owner's review (four in the starter town, two each in Vesper-9 and Aurelia; Aurelia's bundle rebuilt to
+  revision 10). The demo is set aside (Q-145), a returning companion still needs a change (Q-146), and an unknown
+  shield is dropped (Q-147). Open: the finale criteria, unjudged until a climb passes National.
   The finale gate, 2026-12-09: six runs of `scripts/rpg_arc_eval.py --to-finale` on Sonnet 5.5 (effort low), acts
   only (`docs/measurements/rpg-main-story-finale-sonnet-run1..6-2026-12-09.json`). No run reached a finale, so the
   finale criteria are still unjudged.
@@ -323,8 +324,8 @@ The four strict xfails in the playthrough suite:
   - The final wording of the "comes back unchanged" refusal (the person named once) has not been measured.
   - Comparability: runs 4 to 6 measure the new behaviour and do not compare with runs 1 to 3.
   - Liora returning unchanged was still the most common first-try refusal.
-  - Two owner questions came from the runs: whether a travelling companion needs a Q-109 change every act, and whether
-    an unknown shield should refuse the whole act or be dropped.
+  - Two owner questions came from the runs, decided 2026-12-09: a travelling companion still needs a Q-109 change
+    when they return (Q-146), and an unknown shield is dropped, not a refusal of the act (Q-147).
 
 ## Open engineering work
 

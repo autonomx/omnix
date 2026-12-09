@@ -36,6 +36,20 @@
     "opening": [
      "quest:market-road:cellar-rats"
     ],
+    "openings": {
+     "scenario:market-road:market-square": [
+      "quest:market-road:spilled-load"
+     ],
+     "scenario:market-road:northern-road": [
+      "quest:market-road:broken-milestone"
+     ],
+     "scenario:market-road:old-quarry": [
+      "quest:market-road:dusk-at-the-quarry"
+     ],
+     "scenario:market-road:glimmerdeep-pass": [
+      "quest:market-road:runes-in-the-snow"
+     ]
+    },
     "epic_facts": [
      "ward_fate"
     ],
@@ -1846,6 +1860,214 @@
        "all_of": [
         {
          "talk": "npc:bran"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "quest:market-road:spilled-load",
+     "title": "A Spilled Load",
+     "tier": "side",
+     "objective": "Help Tomas gather his tipped handcart's load before the noon crowd tramples it.",
+     "locations": [
+      "location:market-road:market-square"
+     ],
+     "rewards": [
+      "a few copper",
+      "Tomas's goodwill"
+     ],
+     "giver_id": "npc:tomas",
+     "steps": [
+      {
+       "id": "gather",
+       "summary": "Gather what spilled from Tomas's handcart",
+       "all_of": [
+        {
+         "reach": "location:market-road:market-square"
+        },
+        {
+         "check": "search"
+        }
+       ],
+       "told": "Between the stall legs you find the last of the onions and two bolts of Elara's cloth, and a chip of grey stone that glows in your palm a moment before it goes dull."
+      },
+      {
+       "id": "return",
+       "summary": "Bring the load back to Tomas",
+       "all_of": [
+        {
+         "talk": "npc:tomas",
+         "about": [
+          "load",
+          "cart",
+          "handcart",
+          "onions",
+          "cloth",
+          "spill",
+          "stone"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "quest:market-road:broken-milestone",
+     "title": "The Broken Milestone",
+     "tier": "side",
+     "objective": "Read the fresh tracks at the broken milestone, and tell the watch what passed on the road.",
+     "locations": [
+      "location:market-road:northern-road",
+      "location:market-road:market-square"
+     ],
+     "rewards": [
+      "5 silver from the watch"
+     ],
+     "steps": [
+      {
+       "id": "tracks",
+       "summary": "Read the tracks by the broken milestone",
+       "all_of": [
+        {
+         "reach": "location:market-road:northern-road"
+        },
+        {
+         "check": "notice"
+        }
+       ],
+       "told": "Three riders turned up the mill spur in the night. Coming down the quarry track the other way ran the narrow wheels of a handcart, pressed deep under its load."
+      },
+      {
+       "id": "report",
+       "summary": "Tell Captain Aldric in Market Square what passed on the road",
+       "all_of": [
+        {
+         "talk": "npc:aldric",
+         "about": [
+          "milestone",
+          "tracks",
+          "riders",
+          "road",
+          "handcart",
+          "cart"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "quest:market-road:dusk-at-the-quarry",
+     "title": "Dusk at the Quarry",
+     "tier": "side",
+     "objective": "Find out what still moves at the closed quarry at dusk, and tell someone in town.",
+     "locations": [
+      "location:market-road:old-quarry",
+      "location:market-road:rusty-flagon",
+      "location:market-road:market-square"
+     ],
+     "rewards": [
+      "a hot meal at the Rusty Flagon",
+      "the town's thanks"
+     ],
+     "steps": [
+      {
+       "id": "look",
+       "summary": "Look around the quarry's rim before dark",
+       "all_of": [
+        {
+         "reach": "location:market-road:old-quarry"
+        },
+        {
+         "check": "search"
+        }
+       ],
+       "told": "Fresh wheel ruts run from the rim down to the track, though the quarry was closed years ago, and broken stone is stacked where a handcart could load it."
+      },
+      {
+       "id": "tell",
+       "summary": "Tell Bran at the Rusty Flagon or Captain Aldric what you saw",
+       "any_of": [
+        {
+         "talk": "npc:bran",
+         "about": [
+          "quarry",
+          "ruts",
+          "cart",
+          "handcart",
+          "stone",
+          "dusk"
+         ]
+        },
+        {
+         "talk": "npc:aldric",
+         "about": [
+          "quarry",
+          "ruts",
+          "cart",
+          "handcart",
+          "stone",
+          "dusk"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "quest:market-road:runes-in-the-snow",
+     "title": "Runes in the Snow",
+     "tier": "side",
+     "objective": "Read what is carved on the buried archway, and take word of it down the road to the town.",
+     "locations": [
+      "location:market-road:glimmerdeep-pass",
+      "location:market-road:market-square",
+      "location:market-road:rusty-flagon"
+     ],
+     "rewards": [
+      "3 silver",
+      "a warm bed at the Rusty Flagon"
+     ],
+     "steps": [
+      {
+       "id": "read",
+       "summary": "Read the carving on the archway under the snow",
+       "all_of": [
+        {
+         "reach": "location:market-road:glimmerdeep-pass"
+        },
+        {
+         "check": "search"
+        }
+       ],
+       "told": "Under the snow the carving runs on round the arch: a builders' ward, its lines cracked through in three places, and one rune still faintly warm to the touch."
+      },
+      {
+       "id": "word",
+       "summary": "Tell Bran at the Rusty Flagon or Captain Aldric what the archway says",
+       "any_of": [
+        {
+         "talk": "npc:bran",
+         "about": [
+          "archway",
+          "runes",
+          "ward",
+          "pass",
+          "carving",
+          "snow"
+         ]
+        },
+        {
+         "talk": "npc:aldric",
+         "about": [
+          "archway",
+          "runes",
+          "ward",
+          "pass",
+          "carving",
+          "snow"
+         ]
         }
        ]
       }

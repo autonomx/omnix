@@ -10,6 +10,14 @@
   "opening": [
     "quest:first-night-in-aurelia"
   ],
+  "openings": {
+    "scenario:aurelia:guild-initiation": [
+      "quest:a-page-cut-from-the-registry"
+    ],
+    "scenario:aurelia:moonroot-expedition": [
+      "quest:the-lost-scholars-notes"
+    ]
+  },
   "epic_facts": [
     "gate_fate"
   ],

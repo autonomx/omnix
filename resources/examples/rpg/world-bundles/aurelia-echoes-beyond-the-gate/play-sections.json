@@ -2031,6 +2031,145 @@
           ]
         }
       ]
+    },
+    {
+      "id": "quest:a-page-cut-from-the-registry",
+      "giver_id": "npc:miri-kestrel",
+      "steps": [
+        {
+          "id": "registry",
+          "summary": "Hear from Miri Kestrel what is missing from the registry",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "talk",
+                  "subject": "npc:miri-kestrel",
+                  "about": [
+                    "page",
+                    "registry",
+                    "ledger",
+                    "earthborn",
+                    "missing",
+                    "cut",
+                    "job"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "search",
+          "summary": "Search the registry desk for the cut page",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "reach",
+                  "subject": "location:aurelia:wayfarer-guild"
+                },
+                {
+                  "kind": "check",
+                  "subject": "search"
+                }
+              ],
+              "told": "Pressed under the registry desk's foot: a torn corner of the page, with three Earthborn names on it and, beside each in a different hand, a sum in silver."
+            }
+          ]
+        },
+        {
+          "id": "tell",
+          "summary": "Show Miri what you found",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "talk",
+                  "subject": "npc:miri-kestrel",
+                  "about": [
+                    "page",
+                    "corner",
+                    "names",
+                    "silver",
+                    "sums",
+                    "registry"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quest:the-lost-scholars-notes",
+      "giver_id": "npc:elyra-moonroot",
+      "steps": [
+        {
+          "id": "scholar",
+          "summary": "Hear from Elyra Moonroot about the scholar who did not come back",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "talk",
+                  "subject": "npc:elyra-moonroot",
+                  "about": [
+                    "scholar",
+                    "notes",
+                    "miasma",
+                    "loom",
+                    "missing",
+                    "job"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "notes",
+          "summary": "Find the scholar's satchel in the outer ruins",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "reach",
+                  "subject": "location:aurelia:moonroot-ruins"
+                },
+                {
+                  "kind": "check",
+                  "subject": "search"
+                }
+              ],
+              "told": "In a root-hollow by the outer stair lies the scholar's satchel, its notes swollen with damp. The last pages list what the Loom has drawn this season, and among the village names three are Earthborn, each underlined twice."
+            }
+          ]
+        },
+        {
+          "id": "back",
+          "summary": "Bring the notes back to Elyra",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "talk",
+                  "subject": "npc:elyra-moonroot",
+                  "about": [
+                    "notes",
+                    "satchel",
+                    "scholar",
+                    "list",
+                    "loom",
+                    "earthborn"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "fact_effects": [

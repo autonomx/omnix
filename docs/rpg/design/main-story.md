@@ -82,6 +82,14 @@ all of it. It holds:
   play as authored. They have no scope, count toward no limit and run no clock. An authored quest has no endings, so
   the record keeps each one's status (completed, failed, open) and the facts it set, as the prologue. The game master's act 1 is written when the last of them ends, however it ends, or 7 campaign
   days after the campaign starts, whichever comes first. A prologue quest still open then stays an ordinary quest.
+- `openings`, optional: each opening's own way in (Q-144), a map from a scenario's id to the quests that are its
+  prologue in place of `opening`, at most 12 openings (the first 12 by id). World Forge's form does not edit them, so
+  a quest the world no longer has is dropped, not refused, and a stale entry never blocks the form or the launch (the
+  author is not warned; the next save stores the cleaned map). The
+  launch picks the campaign's own (`arc/setup.for_opening`) by the scenario's id: an import rewrites the keys with
+  its scenarios' ids, and a lore opening's scenario qualified by the world on a second import
+  (`scenario:<world>:<opening>`) also matches its key `scenario:<opening>`. The thread stores the opening it began
+  with. An opening not in the map starts on `opening`.
 - `epic_facts`, optional: the world-level facts the author allows an Epic act to set (`gate_fate` in Aurelia), for
   the scope table (section 2b).
 - `tone`, optional: a short line about the arc's feel ("slow-burning, political, few fights").
@@ -798,27 +806,32 @@ first draft, Aurelia's, is `main-story-sample-aurelia.md`; Vesper-9's and the st
 `main-story-sample-vesper.md` and `main-story-sample-market-road.md`. All three are in their bundles (2026-12-09),
 and a playthrough test launches each world and finds its main thread begun.
 
-**An opening already under way (Claude's choice, 2026-12-09, for the owner to confirm).** The starter world's demo
+**An opening already under way (the owner set the demo aside, Q-145, 2026-12-09).** The starter world's demo
 starts a level-14 campaign 73 turns in (its scenario's `starting_resources.turn`). Like a campaign already running
 (Q-101), it begins no main story, so the demo has none.
 
-**Open question for the owner (2026-12-09).** The arc's prologue is one quest at one place, but most openings start
-elsewhere: the starter town's Market Square, Northern Road, Old Quarry and Glimmerdeep Pass (4 of its 5 new-game
-openings) start on Rats in the Cellar at the Rusty Flagon, Vesper-9's Borrowed Night and Black Rain Rising on A
-Clean Signal at the Undertone, and Aurelia's two openings other than Gateborn on First Night in Aurelia. Q-118 holds
-back each opening's own seeds meanwhile. Should an opening that is not the arc's own keep its seeds and start the
-main thread without the prologue, or start on the prologue as now?
+**Each opening's own way in (Q-144, owner 2026-12-09).** An opening that is not the arc's own begins the main story
+on its own first quest, at its own starting place and tied to the story (`openings` above). Claude drafted them for
+the owner's review:
+- the starter town: *A Spilled Load* (Market Square, a porter's spilled load and a glowing chip), *The Broken
+  Milestone* (Northern Road, riders up the mill spur and handcarts from the quarry), *Dusk at the Quarry* (Old
+  Quarry, fresh ruts) and *Runes in the Snow* (Glimmerdeep Pass, a cracked builders' ward); each reports back to
+  the town;
+- Vesper-9: *A Day for a Bunk* (Black Rain Station, Dex Marlowe's voucher) and *A Shift Nobody Worked* (Tidebreak
+  Docks, Juno Rask and a broker's receipt);
+- Aurelia: *A Page Cut from the Registry* (the Wayfarers' Guild, Miri and three Earthborn names) and *The Lost
+  Scholar's Notes* (the Moonroot Ruins, Elyra and the Loom's list).
+Q-118 still holds back each opening's other seeds while the main story runs.
 
-**Open questions for the owner from the finale gate (2026-12-09).**
+**The finale gate's questions, decided (owner, 2026-12-09).**
 
 - **A companion who travels with the hero.** In four of the six runs, the act writer brought back the companion
   giver from act 1 (Liora) with no new goal, knowledge, secret, whereabouts or standing, and Q-109 refused the act.
-  It was the most common first-try refusal. Should a companion who travels with the hero need such a change each
-  act, or be exempt?
+  It was the most common first-try refusal. The rule stays (Q-146): a companion who returns needs a change too.
 - **A shield the world doesn't have.** A new person's shields may name only world ids or the package's own keys.
   Four of the six runs had an act refused for a shield. Three named a relative that neither the world nor the
   package has (a brother, a sister, a son), and one named an id that doesn't exist. Each time the whole act was
-  refused (on purpose, as `test_story_quests.py` pins). Should that refuse the act, or should the unknown shield be dropped?
+  refused. Now the unknown shield is dropped and the act stands (Q-147).
 
 ## Gates
 
@@ -1057,3 +1070,12 @@ The owner gave a verdict on the fourth draft of the sample and a review of the p
 | Q-120 | A fact effect may close an act only while it is held or offered; an accepted act runs to its own end. A closing changes that act's thread, so it comes only from that thread's act, another thread's act through a crossing, or a world effect the author wrote; a force move never closes an act. A closed act is recorded as an interruption and replaced at once by an act written from the closing facts. |
 | Q-121 | A story is woven or grown, never both. A woven story belongs to that thread and is never proposed for growth; a story whose weave did not happen stays free to grow. |
 | Q-122 | The fourth draft's acts 1 and 2 are the act writer's quality benchmark: act 1 for dialogue, understatement and personal stakes; act 2 for investigation, several approaches, returning people and failing forward. The fold checks route coherence: every way reachable, every ending reachable. The writer's standing instructions keep the sample's philosophy: no escalation for its own sake, no forced convergence, no unearned importance, and the ordinary beginning kept in the end. Brindle's `shards` hook is added to Aurelia. The first milestone is one complete scripted main thread through to a finale that sets a world fact. Side threads must work without a main thread. |
+
+## Owner decisions: the finale gate and the openings (2026-12-09)
+
+| ID | Decision |
+|----|----------|
+| Q-144 | Every opening gets its own first quest of the main story, at its own starting place and tied to the story (`openings`). Claude drafts them for the owner's review. |
+| Q-145 | The demo is set aside for now; it begins no main story. |
+| Q-146 | A travelling companion who returns in an act still needs a change (Q-109). |
+| Q-147 | A new person's shield that names no one the world or the package has is dropped; the act is not refused. |

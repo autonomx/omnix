@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state.changes import ArcJobWanted, ArcStarted, Ques
 
 MAIN_STORY_KEY = "main_story"  # world metadata: the author's main story (reserved: only its routes write it)
 PREMISE_MOST = 1000
+OPENINGS_MOST = 12  # a world's openings with their own way into the main story
 MAIN_THREAD = "main-1"
 
 
@@ -34,7 +35,7 @@ def canon_id(row: Any) -> str:
 def checked_main_story(raw: Mapping[str, Any], canon: Mapping[str, Any]) -> dict[str, Any]:
     """An author's main story, checked against the world's canon (World Forge's Stories page; publication checks
     every id): the title, premise and question; the force, one of the world's factions, people or pressures; the
-    opening quests and epic facts the world has; an optional tone."""
+    opening quests (and, by opening, its own: ``openings``, Q-144) and epic facts the world has; an optional tone."""
     def text(key: str, most: int) -> str:
         return _s(raw.get(key)).strip()[:most]
 
@@ -51,6 +52,13 @@ def checked_main_story(raw: Mapping[str, Any], canon: Mapping[str, Any]) -> dict
     opening = [_s(quest) for quest in _l(raw.get("opening")) if _s(quest)]
     if any(quest not in quests for quest in opening):
         raise ArcRefused("an opening quest is none of the world's quests")
+    # Each of the world's openings may have its own way in, at its own place (Q-144): its scenario's id, then quests.
+    # World Forge's form does not edit them, so a quest the world no longer has is dropped, not refused: a stale one
+    # never blocks the form's save or the story at launch, and an opening left with none starts on ``opening``.
+    stored = _d(raw.get("openings"))
+    kept = {key: own for key in sorted(_s(key) for key in stored if _s(key))
+            if (own := [_s(quest) for quest in _l(stored.get(key)) if _s(quest) in quests])}
+    openings = dict(list(kept.items())[:OPENINGS_MOST])
     facts = {_s(key) for row in _l(canon.get("fact_effects")) for key in _d(_d(row).get("when"))}
     epic = [_s(fact) for fact in _l(raw.get("epic_facts")) if _s(fact)]
     if any(fact not in facts for fact in epic):
@@ -60,7 +68,21 @@ def checked_main_story(raw: Mapping[str, Any], canon: Mapping[str, Any]) -> dict
                                                 "npcs": "person", "people": "person",
                                                 "pressures": "pressure"}[ids[force_id]],
                       "aims": _s(force.get("aims"))[:300], "hidden_aims": _s(force.get("hidden_aims"))[:300]},
-            "opening": opening, "epic_facts": epic, **({"tone": text("tone", 200)} if text("tone", 200) else {})}
+            "opening": opening, **({"openings": openings} if openings else {}), "epic_facts": epic,
+            **({"tone": text("tone", 200)} if text("tone", 200) else {})}
+
+
+def for_opening(main_story: Mapping[str, Any], scenario_id: str) -> dict[str, Any]:
+    """A checked main story as one opening begins it (Q-144): that opening's own first quests, where the story names
+    them, in place of its default ``opening``. A scenario is named by its id. A bundle's import rewrites the keys with
+    its scenarios' ids; a scenario made from a lore opening (``launch_repair_service._opening_scenario_id``) is
+    ``scenario:<opening>``, qualified by the world as ``scenario:<world>:<opening>`` when another world holds that id,
+    and only that qualified form also matches its unqualified key."""
+    openings = _d(main_story.get("openings"))
+    parts = scenario_id.split(":")
+    own = _l(openings.get(scenario_id)) or (
+        _l(openings.get(f"scenario:{parts[2]}")) if len(parts) == 3 and parts[0] == "scenario" else [])
+    return {**main_story, "opening": [_s(quest) for quest in own if _s(quest)]} if own else dict(main_story)
 
 
 def clean_premise(value: Any) -> str:
@@ -124,5 +146,5 @@ def withheld_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     return changes, lines
 
 
-__all__ = ["ArcRefused", "MAIN_STORY_KEY", "MAIN_THREAD", "PREMISE_MOST", "begin_main_story", "canon_id", "checked_main_story",
-           "clean_premise", "withheld_offers"]
+__all__ = ["ArcRefused", "MAIN_STORY_KEY", "MAIN_THREAD", "OPENINGS_MOST", "PREMISE_MOST", "begin_main_story", "canon_id",
+           "checked_main_story", "clean_premise", "for_opening", "withheld_offers"]

@@ -646,15 +646,15 @@ def test_a_stamped_package_needs_each_new_persons_profile_and_names_by_its_own_k
     assert "Tamsin Reed's profile" in refused
     profile = {"bio": "Grew up on the south bank and lost a boat to the flood.", "manner": "counts while talking",
                "temperament": {"warmth": 2, "caution": 4, "greed": 5, "candour": 2, "temper": 3},
-               "shields": [LIORA, VILLAGE, "nobody"]}
+               "shields": ["nobody", LIORA, LIORA, VILLAGE, ORIK]}
+    # A shield naming no one ("nobody", a relative neither the world nor the package has) is dropped (Q-147), before
+    # the three a profile keeps are counted, and a repeat counts once.
     people = [{**_package()["people"][0], "profile": profile}]
-    refused = story.fold_story(document, {"lead_id": lead, "package": {**_package(people=people), "profiles": 1}}).refused
-    assert "'nobody'" in refused
-    people = [{**_package()["people"][0], "profile": {**profile, "shields": [LIORA, VILLAGE]}}]
     knowledge = [{**_package()["knowledge"][0], "weight": 3, "concerns": ["broker", ORIK]}]
     after, changes = _folded(document, lead, {**_package(people=people, knowledge=knowledge), "profiles": 1})
     broker = next(change for change in changes if isinstance(change, InventionAdded) and change.family == "person")
-    assert broker.row["profile"]["shields"] == [LIORA, VILLAGE] and broker.row["profile"]["temperament"]["greed"] == 5
+    assert broker.row["profile"]["shields"] == [LIORA, VILLAGE, ORIK]
+    assert broker.row["profile"]["temperament"]["greed"] == 5
     facts = [fact for row in _sim(after)["world_model"]["knowledge"] if row["npc_id"] == LIORA for fact in row["facts"]]
     told = next(fact for fact in facts if fact["text"].startswith("Orik was the last"))
     assert told["concerns"] == [broker.entry_id, ORIK] and told["weight"] == 3

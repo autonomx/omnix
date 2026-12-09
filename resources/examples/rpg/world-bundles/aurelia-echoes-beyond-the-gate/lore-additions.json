@@ -312,5 +312,37 @@
         }
       ]
     }
-  ]
+  ],
+  "topics": {
+    "quests": {
+      "quests": [
+        {
+          "id": "quest:a-page-cut-from-the-registry",
+          "title": "A Page Cut from the Registry",
+          "tier": "side",
+          "objective": "Find out who cut last month's page of Earthborn arrivals from the guild's registry",
+          "locations": [
+            "location:aurelia:wayfarer-guild"
+          ],
+          "rewards": [
+            "10 silver",
+            "Miri Kestrel's trust"
+          ]
+        },
+        {
+          "id": "quest:the-lost-scholars-notes",
+          "title": "The Lost Scholar's Notes",
+          "tier": "side",
+          "objective": "Recover the notes of the scholar who went into the Moonroot Ruins before the miasma rose",
+          "locations": [
+            "location:aurelia:moonroot-ruins"
+          ],
+          "rewards": [
+            "8 silver",
+            "Elyra Moonroot's trust"
+          ]
+        }
+      ]
+    }
+  }
 }

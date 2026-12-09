@@ -60,9 +60,11 @@ def main_story_page(world_id: str, *, database: Any | None = None) -> dict[str, 
 
 def save_main_story(world_id: str, raw: Mapping[str, Any], *, database: Any | None = None) -> dict[str, Any]:
     """The author's main story, checked against the world's latest revision and saved (``ValueError`` why not)."""
-    _, revision = world_and_revision(world_id, database)
+    world, revision = world_and_revision(world_id, database)
     if not revision:
         raise ValueError("world_not_published")
+    if "openings" not in raw:  # the form edits the default opening; each opening's own (Q-144) stays as saved
+        raw = {**raw, "openings": _d(_d(_metadata(world).get(MAIN_STORY_KEY)).get("openings"))}
     try:
         story = checked_main_story(raw, story_canon(_d(revision.get("canon"))))
     except ArcRefused as exc:

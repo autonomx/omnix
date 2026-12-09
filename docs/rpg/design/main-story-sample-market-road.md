@@ -34,7 +34,11 @@ silver and copper.
     met in act 5). Every chip that leaves the quarry weakens the ward on the buried archway. The bundle's text leaves
     the lamp-maker unnamed, so the act writer names them, and says "from National on": a person the world does not
     have is no name the throughline check keeps out of the early acts.
-- **Opening (the prologue):** `quest:market-road:cellar-rats` (*Rats in the Cellar*, Bran's free night).
+- **Opening (the prologue):** `quest:market-road:cellar-rats` (*Rats in the Cellar*, Bran's free night), for the
+  *At the Rusty Flagon* opening. Each other new-game opening has its own (`openings`, Q-144): *A Spilled Load*
+  (Market Square: Tomas's spilled onions and cloth, and a chip that glows), *The Broken Milestone* (Northern Road: riders up
+  the mill spur, handcart wheels from the quarry track), *Dusk at the Quarry* (Old Quarry: fresh ruts) and *Runes
+  in the Snow* (Glimmerdeep Pass: a cracked builders' ward). Each ends by reporting back in town.
 - **Epic facts:** `ward_fate`, with the values `renewed` (the archway sealed again), `broken` (the light dug out
   whole) and `bound` (the light kept, lit and guarded by the town). Bundle content needed, below.
 - **Tone:** Grounded and warm, with danger on the road (the world's own `safety_and_tone`). Small-town trust, trade

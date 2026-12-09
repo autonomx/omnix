@@ -613,6 +613,45 @@ def test_a_campaign_launched_begins_the_worlds_main_story_or_the_players_premise
     assert _begin_main_story(untouched, main_story=None, premise="", withheld=[]) is untouched
 
 
+def test_each_opening_may_begin_the_main_story_on_its_own_first_quest(monkeypatch) -> None:
+    """Q-144: an opening that is not the story's own starts on its own first quest, at its own place; the rest start
+    on the story's ``opening``. A lore opening's scenario, qualified by the world on a second import, still matches."""
+    from app.apps.rpg.genesis.worlds import author_main_story as authoring
+    from app.apps.rpg.genesis.worlds.published_launch import _main_story
+    from app.apps.rpg.rules.arc.setup import for_opening
+
+    canon = {**CANON, "quests": [*CANON["quests"], {"id": "quest:market", "title": "A Spilled Load"}]}
+    own = {"scenario:town:market": ["quest:market"], "scenario:dock": ["quest:market"]}
+    story = {**MAIN_STORY, "opening": ["quest:first"], "openings": own}
+    checked = checked_main_story(story, canon)
+    assert checked["openings"] == own
+    # A quest the world no longer has is dropped, not refused (the form doesn't edit openings), and an opening left
+    # with none starts on the story's own.
+    stale = {"scenario:town:market": ["quest:none", "quest:market"], "scenario:gone": ["quest:none"]}
+    assert checked_main_story({**story, "openings": stale}, canon)["openings"] == {"scenario:town:market": ["quest:market"]}
+    assert "openings" not in checked_main_story({**story, "openings": {"scenario:gone": ["quest:none"]}}, canon)
+    assert for_opening(checked, "scenario:town:market")["opening"] == ["quest:market"]
+    assert for_opening(checked, "scenario:dock")["opening"] == ["quest:market"]
+    assert for_opening(checked, "scenario:town-copy:dock")["opening"] == ["quest:market"]  # a second import's lore id
+    assert for_opening(checked, "scenario:other:market")["opening"] == ["quest:first"]  # another scenario, same slug
+    assert for_opening(checked, "scenario:town:tavern")["opening"] == ["quest:first"]  # the story's own opening
+    world = {"world_id": "world:test", "metadata": {"main_story": story}}
+    assert _main_story(world, canon, {}, "scenario:town:market")[1]["opening"] == ["quest:market"]
+    assert _main_story(world, canon, {}, "scenario:town:tavern")[1]["opening"] == ["quest:first"]
+    # World Forge's form edits the story's own opening; each opening's own stays as saved.
+    monkeypatch.setattr(authoring, "world_and_revision", lambda world_id, database: (world, {"canon": canon}))
+    monkeypatch.setattr(authoring, "_write_metadata",
+                        lambda world_id, change, *, database: world.update(metadata=change(dict(world["metadata"]))))
+    authoring.save_main_story("world:test", {**MAIN_STORY, "opening": ["quest:first"]})
+    assert world["metadata"]["main_story"]["openings"] == own
+    # A stale opening never blocks the form's save: it is dropped from what is saved.
+    world["metadata"]["main_story"] = {**world["metadata"]["main_story"], "openings": {**own, "scenario:gone": ["quest:none"]}}
+    authoring.save_main_story("world:test", {**MAIN_STORY, "opening": ["quest:first"]})
+    assert world["metadata"]["main_story"]["openings"] == own
+    authoring.save_main_story("world:test", {**MAIN_STORY, "opening": ["quest:first"], "openings": {}})
+    assert "openings" not in world["metadata"]["main_story"]  # cleared when a caller sends them empty
+
+
 # -- review round 1: a thread never stuck, never leaking (Q-115, section 2, Redaction) ---------------------------
 
 PRESSURE = "pressure:roads:starfall-march"

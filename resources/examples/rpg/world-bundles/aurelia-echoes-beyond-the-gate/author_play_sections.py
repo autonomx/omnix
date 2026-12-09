@@ -54,10 +54,22 @@ def _json(value) -> bytes:
 
 def with_lore_additions(payload: dict, additions: dict) -> dict:
     """The source world with ``lore-additions.json``'s game-master palette (what each area holds and favours, EV-10) in
-    each revision's canon."""
+    each revision's canon, and its entries (``topics``: a topic's list, then its rows)
+    appended by id to the world's topics, as the world editor adds them. A publication carries them into the canon
+    (``published_world_json``), so a published revision is never rewritten (each opening's own first quest of the main
+    story, Q-144)."""
+    from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
+
     if additions.get("gm_guide"):
         for row in payload["world_revisions"]:
             row["document"]["canon"]["gm_guide"] = additions["gm_guide"]
+    topics = {str(topic.get("topic_id")): topic for topic in payload.get("topics") or ()}
+    for topic_id, lists in (additions.get("topics") or {}).items():
+        content = topics[topic_id]["content"]
+        for key, rows in lists.items():
+            held = {str(row.get("id")) for row in content.get(key) or ()}
+            content[key] = [*(content.get(key) or ()), *(row for row in rows if str(row.get("id")) not in held)]
+        topics[topic_id]["content_hash"] = canonical_hash(content)
     return payload
 
 
@@ -149,6 +161,14 @@ def published_world_json(sections: dict) -> dict:
     imported = import_world_bundle(worlds.world_bundle("aurelia"), target_world_id=world_id)
     adopt_shared_world(world_id, bundle_sha256=imported["bundle_sha256"])  # a shared world is adopted to be edited
     current = read_play_sections(world_id)
+    named = {str(row.get("id")) for row in sections.get("quests") or ()}
+    if named - {str(row.get("id")) for row in (current.get("document") or {}).get("quests") or ()}:
+        # A quest the lore adds (``with_lore_additions``) reaches the canon when the world is published: publish it
+        # first, so the sections may name it.
+        first = publish_play_sections(world_id)
+        if first.get("findings"):
+            raise SystemExit(f"publication findings: {first['findings']}")
+        current = read_play_sections(world_id)
     saved = save_play_sections(world_id, expected_content_hash=current["content_hash"], document=sections)
     if saved.get("findings"):
         raise SystemExit(f"the sections name what Aurelia lacks: {saved['findings']}")

@@ -32,8 +32,12 @@ beside the older world and existing campaigns keep theirs.
 - how the world plays (RQ-2.0 sections): three sellers with prices, stock, restock and buy-back; a daily routine
   and goals for each person; what each knows and on what terms; three pressures; a bestiary with fighting numbers,
   behaviour and loot;
-- 10 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
+- 14 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
 - 11 square-grid maps, with spawn points, zones and portals along the roads;
 - 6 openings: one per starting place the new-game screen offers (`metadata.starting_place_key`), and the demo
   (`metadata.preset_id`), a campaign already under way: a level 14 ranger with her party, kit, quests, standing
   and journal at Glimmerdeep Pass (`starting_resources`).
+- a main story (`metadata.main_story`, `docs/rpg/design/main-story-sample-market-road.md`): *Rats in the Cellar* is
+  its prologue at the Rusty Flagon, and each other new-game opening begins it on its own first quest
+  (`openings`, Q-144): *A Spilled Load* in the Market Square, *The Broken Milestone* on the Northern Road, *Dusk at
+  the Quarry* at the Old Quarry and *Runes in the Snow* at Glimmerdeep Pass.
