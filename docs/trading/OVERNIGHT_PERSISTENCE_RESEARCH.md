@@ -11,7 +11,13 @@ criticised ideas with literature; every number below comes from the data.
 
 ## Verdict
 
-**No overnight alpha survived.** The only overnight trade that makes money reliably is the index one (OVN-CORE):
+**Strategy: hold small caps only overnight (SCO, below).** IWM + IJR equal weight, bought in the closing auction
+and sold in the next opening auction. Profitable over 2001-2026 (+7.4% a year net, Sharpe 0.62 vs 0.48 for
+small-cap buy-and-hold), positive in both decades and in the sealed window. Its edge over a beta-matched static
+position is weak and its pre-registered test missed the alpha bar, so it is supported, not proven: small, 1x,
+tax-advantaged, forward-tracked. Everything else is a negative result:
+
+**No overnight alpha was confirmed.** The only overnight trade that makes money reliably is the index one (OVN-CORE):
 buy SPY, QQQ and IWM equal weight in the closing auction and sell them in the next opening auction, every session,
 1x, no filters. It is profitable in every period, at every execution price and in the sealed window, but it is
 market exposure, not an edge: a plain ~53% buy-and-hold position in the same ETFs (the rest in cash) has the same
@@ -157,6 +163,48 @@ seeing the data, so it gets a one-shot test on years this project has never touc
   replication) and SPY (context), and 5-year sub-periods.
 - Evaluator `research/ovnx/sco1_holdout.py`, SHA-256
   `cbbba246d04bace5011ca11ff7780f4ef0830c718e5f89dc857434e019274e04`.
+
+### SCO-1 result (run once after commit 87eb9d1cbe; hash verified; output `research/ovnx/sco1_holdout.txt`)
+
+| 2001-2015, net of 2 bp | Overnight CAGR | Sharpe (vs buy-and-hold) | Max DD (vs B&H) | Weekly alpha vs own B&H | Years positive | Intraday leg |
+|---|---|---|---|---|---|---|
+| IWM (judged) | 4.9% | 0.44 (0.41) | -31% (-59%) | +3.1%/yr, t 1.21 | 11/15 | -2.7%/yr |
+| IJR (replication) | 8.4% | 0.69 (0.48) | -24% (-58%) | +6.0%/yr, t 2.13 | 12/15 | -4.5%/yr |
+| SPY (context) | -0.8% | -0.02 (0.34) | -39% (-55%) | -2.2%/yr | 10/15 | +0.7%/yr |
+
+**SCO-1 FAILS as registered**: IWM passes C1 and C4 but its alpha t (1.21) misses the 1.65 bar. The IJR
+replication passes every criterion. Days with a stale open (open = prior close) are 1.9-2.3%, which only biases
+toward zero.
+
+Afterwards (not part of the registration; Yahoo bars):
+
+| | Overnight Sharpe vs B&H | Alpha vs own B&H | Sealed 38 nights, overnight vs B&H |
+|---|---|---|---|
+| IWM 2016-2026-10 | 0.71 vs 0.54 | +5.0%/yr, t 1.56 | +4.3% vs -0.3% |
+| IJR 2016-2026-10 | 0.58 vs 0.56 | +2.6%/yr, t 0.84 | +3.6% vs +0.8% |
+| EW IWM+IJR, 2001-2026 (pooled after the fact) | 0.62 vs 0.48 (SPY B&H 0.53) | +4.3%/yr, t 2.16 (vs SPY +4.0%, t 1.94) | 19 of 26 years positive; CAGR 7.4%, vol 13.0%, max DD -33% vs -58% |
+
+Checks asked for by the review agent (post hoc, IWM+IJR equal weight):
+
+| | Sharpe | CAGR | Max DD | Alpha vs small-cap B&H | Breakeven cost |
+|---|---|---|---|---|---|
+| SCO 2001-2026 | 0.62 | 7.4% | -33% | +4.3%/yr, t 2.16 | 5.7 bp round trip |
+| Beta-matched static (0.33x small caps + cash) 2001-2026 | 0.48 | 3.5% | -23% | | |
+| SCO 2006-2026 (more reliable opens) | 0.50 | 6.1% | -33% | +2.9%/yr, t 1.23 | 5.1 bp |
+| Beta-matched static 2006-2026 | 0.47 | 3.7% | -25% | | |
+
+**SCO verdict.** Small caps held only overnight (IWM + IJR, closing auction -> opening auction, 1x) is the best
+strategy this research found and it is profitable: +7.4% a year net over 2001-2026, positive in both decades and
+in the sealed window, with real costs (~1 bp) far below its ~5 bp breakeven. Its edge over simply holding a
+beta-matched slice of small caps is weak: higher Sharpe in every period, but the pre-registered test failed its
+alpha bar (t 1.21), the IJR and pooled results were chosen after that, and from 2006 the alpha is t 1.23. The
+smaller drawdown is mostly the lower beta, not skill. Its case rests on the mechanism (small caps' intraday
+session loses, documented by Lou, Polk & Skouras), and the overnight edge moves with the regime (SPY's was ~0 in
+2001-2015). A forward shadow can check execution but cannot prove a ~4%/yr alpha (that needs decades).
+
+**Forward rule (frozen 2026-12-09):** 1x IWM + IJR equal weight, MOC -> MOO every session, tax-advantaged
+account only, a small allocation. Stop if, after 250 sessions, the net overnight return is <= 0 or the realised
+cost per round trip exceeds 3 bp.
 
 ## Where AI fits
 
