@@ -119,3 +119,66 @@ with SPY and ^VIX from 1994. Each rule's features are MDY's own.
 - **Secondary:** the mean of (above 200d & SPY down) nights is higher than the mean of (below 200d & SPY up) nights.
 - **Data gate:** if more than 10% of MDY sessions open exactly at the prior close, or fewer than 1,000 nights are scorable, the test is void.
 - **Power:** about 1,150 nights, so a Sharpe difference has a standard error of roughly 0.3-0.5. This checks direction; it does not prove anything. A rule that fails here is not recommended. MDY is mid caps, not small caps, and 1996-2000 was mostly a bull market.
+
+### SCO-2 result (run once after commit bfdcc2ef04; hash verified; output `research/ovnx/sco2_holdout.txt`)
+
+Data gate passed: MDY opened exactly at the prior close on 3.1% of sessions. There were 1,231 scorable nights,
+1996-02-15 to 2000-12-29.
+
+| Rule | Avg weight | Ann. return | Vol | Sharpe | Max DD | Verdict |
+|---|---|---|---|---|---|---|
+| BASE every night | 1.00 | 43.7% | 12.5% | 2.97 | −12% | |
+| T2 | 0.89 | 37.1% | 10.2% | 3.14 | −10% | PASS, as predicted |
+| T2 or SPY down | 0.95 | 40.9% | 11.6% | 3.02 | −10% | PASS, as predicted |
+| VOLTGT | 0.92 | 40.3% | 10.3% | 3.32 | −9% | PASS, as predicted |
+| T2 + VOLTGT | 0.84 | 34.6% | 9.3% | 3.24 | −9% | PASS, as predicted |
+| TILT | 0.65 | 22.5% | 8.5% | 2.44 | −10% | FAIL, not as predicted |
+| NOPREHOL | 0.97 | 41.1% | 12.0% | 2.93 | −14% | FAIL, not as predicted |
+| SEASON | 0.77 | 31.8% | 11.3% | 2.51 | −12% | FAIL, not as predicted |
+| HIGHVOL | 0.56 | 21.0% | 10.5% | 1.88 | −12% | FAIL, as predicted |
+
+**Secondary: FAIL.** In MDY 1996-2000 the best cell was above 200d with SPY up (+19.1 bp), not above 200d with
+SPY down (+8.8 bp). Only 134 nights were below the 200-day average, and they were positive.
+
+**The baseline level is not believable as a tradable return.** Close-to-close returns match history: MDY about
+18%/yr; SPY +33.5% in 1997 and −9.7% in 2000. The split between overnight and intraday does not:
+
+- SPY made +31%/yr overnight and −11%/yr intraday. That is the known 1990s ETF pattern (Cliff, Cooper & Gulen 2008).
+- MDY made +51%/yr overnight and −22%/yr intraday.
+- MDY's open was the day's high on 14% of sessions, against 6% for SPY. This suggests a stale or ask-side first print on a thinly traded 1990s ETF.
+
+That bias adds a near-constant amount to every night. It favours rules that drop volatile nights (T2, VOLTGT) and
+penalises rules that drop calm ones (TILT, SEASON). So the four passes are weaker evidence than they look, and the
+three unexpected failures may partly be the bias. The verdicts stand as recorded.
+
+## Conclusions
+
+1. **Night-to-night direction is close to unpredictable.** The good and bad big nights come from the same storms:
+   high VIX, below the 200-day average, after a falling month. No feature and no model separated them reliably.
+   What can be predicted is the size of the swings, because volatility clusters.
+2. **Trading only when volatility is high makes the strategy worse.** That was the user's suggestion, and it fails
+   in-sample (Sharpe 0.20 against 0.62) and in the holdout (1.88 against 2.97). Volatile nights carry about half of
+   the worst losses without a matching gain.
+3. **The improvements that survive cut risk rather than add return:**
+   - T2 (hold only when the ETF is above its 200-day average).
+   - VOLTGT (scale to a 20% volatility target, never above full size).
+   - Both together.
+
+   They hold in all four in-sample cells and passed the holdout. Combined 2001-2026: Sharpe 0.62 → 0.75-0.90,
+   drawdown −33% → −19/−20%, CAGR 7.5% → 6.5-7.1%. Without leverage they make the ride smoother, not the account
+   bigger.
+4. **T2 or SPY down is the one candidate that adds return.** It sits out only trend-broken nights after an up day.
+   In-sample CAGR 7.5% → 8.3%, Sharpe 0.78, drawdown −19%. It also passed the holdout's Sharpe bar. Its premise,
+   that down days set up good nights, did **not** hold in MDY 1996-2000 (the secondary test). Treat the extra
+   return as unconfirmed.
+5. **Calendar effects are observations, not rules:**
+   - The pre-holiday night and February are negative in every cell, but failed the holdout.
+   - The quarter-end night faded from +33 bp to +6 bp.
+   - Monday night is the best weekday in all four cells. It was not tested out of sample.
+   - Day-of-week, options expiry and turn of the month have no stable effect.
+   - None of these should switch the strategy off by themselves.
+
+Recommended variant if one is used: **T2 + VOLTGT**. Hold each ETF overnight only while its close is above its
+200-day average, at min(1, 20% / its 20-day realised volatility) of the allotted capital, with the rest in cash.
+Expect roughly the same return with about 45% less volatility and a drawdown about 40% smaller. Do not expect more
+money.
