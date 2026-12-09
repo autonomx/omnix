@@ -11,7 +11,44 @@ criticised ideas with literature; every number below comes from the data.
 
 ## Verdict
 
-<!-- VERDICT -->
+**No overnight alpha survived.** The only overnight trade that makes money reliably is the index one (OVN-CORE):
+buy SPY, QQQ and IWM equal weight in the closing auction and sell them in the next opening auction, every session,
+1x, no filters. It is profitable in every period, at every execution price and in the sealed window, but it is
+market exposure, not an edge: a plain ~53% buy-and-hold position in the same ETFs (the rest in cash) has the same
+beta, a higher Sharpe, no turnover and lower tax. So OVN-CORE is not recommended as a strategy on its own; its
+honest uses are:
+
+- **An execution rule** for someone who holds or adds index exposure anyway: buy in the closing auction and sell
+  in the opening auction when rebalancing, adding or trimming, which captures the overnight drift on the trade
+  for free.
+- **Small caps:** IWM held only overnight beat holding it all day (IWM's intraday session lost 6.5-8.8% a
+  year): weekly alpha against IWM +4.7%/yr, but t 1.46, about 0 against SPY, and IWM was chosen after seeing
+  the data. Suggestive only.
+
+| 2016-01..2026-10-13, total return | CAGR | vol | Sharpe (rf 0) | max DD | years positive |
+|---|---|---|---|---|---|
+| OVN-CORE, 1 bp round trip | 9.5% | 12.5% | 0.76 | -30% | 9 of 11 |
+| OVN-CORE, 2 bp round trip | 6.8% | 12.5% | 0.55 | -30% | 9 of 11 |
+| SPY/QQQ/IWM buy-and-hold (EW) | 15.4% | 19.6% | 0.78 | -34% | 9 of 11 |
+| IWM overnight only, 1 / 2 bp | 12.1% / 9.3% | 14.2% | 0.86 / 0.66 | -32% | 9 of 11 |
+| IWM buy-and-hold | 10.3% | 22.6% | 0.46 | -41% | 8 of 11 |
+
+- Robust: +3.2 to +6.1 bp a night per ETF before costs, whichever prices are used (official auctions, 15:59 ->
+  09:30, 15:59 -> 09:31, 15:55 -> 09:35); median 5-6.5 bp, 55% of nights up, positive in every 3-year period;
+  1%-trimmed and ex-2020 means barely move. It held in the sealed window (core +5.6 bp a night net).
+- Not alpha: weekly regression on SPY gives alpha -0.7%/yr (t -0.2), beta 0.53. For SPY and QQQ, buy-and-hold
+  has the better Sharpe. Only for IWM does overnight-only beat holding: IWM's intraday session lost 6.5-8.8% a
+  year. IWM was picked after seeing that, so it is the secondary variant.
+- Real cost is about 1 bp for these ETFs: crosses within 0.5 bp of the daily bars, SEC fee ~0.3 bp on sales.
+- Risks beyond the numbers: 2016-2026 was mostly a bull market; the overnight premium has already vanished in
+  futures at the European open (NY Fed, 2026); a missed MOC or MOO order leaves a full day held or a night
+  missed; daily round trips mean short-term gains, wash sales and non-qualified dividends (tax-advantaged
+  account only).
+
+The one alpha candidate, OVN-PERSIST-1 (a basket of the stocks with the strongest recent overnight returns),
+was real in 2016-2026 exploration but went the wrong way in the sealed window, and its long-only form is
+cost-negative even when the effect works: **retired**. News splits, earnings nights and calendar filters showed
+no tradeable edge, and the AI layer showed no tested value (below).
 
 ## What was tested (exploration, 2016-01 .. 2026-10-13)
 
@@ -27,8 +64,8 @@ Overnight = close of session t to the open of t+1, split-adjusted. Liquid univer
 | Same, top 500 / 200 by liquidity (auction costs 2-5 bp) | ON20 top decile of top 500: +3.7 bp excess (t 2.7), positive 2016-19 / 20-22 / 23-26; raw 8.0 bp vs SPY 3.8 | **candidate OVN-PERSIST-1** |
 | Big idiosyncratic movers (+-5% vs market), next overnight | losers 0 bp; winners +9..+16 bp mean but negative medians (skew) | dropped |
 | Movers with vs without news (Chan 2003), liquid open gappers 2016-26 (103k events, cached headlines) | no-news and news behave the same; only "gap-up with news that faded >= 2% intraday" is consistently negative (-12 bp), too small to short | dropped |
-| <!-- NEWS_CLEAN --> | | |
-| <!-- EARNINGS --> | | |
+| Same split on all big movers at the close, 2026-04-29..10-12 (the only window the news API still serves; 20k events, 115 sessions) | losers: no headline +19 bp mean but day-clustered t -0.1, 1-2 headlines +8; winners: -2.5 bp, medians -16 either way. 63-66% of big movers have no headline at all, so the feed's coverage is thin | dropped |
+| Earnings-night premium: hold liquid stocks across an 8-K Item 2.02 release (SEC EDGAR acceptance time, after the close or before the open), 44,876 events | excess +0.6 bp (day-clustered t -0.8; after-close +5, before-open -4.5); control nights -0.4; intent-to-treat (date predicted from last year) +3.0; Johnson-So early reporters +16 / late -11 but early was -13 in 2023-26. Opening prints after earnings cost far more than 4 bp. Survivorship: CIKs from a 2024-26 map, firms delisted earlier missing | dropped |
 
 Not tested: LLM judgement of headlines. Alpaca's news API now serves only 2026-04-29 onward, the clean
 (post-model-cutoff) part of that is ~110 sessions, and the deterministic news split it would have to improve on
@@ -84,9 +121,39 @@ auction prints): after 250 sessions,
 All three: VIABLE. Any one failing: the rule is dropped. Early stop at 120 sessions if basket minus universe has
 t <= -1. The core sleeve is judged only on F2 at 2 bp (it is market exposure, not alpha).
 
+### Sealed-window result (run once, 2026-12-09, after commit b08150e95c; hashes verified)
+
+| Measure (38 nights, 2026-10-14..12-07) | bp/night | t | nights positive |
+|---|---|---|---|
+| Basket net of 4 bp (judged) | -31.8 | -1.24 | 42% |
+| Basket minus its universe | -35.4 | -1.86 | 39% |
+| Basket net of 4 bp minus SPY | -39.9 | -2.19 | 37% |
+| Universe (top 500) raw | +7.6 | 0.42 | 47% |
+| Core SPY/QQQ/IWM net of 2 bp | +5.6 | 0.28 | 50% |
+| SPY raw | +8.1 | 0.46 | 53% |
+
+- S1 implementation: PASS (50 names every night, no missing exit).
+- S2 sign: **INCONSISTENT**. The high-overnight-return names lost to their own universe by 35 bp a night, a
+  move about 2 standard errors against the expected +4 bp, in a volatile November (SPY overnights from -2.2% to
+  +5.0%). By the pre-registration this alone is not a failure, but it is the opposite of support, and the
+  long-only basket only breaks even after costs when the effect does work: OVN-PERSIST-1 is **retired**. The
+  module stays as the record of what was frozen.
+- Core sleeve: positive (+5.6 bp/night), in line with 2016-2026.
+
 ## Where AI fits
 
-<!-- AI -->
+- **Idea generation and critique:** an AI sparring agent ranked ideas from the literature (Cliff-Cooper-Gulen
+  2008, Lou-Polk-Skouras 2019, Chan 2003, Barber et al. 2013, Bogousslavsky-Muravyev 2023, the NY Fed's
+  "Disappearing Overnight Drift", 2026), set kill rules, and caught design faults (the no-news cell on open
+  gappers mostly measures feed coverage; IWM was chosen after the fact; cost of the opening print; taxes).
+- **Not as a headline oracle.** For liquid names, "is this headline bullish" is priced within minutes, and the
+  deterministic news split it would have to improve on found nothing. Any LLM backtest before mid-2026 is also
+  contaminated by the model's knowledge of what happened next. A fair LLM test needs the post-cutoff window only
+  (2026-07 on), with the prompt and model frozen first and tickers anonymised.
+- **Where it would add value:** plumbing, not judgement. Pulling earnings dates and before/after-close timing out
+  of the tape, deduplicating stale stories, spotting offerings or index changes early.
+- **Untested:** the macro-night tilt (nights before 08:30 CPI/NFP releases). It needs FRED release dates, and no
+  FRED key is configured here. It would only ever be a sizing tilt on OVN-CORE, never a reason to skip a night.
 
 ## Practical notes
 
