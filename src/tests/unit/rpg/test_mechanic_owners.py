@@ -363,6 +363,16 @@ def test_every_pipeline_mechanic_has_one_owner_and_the_pipeline_uses_it() -> Non
         assert module in imported or (TURN_PACKAGE / f"{local}.py").exists(), f"the pipeline never uses {module}"
 
 
+def test_every_pipeline_mechanic_is_named_in_the_turns_outcome() -> None:
+    # A mechanic missing from these tables answered every turn it planned with a 500 (the wayside choices, found in a
+    # real Vesper-9 run on 2026-12-09: "I'll pay the toll" read as a road encounter's toll).
+    from app.apps.rpg.session.turn import run
+
+    mechanics = set(get_args(PipelineMechanic))
+    assert set(run._ACTION_TYPE) == mechanics, mechanics ^ set(run._ACTION_TYPE)
+    assert set(run._FAMILY) == mechanics, mechanics ^ set(run._FAMILY)
+
+
 def test_every_change_has_an_example_here() -> None:
     assert sorted({change.type for change, _ in _examples(_document())}) == sorted(CHANGE_TYPES)  # some have two
 

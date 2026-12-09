@@ -105,7 +105,7 @@
     {"npc_id": "ent:actors:pell-sato",
      "facts": [{"fact_id": "pell-sato-prices", "text": "Pell's prices are fair until a train is late.", "shares": "freely", "topics": ["prices", "kiosk", "trains"]},
                {"fact_id": "pell-sato-kiosk", "text": "Helix wants the kiosk's spot on the platform for a clinic kiosk, and has sent someone twice to ask nicely.", "shares": "freely", "topics": ["helix", "kiosk", "platform"], "hook": true},
-               {"fact_id": "pell-sato-bench", "text": "The night the stranger died, the station cleaners kept everyone away from the third bench on the eastbound platform, and something was pushed under it before Kestrel came.", "shares": "freely", "weight": 3, "topics": ["body", "stranger", "bench", "cleaners", "coldcase"]}]},
+               {"fact_id": "pell-sato-bench", "text": "The night the stranger died, the station cleaners kept everyone away from the third bench on the eastbound platform, and something was pushed under it before Kestrel Dynamics' security came.", "shares": "freely", "weight": 3, "topics": ["body", "stranger", "bench", "cleaners", "coldcase"]}]},
     {"npc_id": "ent:actors:dex-marlowe",
      "facts": [{"fact_id": "dex-marlowe-sleepers", "text": "Dex never asks a sleeper's name and never forgets a face.", "shares": "freely", "topics": ["bunks", "sleepers", "faces"]},
                {"fact_id": "dex-marlowe-crews", "text": "Maintenance crews have started mapping the dead corridors where the bunkhouse hides.", "shares": "freely", "topics": ["maintenance", "corridors", "bunkhouse", "map"], "hook": true}]}

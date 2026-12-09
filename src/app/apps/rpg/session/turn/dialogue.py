@@ -34,11 +34,12 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "23",
+    "rpg.ai_compact_dialogue.plan", "24",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene at the LENGTH below: "
     "first, in the present tense and the "
     "third person, what they do as they answer (a gesture, a look, what their hands are busy with, the room around "
-    "them), then the words they say, in double quotes, in their voice and stance. After the words, three last lines "
+    "them; their hands hold their own things or the place's, never a thing the hero asks after or the story speaks "
+    "of unless the PLAN puts it with them), then the words they say, in double quotes, in their voice and stance. After the words, three last lines "
     "and nothing more. First: " + "OFFERS: {{\"offers\": [{{\"thing\": \"...\", \"holds\": 0}}]}}" + ", listing each thing "
     "what they do or say offers the hero, hands over, sets out or serves for them, invites them to take, eat, "
     "drink or use, or lets them take, eat, drink or keep what they reach for: a few words for it, and holds, its number in holds_to_offer, or 0 when it is none of them (an "
@@ -55,8 +56,8 @@ _LINE_PROMPT = prompt_template(
     "remembers_of_hero holds already. Last: " + "REPLIES: {{\"replies\": [\"...\"]}}" + ", 3 things the player might "
     "type next as the hero, in the first person and the hero's own voice, each under 15 words and each a different way "
     "on from exactly what the speaker just said or asked here (answer their question, press on what they let slip, "
-    "or do something in the scene); never a quest's title, nothing the speaker keeps to themself, and nothing the "
-    "hero has not seen or heard. No name label or markdown; never tell what the hero does, "
+    "or do something in the scene); never a quest's title, nothing the speaker keeps to themself, nothing the "
+    "hero has not seen or heard, and no offer to pay but for what wants_first or wares hold, at their price. No name label or markdown; never tell what the hero does, "
     "thinks or feels. who_they_are is who the speaker is: their bio, their temperament, what they care about, how "
     "they carry themselves and what they want now. Let it, more than their work, shape what they say and how: they "
     "have their own mind and may ask something back, bring up a worry or an interest of theirs, change the subject, "
@@ -66,7 +67,8 @@ _LINE_PROMPT = prompt_template(
     "or task of their own as the price of helping), and do not give it yet. will_not_tell is what they will not "
     "tell the hero: they refuse it in their own way, and may let it show that trust would change it. "
     "gives_for_what_was_met is what they now tell or do, because the hero met what they asked: they give it "
-    "gladly or grudgingly, as they are. When brushes_the_hero_off is set, they will not talk to the hero today: "
+    "gladly or grudgingly, as they are, in this line, and ask nothing more for it: it is paid. "
+    "When brushes_the_hero_off is set, they will not talk to the hero today: "
     "a short brush-off, nothing more. right_now is how they are at the moment (busy, at ease, worried): let it show. "
     "how_the_hero_came_across is how the hero's manner just landed with them: let them answer it. When "
     "expects_the_hero_sent_by names someone, that person sent the hero: they expect the hero and don't ask who they "
@@ -124,9 +126,10 @@ _AGAIN_OFFERS = prompt_template(
     "which the PLAN does not hold. Write the whole answer again: they offer only what the PLAN holds, and asked after "
     "anything else, they say in their own words why the hero cannot have it.")
 _AGAIN_PRICE = prompt_template(
-    "rpg.ai_compact_dialogue.again_price", "1",
+    "rpg.ai_compact_dialogue.again_price", "2",
     "\nAGAIN: your last answer named a price the PLAN does not hold. Write the whole answer again: they name no coin "
-    "amount but what wants_first, wares or past_trades_with_hero give.")
+    "amount but what wants_first, wares or past_trades_with_hero give, and what gives_for_what_was_met holds is "
+    "already paid for.")
 _AGAIN = {"no_words": _AGAIN_NO_WORDS, "kept": _AGAIN_KEPT, "offers": _AGAIN_OFFERS, "wares": _AGAIN_WARES,
           "price": _AGAIN_PRICE}
 MAX_LINE = 800  # the spoken words

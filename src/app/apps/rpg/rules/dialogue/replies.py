@@ -14,7 +14,8 @@ import re
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.dialogue.plan import DialoguePlan, line_keeps_the_plan
+from app.apps.rpg.rules.dialogue.plan import (DialoguePlan, line_keeps_the_plan, line_names_a_wrong_price,
+                                              names_an_amount)
 
 MAX_REPLIES = 3  # offered after one exchange
 MAX_REPLY_CHARS = 140  # a reply is a line the player might type, not a speech
@@ -42,13 +43,27 @@ def offered_replies(plan: DialoguePlan, proposed: list[str] | None, said: str) -
     seen = {_key(said)}
     for row in proposed or ():
         reply = _tidy(row)
-        if not reply or len(reply) > MAX_REPLY_CHARS or _key(reply) in seen or not line_keeps_the_plan(plan, reply):
+        if (not reply or len(reply) > MAX_REPLY_CHARS or _key(reply) in seen or not line_keeps_the_plan(plan, reply)
+                or _pays_for_nothing(plan, reply)):
             continue
         seen.add(_key(reply))
         offered.append(reply)
         if len(offered) == MAX_REPLIES:
             break
     return tuple(offered)
+
+
+# Words of paying. Not "fine": "Fine, I'll go" is no payment.
+_PAYING = re.compile(r"\b(?:pay|pays|paid|paying|toll|fee|fees|coin|coins)\b", re.IGNORECASE)
+
+
+def _pays_for_nothing(plan: DialoguePlan, reply: str) -> bool:
+    """Whether a reply offers coin this speaker isn't asking on this line (a real Vesper-9 run, 2026-12-09: Dex was
+    offered "I'll pay the toll", the toll Pell had asked and been paid): where the plan prices something (an ask, wares
+    asked about, a priced fact), a reply names no other price; where it prices nothing, a reply offers no coin."""
+    if plan.asking or plan.wares or plan.for_a_price:
+        return line_names_a_wrong_price(plan, reply)
+    return bool(_PAYING.search(reply)) or names_an_amount(reply)
 
 
 def _tidy(text: str) -> str:

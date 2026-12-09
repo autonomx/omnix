@@ -32,8 +32,7 @@ for owner review. Not built: World Forge's editor fields for profiles and marks,
 job (Q-141, after version 1 is proven on the bundled worlds), the dice roll's warning (the dice are on another branch),
 the model gates, the narrator's claim ledger for asks (section on what the narrator may claim: the line check
 already refuses a withheld fact as it refuses a secret, but the narration's ledger does not yet name `AskGranted`),
-"busy" for anyone but a seller at their stall (a routine step has no mark for being at work), and "a silver" read as
-an amount by the line's price check (it can't be told from the metal: "a silver locket"). Reviewed by an agent (round 1: 18 findings; fixed: the wrong-price check reading
+"busy" for anyone but a seller at their stall (a routine step has no mark for being at work). Reviewed by an agent (round 1: 18 findings; fixed: the wrong-price check reading
 every amount the plan gives, `aim` falling back to the one open ask and its question counting only askable subjects,
 package shields and fact `concerns` resolved by key, the `profiles` stamp set by the writers' code, any check on a
 person refused for the day after a failed threat, the fine said in coins, asks read in a fixed order and granted by
@@ -55,7 +54,21 @@ and "why not ten silver?", "no matter how you ask" and "two silver rings" (the m
 total for a quantity, or a price each worked out from a past trade, is still asked for again once (the retry names
 the listed price); that is by design. Round 5: SATISFIED. Its small notes, left as they are: where no price is set (a
 refusal), a line may still take the hero's offer in words, though nothing moves and the withheld fact stays withheld;
-"not for ten silver, not for twenty silver" with twenty never heard costs a retry; "twenty-five" is read as "five". Settle with the owner: whether Tamsin's trace needs a proof the hero can't talk past (as built,
+"not for ten silver, not for twenty silver" with twenty never heard costs a retry; "twenty-five" is read as "five".
+A real run on Vesper-9 (2026-12-09, two campaigns, the game's calls on Claude Haiku at low effort) found two faults,
+both fixed (committed with the review's fixes below, on rpg-wizard-choices): Pell, paid by a purchase, asked for the same toll again on the line that granted it (a
+line that gives what was met is now price-checked, and a price only heard before doesn't stand on it; line prompt v24,
+its price retry v2), and "buy eight copper's worth" passed for 1 silver, 8 copper (a price is read whole: coins named
+together are one amount). After the fix, paid in coin, Pell told the bench at once, though on the first try, so
+the run did not exercise either check. A review of the run then found, and these were fixed too: "a silver and
+eight coppers" (Pell's own words) refused once a price was read whole, so "a" and "an" are now read as one (the
+metal still excluded: "a silver locket"); every road-encounter choice answering with a 500, because the turn's
+outcome named no action type for the `wayside` mechanic (a test now holds every mechanic to those tables); the
+REPLIES line offering Dex "I'll pay the toll", Pell's toll already paid (a reply offers coin only for what the
+speaker prices on that line, at its price); a line's action handing the speaker a thing of the story (Mara
+lifting the coldcase: the prompt now keeps their hands to their own things); and Pell's fact saying "Kestrel" as if
+a person (it now says Kestrel Dynamics' security). The full RPG suites and the playthrough have not been run on
+these fixes. Settle with the owner: whether Tamsin's trace needs a proof the hero can't talk past (as built,
 it doesn't), and whether her curiosity is one of her goals (as built, it isn't).
 
 The governing rule does not change: **deterministic code decides what happens, and the model proposes and phrases**

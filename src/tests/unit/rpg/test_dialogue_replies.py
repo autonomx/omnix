@@ -72,3 +72,19 @@ def test_the_writer_is_asked_for_the_replies_and_the_answer_carries_only_the_rul
     assert shown.shown and shown.words == "Tell me something a copy wouldn't think to season in."
     assert shown.replies == ("I still burn my tongue on the first sip, every time.", "Who else has seen my double?",
                              "I set my hand on the table, palm up.")
+
+
+def test_a_reply_offers_coin_only_for_what_this_speaker_asks_now() -> None:
+    # Found in a real Vesper-9 run (2026-12-09): Dex, who asked nothing, was offered "I'll pay the toll for the
+    # eastbound answer", the toll Pell had asked and been paid; and Pell's ask of 1 silver, 8 copper was answered with
+    # "I'll buy eight copper's worth".
+    dex = DialoguePlan(speaker_id="npc:dex", speaker_name="Dex Marlowe")
+    assert offered_replies(dex, ["I'll pay the toll for the eastbound answer.", "Here's two silver for your trouble.",
+                                 "Fine. When should I come back?", "I'll pay you back someday? Never mind."],
+                           "Can we start over?") == ("Fine. When should I come back?",)
+    pell = DialoguePlan(speaker_id="npc:pell", speaker_name="Pell Sato",
+                        asking=({"about": "the bench", "terms": "1 silver, 8 copper or convincing"},))
+    assert offered_replies(pell, ["Here's a silver and eight copper. Now talk.",
+                                  "I'll buy eight copper's worth of your stock.", "Why does it matter to you?"],
+                           "What did you see?") == ("Here's a silver and eight copper. Now talk.",
+                                                    "Why does it matter to you?")

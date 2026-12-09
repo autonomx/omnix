@@ -650,33 +650,51 @@ def line_keeps_the_plan(plan: DialoguePlan, line: str) -> bool:
     return bool(line.strip()) and not _names_a_secret(line, [*plan.secrets, *plan.withheld])
 
 
-_AMOUNT = re.compile(r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
+_AMOUNT = re.compile(r"\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
                      r"fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|"
                      r"ninety|hundred)\s+(gold|silver|copper)s?\b"
                      # the metal, not the coin: "two silver rings"
                      r"(?!\s+(?:rings?|chains?|lockets?|bracelets?|necklaces?|earrings?|brooch(?:es)?|cups?|"
                      r"goblets?|spoons?|plates?|buttons?|bells?|threads?|mirrors?|wires?|pins?|teeth|tooth|bars?|"
-                     r"ingots?|nuggets?))", re.IGNORECASE)
+                     r"ingots?|nuggets?|pots?|kettles?|statues?|stars?|leaf|lining|plating|tongues?|thimbles?|"
+                     r"candlesticks?))", re.IGNORECASE)
 # A refusal to come down ("not one copper less", but not "why not ten silver?"): never a demand that only starts with
 # "no" ("no nine silver, no talk"), though "not one copper, no matter how you ask" is still a refusal.
 _NEGATED = re.compile(r"(?<!why )\b(?:not|nor|no|never)(?:\s+(?:a|one|single|even|so much as))*\s*$", re.IGNORECASE)
 _DEMAND = re.compile(r"^(?:\s+coins?)?\s*[,;]?\s*(?:and\s+)?no\b(?!\s+(?:matter|more|less|doubt|way|chance|one))",
                      re.IGNORECASE)
-_NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+_NUMBERS = {"a": 1, "an": 1, "one": 1,"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
             "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
             "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
             "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100}
 
 
+# What joins the coins of one amount: "1 silver, 8 copper", "one silver and eight copper".
+_JOINED = re.compile(r"\s*[,;]?\s*(?:(?:and|plus|&)\s+)?$", re.IGNORECASE)
+
+
+def _runs(text: str) -> list[tuple[int, int, int]]:
+    """Each amount the text names, with where it starts and ends, in copper: coins named one after another are one
+    amount ("1 silver, 8 copper" is 18 copper, never 8 on its own)."""
+    runs: list[tuple[int, int, int]] = []
+    for found in _AMOUNT.finditer(text):
+        copper = _copper_of(found.group(1), found.group(2))
+        if runs and _JOINED.match(text[runs[-1][1]:found.start()]):
+            start, _, total = runs[-1]
+            runs[-1] = (start, found.end(), total + copper)
+        else:
+            runs.append((found.start(), found.end(), copper))
+    return runs
+
+
+def names_an_amount(text: str) -> bool:
+    """Whether the text names a coin amount ("two silver", "a copper"), not the metal ("a silver ring")."""
+    return bool(_runs(text))
+
+
 def _amounts(texts: Sequence[str]) -> set[int]:
-    """Every coin amount the texts name, in copper, and each text's together ("1 gold, 2 silver")."""
-    found: set[int] = set()
-    for text in texts:
-        parts = [_copper_of(number, coin) for number, coin in _AMOUNT.findall(text)]
-        found |= set(parts)
-        if parts:
-            found.add(sum(parts))
-    return found
+    """Every coin amount the texts name, in copper, each whole ("1 gold, 2 silver" is 120 copper)."""
+    return {copper for text in texts for _, _, copper in _runs(text)}
 
 
 def line_names_a_wrong_price(plan: DialoguePlan, line: str, *, also: Sequence[str] = ()) -> bool:
@@ -687,15 +705,17 @@ def line_names_a_wrong_price(plan: DialoguePlan, line: str, *, also: Sequence[st
     ``also``: the scene it is said in, an earlier answer included) stands beside a price the plan sets, so a line may
     turn the hero's offer down but neither take it nor repeat a price it once made up instead; and, where the plan
     sets no price (a refusal, a brush-off), it stands alone: "keep your ten silver". A refusal to come down ("not one
-    copper less") names no price."""
-    if not (plan.asking or plan.wares or plan.for_a_price or plan.refusing or plan.brushed):
+    copper less") names no price. A line that gives what an ask met bought, and prices nothing else, names no amount
+    but one the plan gives: what was asked is paid, so the price heard before is not asked again."""
+    granting = bool(plan.granted) and not (plan.asking or plan.wares or plan.for_a_price)
+    if not (granting or plan.asking or plan.wares or plan.for_a_price or plan.refusing or plan.brushed):
         return False
     priced = _amounts([*(row.get("terms", "") for row in plan.asking), *plan.wares, *plan.for_a_price])
     given = priced | _amounts([*plan.dealings, *plan.reveals, *plan.news, *plan.remembers,
                                json.dumps(plan.context(), ensure_ascii=False, default=str)])
-    heard = _amounts([plan.player_said, *also])
-    named = {_copper_of(found.group(1), found.group(2)) for found in _AMOUNT.finditer(line)
-             if not _NEGATED.search(line[:found.start()]) or _DEMAND.match(line[found.end():])}
+    heard = set() if granting else _amounts([plan.player_said, *also])
+    named = {copper for start, end, copper in _runs(line)
+             if not _NEGATED.search(line[:start]) or _DEMAND.match(line[end:])}
     if named - given - heard:
         return True
     return bool(priced) and bool(named - given) and not named & priced
@@ -714,5 +734,5 @@ def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
 
 
 __all__ = ["WARES", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
-           "line_names_the_wares", "offer_key",
+           "line_names_the_wares", "names_an_amount", "offer_key",
            "plan_changes", "speaker_topics", "stance_toward_hero"]

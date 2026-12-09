@@ -414,12 +414,37 @@ def test_a_refusal_or_a_brush_off_sets_no_price_of_its_own() -> None:
     assert not line_names_a_wrong_price(pressed, "Keep your twenty silver. Go.")
 
 
+def test_a_line_that_gives_what_was_paid_for_asks_no_price_again() -> None:
+    # Found in a real Vesper-9 run (2026-12-09): the hero bought from Pell to meet his ask, and on the line that
+    # granted it Pell asked for the same toll again, which the scene had said before.
+    simulation = _simulation()
+    held = _apply(simulation, plan_changes(build_plan(simulation, PELL, "The depot?", topics=(DEPOT,), revision=7)))
+    ask_id = asks.payable_asks(held, PELL)[0]["ask_id"]
+    met = _apply(held, [AskMet(ask_id=ask_id, way="buy", met_at=610)])
+    plan = build_plan(met, PELL, "So. The depot?", revision=9)
+    assert plan.granted and not plan.asking
+    scene = ('{"earlier": "That is not free. One silver and eight copper, and then we talk."}',)
+    assert line_names_a_wrong_price(plan, "Still the same toll, 1 silver, 8 copper.", also=scene)
+    assert line_names_a_wrong_price(plan, "Eight coppers first.", also=scene)
+    assert not line_names_a_wrong_price(plan, "Fair's fair. Here's what I saw.", also=scene)
+
+
 def test_the_amount_reading_tells_coin_from_metal_and_a_refusal_from_a_question() -> None:
     plan = build_plan(_simulation(), PELL, "The depot?", topics=(DEPOT,), revision=7)  # the ask: 1 silver, 8 copper
     assert not line_names_a_wrong_price(plan, "Two silver rings won't buy it; 1 silver, 8 copper will.")
     assert not line_names_a_wrong_price(plan, "Not one copper less, no matter how you ask.")
     assert not line_names_a_wrong_price(plan, "Not one copper. No.")
     assert line_names_a_wrong_price(plan, "Why not ten silver?")  # a counter-price, not a refusal
+    # A price is read whole: part of it is another amount (a real Vesper-9 run, 2026-12-09: "buy eight copper's
+    # worth of stock" for 1 silver, 8 copper).
+    assert not line_names_a_wrong_price(plan, "One silver and eight copper, or buy as much of my stock.")
+    assert line_names_a_wrong_price(plan, "One silver and eight copper, or buy eight copper's worth of stock.")
+    assert line_names_a_wrong_price(plan, "Just the eight copper, then.")
+    # "A silver" is one silver (Pell's own words in that run), and the metal is still the metal.
+    assert not line_names_a_wrong_price(plan, "A silver and eight coppers, and then we talk.")
+    assert not line_names_a_wrong_price(plan, "Not a silver less. 1 silver, 8 copper.")
+    assert not line_names_a_wrong_price(plan, "A silver locket won't do it; 1 silver, 8 copper will.")
+    assert line_names_a_wrong_price(plan, "A silver and it's yours.")
 
 
 def test_someone_with_no_part_in_an_errand_is_not_told_it() -> None:
