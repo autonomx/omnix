@@ -599,6 +599,11 @@ class RpgTacticalResponse(TypedDict, total=False):
     actor_cell: NotRequired[list[int]]
     map_event: NotRequired[dict[str, Any]]
     target_id: NotRequired[str]
+    # The hero's rolls, as their dice show them (dice.md); and, for an attack the player rolls themselves, the roll
+    # offered before it is made, with nothing committed (``turn_taken`` false).
+    rolls: NotRequired[list[dict[str, Any]]]
+    roll_offer: NotRequired[dict[str, Any]]
+    turn_taken: NotRequired[bool]
 
 
 # -- map geometry and grid performance -----------------------------------------

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.apps.rpg.foundation.state.changes import LocationChanged, MapStateProjected
 from app.apps.rpg.narration.presentation.outcome_facts import OutcomeFact, Suggestion
-from app.apps.rpg.narration.presentation.turn_outcome import ModelCalls, PresentationHints, TurnOutcome
+from app.apps.rpg.narration.presentation.turn_outcome import DiceRoll, ModelCalls, PresentationHints, TurnOutcome
 from app.apps.rpg.narration.presentation.turn_response_budget import encoded_size_bytes, enforce_turn_response_budget
 
 SUGGESTIONS = tuple(Suggestion(label=f"Go to Place {number}", command=f"go to Place {number}") for number in range(6))
@@ -17,7 +17,9 @@ def _reply(bulk: int) -> dict:
                          MapStateProjected(map_state={"cells": "z" * bulk}, location_id="location:pass")),
         presentation=PresentationHints(changed_sections=("location",), location_name="Skybridge Pass",
                                        facts=(OutcomeFact(kind="item", text="+Radio", tone="gain"),),
-                                       suggestions=SUGGESTIONS),
+                                       suggestions=SUGGESTIONS,
+                                       rolls=(DiceRoll(label="Hazard", natural=4, total=6, bonus=2, against=12,
+                                                       against_label="Difficulty", result="failure"),)),
         model_calls=ModelCalls(total=1, by_kind={"narrative_writer": 1}))
     return {
         "session_id": "session:1", "submission_id": "submission:1", "response": "You set out along the road.",
@@ -41,6 +43,7 @@ def test_an_oversized_reply_drops_what_is_unread_and_keeps_its_outcome() -> None
     outcome = TurnOutcome.model_validate(kept["outcome"])  # still the outcome's contract
     assert outcome.planned_action == "travel" and outcome.model_calls.total == 1
     assert outcome.presentation == TurnOutcome.model_validate(reply["outcome"]).presentation  # the card, whole
+    assert outcome.presentation.rolls[0].label == "Hazard"  # and the dice (dice.md)
     assert outcome.applied_changes == ()  # a change's own state is its bulk; it is whole or absent
 
 

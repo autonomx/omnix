@@ -31,6 +31,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [memory.md](memory.md) | Memory: people remember what the hero confided, promised and did, for the whole campaign (plan, 2026-12-07; Q-68 to Q-75 decided, ready to build) | no |
 | [game-master-directions.md](game-master-directions.md) | Game master directions: the player tells the game master what they want next, in their own words (built 2026-12-07, uncommitted; Q-49 to Q-54 decided; model gates left) | no |
 | [main-story.md](main-story.md) | Main story: an expanding story that starts personal and grows epic, with several story threads, acts written by the game master from what happened, forces on a clock (plan, 2026-12-08; Q-91 to Q-118 decided; reviewed in rounds) | no |
+| [dice.md](dice.md) | Dice on screen: the hero's rolls shown as dice, offered before the roll and rolled by the player's click (built 2026-12-08 on branch `rpg-dice`; Q-123 to Q-127) | no |
 
 ## Note template
 

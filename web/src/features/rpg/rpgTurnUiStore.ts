@@ -5,6 +5,7 @@ import type { RpgStoryMessagePreview } from './rpgUiTypes';
 import {
   rpgNarrationEntries,
   rpgTurnChangedDomains,
+  rpgRollOfferEntry,
   rpgTurnEntriesFromPayload,
   STORYTELLER_WRITING,
   type RpgTurnResponseV2,
@@ -20,6 +21,7 @@ import {
 } from './rpgTurnDiagnostics';
 import { recordRpgTurnOffers, resetRpgTurnOffersForTests } from './rpgTurnOffers';
 import { rpgNarrationStyle } from './rpgNarrationStyle';
+import { rpgClickToRoll } from './rpgDiceSettings';
 
 interface BeginSubmissionInput {
   sessionId: string;
@@ -58,8 +60,9 @@ export function createRpgSubmissionId(): string {
 }
 
 export function beginRpgTurnUiSubmission(input: BeginSubmissionInput): void {
+  // A roll shown and not rolled falls away when the player does anything else, or rolls it (dice.md).
   const current = getRpgTurnUiEntries(input.sessionId).filter(
-    (entry) => entry.submissionId !== input.submissionId,
+    (entry) => entry.submissionId !== input.submissionId && entry.status !== 'offered',
   );
   const playerEntry: RpgTurnUiEntry = {
     id: `${input.submissionId}:player`,
@@ -95,6 +98,17 @@ export function completeRpgTurnUiSubmission(input: CompleteSubmissionInput): str
     (entry) => entry.submissionId === input.submissionId && entry.tone === 'player',
   );
   const remaining = current.filter((entry) => entry.submissionId !== input.submissionId);
+  const offer = input.payload.turn_taken === false ? input.payload.roll_offer : undefined;
+  if (offer) {
+    // The game shows the roll first (dice.md, Q-124): no turn was taken, so nothing changed and nothing is refreshed.
+    const command = playerEntry?.text ?? '';
+    setSessionEntries(input.sessionId, [
+      ...remaining,
+      ...(playerEntry ? [{ ...playerEntry, status: 'offered' as const }] : []),
+      rpgRollOfferEntry(input.sessionId, input.submissionId, command, offer),
+    ]);
+    return [];
+  }
   const completedPlayer = playerEntry
     ? {
         ...playerEntry,
@@ -248,6 +262,7 @@ export function refreshPathsForChangedDomains(sessionId: string, changedDomains:
 
 const TURN_FAILURE_MESSAGES: Record<string, string> = {
   dialogue_target_unresolved: 'Who are you speaking to?',
+  stale_card: 'That was offered for an earlier moment; things have moved on since.',
   target_not_found: 'There is no one or nothing by that name here.',
   insufficient_funds: 'You cannot afford that.',
   campaign_launch_blocked: 'This campaign is not ready to play yet.',
@@ -299,6 +314,8 @@ export function installRpgTurnUiFetchInterceptor(fetchImpl?: typeof fetch): () =
       if (streamed) headers.set('X-Omnix-Rpg-Turn-Stream', '1');
       // How much the storyteller writes, the player's setting: it tells the turn, never decides it.
       headers.set('X-Omnix-Rpg-Narration-Style', rpgNarrationStyle());
+      // The player rolls the hero's dice (dice.md): a turn that rolls is shown first. A card already rolled is not.
+      if (turnMatch[2] === 'turn' && rpgClickToRoll()) headers.set('X-Omnix-Rpg-Roll-First', '1');
       beginRpgTurnDiagnostics(sessionId, submissionId, requestStartedMs);
       beginRpgTurnUiSubmission({ sessionId, submissionId, command });
       const draftPolling = { active: !streamed };

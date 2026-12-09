@@ -23,6 +23,7 @@ from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
 from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
+from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
 from app.apps.rpg.session.turn.body import body_said, body_step, lived_through
 from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 from app.apps.rpg.foundation.state import access as _sections
@@ -284,7 +285,8 @@ def run_planned_turn(
             "changes": _reported(applied),
             **({"proposals": folded.reported()} if folded else {}),
             **({"action_result": resolution.action_result} if resolution.action_result else {}),
-            "presentation": _offered(document, planned, resolution.choices),
+            # What to offer next, and the hero's rolls as their dice show them (dice.md).
+            "presentation": {**_offered(document, planned, resolution.choices), "rolls": list(resolution.rolls)},
         },
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),
@@ -675,7 +677,14 @@ def _structured_turn(ctx: Any, action: dict[str, Any]) -> dict[str, Any]:
     resolution = Resolution(
         timed_changes(session, grid.changes, grid.minutes),
         grid.lines, minutes=grid.minutes, needs="standard_turn" if grid.minutes else None, told=False,
-        map_event=grid.map_event, action_result=grid.action_result)
+        map_event=grid.map_event, action_result=grid.action_result, rolls=grid.rolls)
+    if action.get("type") == "tactical_attack" and action.get("roll_first") is True:
+        # The grid's attack, rolled by the player (dice.md): offered first; Roll sends it again without the ask.
+        from app.apps.rpg.rules.dice import offered
+
+        shown = offered(grid.rolls)
+        if shown is not None:
+            return offer_result(ctx.session_id, _s(ctx.player_input), {**shown, "card": {}}, trace_id=_s(ctx.trace_id))
     reading = IntentCandidate(family="attack" if planned.reason == "grid_attack" else "move",
                               target_id=planned.target_id or None, confidence=1.0, reason=planned.reason)
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
@@ -727,6 +736,11 @@ def apply_planned_turn_stage(ctx: Any) -> Any:
         held = settle_held_reply()
     if resolution is None:  # the rule found nothing to do here: the attempt is told, and changes nothing
         planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session)
+    offer = roll_offer(session, resolution, offer_card(planned, reading))
+    if offer is not None:  # the player rolls it themselves (dice.md): offered, and nothing taken
+        ctx.result = offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))
+        ctx.resolved = True
+        return ctx
     request = TurnRequest(kind="player_text", session_id=ctx.session_id, text=text)
     ctx.result = run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
     if held:  # how the reply written beside the intent call went: used, or discarded and counted apart (F3)
@@ -829,6 +843,10 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
     resolution = resolve_turn(planned, session, text)
     if resolution is None:
         planned, resolution = PlannedAction(mechanic="act", ticks=1, reason=f"unresolved:{planned.mechanic}"), free_action(session)
+    # A card the player has not rolled yet (a suggestion, an answer) is offered first, as a typed line is (dice.md).
+    offer = None if card.get("rolled") is True else roll_offer(session, resolution, offer_card(planned, reading))
+    if offer is not None:
+        return offer_result(ctx.session_id, text, offer, trace_id=_s(ctx.trace_id))
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=text, action=action)
     return run_planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 

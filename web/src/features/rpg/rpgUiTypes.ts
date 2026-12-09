@@ -228,6 +228,38 @@ export interface RpgStoryMessagePreview {
   voices?: { speaker_id: string; start: number; end: number }[];
   /** The names in the text that open their lore (EV-12), as the turn's final text gave them. */
   links?: { entry_id: string; start: number; end: number }[];
+  /** The hero's rolls this turn, as dice (dice.md, Q-123). */
+  dice?: RpgDiceRollPreview[];
+  /** A roll the game shows before it is made (dice.md, Q-124): Roll plays it. */
+  rollOffer?: RpgRollOfferPreview;
+}
+
+/** One of the hero's rolls: a die from `low` to `high` landed on `natural`, plus `bonus`, against `against`. */
+export interface RpgDiceRollPreview {
+  label: string;
+  low: number;
+  high: number;
+  natural: number;
+  bonus: number;
+  total: number;
+  against?: number | null;
+  against_label?: string;
+  /** A check's band (strong, success, cost, failure) or a blow's (hit, miss, critical); empty for none. */
+  result?: string;
+  chosen?: boolean;
+}
+
+/** What is about to be rolled, before the roll (Q-126): never the roll itself. */
+export interface RpgRollOfferPreview {
+  label: string;
+  low: number;
+  high: number;
+  bonus: number;
+  against?: number | null;
+  against_label?: string;
+  /** What Roll sends: the player's line and the card that plays it. */
+  command: string;
+  card: Record<string, unknown>;
 }
 
 export type RpgSession = Record<string, unknown>;

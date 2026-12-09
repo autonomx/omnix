@@ -36,6 +36,8 @@ class RpgTacticalAttackRequestBody(_TypedRequestModel):
     action_type: Literal["melee_attack", "ranged_attack", "unarmed_attack"] = "melee_attack"
     expected_campaign_revision: int = _typed_field(ge=0)
     expected_map_state_revision: int | None = _typed_field(default=None, ge=0)
+    # The player rolls their own dice (dice.md): the attack is offered before it is made, and sent again to roll.
+    roll_first: bool = False
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_tactical_spatial_routes_registered"
@@ -69,8 +71,13 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
 
         detail = stale_refusal(campaign_id, {key: value for key, value in payload.items() if key != "status_code"})
         raise HTTPException(status_code=int(payload.get("status_code") or 409), detail=detail)
+    if isinstance(payload.get("roll_offer"), dict):  # the attack offered before it is made (dice.md): nothing taken
+        return {"ok": True, "kind": action["type"], "campaign_id": campaign_id, "map_instance_id": map_instance_id,
+                "map_state_revision": 0, "actor_id": actor_id, "tactical": {}, "idempotent_replay": False,
+                "campaign_revision": 0, "turn_taken": False, "roll_offer": dict(payload["roll_offer"])}
     outcome = raw_outcome if isinstance(raw_outcome := payload.get("outcome"), dict) else {}
     answer = raw_action_result if isinstance(raw_action_result := outcome.get("action_result"), dict) else {}
+    rolls = _d_list(_d(outcome.get("presentation")).get("rolls"))
     return {
         "ok": True,
         "kind": action["type"],
@@ -83,7 +90,16 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
         "campaign_revision": int(outcome.get("revision") or 0),
         **{key: answer[key] for key in ("actor_cell", "map_event_id", "target_id") if key in answer},
         **({"turn_id": str(payload["turn_id"])} if payload.get("turn_id") else {}),
+        **({"rolls": rolls} if rolls else {}),
     }
+
+
+def _d(value: Any) -> dict[str, Any]:
+    return dict(value) if isinstance(value, dict) else {}
+
+
+def _d_list(value: Any) -> list[dict[str, Any]]:
+    return [dict(row) for row in value if isinstance(row, dict)] if isinstance(value, list) else []
 
 
 def register_rpg_tactical_spatial_routes(router: APIRouter, state) -> None:
@@ -115,4 +131,5 @@ def register_rpg_tactical_spatial_routes(router: APIRouter, state) -> None:
                           command=f"I attack {request_body.target_id} on the map.",
                           action={"type": "tactical_attack", "target_id": request_body.target_id,
                                   "attack": request_body.action_type, "command_id": request_body.command_id,
-                                  "expected_campaign_revision": request_body.expected_campaign_revision})
+                                  "expected_campaign_revision": request_body.expected_campaign_revision,
+                                  **({"roll_first": True} if request_body.roll_first else {})})

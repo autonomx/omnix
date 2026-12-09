@@ -50,6 +50,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
     participant,
 )
 from app.apps.rpg.rules.combat.runtime_turns import next_turn
+from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat.stakes import (
     BATTERED,
     DEFEAT_HP_SHARE,
@@ -291,6 +292,12 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
             **({"left": dict(left)} if left else {}), **({"toll": toll} if toll > 0 else {})}
 
 
+def _initiative_dice(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The hero's initiative roll in a fight just begun, as its die shows it (dice.md)."""
+    row = next((_d(row) for row in _l(combat.get("initiative_order")) if _s(_d(row).get("actor_id")) == "player"), {})
+    return [die("Initiative", int(row.get("roll") or 0), bonus=int(row.get("bonus") or 0))] if row.get("roll") else []
+
+
 # -- the blows ----------------------------------------------------------------------------------------------------------
 def _penalty(conditions: Mapping[str, list[dict[str, Any]]], actor_id: str) -> int:
     return sum(int(row.get("attack_penalty") or 0) for row in conditions.get(actor_id, ()))
@@ -352,6 +359,14 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
                          "rests_left": WOUND_RESTS, "until": "healed", "source": "heavy_blow", "actor_id": target_id})
         blow["wounded"] = True
     combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow})
+    if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
+        shown = [die(f"Attack · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
+                     against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True)]
+        if hit:
+            shown.append(die("Damage", rolled - (numbers["damage_max"] if critical else 0),
+                             bonus=numbers["damage_max"] if critical else 0,
+                             low=numbers["damage_min"], high=numbers["damage_max"]))
+        blow = {**blow, "dice": shown}
     if after > 0 and _s(target.get("side")) == "enemy":
         _phase(simulation, combat, target_id)
     return blow
@@ -621,10 +636,10 @@ def _speaks(row: Mapping[str, Any]) -> bool:
 
 
 def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, turn_key: str
-           ) -> tuple[list[StateChange], list[str], str] | None:
+           ) -> tuple[list[StateChange], list[str], str, tuple[dict[str, Any], ...]] | None:
     """Slipping past (a sneak against the foes' best defence, less 2) or talking them down (persuading or
-    intimidating, hard): the check's changes and lines, and how the encounter ends ("" when it goes on); ``None``
-    when a foe will not be talked to."""
+    intimidating, hard): the check's changes and lines, how the encounter ends ("" when it goes on) and the check's
+    die; ``None`` when a foe will not be talked to."""
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
 
     foes = [participant(combat, actor_id) for actor_id in living_enemy_ids(combat)]
@@ -636,10 +651,10 @@ def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, 
                   if kind == "sneak" else DIFFICULTIES[PARLEY_DIFFICULTY])
     tried = check(simulation, kind, target, turn_key=turn_key, difficulty=difficulty)
     if tried.band == "failure":
-        return tried.changes, tried.lines, ""
+        return tried.changes, tried.lines, "", tried.rolls
     ended = "evaded" if kind == "sneak" else "talked_down"
     combat.update(active=False, ended_reason=ended)
-    return tried.changes, tried.lines, ended
+    return tried.changes, tried.lines, ended, tried.rolls
 
 
 # -- the turn -----------------------------------------------------------------------------------------------------------
@@ -740,6 +755,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     else:
         combat = _party_as_it_stands(simulation, deepcopy(existing))
         _stances(simulation, _d(combat.get("participants")))
+    # The hero's rolls this turn, as their dice show them (dice.md): initiative when the fight begins, then the action's.
+    rolls: list[dict[str, Any]] = [] if fighting else _initiative_dice(combat)
     earlier, ended = _until_hero(simulation, combat, conditions)
     report["earlier_turns"] = earlier
     participant(combat, "player").pop("guarding", None)  # a raised guard lasts until the hero's next turn
@@ -760,7 +777,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if avoided is None:
             foe = _s(participant(combat, living_enemy_ids(combat)[0]).get("name")) or "your foe"
             return FightTurn([], [f"The {foe} will not be talked to."], refused=True, minutes=0)
-        tried, tried_lines, ended = avoided
+        tried, tried_lines, ended, checked = avoided
+        rolls.extend(checked)
         report["reason"] = f"combat_{ended or action + '_failed'}"
         if not ended:
             _advance(combat)  # the try was the hero's turn
@@ -792,6 +810,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if effect.strikes and target_id:
             report.update(_strike(simulation, combat, conditions, "player", target_id, cover=cover,
                                   sharper=effect.accuracy_bonus, harder=effect.damage_bonus))
+            rolls.extend(report.pop("dice", ()))
         report["reason"] = "combat_ability"
         ended = _settle(combat)
         if not ended:
@@ -815,6 +834,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                                   "weakness": weakness or _s(used.get("trigger_tag"))}
         report.update(blow, reason=report.get("reason") or ("combat_defeat_resolved" if blow["defeated"]
                                                             else "combat_attack_resolved"))
+        rolls.extend(report.pop("dice", ()))
         ended = _settle(combat)
         if not ended:
             _advance(combat)
@@ -836,6 +856,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                                                     "actor_id": "player", "roll": roll, "total": total,
                                                     "needed": bar, "escaped": escaped})
         report.update(reason="combat_fled" if escaped else "combat_flee_failed", escaped=escaped, foe_ids=foe_ids)
+        rolls.append(die("Break away", roll, bonus=total - roll, against=bar, against_label="Needed",
+                         result="success" if escaped else "failure", chosen=True))
         if escaped:
             for foe_id in [] if unpursued else foe_ids:
                 if int(participant(combat, "player").get("hp") or 0) <= 0:
@@ -894,6 +916,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     practised, practice_lines = _practice(simulation, action, report)
     changes.extend(practised)
     report["combat_state"] = combat
+    report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
     lines = [*tried_lines, *describe_combat_exchange(report), *spoils, *practice_lines]

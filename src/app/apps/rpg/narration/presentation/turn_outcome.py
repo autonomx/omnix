@@ -50,6 +50,23 @@ class NarrationReference(_Frozen):
     speaker_ids: tuple[str, ...] = ()
 
 
+class DiceRoll(_Frozen):
+    """One of the hero's rolls as its die shows it (dice.md, ``rules/dice.py``): what it was for, the die's range, the
+    natural roll, the bonus, the total, what it was against and the result. ``chosen`` marks the roll of the hero's
+    chosen action, the one offered before it is made."""
+
+    label: str
+    low: int = 1
+    high: int = 20
+    natural: int
+    bonus: int = 0
+    total: int
+    against: int | None = None
+    against_label: str = ""
+    result: Literal["strong", "success", "cost", "failure", "hit", "miss", "critical", ""] = ""
+    chosen: bool = False
+
+
 class PresentationHints(_Frozen):
     """What the play screen needs to show the turn without reading the document."""
 
@@ -61,6 +78,8 @@ class PresentationHints(_Frozen):
     # What to do next (RQ-7.3): suggestions from the scene, and the answers to the game's question when it asked one.
     suggestions: tuple[Suggestion, ...] = ()
     choices: tuple[Suggestion, ...] = ()
+    # The hero's rolls this turn, as their dice show them (dice.md, Q-123): never an enemy's or the world's.
+    rolls: tuple[DiceRoll, ...] = ()
 
 
 class ModelCalls(_Frozen):
@@ -166,6 +185,8 @@ def build_turn_outcome(
             facts=outcome_facts(changes, after_doc),
             suggestions=tuple(Suggestion(**row) for row in _mapping(planned.get("presentation")).get("suggestions") or ()),
             choices=tuple(Suggestion(**row) for row in _mapping(planned.get("presentation")).get("choices") or ()),
+            rolls=tuple(DiceRoll(**row) for row in _mapping(planned.get("presentation")).get("rolls") or ()
+                        if isinstance(row, Mapping)),
         ),
         timings=_timings(timings),
         model_calls=ModelCalls(total=used_calls(calls), by_kind=calls),  # a discarded reply counted apart (EV-9)

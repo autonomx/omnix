@@ -42,7 +42,7 @@ describe('RpgTacticalGrid', () => {
       hostile_actor_ids: ['npc:liora-fen'],
     }));
     const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ ok: true });
-    const attack = vi.spyOn(rpgTacticalGridClient, 'attack').mockResolvedValue({ ok: true });
+    const attack = vi.spyOn(rpgTacticalGridClient, 'attack').mockResolvedValue({ rolls: [] });
     const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
 
     expect(await screen.findByText('Your turn · 20 movement · 1 action')).toBeInTheDocument();
@@ -54,6 +54,34 @@ describe('RpgTacticalGrid', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Attack Liora Fen' }));
     await waitFor(() => expect(attack).toHaveBeenCalledWith(MAP, expect.objectContaining({ targetId: 'npc:liora-fen' })));
+  });
+
+  it('shows the attack’s roll first, and Roll makes it and lands its dice (dice.md)', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({
+      combat_active: true, round: 1, current_actor_id: PLAYER, your_turn: true, movement_remaining: 20, actions_remaining: 1,
+      hostile_actor_ids: ['npc:liora-fen'],
+    }));
+    const attack = vi.spyOn(rpgTacticalGridClient, 'attack')
+      .mockResolvedValueOnce({ turn_taken: false, roll_offer: { label: 'Attack · Liora Fen', low: 1, high: 20, bonus: 3, against: 12,
+        against_label: 'Defense', card: {} } })
+      .mockResolvedValueOnce({ rolls: [
+        { label: 'Attack · Liora Fen', low: 1, high: 20, natural: 15, bonus: 3, total: 18, against: 12, against_label: 'Defense',
+          result: 'hit', chosen: true },
+        { label: 'Damage', low: 2, high: 7, natural: 5, bonus: 0, total: 5, against: null, against_label: '', result: '' },
+      ] });
+    renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Attack Liora Fen' }));
+    await waitFor(() => expect(attack).toHaveBeenCalledWith(MAP, expect.objectContaining({ rollFirst: true })));
+    const offer = await screen.findByRole('group', { name: 'Attack · Liora Fen: roll d20' });
+    expect(within(offer).getByText('Defense')).toBeInTheDocument();
+    expect(within(offer).getByText('+3')).toBeInTheDocument();
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Roll d20' }));
+    await waitFor(() => expect(attack).toHaveBeenLastCalledWith(MAP, expect.objectContaining({ rollFirst: false })));
+    const dice = await screen.findByRole('group', { name: 'Dice' });
+    expect(within(dice).getByText('Damage')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Attack · Liora Fen: roll d20' })).toBeNull();
   });
 
   it('waits on another actor’s turn without offering moves', async () => {

@@ -229,6 +229,11 @@ The four strict xfails in the playthrough suite:
   then one edge case, all fixed with tests; the fourth found nothing left). Not run: the model gates
   (the wayside call's cards, the intent family); not looked at in the running app; the chances per kind are a first
   guess.
+- Dice on screen (Q-123 to Q-127, 2026-12-08, branch `rpg-dice`, uncommitted; [dice.md](design/dice.md), "As
+  built"): the hero's rolls shown as dice, side by side in a fight; with Click to roll on, a rolling action is
+  offered first and costs no turn until Roll; the story waits for the dice to land; Click to roll and Dice
+  animation kept on the device. No new state. Open: a wayside road fight shows no initiative die;
+  `src/test/appearance-contract.test.ts` fails on `RpgQuestLog.css` (from cad04675fe, not this change).
 
 ## Content
 

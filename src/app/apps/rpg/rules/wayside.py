@@ -77,6 +77,7 @@ class Acted:
     refused: bool = False
     fought: bool = False  # the hero's choice led to blows (a side joined): a turn of a fight
     record: dict[str, Any] = field(default_factory=dict)
+    rolls: tuple[dict[str, Any], ...] = ()  # the hero's rolls, as their dice show them (dice.md)
 
 
 # -- reading -------------------------------------------------------------------------------------------------------------
@@ -520,7 +521,7 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
               "combat_id": _s(_d(turn.report.get("combat_state")).get("encounter_id"))}
     return Acted([*turn.changes, EncounterAdvanced(encounter=joined)],
                  [f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.", *turn.lines],
-                 minutes=turn.minutes, fought=True)
+                 minutes=turn.minutes, fought=True, rolls=tuple(turn.report.get("rolls") or ()))
 
 
 def _strength(simulation: Mapping[str, Any], side: Mapping[str, Any]) -> int:
@@ -585,7 +586,7 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
                 lines.append(f"It costs you {damage} health.")
     ended, said = end(simulation, encounter, "tried" if done else "failed")
     return Acted([*changes, *ended], [*lines, *said], minutes=tried.minutes or TRY_MINUTES,
-                 record={"kind": "check", **tried.record})
+                 record={"kind": "check", **tried.record}, rolls=tried.rolls)
 
 
 # -- the end -------------------------------------------------------------------------------------------------------------

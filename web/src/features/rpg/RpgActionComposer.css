@@ -25,8 +25,19 @@
     align-items: stretch;
     display: grid;
     gap: 0.45rem;
-    grid-template-areas: "command style submit undo ask";
+    grid-template-areas: "command style submit undo ask" "dice dice dice dice dice";
     grid-template-columns: minmax(0, 1fr) auto auto 2.75rem 2.75rem;
+  }
+
+  /* The dice settings (dice.md): a quiet row under the line, at its end. */
+  .rpg-action-composer .rpg-dice-settings {
+    grid-area: dice;
+    justify-self: end;
+  }
+
+  .rpg-action-composer .rpg-dice-settings label {
+    display: flex;
+    font-size: 0.75rem;
   }
 
   .rpg-action-composer-heading,

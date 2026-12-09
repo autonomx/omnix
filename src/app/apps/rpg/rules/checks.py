@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.foundation.state import access as _sections
@@ -46,6 +47,7 @@ class CheckOutcome:
     minutes: int = MINUTES
     band: str = ""
     record: dict[str, Any] = field(default_factory=dict)  # the roll, for the outcome card
+    rolls: tuple[dict[str, Any], ...] = ()  # the roll as its die shows it (dice.md)
 
 
 def _band(margin: int, natural: int) -> str:
@@ -204,8 +206,10 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     result: dict[str, Any] = {"kind": kind, "target_id": target_id, "location_id": here, "natural": natural, "bonus": bonus,
               "total": total, "difficulty": difficulty, "margin": margin, "band": band, "skill": skill,
               "minute": routines.clock(simulation)}
+    shown = die(check_label(kind, _name(record, "") if target_id else ""), natural, bonus=bonus, against=difficulty,
+                result=band, chosen=True)
     return CheckOutcome([CheckResolved(**result), *changes], [roll_line, *lines], minutes=MINUTES + extra, band=band,
-                        record=result)
+                        record=result, rolls=(shown,))
 
 
 __all__ = ["DIFFICULTIES", "CheckOutcome", "check"]

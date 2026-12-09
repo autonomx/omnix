@@ -4355,6 +4355,53 @@ export interface components {
             type: "dialogue_exchanged";
         };
         /**
+         * DiceRoll
+         * @description One of the hero's rolls as its die shows it (dice.md, ``rules/dice.py``): what it was for, the die's range, the
+         *     natural roll, the bonus, the total, what it was against and the result. ``chosen`` marks the roll of the hero's
+         *     chosen action, the one offered before it is made.
+         */
+        DiceRoll: {
+            /** Against */
+            against?: number | null;
+            /**
+             * Against Label
+             * @default
+             */
+            against_label: string;
+            /**
+             * Bonus
+             * @default 0
+             */
+            bonus: number;
+            /**
+             * Chosen
+             * @default false
+             */
+            chosen: boolean;
+            /**
+             * High
+             * @default 20
+             */
+            high: number;
+            /** Label */
+            label: string;
+            /**
+             * Low
+             * @default 1
+             */
+            low: number;
+            /** Natural */
+            natural: number;
+            /**
+             * Result
+             * @default
+             * @enum {string}
+             */
+            result: "strong" | "success" | "cost" | "failure" | "hit" | "miss" | "critical" | "";
+            /** Total */
+            total: number;
+        };
+        /**
          * DirectionAnswered
          * @description What came of a direction when the game master's proposals folded in: ``taken_up`` (it still stands),
          *     ``done`` (fulfilled: it no longer stands), or ``could_not`` with the reason (it still stands).
@@ -4471,6 +4518,66 @@ export interface components {
         };
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
+        /**
+         * EncounterAdvanced
+         * @description A wayside encounter as the turn leaves it (who the hero helped, the fight it led to).
+         */
+        EncounterAdvanced: {
+            /** Encounter */
+            encounter?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_advanced";
+        };
+        /**
+         * EncounterEnded
+         * @description A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those
+         *     ``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where
+         *     they were met.
+         */
+        EncounterEnded: {
+            /** Encounter Id */
+            encounter_id: string;
+            /** Gone */
+            gone?: string[];
+            /** Kept */
+            kept?: string[];
+            /**
+             * Outcome
+             * @default
+             */
+            outcome: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_ended";
+        };
+        /**
+         * EncounterOpened
+         * @description A wayside encounter begins where the hero stands: the card drawn (taken from its region's deck), and its
+         *     strangers joining the world's people for as long as it lasts (``people``: each a person's row, and a seller's
+         *     ``provider`` and ``offers``), present with the hero.
+         */
+        EncounterOpened: {
+            /** Encounter */
+            encounter?: {
+                [key: string]: unknown;
+            };
+            /** People */
+            people?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_opened";
+        };
         /**
          * EntryMet
          * @description An entry of the world the hero now knows (evolution roadmap EV-1): a person or creature met, a place
@@ -6884,6 +6991,11 @@ export interface components {
              * @default false
              */
             refused: boolean;
+            /**
+             * Rolls
+             * @default []
+             */
+            rolls: components["schemas"]["DiceRoll"][];
             /**
              * Suggestions
              * @default []
@@ -10652,6 +10764,11 @@ export interface components {
             expected_campaign_revision: number;
             /** Expected Map State Revision */
             expected_map_state_revision?: number | null;
+            /**
+             * Roll First
+             * @default false
+             */
+            roll_first?: boolean;
             /** Submission Id */
             submission_id: string;
             /** Target Id */
@@ -10713,6 +10830,14 @@ export interface components {
             map_state_revision: number;
             /** Ok */
             ok: boolean;
+            /** Roll Offer */
+            roll_offer?: {
+                [key: string]: unknown;
+            };
+            /** Rolls */
+            rolls?: {
+                [key: string]: unknown;
+            }[];
             /** Tactical */
             tactical: {
                 [key: string]: unknown;
@@ -10721,6 +10846,8 @@ export interface components {
             target_id?: string;
             /** Turn Id */
             turn_id?: string;
+            /** Turn Taken */
+            turn_taken?: boolean;
         };
         /**
          * RpgTurnDraftResponse
@@ -13031,7 +13158,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -13150,6 +13277,30 @@ export interface components {
              * @enum {string}
              */
             type: "waterskin_changed";
+        };
+        /**
+         * WaysideCardAdded
+         * @description An encounter the game master cast for a region's roads (encounters.md, Q-86 to Q-90), checked by code, added to
+         *     the region's deck; arriving somewhere wild there may draw it. The deck's cards that can no longer be met (``dropped``:
+         *     a stranger a town has since given the same name) leave it.
+         */
+        WaysideCardAdded: {
+            /** Card */
+            card?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Dropped
+             * @default []
+             */
+            dropped: string[];
+            /** Region Id */
+            region_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "wayside_card_added";
         };
         /**
          * WhereaboutsChanged

@@ -16576,6 +16576,88 @@
         "title": "DialogueExchanged",
         "type": "object"
       },
+      "DiceRoll": {
+        "additionalProperties": false,
+        "description": "One of the hero's rolls as its die shows it (dice.md, ``rules/dice.py``): what it was for, the die's range, the\nnatural roll, the bonus, the total, what it was against and the result. ``chosen`` marks the roll of the hero's\nchosen action, the one offered before it is made.",
+        "properties": {
+          "against": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against"
+          },
+          "against_label": {
+            "default": "",
+            "title": "Against Label",
+            "type": "string"
+          },
+          "bonus": {
+            "default": 0,
+            "title": "Bonus",
+            "type": "integer"
+          },
+          "chosen": {
+            "default": false,
+            "title": "Chosen",
+            "type": "boolean"
+          },
+          "high": {
+            "default": 20,
+            "title": "High",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "low": {
+            "default": 1,
+            "title": "Low",
+            "type": "integer"
+          },
+          "natural": {
+            "title": "Natural",
+            "type": "integer"
+          },
+          "result": {
+            "default": "",
+            "enum": [
+              "strong",
+              "success",
+              "cost",
+              "failure",
+              "hit",
+              "miss",
+              "critical",
+              ""
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "natural",
+          "total",
+          "low",
+          "high",
+          "bonus",
+          "against_label",
+          "result",
+          "chosen"
+        ],
+        "title": "DiceRoll",
+        "type": "object"
+      },
       "Dictation": {
         "properties": {
           "duration": {
@@ -17475,6 +17557,101 @@
           "to_addresses"
         ],
         "title": "EmailSettingsWrite",
+        "type": "object"
+      },
+      "EncounterAdvanced": {
+        "additionalProperties": false,
+        "description": "A wayside encounter as the turn leaves it (who the hero helped, the fight it led to).",
+        "properties": {
+          "encounter": {
+            "additionalProperties": true,
+            "title": "Encounter",
+            "type": "object"
+          },
+          "type": {
+            "const": "encounter_advanced",
+            "default": "encounter_advanced",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EncounterAdvanced",
+        "type": "object"
+      },
+      "EncounterEnded": {
+        "additionalProperties": false,
+        "description": "A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those\n``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where\nthey were met.",
+        "properties": {
+          "encounter_id": {
+            "minLength": 1,
+            "title": "Encounter Id",
+            "type": "string"
+          },
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "kept": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kept",
+            "type": "array"
+          },
+          "outcome": {
+            "default": "",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "type": {
+            "const": "encounter_ended",
+            "default": "encounter_ended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "encounter_id",
+          "type",
+          "outcome"
+        ],
+        "title": "EncounterEnded",
+        "type": "object"
+      },
+      "EncounterOpened": {
+        "additionalProperties": false,
+        "description": "A wayside encounter begins where the hero stands: the card drawn (taken from its region's deck), and its\nstrangers joining the world's people for as long as it lasts (``people``: each a person's row, and a seller's\n``provider`` and ``offers``), present with the hero.",
+        "properties": {
+          "encounter": {
+            "additionalProperties": true,
+            "title": "Encounter",
+            "type": "object"
+          },
+          "people": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "type": {
+            "const": "encounter_opened",
+            "default": "encounter_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "EncounterOpened",
         "type": "object"
       },
       "EntryMet": {
@@ -45314,6 +45491,14 @@
             "title": "Refused",
             "type": "boolean"
           },
+          "rolls": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiceRoll"
+            },
+            "title": "Rolls",
+            "type": "array"
+          },
           "suggestions": {
             "default": [],
             "items": {
@@ -45329,7 +45514,8 @@
           "refused",
           "facts",
           "suggestions",
-          "choices"
+          "choices",
+          "rolls"
         ],
         "title": "PresentationHints",
         "type": "object"
@@ -58247,6 +58433,11 @@
             ],
             "title": "Expected Map State Revision"
           },
+          "roll_first": {
+            "default": false,
+            "title": "Roll First",
+            "type": "boolean"
+          },
           "submission_id": {
             "minLength": 1,
             "title": "Submission Id",
@@ -58387,6 +58578,19 @@
             "title": "Ok",
             "type": "boolean"
           },
+          "roll_offer": {
+            "additionalProperties": true,
+            "title": "Roll Offer",
+            "type": "object"
+          },
+          "rolls": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rolls",
+            "type": "array"
+          },
           "tactical": {
             "additionalProperties": true,
             "title": "Tactical",
@@ -58399,6 +58603,10 @@
           "turn_id": {
             "title": "Turn Id",
             "type": "string"
+          },
+          "turn_taken": {
+            "title": "Turn Taken",
+            "type": "boolean"
           }
         },
         "required": [
@@ -77829,6 +78037,9 @@
                   "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
                   "effect_ended": "#/components/schemas/EffectEnded",
                   "effect_gained": "#/components/schemas/EffectGained",
+                  "encounter_advanced": "#/components/schemas/EncounterAdvanced",
+                  "encounter_ended": "#/components/schemas/EncounterEnded",
+                  "encounter_opened": "#/components/schemas/EncounterOpened",
                   "entry_met": "#/components/schemas/EntryMet",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
@@ -77901,6 +78112,7 @@
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "turn_counted": "#/components/schemas/TurnCounted",
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
+                  "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
                   "world_ticked": "#/components/schemas/WorldTicked"
                 },
@@ -78206,6 +78418,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/DirectionAnswered"
+                },
+                {
+                  "$ref": "#/components/schemas/WaysideCardAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/EncounterOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/EncounterAdvanced"
+                },
+                {
+                  "$ref": "#/components/schemas/EncounterEnded"
                 }
               ]
             },
@@ -82118,6 +82342,43 @@
           "quality"
         ],
         "title": "WaterskinChanged",
+        "type": "object"
+      },
+      "WaysideCardAdded": {
+        "additionalProperties": false,
+        "description": "An encounter the game master cast for a region's roads (encounters.md, Q-86 to Q-90), checked by code, added to\nthe region's deck; arriving somewhere wild there may draw it. The deck's cards that can no longer be met (``dropped``:\na stranger a town has since given the same name) leave it.",
+        "properties": {
+          "card": {
+            "additionalProperties": true,
+            "title": "Card",
+            "type": "object"
+          },
+          "dropped": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "region_id": {
+            "minLength": 1,
+            "title": "Region Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "wayside_card_added",
+            "default": "wayside_card_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region_id",
+          "type",
+          "dropped"
+        ],
+        "title": "WaysideCardAdded",
         "type": "object"
       },
       "WhereaboutsChanged": {

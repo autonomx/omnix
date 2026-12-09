@@ -183,9 +183,13 @@ def _execute_foreground_rpg_turn(
         "submission_id": turn.submission_id,
     }
     from app.apps.rpg.narration.narration_style import narration_style_scope
+    from app.apps.rpg.session.turn.roll_offer import roll_first_scope
 
-    # How much the storyteller writes, the player's setting (storytelling.md, 2): presentation only.
-    with narration_style_scope(request.headers.get("x-omnix-rpg-narration-style")) as style,             turn_scope("turn.pipeline", turn, fields={**fields, "narration_style": style},
+    # How much the storyteller writes, the player's setting (storytelling.md, 2): presentation only. Whether the
+    # player rolls their own dice (dice.md): a roll of their choosing is offered before it is made.
+    with narration_style_scope(request.headers.get("x-omnix-rpg-narration-style")) as style, \
+            roll_first_scope(request.headers.get("x-omnix-rpg-roll-first")), \
+            turn_scope("turn.pipeline", turn, fields={**fields, "narration_style": style},
                        trace_id=getattr(request.state, "rpg_trace_id", None), drafts=bool(named_submission)) as trace:
         with rpg_pipeline_span("turn.request_received") as span:
             span["content_length"] = request.headers.get("content-length")
@@ -365,6 +369,13 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
             # The pipeline loaded it (upgraded first if stored at an older version, RQ-1.1); else it is read here.
             before_document = turn_start.get("document") or _turn_start_document(session_id)
 
+        from app.apps.rpg.session.turn.roll_offer import offered_turn
+
+        if offered_turn(result):
+            # A roll the player makes themselves (dice.md): offered, nothing committed, no turn taken.
+            return {"ok": True, "contract_version": "rpg_turn_response_v2", "session_id": session_id,
+                    "submission_id": submission_id, "turn_taken": False, "roll_offer": dict(result["roll_offer"]),
+                    **({"trace_id": result["trace_id"]} if result.get("trace_id") else {})}
         if not isinstance(result, dict) or result.get("ok") is not True:
             status_code = (
                 404

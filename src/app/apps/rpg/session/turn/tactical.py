@@ -41,6 +41,7 @@ class GridTurn:
     minutes: int
     map_event: dict[str, Any] | None = None  # the map's change, committed in the turn's unit of work
     action_result: dict[str, Any] = field(default_factory=dict)  # what the tactical route answers with
+    rolls: tuple[dict[str, Any], ...] = ()  # the hero's rolls, as their dice show them (dice.md)
 
 
 def map_for_turn(map_instance_id: str, *, campaign_id: str) -> tuple[GridMapDefinition, CampaignMapInstanceSnapshot]:
@@ -127,7 +128,7 @@ def grid_attack(session_id: str, simulation: Mapping[str, Any], definition: Grid
     if turn is None:
         raise TacticalSpatialError("tactical_target_not_in_fight", target_id)
     return GridTurn(
-        changes=turn.changes, lines=turn.lines, minutes=turn.minutes,
+        changes=turn.changes, lines=turn.lines, minutes=turn.minutes, rolls=tuple(turn.report.get("rolls") or ()),
         action_result={"kind": "tactical_attack", "map_instance_id": snapshot.map_instance_id, "actor_id": hero,
                        "target_id": target_id, "map_state_revision": snapshot.map_state_revision,
                        "tactical": {"cover": cover, "ended": turn.ended,
