@@ -247,9 +247,23 @@ The four strict xfails in the playthrough suite:
   - acts, stories, director quests, invented quests, invented sellers' prices and priced knowledge write silver =
     copper // 100, where the economy counts 10 copper a silver. It is live for invented sellers: an item priced 150
     copper sells for 60. Elsewhere it is unpaid or only spoken today.
-  Open: the narrator is not yet told a thread's revealed parts or the force's word (it sees the act as a story
-  quest's stage); the finale criteria, unjudged until a climb passes National; Vesper-9 and the starter town have
-  no arc yet.
+  The narrator is told the threads the hero knows (2026-12-09): `rules/arc/view.narrator_lines` reads each unresolved
+  thread the hero has seen from the player's own card (revealed parts, the force's name and word once known). It goes
+  to the narrative writer as `known_stories` through the narrative engine bridge. The writer and its system prompt
+  (`rpg.narrative_provider.system_prompt` v8) treat it as `hero` is treated: it colours the telling, is never a claim,
+  and is untrusted material. A speaker's line is not told it, and a campaign with no known story sends no key. The act
+  reaches the narrator as its story quest's stage, and a move as its rumour.
+  Open: the finale criteria, unjudged until a climb passes National; Vesper-9 and the starter town have
+  no arc in their bundles yet. Drafts for the owner's review (2026-12-09, Q-99):
+  [main-story-sample-vesper.md](design/main-story-sample-vesper.md) and
+  [main-story-sample-market-road.md](design/main-story-sample-market-road.md), revised after an agent review that
+  found canon contradictions (secrets restated or contradicted), offers and items the engine would refuse, and side
+  threads grown from acts. Each needs bundle content: an epic fact and its effects, and for the starter town a hook on
+  one fact. The owner decided their questions (2026-12-09):
+  - Vesper-9 keeps Helix Meridian's board as its force, though Helix is public everywhere: the reveal is the board's
+    hand, not the name;
+  - the starter town's bundle gains two factions (the Town Council, the Northern Watch) and a history topic (the
+    Builders' Ward), so its National and Ancient acts have something to change. Not yet added to the bundle.
 
 ## Open engineering work
 

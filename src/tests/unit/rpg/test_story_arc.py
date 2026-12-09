@@ -17,7 +17,7 @@ from app.apps.rpg.rules.arc.choices import choose
 from app.apps.rpg.rules.arc.clock import arc_day, ground_changes
 from app.apps.rpg.rules.arc.setup import ArcRefused, MAIN_THREAD, begin_main_story, checked_main_story, withheld_offers
 from app.apps.rpg.rules.arc.turn import arc_turn
-from app.apps.rpg.rules.arc.view import public_arc_change, stories_view
+from app.apps.rpg.rules.arc.view import narrator_lines, public_arc_change, stories_view
 from app.apps.rpg.rules.consequences import holding, world_facts
 from app.apps.rpg.rules.quest import story
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
@@ -320,6 +320,32 @@ def test_a_thread_is_hidden_until_its_link_is_revealed_and_its_card_shows_only_w
     assert cards[0]["title"] and cards[0]["premise"] == MAIN_STORY["premise"] and "question" not in cards[0]
     assert "Archon Malrec" not in shown and "Bleed" not in shown and "ground" not in shown
     assert "carter" not in shown  # the act's hidden truth stays in
+
+
+def test_the_narrator_is_told_only_the_revealed_parts_and_the_force_s_word_once_it_is_known() -> None:
+    document = _begun()
+    assert narrator_lines(_sim(document)) == []
+    revealing = _act(1, "personal", link="The carts go north to someone's tithe")
+    revealing["stages"][2]["ways"][0]["reveals"] = ["link", "title", "premise"]
+    document, folded = _fold(document, 1, revealing)
+    assert narrator_lines(_sim(document)) == []  # nothing before the link is revealed
+    document, _ = _complete(document, folded[-2].quest_id, revision=1)
+    (told,) = narrator_lines(_sim(document))
+    assert told.startswith('The hero\'s main story "') and MAIN_STORY["premise"] in told
+    assert "The carts go north to someone's tithe." in told
+    assert MAIN_STORY["question"] not in told  # not yet revealed
+    assert "Malrec" not in told and "Bleed" not in told and "ground" not in told and "carter" not in told
+    document = _apply(document, [c.ArcRevealed(thread_id=MAIN_THREAD, part="force")])
+    (told,) = narrator_lines(_sim(document))
+    assert "Behind it: Archon Malrec, quiet now." in told and "Bleed" not in told  # the name and word, not the aims
+    # The turn's narration request carries them for the writer; a campaign with no known story carries no key.
+    from app.apps.rpg.session.narrative_engine_bridge import _known_stories
+
+    assert _known_stories({"session": document}) == {"known_stories": [told]}
+    assert _known_stories({"session": _begun()}) == {}
+    # An ended thread is history: not told every turn.
+    ended = _apply(document, [c.ArcEnded(thread_id=MAIN_THREAD, outcome="resolved", ending="The tithe is broken.")])
+    assert narrator_lines(_sim(ended)) == []
 
 
 def test_a_turns_report_carries_the_threads_private_changes_by_type_and_ids_only() -> None:

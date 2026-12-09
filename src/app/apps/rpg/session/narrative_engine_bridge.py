@@ -353,9 +353,19 @@ def _request(
             "dialogue_speaker_ids": list(dialogue_speaker_ids),
             # Who the player plays (their name, pronouns and own backstory, Q-61), for the writer's voice only.
             "hero": _sections.hero_of(_mapping(result.get("session"))),
+            **_known_stories(result),
             **dict(grounding_metadata),
         },
     )
+
+
+def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
+    """The story threads the hero knows of, for the writer (main-story.md, "What the narrator is told"): each one's
+    revealed parts and the force's word once known, as the player's own card shows them; none, no key."""
+    from app.apps.rpg.rules.arc.view import narrator_lines
+
+    lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
+    return {"known_stories": lines} if lines else {}
 
 
 def _generate(

@@ -54,6 +54,28 @@ def test_the_writer_is_told_who_the_hero_is_when_the_sheet_says() -> None:
     assert writer_payload(told, plan, evidence)["hero"] == hero
 
 
+def test_the_writer_is_told_the_stories_the_hero_knows_and_only_when_there_are_any() -> None:
+    from dataclasses import replace
+
+    request = _request()
+    evidence = bran_fixture_evidence()
+    plan = DeterministicBeatPlanner().plan(request, evidence)
+    plain = writer_payload(request, plan, evidence)
+    assert "known_stories" not in plain and not any("known_stories" in rule for rule in plain["forbidden_rules"])
+    lines = ['The hero\'s main story "The Long Tithe": Carts vanish on the north road.']
+    told = writer_payload(replace(request, metadata={**request.metadata, "known_stories": lines}), plan, evidence)
+    assert told["known_stories"] == lines
+    assert any("known_stories" in rule and "never state it as a fact" in rule and "in a claim" in rule
+               for rule in told["forbidden_rules"])
+    assert not any("known_stories" in rule for rule in writer_payload(request, plan, evidence)["forbidden_rules"])
+    # A speaker's line is never told the hero's stories: a person knows only their own knowledge.
+    speaking = replace(request, metadata={**request.metadata, "known_stories": lines, "dialogue_quality_context": {
+        "llm_prose_required": True, "mode": "dialogue", "speaker_id": "npc:bran"}})
+    spoken = writer_payload(speaking, plan, evidence)
+    assert "dialogue_contract" in spoken and "known_stories" not in spoken
+    assert not any("known_stories" in rule for rule in spoken["forbidden_rules"])
+
+
 def test_a_claim_citing_a_handle_cites_its_evidence() -> None:
     request = _request()
     evidence = bran_fixture_evidence()

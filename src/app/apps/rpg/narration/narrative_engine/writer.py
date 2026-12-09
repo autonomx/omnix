@@ -180,6 +180,14 @@ def writer_payload(
     hero = request.metadata.get("hero")
     if isinstance(hero, Mapping) and hero:
         payload["hero"] = {str(key): str(value) for key, value in hero.items()}
+    # What the hero already knows of their story threads (main-story.md, "What the narrator is told"): it colours the
+    # telling as ``hero`` does, never a claim. Not in a speaker's line: a person knows only their own knowledge.
+    stories = [str(line) for line in request.metadata.get("known_stories") or () if str(line).strip()]
+    if stories and not dialogue_contract:
+        payload["known_stories"] = stories
+        payload["forbidden_rules"].append(
+            "known_stories is only what the hero already knows of their stories: let it colour the telling, never "
+            "state it as a fact of the scene or in a claim, and never tell more of a story than it says.")
     revision = request.metadata.get("narrative_revision_feedback")
     if isinstance(revision, Mapping) and revision:
         payload["revision_feedback"] = dict(revision)

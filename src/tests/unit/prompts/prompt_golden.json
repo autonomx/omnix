@@ -504,8 +504,8 @@
     "version": "1"
   },
   "rpg.narrative_provider.system_prompt": {
-    "sha256": "f8cc0706cb8dddc85023f5cc279e1c20abac24c1374118612ce5f3c20a4e6c27",
-    "version": "7"
+    "sha256": "de0397807a9f3d64c3a95e5c80039f08abfe2716c1911bcd7046a4f4b17de9d4",
+    "version": "8"
   },
   "rpg.npc_dialogue_intelligence.system": {
     "sha256": "43159871a9f6453a0ed96f6e94ddf1b6b2f4ac88ddd0d30fc18f5e814c2aea48",

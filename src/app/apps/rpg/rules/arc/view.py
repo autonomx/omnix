@@ -125,6 +125,30 @@ def stories_view(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             for row in rows if _threads.is_shown(row) or offered(row)]
 
 
+def narrator_lines(simulation: Mapping[str, Any]) -> list[str]:
+    """What the narrator is told of the story threads ("What the narrator is told"): for each unresolved thread the
+    hero has seen, the parts revealed so far and, once the force is known, its name and word; one sentence group a thread,
+    the main thread first. Built from the player's own card, so the narrator learns nothing the player cannot read:
+    no thread before its link, no unrevealed part, no loose ends, ground number or hidden aims. The current act
+    reaches the narrator as its story quest's stage, and a force's move as the rumour it was folded as."""
+    lines = []
+    for row in sorted(_threads.unresolved(simulation), key=lambda row: row.get("main") is not True):
+        if not _threads.is_shown(row):  # nothing of a thread before its link; ended threads are left out above
+            continue
+        shown = card(simulation, row)
+        kind = "main story" if shown.get("main") else "story"
+        head = f'The hero\'s {kind} "{shown["title"]}"' if _s(shown.get("title")) else f"The hero's {kind}"
+        parts = [head + ":"]
+        parts += [f"{_s(shown[key]).rstrip('.')}." for key in ("link", "premise") if _s(shown.get(key))]
+        if _s(shown.get("question")):
+            parts.append(f"Its question: {_s(shown['question'])}")
+        force = _d(shown.get("force"))
+        if _s(force.get("name")):
+            parts.append(f"Behind it: {_s(force['name'])}, {_s(force.get('word')).lower() or 'quiet'} now.")
+        lines.append(" ".join(parts))
+    return lines
+
+
 def public_arc_change(change: StateChange) -> StateChange:
     """An arc change as a turn's report may carry it: by type and ids only (``ArcRevealed`` and ``ArcRetitled`` as
     they are, and the rest of the plain ones, which carry no private text)."""
@@ -155,4 +179,4 @@ def public_arc_change(change: StateChange) -> StateChange:
     return change
 
 
-__all__ = ["card", "public_arc_change", "public_record", "stories_view"]
+__all__ = ["card", "narrator_lines", "public_arc_change", "public_record", "stories_view"]
