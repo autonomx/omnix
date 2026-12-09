@@ -106,6 +106,23 @@ From the 26 years above (after the 2 bp cost):
   only biases results toward zero, but early opens may not be auction prices, and 2 bp is optimistic before about
   2008.
 
+## Optional variant: trend and volatility sizing (T2 + VOLTGT)
+
+Hold each ETF overnight only while its close is above its own 200-day average. Size it at
+min(1, 20% / its 20-day realised volatility) of its half of the account, and keep the rest in cash.
+
+Combined, 2001-2026:
+
+| Book | CAGR | Vol | Sharpe | Max DD |
+|---|---|---|---|---|
+| Every night | 7.5% | 13.0% | 0.62 | −33% |
+| T2 + VOLTGT | 6.5% | 7.3% | 0.90 | −19% |
+
+The variant improves Sharpe in both halves and for both ETFs. It also passed a one-shot holdout on MDY 1996-2000.
+It gives a smoother ride, not more money. Trading only on high-volatility days makes the strategy worse.
+Calendar skips (pre-holiday, February) did not survive the holdout. The full analysis is in
+`SCO_NIGHT_ANALYSIS.md`.
+
 ## Stop rule (frozen 2026-12-09)
 
 After 250 sessions of trading or paper trading, stop if:

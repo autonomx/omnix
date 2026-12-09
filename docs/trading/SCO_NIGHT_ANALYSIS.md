@@ -156,7 +156,7 @@ three unexpected failures may partly be the bias. The verdicts stand as recorded
 1. **Night-to-night direction is close to unpredictable.** The good and bad big nights come from the same storms:
    high VIX, below the 200-day average, after a falling month. No feature and no model separated them reliably.
    What can be predicted is the size of the swings, because volatility clusters.
-2. **Trading only when volatility is high makes the strategy worse.** That was the user's suggestion, and it fails
+2. **Trading only when volatility is high makes the strategy worse.** The idea fails
    in-sample (Sharpe 0.20 against 0.62) and in the holdout (1.88 against 2.97). Volatile nights carry about half of
    the worst losses without a matching gain.
 3. **The improvements that survive cut risk rather than add return:**
