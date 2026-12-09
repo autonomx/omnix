@@ -368,16 +368,16 @@
     "version": "1"
   },
   "rpg.ai_compact_dialogue.again_price": {
-    "sha256": "233bc56051cba1ff431b2b96727af0dfd0ee62f85ffaba4dea13c367ff312154",
-    "version": "1"
+    "sha256": "94cae3a5ad6ee61249976d0f3c6abae558704d57c467358bdde4eeb6a36f7195",
+    "version": "2"
   },
   "rpg.ai_compact_dialogue.again_wares": {
     "sha256": "8469299583be0f9103fc8b8d83b746c485524eaca49973c21079a487b5455d1c",
     "version": "2"
   },
   "rpg.ai_compact_dialogue.plan": {
-    "sha256": "92eca7fa78c6d6e44636cc123af387c8965efeea40ddc92bd18c4e76a8f0dae6",
-    "version": "23"
+    "sha256": "4fcc467b5635b18a5907cadbfb7be6b0a0a28ed444867985eefa3e0aa033a45e",
+    "version": "24"
   },
   "rpg.ai_conversation_prompt_builder.build_npc_conversation_line_prompt": {
     "sha256": "b4d541d7a929afa4e4d44c7207df694029656e8e23001c32d76aa5b0afd74a51",
@@ -444,8 +444,8 @@
     "version": "1"
   },
   "rpg.game_master.arc_act": {
-    "sha256": "04d21270396ae58b4ac75da361fc307dcdbddf94d297943b11647019da450bd5",
-    "version": "3"
+    "sha256": "7cf07fbfe78f92266e2a478c2671d527e70bc2999f4ea39156127d2d64303571",
+    "version": "4"
   },
   "rpg.game_master.arc_move": {
     "sha256": "e586b92044453b4a82c02e4898ed8948d1e8222660c3fec0f8d4bce4f588e386",
@@ -456,8 +456,8 @@
     "version": "1"
   },
   "rpg.game_master.arc_start": {
-    "sha256": "26e31652348b0a0b3721f8af9a57c71a3076edc840bc8cceb913ba9bcaa3d1ee",
-    "version": "3"
+    "sha256": "019bbb16c438a675888fcb6e2c64e4f829ee40bfdec8eedd49c099655dfaaff9",
+    "version": "4"
   },
   "rpg.game_master.area": {
     "sha256": "ff2b38745d84f752e96650b90fdf1916d870fac81f043b7afbb4260e8eb38415",

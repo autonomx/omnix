@@ -648,7 +648,27 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
                  for condition in _l(_d(way).get("all_of")) if _s(_d(condition).get("defeat"))}
     if len(creatures) > 1:
         raise _Refused("an act names at most one creature of the bestiary")
-    knowledge = _story._knowledge(package, _l(raw.get("knowledge")), truth)
+    # A returning person's entry may carry their change itself (Q-109): {"line", "knows", "topics"}, its "knows" what
+    # they know now, folded as their knowledge row unless the act already gives them one. The finale gate
+    # (2026-12-09) saw the writer give the line and forget the row, act after act; the change is still the writer's.
+    earlier = _threads.cast_of(row)
+
+    def named(value: Any) -> str:  # as the package names a person (``oren`` for ``npc:oren``), or "" for no one
+        try:
+            return package.ref(value, "person")
+        except _Refused:
+            return ""
+
+    known = [_d(entry) for entry in _l(raw.get("knowledge"))]
+    told = {named(entry.get("npc")) for entry in known}
+    # A returning person the package can no longer name (since hidden) gains no row; their return is checked below.
+    carried = [{"npc": who, "text": _d(value).get("knows"), "topics": _d(value).get("topics") or []}
+               for key, value in _d(raw.get("returning")).items()
+               if (who := named(key)) in earlier and who not in told and _story._text(_d(value).get("knows"))]
+    if carried and len(known) + len(carried) > package.limits.knowledge:
+        raise _Refused(f"at most {package.limits.knowledge} things people know, a returning person's \"knows\" "
+                       "included: write fewer knowledge rows, or give a returning person a goal instead")
+    knowledge = _story._knowledge(package, [*known, *carried], truth)
     endings, effects = _story._endings(package, _l(raw.get("endings")), act=True)
     _endings_reachable(package, stages, opposition, endings)
     _routes(package, stages, entries, opposition, endings, reveal)
@@ -663,9 +683,9 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     if hours is not None and (not isinstance(hours, (int, float)) or not 1 <= float(hours) <= DEADLINE_MOST_HOURS):
         raise _Refused("an act's deadline is 1 hour to 30 days")
     # A returning person's line (section 2a): what they have become, written by the act, recorded when it ends.
-    earlier = _threads.cast_of(row)
-    returning = {person: _story._text(line, 200) for person, line in _d(raw.get("returning")).items()
-                 if person in earlier and _story._text(line, 200)}
+    returning = {person: _story._text(line, 200) for person, value in _d(raw.get("returning")).items()
+                 if person in earlier
+                 and _story._text(line := (_d(value).get("line") if isinstance(value, Mapping) else value), 200)}
     # The story's own secret checks: its truth is told only in the reveal stage's ways and the keeper's secret.
     reveal_tells = {_s(way.get("told")) for way in ([stages[reveal]] if "all_of" in stages[reveal]
                                                     else _l(stages[reveal].get("any_of")))}

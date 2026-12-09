@@ -72,16 +72,17 @@ def checked_main_story(raw: Mapping[str, Any], canon: Mapping[str, Any]) -> dict
             **({"tone": text("tone", 200)} if text("tone", 200) else {})}
 
 
-def for_opening(main_story: Mapping[str, Any], scenario_id: str) -> dict[str, Any]:
+def for_opening(main_story: Mapping[str, Any], scenario_id: str, world_segment: str = "") -> dict[str, Any]:
     """A checked main story as one opening begins it (Q-144): that opening's own first quests, where the story names
     them, in place of its default ``opening``. A scenario is named by its id. A bundle's import rewrites the keys with
     its scenarios' ids; a scenario made from a lore opening (``launch_repair_service._opening_scenario_id``) is
-    ``scenario:<opening>``, qualified by the world as ``scenario:<world>:<opening>`` when another world holds that id,
-    and only that qualified form also matches its unqualified key."""
+    ``scenario:<opening>``, qualified by its own world as ``scenario:<world_segment>:<opening>`` when another world
+    holds that id, and only that form, qualified by the launching world's own segment, also matches its unqualified
+    key: an authored scenario that merely shares an opening's slug never does."""
     openings = _d(main_story.get("openings"))
     parts = scenario_id.split(":")
-    own = _l(openings.get(scenario_id)) or (
-        _l(openings.get(f"scenario:{parts[2]}")) if len(parts) == 3 and parts[0] == "scenario" else [])
+    qualified = len(parts) == 3 and parts[0] == "scenario" and bool(world_segment) and parts[1] == world_segment
+    own = _l(openings.get(scenario_id)) or (_l(openings.get(f"scenario:{parts[2]}")) if qualified else [])
     return {**main_story, "opening": [_s(quest) for quest in own if _s(quest)]} if own else dict(main_story)
 
 

@@ -258,6 +258,27 @@ def test_a_returning_person_carries_a_change_and_a_later_act_ties_to_the_story()
     quiet = _act(2, "local", knowledge=[{"npc": MIRI, "text": "The carts left at dawn.", "shares": "freely"}])
     assert "npc:liora-fen comes back unchanged" in _refused(document, 2, quiet)  # the giver again, with nothing new
     _fold(document, 2, _act(2, "local"))  # with something new to tell
+    # The returning entry may carry the change itself (Q-109, after the finale gate): a line alone is still no change,
+    # its "knows" is her new knowledge, and the line is what the record keeps.
+    assert "comes back unchanged" in _refused(document, 2, {**quiet, "returning": {LIORA: "She is warier now."}})
+    carried = {**quiet, "returning": {LIORA: {"line": "She is warier since the carts.",
+                                              "knows": "The miller paid the carters in glowing coin.",
+                                              "topics": ["coin"]}}}
+    _, changes = _fold(document, 2, carried)
+    told = [fact for change in changes if isinstance(change, c.KnowledgeAdded) and change.npc_id == LIORA
+            for fact in change.facts]
+    assert [(fact["text"], fact["topics"]) for fact in told] == [("The miller paid the carters in glowing coin.", ["coin"])]
+    assert "She is warier since the carts." in json.dumps([change.model_dump() for change in changes])
+    # A row the act already gives her, named the short way, is hers: "knows" adds no second one.
+    own = {**carried, "knowledge": [*quiet["knowledge"], {"npc": "liora-fen", "text": "Nell owes the carters.",
+                                                          "shares": "freely"}]}
+    _, changes = _fold(document, 2, own)
+    assert [fact["text"] for change in changes if isinstance(change, c.KnowledgeAdded) and change.npc_id == LIORA
+            for fact in change.facts] == ["Nell owes the carters."]
+    # Past the limit, the refusal names the returning entries, so the writer can mend it.
+    crowded = {**carried, "knowledge": [{"npc": MIRI, "text": f"The carts left at dawn {n}.", "shares": "freely"}
+                                        for n in range(8)]}
+    assert "a returning person's \"knows\" included" in _refused(document, 2, crowded)
     unrelated = _act(2, "local", giver=MIRI, keeper=RHEA, truth="Rhea sold her captain's badge to a smuggler",
                      opposition=[{"npc": RHEA, "summary": "Hide the badge", "beats": [{"chance": 0.5, "rumour": "x."}]}],
                      knowledge=[{"npc": MIRI, "text": "Rhea sails at night.", "shares": "freely"}])
@@ -632,8 +653,13 @@ def test_each_opening_may_begin_the_main_story_on_its_own_first_quest(monkeypatc
     assert "openings" not in checked_main_story({**story, "openings": {"scenario:gone": ["quest:none"]}}, canon)
     assert for_opening(checked, "scenario:town:market")["opening"] == ["quest:market"]
     assert for_opening(checked, "scenario:dock")["opening"] == ["quest:market"]
-    assert for_opening(checked, "scenario:town-copy:dock")["opening"] == ["quest:market"]  # a second import's lore id
-    assert for_opening(checked, "scenario:other:market")["opening"] == ["quest:first"]  # another scenario, same slug
+    # A second import's lore opening is qualified by its own world; only that world's segment matches the bare key.
+    assert for_opening(checked, "scenario:town-copy:dock", "town-copy")["opening"] == ["quest:market"]
+    assert for_opening(checked, "scenario:town-copy:dock")["opening"] == ["quest:first"]  # no world named
+    assert for_opening(checked, "scenario:town:dock", "town-copy")["opening"] == ["quest:first"]  # an authored one
+    assert for_opening(checked, "scenario:other:market", "other")["opening"] == ["quest:first"]  # same slug, 3 parts
+    assert _main_story({"metadata": {"main_story": story}}, canon, {}, "scenario:world-copy:dock",
+                       "world:copy")[1]["opening"] == ["quest:market"]  # the launch passes its world's segment
     assert for_opening(checked, "scenario:town:tavern")["opening"] == ["quest:first"]  # the story's own opening
     world = {"world_id": "world:test", "metadata": {"main_story": story}}
     assert _main_story(world, canon, {}, "scenario:town:market")[1]["opening"] == ["quest:market"]

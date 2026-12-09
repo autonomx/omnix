@@ -300,7 +300,8 @@ The four strict xfails in the playthrough suite:
   prologue quest, picked at launch by `arc/setup.for_opening`. Eight quests were written for it, drafts for the
   owner's review (four in the starter town, two each in Vesper-9 and Aurelia; Aurelia's bundle rebuilt to
   revision 10). The demo is set aside (Q-145), a returning companion still needs a change (Q-146), and an unknown
-  shield is dropped (Q-147). Open: the finale criteria, unjudged until a climb passes National.
+  shield is dropped (Q-147).
+  The finale criteria are judged (run 7, 2026-12-09, below): a climb reached its finale and passed.
   The finale gate, 2026-12-09: six runs of `scripts/rpg_arc_eval.py --to-finale` on Sonnet 5.5 (effort low), acts
   only (`docs/measurements/rpg-main-story-finale-sonnet-run1..6-2026-12-09.json`). No run reached a finale, so the
   finale criteria are still unjudged.
@@ -326,6 +327,22 @@ The four strict xfails in the playthrough suite:
   - Liora returning unchanged was still the most common first-try refusal.
   - Two owner questions came from the runs, decided 2026-12-09: a travelling companion still needs a Q-109 change
     when they return (Q-146), and an unknown shield is dropped, not a refusal of the act (Q-147).
+  - Run 7 (`docs/measurements/rpg-main-story-finale-sonnet-run7-2026-12-09.json`, Sonnet 5.5 low, `--tries 5`;
+    play itself asks again each day without limit) reached the finale. Before it, a returning person's entry was
+    allowed to carry their change: `"returning": {id: {"line", "knows", "topics"}}`, whose `knows` the fold
+    (`arc/acts.py`) turns into that person's knowledge row unless the act gives them one; a bare line still changes
+    no one (prompts arc_act 4, arc_start 4). Result:
+    - 13 acts, Personal to Epic (Local at 2, Regional at 4, National at 6, Ancient at 9, Epic at 12); act 13 was the
+      finale. It set `gate_fate` to `bridge`, and the thread resolved.
+    - 16 tries, 10 acts on the first try. Three refusals, all different and mended on the next try: the truth
+      before its reveal, no one working against the hero, a group moved by more than 20. Liora returned in 12 acts
+      and was never refused for it.
+    - No leaks. Act call time: median 74 s, at most 82 s. The run took 19.5 minutes.
+    - Judge: coherence 4, widening 4, returning 4, earned 4, craft 4. The finale criteria: the epic end's ties to
+      the people met when the hero was nobody 5; the hero knowing enough to choose 4. Passed.
+    - The judge's weakness: the middle and late acts repeat one formula (Liora brings word, a document explains
+      the scheme in one dense reveal), and the culprit (Malrec) is named late and fitted onto earlier clues.
+    - One run: how often a climb gets there is not yet measured.
 
 ## Open engineering work
 

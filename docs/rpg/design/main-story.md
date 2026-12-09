@@ -88,7 +88,7 @@ all of it. It holds:
   author is not warned; the next save stores the cleaned map). The
   launch picks the campaign's own (`arc/setup.for_opening`) by the scenario's id: an import rewrites the keys with
   its scenarios' ids, and a lore opening's scenario qualified by the world on a second import
-  (`scenario:<world>:<opening>`) also matches its key `scenario:<opening>`. The thread stores the opening it began
+  (`scenario:<world>:<opening>`, the launching world's own id segment) also matches its key `scenario:<opening>`; an authored scenario sharing the slug never does. The thread stores the opening it began
   with. An opening not in the map starts on `opening`.
 - `epic_facts`, optional: the world-level facts the author allows an Epic act to set (`gate_fate` in Aurelia), for
   the scope table (section 2b).
@@ -253,6 +253,10 @@ Code can check that someone came back with something new, though not that it is 
 - **Their line in the record.** The act names what each returning person has become (`returning: {person: line}`).
   The line is checked like the act's other texts (no secret, no unrevealed name). It is recorded (`ArcRecorded`,
   kind `person`) when the act ends, so the card does not show it before the hero meets them.
+- **The change may ride with the line** (after the 2026-12-09 finale gate, where the writer gave the companion giver
+  a line and no change, act after act): `returning: {person: {"line", "knows", "topics"}}`. Its `knows` is what
+  they know now; the fold adds it as their knowledge row (checked as any other) unless the act already gives them
+  one. The line alone is still no change. A bare line (`{person: line}`) is read as before.
 - **Whether the change is meaningful** is measured by the quality gate's judge, across a run of acts (Gates).
 - **Their memory carries it.** People's memory (`memory.md`, Q-68 to Q-75) already keeps what the hero confided,
   promised and did, so the tavern keeper remembers the hero from when they couldn't afford a room.
@@ -828,6 +832,9 @@ Q-118 still holds back each opening's other seeds while the main story runs.
 - **A companion who travels with the hero.** In four of the six runs, the act writer brought back the companion
   giver from act 1 (Liora) with no new goal, knowledge, secret, whereabouts or standing, and Q-109 refused the act.
   It was the most common first-try refusal. The rule stays (Q-146): a companion who returns needs a change too.
+  The returning entry may now carry that change (section 2a), and in run 7 no act was refused for it: the climb
+  reached an Epic finale in 13 acts and the judge passed it, finale criteria included
+  (`docs/rpg/current-state.md`).
 - **A shield the world doesn't have.** A new person's shields may name only world ids or the package's own keys.
   Four of the six runs had an act refused for a shield. Three named a relative that neither the world nor the
   package has (a brother, a sister, a son), and one named an id that doesn't exist. Each time the whole act was
