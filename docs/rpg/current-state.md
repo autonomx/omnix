@@ -281,17 +281,25 @@ The four strict xfails in the playthrough suite:
   (`rpg.narrative_provider.system_prompt` v8) treat it as `hero` is treated: it colours the telling, is never a claim,
   and is untrusted material. A speaker's line is not told it, and a campaign with no known story sends no key. The act
   reaches the narrator as its story quest's stage, and a move as its rumour.
-  Open: the finale criteria, unjudged until a climb passes National; Vesper-9 and the starter town have
-  no arc in their bundles yet. Drafts for the owner's review (2026-12-09, Q-99):
-  [main-story-sample-vesper.md](design/main-story-sample-vesper.md) and
-  [main-story-sample-market-road.md](design/main-story-sample-market-road.md), revised after an agent review that
-  found canon contradictions (secrets restated or contradicted), offers and items the engine would refuse, and side
-  threads grown from acts. Each needs bundle content: an epic fact and its effects, and for the starter town a hook on
-  one fact. The owner decided their questions (2026-12-09):
-  - Vesper-9 keeps Helix Meridian's board as its force, though Helix is public everywhere: the reveal is the board's
-    hand, not the name;
-  - the starter town's bundle gains two factions (the Town Council, the Northern Watch) and a history topic (the
-    Builders' Ward), so its National and Ancient acts have something to change. Not yet added to the bundle.
+  All three bundled worlds carry their author's arc (2026-12-09): Aurelia's
+  [main-story-sample-aurelia.md](design/main-story-sample-aurelia.md), Vesper-9's
+  [main-story-sample-vesper.md](design/main-story-sample-vesper.md) (`main-story.json` and `fact-effects.json`, merged by
+  its `materialize.py`) and the starter town's
+  [main-story-sample-market-road.md](design/main-story-sample-market-road.md) (in `world.source.json`), each with its
+  epic fact's effects. The owner decided the samples' questions: Vesper-9 keeps Helix Meridian's board as its force
+  (the reveal is the board's hand, not the name); the starter town gains two factions (the Town Council, the Northern
+  Watch), a history fact (the Builders' Ward) and a hook on Elara's prices. Vesper-9's pressures are lore only, so its
+  `memory_title` changes standing and Halcyon's lobby, not a pressure. Found on the way and fixed: a force or opening
+  written only as lore (Vesper-9's groups) or a person in `characters` was refused, so Vesper-9's arc was left out at
+  launch; the check now reads them (`author_main_story.story_canon`). The starter's demo, a campaign already under
+  way, begins no main story. A leader's name matches a group's own name with its case, so "captain of the town watch"
+  is not the Town Council's leader. `src/tests/rpg/playthrough/test_main_story.py` launches each world and finds its
+  main thread. Launched new, the starter town's openings now start on the arc's prologue (Rats in the Cellar, at the
+  Rusty Flagon) and hold back the opening's own seeds (Q-118), as Vesper-9's do with A Clean Signal.
+  Open: the finale criteria, unjudged until a climb passes National; whether an opening that is not the arc's own (4 of
+  the starter town's 5 new-game openings, two of Vesper-9's, two of Aurelia's) should start on the arc's prologue
+  elsewhere or keep its own seeds (a new owner question, in `main-story.md`); the demo beginning no main story is
+  Claude's choice for the owner to confirm.
 
 ## Open engineering work
 

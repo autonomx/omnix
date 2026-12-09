@@ -117,9 +117,11 @@ def _leader_names(role: str, groups: Mapping[str, Any]) -> tuple[str, ...]:
             continue
         noun = words[-1].casefold() if words[-1].casefold() in _GROUP_NOUNS else ""
         proper = " ".join(words[:-1] if noun else words)
-        # By the group's own name, whole words ("Red Knives" in "elected Red Knives strike coordinator"); a group named
-        # only by its noun ("The Order") names no one's leadership (the eleventh review).
-        if proper and re.search(rf"\b{re.escape(proper.casefold())}\b", lowered):
+        # By the group's own name, whole words ("Red Knives" in "elected Red Knives strike coordinator", with its case);
+        # a one-word name only with its noun, in any case ("dockworkers union organizer"; "the town watch" is not the
+        # Town Council's); a group named only by its noun ("The Order") names no one's leadership (the eleventh review).
+        whole = f"{proper} {words[-1]}".casefold() if noun and len(words) == 2 else ""
+        if proper and re.search(rf"(?<!\w){re.escape(whole or proper)}(?!\w)", lowered if whole else role):
             names.append(f"the {proper} leader")
             if noun:
                 names.append(f"the {noun} leader")

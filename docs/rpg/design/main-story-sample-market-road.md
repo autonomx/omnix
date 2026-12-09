@@ -29,9 +29,11 @@ silver and copper.
   - Public aims (the pressure's public text): something in the old quarry is waking, and what leaves the quarry
     carries it into town.
   - Hidden aims, sent to the arc writer only: what the old builders sealed under the hills is waking. Its light pulls
-    at whoever handles it. The mill bandits are paid in it, and the acts may bring in a
-    new person from down the road who wants it whole (this draft's **Hesk Varro**, a lamp-maker whose lamps never go
-    out, first met in act 5). Every chip that leaves the quarry weakens the ward on the buried archway.
+    at whoever handles it. The mill bandits are paid in it, and from National on the acts may bring in a new person
+    from down the road who wants it whole (this draft's **Hesk Varro**, a lamp-maker whose lamps never go out, first
+    met in act 5). Every chip that leaves the quarry weakens the ward on the buried archway. The bundle's text leaves
+    the lamp-maker unnamed, so the act writer names them, and says "from National on": a person the world does not
+    have is no name the throughline check keeps out of the early acts.
 - **Opening (the prologue):** `quest:market-road:cellar-rats` (*Rats in the Cellar*, Bran's free night).
 - **Epic facts:** `ward_fate`, with the values `renewed` (the archway sealed again), `broken` (the light dug out
   whole) and `bound` (the light kept, lit and guarded by the town). Bundle content needed, below.
@@ -80,9 +82,9 @@ is waking, the dark beacon at the Northern Watch, and the Frostbound Relic.
   - **Epic** as the ward itself.
 
   The force stays the quarry-light pressure. Its name is public, so the act 5 reveal is that the waking light is
-  behind everything, not a name the player has never heard. The throughline check names a faction's or person's name
-  (`main-story.md` line 176), so a pressure force's name is not policed; this draft keeps "the light in the quarry"
-  out of acts 1 to 4 regardless.
+  behind everything, not a name the player has never heard. Until the force is revealed, the act check keeps its
+  name out of the acts, a pressure's as much as a faction's or a person's (`rules/arc/threads.force_names`), so "the
+  light in the quarry" stays out of acts 1 to 4.
 
 ## 2. The path in one playthrough
 

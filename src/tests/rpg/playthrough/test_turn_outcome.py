@@ -142,7 +142,7 @@ def test_the_campaign_reaches_the_browser_without_the_worlds_secrets(launch) -> 
 
 def test_each_turn_offers_what_to_do_next_and_a_question_its_answers(launch) -> None:
     """RQ-7.3: the outcome carries suggestions from the scene, and when the game asks, the choices that answer."""
-    play = launch("starter")  # Bran and Mira in the Rusty Flagon
+    play = launch("starter", opening="tavern_rumor")  # Bran and Mira in the Rusty Flagon; the rumour leads (Q-118)
     looked = play.turn("look around")["outcome"]["presentation"]
     labels = [row["label"] for row in looked["suggestions"]]
     # The story's menu first (what the quests ask, at most eight), then the scene's (at most six), every road out and

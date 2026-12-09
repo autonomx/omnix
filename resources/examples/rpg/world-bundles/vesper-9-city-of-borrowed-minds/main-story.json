@@ -1,0 +1,17 @@
+{
+  "title": "Whose Yesterday",
+  "premise": "In Vesper-9 a day of your life can be sold, stored and certified. Someone is buying the city's quiet days by the thousand, and the poor are selling.",
+  "question": "Who owns a remembered life (the person who lived it, the company that stores it, or the city that needs it as evidence), and who decides?",
+  "force": {
+    "id": "ent:groups:helix-meridian",
+    "aims": "Recover stolen cases and win the succession.",
+    "hidden_aims": "Helix's Continuity Board means its copy of the dying founder to name the heir. It hides that copy in pieces inside ordinary days bought cheaply from the poor through brokers, stored at Halcyon as sealed executive continuity, to be gathered and certified when the succession comes."
+  },
+  "opening": [
+    "ent:quests:clean-signal"
+  ],
+  "epic_facts": [
+    "memory_title"
+  ],
+  "tone": "Rain-soaked noir with small kindnesses. People sell what they have because they have to; nobody is a villain to themselves. Few fights, hard choices, no gore."
+}

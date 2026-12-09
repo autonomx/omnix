@@ -1,0 +1,104 @@
+{
+  "fact_effects": [
+    {
+      "when": {
+        "memory_title": "owned"
+      },
+      "place": {
+        "location": "ent:places:halcyon-memory-clinic",
+        "line": "Halcyon's lobby screens list stored days by the hour, priced like any other stock."
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "owned"
+      },
+      "standing": {
+        "group": "ent:groups:helix-meridian",
+        "delta": 25
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "owned"
+      },
+      "standing": {
+        "group": "ent:groups:ghostline-collective",
+        "delta": -25
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "held_in_trust"
+      },
+      "place": {
+        "location": "ent:places:halcyon-memory-clinic",
+        "line": "A CCA clerk and a witness from the circles sit in Halcyon's lobby, and no stored day leaves the vaults without both their seals."
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "held_in_trust"
+      },
+      "standing": {
+        "group": "ent:groups:civic-continuity-authority",
+        "delta": 20
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "held_in_trust"
+      },
+      "standing": {
+        "group": "ent:groups:ghostline-collective",
+        "delta": 10
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "held_in_trust"
+      },
+      "standing": {
+        "group": "ent:groups:helix-meridian",
+        "delta": -15
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "personal"
+      },
+      "place": {
+        "location": "ent:places:halcyon-memory-clinic",
+        "line": "Halcyon's sale counters stand empty; a notice says a stored day may be lent now, never sold whole."
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "personal"
+      },
+      "standing": {
+        "group": "ent:groups:ghostline-collective",
+        "delta": 25
+      },
+      "told": ""
+    },
+    {
+      "when": {
+        "memory_title": "personal"
+      },
+      "standing": {
+        "group": "ent:groups:helix-meridian",
+        "delta": -25
+      },
+      "told": ""
+    }
+  ]
+}

@@ -544,6 +544,8 @@ def launch_published_scenario(
     world decides; ``lead_seed_id`` is the opening's story seed the player chose to start with; ``prepare`` adds
     the caller's own records to the campaign (the creation wizard's genesis) before its one save; ``session_id``
     is the campaign's id when the caller already gave the player one (the wizard's, while its world was made).
+    An opening that starts a campaign already under way (the starter world's demo) begins no main story: like a
+    campaign already running (Q-101), it is past the story's start.
     """
 
     revision, release, scenario = load_published_resources(
@@ -578,7 +580,8 @@ def launch_published_scenario(
         raise KeyError(f"world_not_found:{world_id}")
 
     canon = _record(revision.canon)
-    premise, main_story = _main_story(world, canon, new_game)
+    under_way = bool(int(_record(scenario.starting_resources).get("turn") or 0))  # as _continue_in_progress reads it
+    premise, main_story = ("", None) if under_way else _main_story(world, canon, new_game)
     gameplay_payload = dict(gameplay or {})
     player_payload = dict(player or {})
     player_payload.setdefault("name", "Alyndra")

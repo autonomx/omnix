@@ -9,7 +9,7 @@ pytestmark = POSTGRES
 
 
 def test_a_branch_of_a_step_completes_the_quest_either_way(launch) -> None:
-    play = launch("starter")
+    play = launch("starter", opening="tavern_rumor")  # the hook the player picked leads the log (Q-118)
     rumor = play.quests()["Rumor at the Rusty Flagon"]
     assert rumor["status"] == "active" and rumor["objective"] == "Ask Bran or Mira which rumor is true"
     assert rumor["accepted_at_minute"] is not None  # taken up at the opening: a deadline would run from here

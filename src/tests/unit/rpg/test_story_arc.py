@@ -176,6 +176,11 @@ def test_a_main_story_s_force_and_opening_may_be_written_only_as_lore() -> None:
         checked_main_story(story, lore)
     checked = checked_main_story(story, story_canon(lore))
     assert (checked["force"]["kind"], checked["opening"]) == ("group", ["ent:quests:first"])
+    from app.apps.rpg.genesis.worlds.author_main_story import _choices
+
+    offered = _choices(story_canon(lore))  # World Forge's form: the lore's group and quest, by name
+    assert offered["forces"] == [{"id": "ent:groups:board", "name": "The Board", "kind": "group"}]
+    assert offered["quests"] == [{"id": "ent:quests:first", "title": "First Night"}]
 
 
 def test_the_main_thread_begins_from_the_authors_arc_or_the_players_premise_and_not_otherwise() -> None:

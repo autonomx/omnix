@@ -793,6 +793,17 @@ first draft, Aurelia's, is `main-story-sample-aurelia.md`; Vesper-9's and the st
 `main-story-sample-vesper.md` and `main-story-sample-market-road.md`. All three are in their bundles (2026-12-09),
 and a playthrough test launches each world and finds its main thread begun.
 
+**An opening already under way (Claude's choice, 2026-12-09, for the owner to confirm).** The starter world's demo
+starts a level-14 campaign 73 turns in (its scenario's `starting_resources.turn`). Like a campaign already running
+(Q-101), it begins no main story, so the demo has none.
+
+**Open question for the owner (2026-12-09).** The arc's prologue is one quest at one place, but most openings start
+elsewhere: the starter town's Market Square, Northern Road, Old Quarry and Glimmerdeep Pass (4 of its 5 new-game
+openings) start on Rats in the Cellar at the Rusty Flagon, Vesper-9's Borrowed Night and Black Rain Rising on A
+Clean Signal at the Undertone, and Aurelia's two openings other than Gateborn on First Night in Aurelia. Q-118 holds
+back each opening's own seeds meanwhile. Should an opening that is not the arc's own keep its seeds and start the
+main thread without the prologue, or start on the prologue as now?
+
 ## Gates
 
 - The RPG unit suites, with new tests for:

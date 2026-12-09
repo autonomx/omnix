@@ -31,7 +31,7 @@
     "force": {
      "id": "pressure:market-road:quarry-light",
      "aims": "Something in the old quarry is waking, and what leaves the quarry carries it into town.",
-     "hidden_aims": "What the old builders sealed under the hills is waking, and its light pulls at whoever handles it. The mill bandits are paid in chips of it; a lamp-maker from down the road, Hesk Varro, wants it whole. Every chip that leaves the quarry weakens the ward on the buried archway."
+     "hidden_aims": "What the old builders sealed under the hills is waking, and its light pulls at whoever handles it. The mill bandits are paid in chips of it. From National on, a lamp-maker from down the road may come wanting it whole. Every chip that leaves the quarry weakens the ward on the buried archway."
     },
     "opening": [
      "quest:market-road:cellar-rats"

@@ -40,6 +40,12 @@ Three files beside the catalogue are applied when the bundle is built (`material
   in hand; Mara keeping the coldcase and Tamsin running the trace in Borrowed Face are work they ask something for.
   People's profiles are written for the world when they are first met. The other sections are still inferred from
   the lore.
+- `main-story.json`: the world's main story, "Whose Yesterday", written into the world's metadata
+  (`docs/rpg/design/main-story-sample-vesper.md`): Helix Meridian's Continuity Board behind it, A Clean Signal as its
+  prologue, and the epic fact `memory_title` its finale sets.
+- `fact-effects.json`: what the world's facts change, added to the play sections' `fact_effects`: each value of
+  `memory_title` (`owned`, `held_in_trust`, `personal`) moves the hero's standing with Helix Meridian, the Ghostline
+  Collective or the Civic Continuity Authority, and changes what Halcyon's lobby shows.
 - `known-at-start.json`: what anyone in Vesper-9 knows when a campaign begins, so the Lore tab opens with it: the
   overview page and entries of the setting, history, districts, organizations, cultures, technology, gear, roles and
   laws as public, networks and threats as partially known, and the places' overview page. People, quests, crises,

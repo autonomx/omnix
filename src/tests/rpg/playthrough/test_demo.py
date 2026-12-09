@@ -26,6 +26,9 @@ def test_the_demo_starts_mid_expedition_and_plays_on_in_its_world(model) -> None
     assert {title: quest["status"] for title, quest in play.quests().items()} == {
         "The Frostbound Relic": "active", "Secrets in the Snow": "active", "Bounty: Icefang Alpha": "active"}
     assert play.turn_count() == 73 and play.location() == PASS
+    from app.apps.rpg.rules.arc.threads import main_thread
+
+    assert main_thread(play.simulation()) is None  # under way: past the world's main story's start
 
     model.answer(Role.DIALOGUE, ("Thorin Ironfist", "Icefang. Big one."))
     body = play.turn("I ask Thorin about the tracks.")

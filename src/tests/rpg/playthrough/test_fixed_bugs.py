@@ -213,7 +213,7 @@ def test_a_second_import_of_a_lore_world_prepares_its_openings(launch) -> None:
     first, second = launch("vesper"), launch("vesper")
     for play in (first, second):
         assert play.public()["current_location_name"] == "Black Rain Station"
-        assert "Borrowed Night" in play.quests()
+        assert "A Clean Signal" in play.quests()  # the main story's prologue; its seeds wait for play (Q-118)
     assert first.stored()["manifest"]["scenario_id"] != second.stored()["manifest"]["scenario_id"]
 
 
@@ -224,5 +224,5 @@ def test_a_hero_of_a_world_to_come_sets_out_with_its_kind_of_gear_and_a_purse(la
     assert "Utility Knife" in carried and "Rain Cloak" in carried
     assert "Iron Dagger" not in carried and "Travel Cloak" not in carried
     assert play.purse() > 0  # the opening names no purse: the build's
-    [opening] = [quest for quest in play.public()["quests"] if quest.get("source") == "published_opening_scenario"]
+    opening = next(quest for quest in play.public()["quests"] if quest.get("title") == "A Clean Signal")  # Q-118
     assert opening["objective"]  # what it asks now (its quest showed none)

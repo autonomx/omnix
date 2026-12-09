@@ -34,7 +34,8 @@ def _choices(canon: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
     forces = [{"id": canon_id(row), "name": _s(_d(row).get("name")) or _s(_d(row).get("title")) or canon_id(row),
                "kind": kind}
               for family, kind in _FORCE_FAMILIES for row in _l(canon.get(family)) if canon_id(row)]
-    quests = [{"id": _s(_d(row).get("id")), "title": _s(_d(row).get("title")) or _s(_d(row).get("id"))}
+    quests = [{"id": _s(_d(row).get("id")),
+               "title": _s(_d(row).get("title")) or _s(_d(row).get("name")) or _s(_d(row).get("id"))}
               for row in _l(canon.get("quests")) if _s(_d(row).get("id"))]
     facts = sorted({_s(key) for row in _l(canon.get("fact_effects")) for key in _d(_d(row).get("when")) if _s(key)})
     return {"forces": forces, "quests": quests, "facts": [{"id": fact} for fact in facts]}
