@@ -89,24 +89,28 @@ def test_the_streamed_line_has_the_lines_own_limits(monkeypatch, style, max_toke
     with narration_style_scope(style):
         dialogue._write_line(_plan(), {}, "Liora?")
     assert asked[0]["timeout_s"] == dialogue.LINE_TIMEOUT_SECONDS
-    # and the OFFERS and REMEMBERS lines
-    assert asked[0]["provider_options"]["max_tokens"] == max_tokens + dialogue.OFFERS_TOKENS + dialogue.REMEMBERS_TOKENS
+    # and the OFFERS, REMEMBERS and REPLIES lines
+    assert asked[0]["provider_options"]["max_tokens"] == (max_tokens + dialogue.OFFERS_TOKENS + dialogue.REMEMBERS_TOKENS
+                                                          + dialogue.REPLIES_TOKENS)
     assert f"LENGTH: {length}" in asked[0]["prompt"]
     assert asked[0]["provider_options"]["chat_template_kwargs"] == {"enable_thinking": False}
 
 
 def test_the_plan_tells_where_the_heros_quest_goes_on() -> None:
     """The playtest: asked how to mend the phone, Brindle wanted "aether-coil wire"; the quest goes on at the
-    Moonroot Ruins. The plan carries the hero's quests the speaker bears on, and where each goes on."""
+    Moonroot Ruins. The plan carries the hero's quests the speaker is part of (theirs, or a step naming them), and
+    where each goes on; one who only stands where it goes on is not told it (real-people.md, 4: the errand leak)."""
     
     simulation = {
         "world_model": {"npcs": {"npc:brindle": {"name": "Brindle Gearwing", "role": "relic mechanic",
                                                  "location_id": "location:village"},
+                                 "npc:tam": {"name": "Tam Reed", "role": "baker", "location_id": "location:village"},
                                  "npc:rhea": {"name": "Rhea Sunward", "role": "captain", "location_id": "location:pass"}},
                         "locations": {"location:village": {"name": "Starfall Village"},
                                       "location:ruins": {"name": "Moonroot Ruins"}}},
-        "present_npc_state": {"present_npc_ids": ["npc:brindle", "npc:rhea"]},
+        "present_npc_state": {"present_npc_ids": ["npc:brindle", "npc:tam", "npc:rhea"]},
         "quest_state": {"quests": [{"quest_id": "quest:phone", "title": "Voices in the Phone", "status": "active",
+                                    "giver_id": "npc:brindle",
                                     "objective": "Repair your phone", "visited_locations": ["location:village"],
                                     "locations": ["location:village", "location:ruins"]}]},
     }
@@ -114,6 +118,7 @@ def test_the_plan_tells_where_the_heros_quest_goes_on() -> None:
     assert told["heros_quests"] == [{"title": "Voices in the Phone", "objective": "Repair your phone",
                                      "goes_on_at": ["Moonroot Ruins"]}]
     assert "heros_quests" not in planned(simulation, "npc:rhea", "Any news?").context()  # it is not hers
+    assert "heros_quests" not in planned(simulation, "npc:tam", "Any news?").context()  # here, but no part of it
 
 
 def test_someone_who_hands_out_work_offers_a_quest_no_one_gave() -> None:
@@ -127,7 +132,8 @@ def test_someone_who_hands_out_work_offers_a_quest_no_one_gave() -> None:
         "quest_state": {"quests": [
             {"quest_id": "quest:wolves", "title": "Echo beasts on the March roads", "status": "available",
              "objective": "Defeat 3 Echo Wolves", "locations": ["location:pass"]},
-            {"quest_id": "quest:first", "title": "First Night", "status": "completed", "locations": ["location:guild"]}]},
+            {"quest_id": "quest:first", "title": "First Night", "status": "completed", "locations": ["location:guild"],
+             "giver_id": "npc:miri"}]},
     }
     miri = planned(simulation, "npc:miri", "What contracts does the guild have for me?")
     assert miri.quest_offer["title"] == "Echo beasts on the March roads"
@@ -229,6 +235,9 @@ def test_the_line_writer_is_told_who_the_hero_is() -> None:
     """The playtest: Orik called Wren (they/them) "lass"."""
     
     simulation = {"world_model": {"npcs": {"npc:orik": {"name": "Orik", "role": "innkeeper"}}}}
+    told = planned(simulation, "npc:orik", "Hello.", hero={"name": "Wren", "pronouns": "they/them"}).context()
+    assert told["hero"] == {"pronouns": "they/them"}  # a stranger: Orik has not heard the hero's name (Q-128)
+    simulation["dialogue"] = {"knows_hero_name": ["npc:orik"]}
     told = planned(simulation, "npc:orik", "Hello.", hero={"name": "Wren", "pronouns": "they/them"}).context()
     assert told["hero"] == {"name": "Wren", "pronouns": "they/them"}
     # The player's own backstory goes with them (Q-61), as the sheet holds it (``access.hero_of``).

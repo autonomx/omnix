@@ -404,7 +404,7 @@ def test_the_story_job_asks_with_no_secret_and_stores_a_proposal_or_a_failure(mo
     assert story_call.write_story("s", document, lead)["reason"] == f"story:{lead}"
     assert secret not in asked[0] and "protagonist's true Earth name" not in asked[0]
     assert '"name":"Liora Fen"' in asked[0] and '"about":""' in asked[0]  # whom; the line telling a secret dropped
-    assert stored == [("gm_story", {"lead_id": lead, "package": _package()})]
+    assert stored == [("gm_story", {"lead_id": lead, "package": {**_package(), "profiles": 1}})]  # stamped by code
     monkeypatch.setattr("app.apps.rpg.foundation.llm_app_gateway.build_app_llm_gateway", lambda: Gateway("no"))
     story_call.write_story("s", document, lead)
     assert stored[-1] == ("gm_story", {"lead_id": lead, "failed": True})
@@ -633,3 +633,36 @@ def test_a_storys_reveal_way_may_say_the_truth_came_out_and_no_other_way_may() -
     early = _package()
     early["stages"][0]["ways"][0]["sets"].append({"fact": "revealed", "value": True})
     assert "the rules' own fact" in story.fold_story(document, {"lead_id": lead, "package": early}).refused
+
+
+def test_a_stamped_package_needs_each_new_persons_profile_and_names_by_its_own_keys() -> None:
+    from app.apps.rpg.foundation.state.changes import InventionAdded
+
+    document, lead = _with_lead(_document())
+    _, changes = _folded(document, lead)  # an older package: its person is played at 3, with no profile
+    broker = next(change for change in changes if isinstance(change, InventionAdded) and change.family == "person")
+    assert "profile" not in broker.row
+    refused = story.fold_story(document, {"lead_id": lead, "package": {**_package(), "profiles": 1}}).refused
+    assert "Tamsin Reed's profile" in refused
+    profile = {"bio": "Grew up on the south bank and lost a boat to the flood.", "manner": "counts while talking",
+               "temperament": {"warmth": 2, "caution": 4, "greed": 5, "candour": 2, "temper": 3},
+               "shields": [LIORA, VILLAGE, "nobody"]}
+    people = [{**_package()["people"][0], "profile": profile}]
+    refused = story.fold_story(document, {"lead_id": lead, "package": {**_package(people=people), "profiles": 1}}).refused
+    assert "'nobody'" in refused
+    people = [{**_package()["people"][0], "profile": {**profile, "shields": [LIORA, VILLAGE]}}]
+    knowledge = [{**_package()["knowledge"][0], "weight": 3, "concerns": ["broker", ORIK]}]
+    after, changes = _folded(document, lead, {**_package(people=people, knowledge=knowledge), "profiles": 1})
+    broker = next(change for change in changes if isinstance(change, InventionAdded) and change.family == "person")
+    assert broker.row["profile"]["shields"] == [LIORA, VILLAGE] and broker.row["profile"]["temperament"]["greed"] == 5
+    facts = [fact for row in _sim(after)["world_model"]["knowledge"] if row["npc_id"] == LIORA for fact in row["facts"]]
+    told = next(fact for fact in facts if fact["text"].startswith("Orik was the last"))
+    assert told["concerns"] == [broker.entry_id, ORIK] and told["weight"] == 3
+
+
+def test_a_priced_fact_of_a_package_keeps_its_coins_by_value() -> None:
+    document, lead = _with_lead(_document())
+    knowledge = [{**_package()["knowledge"][0], "shares": "for_price", "price_copper": 35}]
+    after, _ = _folded(document, lead, _package(knowledge=knowledge))
+    facts = [fact for row in _sim(after)["world_model"]["knowledge"] if row["npc_id"] == LIORA for fact in row["facts"]]
+    assert next(fact for fact in facts if fact.get("price"))["price"] == {"gold": 0, "silver": 3, "copper": 5}

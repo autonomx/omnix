@@ -167,6 +167,14 @@ def escalated(simulation: Mapping[str, Any], pressure_id: str) -> bool:
     return status == "escalated" or _severity(runtime, pressure_id) >= threshold
 
 
+def escalated_in_region(simulation: Mapping[str, Any], region_id: str) -> bool:
+    """Whether a pressure of ``region_id`` has escalated (a person there is worried: real-people.md, 2)."""
+    world_model = _d(_sections.world_model_of(simulation))
+    return bool(region_id) and any(_pressure_region(world_model, pressure) == region_id
+                                   and escalated(simulation, _s(pressure["pressure_id"]))
+                                   for pressure in _pressures(_runtime(simulation)))
+
+
 def last_move_source(simulation: Mapping[str, Any], pressure_id: str) -> dict[str, str]:
     """The source of the last event that moved a pressure (main-story.md, 7): a fact effect a package wrote gives its
     quest and thread; the world's own tick, the hero's levers or a world's effect give none."""
@@ -300,4 +308,4 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
 
 
 __all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "dangerous",
-           "lever_pulls", "pressure_offers", "road_encounter"]
+           "escalated", "escalated_in_region", "lever_pulls", "pressure_offers", "road_encounter"]

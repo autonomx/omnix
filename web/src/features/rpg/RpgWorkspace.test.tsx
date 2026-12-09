@@ -664,7 +664,8 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    expect(await screen.findByText('North Road')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'North Road' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Map' })).getByRole('heading', { name: 'North Road' })).toBeInTheDocument();
 
     // Saving is the campaign's own save points (the Campaign Menu), not a platform checkpoint.
     expect(screen.queryByRole('button', { name: 'Create checkpoint' })).not.toBeInTheDocument();
@@ -726,7 +727,8 @@ describe('RpgWorkspace', () => {
 
     renderRpg();
 
-    fireEvent.click(await screen.findByRole('button', { name: /The Frostbound Relic/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /The Frostbound Relic/ }));  // the goal opens in place
+    fireEvent.click(screen.getByRole('button', { name: 'Open in quest log' }));
     expect(screen.getByRole('tab', { name: 'Quests' })).toHaveAttribute('aria-selected', 'true');
 
     const bar = within(screen.getByRole('navigation', { name: 'Play panels' }));
@@ -742,6 +744,7 @@ describe('RpgWorkspace', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ask the game master' }));
     expect(screen.getByRole('region', { name: 'Game master' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Ask' })).toHaveAttribute('aria-selected', 'true');  // "?" opens on asking
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Voices' }));

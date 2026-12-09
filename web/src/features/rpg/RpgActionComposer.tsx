@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import type { RpgQuickActionPreview } from './rpgUiTypes';
+import { RpgSuggestionMenus } from './RpgSuggestionMenus';
 import type { RpgTalkTo } from './useRpgAddressee';
 import { RPG_NARRATION_STYLES, rpgNarrationStyle, setRpgNarrationStyle, type RpgNarrationStyle } from './rpgNarrationStyle';
 import './RpgActionComposer.css';
@@ -120,29 +121,7 @@ export function RpgActionComposer({
         ) : null}
       </form>
       <div role="group" className="rpg-quick-actions" aria-label="Quick RPG actions">
-        {talk?.people.length ? (
-          <div role="group" className="rpg-addressees" aria-label="Say it to">
-            {talk.people.map((person) => (
-              <button
-                aria-pressed={person.id === talk.addressee}
-                className="rpg-addressee"
-                key={person.id}
-                onClick={() => talk.pick(person.id)}
-                title={person.id === talk.addressee ? `Talking to ${person.name}: click to stop` : `Say your next line to ${person.name}`}
-                type="button"
-              >
-                <span className="rpg-quick-action-icon" aria-hidden="true">{person.id === talk.addressee ? '●' : '○'}</span>
-                <span className="rpg-quick-action-label">{person.name}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {quickActions.map((action) => (
-          <button key={`${action.label}:${action.command}`} title={action.label} type="button" onClick={() => onQuickAction(action)}>
-            <span className="rpg-quick-action-icon" aria-hidden="true">{action.icon}</span>
-            <span className="rpg-quick-action-label">{action.label}</span>
-          </button>
-        ))}
+        <RpgSuggestionMenus actions={quickActions} onAction={onQuickAction} talk={talk} />
       </div>
     </>
   );

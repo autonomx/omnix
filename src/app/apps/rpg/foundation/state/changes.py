@@ -446,6 +446,10 @@ class CheckResolved(_Change):
     band: Literal["strong", "success", "cost", "failure"]
     skill: str = ""
     minute: int = 0  # on the campaign clock: a haggle holds for its day (economy.md)
+    # Aimed at what a person asks (real-people.md, 2): the ask it meets, or, with no ask yet, the subject whose ask
+    # the check makes and resolves against on the same turn.
+    ask_id: str = ""
+    subject: str = ""
 
 
 class RegardChanged(_Change):
@@ -456,6 +460,14 @@ class RegardChanged(_Change):
     name: str = ""
     delta: int
     reason: str = ""
+
+
+class HeroNameHeard(_Change):
+    """These people have heard the hero's name: said to them or where they could hear it (Q-128). From now on they
+    know it, and speak to the hero by it."""
+
+    type: Literal["hero_name_heard"] = "hero_name_heard"
+    npc_ids: tuple[str, ...] = Field(min_length=1)
 
 
 class KnowledgeShared(_Change):
@@ -997,6 +1009,97 @@ class PersonDeepened(_Change):
     npc_id: str = Field(min_length=1)
 
 
+class PersonProfiled(_Change):
+    """Who a person is, come into the campaign once (real-people.md, 1): their bio, temperament, interests, values,
+    whom they shield, manner and what they want, from the world's store. A second is refused."""
+
+    type: Literal["person_profiled"] = "person_profiled"
+    npc_id: str = Field(min_length=1)
+    profile: dict[str, Any] = Field(default_factory=dict)
+    provenance: Literal["authored", "generated"] = "generated"
+
+
+AskReason = Literal["lapsed", "void", "moot", "not_needed"]
+
+
+class AskMade(_Change):
+    """What a person wants before they tell or do something that costs them (real-people.md, 2): its terms, fixed
+    when it is made (``ways``: ``coin`` in copper, ``checks`` by kind with their difficulty, version 2's ``buy`` and
+    ``favour``)."""
+
+    type: Literal["ask_made"] = "ask_made"
+    ask_id: str = Field(min_length=1, max_length=200)
+    npc_id: str = Field(min_length=1)
+    subject: str = Field(min_length=1, max_length=300)  # a fact id, or a way's address "quest|step|way"
+    kind: Literal["fact", "way"]
+    about: str = Field(default="", max_length=300)  # what it is about, in words, never a withheld fact's text
+    ways: dict[str, Any] = Field(default_factory=dict)
+    made_at: int = Field(default=0, ge=0)
+    expires_at: int | None = None  # campaign minutes; a way's ask lasts while its way is open
+
+
+class AskMet(_Change):
+    """An ask met: paid, or a check aimed at it won (real-people.md, 2). The person grants it on the hero's next
+    line to them."""
+
+    type: Literal["ask_met"] = "ask_met"
+    ask_id: str = Field(min_length=1, max_length=200)
+    way: str = Field(min_length=1, max_length=40)  # coin, persuade, intimidate, deceive, buy, favour
+    met_at: int = Field(default=0, ge=0)
+
+
+class AskGranted(_Change):
+    """A met ask granted: the fact told, or the way's step done (real-people.md, 2)."""
+
+    type: Literal["ask_granted"] = "ask_granted"
+    ask_id: str = Field(min_length=1, max_length=200)
+
+
+class AskClosed(_Change):
+    """An ask done with ungranted: lapsed (a fact's, at the day's end), void (the person gone from the world), moot
+    (its way no longer open) or not needed (they now give) (real-people.md, 2)."""
+
+    type: Literal["ask_closed"] = "ask_closed"
+    ask_id: str = Field(min_length=1, max_length=200)
+    reason: AskReason
+
+
+Manner = Literal["polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",
+                 "threatening", "plain"]
+MANNERS: tuple[str, ...] = get_args(Manner)
+
+
+class MannerLanded(_Change):
+    """How the hero's manner landed with a person today (real-people.md, 4, version 2): counted once per approach a
+    day, the day's total capped."""
+
+    type: Literal["manner_landed"] = "manner_landed"
+    npc_id: str = Field(min_length=1)
+    manner: Manner
+    points: int = Field(ge=-3, le=3)
+    day: int = Field(ge=0)
+
+
+ThreatReaction = Literal["attack", "guard", "ended"]
+
+
+class ThreatAnswered(_Change):
+    """A threat that went wrong, and how the person answered it (real-people.md, 4, Q-137)."""
+
+    type: Literal["threat_answered"] = "threat_answered"
+    npc_id: str = Field(min_length=1)
+    reaction: ThreatReaction
+    day: int = Field(ge=0)
+
+
+class ConversationEnded(_Change):
+    """A person who won't hear another word from the hero until ``until`` (a campaign minute: the next day's start)."""
+
+    type: Literal["conversation_ended"] = "conversation_ended"
+    npc_id: str = Field(min_length=1)
+    until: int = Field(ge=0)
+
+
 class FactEffectsAdded(_Change):
     """A story's endings' fact effects, added to the world model's ``fact_effects`` (section 5)."""
 
@@ -1259,7 +1362,7 @@ StateChange = Annotated[
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
-    | DialogueExchanged | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
+    | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | ResourcesChanged | AbilityUsed | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
@@ -1267,7 +1370,8 @@ StateChange = Annotated[
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
-    | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
+    | PersonProfiled | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
+    | ConversationEnded | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
     | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped

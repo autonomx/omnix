@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { QuestProgress } from './RpgQuestLog';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
@@ -21,10 +23,11 @@ interface RpgPlayerRailProps {
 // Not named beside the story: ended, set aside by the player (Q-19), or not yet offered.
 const offTheGoalLine = ['completed', 'failed', 'abandoned', 'expired', 'inactive', 'held'];
 
-/** The quest to name beside the story: the first one under way, else the first still open. */
-export function currentGoal(quests: RpgQuestPreview[]): RpgQuestPreview | undefined {
+/** The quests to name beside the story: every one under way, else the first still open. */
+export function currentGoals(quests: RpgQuestPreview[]): RpgQuestPreview[] {
   const open = quests.filter((quest) => !quest.archived && !offTheGoalLine.includes(quest.status?.toLowerCase() ?? ''));
-  return open.find((quest) => quest.status?.toLowerCase() === 'active') ?? open[0];
+  const underWay = open.filter((quest) => quest.status?.toLowerCase() === 'active');
+  return underWay.length ? underWay : open.slice(0, 1);
 }
 
 /** The hero at a glance: how they stand, what they are after, and what needs attention now. The rest is on the bar. */
@@ -43,7 +46,7 @@ export function RpgPlayerRail({
   const heroAvatarClassName = heroSummary.source === 'preview'
     ? 'rpg-avatar rpg-hero-avatar rpg-hero-avatar-art'
     : 'rpg-avatar rpg-hero-avatar';
-  const goal = currentGoal(activeQuests);
+  const goals = currentGoals(activeQuests);
 
   return (
     <aside className={railClassName} aria-label="Player, party, and quests">
@@ -85,15 +88,7 @@ export function RpgPlayerRail({
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 
-      {goal ? (
-        <section className="rpg-card rpg-goal-card" aria-label="Current goal">
-          <p className="eyebrow">Goal</p>
-          <button className="rpg-goal-button" onClick={onOpenQuests} type="button">
-            <strong>{goal.title}</strong>
-            {goal.detail ? <span>{goal.detail}</span> : null}
-          </button>
-        </section>
-      ) : null}
+      {goals.length ? <GoalList goals={goals} onOpenQuests={onOpenQuests} /> : null}
 
       {partyMembers.length ? (
         <section className="rpg-card rpg-party-card" aria-label="Party members">
@@ -109,5 +104,50 @@ export function RpgPlayerRail({
         </section>
       ) : null}
     </aside>
+  );
+}
+
+/**
+ * The goals beside the story, one row a quest under way. A row opens in place to show the quest whole: who gave it,
+ * where it leads, how far along it is, what it promises; its actions stay in the quest log, one click away.
+ */
+function GoalList({ goals, onOpenQuests }: { goals: RpgQuestPreview[]; onOpenQuests?: () => void }) {
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  return (
+    <section className="rpg-card rpg-goal-card" aria-label={goals.length > 1 ? 'Current goals' : 'Current goal'}>
+      <p className="eyebrow">{goals.length > 1 ? `Goals · ${goals.length}` : 'Goal'}</p>
+      <ul className="rpg-goal-list">
+        {goals.map((goal, index) => {
+          const key = goal.id ?? `${index}:${goal.title}`;
+          const open = openKey === key;
+          const detailsId = `rpg-goal-details-${index}`;
+          return (
+            <li className="rpg-goal-item" data-open={open || undefined} key={key}>
+              <button
+                aria-controls={detailsId}
+                aria-expanded={open}
+                className="rpg-goal-button"
+                onClick={() => setOpenKey(open ? null : key)}
+                type="button"
+              >
+                <strong>{goal.title}</strong>
+                {goal.detail ? <span>{goal.detail}</span> : null}
+              </button>
+              {open ? (
+                <div className="rpg-goal-details" id={detailsId}>
+                  {goal.giver ? <p>From <strong>{goal.giver}</strong></p> : null}
+                  {goal.places?.length ? <p>{goal.places.join(' · ')}</p> : null}
+                  <QuestProgress quest={goal} />
+                  {goal.rewards?.length ? <p><span className="rpg-goal-label">Reward</span> {goal.rewards.join(', ')}</p> : null}
+                  {onOpenQuests ? (
+                    <button className="rpg-goal-open-log" onClick={onOpenQuests} type="button">Open in quest log</button>
+                  ) : null}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

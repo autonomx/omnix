@@ -21,7 +21,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.game_master.story_call import (
-    STORY_TIMEOUT_SECONDS, _HERO_RULE, _context, _parse, _secrets,
+    STORY_TIMEOUT_SECONDS, _HERO_RULE, _PEOPLE_RULE, _WAYS_RULE, _context, _parse, _secrets,
 )
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.apps.rpg.rules.budgets import budget
@@ -52,7 +52,7 @@ _CHOICES = (
     "when every ending reads facts written before it) sets none: its ways differ in what is told. "
 )
 _FIRST = prompt_template(
-    "rpg.game_master.director", "2",
+    "rpg.game_master.director", "3",
     "You are the game master of a role-playing campaign. A DIRECTOR wrote a BRIEF: the premise of a quest, or its "
     "whole story. Write the story it describes as a quest the hero can play, of exactly SIZE: its chapters, stages "
     "a chapter, ways a stage, endings, and at most its new people, places, items and creatures. The BRIEF is binding: "
@@ -75,7 +75,7 @@ _FIRST = prompt_template(
     "of each stage. The truth appears only in truth and from the reveal stage's told lines on. Knowledge shares is "
     "freely, for_price, when_trusted or never. PROTECTED people are never the opposition. Use WORLD's own people, "
     "places and things by their ids where they fit; a new entry's name is one WORLD does not use. Never write the "
-    "hero's choices for them. " + _HERO_RULE + "Reply with JSON only, shaped as this example: "
+    "hero's choices for them. " + _HERO_RULE + _PEOPLE_RULE + "Reply with JSON only, shaped as this example: "
     "{{\"title\": \"...\", \"premise\": \"...\", \"stakes\": \"...\", \"truth\": \"...\", \"keeper\": \"npc id or key\", "
     "\"giver\": \"npc id or key\", \"reveal_stage\": 1, "
     "\"people\": [{{\"key\": \"clerk\", \"name\": \"...\", \"description\": \"...\", \"role\": \"...\", \"location_id\": "
@@ -98,7 +98,7 @@ _FIRST = prompt_template(
     "NOTE, when given, is the director's wish for this draft. " + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _NEXT = prompt_template(
-    "rpg.game_master.director_chapter", "1",
+    "rpg.game_master.director_chapter", "2",
     "You are the game master of a role-playing campaign, writing a DIRECTOR's quest a chapter at a time. STORY is the "
     "story so far: its cast (ids and keys), truth, opposition, endings and the chapters written. Write chapter "
     "CHAPTER: its stages only, of SIZE's stages a chapter and ways a stage, each stage a summary and its ways, each "
@@ -110,7 +110,7 @@ _NEXT = prompt_template(
     "JSON only: {{\"stages\": [{{\"summary\": \"...\", \"deadline_hours\": 24, \"ways\": [{{\"label\": \"...\", "
     "\"told\": \"...\", \"sets\": [{{\"fact\": \"gate\", \"value\": \"opened\"}}], \"conditions\": [{{\"kind\": "
     "\"fact\", \"subject\": \"clerk\", \"value\": \"bribed\"}}, {{\"kind\": \"reach\", \"subject\": \"place id\"}}]}}]}}]}}. "
-    "NOTE, when given, is the director's wish for this draft. " + WORLD_DATA_RULE + "\nCONTEXT: ",
+    + _WAYS_RULE + "NOTE, when given, is the director's wish for this draft. " + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _REPAIR = ("\nYOUR LAST ANSWER WAS REFUSED: {reason}. Write it again so that it is not, keeping all the rest that "
            "was right.")
@@ -278,6 +278,7 @@ def write_draft(document: Mapping[str, Any], draft: Mapping[str, Any], *, genera
             told = told if at == start and told else (_UNREADABLE if failed == _UNREADABLE else "")
             reason, category, start = failed, "story", at
             continue
+        package = {**package, "profiles": 1}  # this writer gives each new person a profile (real-people.md, 1)
         # A point the writer names as it can: a number, or one written as digits; anything else names no point.
         cannot = [(number, row) for row in map(_d, _l(package.get("cannot"))) if (number := _point(row.get("point")))]
         insisted = {int(point) for point in _l(_d(draft.get("options")).get("insist")) if type(point) is int}

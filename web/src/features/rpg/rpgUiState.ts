@@ -5,7 +5,7 @@ import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, 
 import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
-import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -135,11 +135,14 @@ function findSessionById(sessions: RpgSession[], id: string): RpgSession | undef
   return sessions.find((session, index) => safeSessionId(session, index) === id);
 }
 
+/** A campaign's place while it loads: the map card names no place until it knows. */
+export const LOADING_LOCATION = 'Loading location';
+
 function pendingSessionSummary(id: string): RpgSessionSummaryPreview {
   return {
     id,
     title: 'Loading selected campaign',
-    location: 'Loading location',
+    location: LOADING_LOCATION,
     summary: 'Loading the selected campaign without displaying another session.',
     updatedAt: 'Refreshing session',
     turnLabel: 'Turn count pending',
@@ -378,6 +381,59 @@ function buildMemories(value: unknown): RpgPersonMemoryPreview[] {
   });
 }
 
+/** What a person here asks of the hero (real-people.md, 2): each open ask's price and Pay line, or a met one, ready. */
+function buildAsks(value: unknown): RpgPersonAskPreview[] {
+  return firstArray(value).flatMap((row) => {
+    const ask = recordValue(row);
+    const id = firstString(ask?.id);
+    const about = firstString(ask?.about);
+    if (!id || !about) return [];
+    const optional = (key: string) => firstString(ask?.[key]);
+    const convince = firstArray(ask?.convince).filter((kind): kind is string => typeof kind === 'string');
+    const card = (value: unknown): Record<string, unknown> | undefined => {
+      const row = recordValue(value);
+      return row && Object.keys(row).length ? row : undefined;
+    };
+    const convinceCards: Record<string, Record<string, unknown>> = {};
+    for (const kind of convince) {
+      const reading = card(recordValue(ask?.convince_cards)?.[kind]);
+      if (reading) convinceCards[kind] = reading;
+    }
+    return [{
+      id, about, status: optional('status') ?? 'open',
+      ...(optional('terms') ? { terms: optional('terms') } : {}),
+      ...(optional('price') ? { price: optional('price') } : {}),
+      ...(optional('pay_command') ? { payCommand: optional('pay_command') } : {}),
+      ...(card(ask?.pay_card) ? { payCard: card(ask?.pay_card) } : {}),
+      ...(optional('cannot_pay') ? { cannotPay: optional('cannot_pay') } : {}),
+      ...(convince.length ? { convince } : {}),
+      ...(Object.keys(convinceCards).length ? { convinceCards } : {}),
+      ...(optional('no_talk') ? { noTalk: optional('no_talk') } : {}),
+      ...(optional('buy') ? { buy: optional('buy') } : {}),
+      ...(optional('bring') ? { bring: optional('bring') } : {}),
+      ...(optional('give_command') ? { giveCommand: optional('give_command') } : {}),
+      ...(card(ask?.give_card) ? { giveCard: card(ask?.give_card) } : {}),
+      ...(optional('threat_warning') ? { threatWarning: optional('threat_warning') } : {}),
+    }];
+  });
+}
+
+/** Who a person is, in words (real-people.md, 5): never a number. */
+function buildLike(value: unknown): RpgPersonLikePreview | undefined {
+  const like = recordValue(value);
+  if (!like) return undefined;
+  const texts = (key: string) => firstArray(like[key]).filter((text): text is string => typeof text === 'string' && Boolean(text.trim()));
+  const found: RpgPersonLikePreview = {
+    ...(firstString(like.bio) ? { bio: firstString(like.bio) } : {}),
+    ...(firstString(like.temperament) ? { temperament: firstString(like.temperament) } : {}),
+    ...(texts('interests').length ? { interests: texts('interests') } : {}),
+    ...(texts('values').length ? { values: texts('values') } : {}),
+    ...(firstString(like.manner) ? { manner: firstString(like.manner) } : {}),
+    ...(firstString(like.wants) ? { wants: firstString(like.wants) } : {}),
+  };
+  return Object.keys(found).length ? found : undefined;
+}
+
 function buildHere(session: RpgSession | undefined): RpgHerePreview {
   if (!session) return previewHere;
   const here = recordValue(session.here);
@@ -386,7 +442,10 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const id = firstString(recordValue(row)?.id);
     const name = firstString(recordValue(row)?.name);
     const remembers = buildMemories(recordValue(row)?.remembers);
-    return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}) }] : [];
+    const asks = buildAsks(recordValue(row)?.asks);
+    const like = buildLike(recordValue(row)?.like);
+    return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
+      ...(like ? { like } : {}) }] : [];
   });
   const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
   const talkingWith = talkTo.some((person) => person.id === focus) ? focus : '';
@@ -484,6 +543,7 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
     const count = firstNumber(record.count, record.quantity, record.qty, record.amount);
     return {
       icon: iconForInventory(label),
+      itemId: firstString(record.item_id, record.id),
       count: count !== undefined ? formatNumber(count) : '1',
       label,
       actions: Array.isArray(record.actions) ? record.actions.filter((action): action is string => typeof action === 'string') : undefined,

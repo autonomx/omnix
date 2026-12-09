@@ -42,6 +42,8 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationEr
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 
+from app.apps.rpg.rules.quest.marks import way_marks
+
 from .lore_sections import lore_rows
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "group_members",
@@ -203,6 +205,10 @@ class KnowledgeFact(_Section):
     topics: tuple[str, ...] = ()
     # Shared, it may start a game master's story (docs/rpg/design/dynamic-quests.md, 1): kept only when set.
     hook: bool = Field(default=False, exclude_if=lambda hook: not hook)
+    # How much it is worth to the hero (2 to 5: a person may want something for it), and whom it bears on (people,
+    # groups or places; real-people.md, 2): kept only when set.
+    weight: int | None = Field(default=None, ge=2, le=5, exclude_if=lambda weight: weight is None)
+    concerns: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda concerns: not concerns)
 
     @model_validator(mode="after")
     def _priced(self) -> "KnowledgeFact":
@@ -314,13 +320,31 @@ class QuestCondition(_Section):
     at_least: int = Field(default=0, ge=-100, le=100)  # a ``regard`` condition's least regard
 
 
+Needs = Literal["information", "work", "access", "item"]
+
+
 class QuestWay(_Section):
     """One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts
-    it leaves."""
+    it leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to
+    (who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or
+    someone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears
+    on (``concerns``)."""
 
     conditions: tuple[QuestCondition, ...] = Field(min_length=1, max_length=8)
     told: str = Field(default="", max_length=600)
     sets: tuple[FactWrite, ...] = Field(default=(), max_length=8)
+    needs: Needs | None = Field(default=None, exclude_if=lambda needs: needs is None)
+    weight: int | None = Field(default=None, ge=2, le=5, exclude_if=lambda weight: weight is None)
+    arranged: bool = Field(default=False, exclude_if=lambda arranged: not arranged)
+    sent_by: str = Field(default="", max_length=120, exclude_if=lambda sent_by: not sent_by)
+    gives: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda gives: not gives)
+    price: Price | None = Field(default=None, exclude_if=lambda price: price is None)
+    concerns: tuple[str, ...] = Field(default=(), max_length=3, exclude_if=lambda concerns: not concerns)
+
+    def marks(self) -> dict[str, Any]:
+        """The marks as the canon keeps them, beside the way's conditions."""
+        return {key: value for key, value in self.model_dump(
+            mode="json", include={"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"}).items()}
 
 
 class QuestStep(_Section):
@@ -436,6 +460,15 @@ class GroupMembers(_Section):
     members: tuple[str, ...] = Field(min_length=1, max_length=50)
 
 
+class Watch(_Section):
+    """Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for
+    the guard there, and the group whose standing a report costs."""
+
+    location_id: str = Field(min_length=1)
+    npc_ids: tuple[str, ...] = Field(min_length=1, max_length=8)
+    group_id: str = ""
+
+
 class WorldPlaySections(_Section):
     providers: tuple[ProviderEconomy, ...] = ()
     routines: tuple[NpcRoutine, ...] = ()
@@ -446,6 +479,7 @@ class WorldPlaySections(_Section):
     fact_effects: tuple[FactEffect, ...] = ()
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
+    watch: tuple[Watch, ...] = ()
     authored: tuple[str, ...] = ()
 
 
@@ -496,8 +530,9 @@ def _step_play(step: Mapping[str, Any]) -> dict[str, Any]:
             way = _rows(way.get("all_of"))
         elif len(ways) == 1:
             told, sets = str(step.get("told") or ""), _rows(step.get("sets"))
+        marks = (way_marks(step, len(plays)) if isinstance(ways[len(plays)], Mapping) or len(ways) == 1 else {})
         plays.append({"conditions": [_condition_play(_mapping(row)) for row in way], **({"told": told} if told else {}),
-                      **({"sets": sets} if sets else {})})
+                      **({"sets": sets} if sets else {}), **marks})
     return {"id": step.get("id") or "", "summary": step.get("summary"), "ways": plays}
 
 
@@ -525,12 +560,13 @@ def quest_canon_fields(play: QuestPlay) -> dict[str, Any]:
         if len(ways) == 1:
             steps.append({"id": step.id, "summary": step.summary, "all_of": ways[0],
                           **({"told": step.ways[0].told} if step.ways[0].told else {}),
-                          **({"sets": _facts(step.ways[0].sets)} if step.ways[0].sets else {})})
+                          **({"sets": _facts(step.ways[0].sets)} if step.ways[0].sets else {}),
+                          **step.ways[0].marks()})
             continue
         any_of: list[Any] = [
             {"all_of": way, **({"told": play_way.told} if play_way.told else {}),
-             **({"sets": _facts(play_way.sets)} if play_way.sets else {})}
-            if play_way.told or play_way.sets else way[0] if len(way) == 1 else way
+             **({"sets": _facts(play_way.sets)} if play_way.sets else {}), **play_way.marks()}
+            if play_way.told or play_way.sets or play_way.marks() else way[0] if len(way) == 1 else way
             for way, play_way in zip(ways, step.ways)]
         steps.append({"id": step.id, "summary": step.summary, "any_of": any_of})
     return {**({"steps": steps} if steps else {}), **({"giver_id": play.giver_id} if play.giver_id else {}),
@@ -595,7 +631,8 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if quests:
         parsed["quests"] = parse("quests", QuestPlay, quests)
         authored.append("quests")
-    for section, section_model in (("fact_effects", FactEffect), ("group_members", GroupMembers), ("budgets", LevelBudget)):
+    for section, section_model in (("fact_effects", FactEffect), ("group_members", GroupMembers), ("budgets", LevelBudget),
+                                   ("watch", Watch)):
         rows = _rows(canon.get(section))
         if rows:
             parsed[section] = parse(section, section_model, rows)
@@ -687,6 +724,13 @@ def play_section_findings(
         if members.group_id not in group_ids:
             unknown.append(f"play_section_unknown_group:group_members:{members.group_id}")
         unknown += [f"play_section_unknown_person:group_members:{npc}" for npc in members.members if npc not in npc_ids]
+    for watch in sections.watch:
+        place("watch", watch.location_id)
+        unknown += [f"play_section_unknown_person:watch:{npc}" for npc in watch.npc_ids if npc not in npc_ids]
+        if watch.group_id and watch.group_id not in group_ids:
+            unknown.append(f"play_section_unknown_group:watch:{watch.group_id}")
+    unknown += _people_findings(canon, sections, npc_ids=npc_ids, item_ids=item_ids, group_ids=group_ids,
+                                location_ids=location_ids)
     for quest in sections.quests:
         if quest.id not in quest_ids:
             unknown.append(f"play_section_unknown_quest:quests:{quest.id}")
@@ -704,6 +748,57 @@ def play_section_findings(
                 if condition.kind == "fact" and not re.match(_FACT_ID, condition.subject):
                     unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
     return tuple(sorted(set((*findings, *unknown))))
+
+
+def _people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, npc_ids: set[str], item_ids: set[str],
+                     group_ids: set[str], location_ids: set[str]) -> list[str]:
+    """What is wrong with the real people's marks (real-people.md, 1 and 3): a way's marks by the rule a package's
+    fold also uses (``rules/quest/marks.marks_problem``); a quest's item that is also someone's ware; a fact's or way's
+    ``concerns`` naming nothing of the world; and an authored profile that cannot stand."""
+    from app.apps.rpg.rules.dialogue.profiles import checked_profile
+    from app.apps.rpg.rules.quest.marks import marks_problem, people_named
+
+    found: list[str] = []
+    wares = {offer.item_id for provider in sections.providers for offer in provider.sells if offer.item_id}
+    concerned = npc_ids | group_ids | location_ids
+    for quest in _rows(_mapping(canon).get("quests")):
+        quest = _mapping(quest)
+        earlier: set[str] = set()  # who an earlier step's ways name: whom ``sent_by`` may name
+        for step_index, step in enumerate(_rows(quest.get("steps"))):
+            step = _mapping(step)
+            ways = _rows(step.get("any_of")) or [step.get("all_of") or step.get("conditions")]
+            named: set[str] = set()
+            for index, way in enumerate(ways):
+                conditions = [_mapping(row) for row in _rows(_mapping(way).get("all_of") if isinstance(way, Mapping)
+                                                             and "all_of" in way else way if isinstance(way, list)
+                                                             else [way])]
+                problem = marks_problem(step, index if _rows(step.get("any_of")) else 0, conditions, people=npc_ids,
+                                        items=item_ids, earlier=set(earlier))
+                named |= people_named(conditions)
+                if problem:
+                    found.append(f"play_section_bad_marks:quests:{quest.get('id')}:{step_index}:{index}:{problem}")
+                marks = way_marks(step, index if _rows(step.get("any_of")) else 0)
+                found += [f"play_section_quest_item_sold:quests:{item}" for item in _rows(marks.get("gives"))
+                          if marks.get("needs") == "item" and item in wares]
+                found += [f"play_section_unknown_concern:quests:{row}" for row in _rows(marks.get("concerns"))
+                          if row not in concerned]
+            earlier |= named
+    for knowledge in sections.knowledge:
+        for fact in knowledge.facts:
+            found += [f"play_section_unknown_concern:knowledge:{row}" for row in fact.concerns if row not in concerned]
+    world = {"npcs": dict.fromkeys(npc_ids, {}), "groups": dict.fromkeys(group_ids, {}),
+             "locations": dict.fromkeys(location_ids, {}), "items": [{"id": item} for item in item_ids]}
+    characters = lore_rows(canon, "characters")
+    # A profile names no secret of the world's, anyone's (as the fold checks a written one), not only its own person's.
+    world_secrets = [secret for character in characters for secret in _rows(character.get("secrets"))
+                     if isinstance(secret, str)]
+    for character in characters:
+        if character.get("profile") is None:
+            continue
+        _, reason = checked_profile(_mapping(character.get("profile")), world, world_secrets)
+        if reason:
+            found.append(f"play_section_bad_profile:characters:{character.get('id')}:{reason}")
+    return found
 
 
 def authorship(sections: WorldPlaySections) -> dict[str, str]:

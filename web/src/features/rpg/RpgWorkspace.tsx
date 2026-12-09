@@ -58,7 +58,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const [isPlayerRailCollapsed, setIsPlayerRailCollapsed] = useState(false);
   const [isWorldRailCollapsed, setIsWorldRailCollapsed] = useState(false);
   const [isLiveDataExpanded, setIsLiveDataExpanded] = useState(false);
-  const { characterTab, journalTab, openPanel, openPanelAt, setOpenPanel } = useRpgPlayPanel();
+  const { characterTab, gameMasterTab, journalTab, openPanel, openPanelAt, setOpenPanel } = useRpgPlayPanel();
   // Too narrow to keep the map beside the story: it waits in the World panel.
   const isNarrow = useMediaQuery('(max-width: 1180px)', false, { getInitialValueInEffect: false });
   const [campaignMenuHost, setCampaignMenuHost] = useState<HTMLElement | null>(null);
@@ -430,6 +430,9 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
       jobCards={jobCards}
       onRefreshJobs={() => void invalidateRpgWorkspaceQueries()}
       onPickPerson={talk.pick}
+      onCardAction={selectedLiveSessionId && !createJobMutation.isPending
+        ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
+        : undefined}
       onSelectCommand={selectCommand}
       onToggleAutoplay={() => autoplayMutation.mutate()}
       rpgAssets={rpgAssets}
@@ -464,7 +467,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           isWorldRailCollapsed={isWorldRailCollapsed}
           module={module}
           developerTools={developerTools}
-          onOpenGameMaster={selectedLiveSessionId ? () => setOpenPanel('game-master') : undefined}
+          onOpenGameMaster={selectedLiveSessionId ? () => openPanelAt('game-master') : undefined}
           onOpenSettings={selectedLiveSessionId ? () => setOpenPanel('settings') : undefined}
           onOpenVoices={() => setOpenPanel('voices')}
           onToggleDeveloperTools={toggleDeveloperTools}
@@ -537,7 +540,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               hasCommandError={Boolean(errors.command)}
               isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
               liveSessionId={selectedLiveSessionId ?? ''}
-              onAskGameMaster={() => setOpenPanel('game-master')}
+              onAskGameMaster={() => openPanelAt('game-master', { gameMaster: 'ask' })}
               onQuickAction={(action) => (action.card && selectedLiveSessionId
                 ? createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card })
                 : selectCommand(action.command))}
@@ -579,7 +582,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         onChange={(panel) => openPanelAt(panel)}
       >
         <RpgPlayPanelContent
-          characterTab={characterTab}
+          characterTab={characterTab} gameMasterTab={gameMasterTab}
           heroSummary={heroSummary}
           journal={{
             journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents, worldChanges,

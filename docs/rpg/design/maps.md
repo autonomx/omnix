@@ -121,7 +121,9 @@ never empty.
 - Places the world puts in no region (an opening's added rooms and edges) stand in the region of the place they
   are named after, else of the place their road leads from (`map_drawn.housed_graph`), not in a region of their own.
   The play screen's map card draws the map of where the hero stands, small (`RpgMapThumbnail.tsx`: the last map of
-  `/map-chain`, with the hero's marker); a campaign without drawn maps keeps the card's label.
+  `/map-chain`, with the hero's marker); a campaign without drawn maps keeps the card's label. It zooms and pans
+  like the room's grid (`RpgGridMinimap.tsx`), names a place under the pointer, and its globe icon shows the map
+  one level above instead (the chain's last but one: a room's district, a town's region) and back; browsing only.
   The turn's own map record (`map_state.current_map_id`) is left as the turn writes it (it can still name the old
   `region:generated:world` for such a room): the map dialog opens at `/map-chain`, and uses that id only for a
   campaign with no drawn maps.

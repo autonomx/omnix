@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `fc9176189eb7ed4c67869a692f8d300c1d20d4e1f056badec735fd28ac0f7f0a`
+Bundle SHA-256: `0bf61355c36942d2b3ae6e25b393444032b61cba2a3bb698401e51528d8acbe1`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -23,8 +23,8 @@ The import is an authoring world with all lore topics ready. It intentionally do
 Three files beside the catalogue are applied when the bundle is built (`materialize.py`):
 
 - `lore-additions.json`: lore the catalogue lacks, appended to its topics. Three people at Black Rain Station (Ines
-  Okoro, a guide who will join the hero; Pell Sato, a platform vendor; Dex Marlowe, a bunkhouse keeper) and two
-  consumables (the Stim Patch and the Ration Bar). A gentle opening for new players, Last Call at the Undertone, and
+  Okoro, a guide who will join the hero; Pell Sato, a platform vendor; Dex Marlowe, a bunkhouse keeper), two
+  consumables (the Stim Patch and the Ration Bar) and the Clean Licence Frame Oren Pike sells. A gentle opening for new players, Last Call at the Undertone, and
   its intro quest, A Clean Signal.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
   Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
@@ -34,8 +34,12 @@ Three files beside the catalogue are applied when the bundle is built (`material
   contract had no objective to offer and completed by visiting its places. Each person's routine (where they are and
   their lore's goal, with word of it after a day) and what they know: what they say openly, and the trouble they are
   in now, told without their hidden truth and marked as a hook, so a game master's story can start from it or from a
-  promise to help with a goal (`docs/rpg/design/dynamic-quests.md`). The other sections are still inferred from the
-  lore.
+  promise to help with a goal (`docs/rpg/design/dynamic-quests.md`). What costs people something is marked
+  (`docs/rpg/design/real-people.md`): what Pell saw of the body is weighed, so he asks before he tells it; the frame
+  of A Clean Signal is an item Oren sells at 6 silver, with Brother Static's referral, and Brother Static wants it
+  in hand; Mara keeping the coldcase and Tamsin running the trace in Borrowed Face are work they ask something for.
+  People's profiles are written for the world when they are first met. The other sections are still inferred from
+  the lore.
 - `known-at-start.json`: what anyone in Vesper-9 knows when a campaign begins, so the Lore tab opens with it: the
   overview page and entries of the setting, history, districts, organizations, cultures, technology, gear, roles and
   laws as public, networks and threats as partially known, and the places' overview page. People, quests, crises,

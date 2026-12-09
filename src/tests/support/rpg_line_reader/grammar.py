@@ -572,6 +572,16 @@ def _parse_clause(  # noqa: C901 - one rule table
     if _has(words, "rest", "sleep", "nap", "lie down", "take a break", "camp", "doze", "catch my breath"):
         return _candidate("rest", None, 0.85, "rests")
 
+    asks = scene.of("ask")
+    if asks and _starts(words, "pay") and not _has(words, "pay for", "toll", "fine"):
+        # Paying what someone here asks (real-people.md, 2): the ask of the person named, else the one ask here.
+        person = _first(words, scene, "person", here=True)
+        named = person.entity.names[0].split()[0].casefold() if person and person.entity.names else ""
+        chosen = [ask for ask in asks if named and any(named in name.casefold() for name in ask.names)] or (
+            asks if len(asks) == 1 else [])
+        if len(chosen) == 1:
+            return IntentCandidate(family="pay", target_id=chosen[0].entity_id, target_kind="ask", confidence=0.9,
+                                   reason="pays")
     offer = _first(words, scene, "offer")
     if _has(words, "rent", "book", "buy", "purchase", "order") or _starts(
             words, "get me", "sell me", "pay for", "i will take", "one", "two", "give me") or (

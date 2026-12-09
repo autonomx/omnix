@@ -26,13 +26,27 @@ def _labels(rows) -> list[str]:
 def test_outside_a_fight_a_quest_a_sellers_wares_the_roads_and_a_look() -> None:
     offered = suggestions(_document())
     # The people here are no cards (2026-12-06): the play screen names them, to pick whom a line is said to.
-    assert _labels(offered) == ["Take on Rats", "See Orik's wares", "Go to The Road",
-                                "Look around", "Rest", "Wait", "Status"]  # and the cards always on offer (EV-9)
+    assert _labels(offered) == ["Take on Rats", "See Orik's wares", "Look around",
+                                "Go to The Road", "Rest", "Wait", "Status"]  # and the cards always on offer (EV-9)
     assert offered[0].command == "I accept the quest Rats."
     # Each is a card: the reading it plays, with no model call (EV-9).
     assert [row.action for row in offered[:2]] == [
         {"family": "quest", "target_id": "q"}, {"family": "buy", "second_target_id": "npc:orik"}]
     assert offered[4].action == {"family": "rest", "slots": {"rest": "while"}}
+    # Where the play screen files each (the playtest: too many in one row): the story, the roads, the rest.
+    assert [row.group for row in offered] == ["story", "more", "more", "go", "more", "more", "more"]
+
+
+def test_every_road_out_is_offered_apart_from_the_scenes_own() -> None:
+    """The scene's own are at most six; the roads out are all offered, filed under Go, each once."""
+    document = _document()
+    world = document["simulation_state"]["world_model"]
+    here = document["simulation_state"]["player_state"]["location_id"]
+    for index in range(4):
+        world["locations"][f"loc:far:{index}"] = {"name": f"Far {index}"}
+        world.setdefault("routes", []).append({"from": here, "to": f"loc:far:{index}"})
+    roads = [row.label for row in suggestions(document) if row.group == "go"]
+    assert roads == ["Go to The Road", "Go to Far 0", "Go to Far 1", "Go to Far 2", "Go to Far 3"]
 
 
 def test_in_a_fight_its_moves_and_before_blows_the_ways_out_of_it() -> None:
@@ -104,4 +118,69 @@ def test_what_the_heros_quests_ask_now_comes_first() -> None:
     far = suggestions(_document(quest_state={"quests": [quest({"reach": "loc:far"}, [])]}))
     assert _labels(far)[0] == "Go to Far"  # set out for it: the journey goes by its roads
     orik = suggestions(_document(quest_state={"quests": [quest({"talk": "npc:orik"}, [])]}))
-    assert _labels(orik)[0] == "Talk to Orik" and "Talk to Liora" not in _labels(orik)  # the step's, first
+    asked = orik[0]
+    assert (asked.label, asked.command, asked.group, asked.quest) == (
+        "Ask Orik about Main", "I ask Orik about Main.", "story", "Main")  # the step's, first
+    # The card names the step it answers (EV-3), so what is said counts for it, with no model call.
+    assert asked.action == {"family": "talk", "target_id": "npc:orik", "slots": {"step": "q:main|s|0"}}
+    assert not any("Liora" in label for label in _labels(orik))
+
+
+def _active(title: str, quest_id: str, step: dict, **quest) -> dict:
+    return {"quest_id": quest_id, "title": title, "status": "active", "progress": {"stage": 0},
+            "steps": [{"id": "s", "summary": "Do it", "all_of": [step]}], **quest}
+
+
+def test_a_step_naming_someone_away_offers_the_road_to_them_and_a_thing_held_to_hand_over() -> None:
+    """The playtest: "Bring the frame back to Brother Static at the Undertone" offered nothing while he was away."""
+    away = {"npc:static": {"name": "Brother Static", "location_id": "loc:road"}}
+    document = _document(quest_state={"quests": [
+        _active("A Clean Signal", "q:signal", {"give": "item:frame", "target": "npc:static"}),
+        _active("Borrowed Face", "q:face", {"talk": "npc:static"})]},
+        hero_knowledge={"entries": {"loc:road": {"kind": "heard_of"}}},
+        player_state={"location_id": "loc:inn",
+                      "inventory_state": {"items": [{"item_id": "item:frame", "name": "the frame"}]}})
+    document["simulation_state"]["world_model"]["npcs"].update(away)
+    story = [row for row in suggestions(document) if row.group == "story"]
+    # Both quests' steps lead to him: one road, filed under the first quest that asks it.
+    assert [(row.label, row.quest) for row in story] == [("Go to The Road", "A Clean Signal")]
+    # Here, the frame is handed to him (the give step) and he is asked about the other quest (the talk step).
+    document["simulation_state"]["present_npc_state"]["present_npc_ids"].append("npc:static")
+    here = {row.label: row for row in suggestions(document) if row.group == "story"}
+    assert here["Give the frame to Brother Static"].action == {
+        "family": "give", "target_id": "item:frame", "second_target_id": "npc:static"}
+    assert "Ask Brother Static about Borrowed Face" in here
+    # Without the frame there is nothing to hand over; a place the hero has never heard of is no road to offer.
+    document["simulation_state"]["player_state"]["inventory_state"] = {"items": []}
+    document["simulation_state"]["present_npc_state"]["present_npc_ids"].remove("npc:static")
+    document["simulation_state"]["hero_knowledge"] = {"entries": {}}
+    assert [row.label for row in suggestions(document) if row.group == "story"] == []
+
+
+def test_the_one_the_hero_talks_to_brings_up_their_quests() -> None:
+    """From the conversation: the person talked to is asked after the quest they gave, and offers theirs first."""
+    document = _document(quest_state={"quests": [
+        _active("Rats in the cellar", "q:rats", {"fact": "rats_gone"}, giver_id="npc:orik"),
+        {"quest_id": "q:far", "title": "Far errand", "status": "available", "offered_by": "npc:someone"},
+        {"quest_id": "q:liora", "title": "Liora's song", "status": "available", "offered_by": "npc:liora"}]})
+    document["runtime_state"] = {"dialogue_focus": {"target_id": "npc:liora"}}
+    assert [row.label for row in suggestions(document) if row.group == "story"] == ["Take on Liora's song"]
+    document["runtime_state"] = {"dialogue_focus": {"target_id": "npc:orik"}}
+    labels = [row.label for row in suggestions(document) if row.group == "story"]
+    assert labels == ["Ask Orik about Rats in the cellar", "Take on Far errand"]
+
+
+def test_replies_to_the_one_who_just_answered_lead_the_story_and_fill_the_players_line() -> None:
+    """What the hero might say next (dialogue.md, "Replies"; owner, 2026-12-08): first in the story's menu, before what
+    the quests ask, naming whom they answer; no action, so picking one puts its words in the line to edit."""
+    document = _document(quest_state={"quests": [
+        _active("Rats in the cellar", "q:rats", {"fact": "rats_gone"}, giver_id="npc:orik")]})
+    document["runtime_state"] = {"dialogue_focus": {"target_id": "npc:orik"}}
+    replies = ("I grew up on the salt flats.", "Who else has seen my double?")
+    story = [row for row in suggestions(document, replies=replies, replying_to="npc:orik") if row.group == "story"]
+    assert [row.label for row in story] == [*replies, "Ask Orik about Rats in the cellar"]
+    assert all(row.reply_to == "Orik" and row.action == {} and row.command == row.label for row in story[:2])
+    assert story[2].reply_to == ""
+    # Offered only to the one the hero is still talking with.
+    stale = suggestions(document, replies=replies, replying_to="npc:liora")
+    assert not any(row.reply_to for row in stale)

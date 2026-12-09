@@ -1128,8 +1128,34 @@ class RpgLoreEntryLinks(TypedDict, total=False):
     lore: Required[list[RpgLoreLink]]
 
 
+class RpgLoreMemory(TypedDict, total=False):
+    """Something a person remembers of the hero (Q-75), with its day; a promise's standing when it is one."""
+
+    day: Required[int]
+    text: Required[str]
+    promise: str
+
+
+class RpgLoreQuestFrom(TypedDict, total=False):
+    title: Required[str]
+    status: Required[str]
+
+
+class RpgLoreWithYou(TypedDict, total=False):
+    """A person and the hero, as the hero could tell it: how they take the hero (friendly, neutral or wary), whether
+    they know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests."""
+
+    regard: Required[str]
+    knows_your_name: Required[bool]
+    remembers: Required[list[RpgLoreMemory]]
+    dealings: Required[list[str]]
+    sells: Required[list[str]]
+    quests: Required[list[RpgLoreQuestFrom]]
+
+
 class RpgLoreEntryView(TypedDict, total=False):
-    """What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward."""
+    """What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward; for a
+    person, also how they and the hero stand (``with_you``)."""
 
     entry_id: Required[str]
     family: Required[str]
@@ -1137,6 +1163,7 @@ class RpgLoreEntryView(TypedDict, total=False):
     lore: Required[dict[str, str]]
     learned: Required[RpgLoreLearned]
     links: Required[RpgLoreEntryLinks]
+    with_you: RpgLoreWithYou
 
 
 class RpgLoreDraft(TypedDict, total=False):
@@ -1175,3 +1202,13 @@ class RpgLoreEntryResponse(TypedDict, total=False):
     ok: Required[bool]
     session_id: Required[str]
     entry: Required[RpgLoreEntryView]
+
+
+class RpgItemDescriptionResponse(TypedDict, total=False):
+    """A thing's description written by the model (Q-129): ``description`` when ready, ``pending`` while written."""
+
+    ok: Required[bool]
+    session_id: Required[str]
+    item_id: Required[str]
+    description: Required[str]
+    pending: Required[bool]

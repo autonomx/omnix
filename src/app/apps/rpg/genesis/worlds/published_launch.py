@@ -495,14 +495,16 @@ def _main_story(world: Mapping[str, Any], canon: Mapping[str, Any],
     world's own arc, checked against the canon it is launched from (one that no longer fits is left out)."""
     from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY, ArcRefused, checked_main_story, clean_premise
 
+    from .author_main_story import story_canon
+
     premise = clean_premise(dict(new_game or {}).get("main_story_premise"))
     raw = _record(_record(world.get("metadata")).get(MAIN_STORY_KEY))
     if not raw:
         return premise, None
     try:
-        return premise, checked_main_story(raw, canon)
+        return premise, checked_main_story(raw, story_canon(canon))
     except ArcRefused as exc:
-        logging.getLogger(__name__).info("rpg_main_story_left_out world=%s reason=%s", world.get("world_id"), exc)
+        logging.getLogger(__name__).info("rpg_main_story_left_out world=%s reason=%s", world.get("id"), exc)
         return premise, None
 
 

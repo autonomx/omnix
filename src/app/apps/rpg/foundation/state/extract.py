@@ -185,7 +185,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",
-    "dialogue_exchanged": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",
+    "dialogue_exchanged": "npcs", "hero_name_heard": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",
     "combat_advanced": "combat", "companion_hp_changed": "party", "level_reached": "player",
     "defeat_recorded": "player", "campaign_ended": "meta", "whereabouts_changed": "npcs",
     "regard_changed": "npcs", "resources_changed": "player", "ability_used": "player", "hotbar_changed": "player", "interaction_recorded": "interactions", "interactions_replayed": "interactions",
@@ -206,6 +206,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "fact_effects_added": "world",
     # A town's made people (population.md): the world's rows, and a light person made full.
     "population_folded": "world", "person_deepened": "world",
+    "person_profiled": "npcs", "ask_made": "npcs", "ask_met": "npcs", "ask_granted": "npcs", "ask_closed": "npcs",
+    "manner_landed": "npcs", "threat_answered": "npcs", "conversation_ended": "npcs",
     # Wayside encounters (encounters.md, Q-86 to Q-90): the region's deck and the encounter are the world's.
     "wayside_card_added": "world", "encounter_opened": "world", "encounter_advanced": "world",
     "encounter_ended": "world",

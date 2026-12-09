@@ -73,6 +73,9 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         # the town the hero stands in is only partly folded in (population.md, 2 and 4).
         if changes & {"location_changed", "revision_restored"} or turn_count_of(document) <= 1 or _partly_peopled(document):
             queue_people(session_id, document, revision)
+        if changes & {"location_changed", "presence_changed", "companion_joined", "person_profiled"} \
+                or turn_count_of(document) <= 1:
+            queue_profiles(session_id, document, revision)
         queue_stories(session_id, rows, document, revision)
         queue_deepening(session_id, rows, document, revision)
         queue_arcs(session_id, document, revision)
@@ -158,6 +161,21 @@ def queue_people(session_id: str, document: Mapping[str, Any], revision: int) ->
         logger.warning("rpg_game_master_people_enqueue_failed session=%s", session_id, exc_info=True)
 
 
+def queue_profiles(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """The job that gives the people present a profile when they have none in the campaign (real-people.md, 1),
+    keyed by who wants one, so the same wait is not asked twice a revision."""
+    try:
+        from app.apps.rpg.foundation.state import access as sections
+        from app.apps.rpg.genesis.worlds.person_profile_authoring import wanting
+
+        people = wanting(sections.simulation_state_of(document) or {})
+        if people:
+            enqueue_game_master(session_id, revision, "profiles", key=f"{JOB_TYPE}:profiles:{session_id}:{revision}",
+                                priority=PEOPLE_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_profiles_enqueue_failed session=%s", session_id, exc_info=True)
+
+
 def _partly_peopled(document: Mapping[str, Any]) -> bool:
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules.population import complete, peopled
@@ -205,6 +223,11 @@ def fill_areas_at_launch(session_id: str) -> None:
         if document:
             revision = int(sections.state_revision_of(sections.runtime_state_of(document)) or 0)
             fill_areas_ahead(session_id, document, revision, at_launch=True)
+            # The opening scene's people: the profiles the world has, given at once; the rest written by the job.
+            from app.apps.rpg.genesis.worlds.person_profile_authoring import profiles_at_launch
+
+            profiles_at_launch(session_id, document)
+            queue_profiles(session_id, document, revision)
             queue_arcs(session_id, document, revision)  # a main story's first act, or a premise's first call
     except Exception:
         logger.warning("rpg_game_master_launch_fill_failed session=%s", session_id, exc_info=True)
@@ -244,6 +267,10 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             from app.apps.rpg.genesis.worlds.population_authoring import people_for_arrival
 
             report = people_for_arrival(request.session_id, document, request.revision)
+        elif document and request.why == "profiles":
+            from app.apps.rpg.genesis.worlds.person_profile_authoring import profiles_for_present
+
+            report = profiles_for_present(request.session_id, document, request.revision)
         elif document and request.why.startswith("deepen:"):
             from app.apps.rpg.narration.game_master.deepen_call import deepen
 
@@ -279,5 +306,5 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
 
 
 __all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_arcs", "queue_deepening", "queue_people",
-           "queue_stories", "queue_wayside", "run_game_master_job",
+           "queue_profiles", "queue_stories", "queue_wayside", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

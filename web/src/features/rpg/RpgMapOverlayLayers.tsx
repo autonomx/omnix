@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   RpgMapDefinition,
   RpgMapFogPolygon,
@@ -7,7 +7,9 @@ import type {
   RpgMapOverlay,
   RpgMapRouteGeometry,
   RpgMapRouteOverlay,
+  RpgMapTerrain,
 } from './api/rpgMapClient';
+import { fitMapLabels } from './rpgMapLabelFit';
 import { rpgMapMarkerTooltipId } from './RpgMapPeople';
 import { layoutMarkerLabels, type RpgMapMarkerLabelPlacement } from './rpgMapMarkerLabels';
 
@@ -106,16 +108,56 @@ export function RpgMapRouteLayer({ definition, overlay }: { definition: RpgMapDe
   );
 }
 
-export function RpgMapLabelLayer({ labels }: { labels: RpgMapLabelDefinition[] }) {
+/**
+ * The map's names. In a building (``terrain``, an interior's grid), a name is shrunk to fit its room and the names
+ * beside it, measured as the browser draws it: rooms' names never run into each other or over the walls.
+ */
+export function RpgMapLabelLayer({ labels, terrain = null }: { labels: RpgMapLabelDefinition[]; terrain?: RpgMapTerrain | null }) {
+  const sorted = useMemo(
+    () => [...labels].sort((left, right) => right.priority - left.priority || left.id.localeCompare(right.id)),
+    [labels],
+  );
+  const textRefs = useRef(new Map<string, SVGTextElement>());
+  const [scales, setScales] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [fontsReady, setFontsReady] = useState(0);
+
+  // A web font that arrives late changes the names' widths: measure again once the fonts are in.
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) setFontsReady((count) => count + 1); });
+    return () => { live = false; };
+  }, []);
+
+  useLayoutEffect(() => {
+    const measured = sorted.flatMap((label) => {
+      const text = textRefs.current.get(label.id);
+      const width = text?.getComputedTextLength?.() ?? 0;
+      return width > 0 ? [{ id: label.id, x: label.x, y: label.y, width, height: text?.getBBox?.().height ?? 0 }] : [];
+    });
+    const next = fitMapLabels(measured, terrain);
+    setScales((current) => (sameScales(current, next) ? current : next));
+  }, [sorted, terrain, fontsReady]);
+
   return (
     <g data-map-layer="labels">
-      {[...labels].sort((left, right) => right.priority - left.priority || left.id.localeCompare(right.id)).map((label) => (
-        <text className="rpg-map-label" data-map-label-id={label.id} key={label.id} x={label.x} y={label.y}>
-          {label.text}
-        </text>
-      ))}
+      {sorted.map((label) => {
+        const scale = scales.get(label.id);
+        return (
+          <text className="rpg-map-label" data-map-label-id={label.id} key={label.id} x={label.x} y={label.y}
+            ref={(node) => { if (node) textRefs.current.set(label.id, node); else textRefs.current.delete(label.id); }}
+            transform={scale ? `translate(${label.x} ${label.y}) scale(${scale}) translate(${-label.x} ${-label.y})` : undefined}>
+            {label.text}
+          </text>
+        );
+      })}
     </g>
   );
+}
+
+function sameScales(left: ReadonlyMap<string, number>, right: ReadonlyMap<string, number>): boolean {
+  if (left.size !== right.size) return false;
+  for (const [id, scale] of right) if (Math.abs((left.get(id) ?? 0) - scale) > 0.001) return false;
+  return true;
 }
 
 export function RpgMapMarkerLayer({ activeMarkerId = null, markers, onActiveMarkerChange }: {

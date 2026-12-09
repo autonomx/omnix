@@ -137,7 +137,8 @@ describe('RpgMapSurface', () => {
     const brindle = await screen.findByRole('img', { name: 'Brindle Gearwing npc marker' });
     await waitFor(() => {
       fireEvent.mouseEnter(brindle);
-      expect(screen.getByRole('tooltip')).toHaveTextContent('Soot to the elbows. Talks to her tools.');
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Soot to the elbows.');
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('Talks to her tools.');
     });
     expect(screen.getByRole('tooltip')).toHaveTextContent('Tinker');
     expect(brindle).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);

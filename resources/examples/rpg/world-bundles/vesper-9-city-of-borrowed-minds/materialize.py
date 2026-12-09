@@ -149,11 +149,18 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     # (play-sections.json: the world editor's draft, written into the revision when the world is published).
     additions = _read_json(source_dir / "lore-additions.json").get("topics", {})
     sections = _read_json(source_dir / "play-sections.json")
+    # What the world's facts change (fact-effects.json), the main story's epic fact among them (main-story.md, 2b).
+    effects = _read_json(source_dir / "fact-effects.json").get("fact_effects", [])
+    if effects:
+        sections = {**sections, "fact_effects": [*sections.get("fact_effects", []), *effects]}
     if sections:
         metadata["play_sections"] = {"document": sections}
     tree = _read_json(source_dir / "progression-tree.json")  # the world's growth tree (ability-trees.md)
     if tree:
         metadata["progression_tree"] = tree
+    story = _read_json(source_dir / "main-story.json")  # the author's main story (main-story.md, Q-99)
+    if story:
+        metadata["main_story"] = story
     # What a player knows at the start (known-at-start.json): the rest stays game-master canon until play reveals it.
     known_at_start = _read_json(source_dir / "known-at-start.json").get("topics", {})
     topics: list[dict[str, Any]] = []

@@ -196,6 +196,11 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
                                      *_role_names(role.casefold())), npc_id in present,
             **({"topics": tuple(speaker_topics(state, npc_id)), "steps": tuple(open_steps(state, npc_id))}
                if npc_id in present else {}))
+    from app.apps.rpg.rules.dialogue.asks import ask_name, unresolved_asks_of
+
+    for npc_id in sorted(present):  # what people here ask of the hero, open or met (real-people.md, 2): to pay
+        for row in unresolved_asks_of(state, npc_id):
+            add(_s(row.get("ask_id")), "ask", ask_name(state, row), True)
     for creature_id, creature in _d(_d(state.get("campaign_mechanics")).get("creatures")).items():
         # What it is weak to, as names a line may use (EV-2): the reading names the weakness; no words are matched.
         weak = tuple((_s(_d(row).get("trigger_tag")), ", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))))

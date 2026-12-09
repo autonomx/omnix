@@ -41,7 +41,7 @@ def checked_main_story(raw: Mapping[str, Any], canon: Mapping[str, Any]) -> dict
     title, premise, question = text("title", 120), text("premise", 600), text("question", 300)
     if not title or not premise or not question:
         raise ArcRefused("a main story has a title, a premise and a question")
-    ids = {canon_id(row): family for family in ("factions", "groups", "npcs", "people", "pressures")
+    ids = {canon_id(row): family for family in ("factions", "groups", "characters", "npcs", "people", "pressures")
            for row in _l(canon.get(family)) if canon_id(row)}
     force = _d(raw.get("force"))
     force_id = _s(force.get("id"))
@@ -56,8 +56,9 @@ def checked_main_story(raw: Mapping[str, Any], canon: Mapping[str, Any]) -> dict
     if any(fact not in facts for fact in epic):
         raise ArcRefused("an epic fact is one the world's fact effects answer")
     return {"title": title, "premise": premise, "question": question,
-            "force": {"id": force_id, "kind": {"factions": "group", "groups": "group", "npcs": "person",
-                                                "people": "person", "pressures": "pressure"}[ids[force_id]],
+            "force": {"id": force_id, "kind": {"factions": "group", "groups": "group", "characters": "person",
+                                                "npcs": "person", "people": "person",
+                                                "pressures": "pressure"}[ids[force_id]],
                       "aims": _s(force.get("aims"))[:300], "hidden_aims": _s(force.get("hidden_aims"))[:300]},
             "opening": opening, "epic_facts": epic, **({"tone": text("tone", 200)} if text("tone", 200) else {})}
 

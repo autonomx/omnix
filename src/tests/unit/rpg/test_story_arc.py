@@ -161,6 +161,23 @@ def test_an_authors_main_story_is_checked_against_the_canon() -> None:
             checked_main_story({**MAIN_STORY, **bad}, canon)
 
 
+def test_a_main_story_s_force_and_opening_may_be_written_only_as_lore() -> None:
+    """A world written as lore (Vesper-9) keeps its groups, people and quests among its entities; an authored world
+    keeps its people as ``characters``. Either is a force the check finds."""
+    from app.apps.rpg.genesis.worlds.author_main_story import story_canon
+
+    effects = [{"when": {"gate_fate": "sealed"}}]
+    authored = {"characters": [{"id": MALREC}], "fact_effects": effects}
+    assert checked_main_story(MAIN_STORY, authored)["force"]["kind"] == "person"
+    lore = {"entities": [{"id": "ent:groups:board", "kind": "group", "name": "The Board"},
+                         {"id": "ent:quests:first", "kind": "quest", "name": "First Night"}], "fact_effects": effects}
+    story = {**MAIN_STORY, "force": {"id": "ent:groups:board"}, "opening": ["ent:quests:first"]}
+    with pytest.raises(ArcRefused):
+        checked_main_story(story, lore)
+    checked = checked_main_story(story, story_canon(lore))
+    assert (checked["force"]["kind"], checked["opening"]) == ("group", ["ent:quests:first"])
+
+
 def test_the_main_thread_begins_from_the_authors_arc_or_the_players_premise_and_not_otherwise() -> None:
     document = _document()
     assert begin_main_story(_sim(document), main_story=None, premise="", revision=0) == []

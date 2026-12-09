@@ -8,7 +8,7 @@ import {
   useLatestRpgTurnDiagnostics,
 } from './rpgTurnDiagnostics';
 import { storyMessageIdentity, useRpgTurnUiMessages } from './rpgTurnUiStore';
-import { RpgLinkedText } from './rpgLoreLinks';
+import { RpgLinkedText, useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
@@ -34,6 +34,7 @@ interface RpgStorySceneProps {
 
 export function RpgStoryScene({ children, developerTools = false, heroSummary, recentEvents, selectedSessionSummary, stage, storyMessages = [], timeLabel }: RpgStorySceneProps) {
   const isPreview = selectedSessionSummary.source === 'preview';
+  const loreLinks = useRpgLoreLinks();
   const visibleStoryMessages = useRpgTurnUiMessages(selectedSessionSummary.id, [...storyMessages]);
   const diagnostics = useLatestRpgTurnDiagnostics(selectedSessionSummary.id);
   const showDiagnostics = developerTools || rpgDiagnosticsEnabled();
@@ -116,7 +117,13 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, r
                 {message.avatar}
               </span>
               <div>
-                <strong>{message.speaker}</strong>
+                <strong>
+                  {/* A person's name opens who they are, and how they and the hero stand (their lore card). */}
+                  {message.tone === 'npc' && message.speakerId && message.speakerId !== 'narrator' && loreLinks ? (
+                    <button className="rpg-lore-entry-speaker" onClick={() => loreLinks.open(message.speakerId ?? '')}
+                      title={`About ${message.speaker}`} type="button">{message.speaker}</button>
+                  ) : message.speaker}
+                </strong>
                 {isSpeakable(message) ? (
                   <RpgSpeakButton lineKey={lineKey(message)} speaker={message.speaker}
                     onPlay={() => void speakResponse(selectedSessionSummary.id, spokenBlocks(message), [lineKey(message)])

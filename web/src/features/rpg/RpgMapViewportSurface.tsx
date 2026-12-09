@@ -309,7 +309,7 @@ export function RpgMapViewportSurface({
               />
             ) : null}
             {layers.markers ? <RpgMapMarkerLayer activeMarkerId={activeMarkerId} markers={overlay.markers} onActiveMarkerChange={setActiveMarkerId} /> : null}
-            {layers.labels ? <RpgMapLabelLayer labels={definition.labels} /> : null}
+            {layers.labels ? <RpgMapLabelLayer labels={definition.labels} terrain={definition.level === 'interior' ? definition.terrain : null} /> : null}
             {layers.fog ? <RpgMapFogLayer polygons={overlay.fog_polygons ?? []} /> : null}
           </g>
         </svg>

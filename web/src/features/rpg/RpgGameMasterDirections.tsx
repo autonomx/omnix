@@ -6,7 +6,8 @@ import type { components } from './api/generated';
 type GameMasterDirection = components['schemas']['RpgGameMasterDirection'];
 
 const DIRECTION_LENGTH = 300;
-const STANDING = new Set(['waiting', 'taken_up', 'could_not']);
+/** A direction still standing: the player may withdraw it, and the panel counts it on its tab. */
+export const STANDING = new Set(['waiting', 'taken_up', 'could_not']);
 
 // Where a direction stands, as the player reads it: never what the game master planned (Q-54).
 function standsAs(direction: GameMasterDirection): string {
@@ -74,7 +75,7 @@ export function RpgGameMasterDirections({ directions, onChanged, sessionId }: Rp
   };
 
   return (
-    <section aria-labelledby="rpg-gm-directions-title" className="rpg-gm-directions">
+    <section aria-labelledby="rpg-gm-directions-title" className="rpg-gm-card rpg-gm-directions">
       <form onSubmit={(event) => void give(event)}>
         <label htmlFor="rpg-gm-direction" id="rpg-gm-directions-title">Tell the game master what you want next</label>
         <textarea
@@ -85,7 +86,10 @@ export function RpgGameMasterDirections({ directions, onChanged, sessionId }: Rp
           rows={2}
           value={text}
         />
-        <button disabled={busy || !text.trim()} type="submit">{busy ? 'Noting…' : 'Give direction'}</button>
+        <div className="rpg-gm-form-foot">
+          <button disabled={busy || !text.trim()} type="submit">{busy ? 'Noting…' : 'Give direction'}</button>
+          <small aria-hidden="true">{text.length}/{DIRECTION_LENGTH}</small>
+        </div>
       </form>
       {error ? <p className="rpg-gm-error" role="alert">{error}</p> : null}
       {directions.length ? (

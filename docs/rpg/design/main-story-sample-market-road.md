@@ -4,8 +4,9 @@ Status: **first draft, 2026-12-09, for the owner's review** (Q-99); revised the 
 owner decided its open question: the bundle gains two factions and a history topic (section 1). The
 starter town is the smallest bundled world: one town, a trade road, an abandoned quarry, a mountain pass and a northern
 keep. The draft follows `main-story.md` and the approved Aurelia sample's shape (Q-122): the author's arc (part 1) is
-what the bundle would carry under `main_story`; act 1 is written in full; the later acts are summaries (Q-92).
-Nothing here is in the bundle yet.
+what the bundle carries under `main_story`; act 1 is written in full; the later acts are summaries (Q-92).
+The author's arc and its bundle content (section 1) are in the bundle since 2026-12-09 (`the-market-road/world.source.json`);
+acts are written in play, so the rest stays a sample.
 
 It was drafted from the starter town's public canon (`world.source.json` as built). Its people's secrets were read only
 to make sure nothing here restates or contradicts them. Those secrets already settle where the sealed crates come from,
@@ -50,10 +51,15 @@ is waking, the dark beacon at the Northern Watch, and the Frostbound Relic.
   harmless, but the act writer sees that pressure fall during play.
 
 **What this draft needs beyond the plan's rules:**
-- **Bundle content (Q-99):**
-  - a world fact `ward_fate` with three world fact effects (one per value) that move the three pressures;
+- **Bundle content (Q-99), built:**
+  - a world fact `ward_fate`, with fact effects for each value: `renewed` lowers the light in the quarry and the
+    failing ward by 25 and the bandits by 10, and the runes at Glimmerdeep Pass hold a steady light; `broken` raises
+    the light and the ward by 25, and the quarry stands open; `bound` lowers the light by 15 and the ward and the
+    bandits by 10, lamps lit from the quarry hang over Market Square, and the Town Council's standing rises by 20;
   - `hook: true` on Elara's freely shared fact `fact:elara:prices`, so thread C can start from it;
-  - two factions and a history topic (the owner's decision below).
+  - two factions (`faction:market-road:town-council`, `faction:market-road:northern-watch`) and a history topic,
+    Elandra's freely shared `fact:elandra:builders` (topics history, builders, old builders, builders' ward), as the
+    owner decided below.
 - **Tiers in a small world (owner, 2026-12-09: add a faction and history).** The starter town had no factions and no
   history topics, so its National acts could only move pressures and its Ancient acts could add no knowledge. The
   bundle gains:

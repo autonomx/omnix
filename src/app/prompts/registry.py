@@ -82,6 +82,8 @@ PROMPT_MODULES: tuple[str, ...] = (
     "app.apps.rpg.genesis.worlds.map_interior_authoring",
     "app.apps.rpg.genesis.worlds.progression_authoring",
     "app.apps.rpg.genesis.worlds.population_authoring",
+    "app.apps.rpg.genesis.worlds.item_description_authoring",
+    "app.apps.rpg.genesis.worlds.person_profile_authoring",
     "app.apps.rpg.narration.game_master.deepen_call",
     "app.apps.rpg.genesis.worlds.providers.single_pass",
     "app.apps.rpg.genesis.worlds.providers.world_forge_foundation",

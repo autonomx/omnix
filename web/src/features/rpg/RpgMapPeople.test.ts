@@ -9,12 +9,13 @@ describe('the map people tooltip', () => {
   });
 
   it('cuts a long dossier at a word, with an ellipsis, so the tooltip stays on the map', () => {
-    const description = 'A former corporate surgeon who now runs a back-room clinic beneath the nightclub and neutral exchange in the Sump Levels.';
+    const description = 'A former corporate surgeon who now runs a back-room clinic beneath the nightclub and neutral exchange in the Sump Levels, patching up runners, couriers and anyone else who can pay in coin or favours.';
     const personality = 'Warm, practical, and attentive to the needs around a repair as well as the repair itself.';
     const { summary } = personInfoFromDossier({ id: 'npc:b', kind: 'npc', name: 'B', status: 'known', description, personality });
     expect(summary.length).toBeLessThanOrEqual(PERSON_SUMMARY_MAX + 1);
     expect(summary.endsWith('…')).toBe(true);
-    expect(`${description} ${personality}`.startsWith(summary.slice(0, -1))).toBe(true);
+    expect(description.startsWith(summary.slice(0, -1))).toBe(true);
+    expect(summary).not.toContain('Warm, practical'); // who they are is the card's closed section, never a glance
     expect(summary.slice(0, -1)).not.toMatch(/\s$/);
   });
 

@@ -64,6 +64,36 @@ def test_nothing_kept_from_the_hero_is_linked_or_shown() -> None:
     assert "secrets" not in shown and "whisper" not in shown  # no secret field, and no sentence telling one
 
 
+def test_a_persons_card_tells_how_they_and_the_hero_stand() -> None:
+    """The playtest: a click on a speaker's name should tell who they are and how they and the hero stand."""
+    simulation = _simulation()
+    simulation.setdefault("relationship_state", {})[LIORA] = {"trust": 60}
+    simulation.setdefault("dialogue", {})["knows_hero_name"] = [LIORA]
+    simulation["people_memory"] = {LIORA: [
+        {"memory_id": "m1", "day": 1, "kind": "confided", "text": "The hero said they came through the Gate."},
+        {"memory_id": "m2", "day": 3, "kind": "promised", "status": "open", "text": f"The hero promised: {SECRET}."},
+    ]}
+    simulation["trade"] = {"ledger": [{"provider_id": LIORA, "what": "1 × Map", "copper": 50, "deal": "bought"}]}
+    simulation["world_model"].setdefault("offers", {})[LIORA] = [{"label": "Guided walk", "price": {"silver": 2}}]
+    simulation["quest_state"]["quests"].append(
+        {"quest_id": "quest:guide", "title": "Walk with Liora", "status": "active", "giver_id": LIORA})
+    simulation["quest_state"]["quests"].append(
+        {"quest_id": "quest:kept", "title": "Not Yet Offered", "status": "held", "giver_id": LIORA})
+
+    with_you = lore_links.entry_view({"simulation_state": simulation}, LIORA)["with_you"]
+    assert with_you["regard"] == "friendly" and with_you["knows_your_name"] is True
+    assert with_you["sells"] == ["Guided walk"]
+    assert {"title": "Walk with Liora", "status": "active"} in with_you["quests"]
+    assert all(quest["title"] != "Not Yet Offered" for quest in with_you["quests"])  # not offered yet: not shown
+    assert with_you["remembers"][0]["day"] == 3 and with_you["remembers"][0]["promise"] == "open"  # newest first
+    assert "whisper" not in json.dumps(with_you)  # a memory that would tell a secret does not
+    assert with_you["dealings"] == ["You bought 1 × Map from them for 5 silver"]
+    assert "trust" not in json.dumps(with_you)  # how they take the hero, in a word: never a number
+
+    village = lore_links.entry_view({"simulation_state": simulation}, VILLAGE)
+    assert "with_you" not in village  # only a person has one
+
+
 def test_a_draft_never_shows_a_mark_and_a_final_text_loses_no_words() -> None:
     assert lore_links.strip_marks("You see [[Liora Fen|npc:liora-fen]] by [[Starf", draft=True) == "You see Liora Fen by "
     assert lore_links.strip_marks("You meet [[Rhea|npc:rhea and she nods.") == "You meet Rhea and she nods."

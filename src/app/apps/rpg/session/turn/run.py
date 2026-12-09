@@ -54,8 +54,10 @@ _NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "grow", "
                                         "story_arc"})
 
 
-def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str) -> JournalWritten:
+def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int, summary: str,
+             story: str = "") -> JournalWritten:
     from app.apps.rpg.narration.campaign_journal_runtime import advance_campaign_journal_for_turn
+    from app.apps.rpg.rules.routines import hero_location
 
     state = _d(document.get("state"))
     runtime_state = advance_campaign_journal_for_turn(
@@ -71,6 +73,8 @@ def _journal(document: dict[str, Any], *, request: TurnRequest, turn_index: int,
             "metadata": _d(state.get("metadata")),
             "character_identity": _d(state.get("character_identity")),
         },
+        # Where it happened, without quest notices: what a person here is told just happened (real-people.md, 4).
+        happened={"place": hero_location(_d(_sections.simulation_state_of(document))), "text": story},
     )
     return JournalWritten(calendar=_d(_sections.campaign_calendar_of(runtime_state)),
                           journal=_d(_sections.player_journal_of(runtime_state)))
@@ -82,9 +86,11 @@ def _reported(changes: list[StateChange]) -> list[dict[str, Any]]:
             for change in changes]
 
 
-def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tuple[Any, ...] = ()) -> dict[str, Any]:
+def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tuple[Any, ...] = (), *,
+             replies: tuple[str, ...] = (), replying_to: str = "") -> dict[str, Any]:
     """What the play screen offers after the turn (RQ-7.3): suggestions from the scene, and the answers to the
-    game's question when it asked one."""
+    game's question when it asked one. ``replies``: what the hero might say next to ``replying_to`` (an id), who
+    just answered (rules/dialogue/replies.py)."""
     from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
     from app.apps.rpg.session.turn.suggestions import choices, suggestions
 
@@ -99,7 +105,7 @@ def _offered(document: dict[str, Any], planned: PlannedAction | None, asked: tup
         answers = (dealt([Suggestion(label=command, command=command, action=dict(action))
                           for command, action in zip(planned.options, planned.option_actions or ({},) * len(planned.options))])
                    if planned.options else dealt(choices(document, planned.reason)))
-    return {"suggestions": dealt(suggestions(document)), "choices": answers}
+    return {"suggestions": dealt(suggestions(document, replies=replies, replying_to=replying_to)), "choices": answers}
 
 
 def _knowledge(document: dict[str, Any], applied: list[StateChange]) -> tuple[dict[str, Any], list[StateChange]]:
@@ -123,12 +129,14 @@ def turn_consequences(document: dict[str, Any],
     """What the turn led to: the quests of steps it moved on (rules/quest/progress.py), the facts its decisions left
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
-    (rules/arc/turn.py, main-story.md); last, what the world's people saw the hero do,
+    (rules/arc/turn.py, main-story.md); what people asked of the hero, met, granted or closed (rules/dialogue/asks.py,
+    real-people.md); last, what the world's people saw the hero do,
     and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
     strangers who leave the world are gone before anyone remembers anything."""
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
+    from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
@@ -161,6 +169,9 @@ def turn_consequences(document: dict[str, Any],
                  pressure_offers,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
+                 # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the
+                 # last step that can end a quest, so it sees every step done and quest ended this turn
+                 lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), [])):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
@@ -258,7 +269,8 @@ def run_planned_turn(
     lines = [*resolution.lines, *seen, *quest_lines]  # what the hero did, the comings and goings, what it led to
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     if planned.mechanic not in {"clarify", "hotbar"} and not resolution.refused:
-        journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines))
+        journal = _journal(document, request=request, turn_index=turn_index, summary=" ".join(lines),
+                           story=" ".join(_story(lines)))
         document, _ = reduce(document, [journal])
         applied.append(journal)
 
@@ -299,7 +311,8 @@ def run_planned_turn(
             "changes": _reported(applied),
             **({"proposals": folded.reported()} if folded else {}),
             **({"action_result": resolution.action_result} if resolution.action_result else {}),
-            "presentation": _offered(document, planned, resolution.choices),
+            "presentation": _offered(document, planned, resolution.choices, replies=resolution.replies,
+                                     replying_to=_s((resolution.speech or {}).get("speaker_id"))),
         },
         **({"map_events": map_events} if map_events else {}),
         **({"map_instances": maps_made} if maps_made else {}),

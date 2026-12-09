@@ -1,11 +1,53 @@
-import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgStoryScene } from './RpgStoryScene';
 import { previewHeroSummary, previewRecentEvents, previewSessionSummary } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 
 describe('RpgStoryScene', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens a speaker's card from their name: who they are, and how they and the hero stand", async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = decodeURIComponent((typeof input === 'object' && 'url' in input ? input.url : String(input)));
+      if (url.endsWith('/lore/linkable')) return new Response(JSON.stringify({ ok: true, session_id: 'live', entries: [] }));
+      expect(url).toContain('/lore/entries/npc:pell');
+      return new Response(JSON.stringify({ ok: true, session_id: 'live', entry: {
+        entry_id: 'npc:pell', family: 'person', name: 'Pell Sato', lore: { role: 'Kiosk keeper' },
+        learned: { known_as: 'met', told: [], facts: [] }, links: { text: '', lore: [] },
+        with_you: { regard: 'friendly', knows_your_name: false, sells: ['Stim Patch', 'Ration Bar'],
+                    quests: [{ title: 'A Clean Signal', status: 'active' }],
+                    remembers: [{ day: 2, text: 'The hero promised to bring the frame back.', promise: 'open' }],
+                    dealings: ['You bought 1 × Ration Bar from them for 3 copper'] },
+      } }));
+    }));
+    const storyMessages = [
+      { id: 'i:1:npc', interactionId: 'i:1', avatar: 'P', speaker: 'Pell Sato', text: '"Evening."', tone: 'npc' as const,
+        speakerId: 'npc:pell' },
+      { id: 'i:1:narration', interactionId: 'i:1', avatar: 'O', speaker: 'Omnix (Narrator)', text: 'Rain.',
+        tone: 'narrator' as const, messageKind: 'narration', speakerId: 'narrator' },
+    ];
+    renderWithProviders(
+      <RpgLoreLinksProvider sessionId="live">
+        <RpgStoryScene heroSummary={previewHeroSummary} recentEvents={[]}
+          selectedSessionSummary={{ ...previewSessionSummary, id: 'live', source: 'live' }} storyMessages={storyMessages}>
+          <button type="button">Submit RPG turn</button>
+        </RpgStoryScene>
+      </RpgLoreLinksProvider>,
+    );
+
+    const story = screen.getByRole('log', { name: 'Conversation' });
+    expect(within(story).queryByRole('button', { name: 'Omnix (Narrator)' })).toBeNull();  // the narrator is no one
+    fireEvent.click(within(story).getByRole('button', { name: 'Pell Sato' }));
+    const card = await screen.findByRole('region', { name: 'You and Pell Sato' });
+    expect(card).toHaveTextContent('Friendly towards you · does not know your name');
+    expect(card).toHaveTextContent('Sells Stim Patch, Ration Bar');
+    expect(within(card).getByRole('list', { name: 'Quests from Pell Sato' })).toHaveTextContent('A Clean Signal (under way)');
+    await waitFor(() => expect(card).toHaveTextContent('Day 2 The hero promised to bring the frame back. (promise still open)'));
+  });
+
   it('renders the place, the time, the story and its controls, with nothing else around them', () => {
     renderWithProviders(
       <RpgStoryScene

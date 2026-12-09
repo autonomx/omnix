@@ -174,9 +174,10 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
 
 
 def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn_key: str = "",
-          difficulty: int | None = None) -> CheckOutcome:
+          difficulty: int | None = None, ask_id: str = "", subject: str = "") -> CheckOutcome:
     """One check: the roll against the difficulty (the target's, or what the situation sets: ``difficulty``), and what
-    it leads to."""
+    it leads to. ``ask_id`` and ``subject``: the person's ask it is aimed at, or the subject whose ask it makes
+    (``rules/dialogue/disposition.aim``); the ask step reads them from ``CheckResolved``."""
     from app.apps.rpg.rules.settings import check_shift
 
     target_kind, record = _target(simulation, target_id)
@@ -203,7 +204,8 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
         changes, lines = [*changes, *gained, *earned], [*lines, *xp_lines, *hero_lines]
     result: dict[str, Any] = {"kind": kind, "target_id": target_id, "location_id": here, "natural": natural, "bonus": bonus,
               "total": total, "difficulty": difficulty, "margin": margin, "band": band, "skill": skill,
-              "minute": routines.clock(simulation)}
+              "minute": routines.clock(simulation), **({"ask_id": ask_id} if ask_id else {}),
+              **({"subject": subject} if subject else {})}
     return CheckOutcome([CheckResolved(**result), *changes], [roll_line, *lines], minutes=MINUTES + extra, band=band,
                         record=result)
 

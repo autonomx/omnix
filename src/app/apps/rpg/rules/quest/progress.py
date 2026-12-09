@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.quest import director, story
+from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
 
 FAILED_REGARD = -10  # a quest failed costs its giver's trust (quests.md)
@@ -73,16 +74,18 @@ def step_address(quest_id: str, step_id: str, way: int) -> str:
 
 
 def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied: Sequence[StateChange],
-           counts: Mapping[str, int], address: str = "") -> bool:
+           counts: Mapping[str, int], address: str = "", gated: bool = False) -> bool:
     if condition.get("reach"):
         return routines.hero_location(simulation) == _s(condition["reach"])
     if condition.get("talk"):
         # ``about``: the step asks something particular of them (asking the innkeeper about the weather is not asking
         # about the rumor): the line answers it when its reading named this step and way, and the plan accepted it
-        # (EV-3; no word of the line is matched).
+        # (EV-3; no word of the line is matched). A way that needs the person's help (``needs``, real-people.md, 3)
+        # holds only on an exchange that carries its address, which the dialogue plan carries only when the person
+        # gives, it is arranged, or their ask was met: never on "hello".
         about = [_s(word) for word in (_l(condition.get("about")) or [condition.get("about")]) if _s(word)]
         return any(isinstance(change, DialogueExchanged) and change.npc_id == _s(condition["talk"])
-                   and (not about or change.step == address)
+                   and (not (about or gated) or change.step == address)
                    for change in applied)
     if condition.get("hold"):
         wanted = _s(condition["hold"])
@@ -176,9 +179,11 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
         while stage < len(steps):
             ways = step_ways(steps[stage])
             step_id = _s(steps[stage].get("id"))
+            gated = [bool(way_marks(steps[stage], index).get("needs")) for index in range(len(ways))]
             branch = next((index for index, (way, _) in enumerate(ways)
                            if way and all(_holds(condition, simulation, applied, counts,
-                                                 step_address(quest_id, step_id, index)) for condition in way)), None)
+                                                 step_address(quest_id, step_id, index), gated[index])
+                                          for condition in way)), None)
             if branch is None:
                 if stage == first and quest.get("story") is True:  # a failed check of the stage's fails forward
                     fell, said_fell = _failed_forward(quest, steps[stage], simulation, applied, counts)
@@ -197,6 +202,8 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
                     if revealing:  # the truth is out for an ending this same turn selects
                         facts[story.revealed_fact(quest_id)] = {"value": True}
                 changes.extend(_given(simulation, taken))
+            else:  # an authored way that hands something over (real-people.md, 3): on the turn it is taken
+                changes.extend(_given(simulation, way_row(steps[stage], branch)))
             stage += 1
             following = _s(steps[stage].get("summary")) if stage < len(steps) else ""
             changes.append(QuestStepCompleted(quest_id=quest_id, stage=stage, step_id=_s(steps[stage - 1].get("id")),

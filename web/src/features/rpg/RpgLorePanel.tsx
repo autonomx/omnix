@@ -69,7 +69,6 @@ function dossierSummary(dossier: LoreDossier): string {
   const text = dossier.description
     || dossier.sensory_profile
     || dossier.appearance
-    || dossier.personality
     || dossier.public_goal
     || dossier.goals?.[0]
     || dossier.values?.join(', ')
@@ -80,7 +79,6 @@ function dossierSummary(dossier: LoreDossier): string {
 function dossierFacts(dossier: LoreDossier): Array<{ label: string; value: string }> {
   const fields: Array<[string, unknown]> = [
     ['Appearance', dossier.appearance],
-    ['Personality', dossier.personality],
     ['Speech style', dossier.speech_style],
     ['Role', dossier.role],
     ['Location', dossier.location_id],
@@ -482,6 +480,16 @@ export function RpgLorePanel({
               </button>
             </section>
           </section>
+        ) : null}
+
+        {selectedDossier && String(selectedDossier.personality ?? '').trim() ? (
+          // Who they are is the player's to open, not the hero's to know at a glance (real-people.md, 5, Q-134).
+          <details style={{ marginTop: 18 }}>
+            <summary>What they're like</summary>
+            <p style={{ margin: '6px 0 0', opacity: 0.82 }}>
+              {Array.isArray(selectedDossier.personality) ? selectedDossier.personality.join(', ') : String(selectedDossier.personality)}
+            </p>
+          </details>
         ) : null}
 
         {selectedDossier && dossierFacts(selectedDossier).length > 0 ? (

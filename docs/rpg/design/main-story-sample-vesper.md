@@ -4,8 +4,9 @@ Status: **first draft, 2026-12-09, for the owner's review** (Q-99); revised the 
 owner kept its force (section 1). It
 follows `main-story.md` and the approved Aurelia sample (`main-story-sample-aurelia.md`, Q-122), whose shape it copies:
 the author's arc (part 1) is what the bundle would carry under `main_story`; act 1 is written in full to the act
-writer's rules; the later acts are summaries, because each is written from what the hero did before (Q-92). Nothing
-here is in the bundle yet.
+writer's rules; the later acts are summaries, because each is written from what the hero did before (Q-92). The
+author's arc and its bundle content are in the bundle since 2026-12-09 (`main-story.json` and `fact-effects.json`,
+merged by `materialize.py`); acts are written in play, so the rest stays a sample.
 
 It was drafted from Vesper-9's public canon (the World Forge topics in its bundle and `play-sections.json`). Its
 hidden parts (people's secrets, places' and pressures' hidden truths) were read only to make sure nothing here restates
@@ -50,9 +51,16 @@ The hidden aims build only on public canon:
 no opening threads of its own), and that quest is the arc's prologue. Nothing else is seeded, so nothing is held back.
 
 **What this draft needs beyond the plan's rules:**
-- **Bundle content (Q-99):** a world fact `memory_title` with three world fact effects (one per value). They change
-  the city's standing with Helix Meridian and the Ghostline Collective and move the Borrowed Memory Epidemic pressure.
-  Without it, the finale has no world fact to set (`main-story.md` §2b: Epic changes what Ancient allows).
+- **Bundle content (Q-99), built:** a world fact `memory_title`, with fact effects for each value. `owned` raises the
+  hero's standing with Helix Meridian by 25 and lowers it with the Ghostline Collective by 25; `held_in_trust` raises
+  it with the Civic Continuity Authority by 20 and the Ghostline by 10 and lowers it with Helix by 15; `personal`
+  raises it with the Ghostline by 25 and lowers it with Helix by 25. Each also changes what Halcyon's lobby shows.
+  Vesper-9's pressures are lore only (it authors none for play), so no effect moves one: the Borrowed Memory Epidemic
+  this draft first named cannot be moved by a fact. Without the fact, the finale has no world fact to set
+  (`main-story.md` §2b: Epic changes what Ancient allows).
+- **A force written as lore.** Helix Meridian is one of Vesper-9's lore groups, not an authored faction list, so the
+  main story's check reads the world's groups, people and quests from its lore when it has no authored list
+  (`author_main_story.story_canon`); before that, the arc was left out at launch.
 - **A force everyone already knows (owner, 2026-12-09: keep Helix's board).** Vesper-9's groups name no `leader`,
   so the throughline check keeps only the force's own name, "Helix Meridian", out of acts before act 5. The check
   matches the whole phrase, so acts 2 to 4 may still say "a Helix clinic", as the city does every day. The act 5

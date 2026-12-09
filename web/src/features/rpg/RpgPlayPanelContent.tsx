@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { FeatureSubmitFeedback } from '../../shared/FeatureSubmitFeedback';
 import { RpgCharacterStatsCard } from './RpgCharacterStatsCard';
-import { RpgGameMasterPanel } from './RpgGameMasterPanel';
+import { RpgGameMasterPanel, type GameMasterTab } from './RpgGameMasterPanel';
 import { RpgLoadoutTabs, type RpgCharacterTab } from './RpgLoadoutTabs';
 import { RpgNarrativeTabs, type RpgNarrativeTab } from './RpgNarrativeTabs';
 import type { RpgPlayPanelId } from './RpgPlayPanels';
@@ -14,6 +14,8 @@ import { RpgWorldPanel } from './RpgWorldPanel';
 interface RpgPlayPanelContentProps {
   /** The tab the Character panel opens on. */
   characterTab?: RpgCharacterTab;
+  /** The tab the Game master panel opens on; unnamed, the one the player last chose. */
+  gameMasterTab?: GameMasterTab;
   heroSummary: RpgHeroSummaryPreview;
   journal: Omit<ComponentProps<typeof RpgNarrativeTabs>, 'initialTab'>;
   journalTab: RpgNarrativeTab;
@@ -31,7 +33,7 @@ interface RpgPlayPanelContentProps {
 
 /** What each of the play bar's panels holds. */
 export function RpgPlayPanelContent({
-  characterTab = 'status', heroSummary, journal, journalTab, loadout, loadoutFeedback, onSelectCommand, onTurnApplied, panel,
+  characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onSelectCommand, onTurnApplied, panel,
   survival, world, worldHere,
 }: RpgPlayPanelContentProps) {
   return (
@@ -64,7 +66,7 @@ export function RpgPlayPanelContent({
       ) : null}
       {panel === 'journal' ? <RpgNarrativeTabs {...journal} initialTab={journalTab} key={journalTab} /> : null}
       {panel === 'world' ? <RpgWorldPanel {...world} here={worldHere} onSelectCommand={onSelectCommand} /> : null}
-      {panel === 'game-master' ? <RpgGameMasterPanel onApplied={onTurnApplied} /> : null}
+      {panel === 'game-master' ? <RpgGameMasterPanel initialTab={gameMasterTab} key={gameMasterTab ?? 'last'} onApplied={onTurnApplied} /> : null}
       {panel === 'voices' ? <RpgVoicesPanel /> : null}
       {panel === 'settings' ? <RpgSettingsPanel onApplied={onTurnApplied} /> : null}
     </>

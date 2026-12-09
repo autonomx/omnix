@@ -7,7 +7,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getRpgMapChain, getRpgMapDefinition, type RpgMapDefinition } from './api/rpgMapClient';
 import { MapArtLayer, mapArtPackOf } from './mapArt/MapArtLayer';
-import { interiorViewBounds } from './mapArt/interiorScene';
+import { buildInteriorScene, interiorViewBounds } from './mapArt/interiorScene';
 import { rpgMapDefinitionQueryKey } from './RpgMapHierarchyNav';
 import { RpgMapLabelLayer } from './RpgMapOverlayLayers';
 
@@ -60,7 +60,34 @@ export function DrawnRoomArt({ cell, definition }: { cell: number; definition: R
   return (
     <g className="rpg-grid-drawn-art" transform={`scale(${cell / definition.terrain!.cell})`}>
       <MapArtLayer definition={definition} pack={pack} />
-      {definition.labels.length ? <RpgMapLabelLayer labels={definition.labels} /> : null}
+      {definition.labels.length ? <RpgMapLabelLayer labels={definition.labels} terrain={definition.terrain} /> : null}
     </g>
   );
+}
+
+/** A thing drawn in a room, as a square of the grid under it names it: what it is, and what more is said of it. */
+export interface DrawnThing { description: string; label: string }
+
+/**
+ * The drawn room's furnishings by the grid squares they stand on (``column,row``, as the grid keys its cells): each
+ * piece covers the squares the engine gave it, so a square under a table is that table's.
+ */
+export function drawnThingsByCell(definition: RpgMapDefinition): Map<string, DrawnThing> {
+  const scene = buildInteriorScene(definition);
+  const objects = new Map(definition.objects.map((item) => [item.id, item]));
+  const things = new Map<string, DrawnThing>();
+  for (const piece of scene.pieces) {
+    const item = objects.get(piece.id);
+    const label = item?.label.trim() ?? '';
+    if (!item || !label) continue;
+    const description = item.description.trim() === label ? '' : item.description.trim();
+    const left = Math.round(piece.x / scene.cell);
+    const top = Math.round(piece.y / scene.cell);
+    for (let column = left; column < left + Math.round(piece.width / scene.cell); column += 1) {
+      for (let row = top; row < top + Math.round(piece.height / scene.cell); row += 1) {
+        if (!things.has(`${column},${row}`)) things.set(`${column},${row}`, { description, label });
+      }
+    }
+  }
+  return things;
 }

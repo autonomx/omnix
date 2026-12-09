@@ -27066,6 +27066,32 @@
         "title": "HermesTestResponseResultResult",
         "type": "object"
       },
+      "HeroNameHeard": {
+        "additionalProperties": false,
+        "description": "These people have heard the hero's name: said to them or where they could hear it (Q-128). From now on they\nknow it, and speak to the hero by it.",
+        "properties": {
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "hero_name_heard",
+            "default": "hero_name_heard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_ids",
+          "type"
+        ],
+        "title": "HeroNameHeard",
+        "type": "object"
+      },
       "HotbarChanged": {
         "additionalProperties": false,
         "description": "A hotbar slot set to one of the hero's abilities, or cleared (``ability_id`` empty): the play screen's.",
@@ -54791,6 +54817,40 @@
         "title": "RpgInteriorRedesignRequestBody",
         "type": "object"
       },
+      "RpgItemDescriptionResponse": {
+        "description": "A thing's description written by the model (Q-129): ``description`` when ready, ``pending`` while written.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "item_id",
+          "description",
+          "pending"
+        ],
+        "title": "RpgItemDescriptionResponse",
+        "type": "object"
+      },
       "RpgLaunchResponse": {
         "properties": {
           "creation_job": {
@@ -55618,7 +55678,7 @@
         "type": "object"
       },
       "RpgLoreEntryView": {
-        "description": "What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward.",
+        "description": "What a link opens (EV-12): the entry's public lore, what the hero has learned of it, and links onward; for a\nperson, also how they and the hero stand (``with_you``).",
         "properties": {
           "entry_id": {
             "title": "Entry Id",
@@ -55644,6 +55704,9 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "with_you": {
+            "$ref": "#/components/schemas/RpgLoreWithYou"
           }
         },
         "required": [
@@ -55866,6 +55929,47 @@
         "title": "RpgLoreMaterializationResponse",
         "type": "object"
       },
+      "RpgLoreMemory": {
+        "description": "Something a person remembers of the hero (Q-75), with its day; a promise's standing when it is one.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "promise": {
+            "title": "Promise",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "text"
+        ],
+        "title": "RpgLoreMemory",
+        "type": "object"
+      },
+      "RpgLoreQuestFrom": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status"
+        ],
+        "title": "RpgLoreQuestFrom",
+        "type": "object"
+      },
       "RpgLoreRegenerationResponse": {
         "properties": {
           "document": {
@@ -56039,6 +56143,57 @@
           }
         },
         "title": "RpgLoreStorageCurrentLocation",
+        "type": "object"
+      },
+      "RpgLoreWithYou": {
+        "description": "A person and the hero, as the hero could tell it: how they take the hero (friendly, neutral or wary), whether\nthey know the hero's name (Q-128), what they remember of the hero, the trades, their wares and their quests.",
+        "properties": {
+          "dealings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dealings",
+            "type": "array"
+          },
+          "knows_your_name": {
+            "title": "Knows Your Name",
+            "type": "boolean"
+          },
+          "quests": {
+            "items": {
+              "$ref": "#/components/schemas/RpgLoreQuestFrom"
+            },
+            "title": "Quests",
+            "type": "array"
+          },
+          "regard": {
+            "title": "Regard",
+            "type": "string"
+          },
+          "remembers": {
+            "items": {
+              "$ref": "#/components/schemas/RpgLoreMemory"
+            },
+            "title": "Remembers",
+            "type": "array"
+          },
+          "sells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sells",
+            "type": "array"
+          }
+        },
+        "required": [
+          "regard",
+          "knows_your_name",
+          "remembers",
+          "dealings",
+          "sells",
+          "quests"
+        ],
+        "title": "RpgLoreWithYou",
         "type": "object"
       },
       "RpgMapActionRequestBody": {
@@ -73521,14 +73676,38 @@
             "title": "Command",
             "type": "string"
           },
+          "group": {
+            "default": "",
+            "enum": [
+              "",
+              "story",
+              "go",
+              "more"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
           "label": {
             "title": "Label",
+            "type": "string"
+          },
+          "quest": {
+            "default": "",
+            "title": "Quest",
+            "type": "string"
+          },
+          "reply_to": {
+            "default": "",
+            "title": "Reply To",
             "type": "string"
           }
         },
         "required": [
           "label",
-          "command"
+          "command",
+          "group",
+          "quest",
+          "reply_to"
         ],
         "title": "Suggestion",
         "type": "object"
@@ -78965,6 +79144,7 @@
                   "foraged": "#/components/schemas/Foraged",
                   "goal_added": "#/components/schemas/GoalAdded",
                   "guard_set": "#/components/schemas/GuardSet",
+                  "hero_name_heard": "#/components/schemas/HeroNameHeard",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
                   "hp_changed": "#/components/schemas/HpChanged",
                   "interaction_presented": "#/components/schemas/InteractionPresented",
@@ -79158,6 +79338,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/DialogueExchanged"
+                },
+                {
+                  "$ref": "#/components/schemas/HeroNameHeard"
                 },
                 {
                   "$ref": "#/components/schemas/KnowledgeShared"
@@ -104110,6 +104293,61 @@
           }
         },
         "summary": "Rpg Ask Game Master",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/items/{item_id}/description": {
+      "get": {
+        "description": "A thing the hero carries or knows of, described: as written, or ``pending`` while the model writes it.",
+        "operationId": "rpg_item_description_api_rpg_sessions__session_id__items__item_id__description_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgItemDescriptionResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Item Description Api Rpg Sessions  Session Id  Items  Item Id  Description Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Item Description",
         "tags": [
           "rpg-session"
         ]

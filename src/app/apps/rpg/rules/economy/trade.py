@@ -311,6 +311,9 @@ def _carried(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             if _s(_d(row).get("item_id"))}
 
 
+carried = _carried  # what the hero carries, by item id (the ask card's favour, real-people.md)
+
+
 def _equipment(item: Mapping[str, Any]) -> dict[str, Any]:
     """A carried piece's equipment as it fights (``equipment_runtime.project_equipment_stats``): its own block, or its
     definition's, else its kind's by its name ("Iron Dagger": a dagger)."""
@@ -432,5 +435,46 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "") -
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid)}."], kind="sold")
 
 
-__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "TradeOutcome", "buy", "coins", "copper", "dealings_with", "full_skins",
-           "haggled", "offers_of", "price_of", "purse", "sell", "sellers_here", "stock_left"]
+PAY_MINUTES = 2  # handing over the coin a person asked for
+
+
+@dataclass(frozen=True)
+class Payment:
+    """Coin paid for what a person asks (real-people.md, 2), or why it was not."""
+
+    changes: list[StateChange] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)
+    refused: bool = False
+    minutes: int = PAY_MINUTES
+
+
+def pay_ask(simulation: Mapping[str, Any], ask_id: str) -> Payment:
+    """The hero pays the coin an open ask names, as ``PurseChanged`` with the reason ``ask:<ask_id>`` (the ask step
+    records it met). Refused, with nothing recorded, when the ask is met, granted, closed or no longer stands, when
+    its person isn't present, or when the purse can't cover it."""
+    from app.apps.rpg.rules.dialogue import asks
+
+    row = asks.ask(simulation, ask_id)
+    name = asks.person_name(simulation, _s(row.get("npc_id"))) or "They"
+    if not row:
+        return Payment(lines=["No one here asked that of you."], refused=True)
+    status = _s(row.get("status"))
+    if status == "met" and not asks.why_dead(simulation, row):
+        return Payment(lines=[f"{name} already has what they asked of you."], refused=True)
+    if status != "open" or asks.why_dead(simulation, row):
+        return Payment(lines=[f"{name} asks nothing of you for that now."], refused=True)
+    amount = int(_d(row.get("ways")).get("coin") or 0)
+    if amount <= 0:
+        return Payment(lines=[f"{name} wants no coin for that."], refused=True)
+    present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
+    if _s(row.get("npc_id")) not in present:
+        return Payment(lines=[f"{name} isn't here to pay."], refused=True)
+    if _purse(simulation) < amount:
+        return Payment(lines=[f"You don't have {coins(amount)} for {name}."], refused=True)
+    return Payment([PurseChanged(delta_copper=-amount, reason=f"{asks.PAY_REASON}{ask_id}")],
+                   [f"You pay {name} {coins(amount)}."])
+
+
+__all__ = ["DEALINGS_TOLD", "MOST_AT_ONCE", "PAY_MINUTES", "Payment", "TradeOutcome", "buy", "carried", "coins", "copper",
+           "dealings_with", "full_skins", "haggled", "offers_of", "pay_ask", "price_of", "purse", "sell",
+           "sellers_here", "stock_left"]

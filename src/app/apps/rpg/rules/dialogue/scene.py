@@ -69,7 +69,15 @@ def scene_context(simulation: Mapping[str, Any], runtime: Mapping[str, Any], spe
                    "hero_said": said["hero"], "answer": said["they"]} for _, npc_id, said in here[-SCENE_LINES:]]
     journal = _d(_sections.player_journal_of(runtime))
     today = _d((_l(journal.get("entries")) or [{}])[-1])
-    happened = [_s(result) for result in _l(today.get("results"))[-JUST_HAPPENED:] if _s(result)]
+    # What happened here since the hero came, without quest notices: the last rows at this place, back to where they
+    # were elsewhere (real-people.md, 4: an errand told elsewhere is no business of theirs). Older rows have no place.
+    hero_at = routines.hero_location(simulation)
+    since: list[str] = []
+    for row in reversed(_l(today.get("happened"))):
+        if _s(_d(row).get("place")) != hero_at or not hero_at:
+            break
+        since.insert(0, _s(_d(row).get("text")))
+    happened = [text for text in since[-JUST_HAPPENED:] if text]
     with_them = sum(1 for _, npc_id, _ in here if npc_id == speaker_id)
     return {key: value for key, value in {
         "mood": _mood(simulation, len(here), with_them),

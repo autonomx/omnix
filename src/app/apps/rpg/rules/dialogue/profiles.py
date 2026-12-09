@@ -1,0 +1,191 @@
+"""Who a person is (docs/rpg/design/real-people.md, 1; Q-131, Q-136): a bio and a personality the rules read.
+
+A person's profile is the world's: an author writes it on the person (``profile``), the population call writes a made
+person's, and a job writes the rest from public canon into the world's store, from which it comes into a campaign
+once (``PersonProfiled``). The rules read five traits, 1 to 5 (warmth, caution, greed, candour, temper), the topic
+phrases of what draws them (``interests``) and the people, groups and places they shield (``shields``, by id). Their
+values, manner and bio colour how they talk. A person with no profile yet is read with every trait at 3, and nothing
+is recorded for them.
+
+Pure. Profile text is filtered again each time it is read (a secret can come after a profile), by the checks that keep
+secrets out of a line.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import MANNERS, PersonProfiled
+
+TRAITS = ("warmth", "caution", "greed", "candour", "temper")
+PLAIN = 3  # a trait no profile gives yet
+BIO_MOST, LINE_MOST, PHRASE_MOST, LISTED_MOST = 600, 200, 60, 3
+SPOTS = tuple(manner for manner in MANNERS if manner != "plain")  # soft and sore spots (section 4, version 2)
+# What each trait at its ends says of a person, for the card and the line's writer: never a number (Q-134).
+_WORDS = {
+    "warmth": ("Cold to strangers.", "Slow to warm to strangers.", "", "Easy with strangers.", "Open and warm."),
+    "caution": ("Reckless.", "Takes chances.", "", "Careful.", "Guarded."),
+    "greed": ("Cares little for money.", "", "", "Money matters to them.", "Money matters most to them."),
+    "candour": ("Evasive.", "Guarded in what they say.", "", "Speaks plainly.", "Blunt to a fault."),
+    "temper": ("Unflappable.", "Slow to anger.", "", "Quick to anger.", "Explosive."),
+}
+
+
+@dataclass(frozen=True)
+class Profile:
+    """A person as the rules read them. ``known`` is false for one with no profile yet: every trait 3."""
+
+    temperament: dict[str, int] = field(default_factory=lambda: {trait: PLAIN for trait in TRAITS})
+    bio: str = ""
+    interests: tuple[str, ...] = ()
+    values: tuple[str, ...] = ()
+    shields: tuple[str, ...] = ()
+    manner: str = ""
+    wants: str = ""
+    soft_spots: tuple[str, ...] = ()
+    sore_spots: tuple[str, ...] = ()
+    favour_item: str = ""
+    known: bool = False
+
+    def trait(self, name: str) -> int:
+        return int(self.temperament.get(name, PLAIN))
+
+
+def _texts(value: Any, most: int = LISTED_MOST, length: int = PHRASE_MOST) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(_s(row).strip()[:length] for row in _l(value) if _s(row).strip()))[:most]
+
+
+def _profile_from(raw: Mapping[str, Any]) -> Profile:
+    temperament = _d(raw.get("temperament"))
+    return Profile(
+        temperament={trait: max(1, min(5, int(temperament.get(trait) or PLAIN))) for trait in TRAITS},
+        bio=_s(raw.get("bio")).strip()[:BIO_MOST], interests=_texts(raw.get("interests")),
+        values=_texts(raw.get("values")), shields=_texts(raw.get("shields"), length=200),
+        manner=_s(raw.get("manner")).strip()[:LINE_MOST], wants=_s(raw.get("wants")).strip()[:LINE_MOST],
+        soft_spots=tuple(spot for spot in _texts(raw.get("soft_spots")) if spot in SPOTS),
+        sore_spots=tuple(spot for spot in _texts(raw.get("sore_spots")) if spot in SPOTS
+                         and spot not in _texts(raw.get("soft_spots"))),  # a spot is soft or sore, never both
+        favour_item=_s(raw.get("favour_item")), known=True)
+
+
+def _first_goal(world: Mapping[str, Any], npc_id: str) -> str:
+    """A made person's want: the goal deepening gave them (their circumstances are the campaign's, section 1)."""
+    for routine in map(_d, _l(world.get("routines"))):
+        if _s(routine.get("npc_id")) == npc_id:
+            for goal in map(_d, _l(routine.get("goals"))):
+                if _s(goal.get("summary")) and goal.get("hidden") is not True:
+                    return _s(goal.get("summary"))[:LINE_MOST]
+    return ""
+
+
+def authored_profile(simulation: Mapping[str, Any], npc_id: str) -> Mapping[str, Any]:
+    """The profile the world gives a person itself: an author's, or a made person's (``profile`` on the person)."""
+    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
+    return _d(person.get("profile"))
+
+
+def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
+    """Who ``npc_id`` is, as the rules read them: the world's own profile, else the one come into the campaign, else
+    every trait at 3 (``known`` false). A made person's want comes with their goals when it has none."""
+    raw = authored_profile(simulation, npc_id) or _d(_d(_sections.npc_profiles_of(simulation)).get(npc_id))
+    profile = _profile_from(raw) if _d(raw.get("temperament")) else Profile()
+    if not profile.wants:
+        wanted = _first_goal(_d(_sections.world_model_of(simulation)), npc_id)
+        if wanted:
+            profile = Profile(**{**profile.__dict__, "wants": wanted})
+    return profile
+
+
+def has_profile(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the campaign knows who ``npc_id`` is: authored, made with one, or come in from the store."""
+    return bool(_d(authored_profile(simulation, npc_id).get("temperament"))
+                or _d(_d(_d(_sections.npc_profiles_of(simulation)).get(npc_id)).get("temperament")))
+
+
+def checked_profile(raw: Mapping[str, Any], world: Mapping[str, Any], secrets: list[str]) -> tuple[dict[str, Any], str]:
+    """A written profile, as the world may keep it, or the reason it may not (``({}, reason)``): every trait 1 to 5,
+    lengths capped, whom they shield and the favour they want things of the world, and no secret named anywhere."""
+    from app.apps.rpg.rules.secrets import names_a_secret
+
+    temperament = _d(raw.get("temperament"))
+    for trait in TRAITS:
+        value = temperament.get(trait)
+        if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 5:
+            return {}, f"trait {trait} is not 1 to 5"
+    if not _s(raw.get("bio")).strip():
+        return {}, "no bio"
+    known = {*_d(world.get("npcs")), *_d(world.get("groups")), *_d(world.get("locations"))}
+    shields = [_s(row) for row in _l(raw.get("shields"))[:LISTED_MOST] if _s(row)]
+    if any(row not in known for row in shields):
+        return {}, "shields names no person, group or place of the world"
+    items = {_s(_d(row).get("id")) for row in _l(world.get("items"))}
+    favour = _s(raw.get("favour_item"))
+    if favour and favour not in items:
+        return {}, "favour_item names no item of the world"
+    profile = _profile_from({**raw, "shields": shields})
+    texts = [profile.bio, profile.manner, profile.wants, *profile.interests, *profile.values]
+    if any(names_a_secret(text, secrets) for text in texts if text):
+        return {}, "it names a secret"
+    return as_record(profile), ""
+
+
+def as_record(profile: Profile) -> dict[str, Any]:
+    """A profile as a campaign or the world's store keeps it."""
+    return {key: value for key, value in {
+        "bio": profile.bio, "temperament": dict(profile.temperament), "interests": list(profile.interests),
+        "values": list(profile.values), "shields": list(profile.shields), "manner": profile.manner,
+        "wants": profile.wants, "soft_spots": list(profile.soft_spots), "sore_spots": list(profile.sore_spots),
+        "favour_item": profile.favour_item}.items() if value}
+
+
+def in_words(profile: Profile) -> str:
+    """The temperament as the card and the line's writer are told it: words, never numbers."""
+    return " ".join(words[profile.trait(trait) - 1] for trait, words in _WORDS.items() if words[profile.trait(trait) - 1])
+
+
+def told(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) -> dict[str, Any]:
+    """The profile as a line's writer or the card is told it, filtered again (a secret may have come after it):
+    its bio, temperament in words, interests, values, manner and want; nothing for one with no profile yet."""
+    from app.apps.rpg.rules.secrets import sayable
+
+    profile = profile_of(simulation, npc_id)
+    if not profile.known:
+        return {}
+    return {key: value for key, value in {
+        "bio": sayable(profile.bio, secrets), "temperament": in_words(profile),
+        "interests": [sayable(row, secrets) for row in profile.interests if sayable(row, secrets)],
+        "values": [sayable(row, secrets) for row in profile.values if sayable(row, secrets)],
+        "manner": sayable(profile.manner, secrets), "wants": sayable(profile.wants, secrets)}.items() if value}
+
+
+def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any]):
+    """A person's profile from the world's store, into the campaign once (``person_profile``): refused when they have
+    one already, are not of the world, or it does not pass the checks (it is checked again here, against the
+    campaign's own secrets)."""
+    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.rules.contracts import secrets_held
+
+    simulation = _d(_sections.simulation_state_of(document))
+    world = _d(_sections.world_model_of(simulation))
+    npc_id = _s(payload.get("npc_id"))
+    if npc_id not in _d(world.get("npcs")) and npc_id not in _d(_sections.npc_index_of(simulation)):
+        return refused(f"no person {npc_id}")
+    if has_profile(simulation, npc_id):
+        return refused(f"{npc_id} has a profile")
+    # A profile is written once for the world and read by each of its campaigns: whom it shields or the favour it
+    # wants, when this campaign has no such id (another campaign's invention), is left out, never the whole profile.
+    raw = _d(payload.get("profile"))
+    known = {*_d(world.get("npcs")), *_d(world.get("groups")), *_d(world.get("locations"))}
+    items = {_s(_d(row).get("id")) for row in _l(world.get("items"))}
+    raw = {**raw, "shields": [_s(row) for row in _l(raw.get("shields")) if _s(row) in known],
+           "favour_item": _s(raw.get("favour_item")) if _s(raw.get("favour_item")) in items else ""}
+    profile, reason = checked_profile(raw, world, list(secrets_held(world.get("npcs"))))
+    if reason:
+        return refused(reason)
+    return Folded([PersonProfiled(npc_id=npc_id, profile=profile, provenance="generated")])
+
+
+__all__ = ["LISTED_MOST", "PLAIN", "SPOTS", "TRAITS", "Profile", "as_record", "authored_profile", "checked_profile",
+           "fold_person_profile", "has_profile", "in_words", "profile_of", "told"]

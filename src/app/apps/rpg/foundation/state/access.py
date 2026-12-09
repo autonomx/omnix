@@ -140,9 +140,42 @@ def people_memory_of(simulation: Any) -> Any:
     return _kept(simulation, "people_memory")
 
 
+def npc_profiles_of(simulation: Any) -> Any:
+    """Who each person is, as their profile came into the campaign (real-people.md, 1): ``{npc id: {"bio",
+    "temperament": {"warmth", "caution", "greed", "candour", "temper"}, "interests", "values", "shields", "manner",
+    "wants", "soft_spots", "sore_spots", "favour_item", "provenance"}}``. An authored profile is read from the world
+    model's person (``profile``) instead."""
+    return _kept(simulation, "npc_profiles")
+
+
+def npc_asks_of(simulation: Any) -> Any:
+    """What people asked of the hero (real-people.md, 2): ``{ask id: {"ask_id", "npc_id", "subject", "kind", "about",
+    "ways", "made_at", "expires_at", "status": open|met|granted|closed, "met_at", "met_by", "reason"}}``. Read in
+    order through ``rules/dialogue/asks.py``, never by key order."""
+    return _kept(simulation, "npc_asks")
+
+
+def npc_manner_of(simulation: Any) -> Any:
+    """How the hero's manner landed with each person, today only (real-people.md, 4, version 2): ``{npc id: {"day",
+    "points", "counted": [manner]}}``."""
+    return _kept(simulation, "npc_manner")
+
+
+def npc_threats_of(simulation: Any) -> Any:
+    """Threats that went wrong (real-people.md, 4, Q-137): ``{npc id: {"answered": [{"reaction", "day"}],
+    "ended_until": minute}}``."""
+    return _kept(simulation, "npc_threats")
+
+
 def active_rumors_of(simulation: Any) -> Any:
     """The rumours going about (EV-4): ``[{"rumour_id", "place_id", "text_id", "text", "source", "day", "heard"}]``."""
     return _kept(simulation, "active_rumors")
+
+
+def dialogue_of(simulation: Any) -> Any:
+    """What was said with the world's people: ``{"exchanges": {npc id: [{"player", "npc", "tick"}]}, "known_facts":
+    {npc id: [fact id]}, "knows_hero_name": [npc id]}``; the last, who has heard the hero's name (Q-128)."""
+    return _kept(simulation, "dialogue")
 
 
 def arc_of(simulation: Any) -> Any:
@@ -227,7 +260,8 @@ FIELD_ACCESSORS = {
     "campaign_end": campaign_end_of, "presentation_state": presentation_state_of, "memory_state": memory_state_of,
     "climate_survival": climate_survival_of, "needs": needs_of, "hero_knowledge": hero_knowledge_of,
     "world_facts": world_facts_of, "group_standing": group_standing_of,
-    "npc_goal_state": goal_state_of, "people_memory": people_memory_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
+    "npc_goal_state": goal_state_of, "people_memory": people_memory_of, "npc_profiles": npc_profiles_of,
+    "npc_asks": npc_asks_of, "npc_manner": npc_manner_of, "npc_threats": npc_threats_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
     "wayside": wayside_of, "interaction_seq": interaction_seq_of,
@@ -237,11 +271,11 @@ FIELD_ACCESSORS = {
 }
 
 __all__ = [
-    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of",
+    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
     "combat_state_of", "direction_of", "economy_state_of", "exploration_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",
-    "npc_index_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
+    "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",
     "world_facts_of", "world_model_of",

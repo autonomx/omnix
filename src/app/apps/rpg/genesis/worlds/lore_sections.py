@@ -100,6 +100,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # What else they are called and the group they answer for, as the editor writes them (EV-6).
         **({"aliases": _texts(entity.get("aliases"))} if _texts(entity.get("aliases")) else {}),
         **({"group_id": clean_text(entity.get("group_id"))} if clean_text(entity.get("group_id")) else {}),
+        # Who they are, as the author wrote it (real-people.md, 1): checked at publication, carried to the launch.
+        **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
     }
 
 

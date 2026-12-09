@@ -47,6 +47,15 @@ class Suggestion(BaseModel):
     label: str
     command: str
     action: dict[str, Any] = Field(default_factory=dict)
+    # Where the play screen files it: "story" (what the hero's quests and the world's offers ask), "go" (the roads
+    # out), "more" (looking, resting, trading, the hero's own); "" shows it at once (a question's answers, a fight's
+    # moves, what stands before the hero on the road).
+    group: Literal["", "story", "go", "more"] = ""
+    # The quest a story card serves (its title), shown beside it.
+    quest: str = ""
+    # A reply (dialogue.md, "Replies"): who it answers, by name. It carries no action: picking it puts its words in the
+    # player's line to edit and send, an ordinary turn (owner, 2026-12-08).
+    reply_to: str = ""
 
 
 class OutcomeFact(BaseModel):

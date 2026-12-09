@@ -673,7 +673,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           cover: int = 0, ability: FightEffect | None = None, ability_name: str = "",
           parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
-          toll: int = 0) -> FightTurn | None:
+          toll: int = 0, started_by_them: bool = False, fine: bool = False) -> FightTurn | None:
     """One turn of a fight; ``None`` when the target is neither a creature the world knows nor a person present
     (the older path's).
 
@@ -681,7 +681,11 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     ``parley`` is how the hero talks a foe down; ``weakness`` the foe's weakness the hero's attack uses (EV-2); a
     ``defend`` aimed at one of the party (``target_ref``) guards them. A wayside encounter's fight (encounters.md)
     starts with its ``band`` of foes (their rows, as ``person_in_fight`` makes them), those who fight beside the
-    hero (``allies``) and the ``toll`` the band asks; ``pay`` pays it before blows are traded."""
+    hero (``allies``) and the ``toll`` the band asks; ``pay`` pays it before blows are traded.
+
+    A threat that went wrong (real-people.md, 4, Q-137) opens a fight two ways: a person who attacks, confronting the
+    hero (``started_by_them``: none of the cost of the hero attacking them, which is the hero's alone), and the place's
+    watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so)."""
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
     conditions = _conditions(simulation)
@@ -693,7 +697,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         return FightTurn([], ["Blows have been traded: there is no slipping away or talking now. Strike, break away, "
                               "or use something you carry."], refused=True, minutes=0)
     if fighting and action == "pay" and int(existing.get("toll") or 0) <= 0:
-        return FightTurn([], ["No one here asks a toll. Strike, break away, or use something you carry."],
+        return FightTurn([], ["No one here asks a toll or a fine. Strike, break away, or use something you carry."],
                          refused=True, minutes=0)
     if fighting and action == "pay" and _carried(simulation) < int(existing.get("toll") or 0):
         return FightTurn([], [f"They want {int(existing['toll'])} copper, and you carry {_carried(simulation)}."],
@@ -704,6 +708,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront",
                         others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
                         toll=toll, left=_d(existing.get("left")))
+        if fine and toll > 0:
+            combat["fine"] = True  # the watch's fine, not a band's toll
         report["reason"] = "combat_started"
     elif not fighting:
         if action in {"flee", "defend", "sneak", "parley"}:
@@ -725,11 +731,11 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                 return FightTurn([], [f"You will not turn on {name}."], refused=True, minutes=0)
             enemy = _person_foe(npc_id, person)
             people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-            regard = [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked")]
+            regard = [] if started_by_them else [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked")]
             regard += [RegardChanged(npc_id=other, name=_s(_d(people.get(other)).get("name")) or other,
                                      delta=WITNESS_REGARD, reason="saw_an_attack")
                        for other in routines.present_now(simulation)[1]
-                       if other != npc_id and other in people and other not in {
+                       if not started_by_them and other != npc_id and other in people and other not in {
                            _s(row.get("npc_id")) for row in _companions(simulation)}]
         left = _d(existing.get("left"))
         kept = left.get(_s(enemy.get("definition_id")))
@@ -750,8 +756,14 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         report["reason"] = "combat_confronted"  # the hero's turn is next: fight, break away, slip past, talk
     elif not ended and action == "pay":  # the band's toll paid: it lets the hero pass (Q-90)
         toll = int(combat.get("toll") or 0)
-        paid.append(PurseChanged(delta_copper=-toll, reason="toll"))
-        tried_lines.append(f"You pay the toll of {toll} copper, and they let you pass.")
+        if combat.get("fine") is True:  # the watch's fine (Q-137)
+            paid.append(PurseChanged(delta_copper=-toll, reason="fine"))
+            from app.apps.rpg.rules.economy.trade import coins
+
+            tried_lines.append(f"You pay the fine of {coins(toll)}, and the watch lets you go.")
+        else:
+            paid.append(PurseChanged(delta_copper=-toll, reason="toll"))
+            tried_lines.append(f"You pay the toll of {toll} copper, and they let you pass.")
         combat.update(active=False, ended_reason="paid_toll")
         report["reason"] = "combat_paid_toll"
         ended = "paid"

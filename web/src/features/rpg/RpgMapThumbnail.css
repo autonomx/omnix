@@ -10,6 +10,26 @@
     z-index: 2;
   }
 
+  /* The minimap's frame fills the card, over its placeholder art; the map and its zoom controls inside it. */
+  .rpg-grid-minimap.rpg-map-thumbnail-frame {
+    inset: 0;
+    position: absolute;
+    z-index: 2;
+  }
+
+  /* A place on the map is named under it when the pointer is over it; drawn by the art, only lit here. */
+  .rpg-map-thumbnail-place {
+    fill: transparent;
+    pointer-events: all;
+    stroke: transparent;
+  }
+
+  .rpg-map-thumbnail-place:hover {
+    fill: color-mix(in srgb, var(--accent-indigo-600) 16%, transparent);
+    stroke: color-mix(in srgb, var(--accent-indigo-600) 60%, transparent);
+    stroke-width: 0.3%;
+  }
+
   .rpg-map-thumbnail-hero-halo {
     fill: color-mix(in srgb, var(--accent-indigo-600) 35%, transparent);
   }

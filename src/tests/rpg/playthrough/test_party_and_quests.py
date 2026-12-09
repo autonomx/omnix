@@ -136,8 +136,21 @@ def test_vesper_last_call_opening_eases_a_new_player_in(launch) -> None:
                                                             "Night Market")
     play.turn("go to Saint Voltage Night Market")
     assert play.location() == "ent:places:saint-voltage-market"
+    # The frame is Oren's to sell (real-people.md): Brother Static sent the hero, and the price stands.
     play.turn("I ask Oren Pike for a clean licence frame; Brother Static sent me.")
+    assert play.quests()["A Clean Signal"]["objective"] == ("Get a clean licence frame from Oren Pike at Saint Voltage "
+                                                            "Night Market")
+    asks = play.stored()["simulation_state"]["npc_asks"]
+    (ask,) = [row for row in asks.values() if row["npc_id"] == "ent:actors:oren-pike"]
+    assert (ask["status"], ask["ways"]["coin"]) == ("open", 60)  # 6 silver, the frame's own price
+    purse = play.purse()
+    play.turn("I pay Oren Pike.")
+    assert play.stored()["simulation_state"]["npc_asks"][ask["ask_id"]]["status"] == "met"
+    assert play.purse() == purse - 60
+    play.turn("I ask Oren Pike for the licence frame I paid for.")
     assert play.quests()["A Clean Signal"]["objective"] == "Bring the frame back to Brother Static at the Undertone"
+    assert play.stored()["simulation_state"]["npc_asks"][ask["ask_id"]]["status"] == "granted"
+    assert play.inventory().get("Clean Licence Frame") == 1, play.inventory()
     play.turn("go to The Undertone")
     assert play.location() == "ent:places:undertone"
     play.turn("I tell Brother Static I have the clean frame from Oren.")

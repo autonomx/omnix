@@ -57,11 +57,34 @@ def movement_left(combat_state: Mapping[str, Any], policy: TacticalSpatialPolicy
     return tactical, int(tactical.get("movement_remaining") or 0)
 
 
+def _people_names(simulation_state: Mapping[str, Any]) -> dict[str, str]:
+    """The names of the people the grid may show: those at the hero's place, those present, and the hero's companions,
+    as the world and its index name them. Without them the grid made names of ids ("Colette Moreau D3e453")."""
+    world = _sections.world_model_of(simulation_state)
+    index = _sections.npc_index_of(simulation_state)
+    people = {**(index if isinstance(index, Mapping) else {}),
+              **(world.get("npcs") or {} if isinstance(world, Mapping) and isinstance(world.get("npcs"), Mapping) else {})}
+    player = _sections.player_state_of(simulation_state)
+    player = player if isinstance(player, Mapping) else {}
+    here = str(player.get("location_id") or "")
+    presence = _sections.present_npc_state_of(simulation_state)
+    present = {str(npc_id) for npc_id in (presence.get("present_npc_ids") or ()) } if isinstance(presence, Mapping) else set()
+    party = _sections.party_state_of(player)
+    companions = {str(row.get("npc_id")) for row in (party.get("companions") or ()) if isinstance(row, Mapping)}         if isinstance(party, Mapping) else set()
+    return {
+        str(npc_id): str(row["name"]) for npc_id, row in people.items()
+        if isinstance(row, Mapping) and row.get("name")
+        and (str(npc_id) in present or str(npc_id) in companions or (here and str(row.get("location_id") or "") == here))
+    }
+
+
 def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, observer_actor_id: str) -> dict[str, Any]:
-    """What the player's grid shows of the fight: whose turn it is, the hero's movement left, who can be attacked."""
+    """What the player's grid shows of the fight: whose turn it is, the hero's movement left, who can be attacked; and,
+    fight or not, the names of the people it may show (``actor_names``)."""
     combat = _sections.combat_state_of(simulation_state) if isinstance(_sections.combat_state_of(simulation_state), Mapping) else {}
+    names = _people_names(simulation_state)
     if not combat or combat.get("active") is not True:
-        return {"combat_active": False}
+        return {"combat_active": False, "actor_names": names}
     hero = hero_on_map(campaign_id)
     current = str(combat.get("current_actor_id") or "")
     _, left = movement_left(combat)
@@ -78,10 +101,10 @@ def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, obs
             if isinstance(row, Mapping) and row.get("side") == "enemy" and int(row.get("hp") or 0) > 0
         ),
         # The fight's foes by name: their ids are the fight's own ("enemy:creature-echo-wolf:1").
-        "actor_names": {
+        "actor_names": {**names, **{
             str(actor_id): str(row["name"]) for actor_id, row in participants.items()
             if isinstance(row, Mapping) and row.get("side") == "enemy" and row.get("name")
-        },
+        }},
     }
 
 

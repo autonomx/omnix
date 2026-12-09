@@ -355,6 +355,19 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "group_id": clean_text(character.get("group_id")),  # the group they answer for (EV-6)
             }.items() if value},
         }
+    # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that
+    # cannot stand is left out, and the person is written one in play.
+    from app.apps.rpg.rules.dialogue.profiles import checked_profile
+
+    world_ids = {"npcs": npcs, "groups": {clean_text(_mapping(row).get("id")): {} for row in lore_rows(canon, "groups")},
+                 "locations": by_id, "items": lore_rows(canon, "items")}
+    world_secrets = [secret for row in npcs.values() for secret in _mapping(row).get("secrets") or [] if secret]
+    for character in characters:
+        npc_id = clean_text(character.get("id"))
+        if npc_id in npcs and isinstance(character.get("profile"), dict):
+            profile, reason = checked_profile(character["profile"], world_ids, world_secrets)
+            if not reason:
+                npcs[npc_id]["profile"] = profile
     routes: list[dict[str, Any]] = []
     for route in _rows(_mapping(getattr(revision, "topology", None)).get("routes")):
         origin, target = clean_text(route.get("from")), clean_text(route.get("to"))
@@ -463,6 +476,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
            if sections.group_members else {}),
         # Its level budgets (EV-2, rules/budgets.py); a world that writes none plays from the derived table.
         **({"budgets": [row.model_dump(mode="json") for row in sections.budgets]} if sections.budgets else {}),
+        # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
+        **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
         # The game master's palette (EV-0, EV-10): what its areas hold and favour, as its author wrote it.
         **({"gm_guide": dict(_mapping(canon.get("gm_guide")))} if _mapping(canon.get("gm_guide")) else {}),
         # Every quest the world has, as the log would keep it: one not in the log yet can be offered in play.

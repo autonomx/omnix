@@ -237,8 +237,38 @@ def entry_view(document: Mapping[str, Any], entry_id: str) -> dict[str, Any] | N
                "told": for_the_model(told, secrets), "facts": for_the_model(facts, secrets)}
     text = " ".join(_s(value) for value in lore.values())
     onward = [span for span in spans(text, simulation, entries=entries) if span["entry_id"] != entry_id]
-    return {"entry_id": entry_id, "family": family, "name": entries[entry_id]["names"][0], "lore": lore,
+    view = {"entry_id": entry_id, "family": family, "name": entries[entry_id]["names"][0], "lore": lore,
             "learned": learned, "links": {"lore": onward, "text": text}}
+    if family == "person":
+        view["with_you"] = _with_you(simulation, entry_id, secrets)
+    return view
+
+
+def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) -> dict[str, Any]:
+    """A person and the hero, as the hero could tell it: how they take the hero, whether they know the hero's name
+    (Q-128), what they remember of the hero (Q-75), the hero's trades with them, what they sell, and the quests they
+    gave. Never their trust as a number, a secret, or a quest the log does not hold."""
+    from app.apps.rpg.rules.contracts import memories_of
+    from app.apps.rpg.rules.dialogue.names import knows_hero_name
+    from app.apps.rpg.rules.dialogue.plan import stance_toward_hero
+    from app.apps.rpg.rules.economy.trade import dealings_with, stock_left
+    from app.apps.rpg.rules.secrets import for_the_model
+
+    remembers = [{"day": int(row.get("day") or 1), "text": _s(row.get("text")),
+                  **({"promise": _s(row.get("status")) or "open"} if row.get("kind") == "promised" else {})}
+                 for _, row in sorted(enumerate(memories_of(simulation, npc_id)), reverse=True,
+                                      key=lambda item: (int(item[1].get("day") or 1), item[0])) if _s(row.get("text"))]
+    dealings = [re.sub(r"^the hero ", "You ", line) for line in dealings_with(simulation, npc_id)]
+    world = _d(_sections.world_model_of(simulation))
+    sells = [_s(_d(offer).get("label")) for offer in _l(_d(world.get("offers")).get(npc_id))
+             if _s(_d(offer).get("label")) and stock_left(simulation, _d(offer)) != 0]
+    quests = [{"title": _s(quest.get("title")), "status": _s(quest.get("status"))}
+              for quest in (_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+              if npc_id in {_s(quest.get("giver_id")), _s(quest.get("offered_by"))} and _s(quest.get("title"))
+              and _s(quest.get("status")) != "held"]
+    return {"regard": stance_toward_hero(simulation, npc_id), "knows_your_name": knows_hero_name(simulation, npc_id),
+            "remembers": [{**row, "text": for_the_model(row["text"], secrets)} for row in remembers],
+            "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests}
 
 
 def _knowledge_rows(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:

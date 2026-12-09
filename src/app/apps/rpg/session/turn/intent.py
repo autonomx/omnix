@@ -66,12 +66,13 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                 frozenset({"", "person"})),
     "check": ("try something risky: persuade, intimidate, deceive, haggle, sneak, climb, pick a lock, recall "
               "lore, search, notice", frozenset({"", "person", "creature", "item", "place"})),
+    "pay": ("pay what someone here asks of the hero, aimed at that ask", frozenset({"ask"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "10",
+    "rpg.turn_intent.readings", "12",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -85,7 +86,12 @@ _PROMPT = prompt_template(
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
     "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill or boil, for "
-    "the provision family), and wayside (pay, help, stand_aside, try or go_on, for the wayside family). When the line is "
+    "the provision family), and wayside (pay, help, stand_aside, try or go_on, for the wayside family), and manner "
+    "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
+    "pushy, threatening or plain; leave it out when nothing stands out). A check to "
+    "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "
+    "says (\"I lean on him about the body\"). Paying what a person here asks (an ask in SCENE: \"I pay him\", \"here's "
+    "your silver\") is pay, aimed at that ask; buying their wares is buy. When the line is "
     "unclear and no reading fits, "
     "question is the one short question to ask the player, and question_about the family it is about; it asks only "
     "what the line leaves open (which of SCENE is meant, or what the hero means to do) and never supposes that "

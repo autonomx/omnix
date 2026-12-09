@@ -326,12 +326,93 @@
   }
 
   .rpg-grid-compact .rpg-grid-board {
-    max-height: 14rem;
+    max-height: 18rem;
   }
 
   .rpg-grid-compact .rpg-grid-cell,
   .rpg-grid-compact .rpg-grid-token {
     cursor: default;
+  }
+
+  /* The minimap: zoom buttons in a corner, and the name of what the pointer is over along the bottom. */
+  .rpg-grid-minimap {
+    border-radius: 0.6rem;
+    outline: none;
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  .rpg-grid-minimap:focus-visible {
+    box-shadow: 0 0 0 2px var(--omnix-cyan);
+  }
+
+  .rpg-grid-minimap-zoomed,
+  .rpg-grid-minimap-zoomed .rpg-grid-cell,
+  .rpg-grid-minimap-zoomed .rpg-grid-token {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .rpg-grid-minimap-dragging,
+  .rpg-grid-minimap-dragging .rpg-grid-cell,
+  .rpg-grid-minimap-dragging .rpg-grid-token {
+    cursor: grabbing;
+  }
+
+  .rpg-grid-minimap-controls {
+    bottom: 0.4rem;
+    display: grid;
+    gap: 0.2rem;
+    position: absolute;
+    right: 0.4rem;
+    z-index: 3;
+  }
+
+  .rpg-grid-minimap-controls button {
+    align-items: center;
+    background: color-mix(in srgb, var(--c-neutral-0) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c-neutral-1000) 22%, transparent);
+    border-radius: 0.4rem;
+    color: var(--c-neutral-1000);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.95rem;
+    font-weight: 700;
+    height: 1.6rem;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+    width: 1.6rem;
+  }
+
+  .rpg-grid-minimap-controls button:hover:not(:disabled),
+  .rpg-grid-minimap-controls button:focus-visible {
+    background: color-mix(in srgb, var(--c-neutral-0) 82%, transparent);
+    border-color: var(--omnix-cyan);
+  }
+
+  .rpg-grid-minimap-controls button:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  .rpg-grid-minimap-caption {
+    background: color-mix(in srgb, var(--c-neutral-0) 72%, transparent);
+    border-radius: 0.4rem;
+    bottom: 0.4rem;
+    color: var(--c-neutral-1000);
+    font-size: 0.78rem;
+    font-weight: 600;
+    left: 0.4rem;
+    margin: 0;
+    max-width: calc(100% - 2.8rem);
+    overflow: hidden;
+    padding: 0.15rem 0.45rem;
+    pointer-events: none;
+    position: absolute;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    z-index: 3;
   }
 
   @media (max-width: 900px) {

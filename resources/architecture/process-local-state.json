@@ -1981,6 +1981,12 @@
       "reason": "Fixed pool of two designing a place's inside from its description off the request thread; the claim, the design and its failure are durable in PostgreSQL, and a claim left by a lost process is taken again once stale."
     },
     {
+      "path": "src/app/apps/rpg/genesis/worlds/item_description_authoring.py",
+      "symbol": "_WRITERS",
+      "category": "coordination",
+      "reason": "Fixed pool of two writing a thing's description off the request thread; the claim, the description and its failure are durable in PostgreSQL, and a claim left by a lost process is taken again once stale."
+    },
+    {
       "path": "src/app/apps/rpg/genesis/worlds/map_interior_authoring.py",
       "symbol": "_KEPT",
       "category": "cache",

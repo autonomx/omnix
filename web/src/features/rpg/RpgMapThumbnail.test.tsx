@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RpgMapDefinition } from './api/rpgMapClient';
 import drawnFixture from './mapArt/drawnMaps.fixture.json';
@@ -85,6 +85,24 @@ describe('RpgMapThumbnail', () => {
     });
     view.rerender(card('Next door', 2));
     expect(await screen.findByText('Map ready')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Map of/ })).not.toBeInTheDocument();
+  });
+
+  it('draws the map one level above where the hero stands, its places named under the pointer', async () => {
+    serve([drawn.world.map_id, drawn.region.map_id, room.map_id], drawn.region);
+    renderWithProviders(<RpgMapThumbnail fallback={<span>Map ready</span>} levelsUp={1} place="The Rust Club" revision={1} sessionId="session:test" />);
+    const map = await screen.findByRole('img', { name: 'Map of the area around The Rust Club' });
+    expect(map).toHaveAttribute('data-map-id', drawn.region.map_id);
+    const place = screen.getByTestId('rpg-map-thumbnail-places').querySelector('polygon')!;
+    fireEvent.pointerEnter(place);
+    expect(screen.getByRole('status')).toHaveTextContent(place.textContent!);
+  });
+
+  it('keeps the card as it was when there is no map above where the hero stands', async () => {
+    const fetch = serve([room.map_id]);
+    renderWithProviders(<RpgMapThumbnail fallback={<span>Map ready</span>} levelsUp={1} place="The Rust Club" revision={1} sessionId="session:test" />);
+    expect(await screen.findByText('Map ready')).toBeInTheDocument();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(screen.queryByRole('img', { name: /Map of/ })).not.toBeInTheDocument();
   });
 

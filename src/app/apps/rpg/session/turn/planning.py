@@ -20,7 +20,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
-                             "explore", "provision",
+                             "explore", "provision", "pay",
                              "party", "talk", "ask", "look", "inspect"})
 
 
@@ -99,6 +99,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="fight", ticks=0, reason="busy")  # the game says no: the fight goes on
     if fighting and reading.family != "status":
         return None  # a move the grammar does not name; abilities and orders in a fight are RQ-2.6 part 2's
+    if reading.family == "pay" and reading.target_kind == "ask" and reading.target_id:
+        # Paying what a person asks (real-people.md, 2): the trade rule takes the coin.
+        return PlannedAction(mechanic="trade", target_id=reading.target_id, ticks=0, reason="pay")
     if reading.family in {"buy", "sell"}:  # the offer or thing, and the seller or buyer, the reading named
         return PlannedAction(mechanic="trade", target_id=reading.target_id or "",
                              second_target_id=reading.second_target_id or "", reason=reading.family)

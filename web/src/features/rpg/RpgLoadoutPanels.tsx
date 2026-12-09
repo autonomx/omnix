@@ -91,6 +91,7 @@ export function InventoryPanel({
         isPending={isApplyingLoadoutAction}
         item={inventoryItems[Math.min(activeItemIndex, Math.max(inventoryItems.length - 1, 0))]}
         onApplyAction={onApplyItemAction}
+        sessionId={selectedSessionId ?? ''}
       />
     </div>
   );

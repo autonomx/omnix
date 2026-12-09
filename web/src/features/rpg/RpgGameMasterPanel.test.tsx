@@ -51,6 +51,8 @@ describe('RpgGameMasterPanel', () => {
     stubGateway(calls);
 
     renderWithProviders(<RpgGameMasterPanel />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Ask' }));
+    expect(screen.getByText('No questions yet.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Ask the game master'), { target: { value: 'I want more danger.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
 
@@ -59,6 +61,33 @@ describe('RpgGameMasterPanel', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Noted: more danger.'));
     const turn = calls.find((call) => call.url === 'POST /api/rpg/sessions/campaign:test/turn');
     expect(turn?.body).toEqual({ command: 'Note: more danger.', preference: { kind: 'danger', value: 'more' } });
+    // The wish now holds: its card says so and cannot note it twice.
+    expect(screen.getByRole('button', { name: 'Noted: more danger' })).toBeDisabled();
+  });
+
+  it('opens on the tab last chosen, moves between tabs by arrow key, and counts what stands in each', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    window.localStorage.setItem('omnix:rpg:game-master-tab', 'ask');
+    stubGateway([], {}, [
+      { id: 'direction:1', text: 'A chase.', status: 'waiting' },
+      { id: 'direction:2', text: 'Rain.', status: 'done', taken_turn: 3 },
+    ]);
+    renderWithProviders(<RpgGameMasterPanel />);
+
+    const ask = screen.getByRole('tab', { name: 'Ask' });
+    expect(ask).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Ask' })).toBeVisible();
+    expect(screen.queryByRole('group', { name: 'Pace' })).not.toBeInTheDocument();  // hidden with its tab
+
+    fireEvent.keyDown(ask, { key: 'ArrowRight' });  // past the last tab, back to the first
+    const direct = screen.getByRole('tab', { name: 'Direct' });
+    expect(direct).toHaveAttribute('aria-selected', 'true');
+    expect(direct).toHaveFocus();
+    expect(window.localStorage.getItem('omnix:rpg:game-master-tab')).toBe('direct');
+    await waitFor(() => expect(direct.querySelector('.rpg-gm-tab-count')).toHaveTextContent('1'));  // only the one standing
+
+    fireEvent.keyDown(direct, { key: 'End' });
+    expect(screen.getByRole('tab', { name: 'Ask' })).toHaveFocus();
   });
 
   it('shows the wishes standing, takes one back as usual, and holds the quests the player writes', async () => {
@@ -72,7 +101,12 @@ describe('RpgGameMasterPanel', () => {
     const pace = screen.getByRole('group', { name: 'Pace' });
     await waitFor(() => expect(pace.querySelector('[aria-pressed="true"]')).toHaveTextContent('Faster'));
     expect(screen.getByRole('group', { name: 'Danger' }).querySelector('[aria-pressed="true"]')).toHaveTextContent('As usual');
+    fireEvent.click(within(pace).getByRole('button', { name: 'Faster' }));  // already held: no turn
+    expect(calls.some((call) => call.url.startsWith('POST'))).toBe(false);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Your quests' }));
     expect(await screen.findByRole('button', { name: 'Write a quest' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Direct' }));
 
     fireEvent.click(within(pace).getByRole('button', { name: 'As usual' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Noted: the usual pace.'));

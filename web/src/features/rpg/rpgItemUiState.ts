@@ -66,7 +66,8 @@ export function buildSelectedItemActions({ item, selectedSessionId }: BuildSelec
 }
 
 /** What the world says of the selected item: its description, its kind, and whether it is worn. */
-export function buildItemDetailPreview(item: RpgInventoryItemPreview | undefined): RpgItemDetailPreview | undefined {
+export function buildItemDetailPreview(item: RpgInventoryItemPreview | undefined,
+  { writing = false }: { writing?: boolean } = {}): RpgItemDetailPreview | undefined {
   if (!item) {
     return undefined;
   }
@@ -74,7 +75,8 @@ export function buildItemDetailPreview(item: RpgInventoryItemPreview | undefined
     itemName: item.label,
     icon: item.icon,
     countLabel: `${item.count || '1'} carried`,
-    summary: item.description ? `${item.description[0].toUpperCase()}${item.description.slice(1)}.`.replace(/\.\.$/, '.') : 'Nothing more is known of it.',
+    summary: item.description ? `${item.description[0].toUpperCase()}${item.description.slice(1)}.`.replace(/\.\.$/, '.')
+      : writing ? 'Writing a description…' : 'Nothing more is known of it.',
     status: item.worn ? 'Worn' : 'Carried',
     category: item.category,
     ...(item.size ? { size: item.size } : {}),

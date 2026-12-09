@@ -293,3 +293,15 @@ def test_steps_the_editor_cannot_show_are_kept_never_dropped() -> None:
     odd = {**_QUEST, "giver_id": "npc:liora", "steps": [{"summary": "Go", "all_of": [{"reach": "loc:market"}]}] * 31}
     canon = with_play_sections(_canon(quests=[odd]), PlaySectionsDraft(quests=()))
     assert canon["quests"] == [odd]
+
+
+def test_an_authored_profile_naming_anyones_secret_is_a_finding_and_is_left_out() -> None:
+    canon = _canon()
+    canon["characters"][0]["secrets"] = ["Brindle waters the wine."]
+    canon["characters"][1]["profile"] = {"bio": "Grew up on the river. She knows Brindle waters the wine.",
+                                         "temperament": {"warmth": 4, "caution": 2, "greed": 2, "candour": 4,
+                                                         "temper": 2}}
+    findings = play_section_findings(canon, location_ids={"loc:hearth", "loc:market"}, region_ids={"region:vale"})
+    assert "play_section_bad_profile:characters:npc:liora:it names a secret" in findings
+    world = session_world_model(_revision(canon), SimpleNamespace(starting_location_id="loc:hearth"))
+    assert "profile" not in world["npcs"]["npc:liora"]  # a profile that cannot stand is left out of play

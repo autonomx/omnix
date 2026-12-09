@@ -108,6 +108,17 @@
           "rarity": "common",
           "image_prompt": "Cyberpunk RPG item art of a Ration Bar: a dense green-grey algae-and-soy bar in a crinkled foil sleeve stamped with a corporate shift number, half unwrapped on a stack of faded transit-map wrapping paper beside a dripping station pillar under cold blue platform light.",
           "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:clean-licence-frame",
+          "kind": "equipment",
+          "item_type": "tool",
+          "name": "Clean Licence Frame",
+          "short_summary": "A blank identity-licence frame with no corporate history burned into it.",
+          "description": "A blank identity-licence frame with no corporate history burned into it.\n\nA glitching licence can be rewritten onto a clean frame by someone who knows the Saints' old firmware. A frame like this is worth more than most of the identities written onto it, and fixers never say where theirs come from.",
+          "rarity": "uncommon",
+          "image_prompt": "Cyberpunk RPG item art of a Clean Licence Frame: a thin translucent identity card blank with an unburned gold circuit lattice, held in a fixer's grey anti-static sleeve on a market booth counter under magenta neon at Saint Voltage Night Market.",
+          "image_role": "item"
         }
       ]
     },

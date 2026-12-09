@@ -1,6 +1,6 @@
 /* RpgActionComposer's own styles (RQ-7.5). */
 @layer features {
-  .rpg-quick-actions button {
+  .rpg-quick-actions .rpg-suggestion {
     border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
     border-radius: 999px;
     color: var(--fg-slate-970-2);
@@ -71,7 +71,7 @@
   }
 
   .rpg-action-composer textarea:focus,
-  .rpg-quick-actions button:focus-visible {
+  .rpg-quick-actions .rpg-suggestion:focus-visible {
     border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
     box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
     outline: none;
@@ -135,27 +135,127 @@
     outline: none;
   }
 
-  /* One row of suggestions; a long list scrolls with the finger or the keyboard, not with a bar. */
-  .rpg-quick-actions {
+  /* The suggestions: whom the line is for, what shows at once, then a short menu each (People, Go, Story, More). */
+  .rpg-quick-actions,
+  .rpg-suggestions {
+    align-items: center;
     display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
-  /* The people here, first in the row: the one picked is who a typed line is said to. */
-  .rpg-addressees {
-    border-right: 1px solid color-mix(in srgb, var(--accent-violet-660) 22%, transparent);
-    display: flex;
-    flex: none;
-    gap: 0.35rem;
-    padding-right: 0.35rem;
-  }
-
-  .rpg-quick-actions .rpg-addressee[aria-pressed="true"] {
+  .rpg-talking-to {
+    align-items: center;
     background: color-mix(in srgb, var(--accent-violet-540) 30%, transparent);
-    border-color: color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 72%, transparent);
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 0.8rem;
+    gap: 0.3rem;
+    min-height: 2rem;
+    padding: 0.15rem 0.2rem 0.15rem 0.65rem;
+  }
+
+  .rpg-talking-to button {
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1rem;
+    height: 1.6rem;
+    line-height: 1;
+    width: 1.6rem;
+  }
+
+  .rpg-talking-to button:hover,
+  .rpg-talking-to button:focus-visible {
+    background: color-mix(in srgb, var(--wash-neutral-1000) 14%, transparent);
+    outline: none;
+  }
+
+  .rpg-suggest {
+    position: relative;
+  }
+
+  .rpg-suggest-button[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--accent-violet-540) 24%, transparent);
+    border-color: color-mix(in srgb, var(--accent-violet-660) 60%, transparent);
+  }
+
+  .rpg-suggest-count {
+    background: color-mix(in srgb, var(--accent-violet-540) 34%, transparent);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    min-width: 1.15rem;
+    padding: 0.1rem 0.3rem;
+    text-align: center;
+  }
+
+  .rpg-suggest-caret {
+    font-size: 0.7rem;
+    opacity: 0.7;
+  }
+
+  /* A menu opens upward, over the story: the composer sits at the bottom of the screen. */
+  .rpg-suggest-menu {
+    background: var(--bg-slate-130, #14141c);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 36%, transparent);
+    border-radius: 0.6rem;
+    bottom: calc(100% + 0.4rem);
+    box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.45);
+    display: grid;
+    gap: 0.1rem;
+    left: 0;
+    max-height: min(22rem, 60vh);
+    min-width: 14rem;
+    overflow-y: auto;
+    padding: 0.3rem;
+    position: absolute;
+    z-index: 30;
+  }
+
+  .rpg-suggest-menu button {
+    background: transparent;
+    border: 0;
+    border-radius: 0.4rem;
+    color: var(--fg-slate-970-2);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 0.45rem 0.6rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .rpg-suggest-menu button:hover,
+  .rpg-suggest-menu button:focus-visible {
+    background: color-mix(in srgb, var(--accent-violet-540) 22%, transparent);
+    outline: none;
+  }
+
+  .rpg-suggest-quest {
+    color: var(--fg-slate-970-2);
+    display: block;
+    font-size: 0.72rem;
+    opacity: 0.7;
+    padding-left: 1.35rem;
+  }
+
+  .rpg-suggest-menu [aria-checked="true"] {
+    font-weight: 700;
+  }
+
+  .rpg-suggest-person {
+    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rpg-suggest-menu .rpg-suggest-about {
+    opacity: 0.75;
+    padding: 0.35rem 0.5rem;
   }
 
   .rpg-quick-action-icon {
@@ -170,7 +270,7 @@
     white-space: nowrap;
   }
 
-  .rpg-quick-actions button:hover {
+  .rpg-quick-actions .rpg-suggestion:hover {
     background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
     border-color: color-mix(in srgb, var(--accent-violet-660) 42%, transparent);
   }

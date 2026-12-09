@@ -17,9 +17,16 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY, ArcRefused, canon_id, checked_main_story
 
 from .author_stories import WorldNotFound, _metadata, _write_metadata, world_and_revision
+from .lore_sections import lore_rows
 
-_FORCE_FAMILIES = (("factions", "group"), ("groups", "group"), ("npcs", "person"), ("people", "person"),
-                   ("pressures", "pressure"))
+_FORCE_FAMILIES = (("factions", "group"), ("groups", "group"), ("characters", "person"), ("npcs", "person"),
+                   ("people", "person"), ("pressures", "pressure"))
+
+
+def story_canon(canon: Mapping[str, Any]) -> dict[str, Any]:
+    """The canon a main story is checked against: a world written as lore keeps its groups, people and quests in its
+    lore, so they are read as authored, else from it (``lore_rows``)."""
+    return {**canon, **{family: lore_rows(canon, family) for family in ("groups", "characters", "quests")}}
 
 
 def _choices(canon: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
@@ -37,7 +44,7 @@ def main_story_page(world_id: str, *, database: Any | None = None) -> dict[str, 
     """The world's main story as saved, whether it still fits the latest revision, and what the form may name."""
     world, revision = world_and_revision(world_id, database)
     saved = _d(_metadata(world).get(MAIN_STORY_KEY))
-    canon = _d(revision.get("canon"))
+    canon = story_canon(_d(revision.get("canon")))
     problem = ""
     if saved and revision:
         try:
@@ -56,7 +63,7 @@ def save_main_story(world_id: str, raw: Mapping[str, Any], *, database: Any | No
     if not revision:
         raise ValueError("world_not_published")
     try:
-        story = checked_main_story(raw, _d(revision.get("canon")))
+        story = checked_main_story(raw, story_canon(_d(revision.get("canon"))))
     except ArcRefused as exc:
         raise ValueError(f"main_story_refused:{exc}") from exc
     _write_metadata(world_id, lambda metadata: {**metadata, MAIN_STORY_KEY: story}, database=database)
@@ -75,4 +82,4 @@ def remove_main_story(world_id: str, *, database: Any | None = None) -> bool:
     return removed
 
 
-__all__ = ["WorldNotFound", "main_story_page", "remove_main_story", "save_main_story"]
+__all__ = ["WorldNotFound", "main_story_page", "remove_main_story", "save_main_story", "story_canon"]

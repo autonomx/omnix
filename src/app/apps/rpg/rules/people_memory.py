@@ -38,6 +38,7 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     RegardChanged,
     StateChange,
+    ThreatAnswered,
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.secrets import meaning_words, names_a_secret
@@ -54,7 +55,9 @@ _PROMISE_SETTLED = {"completed": "kept", "failed": "broken", "abandoned": "broke
 # What the rules saw the hero do, and how much it matters to the one who saw it.
 ATTACKED, SAW_ATTACK, WON_A_FIGHT, FORCED_A_LOCK, GIFT, QUEST_DONE = (
     "attacked", "saw_attack", "won_a_fight", "forced_a_lock", "gift", "quest_done")
-IMPORTANCE = {ATTACKED: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, WON_A_FIGHT: 2}
+THREATENED, SAW_THREAT = "threatened", "saw_threat"  # a threat that went wrong (real-people.md, 4, Q-137)
+IMPORTANCE = {ATTACKED: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+              SAW_THREAT: 2}
 
 
 def memory_id(revision: int, npc_id: str, tag: str) -> str:
@@ -246,6 +249,13 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             note(change.npc_id, FORCED_A_LOCK, HERO, "I saw the hero try to force a lock.")
         elif isinstance(change, ItemRemoved) and change.to_npc:
             note(change.to_npc, GIFT, HERO, f"The hero gave me {_item_name(simulation, change.item_id)}.")
+        elif isinstance(change, ThreatAnswered):  # one witnessed event: the person, and each who saw it
+            note(change.npc_id, THREATENED, HERO, "The hero threatened me.")
+            threatened = _s(people.get(change.npc_id, {}).get("name")) or "someone"
+            party = set(routines.companions(simulation))
+            for other in routines.present_now(simulation)[1]:
+                if other != change.npc_id and other not in party:
+                    note(other, SAW_THREAT, change.npc_id, f"I saw the hero threaten {threatened}.")
     fallen = _fallen(changes)
     if fallen:
         names = ", ".join(dict.fromkeys(_s(row.get("name")) for row in fallen if _s(row.get("name"))))
@@ -278,5 +288,5 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     return noted
 
 
-__all__ = ["HERO", "IMPORTANCE", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+__all__ = ["HERO", "IMPORTANCE", "SAW_THREAT", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

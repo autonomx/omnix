@@ -421,6 +421,7 @@
     "GET /api/rpg/sessions/{session_id}/export": "rpg",
     "GET /api/rpg/sessions/{session_id}/game-master": "rpg",
     "POST /api/rpg/sessions/{session_id}/game-master": "rpg",
+    "GET /api/rpg/sessions/{session_id}/items/{item_id}/description": "rpg",
     "POST /api/rpg/sessions/{session_id}/loadout-action": "rpg",
     "GET /api/rpg/sessions/{session_id}/lore": "rpg",
     "POST /api/rpg/sessions/{session_id}/lore/discovery": "rpg",

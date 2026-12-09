@@ -67,6 +67,45 @@ describe('RpgTacticalGrid', () => {
   });
 });
 
+describe('RpgTacticalGrid as the world rail’s minimap', () => {
+  it('zooms toward the hero and back to the whole map, and pans with the arrow keys once zoomed', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ combat_active: false }));
+    renderWithProviders(<RpgTacticalGrid compact heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
+    const board = await screen.findByRole('img', { name: 'Arrival Grove grid, 12 by 8 cells' });
+    const minimap = screen.getByRole('group', { name: /^Minimap/ });
+    const transform = () => board.querySelector(':scope > g')!.getAttribute('transform');
+
+    expect(transform()).toBe('matrix(1 0 0 1 0 0)');
+    expect(within(minimap).getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    expect(within(minimap).queryByRole('button', { name: 'Show the whole map' })).toBeNull();
+
+    fireEvent.click(within(minimap).getByRole('button', { name: 'Zoom in' }));
+    // 1.25x about the hero's square (5,3): its centre, 308,196 in board units, stays where it was.
+    expect(transform()).toBe('matrix(1.25 0 0 1.25 -77 -49)');
+    fireEvent.keyDown(minimap, { key: 'ArrowRight' });
+    expect(transform()).not.toBe('matrix(1.25 0 0 1.25 -77 -49)');
+
+    fireEvent.click(within(minimap).getByRole('button', { name: 'Show the whole map' }));
+    expect(transform()).toBe('matrix(1 0 0 1 0 0)');
+    expect(screen.queryByRole('heading', { name: 'Who is here' })).toBeNull();  // still the compact card, no side panel
+  });
+
+  it('names whoever the pointer is over, and the hero as you', async () => {
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ combat_active: false }));
+    const { container } = renderWithProviders(<RpgTacticalGrid compact heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
+    const board = await screen.findByRole('img', { name: 'Arrival Grove grid, 12 by 8 cells' });
+
+    fireEvent.pointerEnter(container.querySelector('[data-actor="npc:liora-fen"]')!);
+    expect(screen.getByRole('status')).toHaveTextContent('Liora Fen');
+    fireEvent.pointerEnter(container.querySelector(`[data-actor="${PLAYER}"]`)!);
+    expect(screen.getByRole('status')).toHaveTextContent('Alyndra (you)');
+    fireEvent.pointerEnter(container.querySelector('[data-cell="5,6"]')!);  // the exit
+    expect(screen.getByRole('status')).toHaveTextContent('Exit to Starfall Village');
+    fireEvent.pointerLeave(board);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
 describe('RpgTacticalGrid in a drawn room', () => {
   it('lays the grid over the room’s own drawing, square for square (maps.md, "One layout")', async () => {
     const room = drawnFixture.interior as unknown as RpgMapDefinition;
@@ -111,6 +150,14 @@ describe('RpgTacticalGrid in a drawn room', () => {
     expect(container.querySelectorAll('.rpg-grid-terrain-over').length).toBe(24 * 16);
     expect(container.querySelectorAll('rect.rpg-grid-terrain-floor')).toHaveLength(0);  // no flat colours over the art
     expect(container.querySelector(`[data-actor="${PLAYER}"]`)).not.toBeNull();
+    // Its furniture is named on every square it stands on (a 2x2 table at 1600,2400, 200 to a square): on hover…
+    for (const square of ['7,10', '8,10', '7,11', '8,11']) {
+      expect(container.querySelector(`[data-cell="${square}"] > title`)?.textContent).toBe('Table');
+    }
+    expect(container.querySelector('[data-cell="9,10"] > title')).toBeNull();
+    // …and when the square is selected.
+    fireEvent.click(container.querySelector('[data-cell="8,11"]')!);
+    expect(within(screen.getByRole('region', { name: 'Selected cell' })).getByRole('heading', { name: 'Table' })).toBeTruthy();
     vi.unstubAllGlobals();
   });
 

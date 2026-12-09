@@ -14,7 +14,7 @@ from app.apps.rpg.rules.checks import CHECK_KINDS
 from app.apps.rpg.rules.people_memory import memories_of, read_memories, remembered
 from app.apps.rpg.rules.direction import panel_view as game_master_view
 from app.apps.rpg.rules.player.player_progression_state import gear_of_kind, genre_kind
-from app.apps.rpg.rules.quest.progress import ANYONE, step_ways
+from app.apps.rpg.rules.quest.progress import ANYONE, step_address, step_ways
 from app.apps.rpg.rules.secrets import for_the_model, public_canon, sayable, secrets_held, without_secrets
 from app.apps.rpg.rules.settings import catalog as settings_catalog, paced_minutes, preset as settings_preset
 from app.apps.rpg.rules.settings import scaled as scaled_by_setting
@@ -22,4 +22,4 @@ from app.apps.rpg.rules.waiting import A_WHILE, said, wait_minutes
 
 __all__ = ["A_WHILE", "ANYONE", "CHECK_KINDS", "for_the_model", "game_master_view", "gear_of_kind", "genre_kind",
            "memories_of", "paced_minutes", "public_canon", "said", "sayable", "scaled_by_setting", "secrets_held", "settings_catalog",
-           "read_memories", "remembered", "settings_preset", "step_ways", "wait_minutes", "without_secrets"]
+           "read_memories", "remembered", "settings_preset", "step_address", "step_ways", "wait_minutes", "without_secrets"]

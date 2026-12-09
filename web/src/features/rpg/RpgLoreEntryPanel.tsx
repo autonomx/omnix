@@ -2,14 +2,64 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
 import { RpgLinkedText, useRpgLoreLinks } from './rpgLoreLinks';
+import { useRpgItemDescription } from './useRpgItemDescription';
 import './RpgLoreEntryPanel.css';
 
 type LoreEntry = components['schemas']['RpgLoreEntryView'];
+type WithYou = components['schemas']['RpgLoreWithYou'];
 
 const LORE_LABELS: Record<string, string> = {
   role: 'Role', description: 'About', appearance: 'Appearance', background: 'Background', region_name: 'Region',
   kind: 'Kind', objective: 'Objective', type: 'Type', rarity: 'Rarity', threat: 'Threat', habitat: 'Habitat',
 };
+const REGARD: Record<string, string> = { friendly: 'Friendly towards you', neutral: 'Neither warm nor cold to you', wary: 'Wary of you' };
+const PROMISE: Record<string, string> = { open: 'promise still open', kept: 'promise kept', broken: 'promise broken' };
+const QUEST_STATUS: Record<string, string> = {
+  active: 'under way', available: 'on offer', inactive: 'set aside', awaiting_chapter: 'waiting', completed: 'done',
+  complete: 'done', failed: 'failed', abandoned: 'abandoned', expired: 'expired',
+};
+
+/** A person and the hero (the lore view's ``with_you``): how they take the hero, what they remember, the dealings. */
+function WithYouSection({ name, withYou }: { name: string; withYou: WithYou }) {
+  return (
+    <section className="rpg-lore-entry-with-you" aria-label={`You and ${name}`}>
+      <h3>You and {name}</h3>
+      <p className="rpg-lore-entry-regard" data-regard={withYou.regard}>
+        {REGARD[withYou.regard] ?? withYou.regard}
+        {' · '}
+        {withYou.knows_your_name ? 'knows your name' : 'does not know your name'}
+      </p>
+      {withYou.sells.length ? <p><strong>Sells</strong> {withYou.sells.join(', ')}</p> : null}
+      {withYou.quests.length ? (
+        <ul aria-label={`Quests from ${name}`}>
+          {withYou.quests.map((quest) => (
+            <li key={quest.title}>{quest.title} <small>({QUEST_STATUS[quest.status] ?? quest.status})</small></li>
+          ))}
+        </ul>
+      ) : null}
+      {withYou.remembers.length ? (
+        <details>
+          <summary>What {name} remembers of you</summary>
+          <ul>
+            {withYou.remembers.map((memory, index) => (
+              <li key={`${memory.day}:${index}`}>
+                <span className="rpg-lore-entry-day">Day {memory.day}</span> {memory.text}
+                {memory.promise ? ` (${PROMISE[memory.promise] ?? memory.promise})` : ''}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {withYou.dealings.length ? (
+        <details>
+          <summary>Your dealings</summary>
+          <ul>{withYou.dealings.map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}</ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
 const KNOWN_AS: Record<string, string> = { visited: 'You have been here.', met: 'You have met them.', heard_of: 'You have heard of it.' };
 
 /**
@@ -50,6 +100,8 @@ export function RpgLoreEntryPanel() {
     return () => window.removeEventListener('keydown', onKey);
   }, [entryId, links]);
 
+  // A thing that came with no description of its own: the one written once for its world (Q-129).
+  const written = useRpgItemDescription(sessionId, entryId, entry?.family === 'item' && !entry.lore.description);
   if (!links || !entryId) return null;
   const learned = entry?.learned;
   return (
@@ -62,6 +114,12 @@ export function RpgLoreEntryPanel() {
       {entry ? (
         <>
           <dl className="rpg-lore-entry-lore">
+            {written.description || written.pending ? (
+              <div className="rpg-lore-entry-written">
+                <dt>{LORE_LABELS.description ?? 'Description'}</dt>
+                <dd>{written.description || <span role="status">Writing a description…</span>}</dd>
+              </div>
+            ) : null}
             {Object.entries(entry.lore).map(([key, value]) => (
               <div key={key}>
                 <dt>{LORE_LABELS[key] ?? key}</dt>
@@ -69,6 +127,7 @@ export function RpgLoreEntryPanel() {
               </div>
             ))}
           </dl>
+          {entry.with_you ? <WithYouSection name={entry.name} withYou={entry.with_you} /> : null}
           {learned && (learned.known_as || learned.told.length || learned.facts.length) ? (
             <section className="rpg-lore-entry-learned" aria-label="What you have learned">
               <h3>What you have learned</h3>

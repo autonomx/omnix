@@ -23,7 +23,24 @@
     "bandits",
     "mystery"
    ],
-   "demo_scenario_id": "scenario:market-road:frostbound-relic"
+   "demo_scenario_id": "scenario:market-road:frostbound-relic",
+   "main_story": {
+    "title": "The Lamp Under the Hill",
+    "premise": "The old builders sealed something under the hills, behind the quarry and the buried archway. Its light has begun to wake, and someone down the road wants all of it.",
+    "question": "What sleeps under the hills, and does the Market Road keep it sealed, let it be dug out, or bind it to the town's own use?",
+    "force": {
+     "id": "pressure:market-road:quarry-light",
+     "aims": "Something in the old quarry is waking, and what leaves the quarry carries it into town.",
+     "hidden_aims": "What the old builders sealed under the hills is waking, and its light pulls at whoever handles it. The mill bandits are paid in chips of it; a lamp-maker from down the road, Hesk Varro, wants it whole. Every chip that leaves the quarry weakens the ward on the buried archway."
+    },
+    "opening": [
+     "quest:market-road:cellar-rats"
+    ],
+    "epic_facts": [
+     "ward_fate"
+    ],
+    "tone": "Grounded and warm, with danger on the road. Small-town trust, trade under threat, a mystery in the hills. Moderate violence."
+   }
   }
  },
  "revision": {
@@ -46,6 +63,21 @@
     "violence": "moderate",
     "tone": "grounded, warm, with danger on the road"
    },
+   "factions": [
+    {
+     "id": "faction:market-road:town-council",
+     "name": "the Town Council",
+     "description": "The town's elders, who license the market and pay the watch.",
+     "agenda": "keep the market open and the town's name good on the road"
+    },
+    {
+     "id": "faction:market-road:northern-watch",
+     "name": "the Northern Watch",
+     "description": "The garrison of Frost Haven Keep and the keepers of the beacon on the watchtower.",
+     "agenda": "hold the pass and keep the beacon lit",
+     "leader": "npc:bryn"
+    }
+   ],
    "regions": [
     {
      "id": "region:market-road:town",
@@ -1102,6 +1134,7 @@
       {
        "fact_id": "fact:elara:prices",
        "text": "Caravans have thinned since the bandits came, and every price on the road is up by a third.",
+       "hook": true,
        "topics": [
         "prices",
         "caravans",
@@ -1210,6 +1243,16 @@
         "ward",
         "relic"
        ]
+      },
+      {
+       "fact_id": "fact:elandra:builders",
+       "text": "The old builders raised the archway and dug the quarry long before there was a town; the runes they carved on the archway are a ward, and it is failing.",
+       "topics": [
+        "history",
+        "builders",
+        "old builders",
+        "builders' ward"
+       ]
       }
      ]
     },
@@ -1261,6 +1304,128 @@
        ]
       }
      ]
+    }
+   ],
+   "fact_effects": [
+    {
+     "when": {
+      "ward_fate": "renewed"
+     },
+     "place": {
+      "location": "location:market-road:glimmerdeep-pass",
+      "line": "The runes on the buried archway hold a steady light again, and the snow lies quiet over it."
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "renewed"
+     },
+     "pressure": {
+      "id": "pressure:market-road:quarry-light",
+      "delta": -25
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "renewed"
+     },
+     "pressure": {
+      "id": "pressure:market-road:failing-ward",
+      "delta": -25
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "renewed"
+     },
+     "pressure": {
+      "id": "pressure:market-road:bandits",
+      "delta": -10
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "broken"
+     },
+     "place": {
+      "location": "location:market-road:old-quarry",
+      "line": "The old quarry stands open to the heart of the hill, and its light spills down the track at night."
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "broken"
+     },
+     "pressure": {
+      "id": "pressure:market-road:quarry-light",
+      "delta": 25
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "broken"
+     },
+     "pressure": {
+      "id": "pressure:market-road:failing-ward",
+      "delta": 25
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "bound"
+     },
+     "place": {
+      "location": "location:market-road:market-square",
+      "line": "Lamps lit from the quarry's light hang over the square, and the watch keeps them."
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "bound"
+     },
+     "pressure": {
+      "id": "pressure:market-road:quarry-light",
+      "delta": -15
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "bound"
+     },
+     "pressure": {
+      "id": "pressure:market-road:failing-ward",
+      "delta": -10
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "bound"
+     },
+     "pressure": {
+      "id": "pressure:market-road:bandits",
+      "delta": -10
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "ward_fate": "bound"
+     },
+     "standing": {
+      "group": "faction:market-road:town-council",
+      "delta": 20
+     },
+     "told": ""
     }
    ],
    "pressures": [

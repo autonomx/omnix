@@ -63,7 +63,7 @@ def test_the_heros_movement_is_fresh_each_time_their_turn_comes_round() -> None:
 
 
 def test_the_grid_shows_whose_turn_it_is_and_who_can_be_attacked() -> None:
-    assert grid_turn_summary({}, "s1", "player:s1") == {"combat_active": False}
+    assert grid_turn_summary({}, "s1", "player:s1") == {"combat_active": False, "actor_names": {}}
     simulation = {"combat_state": {
         "active": True, "round": 2, "turn_index": 0, "current_actor_id": "player",
         "participants": {"player": {"side": "party", "hp": 10}, "npc:liora": {"side": "party", "hp": 9},
@@ -75,6 +75,27 @@ def test_the_grid_shows_whose_turn_it_is_and_who_can_be_attacked() -> None:
         "movement_remaining": 60, "actions_remaining": 1, "hostile_actor_ids": ["enemy:wolf:1"],
         "actor_names": {"enemy:wolf:1": "Echo Wolf", "enemy:wolf:2": "Echo Wolf"}}  # the foes by name, not id
     assert grid_turn_summary(simulation, "s1", "enemy:wolf:1")["your_turn"] is False
+
+
+def test_the_grid_names_the_people_here_by_their_names_not_their_ids() -> None:
+    """The playtest: the map's roster read "Colette Moreau D3e453", a name made of a townsperson's id."""
+    here, elsewhere = "loc:platform", "loc:depot"
+    simulation = {
+        "player_state": {"location_id": here, "party_state": {"companions": [{"npc_id": "npc:mara"}]}},
+        "present_npc_state": {"location_id": here, "present_npc_ids": ["pop:d3e453:colette-moreau"]},
+        "npc_index": {"pop:d3e453:colette-moreau": {"name": "Colette Moreau", "location_id": elsewhere},
+                      "pop:8e8138:karim-haddad": {"name": "Karim Haddad", "location_id": here},
+                      "pop:111111:far-away": {"name": "Far Away", "location_id": elsewhere}},
+        "world_model": {"npcs": {"npc:mara": {"name": "Mara Venn", "location_id": elsewhere}}},
+    }
+    assert grid_turn_summary(simulation, "s1", "player:s1")["actor_names"] == {
+        "pop:d3e453:colette-moreau": "Colette Moreau",  # present
+        "pop:8e8138:karim-haddad": "Karim Haddad",  # lives here
+        "npc:mara": "Mara Venn",  # travels with the hero
+    }
+    fighting = {**simulation, "combat_state": {"active": True, "current_actor_id": "player", "participants": {
+        "enemy:wolf:1": {"side": "enemy", "hp": 4, "name": "Echo Wolf"}}}}
+    assert grid_turn_summary(fighting, "s1", "player:s1")["actor_names"]["pop:8e8138:karim-haddad"] == "Karim Haddad"
 
 
 def test_tactical_routes_are_documented() -> None:
@@ -100,7 +121,8 @@ def test_observer_responses_name_the_campaign_revision_and_tactical_turn() -> No
 
     assert _campaign_turn(Work({"revision": 7, "state": {"runtime_state": {"dialogue_focus": {"target_id": "n"}}}}),
                           None, "s1", "player:s1") == ({
-        "campaign_revision": 7, "tactical": {"combat_active": False}}, {}, {"dialogue_focus": {"target_id": "n"}})
+        "campaign_revision": 7, "tactical": {"combat_active": False, "actor_names": {}}}, {},
+        {"dialogue_focus": {"target_id": "n"}})
     assert _campaign_turn(Work(None), None, "s1", "player:s1") == ({
         "campaign_revision": None, "tactical": {"combat_active": False}}, {}, {})
 

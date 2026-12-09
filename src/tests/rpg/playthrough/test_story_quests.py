@@ -19,7 +19,11 @@ PACKAGE = {
     "stakes": "The village is cut off from the south bank.", "truth": TRUTH, "keeper": RHEA, "reveal_stage": 1,
     "people": [{"key": "broker", "name": "Tamsin Reed", "description": "A broker who buys debts cheaply.",
                 "location_id": VILLAGE, "role": "broker",
-                "schedule": [{"from_hour": 0, "to_hour": 24, "location_id": VILLAGE, "activity": "counting coins"}]}],
+                "schedule": [{"from_hour": 0, "to_hour": 24, "location_id": VILLAGE, "activity": "counting coins"}],
+                # Who she is (real-people.md, 1): the story's writer is told to give each new person a profile.
+                "profile": {"bio": "Grew up on the south bank and lost her father's boat to a debt.",
+                            "temperament": {"warmth": 2, "caution": 4, "greed": 5, "candour": 2, "temper": 3},
+                            "manner": "counts while she talks"}}],
     "items": [{"key": "ledger", "name": "Salt-Stained Ledger", "description": "A water-marked book of accounts.",
                "type": "trinket", "location_id": GROVE}],
     "stages": [

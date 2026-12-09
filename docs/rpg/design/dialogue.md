@@ -13,6 +13,9 @@ the next typed line to them; picking them again clears it. The one the hero is t
 and a pick holds over turns until the hero starts talking with someone else or the person leaves. There is no
 "Talk to" card for each person present (2026-12-06; a quest step that asks to talk to someone still has its card).
 
+After someone answers, the Story menu leads with a few things the hero might say next, from what was just said
+(Q-130): picking one puts it in the player's line to change before sending.
+
 ## Rules
 
 - **Who answers.** The person the player names or addresses, if present; else the person the player picked on the
@@ -64,6 +67,17 @@ and a pick holds over turns until the hero starts talking with someone else or t
   The writer is told the scene it is said in (`rules/dialogue/scene.py`: what was just said here, earlier talks, what
   just happened, the mood; storytelling.md, 6), and quoted words in the player's line are the hero's own (5). Sold-out goods are not offered. The older path's dialogue-quality rewrite (a word
   count, stock lines) does not apply to these turns.
+- **Replies** (Q-130, owner 2026-12-08). The line's writer ends with one more hidden line, `REPLIES:` (prompt
+  `rpg.ai_compact_dialogue.plan` v22, the same call): three things the player might type next as the hero, each a
+  different way on from exactly what the speaker just said or asked. They are a proposal; `rules/dialogue/replies.py`
+  decides which are offered: up to three, each one line of at most 140 characters, without a label, list mark or the
+  quotes around it, none twice, none the player's own line again, and none that repeats a secret of the speaker's
+  (the same check as their line). The shown answer's replies count (a second answer's, when the first was asked
+  again); the plan's own line has none. They reach the play screen with the turn's outcome (`Resolution.replies`,
+  `TurnOutcome.presentation.suggestions`), never the campaign, so they change nothing: each is a Story card with no
+  action, naming whom it answers (`Suggestion.reply_to`), first in the Story menu before what the quests ask, and
+  only while the hero is still talking with that person. Picking one puts its words in the player's line to edit and
+  send, an ordinary turn read like anything typed.
 - **Fallback line**, from the plan alone, when the model cannot be reached or misses twice: the fact shared, the
   quest offered, the wares listed; with nothing to
   say, a neutral beat ("Orik Stonewake considers the question and says nothing useful.").
@@ -82,7 +96,8 @@ them reveal more.
 
 Ask someone present a question and get one short call (two when the first answer fails its check); ask the innkeeper what he sells; ask the guild clerk for
 work and be offered a quest; a person's secret never appears in their line; the model fails and the fallback line
-says what the plan holds.
+says what the plan holds; after Tamsin asks the hero to tell her something a copy would not know, the Story menu
+leads with replies to her (none naming her secret), and picking one fills the line to edit.
 
 ## Out of scope
 

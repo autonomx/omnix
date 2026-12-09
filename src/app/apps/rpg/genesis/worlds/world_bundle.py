@@ -16,8 +16,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # Version 2 (evolution roadmap EV-2): a world's play sections may hold its level budgets; a version 1 bundle, made
 # before, imports as it is and plays from the derived budgets.
-WORLD_BUNDLE_VERSION = 2
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2})
+# Version 3 (real-people.md): its people may have profiles, its facts weights, its quests' ways marks, and its places
+# a watch; a world that uses none of them still exports as version 2, which older installs read.
+WORLD_BUNDLE_VERSION = 3
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3})
+_WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
 WORLD_BUNDLE_MANIFEST_PATH = "manifest.json"
 MAX_WORLD_BUNDLE_BYTES = 512 * 1024 * 1024
@@ -223,6 +226,29 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
     return value
 
 
+def bundle_version(data: Any) -> int:
+    """The oldest bundle version that holds the world (its exported data, as JSON): 3 when it uses the real people's
+    fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch), else 2."""
+    return 3 if _uses_real_people(data) else 2
+
+
+def _uses_real_people(value: Any) -> bool:
+    if isinstance(value, list):
+        return any(_uses_real_people(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    keys = set(value)
+    if isinstance(value.get("profile"), Mapping) and "temperament" in value["profile"]:
+        return True
+    if isinstance(value.get("watch"), list) and value["watch"]:
+        return True
+    if "fact_id" in keys and keys & {"weight", "concerns"}:
+        return True
+    if keys & {"all_of", "any_of", "conditions"} and keys & _WAY_MARKS:
+        return True
+    return any(_uses_real_people(row) for row in value.values() if isinstance(row, (list, Mapping)))
+
+
 def build_world_bundle_archive(
     payload: WorldBundlePayload,
     assets: Iterable[tuple[WorldBundleAsset, bytes]],
@@ -235,6 +261,7 @@ def build_world_bundle_archive(
         if len(content) != asset.byte_size or sha256_hex(content) != asset.checksum_sha256:
             raise ValueError(f"world_bundle_asset_checksum_mismatch:{asset.asset_id}")
     manifest = WorldBundleManifest(
+        version=bundle_version(json.loads(payload_bytes)),
         exported_at=exported_at or utcnow_iso(),
         source_world_id=str(payload.world.get("id") or ""),
         data_sha256=sha256_hex(payload_bytes),

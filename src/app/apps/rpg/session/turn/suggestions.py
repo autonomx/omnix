@@ -9,28 +9,36 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.contracts import step_ways
+from app.apps.rpg.rules.contracts import step_address, step_ways
 from app.apps.rpg.foundation.state import access as _sections
 
 MAX_SUGGESTIONS = 6
+MAX_STORY = 8
 
 
 def card(label: str, command: str, family: str, target_id: str = "", *, second_target_id: str = "", check: str = "",
-         **slots: Any) -> Suggestion:
-    """A card: what it shows, the command its log keeps, and the reading it plays."""
+         group: str = "", quest: str = "", **slots: Any) -> Suggestion:
+    """A card: what it shows, the command its log keeps, the reading it plays, and where the play screen files it
+    (``Suggestion.group``)."""
     action: dict[str, Any] = {"family": family, **({"target_id": target_id} if target_id else {}),
                               **({"second_target_id": second_target_id} if second_target_id else {}),
                               **({"check": check} if check else {}),
                               **({"slots": {key: value for key, value in slots.items() if value}}
                                  if any(slots.values()) else {})}
-    return Suggestion(label=label, command=command, action=action)
+    return Suggestion(label=label, command=command, action=action, group=group, quest=quest)
+
+
+def _once(offered: list[Suggestion]) -> list[Suggestion]:
+    """Each command once, the first that offers it kept: a road a quest asks for stays filed under the story."""
+    seen: set[str] = set()
+    return [row for row in offered if not (row.command in seen or seen.add(row.command))]
 
 
 def standing_cards(fighting: bool) -> list[Suggestion]:
     """The cards always on offer: rest and wait out of a fight, and how the hero stands (EV-9)."""
-    standing = [card("Status", "How do I stand?", "status")]
-    return standing if fighting else [card("Rest", "I rest for a while.", "rest", rest="while"),
-                                      card("Wait", "I wait a while.", "wait"), *standing]
+    standing = [card("Status", "How do I stand?", "status", group="more")]
+    return standing if fighting else [card("Rest", "I rest for a while.", "rest", rest="while", group="more"),
+                                      card("Wait", "I wait a while.", "wait", group="more"), *standing]
 
 
 def _place_ids(simulation: Mapping[str, Any]) -> dict[str, str]:
@@ -84,7 +92,11 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
                     card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
     if not blooded:  # before blows: slipping past, and for a foe that speaks, talking it down (encounters.md)
         toll = int(_d(_sections.combat_state_of(simulation)).get("toll") or 0)
-        if toll:  # a band's toll, paid to pass (Q-90)
+        if toll and _d(_sections.combat_state_of(simulation)).get("fine") is True:  # the watch's fine (Q-137)
+            from app.apps.rpg.rules.economy.trade import coins
+
+            offered.insert(0, card(f"Pay the fine ({coins(toll)})", "I pay the fine.", "wayside", wayside="pay"))
+        elif toll:  # a band's toll, paid to pass (Q-90)
             offered.insert(0, card(f"Pay the toll ({toll} copper)", "I pay the toll.", "wayside", wayside="pay"))
         offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
         if foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes):
@@ -157,75 +169,159 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
             row = _d(skills.get(value))
             name = _s(row.get("name")) or value
             offered.append(card(f"Grow: {name} rank {growth_tree.hero_rank(row) + 1}", f"put a point in {name}", "grow",
-                                choice=choice))
+                                choice=choice, group="more"))
     by_path = sorted((choice for choice in choices if choice.startswith("ability:")),
                      key=lambda choice: _s(_d(abilities.get(choice.partition(":")[2])).get("path_id")) != path)
     for choice in by_path:
         name = _s(_d(abilities.get(choice.partition(":")[2])).get("name"))
         if name:
-            offered.append(card(f"Grow: learn {name}", f"learn {name}", "grow", choice=choice))
+            offered.append(card(f"Grow: learn {name}", f"learn {name}", "grow", choice=choice, group="more"))
     return offered[:2]
 
 
-def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -> list[Suggestion]:
-    """What the hero's quests ask now (quests.md): a creature their step names, where the quest meets it; the place
-    a step names, set out for; someone a step names, when they are here (the playtest: at the Hollow Meridian the
-    Archon's fight was not offered, nor Valecourt's road when the princess's engine waited there)."""
-    world = _d(_sections.world_model_of(simulation))
-    places, here = _d(world.get("locations")), routines.hero_location(simulation)
-    creatures = _d(_d(simulation.get("campaign_mechanics")).get("creatures"))
-    present = dict(people)
-    offered: list[Suggestion] = []
-    for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+def _held(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """What the hero carries: item id -> its name."""
+    items = _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
+    return {_s(_d(item).get("item_id") or _d(item).get("id")): _s(_d(item).get("name")) for item in items
+            if _s(_d(item).get("item_id") or _d(item).get("id"))}
+
+
+class _QuestCards:
+    """The cards one turn's quests ask for, each filed under the story with the quest it serves."""
+
+    def __init__(self, simulation: Mapping[str, Any], people: list[tuple[str, str]]) -> None:
+        from app.apps.rpg.rules.hero_knowledge import known_entries
+
+        world = _d(_sections.world_model_of(simulation))
+        self.simulation, self.places = simulation, _d(world.get("locations"))
+        self.npcs, self.here, self.present = _d(world.get("npcs")), routines.hero_location(simulation), dict(people)
+        self.creatures = _d(_d(simulation.get("campaign_mechanics")).get("creatures"))
+        self.known, self.held = set(known_entries(simulation)), _held(simulation)
+        self._where: dict[str, routines.Whereabouts] | None = None
+        self.offered: list[Suggestion] = []
+
+    def where(self, npc_id: str) -> str:
+        """Where someone is now (none for one the hero cannot go to find)."""
+        if self._where is None:
+            self._where = routines.whereabouts(self.simulation, routines.clock(self.simulation))
+        found = self._where.get(npc_id)
+        return found.location_id if found else ""
+
+    def go(self, place_id: str, title: str, quest_places: set[str]) -> None:
+        """Set out for a place, when it is elsewhere and the hero knows of it (or the quest names it)."""
+        name = _s(_d(self.places.get(place_id)).get("name"))
+        if name and place_id != self.here and (place_id in self.known or place_id in quest_places):
+            self.offered.append(card(f"Go to {name}", f"go to {name}", "move", place_id, group="story", quest=title))
+
+    def seek(self, npc_id: str, title: str, quest_places: set[str]) -> str:
+        """Someone a step names: their name when they are here, else the road to where they are."""
+        if npc_id in self.present:
+            return self.present[npc_id]
+        self.go(self.where(npc_id), title, quest_places)
+        return ""
+
+    def step(self, quest: Mapping[str, Any]) -> None:
+        """What a quest's open step asks now, each way of it."""
         steps, stage = [_d(step) for step in _l(quest.get("steps"))], int(_d(quest.get("progress")).get("stage") or 0)
         if quest.get("status") != "active" or stage >= len(steps):
-            continue
+            return
+        title, quest_id = _s(quest.get("title")), _s(quest.get("quest_id") or quest.get("id"))
         quest_places = {_s(place) for place in _l(quest.get("locations"))}
-        for condition in (row for way, _ in step_ways(steps[stage]) for row in way):
-            if condition.get("defeat") and (here in quest_places or (not quest_places and routines.is_wild(simulation))):
-                name = _s(_d(creatures.get(_s(condition["defeat"]))).get("name"))
-                if name:
-                    offered.append(card(f"Fight the {name}", f"I attack the {name}.", "attack", _s(condition["defeat"])))
-            elif condition.get("reach") and _s(condition["reach"]) != here:
-                name = _s(_d(places.get(_s(condition["reach"]))).get("name"))
-                if name:
-                    offered.append(card(f"Go to {name}", f"go to {name}", "move", _s(condition["reach"])))
-            elif condition.get("talk") and _s(condition["talk"]) in present:
-                name = present[_s(condition["talk"])]
-                offered.append(card(f"Talk to {name}", f"Talk to {name}", "talk", _s(condition["talk"])))
-    return list({row.command: row for row in offered}.values())[:2]
+        for index, (way, _) in enumerate(step_ways(steps[stage])):
+            for condition in way:
+                self.condition(condition, title, quest_places, step_address(quest_id, _s(steps[stage].get("id")), index))
+
+    def condition(self, condition: Mapping[str, Any], title: str, quest_places: set[str], address: str) -> None:
+        if condition.get("defeat"):
+            name = _s(_d(self.creatures.get(_s(condition["defeat"]))).get("name"))
+            if name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
+                self.offered.append(card(f"Fight the {name}", f"I attack the {name}.", "attack", _s(condition["defeat"]),
+                                         group="story", quest=title))
+            elif name and quest_places:  # where the quest meets it: the road there
+                self.go(sorted(quest_places)[0], title, quest_places)
+        elif condition.get("reach"):  # the step names it: the hero sets out for it
+            self.go(_s(condition["reach"]), title, quest_places | {_s(condition["reach"])})
+        elif condition.get("talk"):
+            name = self.seek(_s(condition["talk"]), title, quest_places)
+            if name:  # the step answered by what is said to them (EV-3): the card names it
+                self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk",
+                                         _s(condition["talk"]), group="story", quest=title, step=address))
+        elif condition.get("give") and _s(condition["give"]) in self.held:
+            target, item = _s(condition.get("target")), self.held[_s(condition["give"])] or "it"
+            name = self.seek(target, title, quest_places) if target else ""
+            if name:
+                self.offered.append(card(f"Give {item} to {name}", f"I give {item} to {name}.", "give",
+                                         _s(condition["give"]), second_target_id=target, group="story", quest=title))
 
 
-def suggestions(document: Mapping[str, Any]) -> list[Suggestion]:
+def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -> list[Suggestion]:
+    """What the hero's quests ask now (quests.md), every active quest's open step: a creature it names, where the
+    quest meets it, else the road there; the place it names, set out for; someone it names, asked about it when they
+    are here, else the road to where they are; a thing to hand someone, once the hero holds it (the playtest: at the
+    Hollow Meridian the Archon's fight was not offered; "bring the frame back to Brother Static at the Undertone"
+    offered nothing while he was away)."""
+    cards = _QuestCards(simulation, people)
+    for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+        cards.step(quest)
+    return _once(cards.offered)
+
+
+def _talking_to(document: Mapping[str, Any], people: list[tuple[str, str]]) -> tuple[str, str]:
+    """Whom the hero is talking to (the conversation's focus), when they are here: their id and name."""
+    focus = _s(_d(_d(_sections.runtime_state_of(document)).get("dialogue_focus")).get("target_id"))
+    return (focus, dict(people)[focus]) if focus in dict(people) else ("", "")
+
+
+def _talked_of(simulation: Mapping[str, Any], focus: str, name: str) -> list[Suggestion]:
+    """From the conversation: the hero's running quests the one they are talking to gave them, to ask after."""
+    return [card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk", focus, group="story", quest=title)
+            for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+            if focus and quest.get("status") == "active" and (title := _s(quest.get("title")))
+            and focus in {_s(quest.get("giver_id")), _s(quest.get("offered_by"))}]
+
+
+def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), replying_to: str = "") -> list[Suggestion]:
     """What to do next where the hero stands: in a fight, its moves; else points to spend, what the hero's quests ask
-    now, an offered quest, a seller's wares, the roads out, and a look around. The people here are not cards: the
-    play screen names them, to pick whom a line is said to."""
+    now, an offered quest, a seller's wares and a look around (at most ``MAX_SUGGESTIONS``), then every road out. The
+    people here are not cards: the play screen names them, to pick whom a line is said to. ``replies``: what the hero
+    might say next to ``replying_to`` (an id), who has just answered them (rules/dialogue/replies.py), first in the
+    story's menu, before what the quests ask (owner, 2026-12-08)."""
     simulation = _d(_sections.simulation_state_of(document))
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return [*_fight(simulation)[:MAX_SUGGESTIONS], *_ready_abilities(document), *standing_cards(True)]
     people = _people_here(simulation)
     offered = _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     offered += _growth(document)
-    offered += _quest_steps(simulation, people)
+    focus, name = _talking_to(document, people)
+    # Only to the one the hero is still talking with, here (``replying_to``: their id).
+    said = [Suggestion(label=reply, command=reply, group="story", reply_to=name)
+            for reply in replies if replying_to and replying_to == focus]
+    story = said + _quest_steps(simulation, people) + _talked_of(simulation, focus, name)
     # No "Talk to" card for each person here: the play screen names them, and a line is said to the one picked.
     available = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                  if _s(_d(row).get("status")) == "available" and _s(_d(row).get("title"))]
-    # One someone offered first, a finale last (the playtest: the finale was suggested on every screen).
-    quest = min(available, key=lambda row: (not row.get("offered_by"), _s(row.get("tier")) == "finale"), default=None)
+    # The one the hero is talking to offers first, then one someone offered, a finale last (the playtest: the finale
+    # was suggested on every screen).
+    quest = min(available, key=lambda row: (not focus or _s(row.get("offered_by")) != focus, not row.get("offered_by"),
+                                            _s(row.get("tier")) == "finale"), default=None)
     if quest:
         title = _s(quest.get("title"))
-        offered.append(card(f"Take on {title}", f"I accept the quest {title}.", "quest",
-                            _s(quest.get("quest_id") or quest.get("id"))))
+        story.append(card(f"Take on {title}", f"I accept the quest {title}.", "quest",
+                          _s(quest.get("quest_id") or quest.get("id")), group="story"))
     sellers = _d(_d(_sections.world_model_of(simulation)).get("offers"))
     seller = next(((npc_id, name) for npc_id, name in people if _l(sellers.get(npc_id))), None)
     if seller:  # a buy naming no offer: the seller's wares, listed
         offered.append(card(f"See {seller[1]}'s wares", f"I buy supplies from {seller[1]}.", "buy",
-                            second_target_id=seller[0]))
+                            second_target_id=seller[0], group="more"))
+    offered.append(card("Look around", "look around", "look", group="more"))
+    # The story's own are filed in their menu, so they are not held to the scene's six: each quest's, up to eight.
+    story = _once(story)[:MAX_STORY]
+    scene = [row for row in _once(offered) if row.command not in {kept.command for kept in story}][:MAX_SUGGESTIONS]
+    # Every road out, filed apart (the play screen's Go list), so they no longer crowd the scene's own.
     places = _place_ids(simulation)
-    offered += [card(f"Go to {place}", f"go to {place}", "move", places.get(place, "")) for place in _exits(simulation)[:2]]
-    offered.append(card("Look around", "look around", "look"))
-    scene = list({row.command: row for row in offered}.values())[:MAX_SUGGESTIONS]  # each once
-    return [*scene, *standing_cards(False)]
+    roads = [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")
+             for place in _exits(simulation)]
+    return _once([*story, *scene, *roads, *standing_cards(False)])
 
 
 def choices(document: Mapping[str, Any], reason: str) -> list[Suggestion]:
@@ -245,4 +341,4 @@ def choices(document: Mapping[str, Any], reason: str) -> list[Suggestion]:
     return []
 
 
-__all__ = ["MAX_SUGGESTIONS", "Suggestion", "card", "choices", "standing_cards", "suggestions"]
+__all__ = ["MAX_STORY", "MAX_SUGGESTIONS", "Suggestion", "card", "choices", "standing_cards", "suggestions"]

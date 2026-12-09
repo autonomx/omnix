@@ -24,8 +24,15 @@ def _simulation(*, tick: int = 20, present: tuple[str, ...] = (STATIC, OREN), mi
 
 
 def test_the_scene_is_what_was_just_said_here_in_order_and_what_came_before() -> None:
-    runtime = {"player_journal": {"entries": [{"results": ["You arrive at the Undertone.", "Brother Static answers."]}]}}
-    scene = scene_context(_simulation(), runtime, STATIC)
+    """What just happened is what happened at this place since the hero came, without the errand told elsewhere
+    (real-people.md, 4); results kept before places were recorded are left out."""
+    runtime = {"player_journal": {"entries": [{
+        "results": ["You talk with Ines at the docks.", "You arrive at the Undertone.", "Brother Static answers."],
+        "happened": [{"place": "location:undertone", "text": "Your errand: find the courier."},
+                     {"place": "location:docks", "text": "You talk with Ines at the docks."},
+                     {"place": "location:undertone", "text": "You arrive at the Undertone."},
+                     {"place": "location:undertone", "text": "Brother Static answers."}]}]}}
+    scene = scene_context({**_simulation(), "player_state": {"location_id": "location:undertone"}}, runtime, STATIC)
     assert scene["this_scene"] == [
         {"to": "Oren Pike", "hero_said": "Frames?", "answer": "At the market."},
         {"to": "them", "hero_said": "Quiet night?", "answer": "The choir's thin tonight."},

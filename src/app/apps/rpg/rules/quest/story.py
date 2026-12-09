@@ -315,7 +315,7 @@ _EVENT_KINDS = ("talk", "check", "give", "defeat")
 
 
 def _way_extras(package: _Package, way: Mapping[str, Any], conditions: list[dict[str, Any]], *,
-                act: bool) -> dict[str, Any]:
+                act: bool, earlier: set[str] | None = None) -> dict[str, Any]:
     """A way's two new fields, a story's and an act's alike (main-story.md, 3): ``on_failure`` (``{told, sets}``,
     fired by a failed check of the way's) and ``gives`` (the package's own items, handed over when it is taken); and
     an act's ``reveals`` (the throughline's parts its told line says). An act's way plans one mechanic: never a
@@ -340,12 +340,54 @@ def _way_extras(package: _Package, way: Mapping[str, Any], conditions: list[dict
         if any(item not in own for item in gives):
             raise _Refused("a way gives only the package's own items")
         made["gives"] = list(dict.fromkeys(gives))
+    made.update(_way_marks(package, way, conditions, made, earlier=earlier or set()))
     if act and _l(way.get("reveals")):
         parts = [_s(part) for part in _l(way.get("reveals"))]
         if any(part not in _REVEAL_PARTS for part in parts):
             raise _Refused(f"a way reveals only {', '.join(_REVEAL_PARTS)}")
         made["reveals"] = list(dict.fromkeys(parts))
     return made
+
+
+def _way_marks(package: _Package, way: Mapping[str, Any], conditions: list[dict[str, Any]], made: Mapping[str, Any],
+               *, earlier: set[str]) -> dict[str, Any]:
+    """A way's marks (real-people.md, 3), checked by the rule publication uses (``marks_problem``): what it needs of
+    the one person it talks to, how much, whether it is arranged or someone of an earlier step sent the hero, its
+    item's price, and whom it bears on."""
+    from app.apps.rpg.rules.quest.marks import NEEDS, marks_problem
+
+    marks: dict[str, Any] = {}
+    needs = _s(way.get("needs"))
+    if needs:
+        if needs not in NEEDS:
+            raise _Refused(f"a way needs one of {', '.join(NEEDS)}")
+        marks["needs"] = needs
+    weight = way.get("weight")
+    if weight is not None:
+        if not isinstance(weight, int) or isinstance(weight, bool) or not 2 <= weight <= 5:
+            raise _Refused("a way's weight is 2 to 5")
+        marks["weight"] = weight
+    if way.get("arranged") is True:
+        marks["arranged"] = True
+    if _s(way.get("sent_by")):
+        marks["sent_by"] = package.ref(way.get("sent_by"), "person")
+    if way.get("price_copper") is not None:
+        copper = int(way.get("price_copper") or 0)
+        if not 1 <= copper <= 100_000:
+            raise _Refused("a way's price is 1 to 100000 copper")
+        marks["price"] = {"gold": copper // 100, "silver": copper // 10 % 10, "copper": copper % 10}
+    concerns = _concerns(package, way.get("concerns"), "a way")
+    if concerns:
+        marks["concerns"] = concerns
+    people = {entry_id for entry_id, family in package.keys.values() if family == "person"} | {
+        entry_id for entry_id, row in package.entries.items() if _d(row).get("family") == "person"}
+    items = {entry_id for entry_id, family in package.keys.values() if family == "item"} | {
+        entry_id for entry_id, row in package.entries.items() if _d(row).get("family") == "item"}
+    problem = marks_problem({**marks, **({"gives": made["gives"]} if made.get("gives") else {})}, 0, conditions,
+                            people=people, items=items, earlier=earlier)
+    if problem:
+        raise _Refused(f"a way's marks: {problem}")
+    return marks
 
 
 def _rules_reveal_dropped(rows: Sequence[Any], reveal: Any) -> list[Any]:
@@ -368,7 +410,10 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool =
     ``told`` and ``sets``; more, ``any_of`` them, each so. ``act``: a story thread's act (main-story.md, 3)."""
     if not MIN_STAGES <= len(rows) <= MAX_STAGES:
         raise _Refused(f"a chapter has {MIN_STAGES} to {MAX_STAGES} stages")
+    from app.apps.rpg.rules.quest.marks import people_named
+
     stages = []
+    earlier: set[str] = set()  # who the ways of the stages before name: whom a way may say sent the hero
     for index, stage in enumerate(map(_d, rows)):
         summary = _text(stage.get("summary"), 300)
         ways = [_d(way) for way in _l(stage.get("ways"))]
@@ -376,6 +421,7 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool =
         if not summary or not fewest <= len(ways) <= most:
             raise _Refused(f"each stage has a summary and {fewest} to {most} ways, not c{chapter}s{index + 1}")
         played = []
+        named: set[str] = set()
         for way in ways:
             conditions = [_d(row) for row in _l(way.get("conditions"))]
             label = _text(way.get("label"), 80)
@@ -385,7 +431,9 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool =
             played.append({"all_of": made, "label": label,
                            **({"told": _text(way.get("told"))} if _s(way.get("told")) else {}),
                            **({"sets": package.sets(way.get("sets"))} if _l(way.get("sets")) else {}),
-                           **_way_extras(package, way, made, act=act)})
+                           **_way_extras(package, way, made, act=act, earlier=set(earlier))})
+            named |= people_named(made)
+        earlier |= named
         step: dict[str, Any] = {"id": f"c{chapter}s{index + 1}", "summary": summary}
         if len(played) == 1:
             step.update(played[0])
@@ -457,11 +505,12 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     made: list[InventionAdded] = []
     provenance = {"campaign_id": package.campaign, "source": "game_master", "package": package.quest_id,
                   "turn": _sections.turn_count_of(package.document)}
+    stamped = raw.get("profiles") == 1  # written by a writer that gives each new person a profile (real-people.md, 1)
     for family, kind in (("places", "place"), ("people", "person"), ("items", "item"), ("creatures", "creature")):
         for row, entry_id in zip(rows[family], ids[family]):
             simulation = _d(_sections.simulation_state_of(trial))
             name, text = _s(row.get("name")).strip(), _text(row.get("description"))
-            play = {key: value for key, value in row.items() if key not in {"key", "name", "description"}}
+            play = {key: value for key, value in row.items() if key not in {"key", "name", "description", "profile"}}
             if kind == "place":
                 play["roads"] = [_d(road) for road in _l(play.get("roads"))]  # resolved, in order (_road_order)
                 shaped = inventions._place(simulation, name, text, play)
@@ -481,6 +530,8 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
             entry, played, why = shaped
             if why:
                 raise _Refused(why)
+            if kind == "person" and (stamped or isinstance(row.get("profile"), Mapping)):
+                entry = {**entry, **_new_profile(package, simulation, name, row.get("profile"), required=stamped)}
             change = InventionAdded(entry_id=entry_id, family=kind, name=name, row=entry, play=played,  # type: ignore[arg-type]
                                     provenance=provenance)
             try:
@@ -491,6 +542,58 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     package.entries = {**package.entries, **{change.entry_id: {**change.row, "family": change.family}
                                              for change in made}}
     return made
+
+
+def _new_profile(package: _Package, simulation: Mapping[str, Any], name: str, raw: Any, *,
+                 required: bool) -> dict[str, Any]:
+    """A new person's profile (real-people.md, 1), checked as an author's is; a stamped package's person without one
+    that stands is refused, an older package's is played at 3."""
+    from app.apps.rpg.rules.contracts import secrets_held
+    from app.apps.rpg.rules.dialogue.profiles import checked_profile
+
+    world = _d(_sections.world_model_of(simulation))
+    raw = _d(raw)
+    # Whom they shield and the favour they want are named as the package names anything: its own keys (a place or a
+    # person it adds later, too) or the world's ids, resolved here; the rest of the profile is checked as an author's.
+    shields, favour, reason = [], "", ""
+    try:
+        for row in _l(raw.get("shields"))[:3]:
+            shields.append(_shielded(package, row))
+        if _s(raw.get("favour_item")):
+            favour = package.ref(raw.get("favour_item"), "item")
+    except _Refused as exc:
+        reason = str(exc)
+    profile: dict[str, Any] = {}
+    if not reason:
+        profile, reason = checked_profile({**raw, "shields": [], "favour_item": ""}, world,
+                                          list(secrets_held(world.get("npcs"))))
+    if reason and required:
+        raise _Refused(f"{name}'s profile: {reason}")
+    if reason:
+        return {}
+    return {"profile": {**profile, **({"shields": list(dict.fromkeys(shields))} if shields else {}),
+                        **({"favour_item": favour} if favour else {})}}
+
+
+def _concerns(package: _Package, rows: Any, what: str) -> list[str]:
+    """Up to three people, groups or places a way or a fact bears on (real-people.md, 3), by key or the world's id."""
+    concerns = []
+    for row in _l(rows)[:3]:
+        found = next((package.ref(row, family) for family in ("person", "group", "place") if package.names(row, family)), "")
+        if not found:
+            raise _Refused(f"{_s(row)!r} is no person, group or place {what} may concern")
+        concerns.append(found)
+    return list(dict.fromkeys(concerns))
+
+
+def _shielded(package: _Package, value: Any) -> str:
+    """A person, group or place a new person shields, by the package's key or the world's id."""
+    for family in ("person", "group", "place"):
+        try:
+            return package.ref(value, family)
+        except _Refused:
+            continue
+    raise _Refused(f"shields names {_s(value)!r}, no person, group or place of the world's or the package's")
 
 
 def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, list[dict[str, Any]]]:
@@ -513,11 +616,19 @@ def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, 
             copper = int(row.get("price_copper") or 0)
             if not band.holds(copper):
                 raise _Refused(f"a price for what someone knows is {band.low}-{band.high} copper")
-            fact["price"] = {"gold": 0, "silver": copper // 100, "copper": copper % 100}
+            fact["price"] = {"gold": copper // 100, "silver": copper // 10 % 10, "copper": copper % 10}
         if shares == "when_trusted":
             fact["trust_needed"] = max(0, min(100, int(row.get("trust_needed") or 20)))
         if row.get("hook") is True:
             fact["hook"] = True
+        weight = row.get("weight")  # how much it is worth to the hero (real-people.md, 2)
+        if weight is not None:
+            if not isinstance(weight, int) or isinstance(weight, bool) or not 2 <= weight <= 5:
+                raise _Refused("what a person knows weighs 2 to 5")
+            fact["weight"] = weight
+        concerns = _concerns(package, row.get("concerns"), "a fact")
+        if concerns:
+            fact["concerns"] = concerns
         found.setdefault(npc_id, []).append(fact)
     return found
 

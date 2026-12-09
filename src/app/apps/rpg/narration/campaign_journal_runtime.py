@@ -569,10 +569,13 @@ def advance_campaign_journal_for_turn(
     journal_every_turns: int | None = None,
     calendar_snapshot: Dict[str, Any] | None = None,
     player_context: Dict[str, Any] | None = None,
+    happened: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     """The calendar advanced and the day's player-perspective entry written, as a new calendar and journal
     (``{"campaign_calendar": ..., "player_journal": ...}``): ``runtime_state`` is only read; the turn records what
-    comes back as its ``JournalWritten`` change, which the reducer applies."""
+    comes back as its ``JournalWritten`` change, which the reducer applies. ``happened``: the turn's result where it
+    happened, without quest notices (``{"place", "text"}``), what a person's line is told just happened there
+    (real-people.md, 4)."""
     kept = campaign_journal_runtime_state({
         key: deepcopy(runtime_state[key]) for key in ("campaign_calendar", "player_journal")
         if isinstance(runtime_state, dict) and isinstance(runtime_state.get(key), dict)
@@ -631,6 +634,10 @@ def advance_campaign_journal_for_turn(
         source_turns.append(int(turn_index or 1))
         entry_actions = _safe_list(entry.get("actions")) + ([action] if action else [])
         entry_results = _safe_list(entry.get("results")) + ([result] if result else [])
+        seen = _safe_dict(happened)
+        text = _clean_journal_text(seen.get("text"), max_len=700)
+        entry["happened"] = (_safe_list(entry.get("happened")) + (
+            [{"place": _safe_str(seen.get("place")), "text": text}] if text else []))[-24:]
     else:
         entry_actions = _safe_list(entry.get("actions"))
         entry_results = _safe_list(entry.get("results"))

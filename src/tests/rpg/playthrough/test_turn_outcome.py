@@ -145,10 +145,16 @@ def test_each_turn_offers_what_to_do_next_and_a_question_its_answers(launch) -> 
     play = launch("starter")  # Bran and Mira in the Rusty Flagon
     looked = play.turn("look around")["outcome"]["presentation"]
     labels = [row["label"] for row in looked["suggestions"]]
-    # The scene's (at most six), then the cards always on offer (EV-9); each a card with its reading.
-    # The quest's steps ask the hero to talk to them (the people here are no cards of their own since 2026-12-06).
-    assert labels[:2] == ["Talk to Bran", "Talk to Mira"] and "Go to Market Square" in labels
-    assert labels[-3:] == ["Rest", "Wait", "Status"] and len(labels) <= 9
+    # The story's menu first (what the quests ask, at most eight), then the scene's (at most six), every road out and
+    # the cards always on offer (EV-9, Q-128): each a card with its reading. The quest's step asks the hero to talk to
+    # them, so each is asked about it (the people here are no cards of their own since 2026-12-06).
+    assert labels[:2] == ["Ask Bran about Rumor at the Rusty Flagon", "Ask Mira about Rumor at the Rusty Flagon"]
+    assert [row["action"]["slots"]["step"] for row in looked["suggestions"][:2]] == [
+        "quest:market-road:tavern-rumor|ask|0", "quest:market-road:tavern-rumor|ask|1"]
+    groups = [row.get("group") for row in looked["suggestions"]]
+    assert groups.count("story") <= 8 and "Go to Market Square" in labels
+    assert labels[-3:] == ["Rest", "Wait", "Status"]
+    assert len([label for label, group in zip(labels[:-3], groups[:-3]) if group == "more"]) <= 6
     assert all(row["action"]["family"] for row in looked["suggestions"])
     assert looked["choices"] == []
     asked = play.turn("I attack")["outcome"]["presentation"]  # "Who or what do you want to attack?"

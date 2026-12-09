@@ -196,8 +196,8 @@ function QuestCard({ actions, asking, onAct, onKeep, quest, story }: {
   );
 }
 
-/** The step a quest is on, as a bar, and what has been done for it (folded away). */
-function QuestProgress({ quest }: { quest: RpgQuestPreview }) {
+/** The step a quest is on, as a bar, and what has been done for it (folded away). The player rail's goals show it too. */
+export function QuestProgress({ quest }: { quest: RpgQuestPreview }) {
   if (!quest.steps || quest.steps < 2) return null;
   const done = quest.done?.length ?? 0;
   const finished = done >= quest.steps;

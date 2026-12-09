@@ -13,7 +13,8 @@ import {
   type RpgGridPoint,
   type RpgGridTactical,
 } from './rpgTacticalGridModel';
-import { DrawnRoomArt, drawnViewBox, useDrawnRoom, useGridArtSource } from './RpgTacticalGridArt';
+import { RpgGridMinimap } from './RpgGridMinimap';
+import { DrawnRoomArt, drawnThingsByCell, drawnViewBox, useDrawnRoom, useGridArtSource, type DrawnThing } from './RpgTacticalGridArt';
 import './RpgTacticalGrid.css';
 
 const CELL = 56;
@@ -64,6 +65,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const view = viewQuery.data;
   const [selected, setSelected] = useState<RpgGridPoint | null>(null);
   const [message, setMessage] = useState('');
+  const [hovered, setHovered] = useState('');
 
   const cells = useMemo(() => (view ? gridCells(view.projection) : []), [view]);
   const tactical: RpgGridTactical = view?.tactical ?? { combat_active: false };
@@ -104,6 +106,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   });
   const busy = move.isPending || attack.isPending;
   const drawn = useDrawnRoom(sessionId, useGridArtSource(sessionId, view?.projection.map_id ?? '', view?.projection.grid.drawn_from ?? '', view?.campaign_revision ?? 0));
+  const things = useMemo(() => (drawn ? drawnThingsByCell(drawn) : new Map<string, DrawnThing>()), [drawn]);
 
   if (viewQuery.isLoading) return <div className="rpg-grid-empty" role="status">Loading the local map…</div>;
   if (viewQuery.isError || !view) {
@@ -114,6 +117,9 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
   const selectedCell: RpgGridCell | null = selected ? cells[selected[1]]?.[selected[0]] ?? null : null;
   const selectedKey = selected ? cellKey(selected) : '';
   const selectedActor = selected ? actorAt.get(selectedKey) ?? null : null;
+  // What stands on a square the hero has seen: a drawn room's furniture is named on hover and when selected.
+  const thingAt = (cell: RpgGridCell) => (cell.terrain ? things.get(cellKey(cell.point)) ?? null : null);
+  const selectedThing = selectedCell ? thingAt(selectedCell) : null;
   const canMoveTo = (point: RpgGridPoint) => reachable.has(cellKey(point)) && !busy;
   const choose = (point: RpgGridPoint) => {
     setSelected(point);
@@ -137,15 +143,13 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
       ? `Your turn · ${tactical.movement_remaining ?? 0} movement · ${tactical.actions_remaining ?? 0} action${tactical.actions_remaining === 1 ? '' : 's'}`
       : `${actorLabel(tactical.current_actor_id ?? '', playerActorId, heroName, tactical.actor_names)}'s turn`;
 
-  const board = (
-    <svg
-      aria-label={`${mapName(view.projection.map_id)} grid, ${width} by ${height} cells`}
-      className="rpg-grid-board"
-      onKeyDown={compact ? undefined : onBoardKey}
-      role="img"
-      tabIndex={compact ? -1 : 0}
-      viewBox={drawn ? drawnViewBox(drawn, CELL, width, height) : `0 0 ${width * CELL} ${height * CELL}`}
-    >
+  // The minimap names what the pointer is over: a person, a thing in the room, the area, an exit.
+  const cellCaption = (cell: RpgGridCell) => thingAt(cell)?.label
+    || (cell.terrain && cell.zone ? cell.zone.name : '')
+    || (cell.portal ? `Exit to ${mapName(cell.portal.target.map_id)}` : '');
+  const viewBox = drawn ? drawnViewBox(drawn, CELL, width, height) : `0 0 ${width * CELL} ${height * CELL}`;
+  const contents = (
+    <>
       <defs>
         <pattern id="rpg-grid-unknown" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="12" className="rpg-grid-hatch" />
@@ -155,6 +159,7 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
       {cells.flat().map((cell) => {
         const key = cellKey(cell.point);
         const family = terrainFamily(cell.terrain);
+        const thing = thingAt(cell);
         // Over a drawing the squares are outlines: open floor framed, the rest left to the art; fog darkens.
         const terrainClass = !drawn ? `rpg-grid-terrain rpg-grid-terrain-${family}`
           : `rpg-grid-terrain-over${family === 'unknown' ? ' rpg-grid-terrain-over-unknown' : cell.terrain?.walkable ? '' : ' rpg-grid-terrain-over-solid'}`;
@@ -162,7 +167,9 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           <g key={key} transform={`translate(${cell.point[0] * CELL} ${cell.point[1] * CELL})`}
             className="rpg-grid-cell" data-cell={key}
             onClick={compact ? undefined : () => choose(cell.point)}
+            onPointerEnter={compact ? () => setHovered(cellCaption(cell)) : undefined}
             onDoubleClick={compact || !canMoveTo(cell.point) ? undefined : () => move.mutate(cell.point)}>
+            {thing ? <title>{thing.label}</title> : null}
             <rect width={CELL} height={CELL} className={terrainClass}
               fill={!drawn && family === 'unknown' ? 'url(#rpg-grid-unknown)' : undefined} />
             {cell.terrain && !cell.visible ? <rect width={CELL} height={CELL} className={drawn ? 'rpg-grid-remembered-over' : 'rpg-grid-remembered'} /> : null}
@@ -181,17 +188,38 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
         return (
           <g key={actor.actor_id} className={`rpg-grid-token rpg-grid-token-${tone}`} data-actor={actor.actor_id}
             transform={`translate(${actor.cell[0] * CELL + sizeX / 2} ${actor.cell[1] * CELL + sizeY / 2})`}
-            onClick={compact ? undefined : () => choose(actor.cell)}>
+            onClick={compact ? undefined : () => choose(actor.cell)}
+            onPointerEnter={compact ? () => setHovered(actor.actor_id === playerActorId ? `${label} (you)` : label) : undefined}>
             <title>{label}</title>
             <circle r={Math.min(sizeX, sizeY) * 0.36} className="rpg-grid-token-disc" />
             <text y={6} className="rpg-grid-token-label">{initials(label)}</text>
           </g>
         );
       })}
+    </>
+  );
+  const boardLabel = `${mapName(view.projection.map_id)} grid, ${width} by ${height} cells`;
+
+  if (compact) {
+    const focus = player ? { x: (player.cell[0] + 0.5) * CELL, y: (player.cell[1] + 0.5) * CELL } : null;
+    return (
+      <div className="rpg-grid rpg-grid-compact">
+        <RpgGridMinimap caption={hovered} focus={focus} viewBox={viewBox}>
+          {(transform) => (
+            <svg aria-label={boardLabel} className="rpg-grid-board" onPointerLeave={() => setHovered('')} role="img" viewBox={viewBox}>
+              <g transform={transform}>{contents}</g>
+            </svg>
+          )}
+        </RpgGridMinimap>
+      </div>
+    );
+  }
+
+  const board = (
+    <svg aria-label={boardLabel} className="rpg-grid-board" onKeyDown={onBoardKey} role="img" tabIndex={0} viewBox={viewBox}>
+      {contents}
     </svg>
   );
-
-  if (compact) return <div className="rpg-grid rpg-grid-compact">{board}</div>;
 
   return (
     <section className="rpg-grid" aria-label="Local tactical map">
@@ -208,10 +236,11 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
           <section className="rpg-grid-card" aria-label="Selected cell">
             {selectedCell ? (
               <>
-                <h4>{selectedActor ? actorLabel(selectedActor.actor_id, playerActorId, heroName, tactical.actor_names) : selectedCell.terrain ? titleCase(selectedCell.terrain.terrain_id) : 'Unexplored'}</h4>
+                <h4>{selectedActor ? actorLabel(selectedActor.actor_id, playerActorId, heroName, tactical.actor_names) : selectedThing ? selectedThing.label : selectedCell.terrain ? titleCase(selectedCell.terrain.terrain_id) : 'Unexplored'}</h4>
                 <dl>
                   <div><dt>Cell</dt><dd>{selectedCell.point[0] + 1}, {selectedCell.point[1] + 1}</dd></div>
                   {selectedCell.terrain ? <div><dt>Terrain</dt><dd>{titleCase(selectedCell.terrain.terrain_id)}{selectedCell.terrain.walkable ? ` · cost ${selectedCell.terrain.movement_cost}` : ' · impassable'}{selectedCell.terrain.blocks_sight ? ' · blocks sight' : ''}</dd></div> : null}
+                  {selectedThing ? <div><dt>Here</dt><dd>{selectedThing.description || selectedThing.label}</dd></div> : null}
                   {selectedCell.zone ? <div><dt>Area</dt><dd>{selectedCell.zone.name}</dd></div> : null}
                   {selectedCell.portal ? <div><dt>Exit</dt><dd>To {mapName(selectedCell.portal.target.map_id)}{selectedCell.portal.state && selectedCell.portal.state !== 'open' ? ` (${selectedCell.portal.state})` : ''}</dd></div> : null}
                   {reachable.has(selectedKey) ? <div><dt>Move cost</dt><dd>{reachable.get(selectedKey)}</dd></div> : null}

@@ -1,9 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { RpgMapDefinition } from './api/rpgMapClient';
+import drawnFixture from './mapArt/drawnMaps.fixture.json';
 import { RpgWorldRail } from './RpgWorldRail';
 import { previewHere, previewJobs, previewSessionSummary, previewWorldStateRows } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
+const drawn = drawnFixture as unknown as Record<'interior' | 'region' | 'world', RpgMapDefinition>;
 
 const baseProps = {
   autoplayRunning: false,
@@ -40,6 +43,68 @@ describe('RpgWorldRail', () => {
     expect(screen.getByRole('button', { name: 'Start autoplay' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create checkpoint' })).not.toBeInTheDocument(); // save points replace it
     expect(screen.getByRole('heading', { name: 'rpg_checkpoint / rpg' })).toBeInTheDocument();
+  });
+
+  it('names the place above its map, and no place while the campaign is loading', () => {
+    const { rerender } = renderWithProviders(<RpgWorldRail {...baseProps} />);
+    const map = screen.getByRole('region', { name: 'Map' });
+    expect(within(map).getByRole('heading', { name: 'Glimmerdeep Pass' })).toBeInTheDocument();
+
+    rerender(<RpgWorldRail {...baseProps} selectedSessionSummary={{ ...previewSessionSummary, location: 'Loading location' }} />);
+    expect(within(screen.getByRole('region', { name: 'Map' })).queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('opens the interactive map from an icon beside the place name, leaving the card to the map', () => {
+    renderWithProviders(<RpgWorldRail {...baseProps} />);
+    const map = screen.getByRole('region', { name: 'Map' });
+    const open = within(map).getByRole('button', { name: 'Open interactive map' });
+
+    expect(open.closest('header')).not.toBeNull(); // in the heading row, not a full-width row under the map
+    expect(open).toHaveTextContent(''); // an icon only
+    expect(open).toBeDisabled(); // a preview campaign has no live map to open
+    expect(within(map).getAllByRole('button')).toHaveLength(2); // and the World toggle beside it
+  });
+
+  it('shows the map one level above where the hero stands, and back, from the World icon', async () => {
+    const chain = [drawn.world.map_id, drawn.region.map_id, drawn.interior.map_id];
+    const definitionOf = (path: string) => Object.values(drawn).find((map) => path.includes(encodeURIComponent(map.map_id)) || path.includes(map.map_id))!;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url, 'http://localhost').pathname;
+      if (path.endsWith('/map-chain')) return Response.json({ ok: true, session_id: 'session:live', location_id: 'loc:here', chain });
+      if (path.endsWith('/overlay')) {
+        const map = definitionOf(path);
+        return Response.json({ ok: true, map_id: map.map_id, definition_revision: map.definition_revision, overlay_revision: 1,
+          session_turn_index: 1, overlay: { map_id: map.map_id, session_id: 'session:live', definition_revision: map.definition_revision,
+            overlay_revision: 1, session_turn_index: 1, availability: 'ready', unavailable_reason: '', current_location_id: 'loc:here',
+            discovered_object_ids: [], visible_object_ids: [], object_states: [], fog_polygons: [], routes: [], capabilities: [],
+            environment: {}, markers: [] } });
+      }
+      if (path.includes('/api/rpg/maps/')) {
+        const map = definitionOf(path);
+        return Response.json({ ok: true, map_id: map.map_id, definition_revision: map.definition_revision, definition: map });
+      }
+      if (path.endsWith('/sessions/session:live') || path.endsWith('/sessions/session%3Alive')) {
+        return Response.json({ ok: true, session: { state: { map_state: { current_map_id: drawn.interior.map_id } } } });
+      }
+      return new Response('not found', { status: 404 });
+    }));
+    try {
+      renderWithProviders(<RpgWorldRail {...baseProps} selectedSessionSummary={{ ...previewSessionSummary, id: 'session:live', location: 'The Rust Club', source: 'live' }} />);
+      const card = screen.getByRole('region', { name: 'Map' });
+      expect(await within(card).findByRole('img', { name: 'Map of The Rust Club' })).toHaveAttribute('data-map-id', drawn.interior.map_id);
+      const world = within(card).getByRole('button', { name: 'Show the map around this place' });
+      await vi.waitFor(() => expect(world).toBeEnabled());
+      expect(world).toHaveAttribute('aria-pressed', 'false');
+
+      fireEvent.click(world);
+      expect(world).toHaveAttribute('aria-pressed', 'true');
+      expect(await within(card).findByRole('img', { name: 'Map of the area around The Rust Club' })).toHaveAttribute('data-map-id', drawn.region.map_id);
+
+      fireEvent.click(world);
+      expect(await within(card).findByRole('img', { name: 'Map of The Rust Club' })).toHaveAttribute('data-map-id', drawn.interior.map_id);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps job and compact runtime controls active', () => {
@@ -135,6 +200,87 @@ describe('RpgWorldRail', () => {
     ]);
     expect(within(list).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText('What Nadi Vale remembers')).not.toBeInTheDocument();
+  });
+
+  it('shows what a person asks, with Pay and the ways to convince them, and a met ask as ready', () => {
+    const onSelectCommand = vi.fn();
+    const here = {
+      people: ['Pell', 'Tamsin'], exits: [],
+      talkTo: [
+        { id: 'npc:pell', name: 'Pell', asks: [{ id: 'ask:1', about: 'the drowned depot', status: 'open', terms: '4 silver or convincing',
+          price: '4 silver', payCommand: 'I pay Pell 4 silver', convince: ['intimidate', 'persuade'],
+          threatWarning: 'A failed threat can turn on you.' }] },
+        { id: 'npc:tamsin', name: 'Tamsin', asks: [{ id: 'ask:2', about: 'run the trace', status: 'met' }] },
+      ],
+    };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} onSelectCommand={onSelectCommand} />);
+
+    const pell = screen.getByRole('region', { name: 'What Pell wants' });
+    expect(within(pell).getByText('For the drowned depot: 4 silver or convincing.')).toBeInTheDocument();
+    fireEvent.click(within(pell).getByRole('button', { name: 'Pay 4 silver' }));
+    expect(onSelectCommand).toHaveBeenLastCalledWith('I pay Pell 4 silver');
+    const lean = within(pell).getByRole('button', { name: 'Lean on them' });
+    expect(lean).toHaveAttribute('title', 'A failed threat can turn on you.');
+    fireEvent.click(within(pell).getByRole('button', { name: 'Convince' }));
+    expect(onSelectCommand).toHaveBeenLastCalledWith('I try to persuade Pell about the drowned depot.');
+    expect(within(screen.getByRole('region', { name: 'What Tamsin wants' }))
+      .getByText('Ready: Tamsin will help with run the trace. Speak to them.')).toBeInTheDocument();
+  });
+
+  it('disables Pay with the reason when the purse cannot cover it', () => {
+    const here = { people: ['Pell'], exits: [], talkTo: [{ id: 'npc:pell', name: 'Pell', asks: [{ id: 'ask:1',
+      about: 'the depot', status: 'open', price: '4 silver', payCommand: 'I pay Pell 4 silver', cannotPay: "You don't have enough coin." }] }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+    expect(screen.getByRole('button', { name: 'Pay 4 silver' })).toBeDisabled();
+    expect(screen.getByText("You don't have enough coin.")).toBeInTheDocument();
+  });
+
+  it('offers Give when the hero carries what a person wants brought', () => {
+    const onSelectCommand = vi.fn();
+    const here = { people: ['Tamsin'], exits: [], talkTo: [{ id: 'npc:tamsin', name: 'Tamsin', asks: [{ id: 'ask:3',
+      about: 'run the trace', status: 'open', terms: 'bringing them stim patch or convincing', bring: 'stim patch',
+      giveCommand: 'I give the stim patch to Tamsin', convince: ['persuade'] }] }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} onSelectCommand={onSelectCommand} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Give the stim patch' }));
+    expect(onSelectCommand).toHaveBeenLastCalledWith('I give the stim patch to Tamsin');
+  });
+
+  it('plays the reading of an ask button as a turn when the campaign is live', () => {
+    const onCardAction = vi.fn();
+    const onSelectCommand = vi.fn();
+    const payCard = { family: 'pay', target_id: 'ask:1' };
+    const persuade = { family: 'check', check: 'persuade', target_id: 'npc:pell', slots: { topics: ['fact:depot'] } };
+    const here = { people: ['Pell'], exits: [], talkTo: [{ id: 'npc:pell', name: 'Pell', asks: [{ id: 'ask:1',
+      about: 'the depot', status: 'open', price: '4 silver', payCommand: 'I pay Pell 4 silver', payCard,
+      convince: ['intimidate', 'persuade'], convinceCards: { persuade } }] }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} onCardAction={onCardAction}
+      onSelectCommand={onSelectCommand} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pay 4 silver' }));
+    expect(onCardAction).toHaveBeenLastCalledWith('I pay Pell 4 silver', payCard);
+    fireEvent.click(screen.getByRole('button', { name: 'Convince' }));
+    expect(onCardAction).toHaveBeenLastCalledWith('I try to persuade Pell about the depot.', persuade);
+    fireEvent.click(screen.getByRole('button', { name: 'Lean on them' }));  // no reading for it: the line, to edit
+    expect(onSelectCommand).toHaveBeenLastCalledWith('I try to intimidate Pell about the depot.');
+    expect(onCardAction).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers no check the day a threat ended the talk, and says why', () => {
+    const here = { people: ['Pell'], exits: [], talkTo: [{ id: 'npc:pell', name: 'Pell', asks: [{ id: 'ask:1',
+      about: 'the depot', status: 'open', price: '4 silver', payCommand: 'I pay Pell 4 silver',
+      noTalk: "They won't hear another word from you today." }] }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+    expect(screen.getByRole('button', { name: 'Pay 4 silver' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Convince' })).not.toBeInTheDocument();
+    expect(screen.getByText("They won't hear another word from you today.")).toBeInTheDocument();
+  });
+
+  it('keeps what a person is like closed until the player opens it', () => {
+    const here = { people: ['Pell'], exits: [], talkTo: [{ id: 'npc:pell', name: 'Pell',
+      like: { bio: 'Pell came up from the Sumps.', temperament: 'Guarded with strangers.' } }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+    const section = screen.getByText('What Pell is like').closest('details');
+    expect(section).not.toHaveAttribute('open');
+    expect(section).toHaveTextContent('Guarded with strangers.');
   });
 
   it('says so when no one else is here and offers no paths it does not know', () => {

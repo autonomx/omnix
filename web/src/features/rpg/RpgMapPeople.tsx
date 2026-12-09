@@ -26,7 +26,8 @@ export function markerPersonId(marker: Pick<RpgMapMarker, 'id' | 'kind'>): strin
 export const PERSON_SUMMARY_MAX = 180;
 
 export function personInfoFromDossier(dossier: LoreDossier): RpgMapPersonInfo {
-  const summary = [dossier.description || dossier.appearance, dossier.personality]
+  // Who they are stays in the card's closed "What they're like" (real-people.md, 5): never in a glance.
+  const summary = [dossier.description || dossier.appearance]
     .map((part) => String(part ?? '').trim())
     .filter(Boolean)
     .join(' ');

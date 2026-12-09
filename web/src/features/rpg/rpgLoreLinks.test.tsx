@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderWithProviders as render } from '../../test/renderWithProviders';
 import { linkSpans, RpgLinkedText, RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 
@@ -54,5 +55,33 @@ describe('RpgLinkedText and the lore entry', () => {
     expect(methods.every((method) => method === 'GET')).toBe(true);
     fireEvent.click(within(panel).getByRole('button', { name: 'Close the lore' }));
     expect(screen.queryByRole('complementary', { name: 'Lore' })).toBeNull();
+  });
+
+  it('shows a thing that came with no description the one written for its world (Q-129)', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = decodeURIComponent((typeof input === 'object' && 'url' in input ? input.url : String(input))
+        .replace(/^https?:\/\/[^/]+/, ''));
+      asked.push(url);
+      if (url.endsWith('/description')) {
+        return Response.json({ ok: true, session_id: 'campaign:test', item_id: 'item:coldcase',
+          description: 'A palm-sized case of frosted glass.', pending: false });
+      }
+      return Response.json({ ok: true, session_id: 'campaign:test', entry: {
+        entry_id: 'item:coldcase', family: 'item', name: 'Mnemonic Coldcase', lore: { type: 'equipment' },
+        learned: { known_as: 'heard_of', told: [], facts: [] }, links: { text: '', lore: [] } } });
+    }));
+
+    render(
+      <RpgLoreLinksProvider sessionId="campaign:test">
+        <p><RpgLinkedText spans={[{ entry_id: 'item:coldcase', start: 0, end: 17 }]} text="Mnemonic Coldcase" /></p>
+        <RpgLoreEntryPanel />
+      </RpgLoreLinksProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Mnemonic Coldcase: open its lore' }));
+    const panel = await screen.findByRole('complementary', { name: 'Lore' });
+    await waitFor(() => expect(panel).toHaveTextContent('A palm-sized case of frosted glass.'));
+    expect(panel).toHaveTextContent('equipment');
+    expect(asked).toContain('/api/rpg/sessions/campaign:test/items/item:coldcase/description');
   });
 });

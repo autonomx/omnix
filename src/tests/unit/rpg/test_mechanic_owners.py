@@ -58,7 +58,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.exploration",
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
-                      "app.apps.rpg.rules.arc.turn")  # the story threads' acts, sleepers and stories (main-story.md)
+                      "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
+                      "app.apps.rpg.rules.dialogue.asks")  # what people asked of the hero (real-people.md, 2)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -83,6 +84,7 @@ FOLD_IN_OWNERS = {
     "gm_arc_sequel": "app.apps.rpg.rules.arc.choices:fold_sequel",
     "gm_arc_start": "app.apps.rpg.rules.arc.acts:fold_start",
     "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
+    "person_profile": "app.apps.rpg.rules.dialogue.profiles:fold_person_profile",  # real-people.md, 1
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -238,6 +240,7 @@ def _examples(doc: dict) -> list:
         (c.ConditionsChanged(actor_id="player"), doc), (c.RestTaken(location_id=here), doc),
         (c.ServiceUsed(offer_id="offer:room"), reserved), (c.CompanionOrdered(npc_id=npc, order="keep watch"), joined),
         (c.DialogueExchanged(npc_id=npc), doc), (c.KnowledgeShared(npc_id=npc, fact_id="fact:x"), doc),
+        (c.HeroNameHeard(npc_ids=(npc,)), doc),
         (c.QuestOffered(quest_id="quest:voices-in-the-phone", npc_id=npc), doc), (c.CombatAdvanced(combat_state=combat), doc),
         (c.CompanionHpChanged(npc_id=npc, hp=3), joined), (c.LevelReached(level=2, xp=0, xp_to_next=200), doc),
         (c.DefeatRecorded(defeats=1), doc), (c.CampaignEnded(reason="hardcore"), doc),
@@ -317,6 +320,23 @@ def _examples(doc: dict) -> list:
         (c.EncounterEnded(encounter_id="way:r:0@1", outcome="passed_on", gone=["way:r:0:1"]),
          reduce(doc, [*_met(here), c.RegardChanged(npc_id="way:r:0:1", name="Ilse Varrow", delta=5)])[0]),
         *_arc_examples(doc),
+        *_people_examples(doc, npc),
+    ]
+
+
+def _people_examples(doc: dict, npc: str) -> list:
+    """The real people's changes (real-people.md): a profile, an ask's life, the hero's manner and a threat."""
+    made = c.AskMade(ask_id="ask:1:x", npc_id=npc, subject="fact:x", kind="fact", about="the road", ways={"coin": 5},
+                     made_at=600, expires_at=1440)
+    opened, _ = reduce(doc, [made])
+    met, _ = reduce(opened, [c.AskMet(ask_id="ask:1:x", way="coin", met_at=610)])
+    return [
+        (c.PersonProfiled(npc_id=npc, profile={"bio": "A herbalist.", "temperament": {"warmth": 3}}), doc),
+        (made, doc), (c.AskMet(ask_id="ask:1:x", way="coin", met_at=610), opened),
+        (c.AskGranted(ask_id="ask:1:x"), met), (c.AskClosed(ask_id="ask:1:x", reason="moot"), opened),
+        (c.MannerLanded(npc_id=npc, manner="polite", points=1, day=1), doc),
+        (c.ThreatAnswered(npc_id=npc, reaction="ended", day=1), doc),
+        (c.ConversationEnded(npc_id=npc, until=2880), doc),
     ]
 
 

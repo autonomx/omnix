@@ -19,9 +19,9 @@ Family = Literal[
     "look", "inspect", "move", "talk", "ask", "decline", "buy", "sell", "attack", "flee", "defend",
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
-    "wayside",
+    "wayside", "pay",
 ]
-EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability"]
+EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -88,6 +88,10 @@ class ReadingSlots(BaseModel):
     # What the hero does about an encounter on the road (encounters.md): pays a band's toll, helps a side or someone in
     # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way.
     wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on"] = ""
+    # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
+    # decides what it is worth with the person; a check is a check, never a manner.
+    manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",
+                    "threatening", "plain"] = ""
 
 
 NO_SLOTS = ReadingSlots()

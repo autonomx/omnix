@@ -108,6 +108,52 @@ export interface RpgPersonHerePreview {
   name: string;
   /** What they remember of the hero, newest first (docs/rpg/design/memory.md, Q-75); read-only. */
   remembers?: RpgPersonMemoryPreview[];
+  /** What they ask of the hero before they help (docs/rpg/design/real-people.md, 2, Q-135). */
+  asks?: RpgPersonAskPreview[];
+  /** Who they are, in words, for a section the player opens (real-people.md, 5, Q-134). */
+  like?: RpgPersonLikePreview;
+}
+
+export interface RpgPersonAskPreview {
+  id: string;
+  /** What it is for, as the person sees it: "the old road", "run the trace". */
+  about: string;
+  /** open: still to meet; met: met and waiting to be given on the next word to them. */
+  status: string;
+  /** Its terms in words: "4 silver or convincing". */
+  terms?: string;
+  price?: string;
+  /** The line the Pay button sends. */
+  payCommand?: string;
+  /** The reading the Pay button plays (a card, with no model call). */
+  payCard?: Record<string, unknown>;
+  /** Why it can't be paid now. */
+  cannotPay?: string;
+  /** The checks that may meet it: persuade, intimidate, deceive. */
+  convince?: string[];
+  /** Why no check on them is offered today: a failed threat ended the talk until tomorrow. */
+  noTalk?: string;
+  /** Each check's reading, aimed at what the ask is for. */
+  convinceCards?: Record<string, Record<string, unknown>>;
+  /** From a trader: buying at least this much of their goods meets it. */
+  buy?: string;
+  /** The thing they want brought. */
+  bring?: string;
+  /** The line the Give button sends, when the hero carries what they want brought. */
+  giveCommand?: string;
+  /** The reading the Give button plays. */
+  giveCard?: Record<string, unknown>;
+  /** Said beside an intimidate: a failed threat can turn on the hero (Q-137). */
+  threatWarning?: string;
+}
+
+export interface RpgPersonLikePreview {
+  bio?: string;
+  temperament?: string;
+  interests?: string[];
+  values?: string[];
+  manner?: string;
+  wants?: string;
 }
 
 export interface RpgPersonMemoryPreview {
@@ -125,6 +171,12 @@ export interface RpgQuickActionPreview {
   command: string;
   /** A card the game offered (evolution roadmap EV-9): the reading it plays, with no model call. */
   card?: Record<string, unknown>;
+  /** Where the play screen files it (``Suggestion.group``): the Story, Go or More menu; none shows it at once. */
+  group?: '' | 'story' | 'go' | 'more';
+  /** The quest a story card serves (its title), shown beside it in the Story menu. */
+  quest?: string;
+  /** A reply to the person the hero is talking with (their name): it fills the line to edit and send, never plays. */
+  replyTo?: string;
 }
 
 export interface RpgJournalEntryPreview {
@@ -142,6 +194,8 @@ export interface RpgJournalDetailPreview {
 
 export interface RpgInventoryItemPreview {
   icon: string;
+  /** The game's id for it (its stack's ``item_id``), to ask for its written description. */
+  itemId?: string;
   count: string;
   label: string;
   /** What the item rules let the hero do with it (use, equip, unequip, drop, sell), as the game says. */

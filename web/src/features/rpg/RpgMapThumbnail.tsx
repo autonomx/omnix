@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   getRpgMapChain,
@@ -8,6 +8,7 @@ import {
   type RpgMapOverlay,
 } from './api/rpgMapClient';
 import { MapArtLayer, mapArtPackOf, useKnownOnMap, type MapArtPackId } from './mapArt/MapArtLayer';
+import { RpgGridMinimap } from './RpgGridMinimap';
 import { rpgMapDefinitionQueryKey } from './RpgMapHierarchyNav';
 import { useDefinitionFollowsOverlay } from './RpgMapSurface';
 import './RpgMapThumbnail.css';
@@ -20,19 +21,13 @@ interface RpgMapThumbnailProps {
   /** Changes whenever the campaign does (a turn, a move): the map is asked for again. */
   revision: string | number;
   sessionId: string;
+  /** How many levels above where the hero stands to draw: 0, their own map; 1, the map around it (a room's district). */
+  levelsUp?: number;
 }
 
-/**
- * The map of where the hero stands, small: the deepest map the interactive map opens at (world › region › town ›
- * room, docs/rpg/design/maps.md), drawn in the world's style, with the hero's marker. Looking at it changes nothing.
- */
-export function RpgMapThumbnail(props: RpgMapThumbnailProps) {
-  // One card per campaign: the last map kept below is never another campaign's.
-  return <CampaignThumbnail key={props.sessionId} {...props} />;
-}
-
-function CampaignThumbnail({ fallback, place, revision, sessionId }: RpgMapThumbnailProps) {
-  // The last map stays drawn while the next is asked for: a move never flashes the empty card.
+/** The maps from the world down to where the hero stands (``/map-chain``), as the rail's card asks for them. */
+export function useRpgCardMapChain(sessionId: string, revision: string | number) {
+  // The last chain stays while the next is asked for: a move never flashes the empty card.
   const chainQuery = useQuery({
     queryKey: ['feature', 'rpg', 'map-chain', sessionId, 'card', revision],
     queryFn: () => getRpgMapChain(sessionId),
@@ -41,7 +36,22 @@ function CampaignThumbnail({ fallback, place, revision, sessionId }: RpgMapThumb
     retry: false,
   });
   const chain = chainQuery.data?.chain;
-  const mapId = (Array.isArray(chain) ? chain.at(-1) : undefined) ?? '';
+  return { chain: Array.isArray(chain) ? chain : [], query: chainQuery };
+}
+
+/**
+ * The map of where the hero stands, small: the deepest map the interactive map opens at (world › region › town ›
+ * room, docs/rpg/design/maps.md), or the one ``levelsUp`` above it, drawn in the world's style, with the hero's
+ * marker. It zooms and pans as the room's grid does (``RpgGridMinimap``). Looking at it changes nothing.
+ */
+export function RpgMapThumbnail(props: RpgMapThumbnailProps) {
+  // One card per campaign and level: the last map kept below is never another campaign's, nor another level's.
+  return <CampaignThumbnail key={`${props.sessionId}|${props.levelsUp ?? 0}`} {...props} />;
+}
+
+function CampaignThumbnail({ fallback, levelsUp = 0, place, revision, sessionId }: RpgMapThumbnailProps) {
+  const { chain, query: chainQuery } = useRpgCardMapChain(sessionId, revision);
+  const mapId = chain.at(-1 - levelsUp) ?? '';
   const definitionQuery = useQuery({
     queryKey: rpgMapDefinitionQueryKey(sessionId, mapId),
     queryFn: () => getRpgMapDefinition(mapId, undefined, sessionId),
@@ -69,56 +79,84 @@ function CampaignThumbnail({ fallback, place, revision, sessionId }: RpgMapThumb
   else if ((definitionQuery.isError || overlayQuery.isError) && shown.current?.definition.map_id !== mapId) shown.current = null;
   const pair = shown.current;
   if (!pair) return <>{fallback}</>;
-  return <DrawnThumbnail definition={pair.definition} overlay={pair.overlay} pack={pair.pack} place={place} />;
+  const label = levelsUp ? (place ? `Map of the area around ${place}` : 'Map of the area around you')
+    : place ? `Map of ${place}` : 'Map of where you are';
+  return <DrawnThumbnail definition={pair.definition} label={label} overlay={pair.overlay} pack={pair.pack} />;
 }
 
 interface DrawnThumbnailProps {
   definition: RpgMapDefinition;
+  label: string;
   overlay: RpgMapOverlay;
   pack: MapArtPackId;
-  place: string;
 }
 
-function DrawnThumbnail({ definition, overlay, pack, place }: DrawnThumbnailProps) {
+function DrawnThumbnail({ definition, label, overlay, pack }: DrawnThumbnailProps) {
   const known = useKnownOnMap(overlay);
+  const [hovered, setHovered] = useState('');
   const { x, y, width, height } = definition.bounds;
   const hero = overlay.markers.find((marker) => marker.kind === 'player');
   // The people here, where the room's projection stands them this turn (map_people.py).
   const people = overlay.markers.filter((marker) => marker.kind === 'npc');
   const crowd = overlay.markers.filter((marker) => marker.kind === 'crowd');  // unnamed figures (population.md)
+  // The places drawn on the map, named under it when the pointer is over them (a district's sites, a region's towns).
+  const places = definition.objects.filter((item) => known.visible.has(item.id) && item.label.trim()
+    && item.kind !== 'decorative' && (item.hitbox ?? item.footprint)?.points.length);
   const radius = Math.max(width, height) / 36;
+  const viewBox = `${x} ${y} ${width} ${height}`;
   return (
-    <svg
-      aria-label={place ? `Map of ${place}` : 'Map of where you are'}
-      className={`rpg-map-thumbnail rpg-map-canvas-illustrated rpg-map-canvas-pack-${pack}`}
-      data-map-id={definition.map_id}
-      preserveAspectRatio="xMidYMid slice"
-      role="img"
-      viewBox={`${x} ${y} ${width} ${height}`}
-    >
-      <MapArtLayer definition={definition} knownRouteIds={known.routes} pack={pack} visibleObjectIds={known.visible} />
-      {crowd.length ? (
-        <g aria-hidden="true" className="rpg-map-thumbnail-crowd" data-testid="rpg-map-thumbnail-crowd">
-          {crowd.map((figure) => (
-            <circle className="rpg-map-thumbnail-crowd-figure" cx={figure.x} cy={figure.y} key={figure.id} r={radius * 0.5} />
-          ))}
-        </g>
-      ) : null}
-      {people.length ? (
-        <g className="rpg-map-thumbnail-people" data-testid="rpg-map-thumbnail-people">
-          {people.map((person) => (
-            <circle className="rpg-map-thumbnail-person" cx={person.x} cy={person.y} key={person.id} r={radius * 0.8}>
-              <title>{person.label}</title>
-            </circle>
-          ))}
-        </g>
-      ) : null}
-      {hero ? (
-        <g className="rpg-map-thumbnail-hero" data-testid="rpg-map-thumbnail-hero">
-          <circle cx={hero.x} cy={hero.y} r={radius * 1.8} className="rpg-map-thumbnail-hero-halo" />
-          <circle cx={hero.x} cy={hero.y} r={radius} className="rpg-map-thumbnail-hero-dot" />
-        </g>
-      ) : null}
-    </svg>
+    <RpgGridMinimap caption={hovered} className="rpg-map-thumbnail-frame" focus={hero ? { x: hero.x, y: hero.y } : null}
+      viewBox={viewBox}>
+      {(transform) => (
+        <svg
+          aria-label={label}
+          className={`rpg-map-thumbnail rpg-map-canvas-illustrated rpg-map-canvas-pack-${pack}`}
+          data-map-id={definition.map_id}
+          onPointerLeave={() => setHovered('')}
+          // Whole, so the zoom's pointer sums hold (rpgMapViewport: the map fitted into its frame).
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          viewBox={viewBox}
+        >
+          <g transform={transform}>
+            <MapArtLayer definition={definition} knownRouteIds={known.routes} pack={pack} visibleObjectIds={known.visible} />
+            {places.length ? (
+              <g className="rpg-map-thumbnail-places" data-testid="rpg-map-thumbnail-places">
+                {places.map((item) => (
+                  <polygon className="rpg-map-thumbnail-place" data-object-id={item.id} key={item.id}
+                    onPointerEnter={() => setHovered(item.label)}
+                    points={(item.hitbox ?? item.footprint)!.points.map(([px, py]) => `${px},${py}`).join(' ')}>
+                    <title>{item.label}</title>
+                  </polygon>
+                ))}
+              </g>
+            ) : null}
+            {crowd.length ? (
+              <g aria-hidden="true" className="rpg-map-thumbnail-crowd" data-testid="rpg-map-thumbnail-crowd">
+                {crowd.map((figure) => (
+                  <circle className="rpg-map-thumbnail-crowd-figure" cx={figure.x} cy={figure.y} key={figure.id} r={radius * 0.5} />
+                ))}
+              </g>
+            ) : null}
+            {people.length ? (
+              <g className="rpg-map-thumbnail-people" data-testid="rpg-map-thumbnail-people">
+                {people.map((person) => (
+                  <circle className="rpg-map-thumbnail-person" cx={person.x} cy={person.y} key={person.id}
+                    onPointerEnter={() => setHovered(person.label)} r={radius * 0.8}>
+                    <title>{person.label}</title>
+                  </circle>
+                ))}
+              </g>
+            ) : null}
+            {hero ? (
+              <g className="rpg-map-thumbnail-hero" data-testid="rpg-map-thumbnail-hero" onPointerEnter={() => setHovered('You')}>
+                <circle cx={hero.x} cy={hero.y} r={radius * 1.8} className="rpg-map-thumbnail-hero-halo" />
+                <circle cx={hero.x} cy={hero.y} r={radius} className="rpg-map-thumbnail-hero-dot" />
+              </g>
+            ) : null}
+          </g>
+        </svg>
+      )}
+    </RpgGridMinimap>
   );
 }

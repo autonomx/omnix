@@ -3,6 +3,10 @@
 Both read the campaign as it was last committed and nothing else: no turn, no model call, no lock, no write. They go
 as far as the hero knows: the entries they know, and one a response has just named; the entries kept from the hero
 (a hidden place, a secret thing) are never there, and no view shows a secret field.
+
+A thing with no description of its own is described by the model once for the world (Q-129): its description route
+asks for it the first time it is shown, off the request, and keeps it outside the campaign (no turn, no change to the
+campaign), then answers with it.
 """
 from __future__ import annotations
 
@@ -10,7 +14,12 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
-from app.apps.rpg.edge.api.web_contracts import RpgLoreEntryResponse, RpgLoreLinkablesResponse, documented
+from app.apps.rpg.edge.api.web_contracts import (
+    RpgItemDescriptionResponse,
+    RpgLoreEntryResponse,
+    RpgLoreLinkablesResponse,
+    documented,
+)
 
 _ROUTE_SENTINEL = "_omnix_rpg_lore_link_routes_registered"
 
@@ -72,6 +81,15 @@ def register_rpg_lore_link_routes(router: APIRouter, state) -> None:
         if entry is None:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "lore_entry_not_found"})
         return {"ok": True, "session_id": session_id, "entry": entry}
+
+    @router.get("/api/rpg/sessions/{session_id}/items/{item_id:path}/description", tags=["rpg-session"],
+                responses=documented(RpgItemDescriptionResponse))
+    def rpg_item_description(session_id: str, item_id: str) -> dict[str, Any]:
+        """A thing the hero carries or knows of, described: as written, or ``pending`` while the model writes it."""
+        from app.apps.rpg.genesis.worlds.item_description_authoring import described_item
+
+        text, pending = described_item(_document(session_id), item_id)
+        return {"ok": True, "session_id": session_id, "item_id": item_id, "description": text, "pending": pending}
 
 
 __all__ = ["register_rpg_lore_link_routes"]

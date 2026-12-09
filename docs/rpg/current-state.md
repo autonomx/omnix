@@ -115,6 +115,31 @@ The four strict xfails in the playthrough suite:
   A journey never kills (Q-85, owner 2026-12-08): the hero stops partway at `map_wayside.wayside_id` before health
   would drain (a night's time short of death once it drains) and goes on, or back, from there. Aurelia's 100-turn win rate
   (5 fights, all won) is pending in `test_balance.py` for the owner: a smaller sample's band, or more fights early.
+- Play screen, 2026-12-08 (committed 2026-12-09 with real people, on rpg-wizard-choices):
+  - **Who knows the hero's name (Q-128):** a person knows it once they hear it. A stranger is not told it and may ask
+    for it. Document version 28: in older campaigns, everyone already talked to keeps knowing it. Dialogue prompt
+    version 21.
+  - **Suggestions:** filed into People, Go, Story and More menus. Story offers every active quest's open step:
+    - the road to the place or person a step names;
+    - "Ask X about …" carrying the step;
+    - "Give X to Y" once the hero holds the thing;
+    - the quests of the person being talked to.
+  - **Replies (Q-130):** after someone answers, Story leads with up to three things the hero might say next, written
+    in the same call as their line (hidden `REPLIES:` line; `rules/dialogue/replies.py` decides). Each is marked
+    "Your reply to …", and picking one fills the line to edit. Dialogue prompt version 22.
+  - **People and the map:** a person's name opens their card (how they stand with the hero, what they remember, the
+    trades, their quests). Map names have no id suffix, and a drawn room's furniture is named on hover.
+  - **Item descriptions (Q-129; [item-descriptions.md](design/item-descriptions.md)):** written once for the world by
+    the default chat model. Migration 0220.
+  - **Gates:**
+    - RPG unit, golden and prompts pass (the line's token budget now includes the replies' share).
+    - PostgreSQL tests for 0220 pass on a throwaway database.
+    - RPG web tests pass (96 files); typecheck clean.
+  - **Open:** the dialogue (v22, with its replies) and item-description model gates have not been run. The playthrough
+    suite passes with real people (2026-12-09, 281).
+- Dice on screen (Q-123 to Q-127 decided 2026-12-08; [dice.md](design/dice.md)): plan, not built. The hero's
+  rolls shown as dice; an action that needs a roll is offered first (difficulty shown, no turn taken) and rolled by
+  the player's click; two display settings, Click to roll and Dice animation.
 - Main story (Q-91 to Q-122 decided 2026-12-08; [main-story.md](design/main-story.md)): built through the first
   milestone, uncommitted (2026-12-08), document version 27. The `arc` section and its 22 changes, the `rules/arc/`
   package (threads, setup, acts, turn, clock, growth, choices, view), the story pace setting, the act, start, move,
@@ -240,6 +265,9 @@ The four strict xfails in the playthrough suite:
   findings. Two tests the main story had broken were fixed then: the Aurelia bundle test's counts (its
   re-export added world revisions 6 and 7) and the entry-point inventory (the main-story routes);
   `PERMISSIONS.md` was regenerated. `changes.py` is now over 1,200 lines (1,283), a split to come.
+  In the shared working tree, `test_turn_outcome.py`'s suggestion test expected "Talk to" lines where the
+  suggestion-menu work (`session/turn/suggestions.py`, Q-128/Q-129) offers "Ask Bran about ..."; it now asserts the
+  menus (story cards first, at most eight; the scene's at most six; the roads; the standing cards) and passes.
   Found on the way, outside the main story (not fixed):
   - stories, acts, director quests and invented quests store their reward as `{"xp", "currency"}`, which
     `quest_rewards` never reads (it reads a `rewards` list), so each pays 50 xp a stage and none of its coin. The
@@ -293,6 +321,38 @@ The four strict xfails in the playthrough suite:
   done, 0 of 4 impossible, no leak. Director Short 5 of 6 ready (4 and 6 of 6 before). Stories 8 of 15 folded against
   11 of 15 by the commit before on the same day (an A/B; Fisher p about 0.46; chapters, whose prompt did not change,
   0 and 1 of 3): no sign the one added sentence costs anything, though 15 leads cannot rule out a small effect.
+- Real people (Q-131 to Q-143, 2026-12-08; `docs/rpg/design/real-people.md`): **built and committed 2026-12-09 on
+  rpg-wizard-choices; agent-reviewed in five rounds (round 1: 18 findings, fixed but two left open; round 2: 6, all
+  fixed; round 3: 4, all fixed; round 4: 1 and four small,
+  all fixed; round 5 SATISFIED; see the plan's Status).** Every person gets a bio and a personality (five traits the rules
+  read), the author's or written once for the world by the default chat model (migration 0221, folded in as
+  `PersonProfiled`, document version 29). Content that costs a person something is marked (a fact's `weight`, a
+  quest way's `needs`), and for it the rules decide whether they give, ask (coin, a check, buying from a trader, a
+  favour item; shown on a card with Pay and Give) or refuse; the hero meets an ask on one turn (the `pay` reading, an
+  aimed check, a purchase, a gift) and the person gives on the hero's next line. People no longer know the hero's
+  errands unless they are part of them. Version 2 built: buying first, favours, the hero's manner (a reading slot,
+  soft and sore spots, once a day, capped), how a person is right now, and a threat that goes wrong (they attack, or
+  call the place's watch, who fine the hero, or end the conversation for the day; remembered). Prompts: dialogue
+  plan v23 and its price retry, intent readings v12, the profile writer v2, population v2, and the game master's
+  story v6, chapter v3, director v3, director chapter v2, act v2 and arc start v2 (told the marks). Vesper-9's
+  content is in its bundle for owner review. Open: World Forge's editor fields, the bundled worlds' watch rows (Vesper-9
+  has no guards among its people), Aurelia's and the starter town's marks, the older worlds' marks job (Q-141), the
+  dice roll's warning (on the dice branch), the model gates, the narration claim ledger's asks, "busy" for anyone but
+  a seller, and two questions for the owner on Tamsin (plan, Status). Found during the review and fixed: a story
+  package's priced fact kept 150 copper as 1 silver 50 copper (worth 60). Gates (2026-12-09, on the final code after
+  review round 5): RPG unit and prompts pass; the whole playthrough and session suites pass on a throwaway database
+  (281, none failed; the suggestion-menu label test brought up to date), with Vesper's Last Call test now buying the frame (ask,
+  pay, grant, the frame in the pack); the profile store's PostgreSQL tests pass; web ask-card tests pass; lint at its
+  three non-RPG findings. The published-world golden was re-recorded: every document hash changes from the opening
+  (document version 29, and from the first turn the journal keeps each turn's account where it happened); the turns'
+  lines and outcomes are unchanged; in the prose snapshot only turn 29's internal narrative blocks (a journey to
+  Starfall Grove) came back empty, as turn 28's already were, with its visible text and what the narrator was told
+  unchanged (traced to the journal's new rows; stable over five runs). It came
+  from a review of a live Vesper-9 run, which also found bugs still open: a dialogue turn's follow-up line (a quest
+  step's revealing line, an arrival) is lost when the campaign reloads (`session/turn/narration_timing.py` rebuilds
+  the turn from narrative blocks that never held it); the search line says "nothing hidden" beside a find and shows a
+  raw id; travel repeats its experience line; the return recap speaks of the hero leaving and shows when it has
+  nothing to tell.
 - People's memory of the hero (Q-68 to Q-75, 2026-12-07, branch rpg-wizard-choices; `docs/rpg/design/memory.md`): people keep what
   the hero confided, promised, lied about, asked or did in talk (the line writer's `REMEMBERS:` line, decided by
   `rules/people_memory.py`) and what they saw (an attack, a won fight, a lock forced, a gift, a quest of theirs done),

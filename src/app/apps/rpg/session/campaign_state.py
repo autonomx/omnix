@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 27
+CURRENT_SCHEMA_VERSION = 29
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -460,6 +460,37 @@ def _to_v27_arc(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v28_hero_name(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 28 (Q-128): who has heard the hero's name. A person knows it once they hear it; in an older campaign,
+    everyone the hero has already talked with, or who remembers them, keeps knowing it (owner 2026-12-08), so no one
+    forgets the hero mid-campaign."""
+    simulation = _sections.simulation_state_of(document)
+    if not isinstance(simulation, dict):
+        return document
+    dialogue = _sections.dialogue_of(simulation)
+    if not isinstance(dialogue, dict):
+        dialogue = simulation["dialogue"] = {}
+    if isinstance(dialogue.get("knows_hero_name"), list):
+        return document
+    talked = [str(npc_id) for npc_id, rows in _safe_dict(dialogue.get("exchanges")).items() if rows]
+    remembering = [str(npc_id) for npc_id, rows in _safe_dict(_sections.people_memory_of(simulation)).items() if rows]
+    dialogue["knows_hero_name"] = sorted(set(talked) | set(remembering))
+    return document
+
+
+def _to_v29_real_people(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 29 (docs/rpg/design/real-people.md, Q-131 to Q-143): people's profiles, what they ask of the hero, how
+    the hero's manner landed and threats answered, all empty. Nothing else changes: no profile, no ask, no quest step
+    completed or reopened; a running campaign's quests carry no marks, so its steps complete as before, and its
+    people get profiles as they are next present."""
+    simulation = _sections.simulation_state_of(document)
+    if isinstance(simulation, dict):
+        for key in ("npc_profiles", "npc_asks", "npc_manner", "npc_threats"):
+            if not isinstance(simulation.get(key), dict):
+                simulation[key] = {}
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -486,6 +517,8 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (25, _to_v25_needs),
     (26, _to_v26_wayside),
     (27, _to_v27_arc),
+    (28, _to_v28_hero_name),
+    (29, _to_v29_real_people),
 )
 
 

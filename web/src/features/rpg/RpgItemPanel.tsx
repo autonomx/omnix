@@ -1,6 +1,7 @@
 import type { RpgInventoryItemPreview } from './rpgUiTypes';
 import type { RpgItemDetailPreview, RpgItemUiAction } from './rpgItemUiState';
 import { buildItemDetailPreview } from './rpgItemUiState';
+import { useRpgItemDescription } from './useRpgItemDescription';
 import './RpgItemPanel.css';
 
 interface RpgItemPanelProps {
@@ -8,6 +9,8 @@ interface RpgItemPanelProps {
   isPending?: boolean;
   item?: RpgInventoryItemPreview;
   onApplyAction?: (action: RpgItemUiAction) => void;
+  /** The campaign: a thing with no description of its own is shown the one written for its world (Q-129). */
+  sessionId?: string;
 }
 
 const actionIcons: Record<string, string> = {
@@ -19,8 +22,10 @@ const actionIcons: Record<string, string> = {
 };
 
 /** The selected item: what the world says of it, and what the hero can do with it. */
-export function RpgItemPanel({ actions, isPending = false, item, onApplyAction }: RpgItemPanelProps) {
-  const detail = buildItemDetailPreview(item);
+export function RpgItemPanel({ actions, isPending = false, item, onApplyAction, sessionId = '' }: RpgItemPanelProps) {
+  const written = useRpgItemDescription(sessionId, item?.itemId ?? '', Boolean(item && !item.description));
+  const detail = buildItemDetailPreview(item && written.description ? { ...item, description: written.description } : item,
+    { writing: written.pending });
 
   return (
     <section className="rpg-item-panel" aria-label="Selected item">

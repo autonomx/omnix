@@ -18,10 +18,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.dialogue.profiles import checked_profile
 from app.apps.rpg.foundation.state.changes import (
     GoalAdded,
     KnowledgeAdded,
     PersonDeepened,
+    PersonProfiled,
     PopulationFolded,
     SecretAdded,
     StateChange,
@@ -186,10 +188,14 @@ def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
             continue
         sells = _sells(person, world_model) if workplace != HOME else []
         taken.add(name.casefold())
+        # Who they are, the world's like their name (real-people.md, 1): kept only as the checks allow; without it
+        # they are read at 3 until the profile job writes one.
+        profile, _ = checked_profile(_d(person.get("profile")), world_model, _l(inputs.get("secrets")))             if isinstance(person.get("profile"), Mapping) else ({}, "")
         kept.append({"id": npc_id, "name": name,
                      "job": _s(person.get("job")).strip()[:CAPS["job"]], "workplace": workplace,
                      "household": _s(person.get("household")).strip()[:CAPS["household"]],
-                     "line": _s(person.get("line")).strip()[:CAPS["line"]], "day": day, "sells": sells})
+                     "line": _s(person.get("line")).strip()[:CAPS["line"]], "day": day, "sells": sells,
+                     **({"profile": profile} if profile else {})})
     most = make + len(needs)
     if len(kept) > most:  # past the count: the last ones go, never a trader a place still needs
         keep = sorted(range(len(kept)), key=lambda index: (not _fills(kept[index], needs), index))[:most]
@@ -359,8 +365,19 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
             rows.append(_rows(person, {**unit, "places": places}, locations))
     crowd = {place: {part: int(count) for part, count in _d(counts).items() if part in PARTS}
              for place, counts in _d(payload.get("crowd")).items() if place in places}
+    # Who each comes in as (real-people.md, 1): their profile, checked again against the campaign's own secrets.
+    from app.apps.rpg.rules.contracts import secrets_held
+
+    kept_ids = {_s(_d(row.get("npc")).get("id")) for row in rows}
+    profiled = []
+    for person in map(_d, _l(payload.get("people"))):
+        if _s(person.get("id")) in kept_ids and isinstance(person.get("profile"), Mapping):
+            profile, reason = checked_profile(_d(person["profile"]), world, list(secrets_held(world.get("npcs"))))
+            if not reason:
+                profiled.append(PersonProfiled(npc_id=_s(person.get("id")), profile=profile, provenance="generated"))
     return Folded([PopulationFolded(unit_id=unit_id, anchor=_s(unit.get("anchor")), places=places, digest=digest,  # type: ignore[list-item]
-                                    slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped)])
+                                    slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped),
+                   *profiled])
 
 
 # --- light until engaged (§6) --------------------------------------------------------------------------------------

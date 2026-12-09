@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { currentGoal, RpgPlayerRail } from './RpgPlayerRail';
+import { currentGoals, RpgPlayerRail } from './RpgPlayerRail';
 import { activeQuests, heroStats as previewHeroStats, partyMembers, previewHeroSummary, previewSurvival } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
@@ -54,18 +54,50 @@ describe('RpgPlayerRail', () => {
     expect(onSelectCommand).toHaveBeenCalledWith('I rest');
   });
 
-  it('opens the quests from the goal, and has no party card without a party', () => {
+  it('opens a goal in place to show the quest whole, then the quest log from it; no party card without a party', () => {
     const onOpenQuests = vi.fn();
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenQuests={onOpenQuests} partyMembers={[]} />);
-    fireEvent.click(screen.getByRole('button', { name: /The Frostbound Relic/ }));
+    const goal = screen.getByRole('button', { name: /The Frostbound Relic/ });
+    expect(goal).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(goal);
+    expect(goal).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Open in quest log' }));
     expect(onOpenQuests).toHaveBeenCalledTimes(1);
+    fireEvent.click(goal);
+    expect(screen.queryByRole('button', { name: 'Open in quest log' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Party members' })).not.toBeInTheDocument();
   });
 
-  it('names the quest under way as the goal, never a finished one', () => {
+  it('lists every quest under way as a goal, with who gave it, how far along it is and what it promises', () => {
+    const quests = [
+      { icon: '*', title: 'A Clean Signal', detail: 'Bring the frame back to Brother Static', status: 'active',
+        id: 'q1', step: 3, steps: 3, done: ['Found the frame', 'Paid the toll'], giver: 'Brother Static', rewards: ['40 gold'] },
+      { icon: '*', title: 'Borrowed Face', detail: 'Secure the body at Black Rain Station', status: 'active',
+        id: 'q2', step: 2, steps: 4, done: ['Read the report'], places: ['Black Rain Station'] },
+      { icon: '*', title: 'An Offer', detail: 'Hear the broker out', status: 'available', id: 'q3' },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} activeQuests={quests} />);
+
+    const card = screen.getByRole('region', { name: 'Current goals' });
+    expect(card).toHaveTextContent('Goals · 2');
+    expect(screen.queryByRole('button', { name: /An Offer/ })).not.toBeInTheDocument();  // on offer, not taken up
+
+    fireEvent.click(screen.getByRole('button', { name: /A Clean Signal/ }));
+    expect(card).toHaveTextContent('From Brother Static');
+    expect(screen.getByRole('progressbar', { name: 'A Clean Signal: 2 of 3 steps done' })).toBeInTheDocument();
+    expect(card).toHaveTextContent('Reward 40 gold');
+
+    fireEvent.click(screen.getByRole('button', { name: /Borrowed Face/ }));  // one open at a time
+    expect(screen.queryByRole('progressbar', { name: /A Clean Signal/ })).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Black Rain Station');
+  });
+
+  it('names the quests under way as goals, else the first still open, never a finished one', () => {
     const quest = (title: string, status: string) => ({ icon: '*', title, detail: '', status });
-    expect(currentGoal([quest('Done', 'completed'), quest('Later', 'available'), quest('Now', 'active')])?.title).toBe('Now');
-    expect(currentGoal([quest('Done', 'completed'), quest('Later', 'available')])?.title).toBe('Later');
-    expect(currentGoal([quest('Done', 'completed')])).toBeUndefined();
+    const titles = (quests: ReturnType<typeof quest>[]) => currentGoals(quests).map((goal) => goal.title);
+    expect(titles([quest('Done', 'completed'), quest('Later', 'available'), quest('Now', 'active'), quest('Also', 'active')]))
+      .toEqual(['Now', 'Also']);
+    expect(titles([quest('Done', 'completed'), quest('Later', 'available'), quest('Then', 'available')])).toEqual(['Later']);
+    expect(titles([quest('Done', 'completed'), quest('Aside', 'inactive')])).toEqual([]);
   });
 });

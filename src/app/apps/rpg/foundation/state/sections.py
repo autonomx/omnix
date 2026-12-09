@@ -355,7 +355,7 @@ class NpcRuntime(Typed):
 _NPC_RUNTIME_KEYS = ("npc_reputation_state", "npc_knowledge_state", "npc_dialogue_recall_state",
                      "npc_emotion_state", "npc_schedule_state", "npc_goal_state", "npc_evolution_state",
                      "npc_minds", "npc_decisions", "npc_history_state", "relationship_state", "social_state",
-                     "people_memory")
+                     "people_memory", "npc_profiles", "npc_asks", "npc_manner", "npc_threats")
 
 
 class NpcsSection(Section):

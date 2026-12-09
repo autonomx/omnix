@@ -82,11 +82,73 @@ def _here(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     people = {**(raw_index if isinstance(raw_index, Mapping) else {}),
               **(raw_people if isinstance(raw_people, Mapping) else {})}
     location_id, present = routines.present_now(simulation)
-    talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""), **_remembers(simulation, str(npc_id))}
+    talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""), **_remembers(simulation, str(npc_id)),
+                **_asks(simulation, str(npc_id)), **_like(simulation, str(npc_id))}
                for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,
             "exits": routines.paths_from(world, location_id)}
+
+
+def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """What the person asks of the hero, for their card (real-people.md, 2, Q-135): each open ask with its price, the
+    reading its Pay button sends and why it can't be paid now, and the checks that may meet it; a met ask that waits,
+    as ready. Never a difficulty or a number the rules weigh."""
+    from app.apps.rpg.rules.dialogue import asks as asking
+    from app.apps.rpg.rules.dialogue.disposition import conversation_ended
+    from app.apps.rpg.rules.economy.trade import carried, coins, purse
+
+    closed = conversation_ended(simulation, npc_id)
+    rows = []
+    for row in asking.unresolved_asks_of(simulation, npc_id):
+        ways = row.get("ways") if isinstance(row.get("ways"), Mapping) else {}
+        coin = int(ways.get("coin") or 0)
+        ask: dict[str, Any] = {"id": str(row.get("ask_id") or ""), "about": str(row.get("about") or ""),
+                               "status": str(row.get("status") or "")}
+        if row.get("status") == "open":
+            ask["terms"] = asking.describe(row)
+            if coin:
+                ask["price"] = coins(coin)
+                ask["pay_command"] = f"I pay {asking.person_name(simulation, npc_id) or 'them'} {coins(coin)}"
+                ask["pay_card"] = {"family": "pay", "target_id": ask["id"]}  # the reading the button plays
+                if purse(simulation) < coin:
+                    ask["cannot_pay"] = "You don't have enough coin."
+            if int(ways.get("buy") or 0) > 0:  # buying first (version 2)
+                ask["buy"] = coins(int(ways["buy"]))
+            favour = ways.get("favour") if isinstance(ways.get("favour"), Mapping) else {}
+            if favour.get("name"):  # a favour (version 2): the Give button when the hero carries it
+                ask["bring"] = str(favour["name"])
+                if str(favour.get("item") or "") in carried(simulation):
+                    ask["give_command"] = (f"I give the {favour['name']} to "
+                                           f"{asking.person_name(simulation, npc_id) or 'them'}")
+                    ask["give_card"] = {"family": "give", "target_id": str(favour["item"]), "second_target_id": npc_id}
+            checks = ways.get("checks") if isinstance(ways.get("checks"), Mapping) else {}
+            if closed:  # a failed threat: no check on them today, though paying, buying and giving still work
+                ask["no_talk"] = "They won't hear another word from you today."
+                checks = {}
+            ask["convince"] = sorted(str(kind) for kind in checks)
+            # Each check's reading, aimed at the ask's subject: a way's step, or the fact as a topic.
+            aimed = ({"step": str(row.get("subject") or "")} if row.get("kind") == "way"
+                     else {"topics": [str(row.get("subject") or "")]})
+            ask["convince_cards"] = {kind: {"family": "check", "check": kind, "target_id": npc_id, "slots": aimed}
+                                     for kind in ask["convince"]}
+            if "intimidate" in checks:
+                ask["threat_warning"] = "A failed threat can turn on you."
+        rows.append(ask)
+    return {"asks": rows} if rows else {}
+
+
+def _like(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """"What they're like" (real-people.md, 5, Q-134): the profile in words, for a section the player opens; never a
+    number, a weight or a secret, and nothing for a person with no profile yet."""
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.contracts import secrets_held
+    from app.apps.rpg.rules.dialogue.profiles import told
+
+    world = sections.world_model_of(simulation)
+    people = world.get("npcs") if isinstance(world, Mapping) else {}
+    like = told(simulation, npc_id, list(secrets_held(people)))
+    return {"like": like} if like else {}
 
 
 def _remembers(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:

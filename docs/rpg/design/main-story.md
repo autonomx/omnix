@@ -778,7 +778,8 @@ On World Forge's Stories page, a **Main story** section with:
 - the opening quests, picked from the world's quests;
 - tone.
 
-Publication checks every id. A preview writes act 1 against a trial campaign, as a director story's preview does
+Publication checks every id. A world written as lore (Vesper-9) keeps its groups, people and quests among its
+entities, and the check reads them there when the world has no authored list. A preview writes act 1 against a trial campaign, as a director story's preview does
 (`director-quests.md`, "The preview"), so the author sees what the arc's start becomes. The starter world's quests
 tagged `"tier": "main"` are only a label today, and nothing reads it.
 
@@ -788,7 +789,9 @@ approval.
 
 **The bundled worlds (Q-99).** Claude drafts an arc for Aurelia, Vesper-9 and the starter town. Each is reviewed by
 the owner before it is published, and reaches new campaigns only, as with Vesper's contract steps (2026-12-05). The
-first draft, Aurelia's, is `main-story-sample-aurelia.md`.
+first draft, Aurelia's, is `main-story-sample-aurelia.md`; Vesper-9's and the starter town's are
+`main-story-sample-vesper.md` and `main-story-sample-market-road.md`. All three are in their bundles (2026-12-09),
+and a playthrough test launches each world and finds its main thread begun.
 
 ## Gates
 

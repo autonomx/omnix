@@ -1,0 +1,280 @@
+"""What people ask of the hero, as state (docs/rpg/design/real-people.md, 2, "Open asks").
+
+An ask is made with fixed terms (``AskMade``), met by a payment or a check aimed at it (``AskMet``), granted on the
+hero's next line to the person (``AskGranted``: a fact told, or a way's step done through that way), or closed
+(``AskClosed``): ``lapsed`` (a fact's, at the end of its day), ``void`` (the person gone from the world), ``moot``
+(its way no longer open) or ``not_needed`` (they now give). Every rule and the player view read asks here, in order
+(``met_at`` and then ``ask_id``, never by the document's key order).
+
+``ask_consequences`` is the consequence step owned here (``session/turn/run.py``, after ``arc_turn``, the last step
+that can end a quest): it records what a turn's payment or check did to an ask, grants a way whose step completed
+through it, and closes asks gone moot or void. Pure.
+"""
+from __future__ import annotations
+
+from typing import Any, Mapping, Sequence
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    AskClosed,
+    AskGranted,
+    AskMade,
+    AskMet,
+    CheckResolved,
+    ItemRemoved,
+    PurseChanged,
+    QuestStepCompleted,
+    StateChange,
+    TradeRemembered,
+)
+
+PAY_REASON = "ask:"  # a payment's reason: "ask:<ask id>"
+UNRESOLVED = frozenset({"open", "met"})
+
+
+def ask_id_for(revision: int, npc_id: str, subject: str) -> str:
+    """An ask's id holds the revision that made it (revisions never go back), as memories' do."""
+    return f"ask:{int(revision)}:{npc_id}:{subject}"[:200]
+
+
+def _rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The asks, oldest made first (then by id), whatever order the document holds them in."""
+    held = _d(_sections.npc_asks_of(simulation))
+    return sorted((dict(_d(row)) for row in held.values() if _s(_d(row).get("ask_id"))),
+                  key=lambda row: (int(row.get("made_at") or 0), _s(row.get("ask_id"))))
+
+
+def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the person is gone from the world: no longer among its people, or taken nowhere by the latest move of
+    a beat or the game master (``routines.beat_moves``). The engine has no death of a named person."""
+    from app.apps.rpg.rules import routines
+
+    if npc_id not in _d(_d(_sections.world_model_of(simulation)).get("npcs")):
+        return True
+    moved = routines.beat_moves(simulation).get(npc_id)
+    return moved is not None and moved == ("", "")
+
+
+def _moot(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules.quest.marks import open_ways
+
+    return _s(row.get("kind")) == "way" and _s(row.get("subject")) not in {way.address for way in open_ways(simulation)}
+
+
+def _lapsed(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules import routines
+
+    expires = row.get("expires_at")
+    return (row.get("status") == "open" and isinstance(expires, int)
+            and routines.clock(simulation) >= expires)
+
+
+def why_dead(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """Why an unresolved ask no longer stands ("" when it does): lapsed, void or moot."""
+    if row.get("status") not in UNRESOLVED:
+        return ""
+    if gone(simulation, _s(row.get("npc_id"))):
+        return "void"
+    if _moot(simulation, row):
+        return "moot"
+    return "lapsed" if _lapsed(simulation, row) else ""
+
+
+def _met_order(row: Mapping[str, Any]) -> tuple[int, str]:
+    return (int(row.get("met_at") or 0), _s(row.get("ask_id")))
+
+
+def payable_asks(simulation: Mapping[str, Any], npc_id: str = "") -> list[dict[str, Any]]:
+    """Open asks that still stand, oldest first: those a payment or a check may meet."""
+    return [row for row in _rows(simulation) if row.get("status") == "open" and not why_dead(simulation, row)
+            and (not npc_id or row.get("npc_id") == npc_id)]
+
+
+def asks_to_grant(simulation: Mapping[str, Any], npc_id: str = "") -> list[dict[str, Any]]:
+    """Met asks not yet granted that still stand, by ``met_at`` and then ``ask_id``."""
+    return sorted((row for row in _rows(simulation) if row.get("status") == "met" and not why_dead(simulation, row)
+                   and (not npc_id or row.get("npc_id") == npc_id)), key=_met_order)
+
+
+def unresolved_ask(simulation: Mapping[str, Any], npc_id: str, subject: str) -> dict[str, Any]:
+    """The open or met ask on ``subject`` that still stands, which asking again reuses; {} when none."""
+    return next((row for row in _rows(simulation) if row.get("npc_id") == npc_id and row.get("subject") == subject
+                 and row.get("status") in UNRESOLVED and not why_dead(simulation, row)), {})
+
+
+def person_name(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """The person's name, as the world or the town's people have it; "" when they have none."""
+    world = _d(_sections.world_model_of(simulation))
+    return _s(_d(_d(world.get("npcs")).get(npc_id)).get("name")) or _s(
+        _d(_d(_sections.npc_index_of(simulation)).get(npc_id)).get("name"))
+
+
+def unresolved_asks_of(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    """The person's open and met asks that still stand (the card's, and the reading's scene): open first, then met."""
+    return [*payable_asks(simulation, npc_id), *asks_to_grant(simulation, npc_id)]
+
+
+def ask_name(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[str, ...]:
+    """How a line may name the ask: "what Pell wants", "Pell's price", "what Pell asks for the road"."""
+    name = person_name(simulation, _s(row.get("npc_id"))) or "them"
+    first = name.split()[0]
+    return tuple(dict.fromkeys([f"what {name} wants", f"{first}'s price", f"what {first} asks",
+                                f"what {first} asks for {_s(row.get('about'))}".strip()]))
+
+
+def ask(simulation: Mapping[str, Any], ask_id: str) -> dict[str, Any]:
+    return dict(_d(_d(_sections.npc_asks_of(simulation)).get(ask_id)))
+
+
+def stale_for(simulation: Mapping[str, Any], npc_id: str = "", subject: str = "") -> list[StateChange]:
+    """The ``AskClosed`` of each unresolved ask (of ``npc_id``, on ``subject``) that no longer stands."""
+    return [AskClosed(ask_id=_s(row.get("ask_id")), reason=why_dead(simulation, row)) for row in _rows(simulation)
+            if why_dead(simulation, row) and (not npc_id or row.get("npc_id") == npc_id)
+            and (not subject or row.get("subject") == subject)]
+
+
+def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mapping[str, Any], *,
+         revision: int) -> list[StateChange]:
+    """A new ask on ``subject`` (``rules/dialogue/disposition.Subject``), after the close of any old one on it that
+    lapsed: one subject never has two open rows. A fact's ask lapses at the end of its day; a way's lasts while its
+    way is open."""
+    from app.apps.rpg.rules import routines
+
+    now = routines.clock(simulation)
+    end_of_day = (now // routines.MINUTES_PER_DAY + 1) * routines.MINUTES_PER_DAY
+    return [*stale_for(simulation, npc_id, subject.subject),
+            AskMade(ask_id=ask_id_for(revision, npc_id, subject.subject), npc_id=npc_id, subject=subject.subject,
+                    kind=subject.kind, about=subject.about[:300], ways=dict(terms), made_at=now,
+                    expires_at=end_of_day if subject.kind == "fact" else None)]
+
+
+def describe(row: Mapping[str, Any]) -> str:
+    """An ask's terms in words, for the narrator, the line's writer and the card: "4 silver, or convince them"."""
+    from app.apps.rpg.rules.economy.trade import coins
+
+    ways = _d(row.get("ways"))
+    said = []
+    if int(ways.get("coin") or 0) > 0:
+        said.append(coins(int(ways["coin"])))
+    if int(ways.get("buy") or 0) > 0:
+        said.append(f"buying {coins(int(ways['buy']))} of their goods")
+    if _s(_d(ways.get("favour")).get("name")):
+        said.append(f"bringing them {_s(_d(ways['favour']).get('name'))}")
+    if _d(ways.get("checks")):
+        said.append("convincing")
+    return " or ".join(said) or "something"
+
+
+# -- the consequence step -------------------------------------------------------------------------------------------
+
+
+def _way_of(row: Mapping[str, Any]) -> str:
+    return _s(row.get("subject"))
+
+
+def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange], *,
+                     revision: int) -> tuple[list[StateChange], list[str]]:
+    """What the turn did to asks: a payment's reason or a check's ``ask_id`` meets that ask; a check aimed when no
+    ask stood (``CheckResolved.subject`` without ``ask_id``) makes it, after closing a lapsed one, and meets it on a
+    success; a way's ask is granted on the turn its step completes through that way; and every unresolved ask that
+    no longer stands closes (moot, void), whatever ended it."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.dialogue.disposition import fact_subject, terms, way_subject
+    from app.apps.rpg.rules.quest.marks import open_way
+    from app.apps.rpg.rules.quest.progress import step_address
+
+    now = routines.clock(simulation)
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    rows = {_s(row.get("ask_id")): row for row in _rows(simulation)}
+    met_now: set[str] = set()
+    for ask_id, way in _bought_or_brought(simulation, applied):
+        if ask_id not in met_now:
+            changes.append(AskMet(ask_id=ask_id, way=way, met_at=now))
+            met_now.add(ask_id)
+    for change in applied:
+        if isinstance(change, PurseChanged) and change.reason.startswith(PAY_REASON) and change.delta_copper < 0:
+            ask_id = change.reason.removeprefix(PAY_REASON)
+            if rows.get(ask_id, {}).get("status") == "open" and ask_id not in met_now:
+                changes.append(AskMet(ask_id=ask_id, way="coin", met_at=now))
+                met_now.add(ask_id)
+        elif isinstance(change, CheckResolved) and change.ask_id:
+            if change.band != "failure" and rows.get(change.ask_id, {}).get("status") == "open" \
+                    and change.ask_id not in met_now:
+                changes.append(AskMet(ask_id=change.ask_id, way=change.kind, met_at=now))
+                met_now.add(change.ask_id)
+        elif isinstance(change, CheckResolved) and change.subject and change.target_id:
+            # Aimed when no ask stood: the check rule decided the answer was an ask; it is made from that alone.
+            npc_id = change.target_id
+            way = open_way(simulation, change.subject)
+            if way is not None:
+                subject = way_subject(simulation, way)
+            else:
+                fact = next((row for row in _person_facts(simulation, npc_id)
+                             if _s(row.get("fact_id")) == change.subject), None)
+                if fact is None:
+                    continue
+                subject = fact_subject(simulation, npc_id, fact)
+            new = made(simulation, npc_id, subject, terms(simulation, npc_id, subject), revision=revision)
+            changes.extend(new)
+            made_row = next(row for row in new if isinstance(row, AskMade))
+            if change.band != "failure":
+                changes.append(AskMet(ask_id=made_row.ask_id, way=change.kind, met_at=now))
+                met_now.add(made_row.ask_id)
+    granted: set[str] = set()
+    for change in applied:
+        if not isinstance(change, QuestStepCompleted):
+            continue
+        address = step_address(change.quest_id, change.step_id, change.branch or 0)
+        for row in rows.values():
+            if _way_of(row) == address and row.get("status") == "met":
+                changes.append(AskGranted(ask_id=_s(row.get("ask_id"))))
+                granted.add(_s(row.get("ask_id")))
+    closed = {change.ask_id for change in changes if isinstance(change, AskClosed)}
+    closing = {ask_id for ask_id in rows if ask_id not in granted and ask_id not in closed and ask_id not in met_now}
+    for row in rows.values():
+        ask_id = _s(row.get("ask_id"))
+        if ask_id not in closing or row.get("status") not in UNRESOLVED:
+            continue
+        reason = "void" if gone(simulation, _s(row.get("npc_id"))) else "moot" if _moot(simulation, row) else ""
+        if reason:
+            changes.append(AskClosed(ask_id=ask_id, reason=reason))
+    return changes, lines
+
+
+def _bought_or_brought(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> list[tuple[str, str]]:
+    """Asks met by buying first or by a favour (version 2): each person's oldest open ask whose ``buy`` the turn's
+    purchases from them reach, and whose ``favour`` item the hero gave them. A purchase is the trade rule's ledger row
+    (``TradeRemembered``), which names its seller by id."""
+    spent: dict[str, int] = {}
+    given: dict[str, set[str]] = {}
+    for change in applied:
+        if isinstance(change, TradeRemembered) and change.deal == "bought":
+            spent[change.provider_id] = spent.get(change.provider_id, 0) + change.copper
+        elif isinstance(change, ItemRemoved) and change.to_npc:
+            given.setdefault(change.to_npc, set()).add(change.item_id)
+    if not spent and not given:
+        return []
+    found: list[tuple[str, str]] = []
+    met: set[str] = set()  # one ask a person for a purchase or a gift
+    for row in payable_asks(simulation):
+        npc_id = _s(row.get("npc_id"))
+        ways = _d(row.get("ways"))
+        way = ("buy" if int(ways.get("buy") or 0) > 0 and spent.get(npc_id, 0) >= int(ways["buy"])
+               else "favour" if _s(_d(ways.get("favour")).get("item")) in given.get(npc_id, set()) else "")
+        if way and npc_id not in met:
+            found.append((_s(row.get("ask_id")), way))
+            met.add(npc_id)
+    return found
+
+
+def _person_facts(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    from app.apps.rpg.rules.dialogue.plan import _facts
+
+    return _facts(_d(_sections.world_model_of(simulation)), npc_id)
+
+
+__all__ = ["PAY_REASON", "UNRESOLVED", "ask", "ask_consequences", "ask_id_for", "ask_name", "asks_to_grant",
+           "describe", "gone", "person_name", "unresolved_asks_of",
+           "made", "payable_asks", "stale_for", "unresolved_ask", "why_dead"]

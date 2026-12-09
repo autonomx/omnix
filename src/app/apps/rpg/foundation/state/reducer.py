@@ -48,6 +48,14 @@ from .changes import (
     QUEST_ENDED,
     FactEffectsAdded,
     PersonDeepened,
+    PersonProfiled,
+    AskMade,
+    AskMet,
+    AskGranted,
+    AskClosed,
+    MannerLanded,
+    ThreatAnswered,
+    ConversationEnded,
     PopulationFolded,
     WaysideCardAdded,
     EncounterOpened,
@@ -114,6 +122,7 @@ from .changes import (
     standing_band,
     FactLearned,
     FactSet,
+    HeroNameHeard,
     KnowledgeShared,
     QuestOffered,
     StandingChanged,
@@ -544,7 +553,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, CheckResolved):
         checks = writer.get(("simulation_state", "checks"))
         checks = dict(checks) if isinstance(checks, dict) else {}
-        record = {**change.model_dump(mode="json", exclude={"type"}),
+        # An aimed check's ask and subject are kept only when set (real-people.md, 2): a plain check's record is as it was.
+        record = {**change.model_dump(mode="json", exclude={"type", *(key for key in ("ask_id", "subject")
+                                                                      if not getattr(change, key))}),
                   "tick": int(writer.get(("simulation_state", "tick")) or 0)}
         history = [row for row in checks.get("history") or () if isinstance(row, dict)]
         writer.set(("simulation_state", "checks"), {"last": record, "history": [*history, record][-CHECKS_KEPT:]})
@@ -753,6 +764,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not isinstance(person, dict) or person.get("light") is not True:
             raise ChangeRejected(f"{change.npc_id} is no light person")
         writer.set(_WORLD + ("npcs", change.npc_id), {key: value for key, value in person.items() if key != "light"})
+    elif isinstance(change, (PersonProfiled, AskMade, AskMet, AskGranted, AskClosed)):
+        _people_terms(writer, change)
+    elif isinstance(change, (MannerLanded, ThreatAnswered, ConversationEnded)):
+        _people_mood(writer, change)
     elif isinstance(change, FactEffectsAdded):
         effects = [dict(row) for row in writer.get(_WORLD + ("fact_effects",)) or () if isinstance(row, dict)]
         writer.set(_WORLD + ("fact_effects",), [*effects, *(dict(row) for row in change.effects)])
@@ -813,6 +828,11 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
         writer.set(("runtime_state", "dialogue_focus"), {"target_id": change.npc_id, "target_name": change.name,
                                                          "tick": int(writer.get(("simulation_state", "tick")) or 0)})
+    elif isinstance(change, HeroNameHeard):
+        # Kept for good, unlike the exchanges: a person who has heard the hero's name does not forget it (Q-128).
+        knowing = [str(npc_id) for npc_id in writer.get(("simulation_state", "dialogue", "knows_hero_name")) or ()]
+        writer.set(("simulation_state", "dialogue", "knows_hero_name"),
+                   [*knowing, *(npc_id for npc_id in dict.fromkeys(change.npc_ids) if npc_id not in knowing)])
     elif isinstance(change, KnowledgeShared):
         known = [str(fact) for fact in writer.get(("simulation_state", "dialogue", "known_facts", change.npc_id)) or ()]
         if change.fact_id not in known:
@@ -1383,6 +1403,74 @@ def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
             writer.set(_WORLD + ("providers", npc_id), dict(made["provider"]))
             writer.set(_WORLD + ("offers", npc_id), [dict(row) for row in made.get("offers") or () if isinstance(row, dict)])
     writer.set(_WAYSIDE + ("encounter",), encounter)
+
+
+_PROFILES = ("simulation_state", "npc_profiles")
+_ASKS = ("simulation_state", "npc_asks")
+_MANNER = ("simulation_state", "npc_manner")
+_THREATS = ("simulation_state", "npc_threats")
+_UNRESOLVED = frozenset({"open", "met"})
+
+
+def _people_terms(writer: _Writer, change: Any) -> None:
+    """A person's profile, come once; and the life of what they ask of the hero (real-people.md, 1 and 2): made,
+    met, granted or closed, each from the state the last left it in."""
+    if isinstance(change, PersonProfiled):
+        if isinstance(writer.get(_PROFILES + (change.npc_id,)), dict):
+            raise ChangeRejected(f"{change.npc_id} already has a profile")
+        writer.set(_PROFILES + (change.npc_id,), {**dict(change.profile), "provenance": change.provenance})
+        return
+    if isinstance(change, AskMade):
+        if isinstance(writer.get(_ASKS + (change.ask_id,)), dict):
+            raise ChangeRejected(f"ask {change.ask_id} already made")
+        held = writer.get(_ASKS)
+        if any(isinstance(row, dict) and row.get("npc_id") == change.npc_id and row.get("subject") == change.subject
+               and row.get("status") in _UNRESOLVED for row in (held.values() if isinstance(held, dict) else ())):
+            raise ChangeRejected(f"{change.npc_id} already asks about {change.subject}")
+        writer.set(_ASKS + (change.ask_id,), {"ask_id": change.ask_id, "npc_id": change.npc_id,
+                                              "subject": change.subject, "kind": change.kind, "about": change.about,
+                                              "ways": dict(change.ways), "made_at": change.made_at,
+                                              "expires_at": change.expires_at, "status": "open"})
+        return
+    row = writer.get(_ASKS + (change.ask_id,))
+    if not isinstance(row, dict):
+        raise ChangeRejected(f"no ask {change.ask_id}")
+    status = row.get("status")
+    if isinstance(change, AskMet):
+        if status != "open":
+            raise ChangeRejected(f"ask {change.ask_id} is {status}, not open")
+        writer.set(_ASKS + (change.ask_id,), {**row, "status": "met", "met_at": change.met_at, "met_by": change.way})
+    elif isinstance(change, AskGranted):
+        if status != "met":
+            raise ChangeRejected(f"ask {change.ask_id} is {status}, not met")
+        writer.set(_ASKS + (change.ask_id,), {**row, "status": "granted"})
+    else:
+        if status not in _UNRESOLVED:
+            raise ChangeRejected(f"ask {change.ask_id} is already {status}")
+        writer.set(_ASKS + (change.ask_id,), {**row, "status": "closed", "reason": change.reason})
+
+
+def _people_mood(writer: _Writer, change: Any) -> None:
+    """How the hero's manner landed today, and threats answered (real-people.md, 4, version 2)."""
+    if isinstance(change, MannerLanded):
+        held = writer.get(_MANNER + (change.npc_id,))
+        held = dict(held) if isinstance(held, dict) and held.get("day") == change.day else {"day": change.day,
+                                                                                            "points": 0, "counted": []}
+        counted = [str(manner) for manner in held.get("counted") or ()]
+        if change.manner in counted:
+            raise ChangeRejected(f"{change.manner} already counted with {change.npc_id} today")
+        points = max(-3, min(3, int(held.get("points") or 0) + change.points))
+        writer.set(_MANNER + (change.npc_id,), {"day": change.day, "points": points,
+                                                "counted": [*counted, change.manner]})
+        return
+    held = writer.get(_THREATS + (change.npc_id,))
+    held = dict(held) if isinstance(held, dict) else {}
+    if isinstance(change, ThreatAnswered):
+        answered = [dict(row) for row in held.get("answered") or () if isinstance(row, dict)]
+        held["answered"] = [*answered, {"reaction": change.reaction, "day": change.day}][-10:]
+    else:
+        held["ended_until"] = change.until
+    writer.set(_THREATS + (change.npc_id,), held)
 
 
 def _end_encounter(writer: _Writer, change: EncounterEnded) -> None:

@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced, TurnCounted
+from app.apps.rpg.foundation.state.changes import CheckResolved, StateChange, TimeAdvanced, TurnCounted
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.checks import check
@@ -41,6 +41,8 @@ class Resolution:
     needs: str | None = None  # the survival profile of the turn, or none
     told: bool = True  # told to the narrator; else the lines are the game's own, with no model call
     speech: dict[str, str] | None = None  # a person's spoken line, already written: speaker_id, speaker, line
+    # What the hero might say next to them, as the rules offered it (rules/dialogue/replies.py): the Story menu's first.
+    replies: tuple[str, ...] = ()
     map_event: dict[str, Any] | None = None  # a grid move: the map's change, committed in the turn's unit of work
     action_result: dict[str, Any] | None = None  # a structured action's own answer (the tactical route's fields)
     # An ordinary action's time, which the campaign's time pace scales (settings.md); a time the action names (a
@@ -121,6 +123,20 @@ def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
     # The road's minutes are stepped; what is left is the fight met on arrival, awake (and a lost one's hours asleep).
     return Resolution(changes, lines, minutes=travel.minutes + fought, needs="journey", told=told,
                       stepped=travel.minutes, action_result=action_result)
+
+
+def _threat_answered(session: Mapping[str, Any], simulation: Mapping[str, Any], target: str,
+                     changes: Sequence[StateChange], *, turn_key: str
+                     ) -> tuple[list[StateChange], list[str], int] | None:
+    """How a person answers an intimidate that failed outright (``rules/dialogue/threats.py``), on the campaign as
+    the check leaves it; None when the check sets nothing off."""
+    from app.apps.rpg.rules.dialogue import threats
+
+    resolved = next((change for change in changes if isinstance(change, CheckResolved)), None)
+    if resolved is None or not threats.sets_off(simulation, target, kind=resolved.kind, band=resolved.band):
+        return None
+    after, _ = reduce(dict(session), list(changes))
+    return threats.answer_threat(_d(_sections.simulation_state_of(after)), target, turn_key=turn_key)
 
 
 def met_on_the_road(session: Mapping[str, Any], travel: Any) -> tuple[list[StateChange], list[str], int]:
@@ -248,6 +264,14 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             choices = (card(f"Go to {goal}", f"go to {goal}", "move", planned.for_journey),)
         return Resolution(timed_changes(session, bought, MINUTES_PER_TICK), said, minutes=MINUTES_PER_TICK,
                           told=False, choices=choices, paced=True)  # a trade: its minutes raise no need
+    if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
+        from app.apps.rpg.rules.economy.trade import pay_ask
+
+        paid = pay_ask(_d(_sections.simulation_state_of(session)), planned.target_id)
+        if paid.refused:
+            return Resolution([next_turn(session)], paid.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, paid.changes, paid.minutes), paid.lines, minutes=paid.minutes,
+                          paced=True)
     if mechanic == "trade":
         trade = resolve_trade(session, planned.target_id, planned.second_target_id, selling=planned.reason == "sell",
                               quantity=slots.quantity)
@@ -308,8 +332,25 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         away = _not_here(session, simulation, target) if target else None
         if away is not None:  # persuading, intimidating, deceiving someone away: they are told where they are
             return away
-        tried = check(simulation, planned.reason, target, turn_key=str(next_turn(session).turn_count))
-        return Resolution(timed_changes(session, tried.changes, tried.minutes), tried.lines, minutes=tried.minutes,
+        from app.apps.rpg.rules.dialogue.disposition import aim, conversation_ended
+
+        # A conversation ended for the day: no further check on them outside a fight (real-people.md, 4).
+        fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
+        if target and not fighting and conversation_ended(simulation, target):
+            return Resolution([next_turn(session)], ["They won't hear another word from you today."], refused=True,
+                              told=False)
+        # Aimed at what the person asks of the hero, when it is (real-people.md, 2): at that ask's difficulty.
+        aimed = aim(simulation, planned.reason, target, step=slots.step, topics=slots.topics)
+        if aimed.question:  # two subjects named: the hero is asked which, and nothing is resolved
+            return Resolution([next_turn(session)], [aimed.question], refused=True, told=False)
+        turn_key = str(next_turn(session).turn_count)
+        tried = check(simulation, planned.reason, target, turn_key=turn_key,
+                      difficulty=aimed.difficulty, ask_id=aimed.ask_id, subject=aimed.subject)
+        changes, lines, minutes = list(tried.changes), list(tried.lines), tried.minutes
+        answered = _threat_answered(session, simulation, target, tried.changes, turn_key=turn_key)
+        if answered is not None:  # a threat that went wrong turns on the hero (real-people.md, 4, Q-137)
+            changes, lines, minutes = [*changes, *answered[0]], [*lines, *answered[1]], minutes + answered[2]
+        return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes,
                           needs="standard_turn", action_result={"kind": "check", **tried.record}, paced=True)
     if mechanic == "give":
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
@@ -356,7 +397,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
     if mechanic == "talk":
         from app.apps.rpg.session.turn.dialogue import resolve_dialogue
 
-        answer = resolve_dialogue(session, planned.target_id, text, topics=slots.topics, step=slots.step)
+        answer = resolve_dialogue(session, planned.target_id, text, topics=slots.topics, step=slots.step,
+                                  manner=slots.manner)
         if answer is None:
             return _not_here(session, simulation, planned.target_id)
         speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
@@ -367,7 +409,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         lead = note_lead(simulation, answer.speaker_id, answer.changes, pledge=slots.pledge, topics=slots.topics,
                          revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0))
         return Resolution(timed_changes(session, [*answer.changes, *lead], MINUTES_PER_TICK), answer.lines,
-                          minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech, paced=True)
+                          minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech, paced=True,
+                          replies=answer.replies)
     if mechanic == "explore":  # a search for what is hidden here (rules/exploration.py, EV-10): no model call
         from app.apps.rpg.rules.exploration import explore
 
