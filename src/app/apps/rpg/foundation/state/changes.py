@@ -1296,12 +1296,16 @@ class ArcCandidateDropped(_Change):
 
 
 class ArcStalled(_Change):
-    """A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries."""
+    """A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries.
+    ``refused`` is why the checks refused what the writer wrote, its last three tries' reasons (a try whose call
+    failed adds none): the next try is told them, as a failed line is asked again with its reason. A turn's report
+    carries a stall without them (``public_arc_change``)."""
 
     type: Literal["arc_stalled"] = "arc_stalled"
     thread_id: str = Field(min_length=1, max_length=120)
     failed_days: int = Field(ge=1)
     minute: int = Field(ge=0)
+    refused: str = Field(default="", max_length=1200)
 
 
 class ArcResumed(_Change):

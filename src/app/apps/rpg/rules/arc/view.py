@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     ArcJobWanted,
     ArcRecorded,
     ArcSequelOffered,
+    ArcStalled,
     ArcStarted,
     StateChange,
 )
@@ -176,6 +177,8 @@ def public_arc_change(change: StateChange) -> StateChange:
         return change.model_copy(update={"sequel": {}})
     if isinstance(change, ArcJobWanted):
         return change.model_copy(update={"quest_id": "", "act": 0})  # a move's act is the ground it fired at
+    if isinstance(change, ArcStalled):
+        return change.model_copy(update={"refused": ""})  # the checks' reasons name hidden titles and entries
     return change
 
 

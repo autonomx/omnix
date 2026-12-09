@@ -709,8 +709,13 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     changed = _changed_people(pre, effects, members)
     unchanged = [person for person in cast if person in earlier and person not in changed]
     if unchanged:
-        raise _Refused(f"{unchanged[0]} comes back unchanged: a returning person carries a new goal, knowledge, a "
-                       "secret, or a change to their whereabouts or standing (Q-109)")
+        # Said as the writer can mend it (a "returning" line alone changes no one): the 2026-12-09 finale gate saw the
+        # writer keep the giver from act 1 three times with only that line.
+        # Named once, so the whole reason fits the stall's cut (clock.stalled) with an invented person's long id.
+        raise _Refused(f"{unchanged[0]} comes back unchanged: a returning person needs a new goal, knowledge, "
+                       "secret, whereabouts or standing (Q-109); a \"returning\" line changes no one, so add a "
+                       "\"knowledge\" row ({\"npc\": their id, \"text\": \"what they know now\", \"topics\": [...]}) "
+                       "or leave them out of the act")
     _giver_reachable(package, giver, entries)
     crossed, waiting = _check_crossings(package, crossings, pre, effects, members)
     merges = _merge(simulation, row, raw.get("merges"), scope)
@@ -794,10 +799,10 @@ def fold_act(document: Mapping[str, Any], payload: Mapping[str, Any]):
     try:
         return Folded(check_act(document, row, _d(payload.get("package")), act=act, revision=revision,
                                 replaces=replaces))
-    except (_Refused, TypeError, ValueError, ArithmeticError):  # also a number no act holds (1e999, Infinity)
+    except (_Refused, TypeError, ValueError, ArithmeticError) as exc:  # also a number no act holds (1e999, Infinity)
         # The act this timeline waits for, refused: a failed job, which stalls the thread and is retried daily,
-        # never a thread left waiting on a key already used (Q-115).
-        return Folded(stalled(simulation, row))
+        # never a thread left waiting on a key already used (Q-115). The next try is told why.
+        return Folded(stalled(simulation, row, refused=_why(exc)))
 
 
 # -- a premise's first call (section 1) ------------------------------------------------------------------------
@@ -858,8 +863,13 @@ def fold_start(document: Mapping[str, Any], payload: Mapping[str, Any]):
         if _s(row.get("status")) == "stalled":  # resumed (forming again) before it forms
             return Folded([ArcResumed(thread_id=_s(row["id"])), formed, *act])
         return Folded([formed, *act])
-    except (_Refused, TypeError, ValueError, ArithmeticError):  # a failed first call, as an act's (section 1)
-        return Folded(stalled(simulation, row))
+    except (_Refused, TypeError, ValueError, ArithmeticError) as exc:  # a failed first call, as an act's (section 1)
+        return Folded(stalled(simulation, row, refused=_why(exc)))
+
+
+def _why(exc: Exception) -> str:
+    """A refusal as the next try is told it: the checks' own words, or that the reply could not be read."""
+    return str(exc) if isinstance(exc, _Refused) else "the reply could not be read as an act"
 
 
 __all__ = ["ACT_LIMITS", "act_givers", "check_act", "check_throughline", "effect_scope", "fact_scope", "fold_act", "fold_start",

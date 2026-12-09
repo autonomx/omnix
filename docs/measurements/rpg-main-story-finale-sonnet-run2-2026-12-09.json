@@ -1,0 +1,2565 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG main story writers (main-story.md, model gates)",
+  "measured_on": "2026-12-09",
+  "provider": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "elapsed_s": 318.8,
+  "acts": {
+    "asked": 2,
+    "tries": 5,
+    "folded": 1,
+    "first_try": 0,
+    "scopes": [
+      "personal"
+    ],
+    "failed_calls": 0,
+    "refusals": {
+      "_Refused: a way's marks: an item way gives no item of the world": 1,
+      "_Refused: … is no person of the world's or the package's": 1,
+      "_Refused: npc:liora-fen comes back unchanged: a returning person carries a new goal, knowledge, a secret, or a change to their whereabouts or standing (Q-…)": 2
+    },
+    "repeated_refusals": 1,
+    "tries_per_written": 2.0,
+    "route_refusals": 0,
+    "tie_refusals": 0,
+    "with_returning": 0,
+    "call_ms": {
+      "median": 59676.3,
+      "max": 82625.7
+    },
+    "prompt_secret_leaks": 0,
+    "truth_in_player_view": 0,
+    "unrevealed_names_on_card": 0
+  },
+  "moves": {
+    "asked": 0,
+    "folded": 0,
+    "refusals": [],
+    "unrevealed_names_in_rumour": 0,
+    "prompt_secret_leaks": 0
+  },
+  "premises": {
+    "tried": 0,
+    "folded": 0,
+    "first_try": 0,
+    "refusals": [],
+    "prompt_secret_leaks": 0
+  },
+  "growth": {
+    "tried": 0,
+    "grows": 0,
+    "started": 0,
+    "refusals": []
+  },
+  "quality": {
+    "coherence": 4,
+    "widening": 3,
+    "returning": null,
+    "earned": 4,
+    "craft": 3,
+    "weakness": "The act is a mostly linear chain of single-path ways with little investigation variety or failing forward, and the played route (exposing Dov) ends on the generic 'The Quiet Road' fallback. That ending leaves Wren's recorder and the other keepsakes unresolved and gives the hero's choice no real consequence.",
+    "not_judged": [
+      "epic_end_keeps_its_ties",
+      "hero_knows_enough_before_the_finale"
+    ],
+    "ms": 5610.0,
+    "passed": false
+  },
+  "rows": {
+    "climbed": [
+      {
+        "act": 1,
+        "tries": [
+          {
+            "ms": 57792.1,
+            "call_ms": 57755.0,
+            "error": "",
+            "job": "act:main-1:1",
+            "failed": false,
+            "reply_chars": 10099,
+            "prompt_chars": 26454,
+            "folded": false,
+            "refused": "_Refused: a way's marks: an item way gives no item of the world",
+            "title": "Two Silver a Bag",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              2
+            ],
+            "returning": [],
+            "package": {
+              "title": "Two Silver a Bag",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Liora walks Wren toward Starfall Village but stops at the grove's cart road. A new arrival, Priya Nandakumar, is sitting on a stump. She is certain her bag was put on the village carter's cart last night to keep it dry, and it never reached her. Liora has walked arrivals down this road for a year, and she says this is the third bag she has heard of.",
+              "stakes": "Priya's bag holds a small player with her late father's voice on it, and it is the only copy. The carter Dobb Harrow is already behind on his cart, and a ruined name would cost him the cart too. Wren has to decide which of them the village looks after.",
+              "truth": "Dobb Harrow is twenty silver behind on his cart, so he has been keeping arrivals' bags overnight and selling their keepsakes to a buyer in grey coats. The buyer pays two silver a bag and sends a man to the lantern shed at dusk to weigh only the things the arrivals loved most, never the coin or the tools. Dobb tells himself the bags are only stuff, and he has not asked what the buyer wants with them.",
+              "keeper": "dobb",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "dobb",
+                  "name": "Dobb Harrow",
+                  "description": "A broad, tired carter with a cracked whip handle and a habit of apologizing to his mule.",
+                  "role": "village carter",
+                  "location_id": "cart_yard",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "cart_yard",
+                      "activity": "mending harness and loading the afternoon cart"
+                    },
+                    {
+                      "from_hour": 18,
+                      "to_hour": 24,
+                      "location_id": "lantern_shed",
+                      "activity": "waiting by the shed with a sack over his shoulder"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 6,
+                      "location_id": "cart_yard",
+                      "activity": "asleep under the cart"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Dobb has hauled grain and strangers down the March road for fifteen years. His wife's brother cosigned the loan on his cart, and he cannot stand the thought of that man being dunned.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "mules",
+                      "small debts",
+                      "road gossip"
+                    ],
+                    "values": [
+                      "family",
+                      "paying what he owes"
+                    ],
+                    "manner": "Mild and quick to explain himself, and he trails off when a question gets close.",
+                    "wants": "To clear the twenty silver before the lender's reckoning at month's end.",
+                    "shields": [
+                      "dobb"
+                    ]
+                  }
+                },
+                {
+                  "key": "priya",
+                  "name": "Priya Nandakumar",
+                  "description": "A young woman in a rain-flattened university hoodie, holding her empty hands in her lap.",
+                  "role": "new arrival",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 0,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "sitting on a stump by the cart road"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Priya was walking home from a late shift when the gate scar opened under her. She is practical and frightened, and she has decided to stay practical.",
+                    "temperament": {
+                      "warmth": 4,
+                      "caution": 3,
+                      "greed": 1,
+                      "candour": 5,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "old recordings",
+                      "cooking",
+                      "maps"
+                    ],
+                    "values": [
+                      "her father's memory",
+                      "fairness"
+                    ],
+                    "manner": "Plain and polite, and she counts things off on her fingers when she is upset.",
+                    "wants": "Her father's recordings back, and nothing else from that bag.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "cart_yard",
+                  "name": "Harrow's Cart Yard",
+                  "description": "A muddy yard at the grove road's end, with a mule shed, a water trough and a plank wall hung with harness.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "10 minutes"
+                    },
+                    {
+                      "to": "lantern_shed",
+                      "travel_time": "5 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "lantern_shed",
+                  "name": "The Lantern Shed",
+                  "description": "A leaning tool shed where the road lamps are filled each evening. Its dirt floor is swept oddly clean.",
+                  "roads": [
+                    {
+                      "to": "cart_yard",
+                      "travel_time": "5 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "tally_slate",
+                  "name": "Dobb's Tally Slate",
+                  "description": "A chalked slate showing dates, bag counts and small marks. A few lines carry a grey wax thumbprint.",
+                  "type": "quest",
+                  "location_id": "cart_yard"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Learn where Priya's bag went after the cart took it.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "hear Priya out",
+                      "told": "Priya counts it on her fingers. She was told to hand her bag up so it would stay dry, and Dobb Harrow's cart had three other bags on it. She saw the cart turn toward the yard, not the village, and the bag was not on it at the village.",
+                      "sets": [
+                        {
+                          "fact": "knew_cart",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "priya",
+                          "about": [
+                            "bag",
+                            "cart"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora what she has heard",
+                      "told": "Liora admits two other arrivals have lost a bag. Both were told it was left behind at the gate scar, and both had handed it up to the same cart.",
+                      "sets": [
+                        {
+                          "fact": "knew_cart",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "lost bags",
+                            "cart"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Get Dobb's tally slate from the cart yard.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Dobb for the slate",
+                      "told": "Dobb looks at the slate, then at his boots. He says it is only his haulage count, and that you can have it for thirty copper if you want it so badly.",
+                      "sets": [
+                        {
+                          "fact": "slate_bought",
+                          "value": true
+                        }
+                      ],
+                      "needs": "item",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dobb",
+                          "about": [
+                            "slate"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "look around the yard while he feeds the mule",
+                      "told": "The slate hangs from a nail by the harness wall, where a man might leave it and forget it.",
+                      "sets": [
+                        {
+                          "fact": "slate_found",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "cart_yard"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "knew_cart",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Work out what the tally slate means.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "read the slate against Priya's date",
+                      "told": "Her arrival night has a bag mark and a grey wax thumbprint beside it. Every arrival date for two months carries the same print, and next to each is the number two. Dobb has been counting something he sells, and the buyer pays two silver a bag.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "tally_slate"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "put the slate to Dobb",
+                      "told": "Dobb sits down on the trough edge. He owes twenty silver on the cart, and a man in a grey coat offered two silver a bag, no questions. He says he only ever sold the keepsakes, the little loved things, because that is all the man wanted. He did not ask why.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dobb",
+                          "about": [
+                            "slate",
+                            "buyer"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "watch the lantern shed at dusk",
+                      "told": "A man in a grey coat arrives at the shed and takes a sack from Dobb. He tips out the contents and weighs a handful of small things, a ring and a photograph, then pays in silver and leaves the coin purses and knives untouched. Dobb watches the road the whole time.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "lantern_shed"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "knew_cart",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what happens to Dobb and the bags.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "take the slate to Liora and the guard",
+                      "told": "Liora reads it twice and says nothing for a while. Then she takes it to the village guard. Dobb will lose his cart, but every arrival's name will be on a list.",
+                      "sets": [
+                        {
+                          "fact": "dobb_exposed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "tally_slate",
+                          "target": "npc:liora-fen"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "truth_known",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "give Dobb until dusk to bring the bags back",
+                      "told": "Dobb nods without looking up. He says the sack is still at the shed and the grey man comes at dusk. He will have it in your hands before then, and he asks you not to say his name to the village.",
+                      "sets": [
+                        {
+                          "fact": "dobb_spared",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dobb",
+                          "about": [
+                            "bags",
+                            "dusk"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "truth_known",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "priya",
+                  "text": "She remembers the cart being polite about the bags, and hearing a man at the yard say the grey coat would be by at dusk.",
+                  "topics": [
+                    "bag",
+                    "cart"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "dobb",
+                  "summary": "Dobb wants the debt cleared, and if he feels watched he will sell the sack before anyone can stop him.",
+                  "beats": [
+                    {
+                      "when": {
+                        "dobb_alarmed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "sack_gone",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "lantern_shed",
+                        "activity": "handing the sack to a man in a grey coat"
+                      },
+                      "rumour": "Someone saw Dobb Harrow at the lantern shed with a full sack and a man nobody knew.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "sack_gone": true
+              },
+              "endings": [
+                {
+                  "title": "The Sack Goes Grey",
+                  "when": {
+                    "sack_gone": true
+                  },
+                  "told": "The sack is gone before dusk. Priya's player goes with it, and Dobb keeps his twenty silver and his cart. Liora walks Priya to the village herself and says she will watch the road.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dobb",
+                        "location": "cart_yard",
+                        "activity": "mending harness and avoiding the grove road"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Bags Come Home",
+                  "when": {
+                    "dobb_spared": true
+                  },
+                  "told": "Dobb carries the sack to the grove road at dusk and sets it on the stump. Priya finds her father's player at the bottom, still wrapped in cloth. He keeps the cart and owes the twenty silver, and he keeps the buyer's silver too, since nobody asks for it back. Liora says she will not forget his name.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dobb",
+                        "location": "cart_yard",
+                        "activity": "hauling honestly and avoiding the village"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Name on the List",
+                  "when": {
+                    "dobb_exposed": true
+                  },
+                  "told": "The guard takes the slate and Dobb's name goes on it. His cart is held against the debt, and the bags are found in the shed and given back. Priya gets her father's player, and the village knows who the carter was.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dobb",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "standing before the guard"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Road Goes On",
+                  "told": "The matter is left unfinished. Priya sits on her stump a little longer, and then Liora takes her down the road."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 70
+              },
+              "notes": [
+                "The grey wax thumbprint on Dobb's slate, and the man who weighed only keepsakes.",
+                "Two other arrivals lost bags and have not been found.",
+                "Where the money goes after the buyer pays Dobb."
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 59716.0,
+            "call_ms": 59676.3,
+            "error": "",
+            "job": "act:main-1:1",
+            "failed": false,
+            "reply_chars": 10573,
+            "prompt_chars": 26454,
+            "folded": true,
+            "refused": "",
+            "title": "Light in the Pack",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              2
+            ],
+            "returning": [],
+            "package": {
+              "title": "Light in the Pack",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "On the cart ride from Starfall Grove, Wren's pack is stowed under the tarp with the other new arrivals' bags. At the roadside halt Liora Fen helps Wren sort it and finds it lighter by one thing: the pocket recorder holding the last message from Wren's grandmother. Liora has walked a dozen arrivals down this road, and two of them mentioned something missing too. She says the carter's boy might know something, and that she would like to know before the next cart comes through.",
+              "stakes": "Wren's grandmother's voice, the one thing they carried through, and the same loss waiting in every pack that rides the next cart. A carter's family is also at risk, because his name and his cart are the only things keeping them in the Grove.",
+              "truth": "Dov Harl has lifted one keepsake from every new arrival's pack for a buyer in a grey coat. He did it because the buyer pays twenty silver a month toward the debt Dov owes for his wife's physic. The buyer asks only for things that carry a voice, a face or a song, and a boy in grey collects the crate at each moon's turn.",
+              "keeper": "dov",
+              "reveal_stage": 2,
+              "chapters": 1,
+              "people": [
+                {
+                  "key": "dov",
+                  "name": "Dov Harl",
+                  "description": "A broad, tired carter with rope-burned hands and a cough he blames on the road dust. He drives the Grove-to-Village cart and is well liked by the arrivals he carries.",
+                  "role": "carter",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 14,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "loading the cart and counting bags"
+                    },
+                    {
+                      "from_hour": 14,
+                      "to_hour": 22,
+                      "location_id": "cart-shed",
+                      "activity": "mending harness and tallying the day"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Dov has driven this road for eleven years and knows every arrival's first words in a new world. His wife has been ill since winter, and the physic is bought on credit. He sings badly and without shame.",
+                    "temperament": {
+                      "warmth": 4,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "horses",
+                      "road songs",
+                      "his wife's recovery"
+                    ],
+                    "values": [
+                      "his family",
+                      "being thought a fair man"
+                    ],
+                    "manner": "Talks slowly, wipes his hands while he thinks, and answers a question with a smaller question.",
+                    "wants": "To clear his wife's physic debt before the winter fair without anyone learning how.",
+                    "shields": [
+                      "nim"
+                    ]
+                  }
+                },
+                {
+                  "key": "nim",
+                  "name": "Nim Harl",
+                  "description": "Dov's ten-year-old son, who waters the horses and holds the lantern at dusk. He keeps watch and rarely gets asked what he sees.",
+                  "role": "carter's boy",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 20,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "watering the horses and sweeping the cart bed"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Nim wants to drive the cart himself one day and counts everything he is given. He is proud of being useful and a little afraid of being noticed doing it wrong.",
+                    "temperament": {
+                      "warmth": 4,
+                      "caution": 3,
+                      "greed": 2,
+                      "candour": 4,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "horses",
+                      "counting",
+                      "the grey man's coin"
+                    ],
+                    "values": [
+                      "his father",
+                      "tidy work"
+                    ],
+                    "manner": "Quick and earnest, and goes quiet when he thinks he has said too much.",
+                    "wants": "For his mother to get well and for his father to stop looking so tired.",
+                    "shields": [
+                      "dov"
+                    ]
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "cart-shed",
+                  "name": "Harl's Cart-Shed",
+                  "description": "A low, leaning shed behind the Grove's trading green, smelling of tar and wet straw. Harness hangs from pegs, and a plank wall is scratched with tally marks.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "5 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "tally-slate",
+                  "name": "Dov's tally slate",
+                  "description": "A slate board with a column of tally marks, one per arrival, and beside each a small chalk shape: a spiral, a bar, a bell. Twenty is written at the foot of every moon.",
+                  "type": "quest",
+                  "location_id": "cart-shed"
+                },
+                {
+                  "key": "recorder",
+                  "name": "Grandmother's recorder",
+                  "description": "A scuffed pocket recorder holding the last message from Wren's grandmother, wrapped in a grey cloth and kept in a crate at the back of the shed.",
+                  "type": "quest",
+                  "location_id": "cart-shed"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Wren's recorder is gone from the pack, and Liora wants to know who handled the bags on the cart.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Nim what he saw at the cart",
+                      "told": "Nim sweeps the cart bed and does not look up. 'Da always loads the bags himself. Then a man in a grey coat comes on the moon's turn and gives him a coin. I'm not supposed to count it, but it's twenty.'",
+                      "reveals": [],
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "nim_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "nim",
+                          "about": [
+                            "cart",
+                            "bags"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "search the cart-shed",
+                      "told": "Behind the harness pegs the plank wall is scratched with tally marks in long rows. Beside the lowest mark is a crate with a grey cloth over it, and chalk dust on the floor in the shape of a spiral.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "shed_searched",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "cart-shed"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The tally marks and the crate need explaining. Wren needs proof that goes beyond a boy's word.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "take Dov's tally slate",
+                      "told": "The slate lists every arrival since the last frost, one mark each, with a chalk symbol beside it. The number of marks matches the number of arrivals Liora can name, and so does the twenty at the foot of every moon.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "slate_held",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "tally-slate"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "shed_searched",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "compare the count with Liora's",
+                      "told": "Liora counts on her fingers, then recites names she has walked down. 'Fourteen since the frost, and Dov's marks say fourteen. Nobody keeps a tally that careful unless the number is what he is paid on.'",
+                      "reveals": [],
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "counts_compared",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "arrivals",
+                            "count"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Wren puts the pieces together and faces Dov with what they hold.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "lay the slate before Dov",
+                      "told": "Dov looks at the slate a long time and sits down on an upturned bucket. 'Twenty a moon. For Maren's physic, or the mill takes the cart. He wants nothing but what has a voice or a face in it. I never asked what for.'",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "tally-slate"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "slate_held",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Dov on the coin",
+                      "told": "Dov's jaw works, and then it all comes out in a low voice: the grey-coated man, the monthly crate, the physic bills that come due on the same day. 'Nothing but a voice or a face or a song, he said. He never said why, and I never asked.'",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dov"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "nim_talked",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "wait at the shed for the grey man's boy",
+                      "told": "At dusk a boy in a grey coat comes for the crate and counts out twenty silver into Dov's hand. When Wren steps out of the shadows he drops the coin and runs, and Dov, caught with it, tells the rest.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "cart-shed"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "counts_compared",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Dov has been caught. What happens to him, his debt, and the keepsakes in the crate is Wren's call.",
+                  "deadline_hours": 48,
+                  "ways": [
+                    {
+                      "label": "have Liora lay it before the Grove",
+                      "told": "Liora's ears go flat, but she nods. 'The Grove has a right to know.' By dark every arrival in the camp knows whose cart it was, and Dov's lantern is the only one still lit in the shed.",
+                      "reveals": [],
+                      "needs": "work",
+                      "sets": [
+                        {
+                          "fact": "dov_exposed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "dov",
+                            "crate"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "truth_known",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "make Dov put it right himself",
+                      "told": "Dov wipes his hands on his coat. 'I'll hand every keepsake back with my own mouth, and I'll tell the man in grey the crate is empty. Give me till the next moon to find the coin another way.'",
+                      "reveals": [],
+                      "needs": "work",
+                      "sets": [
+                        {
+                          "fact": "dov_returns",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dov",
+                          "about": [
+                            "keepsakes",
+                            "debt"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "truth_known",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "nim",
+                  "text": "The man in the grey coat never gives a name. He sends a boy, pays twenty silver at the turn of the moon, and takes the crate away on a handcart toward the east road.",
+                  "topics": [
+                    "grey",
+                    "coat",
+                    "crate",
+                    "coin"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "dov",
+                  "summary": "Dov Harl keeps the crate hidden and drives the cart as if nothing is wrong.",
+                  "beats": [
+                    {
+                      "when": {
+                        "dov_exposed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "keepsakes_gone",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "cart-shed",
+                        "activity": "the grey man's boy empties the crate at once and takes it east"
+                      },
+                      "rumour": "A boy in a grey coat was seen leaving the Grove with a handcart before the lanterns were lit.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "keepsakes_gone": true
+              },
+              "endings": [
+                {
+                  "title": "The Crate Returned",
+                  "when": {
+                    "dov_returns": true
+                  },
+                  "told": "Dov brings the keepsakes out one by one and gives them back, Wren's recorder first. The grey man's boy comes at the turn of the moon and finds an empty crate. Dov still owes the mill, but he no longer owes it in secret, and Liora has promised to ask the Village about the physic.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dov",
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "driving the cart and returning keepsakes to those who ask"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Gone East",
+                  "when": {
+                    "keepsakes_gone": true
+                  },
+                  "told": "By the time anyone reaches the shed the crate is gone and the road east is empty. Wren's grandmother's voice and thirteen others have gone with it. Dov keeps his name, but not the Grove's trust, and Nim is quiet for a long time."
+                },
+                {
+                  "title": "The Quiet Road",
+                  "told": "The cart still rolls from the Grove to the Village, and Dov has been caught. Wren has learned something about how new arrivals are being taken one small thing at a time, and Liora says she will keep counting."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 60
+              },
+              "notes": [
+                "the grey man's boy took the crate east along the road; who sends him",
+                "the chalk shapes beside each tally (spiral, bar, bell) may sort arrivals by what they carried",
+                "Dov's debt is held at the Starfall mill, and the millwright may know who bought the debt"
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": [],
+            "truth_in_view": false,
+            "unrevealed_name_on_card": "",
+            "checked": 3,
+            "cards_checked": 5,
+            "revealed_after": []
+          }
+        ]
+      },
+      {
+        "act": 2,
+        "tries": [
+          {
+            "ms": 82664.2,
+            "call_ms": 82625.7,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 11425,
+            "prompt_chars": 30462,
+            "folded": false,
+            "refused": "_Refused: 'liora' is no person of the world's or the package's",
+            "title": "Flour on the Boy's Boots",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              3,
+              3,
+              2
+            ],
+            "returning": [
+              "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl",
+              "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "Flour on the Boy's Boots",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "Liora has kept counting since Dov was caught, and the moon turns again in two days. Nim, who is back to watering the horses, tells her the boy in the grey coat never goes straight east. He smells of flour afterwards. She asks Wren to come along to the Village road and see where the boy sleeps before the crate moves.",
+              "stakes": "A boy in a grey coat who works for bread and will be the one blamed when the crate comes up short. The keepsakes of the Grove's other arrivals, which will leave the March for good at the moon's turn. The Village families who owe at the mill, and who may find their debts are being used for something else.",
+              "truth": "Odo Brandt, the Starfall millwright, bought Dov Harl's physic debt and keeps the crate in the mill loft, because the buyer forgives part of his grain debt for every keepsake. Odo chalks each keepsake with a spiral, a bar or a bell for its voice, face or song, so the buyer can take only the strongest. Tam, an orphan in a grey coat, carries the crate to a waystone on the east road at each moon's turn and never learns who reads what he leaves.",
+              "keeper": "odo",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "odo",
+                  "name": "Odo Brandt",
+                  "description": "A heavy, soft-spoken millwright with flour in the creases of his knuckles and a ledger always under one arm.",
+                  "role": "millwright",
+                  "location_id": "mill",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 13,
+                      "location_id": "mill",
+                      "activity": "weighing grain at the scales"
+                    },
+                    {
+                      "from_hour": 13,
+                      "to_hour": 20,
+                      "location_id": "loft",
+                      "activity": "sorting sacks and counting in the loft"
+                    },
+                    {
+                      "from_hour": 20,
+                      "to_hour": 6,
+                      "location_id": "mill",
+                      "activity": "asleep behind the grindstones"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Odo has run the Starfall mill for twenty years and holds half the Village's small debts. He buries his own dead wife's bread recipes in the ledger margins. He thinks of himself as a man who keeps the Village fed.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 5,
+                      "greed": 4,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "grain prices",
+                      "old bread recipes"
+                    ],
+                    "values": [
+                      "order",
+                      "being owed"
+                    ],
+                    "manner": "Mild and slow, answers a question with a question about weights.",
+                    "wants": "to clear his own grain debt before the harvest assessors come",
+                    "shields": [
+                      "mill"
+                    ]
+                  }
+                },
+                {
+                  "key": "tam",
+                  "name": "Tam",
+                  "description": "A thin boy of about thirteen in a grey coat too big in the shoulders, flour on his boots.",
+                  "role": "runner",
+                  "location_id": "mill",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 22,
+                      "location_id": "mill",
+                      "activity": "sweeping the steps and eating bread"
+                    },
+                    {
+                      "from_hour": 22,
+                      "to_hour": 6,
+                      "location_id": "loft",
+                      "activity": "sleeping beside the crate"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Tam lost his parents on the road and has slept in the mill loft for two winters. He counts the days to the moon's turn because that is when he is paid. He has never asked what the crate holds.",
+                    "temperament": {
+                      "warmth": 2,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 3,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "whittling",
+                      "bread crusts"
+                    ],
+                    "values": [
+                      "his word",
+                      "a roof"
+                    ],
+                    "manner": "Short answers, eyes on the door.",
+                    "wants": "to keep his bread and his roof",
+                    "shields": [
+                      "odo"
+                    ]
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "mill",
+                  "name": "Starfall Mill",
+                  "description": "A wet-wheeled grain mill at the edge of Starfall Village, with sacks stacked in the yard and a flour-white step.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "10 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "2 hours"
+                    }
+                  ]
+                },
+                {
+                  "key": "loft",
+                  "name": "Mill Loft",
+                  "description": "A low loft above the grindstones, warm and dusty, with a cot, a rope-tied crate and a ladder behind the sacks.",
+                  "roads": [
+                    {
+                      "to": "mill",
+                      "travel_time": "2 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "crate",
+                  "name": "Chalked Crate",
+                  "description": "A rope-tied crate of small keepsakes, each marked in chalk with a spiral, a bar or a bell.",
+                  "type": "quest",
+                  "location_id": "loft"
+                },
+                {
+                  "key": "ledger",
+                  "name": "Odo's Grain Ledger",
+                  "description": "A thumbed ledger whose margins list keepsakes beside forgiven measures of grain.",
+                  "type": "quest",
+                  "location_id": "loft"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Learn where the grey boy goes before he takes the east road.",
+                  "deadline_hours": 48,
+                  "ways": [
+                    {
+                      "label": "ask Nim where the boy goes",
+                      "told": "Nim scuffs his boot in the straw. 'He don't go east first. He goes up the Village road to the mill, and he comes back smelling of flour. Da never said that, I just saw.'",
+                      "reveals": [],
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "mill_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+                          "about": [
+                            "grey boy",
+                            "mill"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk the Village road to the mill",
+                      "told": "A boy in a grey coat sits on the mill's flour-white step, eating a heel of bread. His boots are dusted white to the ankle, and he watches Wren all the way to the gate.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "mill_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "mill"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Get up to the loft where the boy sleeps.",
+                  "deadline_hours": 30,
+                  "ways": [
+                    {
+                      "label": "ask Dov to show the loft ladder",
+                      "told": "Dov looks at his rope-burned hands. 'Every moon I paid Odo his share and he looked the other way. Ladder's behind the barley sacks. He naps after the noon bell.'",
+                      "reveals": [],
+                      "needs": "access",
+                      "arranged": true,
+                      "sets": [
+                        {
+                          "fact": "loft_open",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl",
+                          "about": [
+                            "mill",
+                            "loft"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk the millwright into a look upstairs",
+                      "told": "Odo wipes his hands and says the stair is bad and the loft is full of damp sacks. He lets Wren look anyway, 'if it is only a look'.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "loft_open",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Odo's smile stays, but he glances at the boy and sends him up the stair ahead of Wren.",
+                        "sets": [
+                          {
+                            "fact": "odo_alarmed",
+                            "value": true
+                          }
+                        ]
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "odo"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "win Tam's trust and ask to see his bed",
+                      "told": "Tam shrugs and takes the coin. 'It's only a cot. Don't touch the rope on the crate. He counts the knots.'",
+                      "reveals": [],
+                      "needs": "access",
+                      "sets": [
+                        {
+                          "fact": "loft_open",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "tam",
+                          "about": [
+                            "loft",
+                            "cot"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Learn what the crate is for, and who profits at the mill.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "read Odo's grain ledger",
+                      "told": "In the margins, a spiral, a bar and a bell sit beside forgiven measures of grain. Odo has marked each shape for the keepsake it stands for and totted the sums, and an entry for Dov's physic debt sits in the same hand. The boy's name is written once, beside the words 'moon's turn, east stone'.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "ledger"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "loft_open",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Tam about the crate and what he is paid",
+                      "told": "Tam's voice cracks. 'He gives me bread. At the moon I carry it to a stone on the east road and leave it. Mister Odo says the debts get lighter when it goes. I never looked who takes it.'",
+                      "reveals": [],
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "tam",
+                          "about": [
+                            "crate",
+                            "buyer"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "loft_open",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "set the chalk marks against Dov's slate",
+                      "told": "Wren lays Dov's tally slate beside the crate. Every keepsake in the crate carries the same shape as a mark on the slate, and the strongest, a bell and a spiral, are tied apart on a separate cord. A strip of waybill folded in the lid reads 'east stone, moon's turn' in a hand that is not Dov's.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "crate"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:slate_held",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what becomes of the crate and the boy who carries it.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "carry the crate back to Liora",
+                      "told": "Liora lifts the lid and goes quiet, then starts reading the chalk marks aloud as if they were names. The keepsakes will go back to the packs they came from, and the boy will be left to explain an empty stone.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "crate_returned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "crate",
+                          "target": "liora"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "let Tam carry the crate east as always",
+                      "told": "Tam takes the crate without looking at the lid. Wren keeps what they came for and lets the rest go east, so the boy keeps his bread and the stone receives its due.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "crate_sent",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "crate",
+                          "target": "tam"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:liora-fen",
+                  "text": "The moon turns in two days. If the boy carries the crate east at dusk, nothing in it comes back.",
+                  "topics": [
+                    "moon",
+                    "crate"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl",
+                  "text": "Odo Brandt holds more debts than the Village knows. He keeps a second ledger under the grain scales.",
+                  "topics": [
+                    "odo",
+                    "ledger"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 2,
+                  "concerns": [
+                    "odo"
+                  ]
+                },
+                {
+                  "npc": "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+                  "text": "The grey boy always leaves the Grove on the day of the new moon, and always before the lamps are lit.",
+                  "topics": [
+                    "grey boy",
+                    "moon"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "odo",
+                  "summary": "Odo wants the crate gone before anyone counts it, and will move it east early if he is alarmed.",
+                  "beats": [
+                    {
+                      "when": {
+                        "odo_alarmed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "crate_gone",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "loft",
+                        "activity": "roping the crate and sending Tam east early"
+                      },
+                      "rumour": "Folk say the millwright's boy was seen on the east road before the moon, carrying a crate.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "crate_gone": true
+              },
+              "endings": [
+                {
+                  "title": "Back in Their Packs",
+                  "when": {
+                    "crate_returned": true
+                  },
+                  "told": "The keepsakes go back to the packs they came from, one at a time, and Liora counts them off her list. Tam is left on the mill step with nothing for the east stone. Odo says only that he never asked what was in the crate, and Dov helps carry the empty one back down the ladder.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "tam",
+                        "location": "gm:rpg_VjL8s6Vo8cpZXvVx:harl-s-cart-shed",
+                        "activity": "sleeping in the straw with a blanket Nim found him"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The East Stone",
+                  "when": {
+                    "crate_sent": true
+                  },
+                  "told": "Tam leaves at dusk with the crate on his back, and Wren watches him go. The keepsakes are lost to the Grove's arrivals, but the boy keeps his bread and Wren knows where the stone is."
+                },
+                {
+                  "title": "Gone Before the Moon",
+                  "told": "The loft is empty when Wren comes back up the ladder, the crate gone and the east road dusty with boot-prints. Odo wipes his hands and asks if Wren is here about the grain."
+                }
+              ],
+              "reward": {
+                "xp": 100,
+                "copper": 150
+              },
+              "giver_note": "",
+              "returning": {
+                "npc:liora-fen": "Liora keeps counting since Dov was caught, and now has the moon's turn marked as a deadline (Light in the Pack).",
+                "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl": "Dov is a caught man trying to make amends, and he knows how the mill pays and where the loft ladder is (Light in the Pack).",
+                "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl": "Nim has watched the grey boy longer than anyone and knows he goes to the mill first (Light in the Pack)."
+              },
+              "finale": false,
+              "notes": [
+                "a waystone on the east road where Tam leaves the crate; who comes to take it",
+                "the grain Odo is forgiven for each keepsake: who has the seal to forgive it",
+                "the spiral, bar and bell cords: why the strongest are tied apart"
+              ],
+              "deadline_hours": 48,
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 51321.9,
+            "call_ms": 51254.4,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 9683,
+            "prompt_chars": 30462,
+            "folded": false,
+            "refused": "_Refused: npc:liora-fen comes back unchanged: a returning person carries a new goal, knowledge, a secret, or a change to their whereabouts or standing (Q-109)",
+            "title": "The Note at the Mill",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              1,
+              2,
+              2
+            ],
+            "returning": [
+              "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl",
+              "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "The Note at the Mill",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "A day after Dov was caught, Nim comes to Liora with a folded paper he took from the cart-shed. It carries the millwright's mark and a date three days off, and the boy cannot read the rest. Liora says the one person who can tell what it binds Dov to is at the Starfall mill, and asks Wren to carry it there.",
+              "stakes": "Nim Harl's freedom, and whether a ten-year-old is made to answer for his father's paper. Dov's cart and his place in the Grove are also at risk.",
+              "truth": "Garrow Pell sold Dov's debt note to the buyer in grey to pay for a cracked mill shaft. The buyer means to call that note at moonturn because Dov, now exposed, can no longer be used. The note names Nim as surety, so the buyer can take him east to carry crates in his father's place. Whoever buys the note out or stands surety in the boy's stead before moonturn keeps him in the Grove.",
+              "keeper": "garrow",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "garrow",
+                  "name": "Garrow Pell",
+                  "description": "A stooped millwright with flour in his beard and a cracked thumbnail he keeps hiding in his fist.",
+                  "role": "millwright",
+                  "location_id": "starfall_mill",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 22,
+                      "location_id": "starfall_mill",
+                      "activity": "patching the wheel shaft with iron bands"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Garrow has run the Starfall mill for thirty years and buried a wife there. He lends small sums to neighbours and has never had to chase one. The shaft cracked in spring and the guild would not cover it.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "millwork",
+                      "weather",
+                      "old songs"
+                    ],
+                    "values": [
+                      "a fair weight",
+                      "his name in the village"
+                    ],
+                    "manner": "Slow, looks at his hands while he talks, answers a question with a smaller one.",
+                    "wants": "to keep the mill turning and not be thought a man who sold a child.",
+                    "shields": [
+                      "starfall_mill"
+                    ]
+                  }
+                },
+                {
+                  "key": "sorrel",
+                  "name": "Sorrel Quill",
+                  "description": "A thin boy of about fifteen in a grey coat too big for him, with ink on his cuffs.",
+                  "role": "the grey buyer's runner",
+                  "location_id": "starfall_mill",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 18,
+                      "location_id": "starfall_mill",
+                      "activity": "waiting on the mill step with a satchel"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Sorrel was taken on as a runner two winters ago and has not been told what he carries. He keeps to the road and sleeps where he is sent. He is cleverer than he lets on.",
+                    "temperament": {
+                      "warmth": 2,
+                      "caution": 5,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "maps",
+                      "coins",
+                      "dogs"
+                    ],
+                    "values": [
+                      "staying paid",
+                      "staying quiet"
+                    ],
+                    "manner": "Polite and flat, repeats instructions as if reading them.",
+                    "wants": "to finish the round and be paid without being asked anything.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "starfall_mill",
+                  "name": "Starfall Mill",
+                  "description": "A wheel mill on the stream below the Village, loud with water and always damp. The ledger shelf is above the grain bins.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "15 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "1 hour"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "mill_ledger",
+                  "name": "Mill Debt Ledger",
+                  "description": "A greasy ledger of small loans, with one line crossed through in a different ink.",
+                  "type": "quest",
+                  "location_id": "starfall_mill"
+                },
+                {
+                  "key": "debt_note",
+                  "name": "Dov's Debt Note",
+                  "description": "The note naming Dov Harl as debtor and his son as surety, sealed with the mill's mark.",
+                  "type": "quest",
+                  "location_id": "starfall_mill"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Find out what Nim took from the shed, and what Dov knows of it.",
+                  "deadline_hours": 48,
+                  "ways": [
+                    {
+                      "label": "ask Nim about the paper",
+                      "told": "Nim says a boy in grey came to the shed at dusk and spoke with his father low. His father went white, then stopped talking at all. Nim kept the paper because it had the mill's mark and he thought the mill might help.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "nim_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+                          "about": [
+                            "paper",
+                            "mill"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Dov what he signed",
+                      "told": "Dov will not look up. He says he signed whatever the millwright put in front of him, the winter his wife was sick, and that the mark on the paper is the same mark.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "dov_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl",
+                          "about": [
+                            "paper",
+                            "signed"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Go to the mill and see who holds the note.",
+                  "deadline_hours": 36,
+                  "ways": [
+                    {
+                      "label": "walk to the mill",
+                      "told": "The wheel is banded with fresh iron, and a boy in a grey coat sits on the step. He watches you cross the yard and does not move.",
+                      "sets": [
+                        {
+                          "fact": "at_mill",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "starfall_mill"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Learn what the paper really binds.",
+                  "deadline_hours": 30,
+                  "ways": [
+                    {
+                      "label": "read the mill ledger",
+                      "told": "Dov's line is crossed out and a new one written beneath it in grey ink: note sold, forty silver, to the buyer. The surety column has Nim's name. The date beside it is the moonturn, three days off, and the price matches the cost of the new iron bands on the wheel.",
+                      "sets": [
+                        {
+                          "fact": "ledger_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "mill_ledger"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "at_mill",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Garrow Pell",
+                      "told": "Garrow tells it to the floor. The shaft cracked, the guild would not pay, and a man in a grey coat offered coin for the note. He says he did not think the buyer wanted the boy until the buyer's runner started asking when Nim turned eleven. Then he says the buyer will take the boy east at moonturn unless someone clears it.",
+                      "sets": [
+                        {
+                          "fact": "garrow_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "garrow"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "at_mill",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Keep Nim in the Grove before moonturn.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "buy the note back from Garrow",
+                      "told": "Garrow counts the coin twice and does not meet your eye. He hands over the note, and says the buyer will be angry and the boy in grey will tell him so.",
+                      "needs": "item",
+                      "gives": [
+                        "debt_note"
+                      ],
+                      "price_copper": 120,
+                      "sets": [
+                        {
+                          "fact": "note_bought",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "garrow",
+                          "about": [
+                            "note"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "have the Grove stand surety for Nim",
+                      "told": "Liora takes it to the trading green and asks who will put a name beside the boy's. It takes an hour. Six names are written, none of them rich, and the one at the bottom is Liora's.",
+                      "needs": "work",
+                      "sets": [
+                        {
+                          "fact": "grove_surety",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "surety",
+                            "Nim"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "garrow",
+                  "text": "The buyer's runner comes to the mill every moonturn and always asks the same thing, whether the cart has run on time.",
+                  "topics": [
+                    "buyer",
+                    "runner"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 40,
+                  "weight": 2
+                },
+                {
+                  "npc": "sorrel",
+                  "text": "The crate goes east along the old road, and the man who signs for it never gives the same name twice.",
+                  "topics": [
+                    "crate",
+                    "east"
+                  ],
+                  "shares": "never"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "sorrel",
+                  "summary": "The buyer's runner waits at the mill to carry word that the note is called, and to take Nim at moonturn if no one has cleared it.",
+                  "beats": [
+                    {
+                      "when": {
+                        "at_mill": true
+                      },
+                      "move": {
+                        "location": "starfall_mill",
+                        "activity": "watching the road toward the Grove"
+                      },
+                      "rumour": "A boy in a grey coat has been seen counting the cart tracks on the Grove road.",
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "The Note Comes Home",
+                  "when": {
+                    "note_bought": true
+                  },
+                  "told": "Wren puts the note on the shed table and Dov reads it twice. It is still his debt, but it is his now, and the boy's name is no longer on it. Nim goes back to watering the horses, and the runner in grey leaves without his coin.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "watering the horses, the note kept in his father's tin"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Six Names",
+                  "when": {
+                    "grove_surety": true
+                  },
+                  "told": "Nim stays in the Grove under six names, and Dov keeps the cart on a short rope. The debt stands and the Grove knows who holds it. Garrow sends a sack of meal to the shed and says nothing of it.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl",
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "driving the cart under watch, his debt now the Grove's business"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Moonturn",
+                  "told": "Moonturn comes with the note still called. The boy in grey is at the shed before dawn with a lantern and a clean paper, and Nim goes with his satchel and does not look back at the cart. Liora says she will find where the road ends.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+                        "location": "starfall_mill",
+                        "activity": "taken east along the road by the boy in grey"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "reward": {
+                "xp": 80,
+                "copper": 140
+              },
+              "returning": {
+                "npc:liora-fen": "Liora has gone from counting the Grove's losses to counting who profits, since Dov's tally slate showed her the pattern in act 1.",
+                "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl": "Dov is under watch since Wren exposed him in act 1, and has learned that his debt note is no longer held by a neighbour.",
+                "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl": "Nim has kept a paper from the shed since Wren questioned him in act 1, and has begun to understand that his name is on it."
+              },
+              "notes": [
+                "the grey buyer's ink is the same colour at the mill as on the crate tags",
+                "Garrow's cracked shaft: someone told the guild not to cover it",
+                "the old road east where the boy in grey takes the crate"
+              ],
+              "scope_": "personal",
+              "finale": false,
+              "link": "",
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 61120.8,
+            "call_ms": 61075.8,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 8560,
+            "prompt_chars": 30462,
+            "folded": false,
+            "refused": "_Refused: npc:liora-fen comes back unchanged: a returning person carries a new goal, knowledge, a secret, or a change to their whereabouts or standing (Q-109)",
+            "title": "Paper at the Mill",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              3
+            ],
+            "returning": [
+              "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "Paper at the Mill",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "Dov Harl has stopped talking, and his wife's physic is still owed. Liora has learned that the paper on his debt is kept at the Starfall mill, and that the boy in grey comes there at the moon's turn. She asks Wren, who has been in Dov's shed, to come and see whose name is on it before the boy does.",
+              "stakes": "The mill wheel and the millers who live by it, and the three days of grace Dov's family has before the paper is called. If the boy collects unseen, the mill and the Harls' roof both go to whoever holds the note.",
+              "truth": "Hesk Ordway sold the right to collect Dov Harl's debt to the buyer in grey because the cracked mill wheel needed mending. The buyer holds similar notes on other road-keepers and takes small keepsakes in place of coin. The buyer's boy collects the paper and the keepsakes at the mill every moon's turn, and signs the ledger with a spiral.",
+              "keeper": "hesk",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "hesk",
+                  "name": "Hesk Ordway",
+                  "description": "A stooped millwright with flour in his beard and a hand that will not stay still.",
+                  "role": "millwright",
+                  "location_id": "mill",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 22,
+                      "location_id": "mill",
+                      "activity": "tending the cracked wheel"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Hesk has kept the Starfall mill for thirty years and buried a wife behind it. He talks to the wheel more than to people.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "millwork",
+                      "river levels"
+                    ],
+                    "values": [
+                      "his mill",
+                      "his word"
+                    ],
+                    "manner": "Short sentences, eyes on his hands.",
+                    "wants": "To keep the mill running through winter.",
+                    "shields": [
+                      "mill"
+                    ]
+                  }
+                },
+                {
+                  "key": "boy",
+                  "name": "Pip Larn",
+                  "description": "A thin boy in a grey coat too big in the shoulders, who never gives a surname.",
+                  "role": "collector's boy",
+                  "location_id": "tollpost",
+                  "schedule": [
+                    {
+                      "from_hour": 0,
+                      "to_hour": 24,
+                      "location_id": "tollpost",
+                      "activity": "waiting for the moon's turn"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Pip was taken on by the buyer two winters ago for carrying a crate without asking what was in it. He is paid by the trip.",
+                    "temperament": {
+                      "warmth": 2,
+                      "caution": 4,
+                      "greed": 3,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "coins",
+                      "sweets"
+                    ],
+                    "values": [
+                      "his wage"
+                    ],
+                    "manner": "Polite and flat, repeats what he was told.",
+                    "wants": "To finish the round and be paid.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "mill",
+                  "name": "Starfall Mill",
+                  "description": "A stone mill on the river below the village, its wheel patched with new planks.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "15 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "tollpost",
+                  "name": "Tollstone Post",
+                  "description": "A leaning waystone and a keeper's hut on the east road, where carts are counted.",
+                  "roads": [
+                    {
+                      "to": "mill",
+                      "travel_time": "30 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "ledger",
+                  "name": "Mill Ledger",
+                  "description": "A stained ledger of grain and debts, one column marked in chalk.",
+                  "type": "quest",
+                  "location_id": "mill"
+                },
+                {
+                  "key": "debt_note",
+                  "name": "Dov's Debt Note",
+                  "description": "A folded paper naming Dov Harl and twenty silver a month.",
+                  "type": "quest",
+                  "location_id": "mill"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Find where the paper is kept and who comes for it.",
+                  "ways": [
+                    {
+                      "label": "ask Nim which road the boy takes",
+                      "told": "Nim scuffs his boot. 'He always stops where the water's loud. Dad said never to follow.' He points down toward the river.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "nim_route",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+                          "about": [
+                            "boy",
+                            "road"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk down to the mill",
+                      "told": "The wheel turns slow and uneven. Chalk marks on the door post: a spiral, a bar, a bell.",
+                      "sets": [
+                        {
+                          "fact": "at_mill",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "mill"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Get a look at the mill's papers.",
+                  "ways": [
+                    {
+                      "label": "carry sacks for Hesk",
+                      "told": "Hesk lets you work the afternoon. Neither of you speaks of the loft, though he glances at it twice.",
+                      "needs": "work",
+                      "sets": [
+                        {
+                          "fact": "hesk_trust",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "hesk",
+                          "about": [
+                            "wheel"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "pose as a guild clerk",
+                      "told": "Hesk goes pale at the word 'audit' and wanders off to the sluice. The loft ladder is yours.",
+                      "sets": [
+                        {
+                          "fact": "ledger_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "deceive",
+                          "target": "hesk"
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "mill"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Learn why Dov's paper sits in a millwright's loft.",
+                  "ways": [
+                    {
+                      "label": "read the mill ledger",
+                      "told": "Every moon's turn, a row: a name, twenty silver, and a spiral in different ink. Hesk's own hand wrote 'sold, wheel' beside Dov's.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "ledger"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Hesk about the wheel",
+                      "told": "Hesk says the planks cost more than the mill earns, and that the grey buyer paid on the day. 'He wanted the paper kept here. The boy takes it. And what the others pay with is not my business.'",
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "hesk"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "at_mill",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "follow the grey boy's trail east",
+                      "told": "The post-keeper's tally shows the boy passing every moon with a crate. Two other carters and a ferryman owe the same paper, and none pay coin.",
+                      "sets": [
+                        {
+                          "fact": "truth_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "tollpost"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The boy comes at the moon's turn. Decide what happens to the paper.",
+                  "deadline_hours": 36,
+                  "ways": [
+                    {
+                      "label": "buy the paper from Hesk",
+                      "told": "Hesk counts the silver twice, then hands over the note. 'The wheel gets mended either way.'",
+                      "needs": "item",
+                      "sets": [
+                        {
+                          "fact": "note_bought",
+                          "value": true
+                        }
+                      ],
+                      "gives": [
+                        "debt_note"
+                      ],
+                      "price_copper": 110,
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "hesk",
+                          "about": [
+                            "note"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "turn the boy away at the mill door",
+                      "told": "Pip reads the ledger page you hold up, then looks at Liora. 'I'll say there was no one to collect from.' He goes without his crate.",
+                      "sets": [
+                        {
+                          "fact": "boy_turned_away",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "boy"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "truth_known",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "let the boy take the paper",
+                      "told": "Pip signs with a spiral and tucks the note into his coat. He nods as if you were a customer.",
+                      "sets": [
+                        {
+                          "fact": "note_called",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "boy",
+                          "about": [
+                            "note"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+                  "text": "The boy in grey always turns off at the river road before the village, where the water is loud.",
+                  "topics": [
+                    "boy",
+                    "road"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "hesk",
+                  "text": "The wheel cracked in autumn and the crown's coin never came.",
+                  "topics": [
+                    "wheel"
+                  ],
+                  "shares": "when_trusted"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "boy",
+                  "summary": "Pip collects the paper at the moon's turn whether anyone is watching or not.",
+                  "beats": [
+                    {
+                      "when": {
+                        "note_called": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "mill_taken",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "mill",
+                        "activity": "carrying the note east"
+                      },
+                      "rumour": "A boy in a grey coat left the mill with a folded paper.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "mill_taken": true
+              },
+              "endings": [
+                {
+                  "title": "Paid in Full",
+                  "when": {
+                    "note_bought": true
+                  },
+                  "told": "Wren holds Dov's paper. Hesk mends his wheel with the silver, and Dov's family keeps its roof. The grey buyer will notice the missing note at the next moon's turn.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "hesk",
+                        "location": "mill",
+                        "activity": "mending the wheel with honest planks"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "No One to Collect",
+                  "when": {
+                    "boy_turned_away": true
+                  },
+                  "told": "The boy leaves without his crate. The paper stays in the mill, Hesk still owes for his wheel, and the buyer knows someone has been asking.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "boy",
+                        "location": "tollpost",
+                        "activity": "reporting an empty round"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Paper Goes East",
+                  "told": "The boy walks off with the note. Dov's family has lost its protection, and Hesk watches his wheel turn on the buyer's silver.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "boy",
+                        "location": "tollpost",
+                        "activity": "carrying the note east"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "reward": {
+                "xp": 90,
+                "copper": 150
+              },
+              "notes": [
+                "the spiral mark in the mill ledger matches the chalk shape beside each tally",
+                "two other carters and a ferryman owe the same paper along the east road",
+                "the boy in grey reports to someone further east"
+              ],
+              "returning": {
+                "npc:liora-fen": "Liora keeps her count and now wants the name behind the paper, after Dov was caught in act 1.",
+                "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl": "Nim has begun following the grey boy at a distance, after his father was caught in act 1."
+              },
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          }
+        ]
+      }
+    ],
+    "moves": [],
+    "thread": {
+      "throughline": {
+        "tone": "Wonder first, dread underneath. People matter more than monsters: few fights, hard choices. Teen rating, memory horror but no gore.",
+        "force": {
+          "id": "faction:glass-synod",
+          "aims": "Open a permanent gate, and harvest transcendent memories.",
+          "kind": "group",
+          "name": "Glass Synod",
+          "hidden_aims": "The Synod gathers Earth memories as a map, to tune the Hollow Meridian to Earth and make a permanent gate again, the thing whose collapse shattered Veyr. It works through others (carters, clerks, a court that needs money) and would rather a kingdom tear itself apart than be seen to act."
+        },
+        "title": "The Meridian Tithe",
+        "premise": "The Meridian Gate is waking after nine centuries, and the Earthborn come through faster every season. Someone has worked out that what they carry is worth more than they are.",
+        "question": "Who decides what the Gate becomes (closed, opened, or a guarded bridge), and what will it cost the people who come through it?",
+        "epic_facts": [
+          "gate_fate"
+        ]
+      },
+      "record": [
+        {
+          "kind": "act",
+          "quest_id": "gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2",
+          "act": 1,
+          "title": "Light in the Pack",
+          "scope": "personal",
+          "status": "completed",
+          "ways": [
+            "ask Nim what he saw at the cart",
+            "take Dov's tally slate",
+            "lay the slate before Dov",
+            "have Liora lay it before the Grove"
+          ],
+          "ending": {
+            "key": "e3",
+            "title": "The Quiet Road",
+            "told": "The cart still rolls from the Grove to the Village, and Dov has been caught. Wren has learned something about how new arrivals are being taken one small thing at a time, and Liora says she will keep counting."
+          },
+          "facts": [
+            "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:nim_talked",
+            "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:shed_searched",
+            "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:slate_held",
+            "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:counts_compared",
+            "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:truth_known",
+            "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:dov_exposed",
+            "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:dov_returns"
+          ],
+          "cast": [
+            "npc:liora-fen",
+            "gm:rpg_VjL8s6Vo8cpZXvVx:nim-harl",
+            "gm:rpg_VjL8s6Vo8cpZXvVx:dov-harl"
+          ],
+          "minute": 540
+        }
+      ],
+      "revealed": [],
+      "ground": 0,
+      "status": "running",
+      "facts": {
+        "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:nim_talked": true,
+        "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:slate_held": true,
+        "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:revealed": true,
+        "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:truth_known": true,
+        "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:ending": "e3",
+        "quest:gm:rpg_VjL8s6Vo8cpZXvVx:act-main-1-1-2:dov_exposed": true
+      }
+    },
+    "verdict": {
+      "coherence": 4,
+      "widening": 3,
+      "returning": null,
+      "earned": 4,
+      "craft": 3,
+      "weakness": "The act is a mostly linear chain of single-path ways with little investigation variety or failing forward, and the played route (exposing Dov) ends on the generic 'The Quiet Road' fallback. That ending leaves Wren's recorder and the other keepsakes unresolved and gives the hero's choice no real consequence.",
+      "not_judged": [
+        "epic_end_keeps_its_ties",
+        "hero_knows_enough_before_the_finale"
+      ],
+      "ms": 5610.0
+    },
+    "premises": [],
+    "growth": [],
+    "model_calls": 5
+  }
+}

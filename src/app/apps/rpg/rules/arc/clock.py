@@ -37,10 +37,18 @@ def _now(simulation: Mapping[str, Any]) -> int:
     return clock(simulation)
 
 
-def stalled(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[StateChange]:
-    """A thread whose writing job failed (section 3): stalled, its clock still, one more failed day counted."""
+def stalled(simulation: Mapping[str, Any], row: Mapping[str, Any], *, refused: str = "") -> list[StateChange]:
+    """A thread whose writing job failed (section 3): stalled, its clock still, one more failed day counted, and why
+    the checks refused what was written, for the next try: the last three tries' reasons, so a mistake mended once
+    is not made again for the next one (the 2026-12-09 finale gate). A call that failed (no reason) keeps them."""
+    reason = refused.replace(REASONS_APART, " / ")[:380]  # a quoted title's own " | " splits no reason
+    reasons = [kept for kept in _s(row.get("refused")).split(REASONS_APART) if kept and kept != reason]
+    kept = REASONS_APART.join([*reasons, reason][-3:] if reason else reasons[-3:])
     return [ArcStalled(thread_id=_s(row.get("id")), failed_days=int(row.get("failed_days") or 0) + 1,
-                       minute=_now(simulation))]
+                       minute=_now(simulation), refused=kept[-1200:])]
+
+
+REASONS_APART = " | "  # between a stalled thread's kept reasons
 
 
 def ground_changes(row: Mapping[str, Any], delta: int, *, minute: int, reason: str, revision: int,

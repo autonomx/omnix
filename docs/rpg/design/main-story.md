@@ -692,7 +692,12 @@ ends, and nothing tells the hero what they missed.
   - `status` (`forming`, `running`, `stalled`, `dormant`, `resolved`, `lost`, `merged`, `faded`);
   - for an ended thread, its `ending`; if merged, `merged_into`; if faded, its reason (`let_go`, `neglected`,
     `dormant_expired`);
-  - if dormant, `dormant_until` and `dormant_since`; if stalled, `failed_days`;
+  - if dormant, `dormant_until` and `dormant_since`; if stalled, `failed_days`, `stalled_since` and, once the checks
+    refused a written act, `refused`: the last three tries' reasons, joined by " | ", each cut to 380 characters.
+    The next act or start call is told them as `THREAD.last_refused`; a written act, a resume or the thread's end
+    clears them, and a call that failed adds none. A turn's report carries the stall without them, because the
+    reasons can name hidden titles and world entries (added after the 2026-12-09 finale gate, where retries asked
+    blind repeated the same mistake);
   - `sequel: {offered, answered}` for an ended main thread (section 6);
   - `title_history`: the working titles the card has shown;
   - the throughline (with the link's working premise) and `revealed` (which parts the hero knows);
@@ -803,6 +808,17 @@ openings) start on Rats in the Cellar at the Rusty Flagon, Vesper-9's Borrowed N
 Clean Signal at the Undertone, and Aurelia's two openings other than Gateborn on First Night in Aurelia. Q-118 holds
 back each opening's own seeds meanwhile. Should an opening that is not the arc's own keep its seeds and start the
 main thread without the prologue, or start on the prologue as now?
+
+**Open questions for the owner from the finale gate (2026-12-09).**
+
+- **A companion who travels with the hero.** In four of the six runs, the act writer brought back the companion
+  giver from act 1 (Liora) with no new goal, knowledge, secret, whereabouts or standing, and Q-109 refused the act.
+  It was the most common first-try refusal. Should a companion who travels with the hero need such a change each
+  act, or be exempt?
+- **A shield the world doesn't have.** A new person's shields may name only world ids or the package's own keys.
+  Four of the six runs had an act refused for a shield. Three named a relative that neither the world nor the
+  package has (a brother, a sister, a son), and one named an id that doesn't exist. Each time the whole act was
+  refused (on purpose, as `test_story_quests.py` pins). Should that refuse the act, or should the unknown shield be dropped?
 
 ## Gates
 

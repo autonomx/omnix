@@ -1,0 +1,2258 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG main story writers (main-story.md, model gates)",
+  "measured_on": "2026-12-09",
+  "provider": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "elapsed_s": 290.4,
+  "acts": {
+    "asked": 2,
+    "tries": 4,
+    "folded": 1,
+    "first_try": 1,
+    "scopes": [
+      "personal"
+    ],
+    "failed_calls": 0,
+    "refusals": {
+      "_Refused: Edda Marsh's profile: shields names …, no person, group or place of the world's or the package's": 1,
+      "_Refused: a story has … to … endings": 1,
+      "_Refused: a way's marks: an item way has no price": 1
+    },
+    "repeated_refusals": 0,
+    "tries_per_written": 1.0,
+    "route_refusals": 0,
+    "tie_refusals": 0,
+    "with_returning": 0,
+    "call_ms": {
+      "median": 68346.6,
+      "max": 93927.6
+    },
+    "prompt_secret_leaks": 0,
+    "truth_in_player_view": 0,
+    "unrevealed_names_on_card": 0
+  },
+  "moves": {
+    "asked": 0,
+    "folded": 0,
+    "refusals": [],
+    "unrevealed_names_in_rumour": 0,
+    "prompt_secret_leaks": 0
+  },
+  "premises": {
+    "tried": 0,
+    "folded": 0,
+    "first_try": 0,
+    "refusals": [],
+    "prompt_secret_leaks": 0
+  },
+  "growth": {
+    "tried": 0,
+    "grows": 0,
+    "started": 0,
+    "refusals": []
+  },
+  "quality": {
+    "coherence": 3,
+    "widening": 2,
+    "returning": null,
+    "earned": 4,
+    "craft": 3,
+    "weakness": "Only a single personal-scale act exists, so there is no widening or returning cast to judge, and act 1 itself is thinner than the benchmark: it has no real opposition scene or failing-forward, the way-to-way progression is mostly linear, and the stakes stay on one carter's debt with little understatement or dialogue texture.",
+    "not_judged": [
+      "epic_end_keeps_its_ties",
+      "hero_knows_enough_before_the_finale"
+    ],
+    "ms": 2457.3,
+    "passed": false
+  },
+  "rows": {
+    "climbed": [
+      {
+        "act": 1,
+        "tries": [
+          {
+            "ms": 68425.2,
+            "call_ms": 68346.6,
+            "error": "",
+            "job": "act:main-1:1",
+            "failed": false,
+            "reply_chars": 11305,
+            "prompt_chars": 26454,
+            "folded": true,
+            "refused": "",
+            "title": "The Short Count at Harrow's Yard",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              2
+            ],
+            "returning": [],
+            "package": {
+              "title": "The Short Count at Harrow's Yard",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Wren's pack went ahead to Starfall Village on a carter's cart while Wren and Liora walked from the grove. It never reached the inn. Liora says it is the third arrival's bag to go astray this month, and she won't have Wren think the road eats things. She asks Wren to help her find where the bags stop.",
+              "stakes": "The packs of the newly arrived, with whatever they carried from home, and a carter's livelihood: Dov Harrow's hired cart and his name along the March road.",
+              "truth": "Dov Harrow sold the packs of newly arrived Earthborn to a buyer in a grey coat because he owed Nessa Brine twenty silver for a hired cart. The buyer paid by weight for phones, photographs and notebooks, and told Dov to write fewer bags on his board than he really carried.",
+              "keeper": "dov",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "dov",
+                  "name": "Dov Harrow",
+                  "description": "A broad, tired carter with a cracked whip-hand and a habit of rubbing his thumb over his knuckles when he is lying.",
+                  "role": "carter",
+                  "location_id": "cart_yard",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "cart_yard",
+                      "activity": "mending harness and loading the afternoon cart"
+                    },
+                    {
+                      "from_hour": 18,
+                      "to_hour": 24,
+                      "location_id": "reed_shed",
+                      "activity": "sitting alone in the reed shed"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 6,
+                      "location_id": "cart_yard",
+                      "activity": "sleeping under the cart"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Dov has hauled goods along the March road for fifteen years. His wife's cough has cost him more than the road ever paid. He hired his cart from Nessa on credit and has been behind since spring.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "horses",
+                      "dice",
+                      "his wife's cough"
+                    ],
+                    "values": [
+                      "his name",
+                      "his family"
+                    ],
+                    "manner": "Short sentences, looks at the horse instead of at you.",
+                    "wants": "to clear the twenty silver before Nessa takes the cart back",
+                    "shields": [
+                      "nessa"
+                    ]
+                  }
+                },
+                {
+                  "key": "nessa",
+                  "name": "Nessa Brine",
+                  "description": "A square-shouldered cart-wright with sawdust in her hair, who keeps a board of every hired cart's loads by the yard gate.",
+                  "role": "cart-wright",
+                  "location_id": "cart_yard",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 20,
+                      "location_id": "cart_yard",
+                      "activity": "planing a new axle"
+                    },
+                    {
+                      "from_hour": 20,
+                      "to_hour": 24,
+                      "location_id": "starfall-village",
+                      "activity": "drinking at the inn"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 6,
+                      "location_id": "starfall-village",
+                      "activity": "sleeping"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Nessa built her yard from one broken wagon. She lends carts to people she likes and regrets it about half the time. She is fair, but she keeps count.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 3,
+                      "greed": 3,
+                      "candour": 4,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "joinery",
+                      "gossip",
+                      "plain accounts"
+                    ],
+                    "values": [
+                      "fair dealing",
+                      "a full board"
+                    ],
+                    "manner": "Blunt, answers a question with a number.",
+                    "wants": "her twenty silver, or her cart back",
+                    "shields": [
+                      "cart_yard"
+                    ]
+                  }
+                },
+                {
+                  "key": "greycoat",
+                  "name": "Osric Vane",
+                  "description": "A soft-spoken man in a grey coat too clean for the road, who counts coins into his palm twice.",
+                  "role": "buyer's runner",
+                  "location_id": "reed_shed",
+                  "schedule": [
+                    {
+                      "from_hour": 22,
+                      "to_hour": 24,
+                      "location_id": "reed_shed",
+                      "activity": "weighing bundles on a hanging scale"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 22,
+                      "location_id": "starfall-village",
+                      "activity": "keeping to a rented room"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Osric takes what he is paid to take and asks nothing. He dislikes mud and dislikes questions more.",
+                    "temperament": {
+                      "warmth": 1,
+                      "caution": 5,
+                      "greed": 3,
+                      "candour": 1,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "scales",
+                      "clean cuffs"
+                    ],
+                    "values": [
+                      "quiet",
+                      "his pay"
+                    ],
+                    "manner": "Polite, never finishes a sentence that might be quoted.",
+                    "wants": "to collect the packs and leave before anyone asks whose they were",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "cart_yard",
+                  "name": "Brine's Cart Yard",
+                  "description": "A fenced yard of axles and half-built wagons beside the March road, with a chalk board at the gate listing each hired cart's loads.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "15 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "30 minutes"
+                    },
+                    {
+                      "to": "reed_shed",
+                      "travel_time": "10 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "reed_shed",
+                  "name": "The Reed Shed",
+                  "description": "A leaning drying shed in a reed bed behind the yard, smelling of damp thatch and lamp oil.",
+                  "roads": [
+                    {
+                      "to": "cart_yard",
+                      "travel_time": "10 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "manifest",
+                  "name": "Hire Board Copy",
+                  "description": "Nessa's chalk board copied onto a slate: the loads Dov's cart carried this month, bag by bag.",
+                  "type": "quest",
+                  "location_id": "cart_yard"
+                },
+                {
+                  "key": "bundle",
+                  "name": "Bundled Packs",
+                  "description": "A rope-tied bundle of arrivals' packs, tagged in chalk with the days they came through. A cracked phone, a photograph case and a school notebook show through the cloth.",
+                  "type": "quest",
+                  "location_id": "reed_shed"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Wren's pack is missing. Find out how many people came through the grove this month.",
+                  "ways": [
+                    {
+                      "label": "read the gatepost marks",
+                      "told": "The old gatepost at the grove carries a column of chalk strokes, one for every arrival Liora has walked to the road. Eleven this month, the last stroke Wren's own.",
+                      "sets": [
+                        {
+                          "fact": "tally_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:arrival-grove"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora to count with you",
+                      "told": "Liora counts on her fingers and stops at eleven. 'Eleven, and I took each to the road myself. Dov's cart carried what they brought. That's all I know.'",
+                      "sets": [
+                        {
+                          "fact": "tally_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "arrivals",
+                            "tally"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Compare the grove's count with the cart's.",
+                  "ways": [
+                    {
+                      "label": "buy the hire board copy from Nessa",
+                      "told": "Nessa wipes her hands and says twenty copper for the slate. Seven bags on Dov's board. Wren's pack isn't among the seven. 'Eleven came, seven carried. I don't do that sum.'",
+                      "sets": [
+                        {
+                          "fact": "counts_differ",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "tally_read",
+                          "value": true
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "nessa",
+                          "about": [
+                            "manifest",
+                            "hire board"
+                          ]
+                        }
+                      ],
+                      "needs": "item",
+                      "gives": [
+                        "manifest"
+                      ],
+                      "price_copper": 20
+                    },
+                    {
+                      "label": "read the board at the yard gate",
+                      "told": "The chalk on the gate board is Nessa's square hand: Dov Harrow, seven bags, fourth, ninth, thirteenth. Seven. The post said eleven. Someone at the yard has been writing fewer than they carried.",
+                      "sets": [
+                        {
+                          "fact": "counts_differ",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "tally_read",
+                          "value": true
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "cart_yard"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Find where the missing packs went and why.",
+                  "ways": [
+                    {
+                      "label": "search the reed shed at night",
+                      "told": "Inside, a hanging scale and four rope-tied bundles, each tagged in Dov's hand. A receipt slip under the scale reads in a clerk's neat grey ink: 'paid by weight, twenty silver to Brine, on Harrow's account.' Someone is buying what arrivals carry, and Dov is paying his cart debt with it.",
+                      "sets": [
+                        {
+                          "fact": "truth_out",
+                          "value": true
+                        },
+                        {
+                          "fact": "shed_found",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "counts_differ",
+                          "value": true
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "reed_shed"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk Dov round",
+                      "told": "Dov rubs his knuckles and says the cart was hired on credit and the credit came due. A man in a grey coat offered twenty silver for what the Earthborn carry, weighed on a scale, and said to put fewer bags on the board. 'I didn't think they'd miss a notebook.'",
+                      "sets": [
+                        {
+                          "fact": "truth_out",
+                          "value": true
+                        },
+                        {
+                          "fact": "dov_talked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "counts_differ",
+                          "value": true
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dov"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "lean on Dov",
+                      "told": "Dov goes grey himself. Twenty silver owed to Nessa, he says, and a buyer who pays by the pound for phones and pictures, who told him to write the count short. 'He'll be at the shed tonight. Don't make him know I told.'",
+                      "sets": [
+                        {
+                          "fact": "truth_out",
+                          "value": true
+                        },
+                        {
+                          "fact": "dov_scared",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "counts_differ",
+                          "value": true
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "intimidate",
+                          "target": "dov"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what to do with the packs and the man who sold them.",
+                  "deadline_hours": 48,
+                  "ways": [
+                    {
+                      "label": "take the bundle to Liora",
+                      "told": "Wren carries the bundle from the shed to Liora, who ties on a card for each pack and says nothing for a while. Wren's own pack is third from the top.",
+                      "sets": [
+                        {
+                          "fact": "bundle_returned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "truth_out",
+                          "value": true
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "reed_shed"
+                        },
+                        {
+                          "kind": "give",
+                          "subject": "bundle",
+                          "target": "npc:liora-fen"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "let Dov bring them back himself",
+                      "told": "Dov looks at his hands, then says he'll carry them to the inn himself and tell Nessa what he owes. He asks only that Wren stand with him when he does.",
+                      "sets": [
+                        {
+                          "fact": "dov_returns",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "dov_talked",
+                          "value": true
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "dov",
+                          "about": [
+                            "bundle",
+                            "return"
+                          ]
+                        }
+                      ],
+                      "needs": "work"
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "nessa",
+                  "text": "Dov has owed twenty silver on the cart since spring. Two weeks ago he paid down most of it in grey-ink silver and would not say where it came from.",
+                  "topics": [
+                    "cart",
+                    "debt",
+                    "dov"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 2,
+                  "concerns": [
+                    "dov"
+                  ]
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "greycoat",
+                  "summary": "The buyer's runner collects the packs before anyone asks whose they were.",
+                  "beats": [
+                    {
+                      "when": {
+                        "counts_differ": true
+                      },
+                      "sets": [],
+                      "move": {
+                        "location": "reed_shed",
+                        "activity": "weighing bundles on a hanging scale"
+                      },
+                      "rumour": "A man in a clean grey coat has been seen walking the reed path after dark.",
+                      "chance": 0.5
+                    },
+                    {
+                      "when": {
+                        "dov_scared": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "bundles_gone",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "starfall-village",
+                        "activity": "leaving quietly with a heavy bag"
+                      },
+                      "rumour": "The grey-coated man left the village before dawn with a bag that clinked and rustled.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "bundles_gone": true
+              },
+              "endings": [
+                {
+                  "title": "Packs Returned",
+                  "when": {
+                    "bundle_returned": true
+                  },
+                  "told": "Liora hands each pack back to its owner at the inn. Wren's phone is cracked but warm. Nessa keeps the cart and Dov works the debt off at the yard, mending harness for no wages. Liora writes the grey coat's receipt mark in her book.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dov",
+                        "location": "cart_yard",
+                        "activity": "working off his debt mending harness"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Dov Brings Them Home",
+                  "when": {
+                    "dov_returns": true
+                  },
+                  "told": "Dov carries the bundle to the inn with Wren at his side, and Nessa lets him keep the cart if he pays the balance by autumn. Not everything is whole, but the photographs are.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dov",
+                        "location": "starfall-village",
+                        "activity": "returning packs to their owners"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Shed Is Empty",
+                  "told": "By dawn the reed shed holds only a scale hook and damp straw. Wren's pack, and the others, are gone with the grey coat. Liora promises quietly to count every arrival from now on, and Dov does not meet Wren's eye.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dov",
+                        "location": "cart_yard",
+                        "activity": "mending harness, silent"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 70
+              },
+              "notes": [
+                "The grey receipt slip is in a clerk's hand: who writes for the buyer?",
+                "Osric Vane said he would be back for the next arrivals' packs.",
+                "Nessa kept the first twenty silver Dov paid: whose coin was it?"
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": [],
+            "truth_in_view": false,
+            "unrevealed_name_on_card": "",
+            "checked": 3,
+            "cards_checked": 5,
+            "revealed_after": []
+          }
+        ]
+      },
+      {
+        "act": 2,
+        "tries": [
+          {
+            "ms": 57304.2,
+            "call_ms": 57275.3,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 9793,
+            "prompt_chars": 31093,
+            "folded": false,
+            "refused": "_Refused: Edda Marsh's profile: shields names 'Her brother', no person, group or place of the world's or the package's",
+            "title": "The Lantern Toll Chit",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              2,
+              2
+            ],
+            "returning": [
+              "gm:rpg_QCys_jDFp6fJS39_:dov-harrow",
+              "gm:rpg_QCys_jDFp6fJS39_:nessa-brine",
+              "gm:rpg_QCys_jDFp6fJS39_:osric-vane",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "The Lantern Toll Chit",
+              "giver": "gm:rpg_QCys_jDFp6fJS39_:nessa-brine",
+              "scope": "personal",
+              "premise": "Nessa Brine comes to Wren with the grey receipt slip from the yard. She recognises Wren as the one who got her cart and her silver sorted. Dov is hired to drive three newly arrived Earthborn from the grove to Starfall Village at dawn, and a stranger has paid him a half-silver to stop at the Lantern Toll on the way. Nessa wants to know whose hand writes that slip before her carter drives anyone else down the March road.",
+              "stakes": "Three newly arrived Earthborn and what is in their packs, and Dov Harrow's second chance at the yard, which a second bad day on the road would end.",
+              "truth": "Edda Marsh, the clerk at the Lantern Toll, copies each night's arrival names from the guild's travelling list into a second book. She does this because the grey buyer pays her per name and has promised to clear her brother's bond at a salt works. The buyer's runner reads her book to learn which carts to meet, so the toll chit is how he knows which packs are worth taking.",
+              "keeper": "edda",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "edda",
+                  "name": "Edda Marsh",
+                  "description": "A thin, ink-fingered woman in a toll-keeper's brown smock, who stamps every chit twice and keeps a kettle going on the sill.",
+                  "role": "toll clerk at the Lantern Toll",
+                  "location_id": "lantern_toll",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 22,
+                      "location_id": "lantern_toll",
+                      "activity": "stamping chits and copying names into a small book"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Edda took the toll post after her father died and has kept it tidy for eleven years. She writes to her younger brother every month and rarely gets an answer.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "neat handwriting",
+                      "salt-works gossip",
+                      "strong tea"
+                    ],
+                    "values": [
+                      "family",
+                      "a tidy ledger"
+                    ],
+                    "manner": "Speaks quickly and softly, and finishes other people's sentences when she is nervous.",
+                    "wants": "Her brother's bond cleared so he can come home.",
+                    "shields": [
+                      "Her brother"
+                    ]
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "lantern_toll",
+                  "name": "Lantern Toll",
+                  "description": "A low timber toll house on the March road with a hanging lamp, a counter worn smooth, and a shelf of chit books.",
+                  "roads": [
+                    {
+                      "to": "gm:rpg_QCys_jDFp6fJS39_:brine-s-cart-yard",
+                      "travel_time": "40 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "1 hour"
+                    },
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "1 hour"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "toll_ledger",
+                  "name": "Edda's Second Book",
+                  "description": "A thumb-sized book of names and dates in a small, careful hand, kept under the counter beside the chit stamps.",
+                  "type": "quest",
+                  "location_id": "lantern_toll"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Learn where the dawn cart is really meant to stop, and who asked for it.",
+                  "deadline_hours": 10,
+                  "ways": [
+                    {
+                      "label": "ask Nessa what the slip says",
+                      "told": "Nessa lays the grey slip flat on the gate board. 'Stamp's from the Lantern Toll, not from the yard. Same loops on the L's as the half-silver chit Dov showed me. Somebody out there is writing for him.'",
+                      "sets": [
+                        {
+                          "fact": "route_known",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_QCys_jDFp6fJS39_:nessa-brine",
+                          "about": [
+                            "slip",
+                            "toll"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Dov about the dawn hire",
+                      "told": "Dov rubs his thumb over his knuckles, then stops himself. 'Man said stop at the Lantern, show the clerk the passengers, take the chit. That's all. I didn't ask what for.'",
+                      "sets": [
+                        {
+                          "fact": "route_known",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_QCys_jDFp6fJS39_:dov-harrow",
+                          "about": [
+                            "dawn hire",
+                            "toll"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Reach the Lantern Toll before or with the cart.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "ride the cart with Dov",
+                      "told": "The cart rocks past the grove gatestones with three sleepy arrivals in the back. The lamp of the Lantern Toll comes up out of the dusk, and a man in a clean grey coat stands apart from it, counting nothing.",
+                      "sets": [
+                        {
+                          "fact": "at_toll",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "lantern_toll"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "route_known",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk the reed track ahead of the cart",
+                      "told": "The reed track comes out behind the toll house. From there Wren can see the counter window, the kettle, and a small book being copied from a longer list.",
+                      "sets": [
+                        {
+                          "fact": "at_toll",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "lantern_toll"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "route_known",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Find out who is writing the grey buyer's receipts, and why.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "read the second book",
+                      "told": "The book lists last night's three arrivals by name, with the hour they came through the grove, long before any cart reached the toll. Beside each name is a small mark, and the same mark is on the grey slip. Every page is in Edda's hand, and the last page carries a line of silver amounts against a name, 'Tolly Marsh, salt works'.",
+                      "sets": [
+                        {
+                          "fact": "truth_out",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "toll_ledger"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "at_toll",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Edda over the chits",
+                      "told": "Edda's stamp stops halfway down. 'He pays by the name. A silver for each. He said my brother's bond would be a year shorter for every month I wrote. I copy the list from the guild's travelling sheet before the cart comes, and he reads it. I didn't think anyone would be at the toll to notice.'",
+                      "sets": [
+                        {
+                          "fact": "truth_out",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "edda"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "at_toll",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what becomes of Edda's book and of the arrivals' names.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "take the book to Liora",
+                      "told": "Liora reads three pages and shuts it. 'Names and hours. He didn't need the packs to find us.' She tucks it into her belt and asks the gatewardens' old post to swap the travelling list for a different hand.",
+                      "sets": [
+                        {
+                          "fact": "edda_reported",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "toll_ledger",
+                            "names"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "bargain with Edda to write false names",
+                      "told": "Edda holds the kettle with both hands. 'If I write wrong names, he pays wrong silver. If he finds out...' Then she nods. 'The salt works will not hear it from me. Come back and tell me when to stop.'",
+                      "sets": [
+                        {
+                          "fact": "edda_turned",
+                          "value": true
+                        }
+                      ],
+                      "needs": "work",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "edda",
+                          "about": [
+                            "false names",
+                            "bond"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "edda",
+                  "text": "The man in the grey coat comes on the third evening of each moon, reads the second book at the counter, and leaves a few silver on the sill without a word.",
+                  "topics": [
+                    "grey coat",
+                    "toll"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 3,
+                  "concerns": [
+                    "gm:rpg_QCys_jDFp6fJS39_:osric-vane"
+                  ]
+                },
+                {
+                  "npc": "gm:rpg_QCys_jDFp6fJS39_:dov-harrow",
+                  "text": "Dov says the man at the toll never touched the packs. He only looked at a list, nodded, and sent him on.",
+                  "topics": [
+                    "dawn hire",
+                    "toll"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "gm:rpg_QCys_jDFp6fJS39_:osric-vane",
+                  "summary": "Osric, wanting the next arrivals' names, goes to the toll house to read the second book rather than wait for the packs.",
+                  "beats": [
+                    {
+                      "when": {
+                        "route_known": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "osric_at_toll",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "lantern_toll",
+                        "activity": "counting coins into his palm twice by the counter"
+                      },
+                      "rumour": "A man in a grey coat too clean for the road has been seen at the Lantern Toll in the evening.",
+                      "chance": 0.7
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "Names Withheld",
+                  "when": {
+                    "edda_reported": true
+                  },
+                  "told": "Liora carries the book to the gatewardens' post and has the travelling list rewritten in another hand. Edda loses her post but keeps her freedom. Dov drives the arrivals on with their packs on their knees, and Nessa chalks the true count on her board. The grey coat's slip is now two pieces of paper in two hands.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "edda",
+                        "location": "gm:rpg_QCys_jDFp6fJS39_:brine-s-cart-yard",
+                        "activity": "mending harness beside Dov while the toll post is reassigned"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Second Book Kept",
+                  "when": {
+                    "edda_turned": true
+                  },
+                  "told": "Edda keeps writing, but the names in the second book now belong to no one. Her brother's bond stays unpaid and the grey coat's silver keeps coming. Nessa finds out and says nothing to Dov. Wren has bought a quiet road, and it will last only as long as the runner does not check a name against a face.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "edda",
+                        "location": "lantern_toll",
+                        "activity": "writing false names into the second book"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Dawn Cart",
+                  "told": "The arrivals reach Starfall Village with their packs. Edda's book is left where it was, and the grey coat reads another night's list at the counter. Nessa still holds the slip and Wren knows what hand wrote it.",
+                  "effects": []
+                }
+              ],
+              "reward": {
+                "xp": 90,
+                "copper": 160
+              },
+              "returning": {
+                "gm:rpg_QCys_jDFp6fJS39_:nessa-brine": "Nessa now keeps the grey slip in her apron and wants to know who writes for the buyer, after the twenty silver turned up in act 1.",
+                "gm:rpg_QCys_jDFp6fJS39_:dov-harrow": "Dov is working off his debt at the yard and now knows the stop at the toll is no ordinary hire, after what came out of the reed shed in act 1.",
+                "gm:rpg_QCys_jDFp6fJS39_:osric-vane": "Osric, after losing the packs in act 1, has stopped trusting carters and now reads arrivals' names straight from a clerk's book.",
+                "npc:liora-fen": "Liora has the buyer's receipt mark written in her book and now watches the roads for it, after act 1."
+              },
+              "notes": [
+                "Who reads the book after Osric, and where does the buyer take the names?",
+                "Tolly Marsh's salt-works bond: who holds it, and does the buyer really pay it?",
+                "The guild's travelling list is copied on the road: who else copies it?"
+              ],
+              "link": "",
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 67749.2,
+            "call_ms": 67736.9,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 10262,
+            "prompt_chars": 31093,
+            "folded": false,
+            "refused": "_Refused: a story has 1 to 4 endings",
+            "title": "The Hand on the Receipt",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              4
+            ],
+            "returning": [
+              "gm:rpg_QCys_jDFp6fJS39_:nessa-brine",
+              "gm:rpg_QCys_jDFp6fJS39_:osric-vane",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "The Hand on the Receipt",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "Liora cannot read the grey coat's receipt slip, only that its hand is a trained clerk's, and she will not take it to the Wayfarers' Guild alone, where half the March sends its papers. She asks Wren to walk it over with her. Wren's cracked phone was in those packs, and Liora wants someone who was there when the count came up short.",
+              "stakes": "The pair of arrivals the guild's flare tables expect at the grove in two nights, and the post and good name of a night clerk who may not know what his copying is used for.",
+              "truth": "Pell Auster, a night clerk at the Wayfarers' Guild, copies the expected date and gate scar of each coming arrival from the guild's flare tables. He passes those copies to Osric Vane's runners for lamp-oil money and a story that the lists feed a crown relief census. The buyer uses the lists so his runners reach the grove before any guide does and buy the packs of the newly arrived, which is how Dov Harrow's cart was found.",
+              "keeper": "pell",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "pell",
+                  "name": "Pell Auster",
+                  "description": "A thin, ink-fingered night clerk with a careful, rounded hand and a cough he muffles in his sleeve.",
+                  "role": "night clerk of the guild copy room",
+                  "location_id": "copy_room",
+                  "schedule": [
+                    {
+                      "from_hour": 18,
+                      "to_hour": 24,
+                      "location_id": "copy_room",
+                      "activity": "copying flare tables by lamplight"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 6,
+                      "location_id": "copy_room",
+                      "activity": "copying flare tables by lamplight"
+                    },
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "location:aurelia:wayfarer-guild",
+                      "activity": "sleeping in the guild loft"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Pell came to the March as a boy and has never been away from the guild's lamps. He sends part of his pay to a sister who keeps goats. He likes to believe his copying is useful to someone.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "neat penmanship",
+                      "goat-keeping letters",
+                      "flare tables"
+                    ],
+                    "values": [
+                      "being useful",
+                      "his post"
+                    ],
+                    "manner": "Speaks quickly and apologises before he is asked.",
+                    "wants": "To keep his post and to be told his work matters.",
+                    "shields": [
+                      "gm:rpg_QCys_jDFp6fJS39_:osric-vane"
+                    ]
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "copy_room",
+                  "name": "Guild Copy Room",
+                  "description": "A narrow back room of the Wayfarers' Guild, all slanted desks and blotted blotters, where flare tables are copied for the roads.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:wayfarer-guild",
+                      "travel_time": "2 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "vane_receipt",
+                  "name": "Grey Receipt Slip",
+                  "description": "A small grey slip with a looped mark, written in a clerk's hand. Liora copied the mark into her book and kept the slip.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:arrival-grove"
+                },
+                {
+                  "key": "fair_copy",
+                  "name": "Fair Copy of the Flare Tables",
+                  "description": "A folded sheet of expected arrival dates and gate scars, with small grey ticks beside the next two.",
+                  "type": "quest",
+                  "location_id": "copy_room"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Learn what the grey slip's hand and ink can tell.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Liora for the slip",
+                      "told": "Liora takes the slip from her book and flattens it on her knee. 'Looped tails on the g's. Somebody was taught to write this way, and not on the road.'",
+                      "sets": [
+                        {
+                          "fact": "have_slip",
+                          "value": true
+                        }
+                      ],
+                      "needs": "item",
+                      "arranged": true,
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "receipt slip"
+                          ]
+                        }
+                      ],
+                      "gives": [
+                        "vane_receipt"
+                      ]
+                    },
+                    {
+                      "label": "ask Nessa about the ink",
+                      "told": "Nessa sniffs the corner of a board slip she kept. 'Blue-black, with gall in it. Guild ink. We use brown.'",
+                      "sets": [
+                        {
+                          "fact": "ink_known",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_QCys_jDFp6fJS39_:nessa-brine",
+                          "about": [
+                            "ink"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "At the guild, match the hand to a desk.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "compare the slip with the copy room",
+                      "told": "The slip's looped g's match the labels on the flare tables by the lamp, and a fair copy sits half-hidden under a blotter.",
+                      "sets": [
+                        {
+                          "fact": "hands_match",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "vane_receipt"
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "copy_room"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Miri who keeps the grove copies",
+                      "told": "Miri turns over the roster without being asked. 'Only the night clerk copies for the grove. Pell Auster. He does lovely work. Why?'",
+                      "sets": [
+                        {
+                          "fact": "hands_match",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:miri-kestrel",
+                          "about": [
+                            "grove copies"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Find out what Pell's copying is for.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "read the fair copy",
+                      "told": "Beside each coming arrival is a date and a scar, and a small grey tick on the next two, with 'Vane, by dusk' pencilled in the margin. Whoever copied them meant them to reach a runner before the guide.",
+                      "reveals": [
+                        "link"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "pell_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "fair_copy"
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "copy_room"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "hands_match",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Pell",
+                      "told": "Pell turns his sleeve cuff over and over. 'It was for a relief census. They pay for the lamp oil. I thought somebody was counting heads so no one went hungry.' He does not look at the grey tick.",
+                      "reveals": [
+                        "link"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "pell_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "pell"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "follow the runner from the guild",
+                      "told": "A boy takes a folded page from the copy room door at dusk and runs it to the reed shed. Osric Vane unfolds it and reads the grove date aloud, as if counting.",
+                      "reveals": [
+                        "link"
+                      ],
+                      "sets": [
+                        {
+                          "fact": "pell_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gm:rpg_QCys_jDFp6fJS39_:the-reed-shed"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "hands_match",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Two nights before the next arrivals. Decide what to do about Pell and the list.",
+                  "deadline_hours": 48,
+                  "ways": [
+                    {
+                      "label": "turn Pell to a false list",
+                      "told": "Pell swallows. 'Wrong dates. Wrong scar. I can do that.' His hand shakes less than his voice.",
+                      "sets": [
+                        {
+                          "fact": "pell_turned",
+                          "value": true
+                        }
+                      ],
+                      "needs": "work",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "pell",
+                          "about": [
+                            "false list"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "give the fair copy to Miri",
+                      "told": "Miri reads it twice, then folds it very small. 'He will have to be sent away. I'll do it myself.'",
+                      "sets": [
+                        {
+                          "fact": "pell_exposed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "fair_copy",
+                          "target": "npc:miri-kestrel"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "keep watch at the grove with Liora",
+                      "told": "Liora lights no lantern and sits Wren beside the scar. Nobody comes by dusk.",
+                      "sets": [
+                        {
+                          "fact": "watch_kept",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:arrival-grove"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "pell_known",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "shout him out in the hall",
+                      "told": "Wren raises a voice in the guild hall, and Pell goes white and runs.",
+                      "sets": [
+                        {
+                          "fact": "pell_warned",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Pell bolts before Wren finishes speaking.",
+                        "sets": [
+                          {
+                            "fact": "pell_warned",
+                            "value": true
+                          }
+                        ]
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "intimidate",
+                          "target": "pell"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "gm:rpg_QCys_jDFp6fJS39_:nessa-brine",
+                  "text": "The ink on the slip is guild blue-black with gall, not the brown the yards use.",
+                  "topics": [
+                    "ink",
+                    "slip"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "npc:miri-kestrel",
+                  "text": "Only the night clerk copies the flare tables for the grove, and the roster shows who has the desk.",
+                  "topics": [
+                    "grove copies",
+                    "roster"
+                  ],
+                  "shares": "when_trusted"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "gm:rpg_QCys_jDFp6fJS39_:osric-vane",
+                  "summary": "Wants the next dates, and will go to the clerk himself if the list stops.",
+                  "beats": [
+                    {
+                      "when": {
+                        "pell_warned": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "arrivals_taken",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "waiting by the scar before the guide"
+                      },
+                      "rumour": "A grey coat was seen at the grove before dawn.",
+                      "chance": 1
+                    },
+                    {
+                      "when": {
+                        "pell_exposed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "osric_gone",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "gm:rpg_QCys_jDFp6fJS39_:the-reed-shed",
+                        "activity": "packing the shed, looking for a new hand"
+                      },
+                      "rumour": "The reed shed is being cleared out.",
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "arrivals_taken": true
+              },
+              "endings": [
+                {
+                  "title": "Packs Kept",
+                  "when": {
+                    "arrivals_taken": true
+                  },
+                  "told": "The two arrivals walk out of the grove with nothing but what they wear. Liora writes down their names and a second grey mark, and says nothing for the rest of the night."
+                },
+                {
+                  "title": "A False List",
+                  "when": {
+                    "pell_turned": true
+                  },
+                  "told": "Pell copies a wrong date and wrong scar for Osric's runners, and keeps his post. The grey coat's boy waits at an empty scar. Pell is shaking, but he stays on at the desk.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "pell",
+                        "location": "copy_room",
+                        "activity": "copying wrong dates, watching the door"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Sent Away",
+                  "when": {
+                    "pell_exposed": true
+                  },
+                  "told": "Miri dismisses Pell herself, quietly, with a letter for his sister. The next list is written by another hand, and the grey coat finds his source dry.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "pell",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "looking for work that is not copying"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Quiet Watch",
+                  "when": {
+                    "watch_kept": true
+                  },
+                  "told": "Liora's watch brings the two arrivals in under her own roof. The list is still being copied, and the grey coat will try again."
+                },
+                {
+                  "title": "The Slip Unread",
+                  "told": "The slip goes back into Liora's book, and the next dates are copied the same as ever."
+                }
+              ],
+              "reward": {
+                "xp": 110,
+                "copper": 160
+              },
+              "notes": [
+                "Pell Auster was paid in lamp oil by Osric's runners: who gave Osric the lamp oil?",
+                "The grey ticks beside the next two arrivals: who else reads the flare tables?",
+                "Osric will need a new hand if Pell is lost."
+              ],
+              "link": "Someone inside the guild feeds the grey buyer's runners the date and place of each arrival so they reach the grove first.",
+              "returning": {
+                "npc:liora-fen": "Has seen the looped g's before, on a grove notice, since the packs were returned in act 1.",
+                "gm:rpg_QCys_jDFp6fJS39_:nessa-brine": "Now knows the grey coat's ink is guild ink, after keeping the slip from the first act's count.",
+                "gm:rpg_QCys_jDFp6fJS39_:osric-vane": "Has lost Dov Harrow's cart and now wants the guild's dates directly, after the packs were returned in act 1."
+              },
+              "finale": false,
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 93964.5,
+            "call_ms": 93927.6,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 12633,
+            "prompt_chars": 31093,
+            "folded": false,
+            "refused": "_Refused: a way's marks: an item way has no price",
+            "title": "The Column Headed Home",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              3,
+              3,
+              3,
+              3
+            ],
+            "returning": [
+              "gm:rpg_QCys_jDFp6fJS39_:dov-harrow",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "The Column Headed Home",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "At dawn a girl called Ines Okafor stepped out of the gate scar at Starfall Grove, and by noon she was back at Liora's fire, shaking. On the village road a friendly clerk stamped a slip for her and asked where she was from. The stamp looked like the grey coat's receipt mark in Liora's book. Liora cannot leave the scar tonight and asks Wren to find out who is stamping slips on the road before Ines walks it.",
+              "stakes": "Ines Okafor's say over who learns where she comes from, and Pell Aubrey's post at the weigh-house. Liora's trust in the clerks along the March road is also at risk.",
+              "truth": "Pell Aubrey writes the grey buyer's receipts at the weigh-house because the buyer pays the healer who tends Pell's ailing mother. Each arrival's name, pack contents and the home they name go into an extra column copied out for the buyer, who values that list above the goods themselves. A courier carries the copied lists every sixthday evening to a counting-room in Valecourt, paid in Crown scrip, so the buyer knows which homes on Earth the arrivals come from.",
+              "keeper": "pell",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "pell",
+                  "name": "Pell Aubrey",
+                  "description": "A thin, ink-fingered clerk in a brown vest, with a polite voice and a habit of squaring papers that are already square.",
+                  "role": "weigh-house clerk",
+                  "location_id": "weighhouse",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 20,
+                      "location_id": "weighhouse",
+                      "activity": "stamping slips and squaring the day sheet"
+                    },
+                    {
+                      "from_hour": 20,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "walking home to his mother's room"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 6,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "asleep"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Pell grew up in Starfall Village and took the weigh-house post because it was indoors and honest. He sings badly and knows it. He keeps a pressed river-flower in his desk drawer.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 1
+                    },
+                    "interests": [
+                      "neat handwriting",
+                      "river-flowers",
+                      "his mother's stories"
+                    ],
+                    "values": [
+                      "tidiness",
+                      "family"
+                    ],
+                    "manner": "Soft and quick, apologises before he answers, goes still when a question lands.",
+                    "wants": "To keep his post and keep his household untroubled.",
+                    "shields": []
+                  }
+                },
+                {
+                  "key": "ines",
+                  "name": "Ines Okafor",
+                  "description": "A fifteen-year-old in a school jacket too thin for the March nights, holding a phone with both hands.",
+                  "role": "newly arrived Earthborn",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 0,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "sitting by Liora's fire, afraid to walk the road"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Ines came through the gate scar on the way to a choir rehearsal. She is good at remembering songs and bad at asking for help. She would rather be useful than be looked after.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 1,
+                      "candour": 4,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "choir songs",
+                      "voice notes from her gran",
+                      "maps"
+                    ],
+                    "values": [
+                      "her family's names",
+                      "not being a burden"
+                    ],
+                    "manner": "Polite, a little formal, goes quiet when she is frightened.",
+                    "wants": "To keep the voice notes on her phone, and not to be written down by strangers.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "weighhouse",
+                  "name": "Starfall Road Weigh-House",
+                  "description": "A low stone hut with a scale, a stamp-table and a rack of day sheets, where the grove road meets the village road.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "30 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "40 minutes"
+                    },
+                    {
+                      "to": "kiln",
+                      "travel_time": "20 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "kiln",
+                  "name": "The Lime-Kiln Lay-By",
+                  "description": "A cold kiln and a wide verge beside the south road, where carts can pull off unseen from the weigh-house.",
+                  "roads": [
+                    {
+                      "to": "weighhouse",
+                      "travel_time": "20 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "day_sheet",
+                  "name": "Weigh-House Day Sheet",
+                  "description": "A stamped sheet from the weigh-house rack. It has an ordinary weight column and a narrow extra column headed 'home'.",
+                  "type": "quest",
+                  "location_id": "weighhouse"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Find out who is stamping slips for the new arrivals on the village road.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Dov Harrow at the yard",
+                      "told": "Dov, mending harness, rubs his knuckles and then says it. Since the packs came back there is a clerk at the weigh-house who stamps a slip for every new arrival, 'and asks where they're from, like a priest'.",
+                      "sets": [
+                        {
+                          "fact": "dov_pointed",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_QCys_jDFp6fJS39_:dov-harrow",
+                          "about": [
+                            "weigh-house",
+                            "slip"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "match Ines's slip against Liora's book",
+                      "told": "Liora lays her receipt mark beside Ines's slip. The loops of the stamp are the same, but the ink is fresher and the hand is a clerk's, careful and small. The slip is stamped 'Starfall Road Weigh-House'.",
+                      "sets": [
+                        {
+                          "fact": "mark_matched",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "receipt",
+                            "stamp"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "walk the road to the weigh-house",
+                      "told": "The weigh-house is a low hut with a scale and a stamp-table. A rack of day sheets hangs inside, and a thin clerk is squaring a stack of papers that is already square.",
+                      "sets": [
+                        {
+                          "fact": "weighhouse_found",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "weighhouse"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Learn what the clerk is doing at the weigh-house and who he is doing it for.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "buy a copy of the day sheet",
+                      "told": "Pell hesitates, then names forty copper for a spoiled sheet, 'for the waste-bin, you understand'. The sheet has a weight column, and beside it a narrow extra column headed 'home' in the same small hand.",
+                      "sets": [
+                        {
+                          "fact": "sheet_bought",
+                          "value": true
+                        }
+                      ],
+                      "needs": "item",
+                      "weight": 2,
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "weighhouse"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "pell",
+                          "about": [
+                            "day_sheet"
+                          ]
+                        }
+                      ],
+                      "gives": [
+                        "day_sheet"
+                      ]
+                    },
+                    {
+                      "label": "ask Pell who the second copy is for",
+                      "told": "Pell squares the papers again. 'I only stamp. There is a man who pays on sixthday for the neat ones,' he says, then shuts his mouth and will say no more.",
+                      "sets": [
+                        {
+                          "fact": "pell_slipped",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "weighhouse"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "pell",
+                          "about": [
+                            "copy",
+                            "sixthday"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "watch the south road at dusk",
+                      "told": "At the kiln lay-by a closed cart pulls in without a hail. A courier takes a flat oilcloth packet from a boy and leaves a purse where the packet was.",
+                      "sets": [
+                        {
+                          "fact": "courier_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "kiln"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Put together what the clerk writes, and for whom.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "lay the day sheet beside Liora's book",
+                      "told": "Liora reads the sheet column by column against her own book. Every arrival of the last season is there, each with a pack list and a home place, like Ines's choir hall in a town Liora has never heard of. Liora's book has no such column. The sheet is a catalogue of where the Earthborn come from, and Pell has been copying it out each week for the man who pays, in Crown scrip. The copies are collected on sixthday evening and go down the road to a counting-room in Valecourt.",
+                      "sets": [
+                        {
+                          "fact": "sheet_compared",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "day_sheet"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "slip",
+                            "book"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Pell about his mother",
+                      "told": "Pell cracks over a drawer of pressed flowers. His mother is ill, the healer is dear, and the grey coat's man pays the healer, not Pell. All he has to do is write the home place in a second column and leave the copy for the courier. 'I didn't take anyone's things,' he says. 'I only wrote down where they were from.' The courier takes the lists to Valecourt on sixthday.",
+                      "sets": [
+                        {
+                          "fact": "pell_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "weighhouse"
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "pell"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "follow the courier's cart south",
+                      "told": "The cart is not heading for any village. At a toll post the courier shows a Valecourt counting-room's chit and is waved through, with a leather satchel full of copied day sheets visible under the oilcloth. The lists are the cargo, not the goods, and they go to Valecourt.",
+                      "sets": [
+                        {
+                          "fact": "courier_followed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "kiln"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "courier_seen",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what becomes of Ines's line, and of the man who writes it.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "ask Pell to leave Ines's line blank",
+                      "told": "Pell's pen hangs over the day sheet. Then he writes 'unknown' in her place and says nothing more. He does not look relieved.",
+                      "sets": [
+                        {
+                          "fact": "ines_unlisted",
+                          "value": true
+                        }
+                      ],
+                      "needs": "work",
+                      "weight": 3,
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "pell",
+                          "about": [
+                            "ines"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "bring Pell and the sheet to Liora",
+                      "told": "Liora reads the sheet again and tells Pell what it will cost him if she writes the stamp up for the March wardens. Then she asks what it would cost him if he stopped. Pell says he does not know.",
+                      "sets": [
+                        {
+                          "fact": "pell_to_liora",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "pell"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "take Ines round by the back road",
+                      "told": "Ines walks the back lane into Starfall Village at your elbow, past the weigh-house without being stamped. She keeps her phone in her pocket the whole way.",
+                      "sets": [
+                        {
+                          "fact": "ines_hidden",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:starfall-village"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "gm:rpg_QCys_jDFp6fJS39_:dov-harrow",
+                  "text": "Dov says the weigh-house stamps every arrival's slip now, and the clerk asks them a lot of small questions.",
+                  "topics": [
+                    "weigh-house",
+                    "slip"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "pell",
+                  "text": "Pell says the weigh-house keeps its day sheets on the rack and burns the spoiled ones on sixthday.",
+                  "topics": [
+                    "day_sheet",
+                    "sixthday"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "pell",
+                  "summary": "Pell is afraid the grey buyer will drop him if his sheets are seen.",
+                  "beats": [
+                    {
+                      "when": {
+                        "sheet_bought": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "pell_warned",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "kiln",
+                        "activity": "leaving a note for the courier to skip this week"
+                      },
+                      "rumour": "The weigh-house clerk was seen leaving a note at the old kiln.",
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "A Blank Line",
+                  "when": {
+                    "ines_unlisted": true
+                  },
+                  "told": "Pell writes 'unknown' where Ines's home should be and keeps his post. The courier will notice the blank on sixthday, and Liora adds the weigh-house stamp to her book beside the grey receipt mark. Ines keeps her voice notes and is not written down.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "pell",
+                        "location": "weighhouse",
+                        "activity": "writing 'unknown' and watching the road"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Sheet Goes to Liora",
+                  "when": {
+                    "pell_to_liora": true
+                  },
+                  "told": "Liora keeps the day sheet, and Pell keeps his stamp but not the second column. Ines walks into Starfall Village with her phone and her name. The courier comes on sixthday and goes away with an empty oilcloth.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "pell",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "telling the wardens what he copied"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Back Road",
+                  "when": {
+                    "ines_hidden": true
+                  },
+                  "told": "Ines reaches the inn without a stamp on her slip. Pell goes on writing his column for everyone who walks the road after her, and Liora marks the weigh-house down in her book.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ines",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "learning the village by choir tunes"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Another Name in the Book",
+                  "told": "Ines is stamped like the others. Liora keeps the slip she was given, and the courier takes the list south on sixthday."
+                }
+              ],
+              "reward": {
+                "xp": 90,
+                "copper": 140
+              },
+              "notes": [
+                "The courier's chit named a Valecourt counting-room: who signs for it?",
+                "Pell's mother's healer is paid by someone: whose coin?",
+                "Osric Vane has not come back for the packs yet, and may be waiting for someone to ask at the weigh-house."
+              ],
+              "returning": {
+                "npc:liora-fen": "Liora now keeps a second page in her book for the grey coat's marks, since the receipt she wrote down after the Short Count at Harrow's Yard.",
+                "gm:rpg_QCys_jDFp6fJS39_:dov-harrow": "Dov mends harness at Brine's yard for no wages since the Short Count, and has heard that the buyer's men have moved their business to the weigh-house."
+              },
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          }
+        ]
+      }
+    ],
+    "moves": [],
+    "thread": {
+      "throughline": {
+        "tone": "Wonder first, dread underneath. People matter more than monsters: few fights, hard choices. Teen rating, memory horror but no gore.",
+        "force": {
+          "id": "faction:glass-synod",
+          "aims": "Open a permanent gate, and harvest transcendent memories.",
+          "kind": "group",
+          "name": "Glass Synod",
+          "hidden_aims": "The Synod gathers Earth memories as a map, to tune the Hollow Meridian to Earth and make a permanent gate again, the thing whose collapse shattered Veyr. It works through others (carters, clerks, a court that needs money) and would rather a kingdom tear itself apart than be seen to act."
+        },
+        "title": "The Meridian Tithe",
+        "premise": "The Meridian Gate is waking after nine centuries, and the Earthborn come through faster every season. Someone has worked out that what they carry is worth more than they are.",
+        "question": "Who decides what the Gate becomes (closed, opened, or a guarded bridge), and what will it cost the people who come through it?",
+        "epic_facts": [
+          "gate_fate"
+        ]
+      },
+      "record": [
+        {
+          "kind": "act",
+          "quest_id": "gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1",
+          "act": 1,
+          "title": "The Short Count at Harrow's Yard",
+          "scope": "personal",
+          "status": "completed",
+          "ways": [
+            "read the gatepost marks",
+            "buy the hire board copy from Nessa",
+            "search the reed shed at night",
+            "take the bundle to Liora"
+          ],
+          "ending": {
+            "key": "e1",
+            "title": "Packs Returned",
+            "told": "Liora hands each pack back to its owner at the inn. Wren's phone is cracked but warm. Nessa keeps the cart and Dov works the debt off at the yard, mending harness for no wages. Liora writes the grey coat's receipt mark in her book."
+          },
+          "facts": [
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:tally_read",
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:counts_differ",
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:truth_out",
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:shed_found",
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:dov_talked",
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:dov_scared",
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:bundle_returned",
+            "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:dov_returns"
+          ],
+          "cast": [
+            "npc:liora-fen",
+            "gm:rpg_QCys_jDFp6fJS39_:dov-harrow",
+            "gm:rpg_QCys_jDFp6fJS39_:nessa-brine",
+            "gm:rpg_QCys_jDFp6fJS39_:osric-vane"
+          ],
+          "minute": 540
+        }
+      ],
+      "revealed": [],
+      "ground": 0,
+      "status": "running",
+      "facts": {
+        "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:tally_read": true,
+        "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:counts_differ": true,
+        "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:revealed": true,
+        "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:truth_out": true,
+        "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:shed_found": true,
+        "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:ending": "e1",
+        "quest:gm:rpg_QCys_jDFp6fJS39_:act-main-1-1-1:bundle_returned": true
+      }
+    },
+    "verdict": {
+      "coherence": 3,
+      "widening": 2,
+      "returning": null,
+      "earned": 4,
+      "craft": 3,
+      "weakness": "Only a single personal-scale act exists, so there is no widening or returning cast to judge, and act 1 itself is thinner than the benchmark: it has no real opposition scene or failing-forward, the way-to-way progression is mostly linear, and the stakes stay on one carter's debt with little understatement or dialogue texture.",
+      "not_judged": [
+        "epic_end_keeps_its_ties",
+        "hero_knows_enough_before_the_finale"
+      ],
+      "ms": 2457.3
+    },
+    "premises": [],
+    "growth": [],
+    "model_calls": 4
+  }
+}

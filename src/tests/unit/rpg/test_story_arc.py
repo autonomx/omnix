@@ -379,6 +379,9 @@ def test_a_turns_report_carries_the_threads_private_changes_by_type_and_ids_only
     hidden = c.FactSet(fact_id=threads.thread_fact(MAIN_THREAD, "asked-1"), value=True, known=False)
     assert story.public_change(hidden).value == ""
     assert public_arc_change(c.ArcRevealed(thread_id=MAIN_THREAD, part="link", link="A link")).link == "A link"
+    # A stall's reasons name hidden titles and world entries: the report keeps the stall, not why.
+    stall = c.ArcStalled(thread_id=MAIN_THREAD, failed_days=1, minute=0, refused="'The Sunken Vault' clashes with an entry the world has")
+    assert story.public_change(stall).refused == "" and story.public_change(stall).thread_id == MAIN_THREAD
 
 
 def test_the_player_view_carries_stories_and_never_the_arc_section() -> None:
@@ -1325,3 +1328,42 @@ def test_both_act_writers_are_shown_whom_they_may_send_the_hero_to(monkeypatch) 
     assert len(asked) == 2
     for data in asked:
         assert data["GIVERS"][LIORA]["name"] and all(set(row) == {"name", "met"} for row in data["GIVERS"].values())
+
+
+def test_a_refused_act_s_reason_is_told_to_the_next_try_until_an_act_is_written(monkeypatch) -> None:
+    """The 2026-12-09 finale gate: a refused act was asked again blind, and the writer made the same mistake three
+    times. The stall keeps the checks' reason; the next try's THREAD says it; a written act clears it."""
+    from app.apps.rpg.narration.game_master import arc_call
+
+    document = _begun()
+    bad = _act(1, "personal")
+    bad["endings"] = []  # a story has 1 to 4 endings
+    revision = _main(document)["wanted"]["act"]["revision"]
+    folded = acts.fold_act(document, {"thread_id": MAIN_THREAD, "act": 1, "revision": revision, "package": bad})
+    [stall] = folded.changes
+    assert isinstance(stall, c.ArcStalled) and "endings" in stall.refused
+    document = _apply(document, folded.changes)
+    assert _main(document)["refused"] == stall.refused
+    asked: list[dict] = []
+    monkeypatch.setattr(arc_call, "_ask", lambda template, document, data, **kwargs: asked.append(data) or {})
+    monkeypatch.setattr(arc_call, "_record", lambda *args, **kwargs: 1)
+    arc_call.write_act("s", document, MAIN_THREAD, revision)
+    assert asked[0]["THREAD"]["last_refused"] == stall.refused
+    again = acts.fold_act(document, {"thread_id": MAIN_THREAD, "act": 1, "revision": revision,
+                                     "package": {**_act(1, "personal"), "stages": []}})
+    kept = _main(_apply(document, again.changes))["refused"].split(" | ")
+    assert len(kept) == 2 and kept[0] == stall.refused  # the earlier reason stays, the latest last
+    from app.apps.rpg.rules.arc import clock
+
+    # A quoted title with the joiner in it stays one reason.
+    [piped] = clock.stalled(_sim(document), {"id": MAIN_THREAD}, refused="'Salt | Ash' clashes with an entry")
+    assert piped.refused == "'Salt / Ash' clashes with an entry"
+    failed = acts.fold_act(document, {"thread_id": MAIN_THREAD, "act": 1, "revision": revision, "failed": True})
+    assert _main(_apply(document, failed.changes))["refused"] == stall.refused  # a failed call keeps the reasons
+    ended = _apply(document, [c.ArcEnded(thread_id=MAIN_THREAD, outcome="lost", ending="It came to nothing.")])
+    assert "refused" not in _main(ended)  # an ended thread is written no more
+    document, _ = _fold(document, 1, _act(1, "personal"))
+    assert "refused" not in _main(document)
+    asked.clear()
+    arc_call.write_act("s", document, MAIN_THREAD, revision)
+    assert all("last_refused" not in data.get("THREAD", {}) for data in asked)

@@ -71,7 +71,9 @@ def _person(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[s
     schedule = []
     for step in map(_d, _l(play.get("schedule"))[:6]):
         start, end, place = int(step.get("from_hour") or 0), int(step.get("to_hour") or 24), _s(step.get("location_id"))
-        # A step past midnight wraps (rules/routines.py), so it may end before it starts.
+        # A step past midnight wraps (rules/routines.py), so it may end before it starts; one written on past midnight
+        # ("22 to 30") ends the morning after, within a day of its start ("2 to 30" is a step longer than a day).
+        end = end - 24 if 24 < end < start + 24 else end
         if not (0 <= start < 24 and 0 < end <= 24 and start != end) or _hidden(simulation, place, family="place"):
             return {}, {}, "a step of their day is not an hour range at one of the world's places"
         schedule.append({"from_hour": start, "to_hour": end, "location_id": place,

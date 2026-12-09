@@ -1791,8 +1791,8 @@ def _arc(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
     if isinstance(change, ArcMerged):
         merged, into = _arc_thread(rows, change.from_thread), _arc_thread(rows, change.into)
         merged.update(status="merged", merged_into=change.into)
-        merged.pop("wanted", None)
-        merged.pop("act", None)
+        for key in ("wanted", "act", "failed_days", "stalled_since", "refused"):  # as an ended thread drops them
+            merged.pop(key, None)
         _arc_note(into, {"kind": "merge", "from": change.from_thread, "quest_id": change.quest_id})
         writer.set(_ARC, {**held, "threads": rows})
         return
@@ -1815,6 +1815,7 @@ def _arc(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
                                **({"finale": True} if change.finale else {})}]
         row["act"] = {"quest_id": change.quest_id, "number": change.act, "last_progress_minute": None}
         row["notes"] = [str(note) for note in change.notes][:3]
+        row.pop("refused", None)
         _arc_done(row, "act", "start", "sequel")
     elif isinstance(change, ArcRevealed):
         row["revealed"] = list(dict.fromkeys([*(str(part) for part in row.get("revealed") or ()), change.part]))
@@ -1858,12 +1859,17 @@ def _arc(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
     elif isinstance(change, ArcStalled):
         row.update(status="stalled", failed_days=change.failed_days)
         row.setdefault("stalled_since", change.minute)
+        if change.refused:  # why the last try was refused, until an act is written
+            row["refused"] = change.refused
+        else:
+            row.pop("refused", None)
     elif isinstance(change, ArcResumed):
         if row.get("status") == "stalled":
             row["status"] = "running" if row.get("throughline") else "forming"
         row.pop("let_go_offered", None)
         row.pop("failed_days", None)
         row.pop("stalled_since", None)
+        row.pop("refused", None)
     elif isinstance(change, ArcDormant):
         row.update(status="dormant", dormant_until=dict(change.until), dormant_since=change.minute)
         row.pop("at_cap_since", None)  # dormancy stops the neglect count (section 7)
@@ -1880,7 +1886,7 @@ def _arc(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
             row.update(status="faded", faded=change.reason)
         else:
             row.update(status=change.outcome, ending=change.ending)
-        for key in ("act", "failed_days", "stalled_since", "dormant_until", "dormant_since"):
+        for key in ("act", "failed_days", "stalled_since", "refused", "dormant_until", "dormant_since"):
             row.pop(key, None)
         # A move still pending ends with its story; the loss (asked after its ``ArcEnded``) and a sequel may still come.
         _arc_done(row, "act", "start", "grow", "move")

@@ -1,0 +1,2046 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG main story writers (main-story.md, model gates)",
+  "measured_on": "2026-12-09",
+  "provider": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "elapsed_s": 280.6,
+  "acts": {
+    "asked": 2,
+    "tries": 4,
+    "folded": 1,
+    "first_try": 1,
+    "scopes": [
+      "personal"
+    ],
+    "failed_calls": 0,
+    "refusals": {
+      "_Refused: a step of their day is not an hour range at one of the world's places": 2,
+      "_Refused: a way's marks: an item way gives no item of the world": 1
+    },
+    "repeated_refusals": 1,
+    "tries_per_written": 1.0,
+    "route_refusals": 0,
+    "tie_refusals": 0,
+    "with_returning": 0,
+    "call_ms": {
+      "median": 70756.4,
+      "max": 90407.3
+    },
+    "prompt_secret_leaks": 0,
+    "truth_in_player_view": 0,
+    "unrevealed_names_on_card": 0
+  },
+  "moves": {
+    "asked": 0,
+    "folded": 0,
+    "refusals": [],
+    "unrevealed_names_in_rumour": 0,
+    "prompt_secret_leaks": 0
+  },
+  "premises": {
+    "tried": 0,
+    "folded": 0,
+    "first_try": 0,
+    "refusals": [],
+    "prompt_secret_leaks": 0
+  },
+  "growth": {
+    "tried": 0,
+    "grows": 0,
+    "started": 0,
+    "refusals": []
+  },
+  "quality": {
+    "coherence": 3,
+    "widening": 2,
+    "returning": null,
+    "earned": 4,
+    "craft": 3,
+    "weakness": "Only one act exists, so there is no widening or returning cast to judge; within that act the stakes stay small and personal, and the stage 2 and 3 ways are partly redundant (shed, tally book and witnessing overlap). Craft falls short of the benchmark: Tobb and Dani are good, but the investigation has few real approaches, little conditional progress, and no returning people.",
+    "not_judged": [
+      "epic_end_keeps_its_ties",
+      "hero_knows_enough_before_the_finale"
+    ],
+    "ms": 2744.6,
+    "passed": false
+  },
+  "rows": {
+    "climbed": [
+      {
+        "act": 1,
+        "tries": [
+          {
+            "ms": 51843.0,
+            "call_ms": 51779.5,
+            "error": "",
+            "job": "act:main-1:1",
+            "failed": false,
+            "reply_chars": 10325,
+            "prompt_chars": 26454,
+            "folded": true,
+            "refused": "",
+            "title": "Twenty Silver and a Carter's Book",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              2
+            ],
+            "returning": [],
+            "package": {
+              "title": "Twenty Silver and a Carter's Book",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Liora has walked three arrivals up from Starfall Grove this season, and the last two have gone strangely quiet. Dani Okafor came through the gate a week ago and can no longer hear her mother's voice in her head. Liora asks Wren to help her find out what happened to them before the cart that takes arrivals to the village leaves again.",
+              "stakes": "Dani's last hold on her mother's voice, and Tobb Marl's cart, which he still owes twenty silver on and could lose.",
+              "truth": "Tobb Marl the carter wrote down each arrival's dearest remembered story in a tally book because he owed twenty silver on his cart. He sold those stories to a buyer in grey coats who waits at the Lantern Shed, and the buyer's glass bead draws the memory out while the arrival sleeps, leaving it faint and grey. Tobb never meant harm, and he never asked what the buyer wanted with the stories.",
+              "keeper": "tobb",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "tobb",
+                  "name": "Tobb Marl",
+                  "description": "A stooped, soft-spoken carter with a mended hat and a mule named Biscuit. He is polite to every arrival and never meets their eyes for long.",
+                  "role": "carter",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 14,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "harnessing the mule and loading the cart"
+                    },
+                    {
+                      "from_hour": 14,
+                      "to_hour": 22,
+                      "location_id": "lantern_shed",
+                      "activity": "sitting alone over a small book"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Tobb took on a cart with a loan and has been behind on it since the spring rains. He grew up in the March and likes to hum while he drives.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "mules",
+                      "old road songs",
+                      "mending harness"
+                    ],
+                    "values": [
+                      "paying what he owes",
+                      "being thought decent"
+                    ],
+                    "manner": "Speaks softly, apologises often, and changes the subject to the weather when pressed.",
+                    "wants": "To clear the twenty silver he owes on the cart before the collectors come.",
+                    "shields": []
+                  }
+                },
+                {
+                  "key": "dani",
+                  "name": "Dani Okafor",
+                  "description": "A young woman in a rain-stained cardigan who keeps tapping a dead phone against her palm.",
+                  "role": "recent arrival",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 0,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "sitting by the gate scar, trying to remember"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Dani was a night-shift pharmacy assistant before she fell through the gate. She is practical and a little stubborn, and she hates being fussed over.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 3,
+                      "greed": 1,
+                      "candour": 4,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "crosswords",
+                      "her mother's cooking"
+                    ],
+                    "values": [
+                      "honesty",
+                      "family"
+                    ],
+                    "manner": "Short sentences, dry humour, goes quiet when something hurts.",
+                    "wants": "To remember her mother's voice the way she did the day she arrived.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "lantern_shed",
+                  "name": "Lantern Shed",
+                  "description": "A leaning waystation of grey boards where carters let arrivals sleep their first night. Its lamps are always lit, and the cots smell of cold tea.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "15 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "tally_book",
+                  "name": "Tobb's tally book",
+                  "description": "A thumbed little book of arrivals' names with a line of their favourite memory beside each, and a column of small coin marks in a different ink.",
+                  "type": "quest",
+                  "location_id": "lantern_shed"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Learn what has changed in the quiet arrivals.",
+                  "ways": [
+                    {
+                      "label": "ask Dani what she has lost",
+                      "told": "Dani turns the dead phone over. 'Mum used to say my name when I was ill. I could hear it the day I arrived. Now I know she said it, but there's no sound.' She adds that she slept at the Lantern Shed the first night, and that Tobb sat by her cot before she dozed and asked what she missed most.",
+                      "sets": [
+                        {
+                          "fact": "dani_spoken",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dani",
+                          "about": [
+                            "mother",
+                            "voice",
+                            "shed"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora about the other arrivals",
+                      "told": "Liora counts on her fingers. 'Two before Dani. All three slept at the shed. All three rode Tobb's cart. I'd have said it was nerves, but not one of them could tell me the thing they loved most.'",
+                      "sets": [
+                        {
+                          "fact": "liora_counts",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "arrivals",
+                            "quiet"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Find where the quiet arrivals were taken.",
+                  "ways": [
+                    {
+                      "label": "go to the Lantern Shed",
+                      "told": "The shed is empty at midday. Three cots are made up with grey blankets, and a patch of floor by the middle cot is warm to the touch. Someone has set a stool beside it and worn a groove in the boards. A tally book lies half hidden under the stool.",
+                      "sets": [
+                        {
+                          "fact": "shed_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "lantern_shed"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Tobb about his cart",
+                      "told": "Tobb laughs without humour. 'Twenty silver, I owe. The collectors give me till the next moon, and then Biscuit and the cart go.' He hums and adjusts a strap, and says that his luck has been good this week. He doesn't say why.",
+                      "sets": [
+                        {
+                          "fact": "tobb_debt",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "tobb",
+                          "about": [
+                            "cart",
+                            "debt"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Put what you found together and learn what happened.",
+                  "ways": [
+                    {
+                      "label": "read the tally book",
+                      "told": "Dani's name is the last line, with a note in Tobb's hand: 'mother's voice, calling her name.' Beside it, a coin mark in grey ink. The same grey mark sits beside every line, and the marks add up to twenty silver. At the foot of the page he has written 'collected by the grey coats, Lantern Shed, after dark'.",
+                      "sets": [
+                        {
+                          "fact": "truth_book",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "tally_book"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "shed_seen",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Tobb on the debt",
+                      "told": "Tobb sits down heavily on the cart's tail. 'They only wanted what the arrivals love best. I wrote it down, they paid, and I told myself it was only words. After the bead, the arrivals are grey about it. I knew by the second one. I took the money anyway.'",
+                      "sets": [
+                        {
+                          "fact": "truth_pressed",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Tobb goes white, drops the reins and strides away down the road. 'I've nothing to say to you,' he calls back, and the mule follows him.",
+                        "sets": [
+                          {
+                            "fact": "tobb_spooked",
+                            "value": true
+                          }
+                        ]
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "tobb"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "tobb_debt",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "wait at the shed after dark",
+                      "told": "After dark, a man in a grey coat comes quietly to the shed with a small glass bead glowing in his palm. He holds it over a sleeping arrival and the bead brightens. Tobb stands at the door with his hat in his hands, watching and not stopping him. The grey coat pays him silver and says only, 'Another next week.'",
+                      "sets": [
+                        {
+                          "fact": "truth_witnessed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "lantern_shed"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "dani_spoken",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what to do with the carter and the book.",
+                  "ways": [
+                    {
+                      "label": "have Liora take the book to the guild",
+                      "told": "Liora tucks the tally book inside her coat. 'Miri Kestrel keeps a register of arrivals. She'll want every name in it.' The grey coats will find the shed empty next week.",
+                      "sets": [
+                        {
+                          "fact": "liora_to_guild",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "tally_book",
+                            "guild"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "shed_seen",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "let Tobb feed the buyer false stories",
+                      "told": "Tobb swallows. 'Invented ones. Dull ones. A lost dog, a bad meal.' He agrees to write them, and the grey coats go on paying. It keeps the cart for now and keeps Tobb where Wren can watch him.",
+                      "sets": [
+                        {
+                          "fact": "false_stories",
+                          "value": true
+                        }
+                      ],
+                      "needs": "work",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "tobb",
+                          "about": [
+                            "false",
+                            "stories"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "dani",
+                  "text": "Dani slept at the Lantern Shed her first night, and the carter sat with her and asked what she missed most.",
+                  "topics": [
+                    "shed",
+                    "mother"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "tobb",
+                  "text": "Tobb has been paid in silver every week since the last full moon, and he will not say by whom.",
+                  "topics": [
+                    "debt",
+                    "cart"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 30,
+                  "weight": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "tobb",
+                  "summary": "Tobb is afraid of the collectors, and more afraid of being found out.",
+                  "beats": [
+                    {
+                      "when": {
+                        "tobb_spooked": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "tobb_fled",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "lantern_shed",
+                        "activity": "packing his cart in the dark"
+                      },
+                      "rumour": "Tobb Marl's cart was seen leaving the March road in the night, the mule struggling.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "tobb_fled": true
+              },
+              "endings": [
+                {
+                  "title": "The Book Goes to the Guild",
+                  "when": {
+                    "liora_to_guild": true
+                  },
+                  "told": "Miri Kestrel reads the tally book and her face goes still. The Guild takes the cart as surety for Tobb's debt and sets him to unpaid carrying until the twenty silver is cleared, and Biscuit stays with him. Dani keeps what is left of her mother's voice, the shape of it, and begins to write down what she remembers before it fades. The grey coats find the shed empty.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "tobb",
+                        "location": "location:aurelia:wayfarer-guild",
+                        "activity": "working off his debt under the registrar's eye"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Dull Stories for the Buyer",
+                  "when": {
+                    "false_stories": true
+                  },
+                  "told": "Tobb keeps his cart and keeps writing dull stories. The buyer pays him less each week and has begun to ask questions. Dani's voice does not come back, but no other arrival loses theirs. Liora tells Wren to keep an eye on the shed.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "tobb",
+                        "location": "lantern_shed",
+                        "activity": "writing small invented stories for a buyer who has begun to doubt them"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Cart on the Dark Road",
+                  "told": "Tobb is gone before sunrise, and the tally book with him. Dani cannot say her mother's name aloud any more. Liora does not speak for the whole walk to the village."
+                }
+              ],
+              "reward": {
+                "xp": 40,
+                "copper": 70
+              },
+              "notes": [
+                "The man in grey with the glass bead: who does he answer to, and where does he take what he draws out?",
+                "Other carters on the March road may have been approached the same way.",
+                "Dani's dead phone still holds a photo of her mother. Brindle Gearwing might coax it awake."
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": [],
+            "truth_in_view": false,
+            "unrevealed_name_on_card": "",
+            "checked": 3,
+            "cards_checked": 5,
+            "revealed_after": []
+          }
+        ]
+      },
+      {
+        "act": 2,
+        "tries": [
+          {
+            "ms": 70758.8,
+            "call_ms": 70756.4,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 10251,
+            "prompt_chars": 30643,
+            "folded": false,
+            "refused": "_Refused: a step of their day is not an hour range at one of the world's places",
+            "title": "What a Phone Keeps",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              3,
+              3,
+              2
+            ],
+            "returning": [
+              "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "What a Phone Keeps",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Dani Okafor has stopped writing down her mother's voice and asks only one thing: that her dead phone be woken, because it still holds a photograph. Liora cannot leave the Grove road unwatched, so she asks Wren to walk Dani to Starfall Village and to the relic mechanic Brindle Gearwing, who is said to coax old machines awake.",
+              "stakes": "The photograph of Dani's mother, the one picture that has not faded, and Brindle Gearwing's workshop, which the goblin patent collectors will take if his debt is not cleared.",
+              "truth": "Brindle Gearwing agreed to send every phone that reached his bench to the buyer in grey coats, because he owed the goblin patent collectors and needed their coin. The buyer wants phones because a phone holds a memory whole and unfaded, while his glass bead only draws a memory out faint and grey.",
+              "keeper": "npc:brindle-gearwing",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "edric",
+                  "name": "Edric Hale",
+                  "description": "A narrow man in a grey coat buttoned to the throat, with a tin box at his hip and a patient, apologetic smile. He was at the Lantern Shed when Wren found the tally book, and he left it empty.",
+                  "role": "buyer in grey coats",
+                  "location_id": "gm:rpg_R48M2JXOvwkSae5_:lantern-shed",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 22,
+                      "location_id": "gm:rpg_R48M2JXOvwkSae5_:lantern-shed",
+                      "activity": "sitting by the lamps with a closed tin box, waiting"
+                    },
+                    {
+                      "from_hour": 22,
+                      "to_hour": 30,
+                      "location_id": "gm:rpg_R48M2JXOvwkSae5_:lantern-shed",
+                      "activity": "sleeping upright in the corner cot"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Edric is a careful man who pays on the day and never raises his voice. He keeps a sister's letters folded small in his coat and reads none of them. He talks about money the way other men talk about weather.",
+                    "temperament": {
+                      "warmth": 2,
+                      "caution": 5,
+                      "greed": 3,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "small coins",
+                      "clean tin boxes",
+                      "quiet rooms"
+                    ],
+                    "values": [
+                      "tidy accounts",
+                      "patience"
+                    ],
+                    "manner": "Soft, courteous, always a little sorry to be asking.",
+                    "wants": "To collect whole memories without being noticed buying them.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [],
+              "items": [
+                {
+                  "key": "order_slip",
+                  "name": "Order slip with a lamp stamp",
+                  "description": "A creased slip pinned under a tin of washers at Brindle's bench, stamped with a small lamp. It lists a count and a day, written in a neat hand that is not Brindle's.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:starfall-village"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Walk Dani and her dead phone to Starfall Village.",
+                  "deadline_hours": 48,
+                  "ways": [
+                    {
+                      "label": "walk the lantern path with Dani",
+                      "told": "The lanterns on the path are lit one after another as you pass. Dani walks close, tapping the dead phone against her palm. 'It still has her picture,' she says, 'I think. I haven't looked in a while, in case it isn't.' Starfall Village comes up out of the dusk, a few warm windows.",
+                      "sets": [
+                        {
+                          "fact": "reached_village",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:starfall-village"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora for the quicker road",
+                      "told": "Liora gives you the cart ruts, which are shorter, and a warning about the ford. 'Keep Dani talking,' she says. 'She goes quiet when she's afraid, and quiet is when she'd walk off.' The ruts bring you to the village before the lamps are out.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "reached_village",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "road"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Brindle looks at the phone, and something in his shop is off.",
+                  "deadline_hours": 36,
+                  "ways": [
+                    {
+                      "label": "ask Brindle to look at the phone",
+                      "told": "Brindle turns the phone over, delighted, then oddly quick to say it will take a few days. A tin of grey-coat advance coins sits half-hidden by his bench. Every coin bears a tiny lamp. 'A regular,' he says, too fast. 'Pays well.'",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "brindle_spoken",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "phone"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "leave the phone with Brindle overnight",
+                      "told": "Dani hesitates, then lets go of it. Brindle promises to have it open by morning and takes it into the back of the shop. In the morning the back door is unbarred, and he will not look at you.",
+                      "sets": [
+                        {
+                          "fact": "phone_left",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "reached_village",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "stay with Dani while the phone is on the bench",
+                      "told": "Dani will not let it out of her sight, and you sit with her. Brindle fidgets, answers the door twice to no one, and checks the lamp over the street. The phone stays in her hand.",
+                      "sets": [
+                        {
+                          "fact": "phone_shown",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "reached_village",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Learn what the grey coats want with phones.",
+                  "deadline_hours": 36,
+                  "ways": [
+                    {
+                      "label": "read the order slip",
+                      "told": "The slip is a plain count of phones, any make, 'whole and unwiped', each priced by the day it is brought in. Under it is a line about delivery to the lamp man at the Lantern Shed. Brindle's debt is not on the slip. His coin is. The grey coats do not want the stories now. They want something that keeps them.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_slip",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "order_slip"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Brindle about the coins",
+                      "told": "Brindle's hands shake on the washers. 'I owe the collectors. He said a phone does not fade, not like what he draws out of people. That is all he said.' He will say no more, and he does not need to.",
+                      "sets": [
+                        {
+                          "fact": "truth_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "npc:brindle-gearwing"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "watch the Lantern Shed",
+                      "told": "From the dark of the tree line you see Edric weigh a tin box of cracked and dead phones by hand, set each on a cloth, and count. He never opens one. He pays Brindle's boy and puts the box away with the beads, careful as a man packing eggs.",
+                      "sets": [
+                        {
+                          "fact": "truth_witnessed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gm:rpg_R48M2JXOvwkSae5_:lantern-shed"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "phone_shown",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what becomes of Dani's phone and Brindle's bargain.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "have Brindle give Edric a dead phone instead",
+                      "told": "Brindle picks a cracked phone from his scrap, scrubs it clean, and swears to hand it over. Dani's phone, with its picture, goes into a drawer. 'He'll know in a week,' Brindle says. 'I'll be gone by then. Or paid.'",
+                      "needs": "work",
+                      "sets": [
+                        {
+                          "fact": "decoy",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "decoy"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "take the slip to Miri at the Guild",
+                      "told": "Miri reads the slip twice and sets it flat under her palm. 'Brindle is a fool, not a thief,' she says. 'The Guild will see his debt paid, and he will carry for us until it is.' Dani's phone comes back to her with the picture on it, copied to a pressed leaf of paper.",
+                      "sets": [
+                        {
+                          "fact": "slip_to_guild",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "order_slip",
+                          "target": "npc:miri-kestrel"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:brindle-gearwing",
+                  "text": "Brindle says the grey coat's coins are stamped with a lamp, and that the man pays on the day for phones kept whole.",
+                  "topics": [
+                    "coins",
+                    "phone",
+                    "buyer"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 3,
+                  "concerns": [
+                    "npc:brindle-gearwing"
+                  ]
+                },
+                {
+                  "npc": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+                  "text": "Dani remembers the last picture she took of her mother, and that the phone was her only copy.",
+                  "topics": [
+                    "phone",
+                    "photograph"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "edric",
+                  "summary": "Edric moves to take the phones before anyone else can, and trusts Brindle to hand them over.",
+                  "beats": [
+                    {
+                      "when": {
+                        "phone_left": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "phone_lost",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "collecting a phone from the back of Brindle's shop"
+                      },
+                      "rumour": "A man in a grey coat was seen leaving Brindle's before dawn with a tin box.",
+                      "chance": 1
+                    },
+                    {
+                      "when": {
+                        "reached_village": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "edric_near",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "gm:rpg_R48M2JXOvwkSae5_:lantern-shed",
+                        "activity": "waiting for the day's phones"
+                      },
+                      "rumour": "The grey coat has not left the Lantern Shed since the guild turned it over.",
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "phone_lost": true
+              },
+              "endings": [
+                {
+                  "title": "The Phone Goes Grey",
+                  "when": {
+                    "phone_lost": true
+                  },
+                  "told": "The drawer in Brindle's shop is empty and the door is open. Dani sits on the step and says nothing for a long time. Brindle pays off the collectors with grey-coat coin and does not meet anyone's eyes. The picture is gone."
+                },
+                {
+                  "title": "The Slip Goes to the Guild",
+                  "when": {
+                    "slip_to_guild": true
+                  },
+                  "told": "Miri has the slip and Brindle has a clerk's watch on him. His workshop stays his, and so does the debt, now owed to the Guild instead of the collectors. Dani takes her phone back with its picture whole and a copy on paper, and the grey coat's next box comes up short.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "npc:brindle-gearwing",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "working off his debt under the Guild's eye"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Dead Phone for a Live One",
+                  "told": "Edric takes the scrubbed phone and pays in lamp coin. Brindle clears the collectors, once, and keeps Dani's phone in a drawer until he can give it back. Dani gets her picture and the sense that she has bought it with someone else's risk.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "npc:brindle-gearwing",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "waiting, uneasy, for the grey coat to open the box"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "returning": {
+                "npc:liora-fen": "Liora has stopped trusting any carter's kindness since the tally book, and asks Wren to watch the road she cannot leave.",
+                "gm:rpg_R48M2JXOvwkSae5_:dani-okafor": "Dani has begun writing down her mother's voice, and now fears that the one picture she still holds is next to fade."
+              },
+              "reward": {
+                "xp": 70,
+                "copper": 110
+              },
+              "notes": [
+                "Edric Hale answers to someone he calls 'the house', and the lamp stamp on the coins is worth tracing to a mint or a maker.",
+                "Brindle's boy carries the tin box to the shed; he may know what else goes in it.",
+                "If the grey coats buy phones now, what do they do with the memories on them?"
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 90436.6,
+            "call_ms": 90407.3,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 12105,
+            "prompt_chars": 30643,
+            "folded": false,
+            "refused": "_Refused: a step of their day is not an hour range at one of the world's places",
+            "title": "The Lit Stone on the Ford Road",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              3
+            ],
+            "returning": [
+              "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "The Lit Stone on the Ford Road",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "Dani Okafor wants the photograph of her mother woken before the last of her memory of her mother's face goes grey. Liora says the only person in the March who might coax a dead phone awake is Brindle Gearwing in Starfall Village, and she asks Wren to walk Dani there. The road runs past the ford tollhouse, where the toll-keeper has been unusually kind to anyone carrying odd things.",
+              "stakes": "Dani's one photograph of her mother's face, which a wrong move could wipe or sell out from under her. Also at stake is what the buyer in grey would learn from every phone that comes through the Grove, and the bed-and-passage fee Dani owes the Guild that she cannot pay.",
+              "truth": "Pell Harrow the toll-keeper has been noting every arrival who carries a lit stone and selling those notes to a buyer's man named Corwen Vale for a silver each. Corwen wants the pictures inside the stones because they show Earth's faces and places as they truly are, and he means to buy Dani's phone at Starfall Village before anyone wakes it. Pell did it to pay his daughter's apprenticeship fee at the Guild, and never asked what the pictures were for.",
+              "keeper": "pell",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "pell",
+                  "name": "Pell Harrow",
+                  "description": "A narrow, tired toll-keeper with ink on his thumbs and a slate he never leaves unattended. He waves arrivals through the ford and remembers every face.",
+                  "role": "ford toll-keeper",
+                  "location_id": "tollhouse",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 20,
+                      "location_id": "tollhouse",
+                      "activity": "keeping the ford toll and chalking the slate"
+                    },
+                    {
+                      "from_hour": 20,
+                      "to_hour": 30,
+                      "location_id": "tollhouse",
+                      "activity": "mending harness by lamplight"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Pell has kept the ford for eleven years and lost a wife to a winter fever. He is raising a daughter alone and counts every copper twice.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 3,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "his daughter's lessons",
+                      "river weather",
+                      "old harness work"
+                    ],
+                    "values": [
+                      "his daughter's future",
+                      "being thought fair"
+                    ],
+                    "manner": "Soft and quick, answers a question with a smaller question.",
+                    "wants": "To see his daughter apprenticed at the Guild without owing anyone for it.",
+                    "shields": [
+                      "pell_daughter"
+                    ]
+                  }
+                },
+                {
+                  "key": "corwen",
+                  "name": "Corwen Vale",
+                  "description": "A tidy man in a grey coat with a glass-buttoned cuff, patient to the point of rudeness. He pays in clean silver and never raises his voice.",
+                  "role": "buyer's man",
+                  "location_id": "laybay",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 18,
+                      "location_id": "laybay",
+                      "activity": "waiting by the mile-post with a purse"
+                    },
+                    {
+                      "from_hour": 18,
+                      "to_hour": 30,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "taking a room and asking after relic mechanics"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Corwen speaks like a clerk who has been told he is a diplomat. He likes order, tea without sugar and people who do not ask why.",
+                    "temperament": {
+                      "warmth": 2,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 1
+                    },
+                    "interests": [
+                      "clean ledgers",
+                      "good tea",
+                      "other people's keepsakes"
+                    ],
+                    "values": [
+                      "discretion",
+                      "punctual payment"
+                    ],
+                    "manner": "Polite, even, never answers the question he was asked.",
+                    "wants": "To carry Dani's phone back to his employer unwoken and unharmed.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "tollhouse",
+                  "name": "Ford Tollhouse",
+                  "description": "A squat stone house at the Grove ford with a chalk slate by the door and a lamp that burns all night. Carts queue past it to cross.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "15 minutes"
+                    },
+                    {
+                      "to": "laybay",
+                      "travel_time": "10 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "laybay",
+                  "name": "Mile-post Lay-by",
+                  "description": "A gravel pull-off beside a leaning mile-post where carters rest mules. A grey-green awning is pegged to a stump.",
+                  "roads": [
+                    {
+                      "to": "tollhouse",
+                      "travel_time": "10 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "40 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "toll_slate",
+                  "name": "Pell's Toll Slate",
+                  "description": "A slate board with two columns of chalk: tolls paid, and beside them a small circle drawn next to certain names.",
+                  "type": "quest",
+                  "location_id": "tollhouse"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Dani wants her phone woken. Learn what she has been offered for it and what the road to the village holds.",
+                  "ways": [
+                    {
+                      "label": "ask Dani about the phone",
+                      "told": "Dani turns the dead phone over in her hands. 'Somebody at the ford offered me a silver just to hold it,' she says. 'He said he collected curiosities. I said no. He didn't seem to mind.'",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "dani_phone_heard",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+                          "about": [
+                            "phone"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora about the road",
+                      "told": "Liora counts on her fingers. 'Ford, lay-by, then the village road. The toll-keeper notices everything. Pell's honest, I think. Mostly.'",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "road_known",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "road",
+                            "ford"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "At the ford, find out why a toll-keeper cares what travellers carry.",
+                  "ways": [
+                    {
+                      "label": "read the slate at the tollhouse",
+                      "told": "By the door Wren sees Pell's slate: names down one side, tolls beside them, and here and there a small chalk circle. Dani's description is beside one of them, in a hand that is not quite Pell's.",
+                      "sets": [
+                        {
+                          "fact": "slate_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "tollhouse"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "dani_phone_heard",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "bluff Pell into showing it",
+                      "told": "Wren says the Guild sent them to audit his tolls. Pell goes the colour of old chalk and sets the slate on the counter before he thinks.",
+                      "sets": [
+                        {
+                          "fact": "slate_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "deceive",
+                          "target": "pell"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The circles mean something. Learn what Pell does with them and who pays.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "compare the slate with the tally book",
+                      "told": "Wren lays Pell's slate beside what Wren remembers of Tobb's tally book: the same small circle, the same trailing penny sums. Down the right edge, in grey ink, runs a column of payments: one silver for each lit stone. Beside the last, a note: 'Vale will take it at the village.'",
+                      "sets": [
+                        {
+                          "fact": "truth_slate",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "toll_slate"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "slate_seen",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Pell",
+                      "told": "Pell's hands shake on the latch. 'My girl's fee at the Guild school. It was six silver, then nine. A man paid it without asking me for anything but a list.' He swallows. 'Pictures, he said. He wanted to see what they showed. Faces. Places. Where they come from. That's all I know.'",
+                      "sets": [
+                        {
+                          "fact": "truth_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "intimidate",
+                          "target": "pell"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "slate_seen",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "watch the lay-by",
+                      "told": "Under the grey-green awning a man in a clean coat counts out coin to Pell's boy, then reads from a list in a flat voice. 'The one with the dead stone is walking to Starfall. I will buy it from her there, before the mechanic gets his hands on it. What it holds is worth more than she is.'",
+                      "sets": [
+                        {
+                          "fact": "truth_witnessed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "laybay"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "slate_seen",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "At Starfall Village, decide what becomes of the phone and the man waiting to buy it.",
+                  "ways": [
+                    {
+                      "label": "take the phone to Brindle",
+                      "told": "Brindle Gearwing squints at the cracked glass, hums, and sets an ember coil against it. 'Slowly,' he says. 'If I rush it, the picture goes.' The screen lights on a woman laughing in a kitchen. Dani does not speak. Brindle asks to sketch the coil layout only, and nothing from the pictures.",
+                      "needs": "work",
+                      "sets": [
+                        {
+                          "fact": "phone_woken",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "phone",
+                            "coil"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "hear Corwen Vale's offer",
+                      "told": "Corwen lays twelve silver on the table: enough for Dani's bed fee at the Guild and her fare onward. 'The stone is dead,' he says mildly. 'Nothing in it can be hurt by being sold.'",
+                      "sets": [
+                        {
+                          "fact": "phone_sold",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "corwen",
+                          "about": [
+                            "phone",
+                            "offer"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk Corwen out of it",
+                      "told": "Wren names the toll slate and the silver paid for each circle. Corwen's cup stops halfway to his mouth. 'You have been thorough,' he says, and pays for his tea, and goes.",
+                      "sets": [
+                        {
+                          "fact": "corwen_turned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "corwen"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:brindle-gearwing",
+                  "text": "A phone's pictures live in small lit cells. An ember coil fed slowly wakes it without wiping them, but a rushed charge burns the picture first.",
+                  "topics": [
+                    "phone",
+                    "coil"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 40,
+                  "weight": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "corwen",
+                  "summary": "Corwen waits at the lay-by and follows the phone to the village, ready to buy it before it wakes.",
+                  "beats": [
+                    {
+                      "when": {
+                        "dani_phone_heard": true
+                      },
+                      "move": {
+                        "location": "laybay",
+                        "activity": "waiting by the mile-post with a purse"
+                      },
+                      "rumour": "A man in a grey coat has been paying carters for the small stuff they carry.",
+                      "chance": 0.6
+                    }
+                  ]
+                },
+                {
+                  "npc": "pell",
+                  "summary": "Pell, if he thinks his slate has been read, runs to warn the man who pays him.",
+                  "beats": [
+                    {
+                      "when": {
+                        "slate_seen": true
+                      },
+                      "move": {
+                        "location": "laybay",
+                        "activity": "slipping away to speak to a man in grey"
+                      },
+                      "rumour": "The toll-keeper left his post early, which he never does.",
+                      "chance": 0.5
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {},
+              "endings": [
+                {
+                  "title": "The Phone Goes Quiet",
+                  "when": {
+                    "phone_sold": true
+                  },
+                  "told": "Dani takes the twelve silver and pays her Guild fee. The photograph of her mother's face goes with the grey coat, and she does not say what she thinks of Wren for letting it. Brindle shrugs and puts his coil away.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+                        "location": "location:aurelia:wayfarer-guild",
+                        "activity": "signing the lodging ledger, quiet"
+                      }
+                    },
+                    {
+                      "whereabouts": {
+                        "npc": "corwen",
+                        "location": "laybay",
+                        "activity": "packing a small parcel for the road"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Buyer Walks Away",
+                  "when": {
+                    "corwen_turned": true
+                  },
+                  "told": "Corwen leaves the village on foot without his purchase. Brindle wakes the phone with Dani watching, and the screen holds her mother in a kitchen, laughing at something off to the side. Pell is told, politely, that the Guild will look at his slate.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "copying the photograph in her notebook, by hand"
+                      }
+                    },
+                    {
+                      "whereabouts": {
+                        "npc": "pell",
+                        "location": "tollhouse",
+                        "activity": "scrubbing the slate clean"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Photograph Wakes",
+                  "told": "Brindle's coil does what he promised. Dani sits for a long while with the picture, then asks him to show her how it was done so she can do it again. Corwen is no longer at the inn by morning, and the slate at the ford is half rubbed out.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "learning to feed an ember coil slowly"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "reward": {
+                "xp": 80,
+                "copper": 140
+              },
+              "returning": {
+                "gm:rpg_R48M2JXOvwkSae5_:dani-okafor": "Dani has begun writing down what she remembers of her mother and now wants the photograph on her phone before it is lost, after the grey coats left the shed empty in act 1.",
+                "npc:liora-fen": "Liora now suspects the men in grey have a second source on the road, because the shed lay empty in act 1 and the buyer was still collecting."
+              },
+              "notes": [
+                "Pell's boy took coin at the lay-by: how many other toll-keepers and carters are paid to name those who carry lit stones?",
+                "Corwen Vale answers to someone: where does he carry what he buys, and who reads it?",
+                "Brindle now knows how a phone is woken: will he try to wake others, and who will come asking?"
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 64260.6,
+            "call_ms": 64225.4,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 10406,
+            "prompt_chars": 30643,
+            "folded": false,
+            "refused": "_Refused: a way's marks: an item way gives no item of the world",
+            "title": "The Phone That Would Not Wake",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              3
+            ],
+            "returning": [
+              "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "The Phone That Would Not Wake",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Dani Okafor still taps her dead phone against her palm. It holds the only photograph of her mother and, she thinks, one voice note. Liora says the only person on the March who might coax an Earth thing awake is Brindle Gearwing, the relic mechanic in Starfall Village, and she is walking that way tonight anyway. Wren is asked to carry the phone there and see it done.",
+              "stakes": "Dani's one photograph and the last recording of her mother's voice, and Brindle Gearwing's bench and half-built radio, which the goblin patent collectors can seize at the next count.",
+              "truth": "The grey buyer paid the goblin patent collectors to ease Brindle's debt in return for word of any Earth-made thing he woke. The buyer wanted such devices because they keep remembered things the way the arrivals do, and Brindle took the bargain without asking why.",
+              "keeper": "npc:brindle-gearwing",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "runner",
+                  "name": "Pim Sprocket",
+                  "description": "A thin goblin boy in a too-large collector's sash, always carrying a slate and a stub of chalk.",
+                  "role": "collectors' runner",
+                  "location_id": "location:aurelia:starfall-village",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 20,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "making rounds of the stalls with his slate"
+                    },
+                    {
+                      "from_hour": 20,
+                      "to_hour": 24,
+                      "location_id": "gm:rpg_R48M2JXOvwkSae5_:lantern-shed",
+                      "activity": "waiting by the lamps for someone"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Pim is nine winters old by goblin count and was sent to the collectors' house to work off his family's debt. He likes counting things and hates the cold. He has never been told what his slate notes are used for.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 3,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "counting",
+                      "hot chestnuts",
+                      "clockwork toys"
+                    ],
+                    "values": [
+                      "staying fed",
+                      "doing the job right"
+                    ],
+                    "manner": "Quick and quiet, looks at his slate instead of at you.",
+                    "wants": "To clear his family's debt and sleep somewhere warm.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "bench",
+                  "name": "Gearwing's Bench",
+                  "description": "A lean-to workshop behind the village stalls, hung with copper wire, cracked lenses and a radio built from three different clocks.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "2 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "phone",
+                  "name": "Dani's Dead Phone",
+                  "description": "A cracked rain-stained Earth phone with a photo of a woman laughing on its locked screen.",
+                  "type": "quest",
+                  "location_id": "location:aurelia:arrival-grove"
+                },
+                {
+                  "key": "receipt",
+                  "name": "Collectors' Receipt",
+                  "description": "A goblin collectors' paid-in-part slip, pinned under Brindle's soldering iron, with a pale grey wax smear where a seal was pressed.",
+                  "type": "quest",
+                  "location_id": "bench"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Get the phone from Dani and bring it toward Starfall Village.",
+                  "ways": [
+                    {
+                      "label": "take the phone from Dani",
+                      "told": "Dani holds it out with both hands, as if it might spill. 'It doesn't do anything,' she says. 'But I'd rather it didn't do nothing in somebody else's hands.' Liora nods at the road.",
+                      "sets": [
+                        {
+                          "fact": "phone_held",
+                          "value": true
+                        }
+                      ],
+                      "needs": "item",
+                      "arranged": true,
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+                          "about": [
+                            "phone"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "let Liora hand it over",
+                      "told": "Liora takes the phone from her coat where Dani pressed it on her earlier. 'She asked me to keep it dry,' she says, and passes it to Wren.",
+                      "sets": [
+                        {
+                          "fact": "phone_held",
+                          "value": true
+                        }
+                      ],
+                      "needs": "item",
+                      "arranged": true,
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "phone"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Bring the phone to Brindle and watch him try to wake it.",
+                  "ways": [
+                    {
+                      "label": "give Brindle the phone",
+                      "told": "Brindle turns it over, sniffs the seam and whistles. He wires two copper leads to the back and a thin light shows the lock screen for a heartbeat, then a woman's voice says a few words, too low to catch. 'Cell's nearly cooked,' he mutters. 'One more wake and it's done for good.'",
+                      "sets": [
+                        {
+                          "fact": "phone_woken",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "phone",
+                          "target": "npc:brindle-gearwing"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Brindle to look at it",
+                      "told": "Brindle scowls at the cracked glass, then at the village lamps outside. 'I'll try it. But not in front of the stalls.' He leads Wren round to the bench and does it there, quietly. The screen flickers on and a voice speaks for a moment, then it dies.",
+                      "sets": [
+                        {
+                          "fact": "phone_woken",
+                          "value": true
+                        }
+                      ],
+                      "needs": "work",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "phone"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Brindle keeps glancing at the road. Find out who he is watching for.",
+                  "ways": [
+                    {
+                      "label": "read the receipt at the bench",
+                      "told": "Under the soldering iron lies a collectors' slip. It marks Brindle's debt cut by half, 'for notice given'. Beneath it is a smear of grey wax, and the margin reads: 'devices, any that wake'. Whoever pressed the seal wanted early word of anything like Dani's phone.",
+                      "sets": [
+                        {
+                          "fact": "receipt_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "bench"
+                        },
+                        {
+                          "kind": "hold",
+                          "subject": "receipt"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Brindle on his debt",
+                      "told": "Brindle's ears flatten. 'The collectors offered a bargain,' he says at last. 'Tell them if an Earth thing ever woke on my bench, and half of what I owe goes away. I never asked who paid them. Then you walked in with that.' He does not look up from the copper.",
+                      "sets": [
+                        {
+                          "fact": "brindle_slipped",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "debt",
+                            "collectors"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "follow the runner to the shed",
+                      "told": "Pim Sprocket cuts through the village at dusk, slate under his arm. At the Lantern Shed a coat the colour of ash steps from the dark, takes the slate and reads it, and drops two coins in the boy's hand. Pim's chalk line says 'phone, woke, Gearwing'. The shed's lamps burn on behind them.",
+                      "sets": [
+                        {
+                          "fact": "shed_watched",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gm:rpg_R48M2JXOvwkSae5_:lantern-shed"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "phone_woken",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The cell can be spent only once. Decide who gets what is left of it.",
+                  "ways": [
+                    {
+                      "label": "give the cell to Brindle's radio",
+                      "told": "Brindle fits the burnt cell into his radio's housing and the speaker hisses, a thin far-off sound like wind through a keyhole. Dani is told what is gone before it is done. She says nothing, then asks to hear it once more.",
+                      "sets": [
+                        {
+                          "fact": "cell_to_brindle",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:brindle-gearwing",
+                          "about": [
+                            "cell",
+                            "radio"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "hand the phone back to Dani as it is",
+                      "told": "Dani takes the dark phone and the photograph with it. She never learns how much one more wake would have cost. Brindle looks at the radio, and then at his boots.",
+                      "sets": [
+                        {
+                          "fact": "phone_returned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "phone",
+                          "target": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk Brindle into copying the voice first",
+                      "told": "Brindle grumbles, then sets a wax cylinder to the speaker and lets the voice run onto it. The cell dies in the process. Dani keeps the photograph's shape and a scratchy cylinder, and Brindle keeps his bench.",
+                      "sets": [
+                        {
+                          "fact": "voice_copied",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Brindle shakes his head. 'Not tonight. I can't promise the wax takes.' The cell sits warm between them, unused.",
+                        "sets": [
+                          {
+                            "fact": "copy_refused",
+                            "value": true
+                          }
+                        ]
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "npc:brindle-gearwing"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:brindle-gearwing",
+                  "text": "Brindle says the collectors have taken a sudden kindly interest in his debts this season.",
+                  "topics": [
+                    "debt",
+                    "collectors"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 3,
+                  "concerns": [
+                    "npc:brindle-gearwing"
+                  ]
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "runner",
+                  "summary": "Pim reports to the collectors, and through them to whoever pays for notice of waking devices.",
+                  "beats": [
+                    {
+                      "when": {
+                        "phone_woken": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "runner_noted",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "bench",
+                        "activity": "lingering at the corner of the bench with his slate"
+                      },
+                      "rumour": "A goblin boy with a slate has been hanging about Gearwing's bench.",
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "The Photograph Stays",
+                  "when": {
+                    "phone_returned": true
+                  },
+                  "told": "Dani keeps the dark phone and the photograph behind its glass. Brindle's radio stays half-built and his debt unpaid, and the collectors' receipt is quietly burnt. Liora says nothing to Dani about the cost.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "gm:rpg_R48M2JXOvwkSae5_:dani-okafor",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "sitting by Orik's hearth with the phone in her lap"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Radio Hisses",
+                  "when": {
+                    "cell_to_brindle": true
+                  },
+                  "told": "The radio hisses to life, and Dani hears her mother's voice one last time. Brindle's debt is not cleared, but the collectors' notice is quietly dropped. Dani keeps the memory and writes down what she can.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "npc:brindle-gearwing",
+                        "location": "bench",
+                        "activity": "tuning the radio and listening for a voice"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Wax Cylinder and a Bench",
+                  "when": {
+                    "voice_copied": true
+                  },
+                  "told": "The voice is on wax and the cell is spent. Dani carries the cylinder in a sock, and Brindle's bench stays his. The receipt's grey seal is not forgotten.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "npc:brindle-gearwing",
+                        "location": "bench",
+                        "activity": "mending the radio with the wax cylinder close by"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Cell Is Left Cold",
+                  "told": "No one decides. The cell sits cold on the bench, and Dani leaves with the phone and the photograph. The radio stays half-built, the voice unplayed, and the collectors still hold Brindle's debt."
+                }
+              ],
+              "reward": {
+                "xp": 70,
+                "copper": 120
+              },
+              "returning": {
+                "npc:liora-fen": "She now keeps her own count of the March carters since the tally book went to the guild in act 1.",
+                "gm:rpg_R48M2JXOvwkSae5_:dani-okafor": "She has started writing down what she remembers of her mother since the tally book came out in act 1."
+              },
+              "notes": [
+                "Pim Sprocket's slate: who reads it besides the collectors, and where does the grey coat take it?",
+                "Brindle's half-cut debt: who actually paid the difference?",
+                "Dani's mother's voice: what was she saying?"
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          }
+        ]
+      }
+    ],
+    "moves": [],
+    "thread": {
+      "throughline": {
+        "tone": "Wonder first, dread underneath. People matter more than monsters: few fights, hard choices. Teen rating, memory horror but no gore.",
+        "force": {
+          "id": "faction:glass-synod",
+          "aims": "Open a permanent gate, and harvest transcendent memories.",
+          "kind": "group",
+          "name": "Glass Synod",
+          "hidden_aims": "The Synod gathers Earth memories as a map, to tune the Hollow Meridian to Earth and make a permanent gate again, the thing whose collapse shattered Veyr. It works through others (carters, clerks, a court that needs money) and would rather a kingdom tear itself apart than be seen to act."
+        },
+        "title": "The Meridian Tithe",
+        "premise": "The Meridian Gate is waking after nine centuries, and the Earthborn come through faster every season. Someone has worked out that what they carry is worth more than they are.",
+        "question": "Who decides what the Gate becomes (closed, opened, or a guarded bridge), and what will it cost the people who come through it?",
+        "epic_facts": [
+          "gate_fate"
+        ]
+      },
+      "record": [
+        {
+          "kind": "act",
+          "quest_id": "gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1",
+          "act": 1,
+          "title": "Twenty Silver and a Carter's Book",
+          "scope": "personal",
+          "status": "completed",
+          "ways": [
+            "ask Dani what she has lost",
+            "go to the Lantern Shed",
+            "read the tally book",
+            "have Liora take the book to the guild"
+          ],
+          "ending": {
+            "key": "e1",
+            "title": "The Book Goes to the Guild",
+            "told": "Miri Kestrel reads the tally book and her face goes still. The Guild takes the cart as surety for Tobb's debt and sets him to unpaid carrying until the twenty silver is cleared, and Biscuit stays with him. Dani keeps what is left of her mother's voice, the shape of it, and begins to write down what she remembers before it fades. The grey coats find the shed empty."
+          },
+          "facts": [
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:dani_spoken",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:liora_counts",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:shed_seen",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:tobb_debt",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:truth_book",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:truth_pressed",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:truth_witnessed",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:liora_to_guild",
+            "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:false_stories"
+          ],
+          "cast": [
+            "npc:liora-fen",
+            "gm:rpg_R48M2JXOvwkSae5_:tobb-marl",
+            "gm:rpg_R48M2JXOvwkSae5_:dani-okafor"
+          ],
+          "minute": 540
+        }
+      ],
+      "revealed": [],
+      "ground": 0,
+      "status": "running",
+      "facts": {
+        "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:dani_spoken": true,
+        "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:shed_seen": true,
+        "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:revealed": true,
+        "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:truth_book": true,
+        "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:ending": "e1",
+        "quest:gm:rpg_R48M2JXOvwkSae5_:act-main-1-1-1:liora_to_guild": true
+      }
+    },
+    "verdict": {
+      "coherence": 3,
+      "widening": 2,
+      "returning": null,
+      "earned": 4,
+      "craft": 3,
+      "weakness": "Only one act exists, so there is no widening or returning cast to judge; within that act the stakes stay small and personal, and the stage 2 and 3 ways are partly redundant (shed, tally book and witnessing overlap). Craft falls short of the benchmark: Tobb and Dani are good, but the investigation has few real approaches, little conditional progress, and no returning people.",
+      "not_judged": [
+        "epic_end_keeps_its_ties",
+        "hero_knows_enough_before_the_finale"
+      ],
+      "ms": 2744.6
+    },
+    "premises": [],
+    "growth": [],
+    "model_calls": 4
+  }
+}

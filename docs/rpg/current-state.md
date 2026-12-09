@@ -300,6 +300,31 @@ The four strict xfails in the playthrough suite:
   the starter town's 5 new-game openings, two of Vesper-9's, two of Aurelia's) should start on the arc's prologue
   elsewhere or keep its own seeds (a new owner question, in `main-story.md`); the demo beginning no main story is
   Claude's choice for the owner to confirm.
+  The finale gate, 2026-12-09: six runs of `scripts/rpg_arc_eval.py --to-finale` on Sonnet 5.5 (effort low), acts
+  only (`docs/measurements/rpg-main-story-finale-sonnet-run1..6-2026-12-09.json`). No run reached a finale, so the
+  finale criteria are still unjudged.
+  - Climb: runs 1 to 3 each wrote one act; runs 4 to 6 wrote 3, 2 and 5 acts. The furthest climb was Personal to
+    Local. Widening was judged 2-3 in every run: the acts circle one small village matter.
+  - Leaks: none in any run.
+  - Act call time: median 59-82 s, up to 99 s.
+  - Quality: coherence 3-4, earned 3-4, craft 3; returning 3, judged only in runs 4 to 6 (runs 1 to 3 had one act).
+  - Tries: three an act, except run 4, which had five.
+  - Why runs stalled: in runs 1 to 3, each retry was asked blind. Run 1 repeated a schedule step past midnight
+    written as 22 to 30, and run 2 repeated the companion giver (Liora) returning with nothing new (Q-109). Run 3's
+    three refusals were all different: a shield naming a relative no one had written, the endings, and a price.
+  - Fixes between runs:
+    - A step written past midnight is read as ending the next morning, if it lasts less than a day.
+    - The "comes back unchanged" refusal says how to mend it.
+    - The story writer's shield rule names what it may hold.
+    - A stalled thread keeps its last three refusal reasons (`refused`), and the next act or start call is told them.
+      A turn's report drops them, because a reason can name a hidden title or entry.
+  - Run 6, with the kept reasons: no refusal repeated within an act. Act 6 used its three tries on three different
+    refusals and was never written.
+  - The final wording of the "comes back unchanged" refusal (the person named once) has not been measured.
+  - Comparability: runs 4 to 6 measure the new behaviour and do not compare with runs 1 to 3.
+  - Liora returning unchanged was still the most common first-try refusal.
+  - Two owner questions came from the runs: whether a travelling companion needs a Q-109 change every act, and whether
+    an unknown shield should refuse the whole act or be dropped.
 
 ## Open engineering work
 

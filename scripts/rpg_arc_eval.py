@@ -6,8 +6,10 @@ The model gate then works on copies of that campaign in memory: no turn is playe
 1. **The act writer climbs.** The main thread is asked for act 1 at once (the prologue is skipped). Each act the
    writer (``arc_call.write_act``) writes is folded (``acts.fold_act``). A folded act is played through in memory,
    one turn a stage with its first way taken, through the turn's own steps (``_played``); the last stage's turn
-   asks for the next act. A refused act is asked again (at most ``TRIES`` times an act), with the check's
-   reason kept. The climb stops after an act at National, or ``ACTS_MOST`` acts. The force's ground is pushed to 3
+   asks for the next act. A refused act is asked again (at most ``TRIES`` times an act, or ``--tries``; play asks
+   again each day without limit), with the check's
+   reason kept. The climb stops after an act at National, or ``ACTS_MOST`` acts; with ``--to-finale`` it goes on
+   until a finale act is played or the thread's outer limit (``threads.MAX_ACTS``). The force's ground is pushed to 3
    after act 2 and to 6 after act 4, so the move writer (``write_move``, ``clock.fold_move``) is measured on a real
    story. Each act is checked for leaks: a secret of the world's in the prompt, the act's hidden truth or an
    unrevealed name of the story in the player's view or on the card.
@@ -18,7 +20,7 @@ The model gate then works on copies of that campaign in memory: no turn is playe
 4. **Quality.** A judge scores the climb 1-5 on the plan's rubric (coherence, widening stakes, returning people's
    changes, earned influence) and on craft against the benchmark (the Aurelia sample's acts 1 and 2, Q-122, given
    to it whole). The target is 4 or more on each; returning is left out when no one returns. The plan's two finale
-   criteria (the epic end's ties, the hero knowing enough) are not judged: the climb stops at National.
+   criteria (the epic end's ties, the hero knowing enough) are judged only when the climb reached a finale.
 
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
         python scripts/rpg_arc_eval.py --model sonnet --effort low --allow-database <db> \\
@@ -89,8 +91,15 @@ STORY: {story}
 Reply with JSON only: {{"coherence": n, "widening": n, "returning": n or null, "earned": n, "craft": n,
 "weakness": "..."}}"""
 # The plan's other two criteria (Q-117) need a climb to the finale: the epic end's ties to the ordinary beginning,
-# and whether the hero knows enough before the finale to understand its choices. The climb stops at National.
+# and whether the hero knows enough before the finale to understand its choices. Judged when a finale was played.
 NOT_JUDGED = ("epic_end_keeps_its_ties", "hero_knows_enough_before_the_finale")
+FINALE_RUBRIC = ("epic_ties", "knows_enough")
+FINALE_JUDGE = """The story reached its finale (the last act, marked "finale"). Also score, 1 to 5:
+EPIC_TIES: 1 the epic end forgets where the story began; 3 it names the first acts' people in passing; 5 the end
+changes the ordinary people and places of act 1, and the story's first stakes are answered in it.
+KNOWS_ENOUGH: 1 the finale's choice turns on things the hero was never shown; 3 some of it was revealed; 5 every side
+of the finale's choice was revealed in earlier acts, so the hero chooses knowingly.
+Add "epic_ties": n and "knows_enough": n to the JSON."""
 BENCHMARK = ROOT / "docs" / "rpg" / "design" / "main-story-sample-aurelia.md"
 
 
@@ -345,8 +354,8 @@ def _move(session_id: str, document: dict[str, Any], thread_id: str, ground: int
     return document, entry
 
 
-def climb(session_id: str, document: dict[str, Any], captured: Captured) -> tuple[list[dict[str, Any]],
-                                                                                 list[dict[str, Any]], dict[str, Any]]:
+def climb(session_id: str, document: dict[str, Any], captured: Captured, *,
+          to_finale: bool = False, tries: int = TRIES) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     from app.apps.rpg.foundation.state import changes as c
     from app.apps.rpg.narration.game_master import arc_call
     from app.apps.rpg.rules.arc import acts, threads
@@ -362,14 +371,14 @@ def climb(session_id: str, document: dict[str, Any], captured: Captured) -> tupl
     rows: list[dict[str, Any]] = []
     moves: list[dict[str, Any]] = []
     folded_acts = 0
-    while folded_acts < ACTS_MOST:
+    while folded_acts < (threads.MAX_ACTS if to_finale else ACTS_MOST):
         row = threads.thread(_sim(document), MAIN_THREAD) or {}
         wanted = _d(_d(row.get("wanted")).get("act"))
         if not wanted:
             break
         number, asked_at = int(wanted.get("act") or 0), int(wanted.get("revision") or 0)
         entry: dict[str, Any] = {"act": number, "tries": []}
-        for attempt in range(TRIES):
+        for attempt in range(tries):
             if attempt:  # asked again under a new revision, as the clock's daily retry does
                 revision += 1
                 asked_at = revision
@@ -408,6 +417,8 @@ def climb(session_id: str, document: dict[str, Any], captured: Captured) -> tupl
                 attempt_row["revealed_after"] = list(threads.revealed(threads.thread(_sim(document), MAIN_THREAD) or {}))
                 folded_acts += 1
                 break
+            if folded.changes:  # the stall, as play keeps it: the next try is told why this one was refused
+                document = _apply(document, list(folded.changes))
         rows.append(entry)
         if not any(attempt["folded"] for attempt in entry["tries"]):
             break
@@ -417,11 +428,19 @@ def climb(session_id: str, document: dict[str, Any], captured: Captured) -> tupl
             document, moved = _move(session_id, document, MAIN_THREAD, MOVES_AFTER[folded_acts], revision, captured,
                                     secrets)
             moves.append(moved)
-        if scope in {"national", "ancient", "epic"}:
+        if entry["tries"][-1].get("finale") or (scope in {"national", "ancient", "epic"} and not to_finale):
             break
     main = threads.thread(_sim(document), MAIN_THREAD) or {}
     return rows, moves, {"throughline": _d(main.get("throughline")), "record": main.get("record") or [],
-                         "revealed": main.get("revealed") or [], "ground": main.get("ground")}
+                         "revealed": main.get("revealed") or [], "ground": main.get("ground"),
+                         "status": main.get("status"), "facts": _world_facts(document)}
+
+
+def _world_facts(document: dict[str, Any]) -> dict[str, Any]:
+    """The world's facts after the climb (a finale's epic fact among them)."""
+    from app.apps.rpg.rules.consequences import world_facts
+
+    return {name: _d(fact).get("value") for name, fact in world_facts(_sim(document)).items()}
 
 
 def premises(session_id: str, document: dict[str, Any], captured: Captured) -> list[dict[str, Any]]:
@@ -506,25 +525,29 @@ def judge(provider: Any, climbed: list[dict[str, Any]], thread: dict[str, Any]) 
     from app.providers.base import ChatMessage
 
     acts_written = [attempt["package"] for entry in climbed for attempt in entry["tries"] if attempt["folded"]]
+    finale = any(package.get("finale") is True for package in acts_written)
     story = {"throughline": thread.get("throughline"),
-             "acts": [{key: package.get(key) for key in ("title", "scope", "premise", "stakes", "truth", "stages",
-                                                          "opposition", "returning", "endings")}
+             "acts": [{key: package.get(key) for key in ("title", "scope", "finale", "premise", "stakes", "truth",
+                                                          "stages", "opposition", "returning", "endings")}
                       for package in acts_written],
              # how each act went, as the record keeps it: the act writer wrote the next act from this
              "played": [{key: entry.get(key) for key in ("act", "title", "ways", "ending")}
                         for entry in thread.get("record") or () if isinstance(entry, dict) and entry.get("kind") == "act"]}
     prompt = JUDGE_PROMPT.format(story=json.dumps(story, ensure_ascii=False), benchmark=_benchmark())
+    if finale:
+        prompt += "\n" + FINALE_JUDGE
+    rubric = RUBRIC + (FINALE_RUBRIC if finale else ())
     started = time.perf_counter()
     try:
         raw = str(getattr(provider.chat_completion([ChatMessage(role="user", content=prompt)], stream=False),
                           "content", "") or "")
         match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
         verdict = _d(json.loads(match.group(0))) if match else {}
-        if not all(isinstance(verdict.get(key), (int, float)) for key in RUBRIC if key != "returning") or not (
+        if not all(isinstance(verdict.get(key), (int, float)) for key in rubric if key != "returning") or not (
                 verdict.get("returning") is None or isinstance(verdict.get("returning"), (int, float))):
             return {"failed": f"unreadable: {raw[:200]}", "ms": round((time.perf_counter() - started) * 1000, 1)}
-        return {**{key: verdict.get(key) for key in RUBRIC}, "weakness": str(verdict.get("weakness") or ""),
-                "not_judged": list(NOT_JUDGED),
+        return {**{key: verdict.get(key) for key in rubric}, "weakness": str(verdict.get("weakness") or ""),
+                "not_judged": [] if finale else list(NOT_JUDGED),
                 "ms": round((time.perf_counter() - started) * 1000, 1)}
     except Exception as exc:
         return {"failed": f"{type(exc).__name__}: {str(exc)[:200]}"}
@@ -578,11 +601,12 @@ def report(climbed: list[dict[str, Any]], moves: list[dict[str, Any]], started: 
                    "started": sum(row["started"] for row in grown),
                    "refusals": [row["refused"] for row in grown if row["grows"] and not row["started"]]},
         "quality": {**verdict, "passed": "failed" not in verdict and all(
-            (verdict.get(key) or 0) >= 4 for key in RUBRIC if not (key == "returning" and verdict.get(key) is None))},
+            (verdict.get(key) or 0) >= 4 for key in (*RUBRIC, *(key for key in FINALE_RUBRIC if key in verdict))
+            if not (key == "returning" and verdict.get(key) is None))},
     }
 
 
-def run(model: str, effort: str, *, only: str = "") -> dict[str, Any]:
+def run(model: str, effort: str, *, only: str = "", to_finale: bool = False, tries: int = TRIES) -> dict[str, Any]:
     from app.apps.rpg.foundation import provider_access
     from app.providers import service as provider_service
 
@@ -606,7 +630,8 @@ def run(model: str, effort: str, *, only: str = "") -> dict[str, Any]:
     started: list[dict[str, Any]] = []
     grown: list[dict[str, Any]] = []
     if only in ("", "acts"):
-        climbed, moves, thread = climb(session_id, copy.deepcopy(document), captured)
+        climbed, moves, thread = climb(session_id, copy.deepcopy(document), captured, to_finale=to_finale,
+                                       tries=tries)
         if any(attempt["folded"] for entry in climbed for attempt in entry["tries"]):
             verdict = judge(counting.inner, climbed, thread)
             print(f"[judge] {verdict}", flush=True)
@@ -623,6 +648,8 @@ def main() -> None:
     parser.add_argument("--model", default="sonnet")  # owner, 2026-12-09: the main story is written by Sonnet 5.5
     parser.add_argument("--effort", default="low", choices=("", "low", "medium", "high", "xhigh", "max"))
     parser.add_argument("--only", default="", choices=("", "acts", "premises", "growth"))
+    parser.add_argument("--to-finale", action="store_true", help="climb past National to a finale act")
+    parser.add_argument("--tries", type=int, default=TRIES, help="tries an act before the climb stops")
     parser.add_argument("--allow-database", default="")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -630,10 +657,12 @@ def main() -> None:
     worlds.require_disposable_database(args.allow_database)
     worlds.bootstrap()
     started = time.perf_counter()
-    played = run(args.model, args.effort, only=args.only)
+    played = run(args.model, args.effort, only=args.only, to_finale=args.to_finale,
+                 tries=args.tries)
     summary = report(played["climbed"], played["moves"], played["premises"], played["growth"], played["verdict"])
     result = {"schema_version": 1, "measurement": "RPG main story writers (main-story.md, model gates)",
               "measured_on": date.today().isoformat(), "provider": {"model": args.model, "effort": args.effort},
+              "tries": args.tries, "to_finale": args.to_finale,
               "elapsed_s": round(time.perf_counter() - started, 1), **summary, "rows": played}
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

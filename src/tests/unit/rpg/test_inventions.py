@@ -48,6 +48,23 @@ def test_an_invented_person_lives_in_the_world_and_keeps_their_day() -> None:
     assert layer["family"] == "person" and layer["provenance"]["reason"] == "the village needs a messenger"
 
 
+def test_a_step_written_on_past_midnight_ends_the_morning_after() -> None:
+    """The act writer (Sonnet 5.5, 2026-12-09) wrote a night as 22 to 30: it is read as 22 to 6, which wraps."""
+    night = [{"from_hour": 6, "to_hour": 22, "location_id": VILLAGE, "activity": "keeping the toll"},
+             {"from_hour": 22, "to_hour": 30, "location_id": VILLAGE, "activity": "sleeping by the fire"}]
+    document, made = _played(_document(), {
+        "family": "person", "name": "Pell Marrow", "description": "A toll keeper at the ford.",
+        "play": {"location_id": VILLAGE, "role": "toll keeper", "schedule": night}, "reason": "the ford needs a keeper"})
+    schedule = inventions(document["simulation_state"])[made[0].entry_id]["play"]["schedule"]
+    assert [(step["from_hour"], step["to_hour"]) for step in schedule] == [(6, 22), (22, 6)]
+    for start, end in ((22, 48), (2, 30)):  # past the next day, and longer than a day (2 to 30 is not 2 to 6)
+        refused = fold_invention(_document(), {
+            "family": "person", "name": "Pell Marrow", "description": "A toll keeper at the ford.",
+            "play": {"location_id": VILLAGE, "schedule": [{"from_hour": start, "to_hour": end, "location_id": VILLAGE}]},
+            "reason": "the ford needs a keeper"})
+        assert "hour range" in refused.refused, (start, end)
+
+
 def test_an_invented_item_can_lie_somewhere_or_be_sold_within_the_levels_budget() -> None:
     blade = {"family": "item", "name": "Ashen Fang", "description": "A short blade gone grey with old fire.",
              "play": {"type": "weapon", "equipment": {"slot": "main_hand", "stats": {"damage_min": 1, "damage_max": 3}},

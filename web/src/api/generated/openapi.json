@@ -2895,7 +2895,7 @@
       },
       "ArcStalled": {
         "additionalProperties": false,
-        "description": "A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries.",
+        "description": "A thread whose writing job failed (section 3): its clock stands; ``failed_days`` counts the retries.\n``refused`` is why the checks refused what the writer wrote, its last three tries' reasons (a try whose call\nfailed adds none): the next try is told them, as a failed line is asked again with its reason. A turn's report\ncarries a stall without them (``public_arc_change``).",
         "properties": {
           "failed_days": {
             "minimum": 1,
@@ -2906,6 +2906,12 @@
             "minimum": 0,
             "title": "Minute",
             "type": "integer"
+          },
+          "refused": {
+            "default": "",
+            "maxLength": 1200,
+            "title": "Refused",
+            "type": "string"
           },
           "thread_id": {
             "maxLength": 120,
@@ -2924,7 +2930,8 @@
           "thread_id",
           "failed_days",
           "minute",
-          "type"
+          "type",
+          "refused"
         ],
         "title": "ArcStalled",
         "type": "object"
@@ -3092,6 +3099,179 @@
           "told"
         ],
         "title": "AreaDetailed",
+        "type": "object"
+      },
+      "AskClosed": {
+        "additionalProperties": false,
+        "description": "An ask done with ungranted: lapsed (a fact's, at the day's end), void (the person gone from the world), moot\n(its way no longer open) or not needed (they now give) (real-people.md, 2).",
+        "properties": {
+          "ask_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Ask Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "lapsed",
+              "void",
+              "moot",
+              "not_needed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "ask_closed",
+            "default": "ask_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ask_id",
+          "reason",
+          "type"
+        ],
+        "title": "AskClosed",
+        "type": "object"
+      },
+      "AskGranted": {
+        "additionalProperties": false,
+        "description": "A met ask granted: the fact told, or the way's step done (real-people.md, 2).",
+        "properties": {
+          "ask_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Ask Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ask_granted",
+            "default": "ask_granted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ask_id",
+          "type"
+        ],
+        "title": "AskGranted",
+        "type": "object"
+      },
+      "AskMade": {
+        "additionalProperties": false,
+        "description": "What a person wants before they tell or do something that costs them (real-people.md, 2): its terms, fixed\nwhen it is made (``ways``: ``coin`` in copper, ``checks`` by kind with their difficulty, version 2's ``buy`` and\n``favour``).",
+        "properties": {
+          "about": {
+            "default": "",
+            "maxLength": 300,
+            "title": "About",
+            "type": "string"
+          },
+          "ask_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Ask Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "kind": {
+            "enum": [
+              "fact",
+              "way"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "made_at": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Made At",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          },
+          "type": {
+            "const": "ask_made",
+            "default": "ask_made",
+            "title": "Type",
+            "type": "string"
+          },
+          "ways": {
+            "additionalProperties": true,
+            "title": "Ways",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ask_id",
+          "npc_id",
+          "subject",
+          "kind",
+          "type",
+          "about",
+          "made_at"
+        ],
+        "title": "AskMade",
+        "type": "object"
+      },
+      "AskMet": {
+        "additionalProperties": false,
+        "description": "An ask met: paid, or a check aimed at it won (real-people.md, 2). The person grants it on the hero's next\nline to them.",
+        "properties": {
+          "ask_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Ask Id",
+            "type": "string"
+          },
+          "met_at": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Met At",
+            "type": "integer"
+          },
+          "type": {
+            "const": "ask_met",
+            "default": "ask_met",
+            "title": "Type",
+            "type": "string"
+          },
+          "way": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ask_id",
+          "way",
+          "type",
+          "met_at"
+        ],
+        "title": "AskMet",
         "type": "object"
       },
       "AssetClass": {
@@ -11211,6 +11391,11 @@
         "additionalProperties": false,
         "description": "A check outside a fight (checks.md): the roll against the difficulty, and its band.",
         "properties": {
+          "ask_id": {
+            "default": "",
+            "title": "Ask Id",
+            "type": "string"
+          },
           "band": {
             "enum": [
               "strong",
@@ -11262,6 +11447,11 @@
             "title": "Skill",
             "type": "string"
           },
+          "subject": {
+            "default": "",
+            "title": "Subject",
+            "type": "string"
+          },
           "target_id": {
             "default": "",
             "title": "Target Id",
@@ -11291,7 +11481,9 @@
           "difficulty",
           "margin",
           "skill",
-          "minute"
+          "minute",
+          "ask_id",
+          "subject"
         ],
         "title": "CheckResolved",
         "type": "object"
@@ -12898,6 +13090,35 @@
           "portfolio_e"
         ],
         "title": "ConfirmationRunResult",
+        "type": "object"
+      },
+      "ConversationEnded": {
+        "additionalProperties": false,
+        "description": "A person who won't hear another word from the hero until ``until`` (a campaign minute: the next day's start).",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "conversation_ended",
+            "default": "conversation_ended",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "npc_id",
+          "until",
+          "type"
+        ],
+        "title": "ConversationEnded",
         "type": "object"
       },
       "CopilotAction": {
@@ -30264,6 +30485,15 @@
       "KnowledgeFact": {
         "additionalProperties": false,
         "properties": {
+          "concerns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Concerns",
+            "type": "array"
+          },
           "fact_id": {
             "minLength": 1,
             "title": "Fact Id",
@@ -30315,6 +30545,19 @@
             "minimum": 0,
             "title": "Trust Needed",
             "type": "integer"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 2,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
           }
         },
         "required": [
@@ -30323,7 +30566,8 @@
           "shares",
           "trust_needed",
           "topics",
-          "hook"
+          "hook",
+          "concerns"
         ],
         "title": "KnowledgeFact",
         "type": "object"
@@ -33847,6 +34091,60 @@
           "document_id"
         ],
         "title": "LoreRegenerationRequest",
+        "type": "object"
+      },
+      "MannerLanded": {
+        "additionalProperties": false,
+        "description": "How the hero's manner landed with a person today (real-people.md, 4, version 2): counted once per approach a\nday, the day's total capped.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "manner": {
+            "enum": [
+              "polite",
+              "rude",
+              "flattering",
+              "flirting",
+              "joking",
+              "honest",
+              "blunt",
+              "generous",
+              "pushy",
+              "threatening",
+              "plain"
+            ],
+            "title": "Manner",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "points": {
+            "maximum": 3,
+            "minimum": -3,
+            "title": "Points",
+            "type": "integer"
+          },
+          "type": {
+            "const": "manner_landed",
+            "default": "manner_landed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "manner",
+          "points",
+          "day",
+          "type"
+        ],
+        "title": "MannerLanded",
         "type": "object"
       },
       "MapContentIssueResponse": {
@@ -43576,6 +43874,44 @@
         "title": "PersonDeepened",
         "type": "object"
       },
+      "PersonProfiled": {
+        "additionalProperties": false,
+        "description": "Who a person is, come into the campaign once (real-people.md, 1): their bio, temperament, interests, values,\nwhom they shield, manner and what they want, from the world's store. A second is refused.",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "profile": {
+            "additionalProperties": true,
+            "title": "Profile",
+            "type": "object"
+          },
+          "provenance": {
+            "default": "generated",
+            "enum": [
+              "authored",
+              "generated"
+            ],
+            "title": "Provenance",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_profiled",
+            "default": "person_profiled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "provenance"
+        ],
+        "title": "PersonProfiled",
+        "type": "object"
+      },
       "PersonWhereabouts": {
         "additionalProperties": false,
         "properties": {
@@ -49027,8 +49363,22 @@
       },
       "QuestWay": {
         "additionalProperties": false,
-        "description": "One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts\nit leaves.",
+        "description": "One way to do a step: all of its conditions, what is told when it is taken (an ending's branch), and the facts\nit leaves. Its marks (real-people.md, 3), kept only when set: what it ``needs`` of the one person it talks to\n(who may want something first), how much (``weight``), whether that person was told to do it (``arranged``) or\nsomeone sent the hero (``sent_by``), the items it hands over (``gives``) and their ``price``, and whom it bears\non (``concerns``).",
         "properties": {
+          "arranged": {
+            "default": false,
+            "title": "Arranged",
+            "type": "boolean"
+          },
+          "concerns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Concerns",
+            "type": "array"
+          },
           "conditions": {
             "items": {
               "$ref": "#/components/schemas/QuestCondition"
@@ -49037,6 +49387,48 @@
             "minItems": 1,
             "title": "Conditions",
             "type": "array"
+          },
+          "gives": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Gives",
+            "type": "array"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "enum": [
+                  "information",
+                  "work",
+                  "access",
+                  "item"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Price"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sent_by": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Sent By",
+            "type": "string"
           },
           "sets": {
             "default": [],
@@ -49052,12 +49444,29 @@
             "maxLength": 600,
             "title": "Told",
             "type": "string"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 2,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
           }
         },
         "required": [
           "conditions",
           "told",
-          "sets"
+          "sets",
+          "arranged",
+          "sent_by",
+          "gives",
+          "concerns"
         ],
         "title": "QuestWay",
         "type": "object"
@@ -74905,6 +75314,45 @@
         "title": "TaskRevision",
         "type": "object"
       },
+      "ThreatAnswered": {
+        "additionalProperties": false,
+        "description": "A threat that went wrong, and how the person answered it (real-people.md, 4, Q-137).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reaction": {
+            "enum": [
+              "attack",
+              "guard",
+              "ended"
+            ],
+            "title": "Reaction",
+            "type": "string"
+          },
+          "type": {
+            "const": "threat_answered",
+            "default": "threat_answered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "reaction",
+          "day",
+          "type"
+        ],
+        "title": "ThreatAnswered",
+        "type": "object"
+      },
       "TimeAdvanced": {
         "additionalProperties": false,
         "description": "The turn's ticks of the campaign clock, and the in-game minutes they took (the world tick moves the clock).",
@@ -79109,6 +79557,10 @@
                   "arc_woke": "#/components/schemas/ArcWoke",
                   "arc_woven": "#/components/schemas/ArcWoven",
                   "area_detailed": "#/components/schemas/AreaDetailed",
+                  "ask_closed": "#/components/schemas/AskClosed",
+                  "ask_granted": "#/components/schemas/AskGranted",
+                  "ask_made": "#/components/schemas/AskMade",
+                  "ask_met": "#/components/schemas/AskMet",
                   "attributes_worn": "#/components/schemas/AttributesWorn",
                   "augment_installed": "#/components/schemas/AugmentInstalled",
                   "augment_removed": "#/components/schemas/AugmentRemoved",
@@ -79125,6 +79577,7 @@
                   "companion_left": "#/components/schemas/CompanionLeft",
                   "companion_ordered": "#/components/schemas/CompanionOrdered",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
+                  "conversation_ended": "#/components/schemas/ConversationEnded",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
                   "direction_answered": "#/components/schemas/DirectionAnswered",
@@ -79167,12 +79620,14 @@
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
                   "location_changed": "#/components/schemas/LocationChanged",
+                  "manner_landed": "#/components/schemas/MannerLanded",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
                   "person_deepened": "#/components/schemas/PersonDeepened",
+                  "person_profiled": "#/components/schemas/PersonProfiled",
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "points_refunded": "#/components/schemas/PointsRefunded",
                   "points_spent": "#/components/schemas/PointsSpent",
@@ -79205,6 +79660,7 @@
                   "skill_progressed": "#/components/schemas/SkillProgressed",
                   "standing_changed": "#/components/schemas/StandingChanged",
                   "stock_taken": "#/components/schemas/StockTaken",
+                  "threat_answered": "#/components/schemas/ThreatAnswered",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "turn_counted": "#/components/schemas/TurnCounted",
@@ -79497,6 +79953,30 @@
                 },
                 {
                   "$ref": "#/components/schemas/PersonDeepened"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonProfiled"
+                },
+                {
+                  "$ref": "#/components/schemas/AskMade"
+                },
+                {
+                  "$ref": "#/components/schemas/AskMet"
+                },
+                {
+                  "$ref": "#/components/schemas/AskGranted"
+                },
+                {
+                  "$ref": "#/components/schemas/AskClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/MannerLanded"
+                },
+                {
+                  "$ref": "#/components/schemas/ThreatAnswered"
+                },
+                {
+                  "$ref": "#/components/schemas/ConversationEnded"
                 },
                 {
                   "$ref": "#/components/schemas/PointsRefunded"

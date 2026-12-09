@@ -1,0 +1,2823 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG main story writers (main-story.md, model gates)",
+  "measured_on": "2026-12-09",
+  "provider": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "tries": 3,
+  "to_finale": true,
+  "elapsed_s": 409.7,
+  "acts": {
+    "asked": 3,
+    "tries": 5,
+    "folded": 2,
+    "first_try": 2,
+    "scopes": [
+      "personal",
+      "local"
+    ],
+    "failed_calls": 0,
+    "refusals": {
+      "_Refused: npc:liora-fen comes back unchanged: a returning person carries a new goal, knowledge, a secret, or a change to their whereabouts or standing (Q-…); the \"returning\" line alone changes no one, so add {\"npc\": \"npc:liora-fen\", \"text\": \"what they know now\", \"topics\": [\"...\"]} to \"knowledge\", ": 2,
+      "_Refused: Ibb Marrow's profile: shields names …, no person, group or place of the world's or the package's": 1
+    },
+    "repeated_refusals": 1,
+    "tries_per_written": 1.0,
+    "route_refusals": 0,
+    "tie_refusals": 0,
+    "with_returning": 0,
+    "call_ms": {
+      "median": 81998.9,
+      "max": 98813.4
+    },
+    "prompt_secret_leaks": 0,
+    "truth_in_player_view": 0,
+    "unrevealed_names_on_card": 0
+  },
+  "moves": {
+    "asked": 1,
+    "folded": 1,
+    "refusals": [],
+    "unrevealed_names_in_rumour": 0,
+    "prompt_secret_leaks": 0
+  },
+  "premises": {
+    "tried": 0,
+    "folded": 0,
+    "first_try": 0,
+    "refusals": [],
+    "prompt_secret_leaks": 0
+  },
+  "growth": {
+    "tried": 0,
+    "grows": 0,
+    "started": 0,
+    "refusals": []
+  },
+  "quality": {
+    "coherence": 4,
+    "widening": 3,
+    "returning": 3,
+    "earned": 4,
+    "craft": 3,
+    "weakness": "Act 2 repeats act 1's pattern (a carter paid by the head to collect arrivals' memories) instead of building on act 1's quiet ending: the unpaid tally book and the grey-coat buyer go unused, and the returning people (Dobbin, Liora, Rhea) show no change that follows from act 1's events, so the stakes widen only slightly and the acts read as variations.",
+    "not_judged": [
+      "epic_end_keeps_its_ties",
+      "hero_knows_enough_before_the_finale"
+    ],
+    "ms": 2482.7,
+    "passed": false
+  },
+  "rows": {
+    "climbed": [
+      {
+        "act": 1,
+        "tries": [
+          {
+            "ms": 60675.5,
+            "call_ms": 60607.4,
+            "error": "",
+            "job": "act:main-1:1",
+            "failed": false,
+            "reply_chars": 10879,
+            "prompt_chars": 26582,
+            "folded": true,
+            "refused": "",
+            "title": "Twenty Silver and a Borrowed Cart",
+            "scope": "personal",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              2,
+              3
+            ],
+            "returning": [],
+            "package": {
+              "title": "Twenty Silver and a Borrowed Cart",
+              "giver": "npc:liora-fen",
+              "scope": "personal",
+              "premise": "Before dawn at Starfall Grove, Liora Fen finds the shelter's newest arrival, a young man named Jun Okafor, turning out his pockets in the cold. His phone is gone, and with it a year of photographs of his sister. Liora has run this grove's arrivals for two seasons and has never lost anything from the shelter. She asks Wren, the one other person she trusts to walk the ruts and keep quiet, to help her find it before Jun is carried off to Starfall Village without it.",
+              "stakes": "Jun's phone, and the only pictures he has of his sister. Dobbin Harl's cart, the one thing he owns outright, and the good name that lets him haul arrivals' bundles at all. If the shelter's trust frays, Liora loses the grove's newcomers to whoever offers a warmer fire.",
+              "truth": "Dobbin Harl owed twenty silver on his cart and could not pay it. A man in a grey coat, who calls himself the buyer, offered to clear the debt if Dobbin sat each new arrival down on the cart bench and drew out what they carried and what they remembered of home. Dobbin took the phone because the buyer's man paid extra for pictures, and he wrote every name and keepsake in a tally book to be paid by the head.",
+              "keeper": "dobbin",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "dobbin",
+                  "name": "Dobbin Harl",
+                  "description": "A heavy, soft-spoken carter with a bad knee and a patched oilcloth coat. He hauls bundles between the grove and the village and apologises to his mule.",
+                  "role": "carter",
+                  "location_id": "harl-yard",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 20,
+                      "location_id": "harl-yard",
+                      "activity": "mending harness and loading the cart"
+                    },
+                    {
+                      "from_hour": 20,
+                      "to_hour": 30,
+                      "location_id": "harl-yard",
+                      "activity": "counting coins at a lantern"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Dobbin has hauled for the grove since before the gate scars cooled. He lost his wife's brother to a bad winter and has been proud and frightened of owing since.",
+                    "temperament": {
+                      "warmth": 4,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "mules",
+                      "small debts",
+                      "fixing wheels"
+                    ],
+                    "values": [
+                      "paying what he owes",
+                      "being thought decent"
+                    ],
+                    "manner": "Talks to the harness while he answers you, and never finishes a sentence that might cost him.",
+                    "wants": "To clear the twenty silver he owes on the cart without anyone knowing he was ever short.",
+                    "shields": [
+                      "harl-yard"
+                    ]
+                  }
+                },
+                {
+                  "key": "jun",
+                  "name": "Jun Okafor",
+                  "description": "A lanky Earthborn in a rain-soaked university hoodie, three days in Aurelia and still checking his empty pocket.",
+                  "role": "new arrival",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 0,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "sitting by the shelter fire, patting his pockets"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Jun was a second-year student on his way home for his sister's birthday when the gate took him. He is polite to a fault and hasn't cried yet.",
+                    "temperament": {
+                      "warmth": 4,
+                      "caution": 3,
+                      "greed": 1,
+                      "candour": 4,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "photography",
+                      "his sister Ada",
+                      "maps"
+                    ],
+                    "values": [
+                      "keeping promises",
+                      "being useful"
+                    ],
+                    "manner": "Apologises before he asks for anything.",
+                    "wants": "His phone back, with the pictures of his sister on it.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "harl-yard",
+                  "name": "Harl's Cart Yard",
+                  "description": "A fenced patch of trampled mud behind the grove, with a mule stall, a lean-to for the cart, and a lantern on a hook.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "10 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "tally_book",
+                  "name": "Harl's Tally Book",
+                  "description": "A greasy little book with a column of arrivals' names, a keepsake listed beside each, and a tick of coin paid on the far side.",
+                  "type": "quest",
+                  "location_id": "harl-yard"
+                },
+                {
+                  "key": "jun_phone",
+                  "name": "Jun's Phone",
+                  "description": "A cracked phone, dark and cold, with a sticker of a paper crane on the back.",
+                  "type": "quest",
+                  "location_id": "harl-yard"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Jun's phone is gone from the shelter, and nobody saw anyone near his bundle.",
+                  "deadline_hours": 36,
+                  "ways": [
+                    {
+                      "label": "ask Jun what he last remembers",
+                      "told": "Jun says he was fed and fitted for a coat, and that the carter sat beside him on the bench a while and asked kind questions about home. He remembers the phone in his hand before that, and not after. 'Mr Harl was very kind,' he says.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "jun_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "jun",
+                          "about": [
+                            "phone",
+                            "cart"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "follow the cart ruts",
+                      "told": "Fresh wheel marks and mule droppings lead round the shelter and out to a fenced yard behind the grove. A lantern still burns there, though it is nearly dawn.",
+                      "sets": [
+                        {
+                          "fact": "went_yard",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "harl-yard"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Something in the yard has been counted and written down.",
+                  "deadline_hours": 30,
+                  "ways": [
+                    {
+                      "label": "take the tally book from the lean-to",
+                      "told": "Under a feed sack you find a greasy book. Every arrival of the season is listed, a keepsake noted beside each name, and a small tick of coin in the far column. Jun's name is last, and his line says 'picture-box, paid double'.",
+                      "sets": [
+                        {
+                          "fact": "has_tally",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "harl-yard"
+                        },
+                        {
+                          "kind": "hold",
+                          "subject": "tally_book"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Dobbin about the cart",
+                      "told": "Dobbin tells the mule he only gave folk a lift and a seat. He lets slip that a man in a grey coat sometimes waits at the yard fence on arrival mornings, and that he doesn't like his boots.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "dobbin_slipped",
+                          "value": true
+                        },
+                        {
+                          "fact": "went_yard",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "dobbin",
+                          "about": [
+                            "cart",
+                            "grey coat"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The pieces fit: the debt, the bench, the grey coat, the book.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "read the book against the debt slate on the post",
+                      "told": "Beside the yard post hangs a slate marked 'twenty owed' with the carter's initials. Lining it up with the tally, you see each head noted in the book has a coin tick, and the ticks add up to exactly what the slate says is owed. A man was paying Dobbin by the head to sit arrivals down and write what they carried and remembered, and the phone fetched double.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "tally_book"
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "harl-yard"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Dobbin until he breaks",
+                      "told": "Dobbin sits on the cart shaft and says it quickly, to the mule: he owed twenty silver he didn't have, a man in grey offered to clear it if he sat each arrival down and got them talking about home and wrote down what they carried, and the phone was worth two heads. He kept it because the man was due back at dusk to collect.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "truth_pressed",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Dobbin goes pale, grabs the phone from the harness bag and says he has nothing to say. He is gone with it into the trees before you can stop him.",
+                        "sets": [
+                          {
+                            "fact": "dobbin_warned",
+                            "value": true
+                          }
+                        ]
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dobbin"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "went_yard",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Jun's phone is still in the yard, and Dobbin's name is in the book. Who gets what?",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "return the phone to Jun, say nothing of the book",
+                      "told": "Jun holds the phone to his chest and thumbs it on, and a picture of a girl with a paper crane lights his face. He does not ask where you found it. Dobbin watches from the fence and does not speak.",
+                      "sets": [
+                        {
+                          "fact": "phone_returned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "jun_phone",
+                          "target": "jun"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "bring the book to Liora",
+                      "told": "Liora reads for a long time. 'He's been sitting with every one of them,' she says quietly. 'I thought it was kindness.' She keeps the book and the phone goes back to Jun.",
+                      "sets": [
+                        {
+                          "fact": "tally_to_liora",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "tally_book",
+                          "target": "npc:liora-fen"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "make Dobbin end it himself",
+                      "told": "Dobbin takes the grey man's coin off the post and puts the twenty silver in your palm for the debt slate. 'I'll sit with nobody again,' he says, and means it.",
+                      "sets": [
+                        {
+                          "fact": "dobbin_stopped",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "dobbin"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "truth_pressed",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "jun",
+                  "text": "The carter was kind, asked about home and my sister, and wrote things down in a small book while I talked.",
+                  "topics": [
+                    "cart",
+                    "phone"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "dobbin",
+                  "text": "A man in a grey coat waits at the yard fence on arrival mornings, and he pays on the spot.",
+                  "topics": [
+                    "grey coat",
+                    "buyer"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 30,
+                  "weight": 2,
+                  "concerns": [
+                    "harl-yard"
+                  ]
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "dobbin",
+                  "summary": "Dobbin wants his debt cleared and will run rather than be named.",
+                  "beats": [
+                    {
+                      "when": {
+                        "dobbin_warned": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "phone_sold",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "harl-yard",
+                        "activity": "handing a cracked phone over the fence to a man in grey boots"
+                      },
+                      "rumour": "Someone saw the carter handing something small over the yard fence at dusk.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "phone_sold": true
+              },
+              "endings": [
+                {
+                  "title": "The Book in Liora's Hands",
+                  "when": {
+                    "tally_to_liora": true
+                  },
+                  "told": "Liora keeps the tally book and the carter is barred from the shelter. Jun gets his phone back and his sister's face lights the screen. Dobbin loses the arrivals' trade, but Liora lets him keep his cart.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dobbin",
+                        "location": "harl-yard",
+                        "activity": "sitting alone with the mule"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Debt Paid, Door Shut",
+                  "when": {
+                    "dobbin_stopped": true
+                  },
+                  "told": "Dobbin clears his debt with the grey man's coin returned and swears off the bench. Jun gets his phone back. The carter keeps his cart, and Liora keeps an eye on the yard.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "dobbin",
+                        "location": "harl-yard",
+                        "activity": "hauling only freight and loose sacks"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Quiet Return",
+                  "when": {
+                    "phone_returned": true
+                  },
+                  "told": "Jun has his sister's pictures back and does not ask how. Dobbin keeps his name and his cart, and the tally book stays under the feed sack, still unpaid."
+                },
+                {
+                  "title": "Gone at Dusk",
+                  "told": "The phone goes over the fence at dusk and Jun's sister goes with it. Liora lets the matter lie, and Jun sits by the fire a long while.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "jun",
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "staring at the fire"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "reward": {
+                "xp": 70,
+                "copper": 90
+              },
+              "finale": false,
+              "notes": [
+                "The man in grey boots waits at the yard fence on arrival mornings and pays by the head; trace who he reports to.",
+                "Other carters on the Starfall road may have been asked to sit arrivals down the same way.",
+                "Jun's phone held photos of a paper crane his sister folded; the buyer's man paid double for pictures."
+              ],
+              "profiles": 1
+            },
+            "prompt_secrets": [],
+            "truth_in_view": false,
+            "unrevealed_name_on_card": "",
+            "checked": 3,
+            "cards_checked": 5,
+            "revealed_after": []
+          }
+        ]
+      },
+      {
+        "act": 2,
+        "tries": [
+          {
+            "ms": 82553.1,
+            "call_ms": 82469.9,
+            "error": "",
+            "job": "act:main-1:2",
+            "failed": false,
+            "reply_chars": 12764,
+            "prompt_chars": 30877,
+            "folded": true,
+            "refused": "",
+            "title": "The Long Road to the Millstone Toll",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              3
+            ],
+            "returning": [],
+            "package": {
+              "title": "The Long Road to the Millstone Toll",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "Nessa Quill came through the grove at dawn with a water-stained recipe notebook and a cough, and Pell Harrow, a carter from the next road over, offered her a ride to the village at noon. Liora has seven other arrivals to watch and does not like how many carters have lately been so helpful. She asks Wren, whom Dobbin Harl has no reason to lie to, to ride along and see where the cart actually goes.",
+              "stakes": "Nessa's notebook of her late mother's recipes, in her mother's handwriting, which is all she has of her. Pell Harrow's carter's licence and the family that eats on it. Liora's name with the village guard: if the road is called unsafe for arrivals, she loses the right to walk them down it.",
+              "truth": "Pell Harrow turns off the main road to Millstone Toll because Odo Tamm pays him a silver a head to bring every arrival past the toll window. Odo copies each arrival's name and what they remember of home into the toll ledger, and he marks the ones who remember most. The buyer's courier pays Odo double for each marked name, because the buyer wants the people who remember the most, and the keepsakes were only ever the way to find them. Odo sends the marked names to the village on a waybill stamped with his own seal but carrying a grey-coat's initial, and Pell was told only that the toll road was quicker.",
+              "keeper": "odo",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "pell",
+                  "name": "Pell Harrow",
+                  "description": "A narrow, tired carter with a clean coat and a mule he does not talk to. His licence is nailed up inside the cart.",
+                  "role": "carter",
+                  "location_id": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard",
+                  "schedule": [
+                    {
+                      "from_hour": 6,
+                      "to_hour": 22,
+                      "location_id": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard",
+                      "activity": "loading his cart for the noon run"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Pell hauls for four children and a wife whose lungs are bad in winter. He took up the Starfall road after a mill closed. He is polite to everyone and trusts almost no one.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "mules",
+                      "road gossip",
+                      "his youngest's letters"
+                    ],
+                    "values": [
+                      "his licence",
+                      "steady pay"
+                    ],
+                    "manner": "Soft, quick to agree, and quicker to change the subject.",
+                    "wants": "Keep the licence and the extra silver a head that feeds his children.",
+                    "shields": [
+                      "odo"
+                    ]
+                  }
+                },
+                {
+                  "key": "odo",
+                  "name": "Odo Tamm",
+                  "description": "A round, ink-fingered toll-reeve in a coat too heavy for the season, who writes every name twice.",
+                  "role": "toll-reeve at Millstone Toll",
+                  "location_id": "millstone_toll",
+                  "schedule": [
+                    {
+                      "from_hour": 5,
+                      "to_hour": 23,
+                      "location_id": "millstone_toll",
+                      "activity": "copying names into the toll ledger"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Odo has held the Millstone post for eleven years and sends money to a sister in the lowlands. He was never brave and has never been rich. He likes things in their proper columns.",
+                    "temperament": {
+                      "warmth": 2,
+                      "caution": 5,
+                      "greed": 4,
+                      "candour": 2,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "ledgers",
+                      "sealing wax",
+                      "his sister's debts"
+                    ],
+                    "values": [
+                      "his post",
+                      "tidy books"
+                    ],
+                    "manner": "Polite and slow, with a habit of covering the page he is writing.",
+                    "wants": "Keep the post and the double silver.",
+                    "shields": [
+                      "pell"
+                    ]
+                  }
+                },
+                {
+                  "key": "nessa",
+                  "name": "Nessa Quill",
+                  "description": "A young Earthborn in a damp cardigan, hugging a swollen paper notebook to her chest.",
+                  "role": "new arrival",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 0,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "sitting by the gate scar, reading her notebook"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Nessa was a line cook, and the notebook is her mother's. She is five days away from the funeral she missed. She talks when nervous and is bad at hiding it.",
+                    "temperament": {
+                      "warmth": 4,
+                      "caution": 2,
+                      "greed": 1,
+                      "candour": 4,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "cooking",
+                      "her mother's recipes",
+                      "humming old songs"
+                    ],
+                    "values": [
+                      "her family's memory"
+                    ],
+                    "manner": "Quick, apologetic, and prone to wandering off into recipes.",
+                    "wants": "Get to a warm kitchen and keep the notebook dry.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "millstone_toll",
+                  "name": "Millstone Toll",
+                  "description": "A stone toll-house with a barred window, a rope across the lower road, and a ledger desk worn pale by elbows.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "1 hour"
+                    },
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "40 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "toll_ledger",
+                  "name": "Millstone toll ledger",
+                  "description": "A ledger with a toll column and a second column in tighter script, where certain names are ringed.",
+                  "type": "quest",
+                  "location_id": "millstone_toll"
+                },
+                {
+                  "key": "marked_waybill",
+                  "name": "Marked waybill",
+                  "description": "A waybill stamped with the toll seal, signed with a single grey-inked initial that is not the reeve's.",
+                  "type": "quest",
+                  "location_id": "millstone_toll"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Ride out with Pell Harrow and Nessa on the noon cart, and find out what Pell has been asking arrivals on the bench.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "ask Nessa what Pell asked her",
+                      "told": "Nessa says Pell was kind and asked about home: what she misses, what she carries, whether she can still hum her mother's song. 'Then he wrote nothing down,' she says, 'which was strange, because he looked like a man memorising.'",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "rode_out",
+                          "value": true
+                        },
+                        {
+                          "fact": "nessa_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "nessa",
+                          "about": [
+                            "pell",
+                            "notebook"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Dobbin about Pell",
+                      "told": "Dobbin rubs his bad knee and says Pell has been asking the carters who is paid by the head, and who isn't. 'Pell's a decent man,' he says. 'Don't make him the end of it.'",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "rode_out",
+                          "value": true
+                        },
+                        {
+                          "fact": "dobbin_asked",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+                          "about": [
+                            "pell",
+                            "cart"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Pell swings the cart off the main road toward Millstone Toll, citing a washed-out ford the village road does not have.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "stay on the cart and go to the toll",
+                      "told": "You say nothing and let the mule take the turn. The lower road is dry and nothing at all is washed out. The toll-house sits at the end of it, its window already open.",
+                      "sets": [
+                        {
+                          "fact": "at_toll",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "rode_out",
+                          "value": true
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "millstone_toll"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Pell on the detour",
+                      "told": "Pell's ears redden. He says the toll road is quicker and the reeve is kind to arrivals. Then he sends the stable boy running ahead, and you see him look back to check you saw.",
+                      "sets": [
+                        {
+                          "fact": "pell_pressed",
+                          "value": true
+                        },
+                        {
+                          "fact": "odo_warned",
+                          "value": true
+                        },
+                        {
+                          "fact": "at_toll",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "pell"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "At Millstone Toll, find out what Odo Tamm does with the names that pass his window.",
+                  "deadline_hours": 10,
+                  "ways": [
+                    {
+                      "label": "read the toll ledger",
+                      "told": "The toll column is ordinary. The second column is not: every arrival's name, a line about what they remember of home, and a ring around some names and not others. Nessa's has a ring and a figure beside it, in a column that pays double. Pell's silver is entered in the margin, a head at a time. The reeve is paid for the ringed ones, and the ringed ones are those who remember the most.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "ledger_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "millstone_toll"
+                        },
+                        {
+                          "kind": "hold",
+                          "subject": "toll_ledger"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "lean on Odo Tamm",
+                      "told": "Odo looks at the notebook in Nessa's arms and then at his own hands. 'I only copy,' he says. 'A man comes for the pages. Pays double for the ones who remember the most. I never asked what for. Pell thinks it's a shortcut, and that's the only part he's wrong about.' He does not say more, and does not need to.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "odo_broke",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "millstone_toll"
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "intimidate",
+                          "target": "odo"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "read the marked waybill",
+                      "told": "The waybill carries the toll seal and a grey initial that is not Odo's. It lists three names, a quantity of 'recall', and a drop at the foot of the village road. The same initial is on the receipt for double silver per ringed head. Whoever signs it is not the toll; he is the one paying for what the toll collects.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "waybill_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "millstone_toll"
+                        },
+                        {
+                          "kind": "hold",
+                          "subject": "marked_waybill"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Nessa's name is ringed and the cart is still at the toll. Pell cannot afford to be found out, and Nessa cannot afford to be on the list. Decide who carries the cost.",
+                  "deadline_hours": 12,
+                  "ways": [
+                    {
+                      "label": "take the ledger to Captain Rhea at the village",
+                      "told": "Rhea Sunward reads the ringed page twice and says nothing for a moment. Then she sends two guards down the lower road for Odo. Pell will lose his licence, and the guard captain says so plainly, but Nessa's name is struck from every list the toll ever kept.",
+                      "sets": [
+                        {
+                          "fact": "ledger_to_rhea",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "toll_ledger"
+                        },
+                        {
+                          "kind": "talk",
+                          "subject": "npc:captain-rhea-sunward",
+                          "about": [
+                            "toll_ledger",
+                            "pell"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "give the ledger back to Odo for Nessa's page",
+                      "told": "Odo tears out the page with Nessa's ring and burns it in the grate in front of you. His hands shake. 'The others stay,' he says, 'or he'll know.' You have bought one name, and the rest of the book goes back on the shelf.",
+                      "sets": [
+                        {
+                          "fact": "page_traded",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "toll_ledger",
+                          "target": "odo"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "tell Liora and let Pell walk",
+                      "told": "Liora listens to the whole of it and her ears flatten. She does not send for the guard. She says Pell will carry no arrival again on her word, and Nessa rides the rest of the way with Liora herself. Odo's window stays open for the next cart.",
+                      "sets": [
+                        {
+                          "fact": "pell_spared",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "pell",
+                            "toll"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "nessa",
+                  "text": "Pell asked her to hum her mother's song and what the kitchen smelled like. When she answered, he smiled and said the reeve would like her.",
+                  "topics": [
+                    "pell",
+                    "notebook",
+                    "nessa"
+                  ],
+                  "shares": "freely",
+                  "concerns": [
+                    "pell",
+                    "odo"
+                  ]
+                },
+                {
+                  "npc": "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+                  "text": "Pell was one of the carters the man in grey boots stopped by the fence last week. Dobbin turned him away and thinks Pell did not.",
+                  "topics": [
+                    "pell",
+                    "cart"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 2,
+                  "concerns": [
+                    "pell"
+                  ]
+                },
+                {
+                  "npc": "npc:liora-fen",
+                  "text": "Liora has marked on her map every road that arrivals have taken in the past month; three of the arrivals who went by Millstone have not come back to the grove to say they arrived.",
+                  "topics": [
+                    "pell",
+                    "toll"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "odo",
+                  "summary": "Odo will burn the ledger rather than be found with it, if he is warned in time.",
+                  "beats": [
+                    {
+                      "when": {
+                        "odo_warned": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "ledger_burned",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "millstone_toll",
+                        "activity": "feeding pages into the grate"
+                      },
+                      "rumour": "Smoke over Millstone Toll in the middle of the day, and the reeve coughing at the window.",
+                      "chance": 1
+                    }
+                  ]
+                },
+                {
+                  "npc": "pell",
+                  "summary": "Pell takes the toll road, believing it quicker.",
+                  "beats": [
+                    {
+                      "when": {
+                        "rode_out": true
+                      },
+                      "move": {
+                        "location": "millstone_toll",
+                        "activity": "watering his mule at the toll rope"
+                      },
+                      "rumour": "A carter's cart took the lower road past Millstone.",
+                      "chance": 1
+                    }
+                  ]
+                }
+              ],
+              "fail_when": {
+                "ledger_burned": true
+              },
+              "endings": [
+                {
+                  "title": "Ash in the Toll House",
+                  "when": {
+                    "ledger_burned": true
+                  },
+                  "told": "The ledger is a heap of curled grey leaves by the time you reach the desk. Odo has a clean page and a clean face. Nessa is safe for now, but nothing on paper says what was done or to whom, and Pell is still carrying."
+                },
+                {
+                  "title": "The Lower Road Closed",
+                  "when": {
+                    "ledger_to_rhea": true
+                  },
+                  "told": "Rhea's guards take Odo and the ledger. Pell loses his licence and the cart goes to his brother-in-law. Nessa keeps her notebook, and Liora is told the lower road is hers to walk.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "odo",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "held at the guard post"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "One Page Short",
+                  "when": {
+                    "page_traded": true
+                  },
+                  "told": "Nessa's page is ash and nobody will ever ring her name again. The rest of the book goes back on Odo's shelf, and he writes the next name in a steadier hand than before."
+                },
+                {
+                  "title": "A Quiet Warning",
+                  "told": "Pell drives the main road after that, and does it slowly. Liora keeps Nessa close. The toll window stays open, and the grey initial is still on the waybills."
+                }
+              ],
+              "reward": {
+                "xp": 110,
+                "copper": 160
+              },
+              "profiles": 1
+            },
+            "prompt_secrets": [],
+            "truth_in_view": false,
+            "unrevealed_name_on_card": "",
+            "checked": 3,
+            "cards_checked": 5,
+            "revealed_after": []
+          }
+        ]
+      },
+      {
+        "act": 3,
+        "tries": [
+          {
+            "ms": 75608.0,
+            "call_ms": 75560.6,
+            "error": "",
+            "job": "act:main-1:3",
+            "failed": false,
+            "reply_chars": 11336,
+            "prompt_chars": 36168,
+            "folded": false,
+            "refused": "_Refused: npc:liora-fen comes back unchanged: a returning person carries a new goal, knowledge, a secret, or a change to their whereabouts or standing (Q-109); the \"returning\" line alone changes no one, so add {\"npc\": \"npc:liora-fen\", \"text\": \"what they know now\", \"topics\": [\"...\"]} to \"knowledge\", ",
+            "title": "Silver for a Quiet Hour",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              3
+            ],
+            "returning": [
+              "gm:rpg_ruLB1r3CanVLweYm:nessa-quill",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "Silver for a Quiet Hour",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "The new notice on the Starfall Grove gatepost offers a purse of silver to any arrival who will sit an hour with a clerk and talk about home. Liora has watched three of the people she walked down the road read it twice. Nessa Quill, who has her mother's notebook and no coin, is one of them, and Liora wants Wren to see the clerk before Nessa does.",
+              "stakes": "Nessa's memory of her mother's kitchen, which she would be paid to part with, and with it the one voice the notebook still has for her. Ibb Calloway's roof and his small standing in the grove, since he has nowhere else to go. Liora's place as the person arrivals trust before they trust a purse.",
+              "truth": "The clerk Ibb Calloway sits each arrival before a listening-glass that copies their strongest memory and leaves them only a dull outline of it. He does this because the buyer's courier pays him by how vivid each memory is and has quietly cleared his old tax debt. The silver on the notice is paid from the buyer's own purse, so every arrival who sells is paid with a piece of their own past. The courier carries the copied memories away on the ninth day, and the payment chits are drawn on a counting house in Valecourt.",
+              "keeper": "ibb",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "ibb",
+                  "name": "Ibb Calloway",
+                  "description": "A thin, polite clerk in sleeve-guards, with a cough he keeps covering and a tin of peppermints on his desk.",
+                  "role": "notice clerk",
+                  "location_id": "loft",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 23,
+                      "location_id": "loft",
+                      "activity": "sits arrivals at a small table and writes in his book"
+                    },
+                    {
+                      "from_hour": 23,
+                      "to_hour": 24,
+                      "location_id": "loft",
+                      "activity": "counts the silver left in the purse"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 8,
+                      "location_id": "loft",
+                      "activity": "sleeps on a cot behind the screen"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Ibb kept accounts for a small salt-merchant in the east until the merchant died owing more than he owned. He has been paying for other people's mistakes ever since, and he is tired of it. He is kind to the people he sits with and does not look at the glass while they talk.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 3,
+                      "candour": 2,
+                      "temper": 2
+                    },
+                    "interests": [
+                      "peppermints",
+                      "neat columns",
+                      "salt-merchants' gossip"
+                    ],
+                    "values": [
+                      "a clean account",
+                      "a quiet room"
+                    ],
+                    "manner": "Soft-spoken and apologetic; answers a question with a smaller question.",
+                    "wants": "To be rid of the debt without being the man who sold anyone out.",
+                    "shields": [
+                      "loft"
+                    ]
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "loft",
+                  "name": "The Sitting Loft",
+                  "description": "A low room above the grove's provisions stall, up a narrow outside stair. There is a small table, two chairs, a curtained corner, and a bowl of dull glass on the table.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "5 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "sitting_book",
+                  "name": "Ibb's sitting book",
+                  "description": "A narrow ledger. Each line has an arrival's first name, an hour, and a figure in the margin with a single word beside it.",
+                  "type": "quest",
+                  "location_id": "loft"
+                },
+                {
+                  "key": "chit",
+                  "name": "Payment chit",
+                  "description": "A folded slip with a grey initial on its corner, drawn on a counting house in Valecourt, still unsigned for the ninth day.",
+                  "type": "quest",
+                  "location_id": "loft"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "A notice on the gatepost and a girl with a notebook who needs the coin.",
+                  "deadline_hours": 24,
+                  "ways": [
+                    {
+                      "label": "read the notice on the gatepost",
+                      "told": "The notice is neat, newly pinned, and kindly worded. It promises a purse of silver for an hour of talk about the home you left, and a clerk who 'will not keep you long'. Under it, in smaller letters, is a loft over the provisions stall and the hours it is open.",
+                      "sets": [
+                        {
+                          "fact": "notice_read",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:arrival-grove"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Nessa why she keeps looking at it",
+                      "told": "Nessa turns the notebook over in her hands. 'It's a bed for the winter, Wren. Pell's family had one, and I know what I cost them.' She says a girl came down the clerk's stair yesterday smiling and asked Nessa what her own street was called. Nessa told her. The girl said 'oh, yes' as if she were hearing it for the first time.",
+                      "sets": [
+                        {
+                          "fact": "nessa_told",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:nessa-quill",
+                          "about": [
+                            "notice",
+                            "loft"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "The stair behind the stall leads up to the clerk's loft.",
+                  "ways": [
+                    {
+                      "label": "go up the outside stair to the loft",
+                      "told": "The stair creaks twice. Through the door you can hear a low murmur, a chair scraped back, and a man's voice saying 'take your time'. Nobody stops you coming in.",
+                      "sets": [
+                        {
+                          "fact": "at_loft",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "loft"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora to walk you up the stair",
+                      "told": "Liora says she will go as far as the door and no further, because arrivals who see her at it tend to turn back. She points out the stair and says she'll hold the grove. You go up alone.",
+                      "sets": [
+                        {
+                          "fact": "at_loft",
+                          "value": true
+                        }
+                      ],
+                      "needs": "access",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "loft"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "What the clerk's hour is really for.",
+                  "ways": [
+                    {
+                      "label": "read Ibb's sitting book",
+                      "told": "Every line has a figure in the margin and a word beside it: 'bright', 'faint', 'spent'. The figures follow the word, not the hour. The girl from yesterday is marked 'spent' and paid a single silver. A boy from the week before is marked 'bright' and paid six. A pencilled total at the foot of each week is headed 'for the courier', and one line says the debt in the old tax office's name was struck off the day the first total went out. Ibb is paid for how much people remember, and they leave remembering less.",
+                      "reveals": [],
+                      "sets": [
+                        {
+                          "fact": "book_taken",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "at_loft",
+                          "value": true
+                        },
+                        {
+                          "kind": "hold",
+                          "subject": "sitting_book"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Ibb until he stops apologising",
+                      "told": "Ibb folds his hands over the dull bowl and says it wasn't meant to hurt anyone. The glass holds what they say and what they feel while they say it, and afterwards they keep only the outline. He gets a few coppers more for the bright ones, and his tax debt was cleared the week he started. A man in a grey coat collects what the glass holds every ninth day. 'I don't ask what he does with it. I count what I'm owed.' The silver in the purse is the man's, Ibb adds, so they are paid out of their own past.",
+                      "sets": [
+                        {
+                          "fact": "clerk_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "at_loft",
+                          "value": true
+                        },
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "ibb"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "follow the chit to where it is drawn",
+                      "told": "The chit is unsigned for the ninth day and drawn on a counting house in Valecourt, not on anything in the grove. The grey initial in the corner is the one on Odo's waybill. So the silver does not come out of the grove at all. It comes from a purse the buyer fills far away, and what is gathered here goes back along the same road to be counted. Every arrival who sits is paid out of their own memory.",
+                      "sets": [
+                        {
+                          "fact": "chit_taken",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "fact",
+                          "subject": "at_loft",
+                          "value": true
+                        },
+                        {
+                          "kind": "hold",
+                          "subject": "chit"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Ibb has not packed, and Nessa has not sat yet. Someone has to give something up.",
+                  "ways": [
+                    {
+                      "label": "give the sitting book to Liora",
+                      "told": "Liora reads three lines and closes it. She says she will keep it where the loft's stair can't see it, and that the notice comes down by dark. She does not say what she will tell Nessa about the winter.",
+                      "sets": [
+                        {
+                          "fact": "book_to_liora",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "sitting_book",
+                          "target": "npc:liora-fen"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "bargain with Ibb: no glass, and he keeps his loft",
+                      "told": "Ibb says nothing for a long moment, then pushes the bowl across the table. 'If the courier comes on the ninth day and the bowl is gone, I'm a clerk with a debt again.' He agrees to take the notice down and sit people only to write letters, for the coppers a letter fetches. He does not look pleased.",
+                      "sets": [
+                        {
+                          "fact": "ibb_bargain",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ibb",
+                          "about": [
+                            "glass",
+                            "debt"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk Nessa out of it",
+                      "told": "Nessa listens to the whole of it with her notebook shut. 'My mother's pancakes,' she says. 'That's what I'd have sold. I can't, can I.' She says she'll find the winter bed some other way, though she doesn't yet know how.",
+                      "sets": [
+                        {
+                          "fact": "nessa_kept",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:nessa-quill",
+                          "about": [
+                            "glass",
+                            "mother"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "gm:rpg_ruLB1r3CanVLweYm:nessa-quill",
+                  "text": "Nessa says the clerk's loft is open from eight to eleven, and that the purse is counted out at the stall below the moment people come down.",
+                  "topics": [
+                    "loft",
+                    "notice"
+                  ],
+                  "shares": "freely"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "ibb",
+                  "summary": "Ibb will pack the glass if he thinks the book has been seen.",
+                  "beats": [
+                    {
+                      "when": {
+                        "book_taken": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "ibb_packing",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "loft",
+                        "activity": "wraps the dull bowl in a cloth and counts what is left in the purse"
+                      },
+                      "rumour": "The clerk's lamp stayed lit late over the provisions stall, and he was seen carrying something wrapped in cloth.",
+                      "chance": 0.6
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "The Notice Comes Down",
+                  "when": {
+                    "book_to_liora": true
+                  },
+                  "told": "Liora keeps the book and takes the notice off the gatepost herself. Ibb is gone by the ninth day, and the loft is empty. Nessa still has no bed for the winter, but she keeps every memory she came with.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ibb",
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "leaves on the lower road with his tin of peppermints"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Clerk Without a Glass",
+                  "when": {
+                    "ibb_bargain": true
+                  },
+                  "told": "The bowl goes into the stream behind the stall. Ibb writes letters for arrivals at a copper a page and owes the courier a ninth day he will have to explain. Nessa has her first letter written for the price of a bed.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ibb",
+                        "location": "loft",
+                        "activity": "writes letters for arrivals, and watches the stair"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "One Memory Kept",
+                  "when": {
+                    "nessa_kept": true
+                  },
+                  "told": "Nessa keeps her mother's kitchen. The loft stays open for others, and the girl who forgot her street is still not found. Liora says she will watch the stair herself.",
+                  "effects": []
+                },
+                {
+                  "title": "The Hour Sold",
+                  "told": "Nessa sits one hour and comes down with six silver and a smile. Her mother's recipes are still in the notebook, but they read now like a stranger's handwriting. The notice stays on the post.",
+                  "effects": []
+                }
+              ],
+              "reward": {
+                "xp": 120,
+                "copper": 200
+              },
+              "notes": [
+                "The chit is drawn on a counting house in Valecourt and carries the grey initial from Odo's waybill.",
+                "A courier collects what the glass holds every ninth day and has not yet been seen.",
+                "Dobbin's tally book is still unpaid under the feed sack."
+              ],
+              "returning": {
+                "gm:rpg_ruLB1r3CanVLweYm:nessa-quill": "Nessa kept her notebook after the toll but is broke and facing winter, so she now thinks of selling a memory for a bed (act 2 ending).",
+                "npc:liora-fen": "Liora is now the one the village guard says may walk the lower road, and she wants arrivals kept away from the clerk's coin (act 2 ending)."
+              },
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 98846.3,
+            "call_ms": 98813.4,
+            "error": "",
+            "job": "act:main-1:3",
+            "failed": false,
+            "reply_chars": 13164,
+            "prompt_chars": 36520,
+            "folded": false,
+            "refused": "_Refused: Ibb Marrow's profile: shields names 'his son', no person, group or place of the world's or the package's",
+            "title": "Silver for Saying",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              2,
+              3,
+              3
+            ],
+            "returning": [
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "Silver for Saying",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "A notice on the Starfall Grove gatepost offers a purse of silver to any arrival who will sit with a clerk and talk about home. Liora has watched Kiri Vance, three days in Aurelia and down to her last copper, read it twice. Every clerk on the March knows the fox-tailed guide on sight, so she cannot sit in that line herself. She asks Wren, whom nobody knows, to go and see what the sitting is.",
+              "stakes": "Kiri's memory of her mother's kitchen and how much of home she can still tell. Ibb Marrow's place at the table and the fee for his boy's apprenticeship. And the pull of free silver on everyone in the grove with an empty pocket.",
+              "truth": "Ibb Marrow presses a glass bead into each arrival's hand at the table, and the bead draws the telling out of them and keeps it, so they leave remembering less. The buyer's courier collects the fullest beads every week and pays Ibb by their weight, which is why the silver comes only after the arrival has finished talking. Ibb keeps the table going because the courier's silver is the only way he can pay for his son's apprenticeship.",
+              "keeper": "ibb",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "kiri",
+                  "name": "Kiri Vance",
+                  "description": "A thin young Earthborn in a borrowed wool coat, three days in Aurelia, still carrying a bus pass she keeps taking out and putting back.",
+                  "role": "new arrival",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 0,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "waiting near the gatepost, reading the notice again"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Kiri was a second-year nursing student who cooked for her flatmates every Sunday from her mother's recipes. She is proud of managing on her own and bad at asking for things. She has stopped being sure whether the yellow tiles in her mother's kitchen were yellow.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 2,
+                      "greed": 2,
+                      "candour": 4,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "cooking",
+                      "boots she can walk in",
+                      "her mother's voice"
+                    ],
+                    "values": [
+                      "paying her own way",
+                      "her mother's kitchen"
+                    ],
+                    "manner": "Quick and a little dry, and goes quiet when asked how she is.",
+                    "wants": "Enough silver to buy boots and a place on a cart to the village, without owing anyone.",
+                    "shields": []
+                  }
+                },
+                {
+                  "key": "ibb",
+                  "name": "Ibb Marrow",
+                  "description": "A stooped, soft-handed scrivener with a clean cuff and a tin of mints, who sits under a striped awning with a dish of glass beads and a stool for the arrival.",
+                  "role": "notice clerk",
+                  "location_id": "clerk_table",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 18,
+                      "location_id": "clerk_table",
+                      "activity": "sitting arrivals down and counting silver"
+                    },
+                    {
+                      "from_hour": 18,
+                      "to_hour": 24,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "eating alone at the provisions stall"
+                    },
+                    {
+                      "from_hour": 0,
+                      "to_hour": 8,
+                      "location_id": "location:aurelia:starfall-village",
+                      "activity": "asleep above the stall"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Ibb copied deeds for a Valecourt notary until the notary died owing him a year's wages. His boy is apprenticed to a glassblower in Valecourt, and the second year's fee is due. He is gentle with everyone who sits on his stool and does not look at the dish afterward.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 1
+                    },
+                    "interests": [
+                      "fine penmanship",
+                      "his son's letters",
+                      "mints"
+                    ],
+                    "values": [
+                      "paying what he owes",
+                      "not being noticed"
+                    ],
+                    "manner": "Soft-voiced and apologetic, answers a question with a smaller question.",
+                    "wants": "Two more months of the courier's silver, enough to pay his boy's fee, and then to be gone.",
+                    "shields": [
+                      "his son"
+                    ]
+                  }
+                }
+              ],
+              "places": [
+                {
+                  "key": "clerk_table",
+                  "name": "The Clerk's Table",
+                  "description": "A trestle under a striped awning beside the grove gatepost, with a stool, a tin of mints, a cash box and a dish of small glass beads.",
+                  "roads": [
+                    {
+                      "to": "location:aurelia:arrival-grove",
+                      "travel_time": "5 minutes"
+                    },
+                    {
+                      "to": "location:aurelia:starfall-village",
+                      "travel_time": "30 minutes"
+                    },
+                    {
+                      "to": "lay_by",
+                      "travel_time": "40 minutes"
+                    }
+                  ]
+                },
+                {
+                  "key": "lay_by",
+                  "name": "Three Stones Lay-by",
+                  "description": "A wide verge on the lower road with three leaning boundary stones, a drinking trough, and a flat rock where small crates are left to be collected.",
+                  "roads": [
+                    {
+                      "to": "clerk_table",
+                      "travel_time": "40 minutes"
+                    }
+                  ]
+                }
+              ],
+              "items": [
+                {
+                  "key": "glass_bead",
+                  "name": "A glass bead from the dish",
+                  "description": "A bead the size of a thumbnail, faintly warm, with something pale moving slowly inside it.",
+                  "type": "quest",
+                  "location_id": "clerk_table"
+                },
+                {
+                  "key": "weigh_slip",
+                  "name": "The courier's weigh slip",
+                  "description": "A stub of grey paper, left under a stone at the lay-by, listing bead weights in a column with a single grey initial at the foot.",
+                  "type": "quest",
+                  "location_id": "lay_by"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Find out what happens at the table before anyone else sits there.",
+                  "ways": [
+                    {
+                      "label": "ask Kiri what the notice promised her",
+                      "told": "Kiri shrugs, trying to look careless. Two arrivals sat yesterday and came back with silver and 'a bit of a headache'. One of them couldn't say afterward what she'd talked about, and laughed at that. Kiri means to go tomorrow, because she needs boots.",
+                      "sets": [
+                        {
+                          "fact": "kiri_told",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "kiri",
+                          "about": [
+                            "notice"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "watch the table from the edge of the grove",
+                      "told": "You count six people over the morning. Each one comes away slowly with a closed hand, stops at the gatepost, and looks at the others as if hoping someone will fill in a word. The clerk counts silver into every palm and never looks at the dish.",
+                      "sets": [
+                        {
+                          "fact": "table_watched",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "clerk_table"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Get close enough to the clerk to see what he does with his hands.",
+                  "ways": [
+                    {
+                      "label": "take the stool and let him begin",
+                      "told": "Ibb is kind about it. He asks about your street and the smell of your kitchen and writes nothing down. The bead he puts in your hand is warm, and you notice the dish behind him is nearly empty of the pale ones. You thank him and leave before the end.",
+                      "sets": [
+                        {
+                          "fact": "sat_line",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "clerk_table"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "kiri_told",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk Ibb into letting you watch a sitting",
+                      "told": "Ibb says you may stand behind the awning if you keep quiet. A woman talks about her sister's wedding, quickens, and stops in the middle of a word. She frowns at the empty air and takes her silver with a vague apology.",
+                      "sets": [
+                        {
+                          "fact": "ibb_eased",
+                          "value": true
+                        }
+                      ],
+                      "on_failure": {
+                        "told": "Ibb folds the awning flap down between you and the stool and starts counting his silver twice over. He will remember your face.",
+                        "sets": [
+                          {
+                            "fact": "ibb_wary",
+                            "value": true
+                          }
+                        ]
+                      },
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "ibb"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "table_watched",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Put together what the table takes and who it is for.",
+                  "ways": [
+                    {
+                      "label": "hold the bead up to the light",
+                      "told": "Tilted to the sun, the bead shows a narrow kitchen with yellow tiles, and a woman's voice saying a recipe you have never heard. When you close your hand around it the voice is a little clearer, and a woman at the gatepost who sat an hour ago can no longer say what colour her kitchen was. The glass is keeping what they gave away.",
+                      "sets": [
+                        {
+                          "fact": "truth_bead",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "glass_bead"
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "clerk_table"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "get the clerk to talk about his boy",
+                      "told": "Ibb says he only writes down nothing and pays what the notice says. He mentions that the full ones go out on Fourthday and are 'weighed by a man who doesn't chat'. He admits the silver stops if the dish comes up light, and that the second-year fee for his boy in Valecourt is the same sum as eight weeks of it. He goes pale when he realises how much he has said.",
+                      "sets": [
+                        {
+                          "fact": "truth_ibb",
+                          "value": true
+                        }
+                      ],
+                      "needs": "information",
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ibb",
+                          "about": [
+                            "bead",
+                            "courier"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "read the weigh slip at the lay-by",
+                      "told": "Under the stone is a column of figures in two hands, one weighing the beads and one marking those 'full' or 'thin', with a payment per full one. The foot carries a single grey initial, the same one that rode on Odo Tamm's waybill. The thin beads pay little; the full ones pay a clerk's month.",
+                      "sets": [
+                        {
+                          "fact": "truth_slip",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "lay_by"
+                        },
+                        {
+                          "kind": "hold",
+                          "subject": "weigh_slip"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what happens to the table, and who bears the cost.",
+                  "ways": [
+                    {
+                      "label": "tell the line at the gatepost what the glass takes",
+                      "told": "You tell the waiting arrivals plainly what you found. Some leave at once. Two stay to argue that silver is silver, and one asks who will pay for their boots now. The awning stays up, but nobody sits.",
+                      "sets": [
+                        {
+                          "fact": "line_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "location:aurelia:arrival-grove"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "talk Kiri out of sitting",
+                      "told": "Kiri listens with her arms crossed and says she can't afford to be careful. Then she takes out the bus pass, looks at it, and puts it away. 'Fine. But you're finding me boots.'",
+                      "sets": [
+                        {
+                          "fact": "kiri_stopped",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "kiri"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Ibb to fill the beads with dull talk",
+                      "told": "Ibb is silent a long time. Then he says he can seat them and ask about the price of oats, and the beads can fill with that. The courier weighs, he says, but does not listen. He asks you to be gone by Fourthday.",
+                      "sets": [
+                        {
+                          "fact": "ibb_turned",
+                          "value": true
+                        }
+                      ],
+                      "needs": "work",
+                      "weight": 3,
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ibb",
+                          "about": [
+                            "bead"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "npc:liora-fen",
+                  "text": "Liora has counted three arrivals from the grove who sat at the table this week. Each came back lighter in the face and could not tell her what they had said. She has not let anyone she is responsible for go back since.",
+                  "topics": [
+                    "notice",
+                    "arrivals",
+                    "table"
+                  ],
+                  "shares": "freely"
+                },
+                {
+                  "npc": "ibb",
+                  "text": "The courier stops at the Three Stones lay-by on Fourthday morning and leaves the silver for the table under the flat rock.",
+                  "topics": [
+                    "courier",
+                    "lay-by"
+                  ],
+                  "shares": "for_price",
+                  "price_copper": 60,
+                  "weight": 2,
+                  "concerns": [
+                    "lay_by"
+                  ]
+                },
+                {
+                  "npc": "kiri",
+                  "text": "Kiri thinks the tiles in her mother's kitchen were yellow, but cannot say for certain since she sat. She wants silver for boots and does not want to be lectured.",
+                  "topics": [
+                    "notice",
+                    "kitchen"
+                  ],
+                  "shares": "when_trusted"
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "ibb",
+                  "summary": "Ibb wants two more months of the courier's silver and will close the table to anyone who looks too long.",
+                  "beats": [
+                    {
+                      "when": {
+                        "table_watched": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "ibb_wary",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "clerk_table",
+                        "activity": "counting beads twice and watching the gatepost"
+                      },
+                      "rumour": "The clerk at the grove gate has started counting his dish twice, and eyes anyone who stands too long.",
+                      "chance": 0.5
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "A Table of Dull Talk",
+                  "when": {
+                    "ibb_turned": true
+                  },
+                  "told": "The beads fill with oats and weather and the courier weighs them and pays thin. Kiri keeps her kitchen and her boots are bought with Ibb's thin silver. Ibb holds his place and will not be able to pay his boy's fee in full, and he is watching the lower road.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ibb",
+                        "location": "clerk_table",
+                        "activity": "seating arrivals and asking about the price of oats"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "Nobody Sits",
+                  "when": {
+                    "line_told": true
+                  },
+                  "told": "The line scatters, and Liora takes six of them to her fire. Kiri keeps her kitchen but not her boots, and says so. Ibb loses the table and the silver, and his boy's second-year fee goes unpaid.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ibb",
+                        "location": "lay_by",
+                        "activity": "waiting at the flat rock with an empty dish"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "One Less on the Stool",
+                  "when": {
+                    "kiri_stopped": true
+                  },
+                  "told": "Kiri keeps her kitchen and the bus pass and gets her boots from Wren. The table keeps running for others who needed the silver more, and Ibb's boy's fee is paid by Fourthday.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "kiri",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "sweeping the provisions stall for her keep"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Table Under the Awning",
+                  "told": "The awning stays up and the glass fills, and the people on the stool leave with a little less of home each day. You know what the table does and where its silver goes."
+                }
+              ],
+              "reward": {
+                "xp": 130,
+                "copper": 220
+              },
+              "notes": [
+                "The courier collects at Three Stones lay-by on Fourthday mornings and leaves silver under the flat rock.",
+                "The grey initial on the weigh slip matches the one on Odo Tamm's waybill: the same hand or the same office behind both.",
+                "Ibb's boy is apprenticed to a glassblower in Valecourt, and the glass in the beads may come from the same shop."
+              ],
+              "returning": {
+                "npc:liora-fen": "Liora now carries a count of who has sat at the table and who has come back lighter, because the notice that went up after the toll ledger was found."
+              },
+              "finale": false,
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          },
+          {
+            "ms": 82072.6,
+            "call_ms": 81998.9,
+            "error": "",
+            "job": "act:main-1:3",
+            "failed": false,
+            "reply_chars": 11906,
+            "prompt_chars": 36290,
+            "folded": false,
+            "refused": "_Refused: npc:liora-fen comes back unchanged: a returning person carries a new goal, knowledge, a secret, or a change to their whereabouts or standing (Q-109); the \"returning\" line alone changes no one, so add {\"npc\": \"npc:liora-fen\", \"text\": \"what they know now\", \"topics\": [\"...\"]} to \"knowledge\", ",
+            "title": "The Notice on the Gatepost",
+            "scope": "local",
+            "finale": false,
+            "stages": 4,
+            "ways": [
+              2,
+              3,
+              3,
+              3
+            ],
+            "returning": [
+              "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+              "gm:rpg_ruLB1r3CanVLweYm:jun-okafor",
+              "npc:captain-rhea-sunward",
+              "npc:liora-fen"
+            ],
+            "package": {
+              "title": "The Notice on the Gatepost",
+              "giver": "npc:liora-fen",
+              "scope": "local",
+              "premise": "A new notice on the Starfall Grove gatepost offers a purse of silver to any arrival who will sit with a clerk and talk about home. Jun Okafor sat at the table yesterday and came back quiet. Liora asks Wren to find out what the clerk does with what he is told.",
+              "stakes": "How clearly the arrivals remember home, beginning with Jun's memory of his sister's voice. Ibb Marrow's only wage and his place at the table. Whether the grove's newcomers learn to distrust every offered hand, Liora's included.",
+              "truth": "Ibb Marrow, the clerk at the gatepost table, writes down places instead of names: the street, the door, the smell of the stairwell, the song someone hummed. He does it because the buyer wants the memories of home laid out like a map. Every arrival who tells a memory aloud finds it flatter afterwards, as if the telling had used it up. Ibb has noticed this and keeps working anyway, because the purse is the only wage anyone has offered him since his stall closed. Each dusk the sorted slips go in a sealed satchel on Dobbin Harl's cart to a grey-coated courier, who rides east with them, because the buyer lost his toll road and needed a new way to collect.",
+              "keeper": "ibb",
+              "reveal_stage": 2,
+              "chapters": 2,
+              "people": [
+                {
+                  "key": "ibb",
+                  "name": "Ibb Marrow",
+                  "description": "A stooped, soft-handed man in a clerk's sleeve-guards, sitting behind a trestle table with a pot of ink and a stack of narrow paper slips.",
+                  "role": "gatepost clerk",
+                  "location_id": "location:aurelia:arrival-grove",
+                  "schedule": [
+                    {
+                      "from_hour": 8,
+                      "to_hour": 18,
+                      "location_id": "location:aurelia:arrival-grove",
+                      "activity": "sitting at the notice table taking down memories"
+                    },
+                    {
+                      "from_hour": 18,
+                      "to_hour": 23,
+                      "location_id": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard",
+                      "activity": "tying up the day's slips for the cart"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Ibb ran a letter-writing stall in a river town until the stall closed. He writes a fair hand and keeps a pressed flower in his ink case. He is polite to everyone and sleeps badly.",
+                    "temperament": {
+                      "warmth": 3,
+                      "caution": 4,
+                      "greed": 2,
+                      "candour": 2,
+                      "temper": 1
+                    },
+                    "interests": [
+                      "fine pens",
+                      "pressed flowers",
+                      "other people's handwriting"
+                    ],
+                    "values": [
+                      "a fair hand",
+                      "paying his way"
+                    ],
+                    "manner": "Speaks softly and apologises before he answers.",
+                    "wants": "A steady wage and for nobody to ask him what the slips are for.",
+                    "shields": []
+                  }
+                },
+                {
+                  "key": "courier",
+                  "name": "Teague Ashby",
+                  "description": "A lean rider in a grey coat with the collar turned up, who never gets down from the saddle.",
+                  "role": "the buyer's courier",
+                  "location_id": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard",
+                  "schedule": [
+                    {
+                      "from_hour": 18,
+                      "to_hour": 22,
+                      "location_id": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard",
+                      "activity": "waiting for the satchel"
+                    }
+                  ],
+                  "profile": {
+                    "bio": "Teague carries parcels for whoever pays on time. He has never asked what is in them and means to keep it that way.",
+                    "temperament": {
+                      "warmth": 1,
+                      "caution": 5,
+                      "greed": 3,
+                      "candour": 1,
+                      "temper": 3
+                    },
+                    "interests": [
+                      "fast horses",
+                      "clean roads"
+                    ],
+                    "values": [
+                      "being paid",
+                      "not being remembered"
+                    ],
+                    "manner": "Short answers, eyes on the road behind you.",
+                    "wants": "The satchel in his hands before dark.",
+                    "shields": []
+                  }
+                }
+              ],
+              "places": [],
+              "items": [
+                {
+                  "key": "satchel",
+                  "name": "Dusk satchel",
+                  "description": "A waxed leather satchel tied with grey thread, heavy with narrow slips sorted into bundles by the first letter of a street.",
+                  "type": "quest",
+                  "location_id": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard"
+                }
+              ],
+              "creatures": [],
+              "stages": [
+                {
+                  "summary": "Find out what happened to Jun at the table.",
+                  "ways": [
+                    {
+                      "label": "ask Jun what the clerk asked him",
+                      "told": "Jun turns his empty pocket out again, out of habit. The clerk never asked his name, he says. He asked which street, which door, what the stairs smelled like. Jun answered, got his silver, and walked out. Now when he thinks of his sister's voice it is like a word said too many times.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "clue_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:jun-okafor",
+                          "about": [
+                            "clerk",
+                            "notice"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Liora what she has seen at the table",
+                      "told": "Liora has watched the table from the tree line for two days. Three arrivals sat, and none of them gave a name. All three walked away calmer and a little vaguer. She says it is a good trade for a hungry person and that she does not like it.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "clue_seen",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "npc:liora-fen",
+                          "about": [
+                            "notice",
+                            "table"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Learn where the clerk's slips go at the end of the day.",
+                  "ways": [
+                    {
+                      "label": "go to Harl's yard and take the satchel",
+                      "told": "Behind the mule stall, under a feed sack, there is a waxed satchel tied with grey thread. It is lighter than the tally book was and much better made.",
+                      "sets": [
+                        {
+                          "fact": "went_yard",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "clue_seen",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Dobbin what rides his cart at dusk",
+                      "told": "Dobbin will not look at you. Since the toll closed, he says, a man in grey leaves a satchel and a silver at dusk, and another man in grey takes it away. He did not open it. He does not want to know.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "dobbin_told",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+                          "about": [
+                            "satchel",
+                            "dusk"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "clue_seen",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "press Ibb to say what the slips are for",
+                      "told": "Ibb's pen stops. He says it is a record, for the arrivals' own good. He says it twice, and the second time he looks at the gate instead of at you.",
+                      "sets": [
+                        {
+                          "fact": "ibb_pressed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "check",
+                          "subject": "persuade",
+                          "target": "ibb"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "clue_seen",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Learn what the table is really for.",
+                  "ways": [
+                    {
+                      "label": "read the slips in the satchel",
+                      "told": "The slips carry no names at all. They are sorted by street: a third-floor landing, a radiator that ticked, a sister humming in a stairwell. Each is marked with a small grey tick. Someone is laying out a whole city of other people's doorways, and no teller seems to keep what they gave.",
+                      "sets": [
+                        {
+                          "fact": "truth_read",
+                          "value": true
+                        },
+                        {
+                          "fact": "revealed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "hold",
+                          "subject": "satchel"
+                        },
+                        {
+                          "kind": "reach",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "get the story from Ibb",
+                      "told": "Ibb puts down his pen. He says he stopped asking for names when he saw that the places were what the courier paid for. He has watched people leave the table lighter and vaguer, and he knows the telling does it. He keeps the table because it is the only wage he has had since the stall closed, and he asks you not to say it was his idea.",
+                      "needs": "information",
+                      "sets": [
+                        {
+                          "fact": "truth_heard",
+                          "value": true
+                        },
+                        {
+                          "fact": "revealed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ibb",
+                          "about": [
+                            "slips",
+                            "wage"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "ibb_pressed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "watch the courier take the satchel at dusk",
+                      "told": "A grey-coated rider takes the satchel from Dobbin without a word and weighs it in his hand. He does not count the slips. He ties on a second tag with the same grey initial and rides east at a trot. Whoever he rides to wants these slips whole and soon, and has set the clerk's table where every arrival must pass it.",
+                      "sets": [
+                        {
+                          "fact": "courier_seen",
+                          "value": true
+                        },
+                        {
+                          "fact": "revealed",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "reach",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "dobbin_told",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "summary": "Decide what becomes of the table and the slips.",
+                  "ways": [
+                    {
+                      "label": "take the satchel to Captain Rhea",
+                      "told": "Rhea reads three slips standing up, then calls two guards without a word.",
+                      "sets": [
+                        {
+                          "fact": "table_shut",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "give",
+                          "subject": "satchel",
+                          "target": "npc:captain-rhea-sunward"
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "ask Ibb to write false doorways",
+                      "told": "Ibb is quiet for a long time. Then he takes a fresh slip and writes a street that has never existed. He says the courier will not know the difference for a month, and that a month is as far as he can see.",
+                      "needs": "work",
+                      "sets": [
+                        {
+                          "fact": "slips_swapped",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "ibb",
+                          "about": [
+                            "false slips"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "label": "tell the arrivals to stop sitting",
+                      "told": "Jun stands on a crate at the gate and says plainly what the table cost him. Some arrivals leave the queue. Some stay, because the silver is real and the road is long.",
+                      "sets": [
+                        {
+                          "fact": "arrivals_warned",
+                          "value": true
+                        }
+                      ],
+                      "conditions": [
+                        {
+                          "kind": "talk",
+                          "subject": "gm:rpg_ruLB1r3CanVLweYm:jun-okafor",
+                          "about": [
+                            "arrivals",
+                            "warn"
+                          ]
+                        },
+                        {
+                          "kind": "fact",
+                          "subject": "revealed",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "knowledge": [
+                {
+                  "npc": "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+                  "text": "The satchel goes in the lean-to at dusk. A rider in grey collects it before the lantern burns down.",
+                  "topics": [
+                    "satchel",
+                    "dusk"
+                  ],
+                  "shares": "freely",
+                  "concerns": [
+                    "ibb"
+                  ]
+                },
+                {
+                  "npc": "ibb",
+                  "text": "He pays his own room at the grove stall from the notice purse, and the stall will not take any other coin from him.",
+                  "topics": [
+                    "wage",
+                    "stall"
+                  ],
+                  "shares": "when_trusted",
+                  "weight": 2
+                }
+              ],
+              "opposition": [
+                {
+                  "npc": "courier",
+                  "summary": "The grey courier collects the satchel each dusk and will not wait if the cart is late or the yard is watched.",
+                  "beats": [
+                    {
+                      "when": {
+                        "ibb_pressed": true
+                      },
+                      "sets": [
+                        {
+                          "fact": "courier_early",
+                          "value": true
+                        }
+                      ],
+                      "move": {
+                        "location": "gm:rpg_ruLB1r3CanVLweYm:harl-s-cart-yard",
+                        "activity": "collecting the satchel an hour early"
+                      },
+                      "rumour": "A rider in grey has been seen at Harl's yard well before dusk, asking after the clerk.",
+                      "chance": 0.5
+                    }
+                  ]
+                }
+              ],
+              "endings": [
+                {
+                  "title": "The Table Closed",
+                  "when": {
+                    "table_shut": true
+                  },
+                  "told": "Rhea's guards fold up the trestle and take the slips as evidence. Ibb loses his wage and sits at the guard post with his hands flat on his knees. Jun keeps the silver and little else of his sister's voice. The arrivals who sat are asked to write what they remember for themselves, in their own hands.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ibb",
+                        "location": "location:aurelia:starfall-village",
+                        "activity": "giving his account to the guard"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "A Month of Wrong Streets",
+                  "when": {
+                    "slips_swapped": true
+                  },
+                  "told": "The table keeps its hours and Ibb keeps his wage. The courier rides east each dusk with a satchel of streets that do not exist. Jun's memory does not come back. The next arrivals who sit will lose a little less of theirs.",
+                  "effects": [
+                    {
+                      "whereabouts": {
+                        "npc": "ibb",
+                        "location": "location:aurelia:arrival-grove",
+                        "activity": "writing false doorways at the table"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "The Queue Thins",
+                  "told": "Some of the arrivals leave the queue and some stay. Ibb keeps his place at the table, with fewer names to write. Liora learns which of the newcomers will listen to her and which now listen to nobody. The satchel still rides east at dusk.",
+                  "effects": []
+                }
+              ],
+              "reward": {
+                "xp": 140,
+                "copper": 220
+              },
+              "notes": [
+                "The courier rides east at dusk, and where he goes is not yet known.",
+                "The slips carry the same grey initial as the waybill from Millstone Toll.",
+                "Someone at the grove's provisions stall is paying the purse, and Ibb will not say who."
+              ],
+              "returning": {
+                "npc:liora-fen": "Liora, who watched the lower road close, now watches the gatepost table, wary that the buyer has found another way in (act 2).",
+                "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl": "Dobbin, still carrying the buyer's satchel since the toll closed, knows the rider in grey collects it at dusk (act 1).",
+                "gm:rpg_ruLB1r3CanVLweYm:jun-okafor": "Jun, who got his phone back from Dobbin, sat at the table for silver and now finds his sister's voice fading (act 1).",
+                "npc:captain-rhea-sunward": "Rhea, who took Odo and the ledger, now knows the buyer's work has not stopped and wants proof she can act on (act 2)."
+              },
+              "profiles": 1
+            },
+            "prompt_secrets": []
+          }
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "ground": 3,
+        "asked": true,
+        "job": "move:main-1:3",
+        "call_ms": 6771.9,
+        "error": "",
+        "failed": false,
+        "move": {
+          "fact": "coin_for_memories_notice",
+          "rumour": "Word along the lower road is that a new notice has gone up on the gatepost at Starfall Grove. It offers a purse of silver to any arrival who will sit with a clerk and talk about the home they left behind. Hands that were empty last week are already reaching for it, and the provisions stall in Starfall Village has put its prices up, since newcomers with coin in hand will pay.",
+          "effects": [
+            {
+              "place": {
+                "location": "location:aurelia:arrival-grove",
+                "line": "A fresh notice is nailed to the gatepost, offering silver to any arrival who will sit and tell what they remember of home. Several newcomers read it twice."
+              }
+            },
+            {
+              "price": {
+                "provider": "stall:location:aurelia:starfall-village",
+                "percent": 15
+              }
+            }
+          ]
+        },
+        "prompt_secrets": [],
+        "folded": true,
+        "refused": "",
+        "unrevealed_name_in_rumour": ""
+      }
+    ],
+    "thread": {
+      "throughline": {
+        "tone": "Wonder first, dread underneath. People matter more than monsters: few fights, hard choices. Teen rating, memory horror but no gore.",
+        "force": {
+          "id": "faction:glass-synod",
+          "aims": "Open a permanent gate, and harvest transcendent memories.",
+          "kind": "group",
+          "name": "Glass Synod",
+          "hidden_aims": "The Synod gathers Earth memories as a map, to tune the Hollow Meridian to Earth and make a permanent gate again, the thing whose collapse shattered Veyr. It works through others (carters, clerks, a court that needs money) and would rather a kingdom tear itself apart than be seen to act."
+        },
+        "title": "The Meridian Tithe",
+        "premise": "The Meridian Gate is waking after nine centuries, and the Earthborn come through faster every season. Someone has worked out that what they carry is worth more than they are.",
+        "question": "Who decides what the Gate becomes (closed, opened, or a guarded bridge), and what will it cost the people who come through it?",
+        "epic_facts": [
+          "gate_fate"
+        ]
+      },
+      "record": [
+        {
+          "kind": "act",
+          "quest_id": "gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1",
+          "act": 1,
+          "title": "Twenty Silver and a Borrowed Cart",
+          "scope": "personal",
+          "status": "completed",
+          "ways": [
+            "ask Jun what he last remembers",
+            "take the tally book from the lean-to",
+            "read the book against the debt slate on the post",
+            "return the phone to Jun, say nothing of the book"
+          ],
+          "ending": {
+            "key": "e3",
+            "title": "A Quiet Return",
+            "told": "Jun has his sister's pictures back and does not ask how. Dobbin keeps his name and his cart, and the tally book stays under the feed sack, still unpaid."
+          },
+          "facts": [
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:jun_told",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:went_yard",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:has_tally",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:dobbin_slipped",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:truth_read",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:truth_pressed",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:phone_returned",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:tally_to_liora",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:dobbin_stopped"
+          ],
+          "cast": [
+            "gm:rpg_ruLB1r3CanVLweYm:jun-okafor",
+            "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+            "npc:liora-fen"
+          ],
+          "minute": 540
+        },
+        {
+          "kind": "act",
+          "quest_id": "gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6",
+          "act": 2,
+          "title": "The Long Road to the Millstone Toll",
+          "scope": "local",
+          "status": "completed",
+          "ways": [
+            "ask Nessa what Pell asked her",
+            "stay on the cart and go to the toll",
+            "read the toll ledger",
+            "take the ledger to Captain Rhea at the village"
+          ],
+          "ending": {
+            "key": "e2",
+            "title": "The Lower Road Closed",
+            "told": "Rhea's guards take Odo and the ledger. Pell loses his licence and the cart goes to his brother-in-law. Nessa keeps her notebook, and Liora is told the lower road is hers to walk."
+          },
+          "facts": [
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:rode_out",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:nessa_asked",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:dobbin_asked",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:at_toll",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:pell_pressed",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:odo_warned",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:ledger_read",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:odo_broke",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:waybill_read",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:ledger_to_rhea",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:page_traded",
+            "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:pell_spared"
+          ],
+          "cast": [
+            "npc:captain-rhea-sunward",
+            "gm:rpg_ruLB1r3CanVLweYm:pell-harrow",
+            "gm:rpg_ruLB1r3CanVLweYm:nessa-quill",
+            "gm:rpg_ruLB1r3CanVLweYm:odo-tamm",
+            "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+            "npc:liora-fen"
+          ],
+          "minute": 540
+        },
+        {
+          "kind": "person",
+          "act": 2,
+          "person": "npc:liora-fen",
+          "name": "Liora Fen",
+          "line": ""
+        },
+        {
+          "kind": "person",
+          "act": 2,
+          "person": "gm:rpg_ruLB1r3CanVLweYm:dobbin-harl",
+          "name": "Dobbin Harl",
+          "line": ""
+        },
+        {
+          "kind": "move",
+          "at": 3,
+          "rumour": "Word along the lower road is that a new notice has gone up on the gatepost at Starfall Grove. It offers a purse of silver to any arrival who will sit with a clerk and talk about the home they left behind. Hands that were empty last week are already reaching for it, and the provisions stall in Starfa",
+          "fact": "arc:main-1:move-3-coin_for_memories_notice"
+        }
+      ],
+      "revealed": [],
+      "ground": 3,
+      "status": "stalled",
+      "facts": {
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:jun_told": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:has_tally": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:revealed": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:truth_read": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:ending": "e3",
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-1-1:phone_returned": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:rode_out": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:nessa_asked": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:at_toll": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:revealed": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:ledger_read": true,
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:ending": "e2",
+        "quest:gm:rpg_ruLB1r3CanVLweYm:act-main-1-2-6:ledger_to_rhea": true,
+        "arc:main-1:move-3-coin_for_memories_notice": true
+      }
+    },
+    "verdict": {
+      "coherence": 4,
+      "widening": 3,
+      "returning": 3,
+      "earned": 4,
+      "craft": 3,
+      "weakness": "Act 2 repeats act 1's pattern (a carter paid by the head to collect arrivals' memories) instead of building on act 1's quiet ending: the unpaid tally book and the grey-coat buyer go unused, and the returning people (Dobbin, Liora, Rhea) show no change that follows from act 1's events, so the stakes widen only slightly and the acts read as variations.",
+      "not_judged": [
+        "epic_end_keeps_its_ties",
+        "hero_knows_enough_before_the_finale"
+      ],
+      "ms": 2482.7
+    },
+    "premises": [],
+    "growth": [],
+    "model_calls": 6
+  }
+}

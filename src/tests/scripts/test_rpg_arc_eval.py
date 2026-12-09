@@ -88,6 +88,25 @@ def test_the_judge_reads_which_ending_each_act_reached() -> None:
     assert verdict["craft"] == 4 and "STORY.played" in Provider.prompt
     assert '"played": [{"act": 1, "title": "The Waybill", "ways": ["press the carter"], "ending"' in Provider.prompt
     assert "Prices rise" not in Provider.prompt.split('"played"')[1]  # the acts only
+    assert "EPIC_TIES" not in Provider.prompt and verdict["not_judged"]  # no finale: its criteria wait
+
+
+def test_the_judge_scores_the_finale_criteria_once_a_finale_was_played() -> None:
+    class Provider:
+        prompt = ""
+
+        def chat_completion(self, messages, stream=False):
+            Provider.prompt = messages[0].content
+            return type("Reply", (), {"content": '{"coherence": 4, "widening": 4, "returning": null, "earned": 4, '
+                                                 '"craft": 4, "epic_ties": 3, "knows_enough": 5, "weakness": "w"}'})()
+
+    climbed = [{"act": 1, "tries": [{"folded": True, "package": {"title": "Small", "endings": []}}]},
+               {"act": 2, "tries": [{"folded": True, "package": {"title": "End", "finale": True, "endings": []}}]}]
+    verdict = gate.judge(Provider(), climbed, {"throughline": {}, "record": []})
+    assert "EPIC_TIES" in Provider.prompt and '"finale": true' in Provider.prompt
+    assert (verdict["epic_ties"], verdict["knows_enough"], verdict["not_judged"]) == (3, 5, [])
+    quality = gate.report([], [], [], [], verdict)["quality"]
+    assert quality["passed"] is False  # epic_ties 3 is under the target of 4
 
 
 def test_the_route_count_takes_the_route_refusals_and_not_the_runway() -> None:
