@@ -332,6 +332,8 @@ The default is `striker`. Until combat depth's distance is built, `ranged` fight
     `routes` (hidden places included, so a place found later changes nothing), the regions nearest the opening that
     have wild places are 1 to 3, and each further step of regions is 2 higher at both ends, capped at `MAX_LEVEL`. In
     the Market Road the town has no wild places, so the Trade Road is 1 to 3.
+  - gear-and-items.md reads the band too: a purchase makes its item at the band's low end (its section 3). Until this
+    plan's step 3 builds the bands, that plan uses the hero's level.
 - **The level a creature is met at**, `level_for`:
   1. start from the hero's level;
   2. clamp it into the region's danger band. If the clamp moved it (the hero is outside the band), a seeded choice
@@ -448,6 +450,10 @@ built, its nerve and tactics. There is no new behaviour system for each rank.
 - `rallying`: calls an ally once (as `calls_allies`);
 - `warded`: resists the hero's weapon's material (as `resists`).
 
+A creature's `resists`, `warded` and weakness name materials from one closed list shared with the hero's weapons
+(gear-and-items.md section 5, Q-215). The list holds the generic materials, and a world adds its own (`item_materials`:
+Aurelia's "aether"). World Forge checks both sides against it.
+
 They are seeded by the encounter. A creature never gets an affix that repeats its own nature (a creature that already
 calls allies is never `rallying`). Affixes are shown after the name: "Elder Wolf · brutal".
 
@@ -510,21 +516,32 @@ weakness or call allies), `no_escape`, wounds kept when left, never breaking.
 | `consumable` | the world's potions and the like | humanoids |
 | `signature` | one boss's own item, one of a kind | bosses and masters |
 
-- **The drop items exist before the fight.** `_spoils` needs an item row to build `ItemAdded`. When a creature
-  definition enters the campaign (the upgrade, a world's install, or a design folded in), code makes a row in the
-  campaign's items for each trophy, material and provisions drop of its kind: id `item:drop:<definition>:<part>`,
-  name the creature's name and a part word from its kind's closed list (beast: pelt, fang, meat; vermin: tail;
-  construct: gears; spirit and elemental: essence; plant: sap, root; aberration: eye, ichor; undead: relic), with
-  code's value, weight and rarity. An author may name them instead. Drop items are never chosen as a site's reward
-  (`inventions._reward` leaves out `item:drop:*`). A description written once for the world (as
-  item descriptions are, Q-129) is shown when it exists; play never waits for it.
+- **The drop items exist before the fight.** `_spoils` needs an item definition to build `ItemAdded`.
+  - **When they are made:** a creature definition enters the campaign (the upgrade, a world's install, or a design
+    folded in).
+  - **What code makes:** a definition for each trophy, material and provisions drop of its kind:
+    - id `item:drop:<definition>:<part>`;
+    - name: the creature's name and a part word from its kind's closed list (beast: pelt, fang, meat; vermin: tail;
+      construct: gears; spirit and elemental: essence; plant: sap, root; aberration: eye, ichor; undead: relic);
+    - code's value and rarity. There is no weight: gear-and-items.md removed it (Q-216).
+  - **Where they go:** into the campaign's `world_model.item_definitions` with origin `drop` (gear-and-items.md
+    section 3), not into `world_model.items`. Site rewards, favours, lore and the other readers of a world's own items
+    never see them, so `inventions._reward` needs no exclusion.
+  - **Value:** it sits on the definition, set from the creature's level and rank when the definition is made, not on
+    each dropped item. Two pelts of one definition therefore always stack (they keep the plain definition id).
+  - **Authors and descriptions:** an author may name them instead. A description written once for the world (as item
+    descriptions are, Q-129) is shown when it exists, and play never waits for it.
 - **How much.** A drop's value comes from the creature's level and rank, by the economy's prices: about 2 copper a
   level for a normal creature's whole loot, times its rank's experience multiplier. Its chance comes from its kind's
   table and its rank: young creatures drop half as often; a champion gives one sure uncommon drop and a chance of a
   rare one; a boss gives its signature item and a rare one. An encounter's loot follows the same group factor as its
   experience (section 9).
-- **Gear and consumables** are the world's own items, chosen by rarity. A signature item is the author's, or the
-  master's design's, as an item invention.
+- **Gear and consumables** are the world's own items. What such a drop is belongs to gear-and-items.md (its section
+  11): an instance of a fitting world definition at the creature's level, with its rarity weighted by the creature's
+  rank. Code makes its numbers.
+- **A signature item** is the author's, or the master's design's, as an item invention. Its rarity is its designer's,
+  legendary when none is given. It is always `unique`: one instance per campaign, registered when it is made, so a
+  boss fought again never drops it twice (gear-and-items.md section 5).
 - **Authored loot stays.** A creature's written `loot` list is kept, and its kind's table adds to it.
 - **People** beaten in a fight still yield and give nothing (combat.md). This plan doesn't change that (Q-196).
 
@@ -566,6 +583,9 @@ the hero, within the world's lore and palette, inside the same ecosystem rules. 
 - **What the model never gives:** health, damage, defence, accuracy, experience, costs, loot chances, prices or
   values. The area call's next version (`rpg.game_master.area` v2) asks for the creature type, and code makes the
   numbers (sections 6 to 8).
+- **The same call's items change too.** Gear-and-items.md (Q-219) has the call give an item's words, kind and rarity,
+  and at most one property, with no numbers. Whichever of the two plans ships second takes the next prompt version
+  and keeps the other's change.
 - **A designed creature can't get around the habitat rules:**
   - its `regions` are the region it was designed for. It is never available everywhere. A later design call may
     extend it to a neighbouring region with a terrain it lives in, which code checks;
@@ -728,7 +748,7 @@ with the party's steps:
 | 2 Sites and ecology | definitions: `encounter_weight`, `group`, `companions`; sites: `kind`; rooms: `encounter` | weight 6; groups derived; existing sites' kinds derived from their themes; rooms keep `creature_id` |
 | 3 Definitions and levels | definitions: `kind`, `archetype`, `levels`, `rank` (authored family members); `region_play`: derived `danger` bands | derived as sections 6 and 7 say; a definition with no habitats gets its kind's usual ones; bands derived once and stored |
 | 4 Ranks | participants: `rank`, `affixes`, `context`, `name`; definitions: `family`, `champion_names`; the `ecology` section (`last_champion`, `names_used`) | an open fight's creatures are `normal`, with no affixes; an empty section |
-| 5 Loot and bosses | campaign items: the drop rows; `ecology.calm`, `ecology.bestiary`; `left` keyed by place | drop rows made for every creature definition; `left` keeps its old keys, read as before; an empty bestiary (what was met before the upgrade isn't known) |
+| 5 Loot and bosses | `world_model.item_definitions`: the drop definitions (origin `drop`; gear-and-items.md); `ecology.calm`, `ecology.bestiary`; `left` keyed by place | drop definitions made for every creature definition; `left` keeps its old keys, read as before; an empty bestiary (what was met before the upgrade isn't known) |
 | 8 Groups | participants: `leads` | an open fight is unchanged |
 
 Steps 6 (designs: a designed type uses the fields above) and 7 (world content, in the bundles) add no stored shape.
@@ -809,7 +829,7 @@ region's calm are `EcologyAdvanced`. A master that is a lever moves its pressure
     is outside it;
   - a champion is the first creature raised, named from its `champion_names` or by code, never two encounters in a
     row, and none with Hostile encounters off;
-  - a wolf drops a pelt and meat whose item rows existed before the fight; a bandit drops coin; a boss its signature
+  - a wolf drops a pelt and meat whose definitions existed before the fight, and two pelts stack; a bandit drops coin; a boss its signature
     item;
   - a master beaten calms its region for 20 days, and moves its pressure only if it is a lever;
   - a wolf raised to a site's boss and left keeps its wounds in that room only;
