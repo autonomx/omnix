@@ -171,30 +171,30 @@
     },
     {
       "blocks": [
-        "action||You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left)."
+        "action||You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left). You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left). You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left).",
-      "visible": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left)."
+      "told": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf. You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf. You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf.",
+      "visible": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf."
     },
     {
       "step": "tactical_move [9, 6]"
     },
     {
       "blocks": [
-        "action||You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
+        "action||You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100).",
-      "visible": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
+      "told": "You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100).",
+      "visible": "You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
     },
     {
       "blocks": [
-        "action||You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100)."
+        "action||You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100)."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100).",
-      "visible": "You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100)."
+      "told": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100).",
+      "visible": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100)."
     },
     {
       "blocks": [
