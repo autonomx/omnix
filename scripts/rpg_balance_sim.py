@@ -266,6 +266,14 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
     combat = _d(simulation.get("combat_state"))
     if combat.get("active") is True:
         if hp >= max_hp * 0.25:
+            from app.apps.rpg.rules.combat import distance
+
+            foes = [_d(row) for row in _d(combat.get("participants")).values()
+                    if _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0
+                    and _s(_d(row).get("status") or "active") == "active"]
+            beside = [row for row in foes if "player" in (row.get("engaged") or ())]
+            if foes and not beside and not distance.ranged_item(distance.hero_weapon(simulation)):
+                return f"I charge the {_s(foes[0].get('name'))}."  # no foe beside the hero: a sword can't reach
             return "attack"
         finale = any(_d(row).get("no_escape") and _s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) > 0
                      for row in _d(combat.get("participants")).values())

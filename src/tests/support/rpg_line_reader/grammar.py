@@ -545,7 +545,11 @@ def _parse_clause(  # noqa: C901 - one rule table
                 return _candidate("inspect", hit, 0.85, "asks_appearance")
         return _ask(words, scene, _addressed(words, scene), raw or original)
 
-    if _has(words, "run away", "flee", "escape", "retreat", "get away", "fall back", "run for it"):
+    if _has(words, "fall back", "pull back", "step back"):  # still fighting, out of reach (combat.md, part 3)
+        return _candidate("attack", None, 0.9, "falls_back")
+    if _has(words, "close in", "close on", "step up to"):
+        return _candidate("attack", _first(words, scene, "creature", "person"), 0.9, "closes_in")
+    if _has(words, "run away", "flee", "escape", "retreat", "get away", "run for it"):
         return _candidate("flee", None, 0.9, "flees")
     if _has(words, "defend", "block", "parry", "brace", "defensive", "raise my guard", "guard myself",
             "take cover", "shield myself", "on guard"):
