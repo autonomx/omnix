@@ -404,7 +404,9 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     if int(after.get("tiers") or 0) != tier + 1:
         after = {**{key: value for key, value in after.items() if key != "fingerprint"}, "tiers": tier + 1}
         after["fingerprint"] = gear.fingerprint(after)
-    old_row, new_row = gear.row_for(before, level), gear.row_for(after, level)
+    # what the hero reads now: the row's numbers and its properties' strengths (a ring's grow by steps)
+    old_row = {**gear.row_for(before, level), **gear.bonuses_for(before, level)}
+    new_row = {**gear.row_for(after, level), **gear.bonuses_for(after, level)}
     needed = [_d(row) for row in _l(recipe.get("materials"))]
     by_definition = {definition_id_of(row): row_id for row_id, row in carried.items()}
     needed = [{**row, "item_id": by_definition.get(_s(row.get("item_id")), _s(row.get("item_id")))} for row in needed]

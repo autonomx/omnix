@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.interactions.gear_items import definition_id_of, make, unmade
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of, made_once, make, unmade
 from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
     CombatAdvanced,
@@ -241,7 +241,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             changes.extend(paid)
             changes.extend(giver_thanks(simulation, quest))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
-    return changes, lines
+    return made_once(changes), lines  # two quests ending together may name one unique
 
 
 def _is_act(quest: Mapping[str, Any]) -> bool:

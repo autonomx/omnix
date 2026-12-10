@@ -80,7 +80,8 @@ def _item_changes(before: CampaignStateView, after: CampaignStateView) -> list[S
             ground_delta[(place, ground_key)] = moved - amount if moved > 0 else moved + amount
         if delta > 0:
             changes.append(ItemAdded(item_id=key, name=item.name or key, quantity=delta, category=item.category,
-                                     fields=dict(item.extensions)))
+                                     fields=dict(item.extensions), definition_id=item.definition_id,
+                                     gear=dict(item.gear)))
         elif delta < 0:
             changes.append(ItemRemoved(item_id=key, quantity=-delta))
     for slot in sorted(set(before.inventory.equipment) | set(after.inventory.equipment)):

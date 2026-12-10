@@ -527,8 +527,8 @@ def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
     """An instance's snapshot (section 10): what play reads, and its fingerprint."""
     kind = kind_of(made.kind)
     if made.refillable or kind.family == PLAIN:
-        return {"definition_id": made.definition_id, "kind": kind.name,
-                **({"refillable": True} if made.refillable else {})}
+        return {"definition_id": made.definition_id, "kind": kind.name,  # a plain unique says so: it is made once
+                **({"refillable": True} if made.refillable else {}), **({"unique": True} if made.unique else {})}
     place = position(made.rarity, made.plus, made.tiers)
     out: dict[str, Any] = {"definition_id": made.definition_id, "kind": kind.name, "rarity": made.rarity}
     if kind.family == USED_UP:

@@ -55,9 +55,10 @@ def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewar
     from app.apps.rpg.rules.interactions.gear_items import make, unmade
 
     level = int(quest.get("level") or 0) if isinstance(quest.get("level"), int) else 0
-    items = []
+    items: list[ItemAdded] = []
     for reward in rewards:
-        if not reward.startswith("item:") or not unmade(simulation, reward):
+        if not reward.startswith("item:") or not unmade(simulation, reward) or any(
+                item.definition_id == reward and item.gear.get("unique") is True for item in items):
             continue
         added = make(simulation, reward, level=level, fallback={
             "name": reward.rsplit(":", 1)[-1].replace("-", " ").title(), "type": "misc"})

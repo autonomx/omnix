@@ -181,12 +181,29 @@ def make(holder: Mapping[str, Any], definition_id: str, *, quantity: int = 1, le
     row = definition(holder, definition_id, fallback)
     if not row:
         return None
+    if _d(row.get("gear")).get("unique") is True:
+        quantity = 1  # a unique is made once, one of it (section 5)
     stack = instance_row(holder, row, quantity=quantity, level=level or hero_level(holder), paid=paid)
     extra = {key: value for key, value in stack.items()
              if key not in {"item_id", "name", "qty", "category", "definition_id", "gear"}}
     return ItemAdded(item_id=stack["item_id"], name=stack["name"], quantity=stack["qty"], category=stack["category"],
                      fields={**extra, **dict(fields or {})}, definition_id=stack["definition_id"], gear=stack["gear"],
                      made=made)
+
+
+def made_once(changes: list) -> list:
+    """``changes`` less a unique made twice in them (two quests, or a reward list, naming it): the first stays, so the
+    reducer never refuses the turn for a second (section 5)."""
+    seen: set[str] = set()
+    out = []
+    for change in changes:
+        if isinstance(change, ItemAdded) and change.made and change.gear.get("unique") is True:
+            key = change.definition_id or change.item_id
+            if key in seen:
+                continue
+            seen.add(key)
+        out.append(change)
+    return out
 
 
 def value_of(holder: Mapping[str, Any], item: Mapping[str, Any]) -> int:
@@ -240,4 +257,4 @@ def definition_id_of(row: Mapping[str, Any]) -> str:
 
 
 __all__ = ["STAPLE_IDS", "cheapest_offer", "copper_of", "definition", "definition_id_of", "derived", "hero_level", "instance_row",
-           "make", "made_from", "made_uniques", "unmade", "value_of", "with_gear", "words_of"]
+           "made_once", "make", "made_from", "made_uniques", "unmade", "value_of", "with_gear", "words_of"]

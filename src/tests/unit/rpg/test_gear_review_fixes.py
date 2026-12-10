@@ -54,6 +54,56 @@ def test_a_plain_unique_drops_once_in_a_fight() -> None:
     assert len([change for change in changes if isinstance(change, c.ItemAdded)]) == 1
 
 
+def _fang(campaign: dict) -> None:
+    world = campaign["simulation_state"]["world_model"]
+    row = {"id": "item:fang", "name": "Alpha Fang", "type": "trophy", "rarity": "unique"}
+    world["items"].append({**row, "gear": derived(world, row)})
+
+
+def _wolf_fight(simulation: dict, encounter: str, *, quantity: int = 1) -> list:
+    from app.apps.rpg.rules.combat import fight
+
+    definition = {"definition_id": "wolf", "loot": [{"item_id": "item:fang", "chance": 1.0, "quantity": quantity}]}
+    original = fight.campaign_creature_definition
+    fight.campaign_creature_definition = lambda simulation, definition_id: definition
+    try:
+        combat = {"encounter_id": encounter, "participants": {"wolf": {
+            "actor_id": "wolf", "side": "enemy", "kind": "beast", "hp": 0, "name": "wolf", "level": 1,
+            "definition_id": "wolf"}}}
+        return fight._spoils(simulation, combat)[0]
+    finally:
+        fight.campaign_creature_definition = original
+
+
+def test_a_plain_unique_is_recorded_made_and_never_drops_again() -> None:
+    """Round 3: a plain unique's snapshot said nothing of it, so it was never recorded and dropped in every fight."""
+    campaign = _aurelia()
+    _fang(campaign)
+    first = _wolf_fight(campaign["simulation_state"], "e1", quantity=2)
+    added = [change for change in first if isinstance(change, c.ItemAdded)]
+    assert len(added) == 1 and added[0].quantity == 1 and added[0].gear.get("unique") is True
+    campaign, _ = reduce(campaign, first)
+    assert "item:fang" in campaign["simulation_state"]["player_state"]["inventory_state"]["uniques_made"]
+    assert not [change for change in _wolf_fight(campaign["simulation_state"], "e2")
+                if isinstance(change, c.ItemAdded)]
+
+
+def test_a_unique_named_twice_in_one_turn_is_made_once() -> None:
+    from app.apps.rpg.rules.interactions.gear_items import made_once, make
+    from app.apps.rpg.rules.quest.arrival import quest_rewards
+
+    campaign = _aurelia()
+    _fang(campaign)
+    simulation = campaign["simulation_state"]
+    paid, said = quest_rewards(simulation, {"title": "Hunt", "rewards": ["item:fang", "item:fang"]})
+    assert len([change for change in paid if isinstance(change, c.ItemAdded)]) == 1
+    assert said.count("Alpha Fang") == 1
+    twice = [*paid, make(simulation, "item:fang")]  # a second quest ending in the same step
+    once = made_once(twice)
+    assert len([change for change in once if isinstance(change, c.ItemAdded)]) == 1
+    reduce(campaign, once)  # not refused
+
+
 def test_a_unique_made_already_is_no_sites_reward() -> None:
     from app.apps.rpg.rules.exploration import build_site
 

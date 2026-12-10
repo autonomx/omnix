@@ -904,7 +904,9 @@ All from code, with no model call:
   upgraded wearing it), moves the pools (`survival.stale_factors`: the next hour, or the next change to what is
   worn, sets it); a legacy row keeps its rarity and what it says it does. From the second: a tier is weighed by
   the rows the hero reads now and as they grow, not rows below their level; a plain unique (a trophy) drops once a
-  fight, read from its definition.
+  fight. From the third: a plain unique's snapshot says it is unique, so it is recorded as made (it dropped again
+  in every later fight, reward or site); a unique is made one at a time; a unique named twice in one step (two
+  quests ending together, a reward list) is made once; the improve line counts a property's strength.
 - **The narration pilot** (Haiku low, 120 turns over three worlds, `docs/measurements/rpg-narration-gear-pilot-
   2026-12-10.json`): no turn failed, no writer answer repaired or refused for a material claim, contradictions 1 of
   120 (a person asking a price, not gear), correct speaker 96 of 98, near-duplicates 1 of 120.
