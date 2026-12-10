@@ -1,11 +1,12 @@
 /** A turn's response as the play screen reads it, and the story entries it becomes. */
 import type { components } from './api/generated';
 import { speakerLabel } from './rpgUiRecords';
-import type { RpgStoryMessagePreview } from './rpgUiTypes';
+import type { RpgDiceRollPreview, RpgRollOfferPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 
 type RpgLoreSpan = { entry_id: string; start: number; end: number };
 
-export type RpgTurnUiStatus = 'optimistic' | 'pending' | 'complete' | 'failed';
+/** `offered`: a roll shown before it is made (dice.md), which is not a turn and falls away with the next one. */
+export type RpgTurnUiStatus = 'optimistic' | 'pending' | 'complete' | 'failed' | 'offered';
 
 export interface RpgTurnUiEntry extends RpgStoryMessagePreview {
   id: string;
@@ -57,6 +58,33 @@ export interface RpgTurnResponseV2 {
   notices?: { kind?: string; message?: string }[];
   /** A turn followed on its stream returns at its commit: its narration comes on `stream_path` (RQ-6.2). */
   narration?: { status?: string; stream_path?: string };
+  /** False when the game showed a roll first instead of taking the turn (dice.md, Q-124). */
+  turn_taken?: boolean;
+  roll_offer?: Omit<RpgRollOfferPreview, 'command'>;
+}
+
+/** A roll in words, as a screen reader says it: "Sneak: rolled 8, plus 1, 9 against 10, failure". */
+export function diceLine(roll: RpgDiceRollPreview): string {
+  const bonus = roll.bonus ? `, ${roll.bonus > 0 ? 'plus' : 'minus'} ${Math.abs(roll.bonus)}, ${roll.total}` : '';
+  const against = roll.against !== null && roll.against !== undefined ? ` against ${roll.against}` : '';
+  return `${roll.label}: rolled ${roll.natural}${bonus}${against}${roll.result ? `, ${roll.result}` : ''}`;
+}
+
+/** The roll the game shows first (dice.md, Q-124): the player's line, and Roll to play it. */
+export function rpgRollOfferEntry(
+  sessionId: string,
+  submissionId: string,
+  command: string,
+  offer: Omit<RpgRollOfferPreview, 'command'>,
+): RpgTurnUiEntry {
+  const against = offer.against !== null && offer.against !== undefined
+    ? ` · ${offer.against_label || 'Difficulty'} ${offer.against}` : '';
+  const bonus = offer.bonus ? ` · ${offer.bonus > 0 ? '+' : '−'}${Math.abs(offer.bonus)}` : '';
+  return {
+    id: `${submissionId}:roll-offer`, sessionId, submissionId, status: 'offered', avatar: '⚄', speaker: 'Dice',
+    text: `${offer.label}${bonus}${against}`, tone: 'narrator', messageKind: 'roll_offer',
+    rollOffer: { ...offer, command },
+  };
 }
 
 /** The pending narration's words while nothing else stands in for it. */
@@ -90,6 +118,15 @@ export function rpgTurnEntriesFromPayload(
 ): RpgTurnUiEntry[] {
   const visible = payload.visible_response || {};
   const entries: RpgTurnUiEntry[] = [];
+  const rolls = payload.outcome?.presentation?.rolls ?? [];
+  if (rolls.length) {
+    // The hero's dice (dice.md): first, since the story tells what they decided.
+    entries.push({
+      id: `${interactionId}:dice`, sessionId, submissionId, interactionId, status: 'complete', avatar: '⚄',
+      speaker: 'Dice', text: rolls.map(diceLine).join(' · '), tone: 'narrator', messageKind: 'dice',
+      dice: rolls.map((roll) => ({ ...roll })),
+    });
+  }
   const narration = visible.narration?.trim();
   if (narration) {
     entries.push({

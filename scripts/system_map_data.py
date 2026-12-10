@@ -587,8 +587,10 @@ FLOWS = [
            files=[A + "apps/rpg/edge/api/feature_routes/rpg_session_routes.py", A + "apps/rpg/edge/api/turn_pipeline.py"]),
          S("rpg", "TurnRequest; load the turn-start campaign", files=[A + "apps/rpg/session/turn/request.py", A + "apps/rpg/session/turn/run.py"]),
          S("providers", "read_with_model reads the intent; model output is a proposal", files=[A + "apps/rpg/session/turn/intent.py"]),
-         S("rpg", "plan_action picks the PipelineMechanic; resolve_turn (pure) returns StateChange values; run_planned_turn has the reducer apply them", frm="providers",
-           files=[A + "apps/rpg/session/turn/planning.py", A + "apps/rpg/session/turn/resolution.py", A + "apps/rpg/foundation/state/changes.py", A + "apps/rpg/foundation/state/reducer.py"]),
+         S("rpg", "plan_action picks the PipelineMechanic; resolve_turn (pure) returns StateChange values; run_planned_turn has the reducer apply them. "
+           "With Click to roll on (X-Omnix-Rpg-Roll-First) and a roll of the hero's to make, the turn returns the roll offer here instead and saves nothing", frm="providers",
+           files=[A + "apps/rpg/session/turn/planning.py", A + "apps/rpg/session/turn/resolution.py", A + "apps/rpg/foundation/state/changes.py", A + "apps/rpg/foundation/state/reducer.py",
+                  A + "apps/rpg/session/turn/roll_offer.py"]),
          S("persistence", "InteractionCommitStage -> persist_foreground_turn saves the turn; the repositories store the document in parts, keeping JSONB key order",
            files=[A + "apps/rpg/session/pipeline.py", A + "apps/rpg/session/interaction_stages.py", A + "apps/rpg/session/persistence/rpg_turn_service.py", A + "apps/rpg/foundation/persistence/document_parts.py"]),
          S("postgres", "Campaign + turn rows committed"),

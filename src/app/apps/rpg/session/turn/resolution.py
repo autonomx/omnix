@@ -53,6 +53,8 @@ class Resolution:
     stepped: int = 0
     # The cards that answer the game's question, when the turn asked one (a journey asked first: needs.md).
     choices: tuple[Any, ...] = ()
+    # The hero's rolls, as their dice show them (rules/dice.py, dice.md): presentation only, never stored.
+    rolls: tuple[dict[str, Any], ...] = ()
 
 
 def next_turn(document: Mapping[str, Any]) -> TurnCounted:
@@ -101,7 +103,7 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
     if turn.refused:
         return Resolution([next_turn(session)], turn.lines, refused=True, told=False)
     return Resolution(timed_changes(session, [*spent, *turn.changes], turn.minutes), turn.lines, minutes=turn.minutes,
-                      needs="standard_turn")
+                      needs="standard_turn", rolls=tuple(turn.report.get("rolls") or ()))
 
 
 def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
@@ -117,12 +119,12 @@ def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
     if travel.stopped:  # stopped on the road, too far gone to go on: nothing bars the way there
         return Resolution(travel.changes, travel.lines, minutes=travel.minutes, needs="journey", told=told,
                           stepped=travel.minutes, action_result=action_result)
-    changes, lines, fought = met_on_the_road(session, travel)
+    changes, lines, fought, rolls = met_on_the_road(session, travel)
     if fought:  # a fight met on arrival takes its own time, a lost one its hours unconscious: the body step runs them
         changes = [*changes, TimeAdvanced(ticks=-(-fought // MINUTES_PER_TICK), minutes=fought)]
     # The road's minutes are stepped; what is left is the fight met on arrival, awake (and a lost one's hours asleep).
     return Resolution(changes, lines, minutes=travel.minutes + fought, needs="journey", told=told,
-                      stepped=travel.minutes, action_result=action_result)
+                      stepped=travel.minutes, action_result=action_result, rolls=rolls)
 
 
 def _threat_answered(session: Mapping[str, Any], simulation: Mapping[str, Any], target: str,
@@ -139,18 +141,21 @@ def _threat_answered(session: Mapping[str, Any], simulation: Mapping[str, Any], 
     return threats.answer_threat(_d(_sections.simulation_state_of(after)), target, turn_key=turn_key)
 
 
-def met_on_the_road(session: Mapping[str, Any], travel: Any) -> tuple[list[StateChange], list[str], int]:
+def met_on_the_road(session: Mapping[str, Any], travel: Any
+                    ) -> tuple[list[StateChange], list[str], int, tuple[dict[str, Any], ...]]:
     """A journey's changes and lines, and what bars the way where the hero arrives: on a dangerous road, a place where
-    no one lives may hold one of the pressure's creatures (rules/pressures.py; encounters.md). The last value is the
-    minutes the fight met there took (0 when none was)."""
+    no one lives may hold one of the pressure's creatures (rules/pressures.py; encounters.md). The third value is the
+    minutes the fight met there took (0 when none was); the last the hero's rolls there, as their dice show them (a
+    room's hazard, initiative in the fight: dice.md)."""
     from app.apps.rpg.rules.pressures import road_encounter
 
     arrived, _ = reduce(dict(session), travel.changes)
     arrived_at = _d(_sections.simulation_state_of(arrived))
     turn_key = str(next_turn(session).turn_count)
-    from app.apps.rpg.rules.exploration import room_foe, room_hazard
+    from app.apps.rpg.rules.exploration import hazard_dice, room_foe, room_hazard
 
     # A site's room's hazard is met as the hero comes in (EV-10).
+    rolls = hazard_dice(arrived_at, turn_key=turn_key)
     hazard, hazard_lines = room_hazard(arrived_at, turn_key=turn_key)
     if hazard:
         arrived, _ = reduce(arrived, hazard)
@@ -165,11 +170,11 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any) -> tuple[list[State
 
         card = wayside.due(arrived_at, turn_key=turn_key)
         if card is None:
-            return changes, lines, 0
+            return changes, lines, 0, rolls
         left, left_lines = wayside.passed(arrived_at)  # the one walked away from ends before this one opens
         opened, said, minutes = wayside.open_encounter(arrived_at, card, turn_key=turn_key)
-        return [*changes, *left, *opened], [*lines, *left_lines, *said], minutes
-    return [*changes, *met.changes], [*lines, *met.lines], met.minutes
+        return [*changes, *left, *opened], [*lines, *left_lines, *said], minutes, rolls
+    return [*changes, *met.changes], [*lines, *met.lines], met.minutes, (*rolls, *(met.report.get("rolls") or ()))
 
 
 FREE_ACTION_MINUTES = 10
@@ -295,7 +300,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             return None  # not a creature the world knows: the older path
         return Resolution(timed_changes(session, turn.changes, turn.minutes), turn.lines, minutes=turn.minutes,
                           refused=turn.refused, needs=None if turn.refused else "standard_turn",
-                          told=not turn.refused)
+                          told=not turn.refused, rolls=tuple(turn.report.get("rolls") or ()))
     if mechanic == "ability":
         return _ability(planned, session, simulation)
     if mechanic == "wayside":  # the hero's choice about the encounter on the road (rules/wayside.py, encounters.md)
@@ -306,7 +311,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             return Resolution([next_turn(session)], acted.lines, refused=True, told=False)
         return Resolution(timed_changes(session, acted.changes, acted.minutes), acted.lines, minutes=acted.minutes,
                           needs="standard_turn", action_result={"kind": "check", **acted.record} if acted.record
-                          else None, paced=not acted.fought)
+                          else None, paced=not acted.fought, rolls=acted.rolls)
     if mechanic == "grow":
         if not slots.choice and int(_d(_sections.player_state_of(simulation)).get("unspent_points") or 0) <= 0:
             return None  # nothing named and no points waiting: "learn to swim" is an attempt, told as one
@@ -351,7 +356,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         if answered is not None:  # a threat that went wrong turns on the hero (real-people.md, 4, Q-137)
             changes, lines, minutes = [*changes, *answered[0]], [*lines, *answered[1]], minutes + answered[2]
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes,
-                          needs="standard_turn", action_result={"kind": "check", **tried.record}, paced=True)
+                          needs="standard_turn", action_result={"kind": "check", **tried.record}, paced=True,
+                          rolls=tried.rolls)
     if mechanic == "give":
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)
@@ -371,7 +377,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             turn = fight(_d(_sections.simulation_state_of(used)), action="pass", turn_key=str(next_turn(session).turn_count))
             if turn is not None:
                 return Resolution(timed_changes(session, [*outcome.changes, *turn.changes], turn.minutes),
-                                  [*outcome.lines, *turn.lines], minutes=turn.minutes, needs="standard_turn")
+                                  [*outcome.lines, *turn.lines], minutes=turn.minutes, needs="standard_turn",
+                                  rolls=tuple(turn.report.get("rolls") or ()))
         return Resolution(timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
                           refused=outcome.refused, told=not outcome.refused)
     if mechanic in {"quest", "practice", "status", "party", "order"}:
@@ -416,7 +423,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
 
         searched = explore(session)
         return Resolution(timed_changes(session, searched.changes, searched.minutes), searched.lines,
-                          minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes), paced=True)
+                          minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes), paced=True,
+                          rolls=searched.rolls)
     if mechanic == "provision":  # foraging, filling, boiling (rules/survival.py, needs.md)
         from app.apps.rpg.rules import survival
         from app.apps.rpg.session.turn.world_tick import clock_minute
@@ -426,7 +434,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         if got.refused:
             return Resolution([next_turn(session)], got.lines, refused=True, told=False)
         return Resolution(timed_changes(session, got.changes, got.minutes), got.lines, minutes=got.minutes,
-                          needs="standard_turn")
+                          needs="standard_turn", rolls=got.rolls)
     if mechanic == "rest":
         rested = rest(simulation, slots.rest)
         slept = Resolution(timed_changes(session, rested.changes, rested.minutes), rested.lines, minutes=rested.minutes,

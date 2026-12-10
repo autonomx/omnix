@@ -17647,6 +17647,88 @@
         "title": "DialogueExchanged",
         "type": "object"
       },
+      "DiceRoll": {
+        "additionalProperties": false,
+        "description": "One of the hero's rolls as its die shows it (dice.md, ``rules/dice.py``): what it was for, the die's range, the\nnatural roll, the bonus, the total, what it was against and the result. ``chosen`` marks the roll of the hero's\nchosen action, the one offered before it is made.",
+        "properties": {
+          "against": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Against"
+          },
+          "against_label": {
+            "default": "",
+            "title": "Against Label",
+            "type": "string"
+          },
+          "bonus": {
+            "default": 0,
+            "title": "Bonus",
+            "type": "integer"
+          },
+          "chosen": {
+            "default": false,
+            "title": "Chosen",
+            "type": "boolean"
+          },
+          "high": {
+            "default": 20,
+            "title": "High",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "low": {
+            "default": 1,
+            "title": "Low",
+            "type": "integer"
+          },
+          "natural": {
+            "title": "Natural",
+            "type": "integer"
+          },
+          "result": {
+            "default": "",
+            "enum": [
+              "strong",
+              "success",
+              "cost",
+              "failure",
+              "hit",
+              "miss",
+              "critical",
+              ""
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "natural",
+          "total",
+          "low",
+          "high",
+          "bonus",
+          "against_label",
+          "result",
+          "chosen"
+        ],
+        "title": "DiceRoll",
+        "type": "object"
+      },
       "Dictation": {
         "properties": {
           "duration": {
@@ -46631,6 +46713,14 @@
             "title": "Refused",
             "type": "boolean"
           },
+          "rolls": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiceRoll"
+            },
+            "title": "Rolls",
+            "type": "array"
+          },
           "suggestions": {
             "default": [],
             "items": {
@@ -46646,7 +46736,8 @@
           "refused",
           "facts",
           "suggestions",
-          "choices"
+          "choices",
+          "rolls"
         ],
         "title": "PresentationHints",
         "type": "object"
@@ -59803,6 +59894,11 @@
             ],
             "title": "Expected Map State Revision"
           },
+          "roll_first": {
+            "default": false,
+            "title": "Roll First",
+            "type": "boolean"
+          },
           "submission_id": {
             "minLength": 1,
             "title": "Submission Id",
@@ -59943,6 +60039,19 @@
             "title": "Ok",
             "type": "boolean"
           },
+          "roll_offer": {
+            "additionalProperties": true,
+            "title": "Roll Offer",
+            "type": "object"
+          },
+          "rolls": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rolls",
+            "type": "array"
+          },
           "tactical": {
             "additionalProperties": true,
             "title": "Tactical",
@@ -59955,6 +60064,10 @@
           "turn_id": {
             "title": "Turn Id",
             "type": "string"
+          },
+          "turn_taken": {
+            "title": "Turn Taken",
+            "type": "boolean"
           }
         },
         "required": [

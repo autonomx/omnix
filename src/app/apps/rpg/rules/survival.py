@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import mapping_copy as _safe_dict
 from app.apps.rpg.foundation.state.access import simulation_state_of
 from app.apps.rpg.foundation.state.reducer import WATERSKIN_HOLDS as WATERSKIN_DRAUGHTS
 from app.apps.rpg.foundation.state.reducer import WATERSKIN_ITEM as WATERSKIN
+from app.apps.rpg.rules.dice import die
 
 SURVIVAL_STATE_KEY = "survival"
 SURVIVAL_EVENT_LIMIT = 32
@@ -722,6 +723,7 @@ class Provisioned:
     lines: list[str] = field(default_factory=list)
     minutes: int = 0
     refused: bool = False
+    rolls: tuple[dict[str, Any], ...] = ()  # a forage's roll, as its die shows it (dice.md)
 
 
 def _place(simulation: Mapping[str, Any], location_id: str) -> dict[str, Any]:
@@ -805,12 +807,16 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
     total = natural + bonus
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
     changes: list[Any] = [Foraged(location_id=here, day=day, kind=kind)]
-    if total < target and natural != 20:
-        return Provisioned(changes, [f"You search for {kind} ({roll}) and find none."], minutes=FORAGE_MINUTES)
+    found = total >= target or natural == 20
+    shown = (die("Forage for food" if kind == "food" else "Search for water", natural, bonus=bonus, against=target,
+                 result="success" if found else "failure", chosen=True),)
+    if not found:
+        return Provisioned(changes, [f"You search for {kind} ({roll}) and find none."], minutes=FORAGE_MINUTES,
+                           rolls=shown)
     if kind == "food":
         changes.append(ItemAdded(**FORAGED_FOOD, fields={"kcal": SIZES_KCAL["meal"], "quality": "plain"}))
         return Provisioned(changes, [f"You search for food ({roll}) and find enough for a meal."],
-                           minutes=FORAGE_MINUTES)
+                           minutes=FORAGE_MINUTES, rolls=shown)
     if has_skin:
         changes += filled(simulation, quality=water)
         said = "and fill your waterskin" + (", though the water is foul" if water == "foul" else "")
@@ -820,7 +826,7 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
                                           "water": water}, now=now, roll_key=turn_key)
         changes += drunk
         said = "and drink what you can, having no waterskin"
-    return Provisioned(changes, [f"You search for water ({roll}) {said}."], minutes=FORAGE_MINUTES)
+    return Provisioned(changes, [f"You search for water ({roll}) {said}."], minutes=FORAGE_MINUTES, rolls=shown)
 
 
 def graded_items(world_model: Mapping[str, Any]) -> list[dict[str, Any]]:

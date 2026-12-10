@@ -1,11 +1,19 @@
 import { unwrap } from '../../../api/http';
 import type { RpgGridView } from '../rpgTacticalGridModel';
+import type { RpgDiceRollPreview, RpgRollOfferPreview } from '../rpgUiTypes';
 import { api } from './gateway';
 
 interface TacticalCommand {
   actorId: string;
   campaignRevision: number;
   mapStateRevision: number;
+}
+
+/** A grid attack's answer: the roll shown first (no turn taken), or the attack made with the hero's dice (dice.md). */
+export interface RpgTacticalAttackResult {
+  turn_taken?: boolean;
+  roll_offer?: Omit<RpgRollOfferPreview, 'command'>;
+  rolls?: RpgDiceRollPreview[];
 }
 
 function commandIds(): { submission_id: string; command_id: string } {
@@ -36,7 +44,8 @@ export const rpgTacticalGridClient = {
     }));
   },
 
-  async attack(mapInstanceId: string, command: TacticalCommand & { targetId: string }): Promise<unknown> {
+  /** `rollFirst` (Click to roll): an attack that rolls is shown first and taken only when it is sent again without. */
+  async attack(mapInstanceId: string, command: TacticalCommand & { targetId: string; rollFirst?: boolean }): Promise<RpgTacticalAttackResult> {
     return await unwrap(api.POST('/api/rpg/map-instances/{map_instance_id}/tactical/attack', {
       params: { path: { map_instance_id: mapInstanceId } },
       body: {
@@ -45,7 +54,8 @@ export const rpgTacticalGridClient = {
         target_id: command.targetId,
         expected_campaign_revision: command.campaignRevision,
         expected_map_state_revision: command.mapStateRevision,
+        ...(command.rollFirst ? { roll_first: true } : {}),
       },
-    }));
+    })) as RpgTacticalAttackResult;
   },
 };

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgActionComposer } from './RpgActionComposer';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgNarrationStyle } from './rpgNarrationStyle';
+import { resetRpgDiceSettingsForTests, rpgClickToRoll } from './rpgDiceSettings';
 import { quickActions } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
@@ -143,6 +144,23 @@ describe('RpgActionComposer', () => {
     expect(window.localStorage.getItem('omnix:rpg:narration-style')).toBe('immersive');
     expect(rpgNarrationStyle()).toBe('immersive');
     window.localStorage.removeItem('omnix:rpg:narration-style');
+  });
+
+  it('keeps the two dice settings beside it, on this device (dice.md, Q-127)', () => {
+    renderComposer();
+    const dice = screen.getByRole('group', { name: 'Dice' });
+    const clickToRoll = screen.getByRole('checkbox', { name: 'Click to roll' }) as HTMLInputElement;
+    const animation = screen.getByRole('checkbox', { name: 'Dice animation' }) as HTMLInputElement;
+    expect(dice).toContainElement(clickToRoll);
+    expect([clickToRoll.checked, animation.checked]).toEqual([true, true]);
+    fireEvent.click(clickToRoll);
+    fireEvent.click(animation);
+    expect([clickToRoll.checked, animation.checked]).toEqual([false, false]);
+    expect(rpgClickToRoll()).toBe(false);
+    expect(window.localStorage.getItem('omnix:rpg:dice-animation')).toBe('off');
+    resetRpgDiceSettingsForTests();
+    window.localStorage.removeItem('omnix:rpg:click-to-roll');
+    window.localStorage.removeItem('omnix:rpg:dice-animation');
   });
 
   it('sends the turn on Enter and starts a new line on Shift+Enter', () => {

@@ -137,7 +137,8 @@ The four strict xfails in the playthrough suite:
     - RPG web tests pass (96 files); typecheck clean.
   - **Open:** the dialogue (v22, with its replies) and item-description model gates have not been run. The playthrough
     suite passes with real people (2026-12-09, 281).
-- Dice on screen (Q-123 to Q-127 decided 2026-12-08; [dice.md](design/dice.md)): plan, not built. The hero's
+- Dice on screen (Q-123 to Q-127 decided 2026-12-08; [dice.md](design/dice.md)): built, merged to main 2026-12-09
+  (see below). The hero's
   rolls shown as dice; an action that needs a roll is offered first (difficulty shown, no turn taken) and rolled by
   the player's click; two display settings, Click to roll and Dice animation.
 - Main story (Q-91 to Q-122 decided 2026-12-08; [main-story.md](design/main-story.md)): built through the first
@@ -478,6 +479,11 @@ The four strict xfails in the playthrough suite:
   then one edge case, all fixed with tests; the fourth found nothing left). Not run: the model gates
   (the wayside call's cards, the intent family); not looked at in the running app; the chances per kind are a first
   guess.
+- Dice on screen (Q-123 to Q-127, built 2026-12-08 on branch `rpg-dice`, merged to main 2026-12-09; [dice.md](design/dice.md), "As
+  built"): the hero's rolls shown as dice, side by side in a fight; with Click to roll on, a rolling action is
+  offered first and costs no turn until Roll; the story waits for the dice to land; Click to roll and Dice
+  animation kept on the device. No new state. Open: a wayside road fight shows no initiative die;
+  `src/test/appearance-contract.test.ts` fails on `RpgQuestLog.css` (from cad04675fe, not this change).
 
 ## Content
 

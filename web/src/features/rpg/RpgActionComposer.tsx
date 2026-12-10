@@ -7,6 +7,8 @@ import type { RpgQuickActionPreview } from './rpgUiTypes';
 import { RpgSuggestionMenus } from './RpgSuggestionMenus';
 import type { RpgTalkTo } from './useRpgAddressee';
 import { RPG_NARRATION_STYLES, rpgNarrationStyle, setRpgNarrationStyle, type RpgNarrationStyle } from './rpgNarrationStyle';
+import { setRpgClickToRoll, setRpgDiceAnimation, useRpgDiceSettings } from './rpgDiceSettings';
+import './RpgDice.css';
 import './RpgActionComposer.css';
 
 interface RpgActionComposerProps {
@@ -46,6 +48,7 @@ export function RpgActionComposer({
 }: RpgActionComposerProps) {
   const [isUndoing, setIsUndoing] = useState(false);
   const [narration, setNarration] = useState<RpgNarrationStyle>(rpgNarrationStyle());
+  const dice = useRpgDiceSettings();
   const listener = talk?.people.find((person) => person.id === talk.addressee);
 
   // Enter sends the turn; Shift+Enter starts a new line (RQ-7.6: play from the keyboard).
@@ -89,6 +92,17 @@ export function RpgActionComposer({
             {RPG_NARRATION_STYLES.map((style) => <option key={style.value} value={style.value}>{style.label}</option>)}
           </select>
         </label>
+        {/* The dice (dice.md, Q-127): kept on this device; changing one is not a turn. */}
+        <div role="group" className="rpg-dice-settings" aria-label="Dice">
+          <label title="Show the roll first, and roll it yourself">
+            <input type="checkbox" checked={dice.clickToRoll} onChange={(event) => setRpgClickToRoll(event.currentTarget.checked)} />
+            Click to roll
+          </label>
+          <label title="Let the dice tumble before they land">
+            <input type="checkbox" checked={dice.animation} onChange={(event) => setRpgDiceAnimation(event.currentTarget.checked)} />
+            Dice animation
+          </label>
+        </div>
         <Button
           aria-label={isPending ? 'Sending your turn' : 'Submit RPG turn'}
           className="rpg-submit-button"

@@ -2903,12 +2903,13 @@
         },
         {
           "node": "rpg",
-          "action": "plan_action picks the PipelineMechanic; resolve_turn (pure) returns StateChange values; run_planned_turn has the reducer apply them",
+          "action": "plan_action picks the PipelineMechanic; resolve_turn (pure) returns StateChange values; run_planned_turn has the reducer apply them. With Click to roll on (X-Omnix-Rpg-Roll-First) and a roll of the hero's to make, the turn returns the roll offer here instead and saves nothing",
           "files": [
             "src/app/apps/rpg/session/turn/planning.py",
             "src/app/apps/rpg/session/turn/resolution.py",
             "src/app/apps/rpg/foundation/state/changes.py",
-            "src/app/apps/rpg/foundation/state/reducer.py"
+            "src/app/apps/rpg/foundation/state/reducer.py",
+            "src/app/apps/rpg/session/turn/roll_offer.py"
           ],
           "n": 6,
           "from": "providers",

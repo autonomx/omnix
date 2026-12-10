@@ -195,7 +195,7 @@ def _absolute_fallback(
 
 def _compact_outcome(value: Any) -> dict[str, Any]:
     """A turn's outcome as the play screen reads it: its presentation (the card's facts, the changed sections, the
-    suggestions and choices) and model calls whole, without the changes it applied (a change's own state, a fight's
+    suggestions, choices and dice) and model calls whole, without the changes it applied (a change's own state, a fight's
     or a map's, is the bulk of an outcome; the screen reads the presentation, and a change is whole or absent)."""
     outcome = _dict(value)
     if not outcome:
@@ -207,7 +207,7 @@ def _compact_outcome(value: Any) -> dict[str, Any]:
         "intent": _bounded_dict(outcome.get("intent"), max_items=8, text_bytes=256),
         "presentation": {
             **_bounded_dict(presentation, max_items=12, text_bytes=512),
-            **{key: presentation[key] for key in ("facts", "changed_sections", "suggestions", "choices")
+            **{key: presentation[key] for key in ("facts", "changed_sections", "suggestions", "choices", "rolls")
                if isinstance(presentation.get(key), list)},
         },
         "model_calls": _dict(outcome.get("model_calls")),

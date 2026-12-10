@@ -15,6 +15,9 @@ import {
 } from './rpgTacticalGridModel';
 import { RpgGridMinimap } from './RpgGridMinimap';
 import { DrawnRoomArt, drawnThingsByCell, drawnViewBox, useDrawnRoom, useGridArtSource, type DrawnThing } from './RpgTacticalGridArt';
+import { RpgDiceTray, RpgRollOfferCard } from './RpgDice';
+import { useRpgDiceSettings } from './rpgDiceSettings';
+import type { RpgDiceRollPreview, RpgRollOfferPreview } from './rpgUiTypes';
 import './RpgTacticalGrid.css';
 
 const CELL = 56;
@@ -96,13 +99,29 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
     onSuccess: () => settle('Moved.'),
     onError: (error) => settle(`The move was refused: ${errorText(error)}.`),
   });
+  // With Click to roll on, the attack's roll is shown first and Roll makes it (dice.md, Q-124); its dice show after.
+  const [offer, setOffer] = useState<{ target: RpgGridActor; roll: RpgRollOfferPreview } | null>(null);
+  const [rolled, setRolled] = useState<{ id: string; dice: RpgDiceRollPreview[] } | null>(null);
+  const diceSettings = useRpgDiceSettings();
   const attack = useMutation({
-    mutationFn: (target: RpgGridActor) => rpgTacticalGridClient.attack(mapInstanceId, {
+    mutationFn: ({ target, rollFirst }: { target: RpgGridActor; rollFirst: boolean }) => rpgTacticalGridClient.attack(mapInstanceId, {
       actorId: playerActorId, targetId: target.actor_id, campaignRevision: view?.campaign_revision ?? 0,
-      mapStateRevision: view?.projection.map_state_revision ?? 0,
+      mapStateRevision: view?.projection.map_state_revision ?? 0, rollFirst,
     }),
-    onSuccess: (_result, target) => settle(`Attacked ${actorLabel(target.actor_id, playerActorId, heroName, tactical.actor_names)}.`),
-    onError: (error) => settle(`The attack was refused: ${errorText(error)}.`),
+    onSuccess: (result, { target }) => {
+      if (result?.turn_taken === false && result.roll_offer) {
+        setOffer({ target, roll: { ...result.roll_offer, command: '' } });
+        setMessage('');
+        return;
+      }
+      setOffer(null);
+      setRolled(result?.rolls?.length ? { id: `grid:${target.actor_id}:${Date.now()}`, dice: result.rolls } : null);
+      settle(`Attacked ${actorLabel(target.actor_id, playerActorId, heroName, tactical.actor_names)}.`);
+    },
+    onError: (error) => {
+      setOffer(null);
+      settle(`The attack was refused: ${errorText(error)}.`);
+    },
   });
   const busy = move.isPending || attack.isPending;
   const drawn = useDrawnRoom(sessionId, useGridArtSource(sessionId, view?.projection.map_id ?? '', view?.projection.grid.drawn_from ?? '', view?.campaign_revision ?? 0));
@@ -249,10 +268,16 @@ export function RpgTacticalGrid({ mapInstanceId, playerActorId, heroName, compac
               </>
             ) : <p className="rpg-grid-hint">Select a cell to see its terrain, area and exits.</p>}
             {attackable.map((target) => (
-              <button key={target.actor_id} type="button" className="rpg-grid-action rpg-grid-action-danger" disabled={busy} onClick={() => attack.mutate(target)}>
+              <button key={target.actor_id} type="button" className="rpg-grid-action rpg-grid-action-danger" disabled={busy}
+                onClick={() => attack.mutate({ target, rollFirst: diceSettings.clickToRoll })}>
                 Attack {actorLabel(target.actor_id, playerActorId, heroName, tactical.actor_names)}
               </button>
             ))}
+            {offer ? (
+              <RpgRollOfferCard offer={offer.roll} disabled={busy}
+                onRoll={() => attack.mutate({ target: offer.target, rollFirst: false })} />
+            ) : null}
+            {rolled ? <RpgDiceTray key={rolled.id} id={rolled.id} dice={rolled.dice} animate={diceSettings.animation} /> : null}
             {message ? <p className="rpg-grid-message" role="status">{message}</p> : null}
           </section>
           <section className="rpg-grid-card" aria-label="Who is here">

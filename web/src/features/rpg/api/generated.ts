@@ -4960,6 +4960,53 @@ export interface components {
             type: "dialogue_exchanged";
         };
         /**
+         * DiceRoll
+         * @description One of the hero's rolls as its die shows it (dice.md, ``rules/dice.py``): what it was for, the die's range, the
+         *     natural roll, the bonus, the total, what it was against and the result. ``chosen`` marks the roll of the hero's
+         *     chosen action, the one offered before it is made.
+         */
+        DiceRoll: {
+            /** Against */
+            against?: number | null;
+            /**
+             * Against Label
+             * @default
+             */
+            against_label: string;
+            /**
+             * Bonus
+             * @default 0
+             */
+            bonus: number;
+            /**
+             * Chosen
+             * @default false
+             */
+            chosen: boolean;
+            /**
+             * High
+             * @default 20
+             */
+            high: number;
+            /** Label */
+            label: string;
+            /**
+             * Low
+             * @default 1
+             */
+            low: number;
+            /** Natural */
+            natural: number;
+            /**
+             * Result
+             * @default
+             * @enum {string}
+             */
+            result: "strong" | "success" | "cost" | "failure" | "hit" | "miss" | "critical" | "";
+            /** Total */
+            total: number;
+        };
+        /**
          * DirectionAnswered
          * @description What came of a direction when the game master's proposals folded in: ``taken_up`` (it still stands),
          *     ``done`` (fulfilled: it no longer stands), or ``could_not`` with the reason (it still stands).
@@ -7618,6 +7665,11 @@ export interface components {
              * @default false
              */
             refused: boolean;
+            /**
+             * Rolls
+             * @default []
+             */
+            rolls: components["schemas"]["DiceRoll"][];
             /**
              * Suggestions
              * @default []
@@ -11484,6 +11536,11 @@ export interface components {
             expected_campaign_revision: number;
             /** Expected Map State Revision */
             expected_map_state_revision?: number | null;
+            /**
+             * Roll First
+             * @default false
+             */
+            roll_first?: boolean;
             /** Submission Id */
             submission_id: string;
             /** Target Id */
@@ -11545,6 +11602,14 @@ export interface components {
             map_state_revision: number;
             /** Ok */
             ok: boolean;
+            /** Roll Offer */
+            roll_offer?: {
+                [key: string]: unknown;
+            };
+            /** Rolls */
+            rolls?: {
+                [key: string]: unknown;
+            }[];
             /** Tactical */
             tactical: {
                 [key: string]: unknown;
@@ -11553,6 +11618,8 @@ export interface components {
             target_id?: string;
             /** Turn Id */
             turn_id?: string;
+            /** Turn Taken */
+            turn_taken?: boolean;
         };
         /**
          * RpgTurnDraftResponse

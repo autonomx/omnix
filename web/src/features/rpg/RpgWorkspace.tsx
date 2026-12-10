@@ -5,7 +5,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { ApiTimeoutError, omnixApiClient } from '../../api/client';
+import { ApiError, ApiTimeoutError, omnixApiClient } from '../../api/client';
 import { rpgSessionClient, type RpgLoadoutActionRequest, type RpgNewGameRequest } from './api/rpgSessionClient';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
@@ -33,6 +33,7 @@ import { createRpgWorkspaceState } from './rpgUiState';
 import './RpgWorkspace.css';
 import { RPG_TURN_QUEUE_TIMEOUT_MS, RPG_TURN_RECOVERY_WINDOW_MS, buildSubmittedTurnStoryMessages, isRpgTurnJobType, readStoredDeveloperTools, rpgTurnJobRequest, readStoredRpgSessionId, timestampMs, writeStoredDeveloperTools, writeStoredRpgSessionId } from './rpgWorkspaceSupport';
 import type { PendingRpgTurnSubmission, RpgFormValues } from './rpgWorkspaceSupport';
+import type { RpgRollOfferPreview } from './rpgUiTypes';
 import { isJobActive, jobKeys } from '../../api/jobs';
 import { useJob } from '../../shared/useJob';
 import { useRpgAddressee } from './useRpgAddressee';
@@ -52,6 +53,25 @@ const RPG_WORKSPACE_QUERY_KEYS = [
   ['platform', 'assets'],
   ['platform', 'reports'],
 ];
+
+type RpgTurnMutate = (values: RpgFormValues, options?: { onError?: (error: unknown) => void }) => void;
+
+/** Roll (dice.md, Q-124): the roll the game showed is played as its card. A roll shown for an earlier moment is
+ * refused; the line is asked again, so the player rolls against the numbers as they now stand. */
+function rollWith(turn: { mutate: RpgTurnMutate; isPending: boolean }, sessionId: string | null | undefined, waiting: boolean) {
+  if (!sessionId || turn.isPending || waiting) return undefined;  // a turn on its way: Roll waits
+  return (offer: RpgRollOfferPreview) => rollOffered(turn.mutate, sessionId, offer);
+}
+
+function rollOffered(mutate: RpgTurnMutate, sessionId: string, offer: RpgRollOfferPreview): void {
+  mutate({ sessionId, command: offer.command, card: offer.card }, {
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409 && error.body.includes('stale_card') && offer.command) {
+        mutate({ sessionId, command: offer.command });
+      }
+    },
+  });
+}
 
 export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const queryClient = useQueryClient();
@@ -507,6 +527,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           <RpgStoryScene
             developerTools={developerTools}
             heroSummary={heroSummary}
+            onRoll={rollWith(createJobMutation, selectedLiveSessionId, isReconcilingTimedOutTurn)}
             recentEvents={recentEvents}
             selectedSessionSummary={selectedSessionSummary}
             stage={fight ? (

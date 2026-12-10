@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.dice import die
 from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced,
     CombatEnded,
@@ -42,6 +43,9 @@ class Explored:
     changes: list[StateChange] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
     minutes: int = SEARCH_MINUTES
+    # The rolls that found a place, as their dice show them (dice.md); a roll that found nothing is not shown, since
+    # it would tell the player something hidden is here.
+    rolls: tuple[dict[str, Any], ...] = ()
 
 
 def _here(simulation: Mapping[str, Any]) -> str:
@@ -86,13 +90,18 @@ def explore(document: Mapping[str, Any]) -> Explored:
     turn = _sections.turn_count_of(document)
     changes: list[StateChange] = []
     lines: list[str] = []
+    rolls: list[dict[str, Any]] = []
+    bonus = _bonus(simulation)
     for place in hidden:
-        roll = rng_for(seed, turn, "explore", stable_sub_index(place["id"])).randint(1, 20) + _bonus(simulation)
-        if roll >= place["difficulty"]:
+        natural = rng_for(seed, turn, "explore", stable_sub_index(place["id"])).randint(1, 20)
+        if natural + bonus >= place["difficulty"]:
             told = f"You find {place['name']}."
             changes.append(SiteFound(location_id=place["id"], told=told))
             lines.append(told)
-    return Explored(changes=changes, lines=lines or ["You search the area but find nothing this time."])
+            rolls.append(die(f"Search · {place['name']}", natural, bonus=bonus, against=place["difficulty"],
+                             result="success"))
+    return Explored(changes=changes, lines=lines or ["You search the area but find nothing this time."],
+                    rolls=tuple(rolls))
 
 
 def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapping[str, Any]], *,
@@ -158,21 +167,42 @@ def _cleared(simulation: Mapping[str, Any], site_id: str, room_id: str) -> str:
     return _s(_d(_d(_d(_sections.exploration_of(simulation)).get("cleared")).get(site_id)).get(room_id))
 
 
-def room_hazard(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str]]:
-    """The hazard of the room the hero arrives in, met once: a roll of d20 and the hero's best searching skill against
-    its difficulty, seeded by the campaign, the turn and the room; failed, it hurts."""
+def _hazard_roll(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[str, dict[str, Any], dict[str, Any]] | None:
+    """The hazard of the room the hero is in, not yet met, and its roll as its die shows it (dice.md): d20 and the
+    hero's best searching skill against its difficulty, seeded by the campaign, the turn and the room."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.foundation.state.changes import HpChanged
 
     site_id, room = _room(simulation, _here(simulation))
     hazard = _d(room.get("hazard"))
     room_id = _s(room.get("id"))
     if not hazard or _cleared(simulation, site_id, f"{room_id}:hazard"):
-        return [], []
+        return None
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
-    roll = rng_for(seed, 0, f"room_hazard:{turn_key}", stable_sub_index(room_id)).randint(1, 20) + _bonus(simulation)
+    natural = rng_for(seed, 0, f"room_hazard:{turn_key}", stable_sub_index(room_id)).randint(1, 20)
+    difficulty = int(hazard.get("difficulty") or DEFAULT_DIFFICULTY)
+    bonus = _bonus(simulation)
+    return site_id, room, die("Hazard", natural, bonus=bonus, against=difficulty,
+                              result="success" if natural + bonus >= difficulty else "failure")
+
+
+def hazard_dice(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[dict[str, Any], ...]:
+    """The roll ``room_hazard`` makes here, as its die shows it; none when the room holds no hazard to meet."""
+    met = _hazard_roll(simulation, turn_key=turn_key)
+    return (met[2],) if met else ()
+
+
+def room_hazard(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str]]:
+    """The hazard of the room the hero arrives in, met once (``_hazard_roll``); failed, it hurts."""
+    from app.apps.rpg.foundation.state.changes import HpChanged
+
+    rolled = _hazard_roll(simulation, turn_key=turn_key)
+    if rolled is None:
+        return [], []
+    site_id, room, shown = rolled
+    hazard = _d(room.get("hazard"))
+    room_id = _s(room.get("id"))
     met: list[StateChange] = [RoomCleared(site_id=site_id, room_id=f"{room_id}:hazard", how="passed")]
-    if roll >= int(hazard.get("difficulty") or DEFAULT_DIFFICULTY):
+    if shown["result"] == "success":
         return met, [_s(hazard.get("told")), _s(hazard.get("passed"))]
     # A hazard hurts, but never brings the hero down: the fight that may follow is theirs to have.
     player = _d(_sections.player_state_of(simulation))

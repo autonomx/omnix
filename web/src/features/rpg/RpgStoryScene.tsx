@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { RpgHeroSummaryPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
+import type { RpgHeroSummaryPreview, RpgRollOfferPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 import {
   markRpgTurnReactCommitted,
   markRpgTurnVisible,
@@ -12,6 +12,8 @@ import { RpgLinkedText, useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
+import { diceLanded, RpgDiceTray, RpgRollOfferCard } from './RpgDice';
+import { useRpgDiceSettings } from './rpgDiceSettings';
 import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
@@ -25,6 +27,9 @@ interface RpgStorySceneProps {
   heroSummary: RpgHeroSummaryPreview;
   recentEvents: string[];
   selectedSessionSummary: RpgSessionSummaryPreview;
+  /** Rolls a roll the game showed first (dice.md): its line and card, played as the turn. None while a turn is on
+   * its way: Roll waits. */
+  onRoll?: (offer: RpgRollOfferPreview) => void;
   /** A fight on: the board takes the stage above the story. */
   stage?: ReactNode;
   storyMessages?: RpgStoryMessagePreview[];
@@ -32,10 +37,14 @@ interface RpgStorySceneProps {
   timeLabel?: string;
 }
 
-export function RpgStoryScene({ children, developerTools = false, heroSummary, recentEvents, selectedSessionSummary, stage, storyMessages = [], timeLabel }: RpgStorySceneProps) {
+export function RpgStoryScene({ children, developerTools = false, heroSummary, onRoll, recentEvents, selectedSessionSummary, stage, storyMessages = [], timeLabel }: RpgStorySceneProps) {
   const isPreview = selectedSessionSummary.source === 'preview';
   const loreLinks = useRpgLoreLinks();
-  const visibleStoryMessages = useRpgTurnUiMessages(selectedSessionSummary.id, [...storyMessages]);
+  const dice = useRpgDiceSettings();
+  const [, setLandings] = useState(0);
+  const allStoryMessages = useRpgTurnUiMessages(selectedSessionSummary.id, [...storyMessages]);
+  // The story tells what the dice decided, so a turn's story waits until its dice land (dice.md).
+  const visibleStoryMessages = withoutStoryAheadOfDice(allStoryMessages, dice.animation);
   const diagnostics = useLatestRpgTurnDiagnostics(selectedSessionSummary.id);
   const showDiagnostics = developerTools || rpgDiagnosticsEnabled();
   const dialogueRef = useRef<HTMLDivElement | null>(null);
@@ -129,7 +138,12 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, r
                     onPlay={() => void speakResponse(selectedSessionSummary.id, spokenBlocks(message), [lineKey(message)])
                       .then(setSpeech)} />
                 ) : null}
-                {message.messageKind === 'outcome' && message.facts?.length ? (
+                {message.messageKind === 'dice' && message.dice?.length ? (
+                  <RpgDiceTray id={String(message.id ?? '')} dice={message.dice}
+                    animate={dice.animation} onLanded={() => setLandings((value) => value + 1)} />
+                ) : message.messageKind === 'roll_offer' && message.rollOffer ? (
+                  <RpgRollOfferCard offer={message.rollOffer} onRoll={onRoll} />
+                ) : message.messageKind === 'outcome' && message.facts?.length ? (
                   <ul className="rpg-outcome-facts" aria-label="What changed">
                     {message.facts.map((fact, factIndex) => (
                       <li key={`${fact.kind}:${factIndex}`} className={`rpg-outcome-fact rpg-outcome-fact-${fact.tone ?? 'neutral'}`}
@@ -216,9 +230,22 @@ function useAutoplayNewLines(sessionId: string, messages: RpgStoryMessagePreview
   useEffect(() => () => stopSpeaking(), [sessionId]);
 }
 
-/** A line that can be read aloud: one the player did not write, final, with words (not the outcome card). */
+/** A turn's story held back while its dice tumble: everything of the turn but the player's line and the dice. */
+export function withoutStoryAheadOfDice(messages: RpgStoryMessagePreview[], animation: boolean): RpgStoryMessagePreview[] {
+  if (!animation) return messages;
+  const rolling = new Set(messages
+    .filter((message) => message.messageKind === 'dice' && message.interactionId && !diceLanded(String(message.id ?? '')))
+    .map((message) => message.interactionId as string));
+  if (!rolling.size) return messages;
+  return messages.filter((message) => !message.interactionId || !rolling.has(message.interactionId)
+    || message.messageKind === 'dice' || message.tone === 'player');
+}
+
+const NOT_SPOKEN = new Set(['outcome', 'dice', 'roll_offer']);
+
+/** A line that can be read aloud: one the player did not write, final, with words (not the outcome card or dice). */
 function isSpeakable(message: RpgStoryMessagePreview): boolean {
-  return message.tone !== 'player' && message.messageKind !== 'outcome' && Boolean(message.text.trim())
+  return message.tone !== 'player' && !NOT_SPOKEN.has(message.messageKind ?? '') && Boolean(message.text.trim())
     && ((message as { status?: string }).status ?? 'complete') === 'complete';
 }
 

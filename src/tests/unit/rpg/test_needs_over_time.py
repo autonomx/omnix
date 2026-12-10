@@ -152,7 +152,7 @@ def test_a_fight_lost_on_arrival_is_left_to_the_body_step_with_its_hours_unconsc
     went = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:wood"), campaign)
     lost = 5 + 8 * 60  # the fight's own minutes, then the hours unconscious
     monkeypatch.setattr(resolution, "met_on_the_road",
-                        lambda session, travel: ([*travel.changes, DefeatRecorded(defeats=1)], [*travel.lines], lost))
+                        lambda session, travel: ([*travel.changes, DefeatRecorded(defeats=1)], [*travel.lines], lost, ()))
     turn = journey(campaign, went)
     assert turn.stepped == went.minutes and turn.minutes == went.minutes + lost
     assert sum(change.minutes for change in turn.changes if change.type == "time_advanced") == turn.minutes
