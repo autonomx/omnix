@@ -60,6 +60,7 @@ A failure is told as well as a success: the hero slips behind the oak, and a bra
 | Q-149 | Does a person's answer become prose with their quotes marked, or stay a narrator action plus a speaker message? | Prose with the quotes marked: one block, the action and the words interleaved as written, each quote marked to its speaker. Closes the open question in storytelling.md, 1. |
 | Q-150 | May the narrator invent ordinary props (a workbench, a pot, a rag, an old radio) the world does not list? | Yes, as set dressing: furniture, tools, containers, decorations and background equipment a place like that would hold, used for incidental business with what is at hand, chosen by the model for the place (the prompt names no objects, so none recurs across worlds). Never handed to the hero, never a clue, reward, weapon, obstacle, exit or way to do something; a player acting on one is resolved by the game, never by the prose. Widens Q-148, which barred any thing (owner, 2026-12-09, after a forwarded review of a Vesper-9 sample). |
 | Q-151 | What does the return recap say when the hero comes back during a conversation? | It tells the open moment it interrupts: "<name> has gone back to <their activity>, still waiting on your answer" (or "<name> is still here, waiting on your answer"), in place of "You return to <place>. The world went on while you were away." Only when the hero's last turn was talk and that person is still here after the time away; someone who left is told by the comings and goings. The game's own line, no model call (owner, 2026-12-09, option (b)). |
+| Q-152 | Who chooses how a person's answer ends? | The model, for now (option (a)): the open-moment rule stands and the dialogue prompt leaves the ending to it, though a fresh campaign often opens on the same question back. A seeded ending kind per turn, with a per-campaign situation, was offered and may be asked for later (owner, 2026-12-09). |
 
 ## The changes
 
@@ -404,14 +405,6 @@ Run: the RPG Python suites without PostgreSQL, the prompt golden, ruff, the arch
 published-world and production-turn goldens (all PostgreSQL; the scratch container was down and free commit under
 the 15 GB floor), and the model gates (the before/after sample, N1 with the judge re-calibrated, EV-13, S1, F1, F3)
 and U1.
-
-## Open questions
-
-- **Q-152: who chooses how an answer ends.** The open-moment rule makes most answers end on a question back, and in
-  a fresh campaign the same one ("How long's it been stuttering on you?"). Options: (a) as now; (b) the game picks the
-  ending kind per turn by a seeded roll (a question, a look or pause, a thing half said, back to their work, a remark
-  on the hero) and the prompt names it; (c) (b) plus a per-campaign situation (what they are doing, their mood) so a
-  fresh game opens differently.
 
 ## Out of scope
 
