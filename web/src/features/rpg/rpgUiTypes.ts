@@ -13,6 +13,8 @@ export interface RpgHeroSummaryPreview {
   attributes: RpgAttributePreview[];
   /** The growth points waiting to be spent on the growth tree (ability-trees.md). */
   pointsWaiting: number;
+  /** The totals fights and checks use and where each comes from; absent when the campaign gives none. */
+  gearSheet?: RpgGearSheet;
 }
 
 export interface RpgAttributePreview {
@@ -205,6 +207,40 @@ export interface RpgInventoryItemPreview {
   worn?: boolean;
   /** Food's or drink's size and quality, as the rules read it (needs.md): "800 kcal, plain". */
   size?: string;
+  /** What the rules say of it (gear-and-items.md section 9): kind, rarity, numbers, properties, use, comparison. */
+  card?: RpgItemCard;
+}
+
+export type RpgItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+/** An item's card as the rules make it, with no model call (gear-and-items.md section 9). */
+export interface RpgItemCard {
+  kind: string;
+  rarity?: string;
+  unique?: boolean;
+  /** Its numbers for the hero now: "damage 1-3", "accuracy +1". */
+  now?: string[];
+  /** Its numbers in full, and the level they come at, when the hero has yet to grow into them. */
+  full?: string[];
+  fullLevel?: number;
+  handling?: string[];
+  properties?: Array<{ name: string; gives: string; full?: string }>;
+  material?: string;
+  use?: string;
+  /** Every gain and loss against what is worn in its place. */
+  compare?: { against: string; changes: string[]; text: string };
+}
+
+/** One of the totals fights or checks use, and where it comes from (gear-and-items.md section 9). */
+export interface RpgGearTotal {
+  label: string;
+  total: string;
+  from: Array<{ name: string; amount: string }>;
+}
+
+export interface RpgGearSheet {
+  fights: RpgGearTotal[];
+  checks: RpgGearTotal[];
 }
 
 export interface RpgHotbarAbilityPreview {

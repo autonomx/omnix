@@ -45,6 +45,7 @@ def player_session_view(session: Any) -> Any:
     view["stories"] = _stories(simulation)
     view["here"] = _here(simulation)
     view["needs"] = _needs(simulation)
+    view["gear_sheet"] = _gear_sheet(simulation)
     return view
 
 
@@ -197,10 +198,18 @@ def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _gear_sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The totals fights and checks use, and where each comes from (gear-and-items.md section 9)."""
+    from app.apps.rpg.rules.interactions.gear_cards import sheet
+
+    return sheet(simulation)
+
+
 def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The sheet, each carried thing with what the item rules let the hero do with it and whether it is worn: the
-    play screen offers those actions and no others."""
-    from app.apps.rpg.rules.interactions.items import is_worn, pack_actions
+    """The sheet, each carried thing with what the item rules let the hero do with it, whether it is worn, and its
+    card (gear-and-items.md section 9): the play screen offers those actions and no others."""
+    from app.apps.rpg.rules.interactions.gear_cards import card
+    from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
     from app.apps.rpg.rules.survival import nourishment
 
     player = state.get("player")
@@ -212,7 +221,8 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) 
         return {key: eats[key] for key in ("kcal", "ml", "quality") if key in eats}
 
     inventory = [
-        {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item), **fed(item)}
+        {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item), **fed(item),
+         "card": card(simulation, item, use=use_of(simulation, item))}
         if isinstance(item, Mapping) else item
         for item in player["inventory"]
     ]

@@ -46,6 +46,34 @@ describe('RpgItemPanel', () => {
     expect(fetched).not.toHaveBeenCalled();
   });
 
+  it('shows the card the rules make: rarity, numbers now and in full, properties, use and every gain and loss', () => {
+    const bow = { label: 'Ash Longbow', icon: '🏹', count: '1', category: 'weapon', description: 'pale ash, waxed string',
+      card: { kind: 'bow', rarity: 'epic', now: ['damage 1-4', 'range 4'], full: ['damage 5-16', 'range 4'], fullLevel: 10,
+        handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1', full: 'accuracy +3' }],
+        compare: { against: 'your Iron Dagger', changes: ['+1 damage', '-1 accuracy'], text: '' } } };
+    render(<RpgItemPanel actions={[]} item={bow} />);
+
+    const detailCard = screen.getByLabelText('Selected item details: Ash Longbow');
+    expect(detailCard).toHaveClass('rpg-item-rarity-epic');
+    expect(detailCard).toHaveTextContent('epic bow');
+    expect(detailCard).toHaveTextContent('Nowdamage 1-4, range 4');
+    expect(detailCard).toHaveTextContent('At level 10damage 5-16, range 4');
+    expect(detailCard).toHaveTextContent('keenaccuracy +1 (accuracy +3 at level 10)');
+    const against = screen.getByRole('list', { name: 'Against your Iron Dagger' });
+    expect(against).toHaveTextContent('+1 damage-1 accuracy');
+    expect(screen.getByText('-1 accuracy')).toHaveClass('rpg-item-loss');
+  });
+
+  it('says what a potion does and that nothing changes against nothing worn', () => {
+    const potion = { label: 'Mana Potion', icon: '🧪', count: '2', description: 'blue and fizzing',
+      card: { kind: 'potion', rarity: 'common', use: 'restores 40% of your mana' } };
+    render(<RpgItemPanel actions={[]} item={potion} />);
+
+    const detailCard = screen.getByLabelText('Selected item details: Mana Potion');
+    expect(detailCard).not.toHaveClass('rpg-item-rarity-common');
+    expect(detailCard).toHaveTextContent('Userestores 40% of your mana');
+  });
+
   it('asks the player to select something when nothing is', () => {
     render(<RpgItemPanel actions={[]} />);
 

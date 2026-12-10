@@ -406,8 +406,17 @@ describe('rpg UI state', () => {
               { id: 'ration', name: 'Trail rations', quantity: 3, category: 'food', actions: ['use', 'drop', 'sell'], worn: false },
               { id: 'cloak', name: 'Travel Cloak', quantity: 1, category: 'clothing', description: 'keeps the rain off',
                 actions: ['unequip', 'drop', 'sell'], worn: true },
+              { id: 'bow', name: 'Ash Longbow', quantity: 1, category: 'weapon', actions: ['equip', 'drop', 'sell'], worn: false,
+                card: { kind: 'bow', rarity: 'epic', now: ['damage 1-4', 'range 4'], full: ['damage 5-16', 'range 4'],
+                  full_level: 10, handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1' }],
+                  compare: { against: 'your Iron Dagger', changes: ['+1 damage', '-1 accuracy'],
+                    text: '+1 damage, -1 accuracy against your Iron Dagger' } } },
             ],
           },
+        },
+        gear_sheet: {
+          fights: [{ label: 'armour', total: '3', from: [{ name: 'Iron Hauberk', amount: '+3' }] }],
+          checks: [{ label: 'sneak checks', total: '+1', from: [{ name: 'Cloak of the Owl', amount: '+2' }, { name: 'armour', amount: '-1' }] }],
         },
         simulation_state: {
           player_state: {
@@ -423,8 +432,19 @@ describe('rpg UI state', () => {
     expect(state.inventoryItems.map(({ count, label, actions, worn }) => ({ count, label, actions, worn }))).toEqual([
       { count: '3', label: 'Trail rations', actions: ['use', 'drop', 'sell'], worn: false },
       { count: '1', label: 'Travel Cloak', actions: ['unequip', 'drop', 'sell'], worn: true },
+      { count: '1', label: 'Ash Longbow', actions: ['equip', 'drop', 'sell'], worn: false },
     ]);
     expect(state.inventoryItems[1]).toMatchObject({ category: 'clothing', description: 'keeps the rain off' });
+    // Its card as the rules make it (gear-and-items.md section 9).
+    expect(state.inventoryItems[2].card).toEqual({
+      kind: 'bow', rarity: 'epic', now: ['damage 1-4', 'range 4'], full: ['damage 5-16', 'range 4'], fullLevel: 10,
+      handling: ['two-handed', 'ranged'], properties: [{ name: 'keen', gives: 'accuracy +1' }],
+      compare: { against: 'your Iron Dagger', changes: ['+1 damage', '-1 accuracy'],
+        text: '+1 damage, -1 accuracy against your Iron Dagger' },
+    });
+    expect(state.inventoryItems[0].card).toBeUndefined();
+    expect(state.heroSummary.gearSheet?.checks[0]).toEqual({ label: 'sneak checks', total: '+1',
+      from: [{ name: 'Cloak of the Owl', amount: '+2' }, { name: 'armour', amount: '-1' }] });
   });
 
   it('projects registered service offers from the latest turn contract', () => {

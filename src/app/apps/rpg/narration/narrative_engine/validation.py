@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.rules.interactions import gear as _gear
+
 from .authority import BeatKind
 from .claims import infer_claims, validate_claims
 from .contracts import (
@@ -133,9 +135,67 @@ def _unsupported_amounts(clause: str, evidence_text: str, *, foes: bool) -> list
     return said
 
 
+# A rarity or property said of a piece of gear (gear-and-items.md section 9, Q-14: by subject): "your legendary knife",
+# "a keen blade". The rules' lines give an item's facts in brackets, its rarity and kind first ("Iron Knife (rare
+# knife; keen: accuracy +1)"); a claim holds when the evidence gives the same word to the same kind. A claim is
+# checked when it is of the hero's own gear ("your ...") or of a kind the evidence speaks of: the captain's rare
+# sword in a scene with no sword in it is the world's colour, not a claim about what the hero holds.
+_GEAR_CLAIMS = frozenset({"uncommon", "rare", "epic", "legendary", "keen", "swift", "warding", "quiet"})
+_RARITY_FACT = re.compile(r"^(common|uncommon|rare|epic|legendary) ([a-z][a-z ]*)$")
+# Words of a kind that name other things as often ("a rare band of travellers", "a plate of stew") are not read.
+_NOT_GEAR = frozenset({"band", "charm", "scale", "plate", "mail", "cap", "coat", "staff", "club", "hood", "vest",
+                       "jacket", "baton", "sling", "lance", "signet", "leather", "leathers", "padded", "full plate"})
+_GEAR_NOUNS = {word: kind.name for kind in _gear.KINDS.values()
+               if kind.family in {_gear.WEAPON, _gear.BODY, _gear.SHIELD, _gear.HELM, _gear.CLOAK, _gear.JEWEL}
+               for word in kind.words if " " not in word and word not in _NOT_GEAR}
+_WORDS = re.compile(r"[a-z][a-z'-]*")
+_BETWEEN = frozenset({"a", "an", "the", "your", "his", "her", "their", "its", "my", "of", "and", "but", "or", "is",
+                      "was", "are", "were", "to", "in", "on", "at", "with", "from", "for", "as", "you", "it"})
+
+
+def _gear_facts(evidence_text: str) -> tuple[set[tuple[str, str]], set[str]]:
+    """The (word, kind) pairs the evidence's item facts hold, and the kinds the evidence speaks of."""
+    held: set[tuple[str, str]] = set()
+    for group in re.findall(r"\(([^()]*)\)", evidence_text):
+        segments = [segment.strip() for segment in group.split(";")]
+        kind = next((found.groups() for found in map(_RARITY_FACT.match, segments) if found), None)
+        if kind is None:
+            continue
+        rarity, kind_name = kind[0], kind[1].strip().replace(" ", "_")
+        held.add((rarity, kind_name))
+        held.update((segment.partition(":")[0].strip(), kind_name) for segment in segments)
+    spoken = {kind for _, kind in held} | {_GEAR_NOUNS[word] for word in _WORDS.findall(evidence_text)
+                                           if word in _GEAR_NOUNS}
+    return held, spoken
+
+
+def _unsupported_gear(text: str, evidence_text: str) -> list[str]:
+    said: list[str] = []
+    held, spoken = _gear_facts(evidence_text)
+    for sentence in _SENTENCE.split(text):
+        words = _WORDS.findall(sentence.casefold())
+        for index, word in enumerate(words):
+            if word not in _GEAR_CLAIMS:
+                continue
+            noun = ""
+            for later in words[index + 1:index + 4]:  # the word it qualifies: "a rare steel sword", not "rare sight;
+                if later in _GEAR_NOUNS:              # your sword"
+                    noun = later
+                    break
+                if later in _BETWEEN:
+                    break
+            if not noun:
+                continue
+            kind = _GEAR_NOUNS[noun]
+            yours = "your" in words[max(0, index - 3):index]
+            if (yours or kind in spoken) and (word, kind) not in held:
+                said.append(f"{word} {noun}")
+    return said
+
+
 def _unsupported_material(text: str, evidence_text: str) -> list[str]:
     """The rules' facts the prose states and the evidence does not hold."""
-    said: list[str] = []
+    said: list[str] = _unsupported_gear(text, evidence_text)
     for sentence in _SENTENCE.split(text):
         for clause in _CLAUSE.split(sentence):
             said += _unsupported_amounts(clause, evidence_text, foes=_of_a_foe(clause, sentence, evidence_text))

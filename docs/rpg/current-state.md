@@ -563,10 +563,14 @@ Raised in review on 2026-10-26; none is a work package yet.
   value, the engine catalog removed. Phase 2 built 2026-12-10: properties (authored, from words, picked), the bonus
   band, worn bonuses in fights and checks, `reserve` through the pools, materials, World Forge findings. Phase 3 built
   2026-12-10 (version 32): use effects at five tiers (heal, restore, boost, cure, nourish; throw refused until step D),
-  nothing used up for nothing, use times by category, tools' help, the focus. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
+  nothing used up for nothing, use times by category, tools' help, the focus. Phase 4 built 2026-12-10: item cards
+  (numbers now and in full, properties, use, every gain and loss against what is worn), shop listings that compare,
+  the sheet's fighting totals and gear's help with checks with their sources, lines that name an item's rarity and
+  properties, and a narrator claim check for gear's rarity and properties. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
   at least what it fought with. Golden re-recorded (the dagger sells for 4 silver, not 5 copper; the bare
   `iron_dagger` id is no longer grounded as a person). Open: the playthrough suite (not run: too little free memory
-  beside the live speech services), the grid's reach and armour caps (party step D), loot (enemies' loot step).
+  beside the live speech services), the narration gate on phase 4's lines and claim check, the grid's reach and
+  armour caps (party step D), loot (enemies' loot step).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

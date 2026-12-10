@@ -5,7 +5,7 @@ import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, 
 import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
-import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -253,9 +253,11 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const xpPercent = xpMetric ? metricPercent(xpMetric.current, xpMetric.max) : 0;
   const gold = formatCurrency(player.currency, player.gold, player.money, resources?.gold, resources?.currency);
   const pointsWaiting = firstNumber(player.unspent_points) ?? 0;
+  const gearSheet = buildGearSheet(session);
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
+    ...(gearSheet ? { gearSheet } : {}),
   };
 }
 
@@ -541,6 +543,7 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
     const record = recordValue(item) ?? { name: item };
     const label = firstString(record.name, record.label, record.id) ?? `Item ${index + 1}`;
     const count = firstNumber(record.count, record.quantity, record.qty, record.amount);
+    const card = itemCard(record.card);
     return {
       icon: iconForInventory(label),
       itemId: firstString(record.item_id, record.id),
@@ -551,8 +554,72 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
       description: firstString(record.description),
       worn: typeof record.worn === 'boolean' ? record.worn : undefined,
       size: itemSize(record),
+      ...(card ? { card } : {}),
     };
   });
+}
+
+function strings(value: unknown): string[] | undefined {
+  const list = Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+  return list.length ? list : undefined;
+}
+
+/** An item's card as the player view gives it (gear-and-items.md section 9); undefined when there is none. */
+function itemCard(value: unknown): RpgItemCard | undefined {
+  const record = recordValue(value);
+  const kind = firstString(record?.kind);
+  if (!record || !kind) return undefined;
+  const properties = (Array.isArray(record.properties) ? record.properties : []).flatMap((entry) => {
+    const row = recordValue(entry);
+    const name = firstString(row?.name);
+    if (!row || !name) return [];
+    const full = firstString(row.full);
+    return [{ name, gives: firstString(row.gives) ?? '', ...(full ? { full } : {}) }];
+  });
+  const compared = recordValue(record.compare);
+  const fullLevel = firstNumber(record.full_level);
+  const card: RpgItemCard = { kind };
+  const rarity = firstString(record.rarity);
+  if (rarity) card.rarity = rarity;
+  if (record.unique === true) card.unique = true;
+  const now = strings(record.now);
+  if (now) card.now = now;
+  const full = strings(record.full);
+  if (full && fullLevel !== undefined) Object.assign(card, { full, fullLevel });
+  const handling = strings(record.handling);
+  if (handling) card.handling = handling;
+  if (properties.length) card.properties = properties;
+  const material = firstString(record.material);
+  if (material) card.material = material;
+  const use = firstString(record.use);
+  if (use) card.use = use;
+  if (compared && firstString(compared.text)) {
+    card.compare = { against: firstString(compared.against) ?? '', changes: strings(compared.changes) ?? [],
+      text: firstString(compared.text) ?? '' };
+  }
+  return card;
+}
+
+function gearTotals(value: unknown): RpgGearTotal[] {
+  return (Array.isArray(value) ? value : []).flatMap((entry) => {
+    const row = recordValue(entry);
+    const label = firstString(row?.label);
+    if (!row || !label) return [];
+    const from = (Array.isArray(row.from) ? row.from : []).flatMap((source) => {
+      const part = recordValue(source);
+      const name = firstString(part?.name);
+      return part && name ? [{ name, amount: firstString(part.amount) ?? '' }] : [];
+    });
+    return [{ label, total: firstString(row.total) ?? '', from }];
+  });
+}
+
+/** The sheet's totals for fights and checks, with their sources, as the player view gives them. */
+function buildGearSheet(session: RpgSession | undefined): RpgGearSheet | undefined {
+  const sheet = recordValue(recordValue(session)?.gear_sheet);
+  if (!sheet) return undefined;
+  const fights = gearTotals(sheet.fights);
+  return fights.length ? { fights, checks: gearTotals(sheet.checks) } : undefined;
 }
 
 /** Food's or drink's size and quality as the player view gives them (needs.md); undefined for anything else. */

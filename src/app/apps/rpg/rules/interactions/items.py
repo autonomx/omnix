@@ -34,6 +34,7 @@ HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's tabl
 USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
 MIN_HEAL = 10
 _EDIBLE = survival.FOOD_KINDS | survival.DRINK_KINDS
+_USABLE = ("nourish", "heal", "restore", "boost", "cure")  # the effects ``use_item`` carries out (section 8)
 GIFT_REGARD = 5  # a gift warms its receiver a little
 GIFT_TRUST_CEILING = 25  # but gifts alone win no one's trust (dialogue's friendly stance is at 50)
 
@@ -179,6 +180,9 @@ def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str,
     return gear_uses.amounts(effect, rarity) if effect else {}
 
 
+use_of = _use_of  # what using a carried thing does, for its card (gear-and-items.md section 9)
+
+
 def _maximums(simulation: Mapping[str, Any], worn_after: Mapping[str, str]) -> list[StateChange]:
     """``MaximumsChanged`` when what is worn after a change moves a pool's factor (gear-and-items.md section 5: a
     ``reserve`` put on or taken off); nothing otherwise."""
@@ -285,13 +289,13 @@ def equip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
     held = pack.get(worn.get(other, "")) if other else None
     if held is not None and (_two_handed(simulation, item) if slot == "main_hand" else _two_handed(simulation, held)):
         put_away = _s(held.get("name")) or _id(held)
-        line = (f"You sling your {put_away} to take up the {name}." if slot == "main_hand"
-                else f"You put away the {put_away} to take up the {name}.")
+        line = (f"You sling your {put_away} to take up the {_named(simulation, name, item)}." if slot == "main_hand"
+                else f"You put away the {put_away} to take up the {_named(simulation, name, item)}.")
         after = {**{key: value for key, value in worn.items() if key != other}, slot: _id(item)}
         return ItemOutcome([ItemUnequipped(slot=other), ItemEquipped(slot=slot, item_id=_id(item)),
                             *_maximums(simulation, after)], [line])
     return ItemOutcome([ItemEquipped(slot=slot, item_id=_id(item)), *_maximums(simulation, {**worn, slot: _id(item)})],
-                       [f"You {verb} the {name}."])
+                       [f"You {verb} the {_named(simulation, name, item)}."])
 
 
 def unequip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
@@ -307,17 +311,29 @@ def unequip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
                        [f"You put away the {_s(wanted.get('name')) or _id(wanted)}."])
 
 
+def _named(simulation: Mapping[str, Any], name: str, item: Mapping[str, Any]) -> str:
+    """A piece's name with its rarity and what it gives, for the narrator (gear-and-items.md section 9)."""
+    from app.apps.rpg.rules.interactions.gear_cards import named
+
+    return named(name, _gear(simulation, item))
+
+
 def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
     return _id(item) in _worn(simulation).values()
 
 
 def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[str, ...]:
-    """What these rules let the hero do with a carried thing: use it (a potion, food or drink), put it on or away (it
-    has a place), drop it, or offer it for sale (the trade rule finds the buyer, or says there is none)."""
+    """What these rules let the hero do with a carried thing: use it (food or drink, or a thing used up whose effect
+    works now: not a thrown one, which waits for combat's step D), put it on or away (it has a place), drop it, or
+    offer it for sale (the trade rule finds the buyer, or says there is none)."""
+    from app.apps.rpg.rules.interactions.gear import used_up
+
     kind, slot = _kind(simulation, item), _slot(simulation, item)
-    usable = ("use",) if kind == "potion" or kind in _EDIBLE or _id(item) == survival.WATERSKIN else ()
+    usable = ("use",) if kind in _EDIBLE or _id(item) == survival.WATERSKIN or used_up(kind) and _s(
+        _use_of(simulation, item).get("effect")).partition(":")[0] in _USABLE else ()
     wearable = (("unequip",) if is_worn(simulation, item) else ("equip",)) if slot else ()
     return (*usable, *wearable, "drop", "sell")
 
 
-__all__ = ["ItemOutcome", "drop_item", "equip_item", "is_worn", "pack_actions", "pick_up", "unequip_item", "use_item"]
+__all__ = ["ItemOutcome", "drop_item", "equip_item", "is_worn", "pack_actions", "pick_up", "unequip_item", "use_item",
+           "use_of"]

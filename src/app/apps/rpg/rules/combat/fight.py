@@ -60,6 +60,7 @@ from app.apps.rpg.rules.combat.stakes import (
     battered,
     setback,
 )
+from app.apps.rpg.rules.interactions.gear_cards import named
 from app.apps.rpg.rules.interactions.gear_items import make, unmade
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.survival import attribute_modifier, boost, fatigue_penalty
@@ -146,13 +147,12 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
     numbers = {"damage_min": max(1, int(stats.get("damage_min") or 1)), "damage_max": max(1, int(stats.get("damage_max") or 1)),
                "accuracy_bonus": int(stats.get("accuracy_bonus") or 0), "armor_pierce": int(stats.get("armor_pierce") or 0)}
     if actor_id == "player":  # the hero's level, attributes and weapon's skill count, not their gear alone (progression.md)
-        strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
-        trained = _skill_effects(simulation, _weapon_skill(simulation))
-        harder = max(0, strength) + trained.get("damage", 0)
-        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + (_level(simulation) - 1) // 3 + max(0, strength, dexterity)
-                       + trained.get("hit", 0) + boost(simulation, "accuracy"),  # a running boost (gear-and-items.md 8)
+        parts = hero_parts(simulation)
+        harder = sum(amount for _, amount in parts["damage"])
+        numbers.update(accuracy_bonus=sum(amount for _, amount in parts["accuracy"])
+                       + boost(simulation, "accuracy"),  # a running boost (gear-and-items.md 8)
                        damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
-                       critical=trained.get("critical", 0))
+                       critical=_skill_effects(simulation, _weapon_skill(simulation)).get("critical", 0))
     elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
         calling = _calling_numbers(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(actor_id)))
         numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"],
@@ -192,6 +192,34 @@ def _level(simulation: Mapping[str, Any]) -> int:
 def _modifier(simulation: Mapping[str, Any], attribute: str) -> int:
     """The hero's modifier as play reads it: worn points and effects included (needs.md)."""
     return attribute_modifier(simulation, attribute)
+
+
+def hero_parts(simulation: Mapping[str, Any]) -> dict[str, list[tuple[str, int]]]:
+    """The hero's fighting numbers and where each comes from, as the fight adds them up (gear-and-items.md section 9):
+    accuracy and what adds to the weapon's damage on each strike, and the defence, initiative and armour a fight
+    starts with. A running boost is not among them: it counts while it runs (``survival.boost``). Parts that add
+    nothing are left out."""
+    from app.apps.rpg.rules.interactions.gear_properties import combat_of
+
+    pieces = [_d(piece) for piece in _l(project_equipment_stats(dict(simulation), actor_id="player").get("equipped_items"))]
+
+    def worn(key: str) -> list[tuple[str, int]]:
+        return [(_s(piece.get("name")), int(_d(piece.get("stats")).get(key) or 0)
+                 + int(combat_of(_d(piece.get("bonuses"))).get(key) or 0)) for piece in pieces]
+
+    strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+    trained = _skill_effects(simulation, _weapon_skill(simulation))
+    level = _level(simulation)
+    keener = ("strength", max(0, strength)) if strength >= dexterity else ("dexterity", max(0, dexterity))
+    parts = {
+        "accuracy": [*worn("accuracy_bonus"), ("your level", (level - 1) // 3), keener, ("weapon skill", trained.get("hit", 0))],
+        "damage": [("strength", max(0, strength)), ("weapon skill", trained.get("damage", 0))],
+        "defence": [("base", 10), ("dexterity", max(0, dexterity)), ("your level", level // 4),
+                    ("skills", growth_tree.total_effect(_skills(simulation), "defense")), *worn("defense_bonus")],
+        "initiative": [("base", 1), ("dexterity", max(0, dexterity)), *worn("initiative_bonus")],
+        "armour": worn("armor"),
+    }
+    return {name: [(source, int(amount)) for source, amount in rows if amount] for name, rows in parts.items()}
 
 
 def _person(simulation: Mapping[str, Any], target_ref: str) -> tuple[str, dict[str, Any]]:
@@ -259,13 +287,11 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
     the hero pass (``toll``, Q-90)."""
     hp, max_hp = _hero_hp(simulation)
-    worn = _d(project_equipment_stats(dict(simulation), actor_id="player").get("stats"))
+    parts = hero_parts(simulation)  # the same sums the hero's sheet shows (gear-and-items.md section 9)
     participants: dict[str, dict[str, Any]] = {"player": {
         "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp,
-        "armor": int(worn.get("armor") or 0),
-        "defense": 10 + max(0, _modifier(simulation, "dexterity")) + _level(simulation) // 4
-        + growth_tree.total_effect(_skills(simulation), "defense") + int(worn.get("defense_bonus") or 0),
-        "initiative_bonus": 1 + max(0, _modifier(simulation, "dexterity")) + int(worn.get("initiative_bonus") or 0),
+        **{key: sum(amount for _, amount in parts[part])
+           for key, part in (("armor", "armour"), ("defense", "defence"), ("initiative_bonus", "initiative"))},
         "status": "active", "status_effects": []}}
     for companion in _companions(simulation):
         npc_id = _s(companion.get("npc_id"))
@@ -597,7 +623,9 @@ def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[l
                 continue
             dropped.add(item_id)
             changes.append(added)
-            lines.append(f"You take {name}{f' x{quantity}' if quantity > 1 else ''} from {_s(row.get('name')) or 'the fallen'}.")
+            # Its rarity when uncommon or better, and what it gives (gear-and-items.md section 9).
+            lines.append(f"You take {named(name, added.gear)}{f' x{quantity}' if quantity > 1 else ''} from "
+                         f"{_s(row.get('name')) or 'the fallen'}.")
     return changes, lines
 
 
@@ -1003,4 +1031,4 @@ def _left(combat: dict[str, Any], foe_ids: list[str]) -> None:
 
 
 __all__ = ["ATTACKED_REGARD", "FLANK_BONUS", "FOUGHT_BESIDE_REGARD", "FightTurn", "GUARD_BONUS", "MINUTES_PER_TURN",
-           "WEAKNESS_DAMAGE", "WITNESS_REGARD", "fight"]
+           "WEAKNESS_DAMAGE", "WITNESS_REGARD", "fight", "hero_parts"]

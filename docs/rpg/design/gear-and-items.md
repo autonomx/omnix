@@ -872,6 +872,30 @@ All from code, with no model call:
   sneak checks +2"). Its claims about gear are checked by subject (Q-14), so a common knife can't be called
   "legendary", and no item gains a property it lacks.
 
+### As built (phase 4, 2026-12-10)
+
+- `rules/interactions/gear_cards.py` makes, from code alone, an item's card (`card`), the comparison (`compare`), the
+  sheet's totals (`sheet`) and the facts a line gives (`told`, `named`). The player view gives each carried thing its
+  `card` and the campaign its `gear_sheet`; the item panel and the character card show them. The rarity colours
+  the card's edge and its word.
+- **Comparison** weighs a piece against what it would replace at the hero's level, a two-handed weapon's shield and
+  a shield's two-handed weapon included. Damage reads "+2 damage" when both ends move alike, else "damage 2-6 (from
+  1-3)". A tool with no numbers into an empty hand compares nothing.
+- **The sheet** reads the fight's own sums (`fight.hero_parts`, which the fight now adds up from), so the totals
+  shown are the totals fought with. Its checks are gear's part only (worn properties, the best tool, a running boost,
+  armour's cost to a sneak), as `checks._gear_help` adds them; a check's rank and attribute are on the roll.
+- **Lines that tell the narrator:** a loot line, a quest reward, a purchase and putting a piece on give its facts
+  in brackets ("You take Fang Blade (rare blade; keen: accuracy +1) from the wolf"), when it is uncommon or better
+  or has a property. A shop's listing gives an offer's facts and its comparison beside the price. The narrator's
+  prompt is unchanged: the facts come in the turn's evidence.
+- **The claim check** (`validation._unsupported_gear`): a rarity or one of keen, swift, warding and quiet, said of a
+  weapon, armour, shield, helm, cloak or jewel ("your legendary knife", "a keen blade"), holds only when the
+  evidence's facts give that word to that kind. It is checked when the prose says "your" or when the evidence speaks
+  of that kind; another's sword in a scene with no sword is not. Words of a kind that often mean something else
+  ("band", "plate", "staff") are not read.
+- **Use** is offered for food and drink, the waterskin, and a used-up thing whose effect works now (not a thrown
+  one, before combat's step D).
+
 ## 10. What is stored, and existing campaigns
 
 ### Definitions in the world model

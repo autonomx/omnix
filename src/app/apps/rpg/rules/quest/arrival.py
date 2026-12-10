@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.interactions.gear_cards import named as named_item
 
 _COINS = {"gold": 100, "silver": 10, "copper": 1}
 
@@ -81,7 +82,8 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any])
     named = _reward_xp(quest)
     stages = len(_l(quest.get("steps"))) or len(_l(quest.get("locations")))
     gained, xp_lines = progression.gain(simulation_state, named or progression.QUEST_STEP_XP * max(1, stages))
-    received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount), *(item.name for item in items)]
+    received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount),
+                *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
     said = " ".join([*([f"You receive {', '.join(received)}."] if received else []), *xp_lines])
     return [*changes, *gained], said
 
@@ -117,7 +119,8 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
                 changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {title}"))
             items = _reward_items(simulation_state, quest, rewards)
             changes.extend(items)
-            received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount), *(item.name for item in items)]
+            received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount),
+                *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
             lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else ""))
             # The experience the quest names, else QUEST_STEP_XP (50) for each of its places (progression.md).
             named = _reward_xp(quest)

@@ -15,6 +15,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    ItemAdded,
     ItemRemoved,
     PurseChanged,
     ServiceReserved,
@@ -24,6 +25,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
+from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.rules.survival import WATERSKIN
 from app.apps.rpg.rules.wording import in_sentence
@@ -180,8 +182,25 @@ purse = _purse  # the hero's coin in copper, for stocking up for the road (sessi
 
 def _listing(simulation: Mapping[str, Any], provider: Mapping[str, Any], offers: list[dict[str, Any]], *,
              unnamed: bool) -> str:
-    listed = ", ".join(f"{_s(offer.get('label'))} ({coins(price_of(simulation, provider, offer)[0])})" for offer in offers)
+    listed = ", ".join(f"{_s(offer.get('label'))} ({'; '.join((coins(price_of(simulation, provider, offer)[0]), *_seen(simulation, offer)))})"
+                       for offer in offers)
     return f"{_s(provider.get('provider_name'))} offers: {listed}." + (" Nothing is sold until you name one." if unnamed else "")
+
+
+def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str, ...]:
+    """What a listing says of an offer's piece of gear as it would be made now (gear-and-items.md section 9): its
+    rarity and what it gives, and every gain and loss against what the hero wears in its place."""
+    from app.apps.rpg.rules.interactions.gear_cards import compare
+    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
+
+    items = [_d(item) for item in _l(_d(offer.get("effects")).get("items_added"))]
+    if len(items) != 1 or not _s(items[0].get("item_id")):
+        return ()
+    item = items[0]
+    snap = gear_of(simulation, {"item_id": _s(item.get("item_id")), "name": _s(item.get("name")),
+                                "type": _s(item.get("type")),
+                                **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})})
+    return tuple(part for part in (item_facts(snap), _s(compare(simulation, snap).get("text"))) if part)
 
 
 def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
@@ -246,7 +265,10 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         lines.append(f"That is all {'there is' if left is not None and left < asked else 'you can afford'} of {label}.")
     for item in _l(effects.get("items_added")):
         item = _d(item)
-        changes += bought_items(simulation, item, label=label, count=count, offer_copper=copper(_d(offer.get("price"))))
+        made = bought_items(simulation, item, label=label, count=count, offer_copper=copper(_d(offer.get("price"))))
+        changes += made
+        lines += [f"The {added.name} ({facts})." for added in made  # its rarity and what it gives (gear-and-items.md 9)
+                  if isinstance(added, ItemAdded) and (facts := item_facts(added.gear))]
     if any(_s(_d(item).get("item_id")) == WATERSKIN for item in _l(effects.get("items_added"))):
         changes += full_skins(simulation, count)  # a waterskin is sold full (needs.md)
     if kind in {"meal", "drink"}:  # eaten at the counter, by its size and quality (needs.md)
