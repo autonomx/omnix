@@ -34,6 +34,7 @@ from .contracts import (
     StoryVoiceAutomatic,
     StoryVoiceChoice,
     StoryVoiceDesignRequest,
+    StoryVoicePrevious,
 )
 
 router = APIRouter()
@@ -51,6 +52,8 @@ def _call(operation: Callable[..., _T], *args: Any, **kwargs: Any) -> _T:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except designed_voices.VoiceDesignNotAllowed as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except designed_voices.VoiceDirectionsRefused as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/api/story/projects", response_model=StoryProjectList)
@@ -217,7 +220,14 @@ def design_story_voices(project_id: str, request: StoryVoiceDesignRequest) -> St
     """Voices of their own for these speakers, or everyone the Voices panel lists (docs/rpg/design/designed-voices.md):
     the chat model describes them and Voice Studio's design engine makes them, in the background. 403 for a writer
     who may not make voices (``voice:clone``)."""
-    return _call(voices.design_voices, project_id, request.speaker_ids)
+    return _call(voices.design_voices, project_id, request.speaker_ids, request.directions)
+
+
+@router.post("/api/story/projects/{project_id}/voice-designs/previous", response_model=StoryVoiceCast)
+def go_back_to_previous_story_voice(project_id: str, request: StoryVoicePrevious) -> StoryVoiceCast:
+    """Go back to a speaker's previous voice after making it again (Q-162); the newer one is dropped. 409 when there
+    is none to go back to."""
+    return _call(voices.previous_voice, project_id, request.speaker_id)
 
 
 @router.put("/api/story/projects/{project_id}/voice-designs/automatic", response_model=StoryVoiceCast)

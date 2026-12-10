@@ -39,6 +39,10 @@ if TYPE_CHECKING:
         offered_voices, pcm_of, render_key, split_sentences, unlist_castable,
     )
     from .character_voices import VoiceDescriptionAnswer, checked_voice_descriptions, voice_description_messages
+    from .character_voices import directions_problem as voice_directions_problem
+    from .designed_voices import DIRECTIONS_MAX as VOICE_DIRECTIONS_MAX
+    from .designed_voices import NoPreviousVoice
+    from .designed_voices import go_back as go_back_to_previous_voice
     from .design import design_castable_voice
     from .designed_voices import DesignedVoiceStore, owned_voices
     from .designed_voices import VoicesUnavailable as DesignedVoicesUnavailable
@@ -152,6 +156,10 @@ _TOOLS = {
     "design_claimed_voices": ("designed_voices", "design_claimed"),
     "fail_held_voices": ("designed_voices", "fail_held"),
     "may_design_voices": ("designed_voices", "may_design"),
+    "voice_directions_problem": ("character_voices", "directions_problem"),
+    "VOICE_DIRECTIONS_MAX": ("designed_voices", "DIRECTIONS_MAX"),
+    "NoPreviousVoice": ("designed_voices", "NoPreviousVoice"),
+    "go_back_to_previous_voice": ("designed_voices", "go_back"),
     "owned_voices": ("designed_voices", "owned_voices"),
     "designed_voice_panel": ("designed_voices", "panel_designs"),
     "watermark_render": ("watermarking", "mark"),
@@ -268,4 +276,8 @@ __all__ = [
     "owned_voices",
     "designed_voice_panel",
     "may_design_voices",
+    "voice_directions_problem",
+    "VOICE_DIRECTIONS_MAX",
+    "NoPreviousVoice",
+    "go_back_to_previous_voice",
 ]

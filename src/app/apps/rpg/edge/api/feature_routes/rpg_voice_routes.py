@@ -62,9 +62,16 @@ class RpgVoiceChoiceBody(BaseModel):
 
 
 class RpgVoiceDesignBody(BaseModel):
-    """Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists."""
+    """Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists. ``directions``,
+    for one voice made again (Q-161), say how it should change; "" clears those kept, and none keeps them."""
     model_config = ConfigDict(extra="forbid")
     speaker_ids: list[str] | None = Field(default=None, max_length=200)
+    directions: str | None = Field(default=None, max_length=300)
+
+
+class RpgVoicePreviousBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    speaker_id: str = Field(min_length=1, max_length=300)
 
 
 class RpgVoiceAutomaticBody(BaseModel):
@@ -80,6 +87,20 @@ def _response(work: Any, context: Any, session_id: str, document: Any) -> dict[s
             "voices": [{key: row[key] for key in ("voice_id", "name", "description", "castable")}
                        for row in offered_voices(context)],
             "designs": panel(work, context, document)}
+
+
+def _checked_directions(request_body: RpgVoiceDesignBody) -> None:
+    """Directions go with one voice, and never name anyone or ask for a likeness (Q-161)."""
+    from app.platform.voice.contracts import voice_directions_problem
+
+    if request_body.directions is None:
+        return
+    if request_body.speaker_ids is None or len(request_body.speaker_ids) != 1:
+        raise HTTPException(status_code=422, detail={"ok": False, "error": "voice_directions_need_one_voice"})
+    reason = voice_directions_problem(request_body.directions)
+    if reason:
+        raise HTTPException(status_code=422, detail={"ok": False, "error": "voice_directions_refused",
+                                                      "reason": reason})
 
 
 def _designable(document: Any, context: Any) -> str:
@@ -187,10 +208,12 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
         if document is None:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found"})
         database = _database()
+        _checked_directions(request_body)
         with unit_of_work(database) as work:
             context = _context(database)
             world_id = _designable(document, context)
-            queued = ask(work, context, session_id, document, request_body.speaker_ids)
+            queued = ask(work, context, session_id, document, request_body.speaker_ids,
+                         directions=request_body.directions)
             key = work.rpg_world_voices.asked_at(context, world_id) if queued else ""
             payload = _response(work, context, session_id, document)
             work.commit()
@@ -218,6 +241,33 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
             work.commit()
         if request_body.automatic:
             queue_automatic(session_id, document, database=database, context=context)
+        with unit_of_work(database) as work:
+            payload = _response(work, _context(database), session_id, document)
+            work.commit()
+        return payload
+
+
+    @router.post("/api/rpg/sessions/{session_id}/voice-designs/previous", tags=["rpg-session"],
+                 responses=documented(RpgVoiceCastResponse))
+    def rpg_previous_voice(session_id: str, request_body: RpgVoicePreviousBody) -> dict[str, Any]:
+        """Go back to a person's previous voice after making it again (Q-162): heard again in every campaign of the
+        world, and the newer one dropped. 409 when there is none to go back to."""
+        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
+        from app.apps.rpg.session.world_voices import go_back
+        from app.persistence.unit_of_work import unit_of_work
+        from app.platform.voice.contracts import NoPreviousVoice
+
+        document = load_session_from_postgres(session_id)
+        if document is None:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found"})
+        database = _database()
+        with unit_of_work(database) as work:
+            world_id = _designable(document, _context(database))
+            work.rollback()
+        try:
+            go_back(world_id, request_body.speaker_id, database=database)
+        except NoPreviousVoice as exc:
+            raise HTTPException(status_code=409, detail={"ok": False, "error": str(exc)}) from exc
         with unit_of_work(database) as work:
             payload = _response(work, _context(database), session_id, document)
             work.commit()

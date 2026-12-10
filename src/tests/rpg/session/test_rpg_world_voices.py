@@ -86,11 +86,14 @@ def test_a_voice_goes_from_asked_to_ready_and_hands_back_the_one_it_replaces(voi
                                                          revision="r")) is None  # not its claim
     assert _do(database, lambda work: voices(work).ready(context, world_id, "npc:orik", claim="job-3",
                                                          voice_id="orik-1", revision="r1")) == ""
-    # Made again: the old voice is heard until the new one is ready, then handed back to be unlisted.
+    first = _do(database, lambda work: voices(work).voices(context, world_id))["npc:orik"]
+    assert (first["casting_description"], first["pending_casting_description"]) == ("an old man", "")
+    # Made again, with directions: the old voice is heard until the new one is ready, then handed back to be unlisted.
     assert _do(database, lambda work: voices(work).ask(context, world_id, [("npc:orik", "Orik")], source_id="rpg_2",
-                                                       again=True)) == ["npc:orik"]
+                                                       again=True, directions="  slower  ")) == ["npc:orik"]
     rows = _do(database, lambda work: voices(work).voices(context, world_id))
     assert rows["npc:orik"]["voice_id"] == "orik-1" and rows["npc:orik"]["status"] == "queued"
+    assert rows["npc:orik"]["directions"] == "slower"
     assert rows["narrator"]["status"] == "failed" and rows["narrator"]["error"] == "no model"
     for step, claim in (("describing", "job-4"), ("designing", "job-5")):
         _do(database, lambda work, step=step, claim=claim: voices(work).claim(context, world_id, step=step, claim=claim,
@@ -100,6 +103,21 @@ def test_a_voice_goes_from_asked_to_ready_and_hands_back_the_one_it_replaces(voi
                                                               casting="c", inferred=False))
     assert _do(database, lambda work: voices(work).ready(context, world_id, "npc:orik", claim="job-5",
                                                          voice_id="orik-2", revision="r2")) == "orik-1"
+    made = _do(database, lambda work: voices(work).voices(context, world_id))["npc:orik"]
+    assert (made["casting_description"], made["previous_casting_description"], made["previous_voice_id"]) == (
+        "c", "an old man", "orik-1")
+    # Going back (Q-162): only from the voice it was read as; the previous voice and its descriptions return.
+    assert not _do(database, lambda work: voices(work).go_back(context, world_id, "npc:orik", expected_voice_id="x",
+                                                               revision="r1"))
+    assert _do(database, lambda work: voices(work).go_back(context, world_id, "npc:orik", expected_voice_id="orik-2",
+                                                           revision="r1"))
+    back = _do(database, lambda work: voices(work).voices(context, world_id))["npc:orik"]
+    assert (back["voice_id"], back["voice_revision"], back["casting_description"], back["previous_voice_id"]) == (
+        "orik-1", "r1", "an old man", "")
+    # A button for everyone keeps the directions.
+    _do(database, lambda work: voices(work).ask(context, world_id, [("npc:orik", "Orik")], source_id="rpg_2",
+                                                again=True))
+    assert _do(database, lambda work: voices(work).voices(context, world_id))["npc:orik"]["directions"] == "slower"
     assert _do(database, lambda work: voices(work).fail_claimed(context, world_id, claim="job-5", error="x")) == 0
     assert _do(database, lambda work: voices(work).world(context, world_id))["genre"] == "fantasy"
     _do(database, lambda work: voices(work).set_automatic(context, world_id, False))

@@ -5,6 +5,9 @@
 -- (omnix_rpg_world_voices, 0222): queued, describing, described, designing, then ready or failed; ``voice_id`` is the
 -- voice heard now and ``previous_voice_id`` the one taken off the castable list once a new one is ready.
 -- ``source_id`` says what asked for it: a button (the writer) or the automatic setting.
+-- The descriptions are the current voice's. A voice made again may carry the user's ``directions``, kept for the next
+-- time (Q-161); the model's new descriptions wait as ``pending_*`` until their voice is ready, and the current ones
+-- then become ``previous_*`` with ``previous_voice_id``, so the user can go back to the previous voice (Q-162).
 CREATE TABLE IF NOT EXISTS omnix_story_designed_voices (
     workspace_id TEXT NOT NULL,
     project_id TEXT NOT NULL,
@@ -20,6 +23,13 @@ CREATE TABLE IF NOT EXISTS omnix_story_designed_voices (
     voice_revision TEXT NOT NULL DEFAULT '' CHECK (length(voice_revision) <= 64),
     previous_voice_id TEXT NOT NULL DEFAULT '' CHECK (length(previous_voice_id) <= 200),
     error TEXT NOT NULL DEFAULT '' CHECK (length(error) <= 500),
+    directions TEXT NOT NULL DEFAULT '' CHECK (length(directions) <= 300),
+    pending_design_description TEXT NOT NULL DEFAULT '' CHECK (length(pending_design_description) <= 600),
+    pending_casting_description TEXT NOT NULL DEFAULT '' CHECK (length(pending_casting_description) <= 200),
+    pending_inferred BOOLEAN NOT NULL DEFAULT FALSE,
+    previous_design_description TEXT NOT NULL DEFAULT '' CHECK (length(previous_design_description) <= 600),
+    previous_casting_description TEXT NOT NULL DEFAULT '' CHECK (length(previous_casting_description) <= 200),
+    previous_inferred BOOLEAN NOT NULL DEFAULT FALSE,
     attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     claim TEXT NOT NULL DEFAULT '' CHECK (length(claim) <= 200),
     claimed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

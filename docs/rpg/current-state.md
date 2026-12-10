@@ -349,7 +349,8 @@ The four strict xfails in the playthrough suite:
 
 - Designed voices (Q-153 to Q-160): real-model check run 2026-12-10 (4.5 s to describe four; 22 s to load the
   engine and render the first voice, then 3.4–4.6 s a voice; 7 GB of GPU memory; no separate commit floor). Left: the owner listening to the
-  four takes, and a first run in the app (design/designed-voices.md, "Built").
+  four takes, and a first run in the app (design/designed-voices.md, "Built"). Q-161/Q-162 (making a voice again
+  with directions, going back once) built 2026-12-10, not yet tried with a real model.
 - Rerun F2 after `9f5c9e3b46` (one campaign read a turn) on a quiet machine; 1 MB p95 and statements are over.
 - Rerun N1 after the eval fix; near-duplicates (35%) and the correct speaker are the gaps.
 - Rerun M2 once the labels are checked (and for the lore-world reading in `46fb76145c`, not yet measured).

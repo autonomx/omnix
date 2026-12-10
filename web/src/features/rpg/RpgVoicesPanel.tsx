@@ -77,11 +77,18 @@ export function RpgVoicesPanel() {
       params: { path: { session_id: sessionId, speaker_id: speakerId } }, body: { voice_id: voiceId },
     }), `${name}'s voice chosen.`, 'That voice cannot be chosen.', 'The voice could not be saved.');
 
-  const generate = (speakerIds: string[] | null, who: string) => busyWith(speakerIds?.[0] ?? '*',
+  const generate = (speakerIds: string[] | null, who: string, directions?: string) => busyWith(speakerIds?.[0] ?? '*',
     () => api.POST('/api/rpg/sessions/{session_id}/voice-designs', {
-      params: { path: { session_id: sessionId } }, body: { speaker_ids: speakerIds },
+      params: { path: { session_id: sessionId } },
+      body: directions === undefined ? { speaker_ids: speakerIds } : { speaker_ids: speakerIds, directions },
     }), `Generating ${who}. It is kept for this world, and heard here once it is ready.`,
-    'The voices could not be asked for.');
+    directions ? 'Those directions cannot be used: they may not name anyone or ask to sound like someone.'
+      : 'The voices could not be asked for.');
+
+  const goBack = (speakerId: string, name: string) => busyWith(speakerId,
+    () => api.POST('/api/rpg/sessions/{session_id}/voice-designs/previous', {
+      params: { path: { session_id: sessionId } }, body: { speaker_id: speakerId },
+    }), `${name} has their previous voice again.`, 'There is no previous voice to go back to.');
 
   const setAutomatic = (automatic: boolean) => busyWith('automatic',
     () => api.PUT('/api/rpg/sessions/{session_id}/voice-designs/automatic', {
@@ -126,7 +133,8 @@ export function RpgVoicesPanel() {
         {rows.map((row) => (
           <CastMember key={row.speaker_id} design={designOf.get(row.speaker_id)} mayDesign={mayDesign}
             onChoose={(voiceId) => void choose(row.speaker_id, row.name, voiceId)}
-            onGenerate={() => void generate([row.speaker_id], `${row.name.replace(/^The\s+/, 'the ')}'s voice`)}
+            onGenerate={(directions) => void generate([row.speaker_id], `${row.name.replace(/^The\s+/, 'the ')}'s voice`, directions)}
+            onGoBack={() => void goBack(row.speaker_id, row.name)}
             row={row} saving={saving.has(row.speaker_id)} sessionId={sessionId} voices={voices} />
         ))}
       </ul>
@@ -141,10 +149,12 @@ const TAGS = {
   world: { label: 'Their own voice', tone: 'world' },
 } as const;
 
-function CastMember({ design, mayDesign, onChoose, onGenerate, row, saving, sessionId, voices }: {
-  design: VoiceDesign | undefined; mayDesign: boolean; onChoose: (voiceId: string) => void; onGenerate: () => void;
+function CastMember({ design, mayDesign, onChoose, onGenerate, onGoBack, row, saving, sessionId, voices }: {
+  design: VoiceDesign | undefined; mayDesign: boolean; onChoose: (voiceId: string) => void;
+  onGenerate: (directions?: string) => void; onGoBack: () => void;
   row: CastRow; saving: boolean; sessionId: string; voices: Cast['voices'];
 }) {
+  const [steering, setSteering] = useState(false);
   const known = voices.some((voice) => voice.voice_id === row.voice_id);
   const tag = TAGS[!known ? 'none' : row.chosen_by === 'player' ? 'player' : row.chosen_by === 'world' ? 'world' : 'auto'];
   const id = `rpg-voice-${row.speaker_id}`;
@@ -170,13 +180,34 @@ function CastMember({ design, mayDesign, onChoose, onGenerate, row, saving, sess
           onPlay={() => void speakResponse(sessionId, [{ speakerId: row.speaker_id, text: `This is the voice of ${row.name}.` }],
             [preview])} />
         {mayDesign ? (
-          <button aria-label={`${design?.has_voice ? 'Generate again' : 'Generate'} a voice for ${row.name}`}
-            className="rpg-voices-generate" disabled={saving || generating} onClick={onGenerate} type="button">
+          <button aria-expanded={design?.has_voice ? steering : undefined}
+            aria-label={`${design?.has_voice ? 'Generate again' : 'Generate'} a voice for ${row.name}`}
+            className="rpg-voices-generate" disabled={saving || generating} type="button"
+            onClick={() => (design?.has_voice ? setSteering(!steering) : onGenerate())}>
             {design?.has_voice ? 'Generate again' : 'Generate voice'}
           </button>
         ) : null}
       </div>
+      {mayDesign && steering && design?.has_voice ? (
+        <form className="rpg-voices-again" onSubmit={(event) => {
+          event.preventDefault();
+          const text = new FormData(event.currentTarget).get('directions');
+          setSteering(false);
+          onGenerate(typeof text === 'string' ? text.trim() : '');
+        }}>
+          <input aria-label={`What should change in ${row.name}'s voice?`} defaultValue={design.directions}
+            maxLength={300} name="directions" placeholder="What should change? (optional) e.g. older, rougher, slower" />
+          <button disabled={saving || generating} type="submit">Generate</button>
+          <button onClick={() => setSteering(false)} type="button">Cancel</button>
+        </form>
+      ) : null}
       <DesignNote design={design} />
+      {mayDesign && design?.can_go_back && !generating ? (
+        <button aria-label={`Use ${row.name}'s previous voice`} className="rpg-voices-previous" disabled={saving}
+          onClick={onGoBack} type="button">
+          Use the previous voice
+        </button>
+      ) : null}
     </li>
   );
 }

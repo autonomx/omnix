@@ -485,6 +485,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/story/projects/{project_id}/voice-designs/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go Back To Previous Story Voice
+         * @description Go back to a speaker's previous voice after making it again (Q-162); the newer one is dropped. 409 when there
+         *     is none to go back to.
+         */
+        post: operations["go_back_to_previous_story_voice_api_story_projects__project_id__voice_designs_previous_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/story/projects/{project_id}/voices": {
         parameters: {
             query?: never;
@@ -1764,14 +1785,25 @@ export interface components {
         /**
          * StoryVoiceDesign
          * @description Where a speaker's designed voice stands (docs/rpg/design/designed-voices.md): queued, describing, described,
-         *     designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.
+         *     designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed;
+         *     the directions kept for making it again (Q-161), and whether there is a previous voice to go back to (Q-162).
          */
         StoryVoiceDesign: {
+            /**
+             * Can Go Back
+             * @default false
+             */
+            can_go_back: boolean;
             /**
              * Description
              * @default
              */
             description: string;
+            /**
+             * Directions
+             * @default
+             */
+            directions: string;
             /**
              * Error
              * @default
@@ -1795,8 +1827,12 @@ export interface components {
         /**
          * StoryVoiceDesignRequest
          * @description Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists.
+         *     ``directions``, for one voice made again (Q-161), say how it should change; "" clears those kept, and none keeps
+         *     them.
          */
         StoryVoiceDesignRequest: {
+            /** Directions */
+            directions?: string | null;
             /** Speaker Ids */
             speaker_ids?: string[] | null;
         };
@@ -1843,6 +1879,11 @@ export interface components {
             name: string;
             /** Voice Id */
             voice_id: string;
+        };
+        /** StoryVoicePrevious */
+        StoryVoicePrevious: {
+            /** Speaker Id */
+            speaker_id: string;
         };
         /** ValidationError */
         ValidationError: core["schemas"]["ValidationError"];
@@ -2772,6 +2813,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StoryVoiceAutomatic"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryVoiceCast"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    go_back_to_previous_story_voice_api_story_projects__project_id__voice_designs_previous_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryVoicePrevious"];
             };
         };
         responses: {

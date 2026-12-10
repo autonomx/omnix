@@ -25,7 +25,8 @@ class RpgCastableVoice(TypedDict, total=False):
 
 class RpgVoiceDesignEntry(TypedDict):
     """Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,
-    designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed."""
+    designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed;
+    the directions kept for making it again (Q-161), and whether there is a previous voice to go back to (Q-162)."""
 
     speaker_id: str
     status: str
@@ -33,6 +34,8 @@ class RpgVoiceDesignEntry(TypedDict):
     inferred: bool
     error: str
     has_voice: bool
+    directions: str
+    can_go_back: bool
 
 
 class RpgVoiceDesigns(TypedDict):

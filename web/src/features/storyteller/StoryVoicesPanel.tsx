@@ -8,6 +8,7 @@
  * With the automatic setting on (the default), each character who joins the cast gets one.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import {
   storyApiClient,
   type StoryCastVoice,
@@ -25,7 +26,7 @@ const GENERATING: ReadonlySet<string> = new Set(['queued', 'describing', 'descri
 /** How often the panel looks again while a voice is being generated. */
 const REFRESH_MS = 5000;
 
-type DesignAsk = { target: StoryProject; speakerIds: string[] | null };
+type DesignAsk = { target: StoryProject; speakerIds: string[] | null; directions?: string };
 
 export function StoryVoicesPanel({ project }: { project: StoryProject | null }) {
   const queryClient = useQueryClient();
@@ -42,7 +43,12 @@ export function StoryVoicesPanel({ project }: { project: StoryProject | null }) 
     onSuccess: (cast, { target }) => queryClient.setQueryData(voicesKey(target), cast),
   });
   const generate = useMutation({
-    mutationFn: ({ target, speakerIds }: DesignAsk) => storyApiClient.designVoices(target.id, speakerIds),
+    mutationFn: ({ target, speakerIds, directions }: DesignAsk) => storyApiClient.designVoices(target.id, speakerIds, directions),
+    onSuccess: (cast, { target }) => queryClient.setQueryData(voicesKey(target), cast),
+  });
+  const goBack = useMutation({
+    mutationFn: ({ target, speakerId }: { target: StoryProject; speakerId: string }) =>
+      storyApiClient.previousVoice(target.id, speakerId),
     onSuccess: (cast, { target }) => queryClient.setQueryData(voicesKey(target), cast),
   });
   const automatic = useMutation({
@@ -54,7 +60,7 @@ export function StoryVoicesPanel({ project }: { project: StoryProject | null }) 
   const designs = cast?.designs;
   const mayDesign = Boolean(designs?.available && designs.may_design);
   const designFor = new Map((designs?.designs ?? []).map((row) => [row.speaker_id, row]));
-  const busy = choose.isPending || generate.isPending || automatic.isPending;
+  const busy = choose.isPending || generate.isPending || automatic.isPending || goBack.isPending;
 
   return (
     <section className="storyteller-cast-panel" aria-label="Story voices">
@@ -82,28 +88,38 @@ export function StoryVoicesPanel({ project }: { project: StoryProject | null }) 
               key={row.speaker_id}
               mayDesign={mayDesign}
               onChoose={(voiceId) => project && choose.mutate({ target: project, speakerId: row.speaker_id, voiceId })}
-              onGenerate={() => project && generate.mutate({ target: project, speakerIds: [row.speaker_id] })}
+              onGenerate={(directions) => project && generate.mutate({ target: project, speakerIds: [row.speaker_id], directions })}
+              onGoBack={() => project && goBack.mutate({ target: project, speakerId: row.speaker_id })}
               row={row}
             />
           ))}
         </div>
       ) : null}
       {choose.isError && choose.variables?.target.id === project?.id ? <p role="status">That voice could not be chosen.</p> : null}
-      {generate.isError && generate.variables?.target.id === project?.id ? <p role="status">The voices could not be asked for.</p> : null}
+      {generate.isError && generate.variables?.target.id === project?.id ? (
+        <p role="status">
+          {generate.variables?.directions
+            ? 'Those directions cannot be used: they may not name anyone or ask to sound like someone.'
+            : 'The voices could not be asked for.'}
+        </p>
+      ) : null}
+      {goBack.isError && goBack.variables?.target.id === project?.id ? <p role="status">There is no previous voice to go back to.</p> : null}
       {automatic.isError && automatic.variables?.target.id === project?.id ? <p role="status">The setting could not be saved.</p> : null}
     </section>
   );
 }
 
-function CastRow({ busy, cast, design, mayDesign, onChoose, onGenerate, row }: {
+function CastRow({ busy, cast, design, mayDesign, onChoose, onGenerate, onGoBack, row }: {
   busy: boolean;
   cast: StoryVoiceCast;
   design: StoryVoiceDesign | undefined;
   mayDesign: boolean;
   onChoose: (voiceId: string) => void;
-  onGenerate: () => void;
+  onGenerate: (directions?: string) => void;
+  onGoBack: () => void;
   row: StoryCastVoice;
 }) {
+  const [steering, setSteering] = useState(false);
   // A part no castable voice suits is read in the default voice, which is not in the library: it is shown as such,
   // so the select does not seem to hold the first voice and that voice can still be picked.
   const known = cast.voices.some((voice) => voice.voice_id === row.voice_id);
@@ -131,18 +147,51 @@ function CastRow({ busy, cast, design, mayDesign, onChoose, onGenerate, row }: {
         </select>
         {mayDesign ? (
           <button
+            aria-expanded={again ? steering : undefined}
             aria-label={`${again ? 'Generate again' : 'Generate'} a voice for ${row.name}`}
             className="storyteller-voice-generate"
             disabled={busy || generating}
-            onClick={onGenerate}
+            onClick={() => (again ? setSteering(!steering) : onGenerate())}
             type="button"
           >
             {again ? 'Generate again' : 'Generate voice'}
           </button>
         ) : null}
       </div>
+      {mayDesign && steering && again ? (
+        <form
+          className="storyteller-voice-again"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = new FormData(event.currentTarget).get('directions');
+            setSteering(false);
+            onGenerate(typeof text === 'string' ? text.trim() : '');
+          }}
+        >
+          <input
+            aria-label={`What should change in ${row.name}'s voice?`}
+            defaultValue={design?.directions ?? ''}
+            maxLength={300}
+            name="directions"
+            placeholder="What should change? (optional) e.g. older, rougher, slower"
+          />
+          <button className="storyteller-voice-generate" disabled={busy || generating} type="submit">Generate</button>
+          <button className="storyteller-voice-generate" onClick={() => setSteering(false)} type="button">Cancel</button>
+        </form>
+      ) : null}
       {describe(cast, row.voice_id) ? <p className="storyteller-voice-note">{describe(cast, row.voice_id)}</p> : null}
       <DesignNote design={design} />
+      {mayDesign && design?.can_go_back && !generating ? (
+        <button
+          aria-label={`Use ${row.name}'s previous voice`}
+          className="storyteller-voice-generate storyteller-voice-previous"
+          disabled={busy}
+          onClick={onGoBack}
+          type="button"
+        >
+          Use the previous voice
+        </button>
+      ) : null}
     </article>
   );
 }

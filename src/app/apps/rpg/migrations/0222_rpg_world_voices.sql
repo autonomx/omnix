@@ -7,6 +7,9 @@
 -- asked for again keeps the old one until the new one is ready, and ``previous_voice_id`` is taken off the castable
 -- list then.
 -- ``source_campaign_id`` is the campaign whose document holds the person's description.
+-- The descriptions are the current voice's. A voice made again may carry the user's ``directions``, kept for the next
+-- time (Q-161); the model's new descriptions wait as ``pending_*`` until their voice is ready, and the current ones
+-- then become ``previous_*`` with ``previous_voice_id``, so the user can go back to the previous voice (Q-162).
 CREATE TABLE IF NOT EXISTS omnix_rpg_world_voices (
     workspace_id TEXT NOT NULL REFERENCES omnix_workspaces(id) ON DELETE CASCADE,
     world_id TEXT NOT NULL,
@@ -22,6 +25,13 @@ CREATE TABLE IF NOT EXISTS omnix_rpg_world_voices (
     voice_revision TEXT NOT NULL DEFAULT '' CHECK (length(voice_revision) <= 64),
     previous_voice_id TEXT NOT NULL DEFAULT '' CHECK (length(previous_voice_id) <= 200),
     error TEXT NOT NULL DEFAULT '' CHECK (length(error) <= 500),
+    directions TEXT NOT NULL DEFAULT '' CHECK (length(directions) <= 300),
+    pending_design_description TEXT NOT NULL DEFAULT '' CHECK (length(pending_design_description) <= 600),
+    pending_casting_description TEXT NOT NULL DEFAULT '' CHECK (length(pending_casting_description) <= 200),
+    pending_inferred BOOLEAN NOT NULL DEFAULT FALSE,
+    previous_design_description TEXT NOT NULL DEFAULT '' CHECK (length(previous_design_description) <= 600),
+    previous_casting_description TEXT NOT NULL DEFAULT '' CHECK (length(previous_casting_description) <= 200),
+    previous_inferred BOOLEAN NOT NULL DEFAULT FALSE,
     attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     claim TEXT NOT NULL DEFAULT '' CHECK (length(claim) <= 200),
     claimed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

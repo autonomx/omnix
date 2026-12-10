@@ -141,3 +141,61 @@ def test_a_guest_may_not_make_voices(story, jobs):  # noqa: F811
             assert refused.value.status_code == 403
         assert designed_voices.queue_automatic(database, guest, project_id) == []
     assert jobs == [] and _rows(database, account, project_id) == {}
+
+
+def test_a_voice_made_again_follows_directions_and_the_writer_can_go_back(story, castable, jobs, monkeypatch):  # noqa: F811
+    from fastapi import HTTPException
+
+    from app.apps.story import designed_voices, routes
+    from app.apps.story.contracts import StoryVoiceDesignRequest, StoryVoicePrevious
+    from app.platform.voice import voice_casting
+
+    def list_castable(voice_id, *, name, description, root=None):
+        castable[:] = [row for row in castable if row["voice_id"] != voice_id]
+        castable.append({"voice_id": voice_id, "name": name, "description": description, "castable": True,
+                         "revision": f"{voice_id}-r"})
+
+    def unlist_castable(voice_id, *, root=None):
+        for row in castable:
+            if row["voice_id"] == voice_id:
+                row["castable"] = False
+
+    monkeypatch.setattr(voice_casting, "list_castable", list_castable)
+    monkeypatch.setattr(voice_casting, "unlist_castable", unlist_castable)
+    monkeypatch.setattr(voice_casting, "castable_voices", lambda root=None: [r for r in castable if r["castable"]])
+    told = []
+
+    def writer(characters, setting, refused_because):
+        told.extend(characters)
+        return _writer(characters, setting, refused_because)
+
+    def make(job, job_store, *, name, label, description, casting, language):
+        voice_id = f"mara-{job.id}"
+        list_castable(voice_id, name=f"{name} ({label})", description=casting)
+        return {"voice_id": voice_id, "revision": f"{voice_id}-r"}
+
+    database, account, _, project_id, _ = story
+    with _as(account):
+        for directions in (None, "rougher, and slower still"):
+            routes.design_story_voices(project_id, StoryVoiceDesignRequest(speaker_ids=["mara"], directions=directions))
+            designed_voices.describe(project_id, f"describe-{len(told)}", writer=writer, database=database)
+            designed_voices.design(SimpleNamespace(id=str(len(told))), None, project_id, make=make, database=database)
+        assert told[-1]["directions"] == "rougher, and slower still" and "previous_voice" in told[-1]
+        body = routes.get_story_voices(project_id)
+        mara = next(row for row in body.designs.designs if row.speaker_id == "mara")
+        assert mara.can_go_back and mara.directions == "rougher, and slower still"
+        assert _cast(body)["mara"].voice_id == "mara-2"
+        # The first voice was taken off the list when the second was ready; going back lists it again.
+        back = routes.go_back_to_previous_story_voice(project_id, StoryVoicePrevious(speaker_id="mara"))
+        assert (_cast(back)["mara"].voice_id, _cast(back)["mara"].chosen_by) == ("mara-1", "designed")
+        assert {row["voice_id"]: row["castable"] for row in castable if row["voice_id"].startswith("mara-")} == {
+            "mara-1": True, "mara-2": False}
+        assert not next(row for row in back.designs.designs if row.speaker_id == "mara").can_go_back
+        with pytest.raises(HTTPException) as nothing:
+            routes.go_back_to_previous_story_voice(project_id, StoryVoicePrevious(speaker_id="mara"))
+        assert nothing.value.status_code == 409
+        for request in (StoryVoiceDesignRequest(speaker_ids=["mara"], directions="sound like Morgan Freeman"),
+                        StoryVoiceDesignRequest(speaker_ids=["mara", "pip"], directions="slower")):
+            with pytest.raises(HTTPException) as refused:
+                routes.design_story_voices(project_id, request)
+            assert refused.value.status_code == 422

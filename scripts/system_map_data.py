@@ -131,7 +131,8 @@ NODES = [
          "(the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, "
          "saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). "
          "designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), "
-         "the describe and design steps their jobs run, and may_design (voice:clone; in a job, the workspace's own person).",
+         "the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), "
+         "go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person).",
          [A + "platform/voice/"], feature="voice",
          key_files=[A + "platform/voice/stt_proxy_routes.py", A + "platform/voice/tts_engines.py", A + "platform/voice/swap_controller.py", A + "platform/voice/tts_pcm_websocket.py",
                     A + "platform/voice/speech_service.py", A + "platform/voice/voice_casting.py"],

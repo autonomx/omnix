@@ -46,6 +46,7 @@ from .contracts import (
     StoryVoiceOption,
 )
 from .designed_voices import ask as ask_designs
+from .designed_voices import go_back as go_back_designs
 from .designed_voices import panel
 from .designed_voices import set_automatic as set_design_automatic
 from .repository import PostgresStoryDesignedVoiceRepository, PostgresStoryRepository
@@ -236,11 +237,18 @@ def speak(database: Any, context: TenantContext, project_id: str, *, page_id: st
                           label=f"story project={project_id}")
 
 
-def design_voices(database: Any, context: TenantContext, project_id: str,
-                  speaker_ids: list[str] | None) -> StoryVoiceCast:
+def design_voices(database: Any, context: TenantContext, project_id: str, speaker_ids: list[str] | None,
+                  directions: str | None = None) -> StoryVoiceCast:
     """A button: voices of their own for these speakers (None: everyone listed), made by the design engine; the
-    writer's own choices for them are dropped so the new voices are heard once ready."""
-    ask_designs(database, context, project_id, speaker_ids)
+    writer's own choices for them are dropped so the new voices are heard once ready. ``directions`` steer one voice
+    made again (Q-161)."""
+    ask_designs(database, context, project_id, speaker_ids, directions=directions)
+    return voice_cast(database, context, project_id)
+
+
+def previous_voice(database: Any, context: TenantContext, project_id: str, speaker_id: str) -> StoryVoiceCast:
+    """Go back to a speaker's previous voice after making it again (Q-162)."""
+    go_back_designs(database, context, project_id, speaker_id)
     return voice_cast(database, context, project_id)
 
 
@@ -250,5 +258,5 @@ def automatic_designs(database: Any, context: TenantContext, project_id: str, au
     return voice_cast(database, context, project_id)
 
 
-__all__ = ["NARRATOR", "VoiceNotCastable", "automatic_designs", "choose_voice", "design_voices", "speak", "speech_plan",
-           "voice_cast"]
+__all__ = ["NARRATOR", "VoiceNotCastable", "automatic_designs", "choose_voice", "design_voices", "previous_voice",
+           "speak", "speech_plan", "voice_cast"]

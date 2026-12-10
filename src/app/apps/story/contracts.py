@@ -403,7 +403,8 @@ class StoryVoiceOption(BaseModel):
 
 class StoryVoiceDesign(BaseModel):
     """Where a speaker's designed voice stands (docs/rpg/design/designed-voices.md): queued, describing, described,
-    designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed."""
+    designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed;
+    the directions kept for making it again (Q-161), and whether there is a previous voice to go back to (Q-162)."""
 
     speaker_id: str
     status: str
@@ -411,6 +412,8 @@ class StoryVoiceDesign(BaseModel):
     inferred: bool = False
     error: str = ""
     has_voice: bool = False
+    directions: str = ""
+    can_go_back: bool = False
 
 
 class StoryVoiceDesigns(BaseModel):
@@ -437,11 +440,20 @@ class StoryVoiceChoice(BaseModel):
 
 
 class StoryVoiceDesignRequest(BaseModel):
-    """Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists."""
+    """Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists.
+    ``directions``, for one voice made again (Q-161), say how it should change; "" clears those kept, and none keeps
+    them."""
 
     model_config = ConfigDict(extra="forbid")
 
     speaker_ids: list[str] | None = Field(default=None, max_length=200)
+    directions: str | None = Field(default=None, max_length=300)
+
+
+class StoryVoicePrevious(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    speaker_id: str = Field(min_length=1, max_length=200)
 
 
 class StoryVoiceAutomatic(BaseModel):

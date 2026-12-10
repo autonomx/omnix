@@ -153,10 +153,17 @@ export const storyApiClient = {
     }));
   },
   /** Voices of their own for these speakers, or (null) everyone the Voices panel lists, made in the background. */
-  async designVoices(projectId: string, speakerIds: string[] | null): Promise<StoryVoiceCast> {
+  async designVoices(projectId: string, speakerIds: string[] | null, directions?: string): Promise<StoryVoiceCast> {
     return sendGatewayCall(() => api.POST('/api/story/projects/{project_id}/voice-designs', {
       ...project(projectId),
-      body: { speaker_ids: speakerIds },
+      body: directions === undefined ? { speaker_ids: speakerIds } : { speaker_ids: speakerIds, directions },
+    }));
+  },
+  /** Back to a speaker's previous voice after making it again; the newer one is dropped. */
+  async previousVoice(projectId: string, speakerId: string): Promise<StoryVoiceCast> {
+    return sendGatewayCall(() => api.POST('/api/story/projects/{project_id}/voice-designs/previous', {
+      ...project(projectId),
+      body: { speaker_id: speakerId },
     }));
   },
   async setVoiceDesignsAutomatic(projectId: string, automatic: boolean): Promise<StoryVoiceCast> {

@@ -69,19 +69,19 @@ describe('StoryVoicesPanel', () => {
     const mine: StoryVoiceDesigns = { available: true, automatic: true, may_design: true, designs: [] };
     vi.spyOn(storyApiClient, 'voiceCast').mockResolvedValue(castWith('asian-male', 'auto', mine));
     const generating: StoryVoiceDesigns = { ...mine, designs: [
-      { speaker_id: 'mara', status: 'queued', description: '', inferred: false, error: '', has_voice: false }] };
+      { speaker_id: 'mara', status: 'queued', description: '', inferred: false, error: '', has_voice: false, directions: '', can_go_back: false }] };
     const design = vi.spyOn(storyApiClient, 'designVoices').mockResolvedValue(castWith('asian-male', 'auto', generating));
     const automatic = vi.spyOn(storyApiClient, 'setVoiceDesignsAutomatic')
       .mockResolvedValue(castWith('asian-male', 'auto', { ...mine, automatic: false }));
     renderPanel();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Generate a voice for Mara' }));
-    await waitFor(() => expect(design).toHaveBeenCalledWith('story-1', ['mara']));
+    await waitFor(() => expect(design).toHaveBeenCalledWith('story-1', ['mara'], undefined));
     expect(await screen.findByRole('status')).toHaveTextContent('Generating a voice…');
     expect(screen.getByRole('button', { name: 'Generate a voice for Mara' })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate for everyone' }));
-    await waitFor(() => expect(design).toHaveBeenCalledWith('story-1', null));
+    await waitFor(() => expect(design).toHaveBeenCalledWith('story-1', null, undefined));
 
     const toggle = screen.getByRole('button', { name: 'As characters join' });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -92,8 +92,8 @@ describe('StoryVoicesPanel', () => {
 
   it('shows a voice of their own with how it was described, a failure with why, and nothing to a writer who may not', async () => {
     const designs: StoryVoiceDesigns = { available: true, automatic: true, may_design: true, designs: [
-      { speaker_id: 'mara', status: 'ready', description: 'an old sailor, gravelly', inferred: true, error: '', has_voice: true },
-      { speaker_id: 'narrator', status: 'failed', description: '', inferred: false, error: 'no model', has_voice: false }] };
+      { speaker_id: 'mara', status: 'ready', description: 'an old sailor, gravelly', inferred: true, error: '', has_voice: true, directions: '', can_go_back: false },
+      { speaker_id: 'narrator', status: 'failed', description: '', inferred: false, error: 'no model', has_voice: false, directions: '', can_go_back: false }] };
     vi.spyOn(storyApiClient, 'voiceCast').mockResolvedValue(castWith('asian-male', 'designed', designs));
     const { unmount } = renderPanel();
 
@@ -108,5 +108,48 @@ describe('StoryVoicesPanel', () => {
     await screen.findByLabelText("Mara's voice");
     expect(screen.queryByRole('button', { name: /Generate/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Voices of their own')).not.toBeInTheDocument();
+  });
+
+  it('makes a voice again with what should change, kept for next time, and goes back to the previous voice', async () => {
+    const designs: StoryVoiceDesigns = { available: true, automatic: true, may_design: true, designs: [
+      { speaker_id: 'mara', status: 'ready', description: 'an old sailor, gravelly', inferred: false, error: '', has_voice: true,
+        directions: 'older', can_go_back: true }] };
+    vi.spyOn(storyApiClient, 'voiceCast').mockResolvedValue(castWith('asian-male', 'designed', designs));
+    const again: StoryVoiceDesigns = { ...designs, designs: [{ ...designs.designs[0], status: 'queued', can_go_back: false }] };
+    const design = vi.spyOn(storyApiClient, 'designVoices').mockResolvedValue(castWith('asian-male', 'designed', again));
+    const previous = vi.spyOn(storyApiClient, 'previousVoice')
+      .mockResolvedValue(castWith('asian-male', 'designed', { ...designs, designs: [{ ...designs.designs[0], can_go_back: false }] }));
+    const { unmount } = renderPanel();
+
+    fireEvent.click(await screen.findByRole('button', { name: "Use Mara's previous voice" }));
+    await waitFor(() => expect(previous).toHaveBeenCalledWith('story-1', 'mara'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: "Use Mara's previous voice" })).not.toBeInTheDocument());
+    unmount();
+
+    renderPanel();
+    const toggle = await screen.findByRole('button', { name: 'Generate again a voice for Mara' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    const field = screen.getByLabelText("What should change in Mara's voice?");
+    expect(field).toHaveValue('older');
+    fireEvent.change(field, { target: { value: '  older, and slower  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await waitFor(() => expect(design).toHaveBeenCalledWith('story-1', ['mara'], 'older, and slower'));
+    expect(screen.queryByLabelText("What should change in Mara's voice?")).not.toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Generating a voice…');
+  });
+
+  it('says when directions were refused', async () => {
+    const designs: StoryVoiceDesigns = { available: true, automatic: true, may_design: true, designs: [
+      { speaker_id: 'mara', status: 'ready', description: 'an old sailor', inferred: false, error: '', has_voice: true,
+        directions: '', can_go_back: false }] };
+    vi.spyOn(storyApiClient, 'voiceCast').mockResolvedValue(castWith('asian-male', 'designed', designs));
+    vi.spyOn(storyApiClient, 'designVoices').mockRejectedValue(new Error('voice_directions_refused'));
+    renderPanel();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Generate again a voice for Mara' }));
+    fireEvent.change(screen.getByLabelText("What should change in Mara's voice?"), { target: { value: 'sound like a famous actor' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    expect(await screen.findByText(/Those directions cannot be used/)).toBeInTheDocument();
   });
 });

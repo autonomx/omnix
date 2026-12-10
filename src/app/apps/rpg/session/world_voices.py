@@ -72,10 +72,11 @@ def _stores(database: Any | None = None) -> Callable[[], Any]:
 # -- asking -------------------------------------------------------------------------------------------------------
 
 def ask(work: Any, context: Any, session_id: str, document: Mapping[str, Any],
-        speaker_ids: list[str] | None) -> list[str]:
+        speaker_ids: list[str] | None, *, directions: str | None = None) -> list[str]:
     """A button: queue voices for ``speaker_ids`` (None: everyone the campaign's Voices panel lists), each made
     afresh if it has one, and drop this campaign's own choices for them, so the new voices are heard here once ready.
-    Returns those queued; the caller reads ``asked_at``, commits, then ``enqueue_describe``."""
+    ``directions`` (one voice made again, Q-161) are kept with it; None keeps those it has. Returns those queued; the
+    caller reads ``asked_at``, commits, then ``enqueue_describe``."""
     from app.apps.rpg.session.voice_cast import speakers
 
     world_id = world_of(document)
@@ -85,7 +86,7 @@ def ask(work: Any, context: Any, session_id: str, document: Mapping[str, Any],
     if not world_id or not wanted:
         return []
     queued = work.rpg_world_voices.ask(context, world_id, [(row["speaker_id"], row["name"]) for row in wanted],
-                                       source_id=session_id, again=True)
+                                       source_id=session_id, again=True, directions=directions)
     work.rpg_voice_cast.forget_choices(context, session_id, [row["speaker_id"] for row in wanted])
     return queued
 
@@ -251,6 +252,18 @@ def design(job: Any, job_store: Any, world_id: str, *, make: Callable[..., Mappi
     return report
 
 
+def go_back(world_id: str, speaker_id: str, *, database: Any | None = None) -> str:
+    """The speaker's previous voice is heard again in every campaign of the world, and the newer one dropped (Q-162).
+    Raises ``NoPreviousVoice`` when there is none."""
+    from app.platform.voice.contracts import go_back_to_previous_voice
+
+    context = _tenant()
+    with _work(database) as work:
+        label = work.rpg_world_voices.world(context, world_id).get("title", "")
+        work.rollback()
+    return go_back_to_previous_voice(_stores(database), context, world_id, speaker_id, label=label)
+
+
 def fail_held(world_id: str, claim: str, reason: str, *, database: Any | None = None) -> int:
     """The rows a design job held fail with why it stopped (the design engine could not be swapped in)."""
     from app.platform.voice.contracts import fail_held_voices
@@ -275,5 +288,5 @@ def panel(work: Any, context: Any, document: Mapping[str, Any]) -> dict[str, Any
 
 __all__ = [
     "DESCRIBE_JOB", "DESIGN_JOB", "NARRATOR", "ask", "describe", "design", "enqueue_describe", "enqueue_design",
-    "fail_held", "may_design", "model_writer", "panel", "queue_automatic", "wanting", "world_of",
+    "fail_held", "go_back", "may_design", "model_writer", "panel", "queue_automatic", "wanting", "world_of",
 ]

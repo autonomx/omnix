@@ -104,6 +104,43 @@ describe('RpgVoicesPanel', () => {
       body: { automatic: false } });
   });
 
+  it('makes a voice again with what should change, and goes back to the previous voice', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    const designs = {
+      available: true, automatic: true, may_design: true,
+      designs: [{ speaker_id: 'narrator', status: 'ready', description: 'a warm storyteller', inferred: false,
+        error: '', has_voice: true, directions: 'warmer', can_go_back: true }],
+    };
+    const withDesigns = { ...CAST, designs };
+    const sent: Array<{ url: string; body: unknown }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const isRequest = typeof input === 'object' && 'method' in input;
+      const method = (isRequest ? (input as Request).method : init?.method) ?? 'GET';
+      if (method === 'GET') return new Response(JSON.stringify(withDesigns), { status: 200 });
+      const url = decodeURIComponent((isRequest ? (input as Request).url : String(input)).replace(/^https?:\/\/[^/]+/, ''));
+      const text = isRequest ? await (input as Request).clone().text() : String(init?.body ?? '');
+      sent.push({ url, body: JSON.parse(text) });
+      return new Response(JSON.stringify({ ...withDesigns, designs: { ...designs,
+        designs: [{ ...designs.designs[0], can_go_back: false }] } }), { status: 200 });
+    }));
+
+    render(<RpgVoicesPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: "Use The narrator's previous voice" }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The narrator has their previous voice again.'));
+    expect(sent[0]).toEqual({ url: '/api/rpg/sessions/campaign:test/voice-designs/previous', body: { speaker_id: 'narrator' } });
+    expect(screen.queryByRole('button', { name: "Use The narrator's previous voice" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate again a voice for The narrator' }));
+    const field = screen.getByLabelText("What should change in The narrator's voice?");
+    expect(field).toHaveValue('warmer');
+    fireEvent.change(field, { target: { value: ' warmer, and slower ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({ url: '/api/rpg/sessions/campaign:test/voice-designs',
+      body: { speaker_ids: ['narrator'], directions: 'warmer, and slower' } });
+    expect(screen.queryByLabelText("What should change in The narrator's voice?")).not.toBeInTheDocument();
+  });
+
   it('says why a voice could not be generated, and offers no button to one who may not make voices', async () => {
     window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const failed = { ...CAST, designs: { available: true, automatic: true, may_design: false, designs: [

@@ -1995,6 +1995,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/voice-designs/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Previous Voice
+         * @description Go back to a person's previous voice after making it again (Q-162): heard again in every campaign of the
+         *     world, and the newer one dropped. 409 when there is none to go back to.
+         */
+        post: operations["rpg_previous_voice_api_rpg_sessions__session_id__voice_designs_previous_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/voices": {
         parameters: {
             query?: never;
@@ -11923,20 +11944,28 @@ export interface components {
         };
         /**
          * RpgVoiceDesignBody
-         * @description Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists.
+         * @description Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists. ``directions``,
+         *     for one voice made again (Q-161), say how it should change; "" clears those kept, and none keeps them.
          */
         RpgVoiceDesignBody: {
+            /** Directions */
+            directions?: string | null;
             /** Speaker Ids */
             speaker_ids?: string[] | null;
         };
         /**
          * RpgVoiceDesignEntry
          * @description Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,
-         *     designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.
+         *     designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed;
+         *     the directions kept for making it again (Q-161), and whether there is a previous voice to go back to (Q-162).
          */
         RpgVoiceDesignEntry: {
+            /** Can Go Back */
+            can_go_back: boolean;
             /** Description */
             description: string;
+            /** Directions */
+            directions: string;
             /** Error */
             error: string;
             /** Has Voice */
@@ -11962,6 +11991,11 @@ export interface components {
             designs: components["schemas"]["RpgVoiceDesignEntry"][];
             /** May Design */
             may_design: boolean;
+        };
+        /** RpgVoicePreviousBody */
+        RpgVoicePreviousBody: {
+            /** Speaker Id */
+            speaker_id: string;
         };
         /** RpgWorldAdoptRequestBody */
         RpgWorldAdoptRequestBody: {
@@ -18141,6 +18175,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RpgVoiceAutomaticBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_previous_voice_api_rpg_sessions__session_id__voice_designs_previous_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgVoicePreviousBody"];
             };
         };
         responses: {

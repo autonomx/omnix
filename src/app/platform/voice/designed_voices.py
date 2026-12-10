@@ -7,6 +7,11 @@ descriptions, ``character_voices``), ``described``, ``designing`` (the design en
 for again keeps the old one until the new one is ready, and the old one is taken off the castable list then. Each
 app owns its tables (with the same columns: migrations 0222, 0223), its jobs and its model route; this module owns
 the claims and the steps, so both make voices the same way.
+
+A voice made again may carry the user's ``directions`` (Q-161): the model revises the description the voice was made
+from to follow them, and the directions are kept for the next time. The descriptions a row holds are the current
+voice's; the model's new ones wait as ``pending_*`` until their voice is ready, when the current ones become
+``previous_*``, so the user can go back to the previous voice once (Q-162).
 """
 from __future__ import annotations
 
@@ -27,12 +32,17 @@ DESIGNED_A_JOB = 6  # voices one design job renders; the rest wait for the next,
 GENERATING = frozenset({"queued", "describing", "described", "designing"})
 
 _COLUMNS = ("speaker_id", "status", "source_id", "name", "design_description", "casting_description",
-            "inferred", "voice_id", "voice_revision", "previous_voice_id", "error")
+            "inferred", "voice_id", "voice_revision", "previous_voice_id", "error", "directions",
+            "pending_design_description", "pending_casting_description", "pending_inferred",
+            "previous_design_description", "previous_casting_description", "previous_inferred")
+_FLAGS = frozenset({"inferred", "pending_inferred", "previous_inferred"})
+#: The longest directions a user may give a voice made again (the tables' limit).
+DIRECTIONS_MAX = 300
 
 
 def _row(values: Iterable[Any]) -> dict[str, Any]:
     row = dict(zip(_COLUMNS, values))
-    return {key: (bool(value) if key == "inferred" else str(value or "")) for key, value in row.items()}
+    return {key: (bool(value) if key in _FLAGS else str(value or "")) for key, value in row.items()}
 
 
 class DesignedVoiceStore:
@@ -77,26 +87,31 @@ class DesignedVoiceStore:
         )
 
     def ask(self, context: Any, owner_id: str, speakers: Iterable[tuple[str, str]], *, source_id: str,
-            again: bool) -> list[str]:
+            again: bool, directions: str | None = None) -> list[str]:
         """Queue voices for ``speakers`` (id and name), returning those queued now. ``again`` (a button): a speaker
         whose voice is ready or failed is queued afresh; one already on its way is left. Otherwise (automatic): only a
-        speaker with no row, or one whose last try failed with tries left and is due another."""
+        speaker with no row, or one whose last try failed with tries left and is due another. ``directions`` (a
+        button for one voice, Q-161) replace the speaker's kept directions ("" clears them); None keeps them."""
         queued = []
+        keep = directions is None
+        given = (directions or "").strip()[:DIRECTIONS_MAX]
         for speaker_id, name in speakers:
             row = self.connection.execute(
                 f"""
-                INSERT INTO {self.TABLE} AS held (workspace_id, {self.OWNER}, speaker_id, {self.SOURCE}, name)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO {self.TABLE} AS held (workspace_id, {self.OWNER}, speaker_id, {self.SOURCE}, name,
+                                                  directions)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 ON CONFLICT (workspace_id, {self.OWNER}, speaker_id) DO UPDATE
                    SET status = 'queued', {self.SOURCE} = EXCLUDED.{self.SOURCE}, name = EXCLUDED.name,
                        error = '', claim = '', updated_at = CURRENT_TIMESTAMP,
-                       attempts = CASE WHEN %s THEN 0 ELSE held.attempts END
+                       attempts = CASE WHEN %s THEN 0 ELSE held.attempts END,
+                       directions = CASE WHEN %s THEN held.directions ELSE EXCLUDED.directions END
                  WHERE (%s AND held.status IN ('ready', 'failed'))
                     OR (held.status = 'failed' AND held.attempts < %s
                         AND held.updated_at < CURRENT_TIMESTAMP - make_interval(secs => %s))
                 RETURNING speaker_id
                 """,
-                (context.workspace_id, owner_id, speaker_id, source_id[:300], name[:200], again, again,
+                (context.workspace_id, owner_id, speaker_id, source_id[:300], name[:200], given, again, keep, again,
                  MAX_ATTEMPTS, RETRY_AFTER_SECONDS),
             ).fetchone()
             if row is not None:
@@ -142,12 +157,12 @@ class DesignedVoiceStore:
 
     def described(self, context: Any, owner_id: str, speaker_id: str, *, claim: str, design: str, casting: str,
                   inferred: bool) -> bool:
-        """A claimed row's descriptions: it waits for the design job."""
+        """A claimed row's new descriptions, pending until their voice is ready: it waits for the design job."""
         cursor = self.connection.execute(
             f"""
             UPDATE {self.TABLE}
-               SET status = 'described', design_description = %s, casting_description = %s, inferred = %s,
-                   claim = '', updated_at = CURRENT_TIMESTAMP
+               SET status = 'described', pending_design_description = %s, pending_casting_description = %s,
+                   pending_inferred = %s, claim = '', updated_at = CURRENT_TIMESTAMP
              WHERE workspace_id = %s AND {self.OWNER} = %s AND speaker_id = %s AND status = 'describing'
                AND claim = %s
             """,
@@ -182,12 +197,18 @@ class DesignedVoiceStore:
 
     def ready(self, context: Any, owner_id: str, speaker_id: str, *, claim: str, voice_id: str,
               revision: str) -> str | None:
-        """A claimed row's new voice, heard from now on. Returns the voice it replaces ("" for none), or None when the
-        claim no longer holds the row (the new voice is then no one's)."""
+        """A claimed row's new voice, heard from now on, with its pending descriptions; the voice it replaces and
+        theirs become the previous ones (Q-162). Returns the voice it replaces ("" for none), or None when the claim no
+        longer holds the row (the new voice is then no one's)."""
         row = self.connection.execute(
             f"""
             UPDATE {self.TABLE}
                SET status = 'ready', previous_voice_id = voice_id, voice_id = %s, voice_revision = %s, error = '',
+                   previous_design_description = design_description,
+                   previous_casting_description = casting_description, previous_inferred = inferred,
+                   design_description = pending_design_description,
+                   casting_description = pending_casting_description, inferred = pending_inferred,
+                   pending_design_description = '', pending_casting_description = '', pending_inferred = FALSE,
                    attempts = 0, claim = '', updated_at = CURRENT_TIMESTAMP
              WHERE workspace_id = %s AND {self.OWNER} = %s AND speaker_id = %s AND status = 'designing'
                AND claim = %s
@@ -196,6 +217,26 @@ class DesignedVoiceStore:
             (voice_id[:200], revision[:64], context.workspace_id, owner_id, speaker_id, claim),
         ).fetchone()
         return None if row is None else str(row[0] or "")
+
+    def go_back(self, context: Any, owner_id: str, speaker_id: str, *, expected_voice_id: str,
+                revision: str) -> bool:
+        """The previous voice is heard again, with its descriptions, and the one it replaced is dropped (Q-162): only
+        while the row is ready and still holds ``expected_voice_id`` (a voice made meanwhile stands). ``revision`` is
+        the previous voice's, listed castable again by the caller."""
+        cursor = self.connection.execute(
+            f"""
+            UPDATE {self.TABLE}
+               SET voice_id = previous_voice_id, voice_revision = %s,
+                   design_description = previous_design_description,
+                   casting_description = previous_casting_description, inferred = previous_inferred,
+                   previous_voice_id = '', previous_design_description = '', previous_casting_description = '',
+                   previous_inferred = FALSE, updated_at = CURRENT_TIMESTAMP
+             WHERE workspace_id = %s AND {self.OWNER} = %s AND speaker_id = %s AND status = 'ready'
+               AND voice_id = %s AND previous_voice_id <> ''
+            """,
+            (revision[:64], context.workspace_id, owner_id, speaker_id, expected_voice_id),
+        )
+        return bool(getattr(cursor, "rowcount", 0))
 
 
 def may_design(context: Any) -> bool:
@@ -265,6 +306,11 @@ def describe_claimed(stores: Stores, context: Any, owner_id: str, claim: str, *,
     if not rows:
         return {"owner_id": owner_id, "described": 0, "more": 0}
     asked, refused = characters(rows)
+    for row in rows:  # a voice made again with directions: the model revises the description it was made from
+        if row["speaker_id"] in asked and row.get("directions"):
+            asked[row["speaker_id"]] = {**asked[row["speaker_id"]], "directions": row["directions"],
+                                        **({"previous_voice": row["design_description"]}
+                                           if row.get("design_description") else {})}
     passed: dict[str, dict[str, Any]] = {}
     asking, reason = list(asked.values()), ""
     for _turn in range(2):  # a refused answer is asked again once, with the reason
@@ -315,8 +361,9 @@ def design_claimed(stores: Stores, context: Any, owner_id: str, job: Any, job_st
         speaker = row["speaker_id"]
         try:
             voice = (make or design_castable_voice)(
-                job, job_store, name=row["name"] or speaker, label=label, description=row["design_description"],
-                casting=row["casting_description"], language="en")
+                job, job_store, name=row["name"] or speaker, label=label,
+                description=row["pending_design_description"], casting=row["pending_casting_description"],
+                language="en")
         except TtsEngineNotLoaded:
             raise
         except Exception as exc:  # this voice fails; the batch goes on
@@ -345,11 +392,44 @@ def fail_held(stores: Stores, context: Any, owner_id: str, claim: str, reason: s
         return store.fail_claimed(context, owner_id, claim=claim, error=reason[:300] or "the voices could not be made")
 
 
+class NoPreviousVoice(LookupError):
+    """There is no previous voice to go back to (none kept, its row busy, or the voice gone from the library)."""
+
+
+def go_back(stores: Stores, context: Any, owner_id: str, speaker_id: str, *, label: str) -> str:
+    """Hear the previous voice again (Q-162): it is listed castable again and the one it replaced is taken off the
+    list. Returns the voice now heard; raises ``NoPreviousVoice`` when there is none to go back to."""
+    from .voice_casting import castable_voices, list_castable, unlist_castable
+
+    with stores() as store:
+        row = store.voices(context, owner_id).get(speaker_id)
+    if row is None or row["status"] != "ready" or not row["previous_voice_id"]:
+        raise NoPreviousVoice("no_previous_voice")
+    previous, current = row["previous_voice_id"], row["voice_id"]
+    name = row["name"] or speaker_id
+    list_castable(previous, name=(f"{name} ({label})" if label else name)[:120],
+                  description=row["previous_casting_description"][:160])
+    revision = next((voice["revision"] for voice in castable_voices() if voice["voice_id"] == previous), "")
+    if not revision:  # gone from the library
+        unlist_castable(previous)
+        raise NoPreviousVoice("previous_voice_gone")
+    with stores() as store:
+        moved = store.go_back(context, owner_id, speaker_id, expected_voice_id=current, revision=revision)
+    if not moved:
+        unlist_castable(previous)
+        raise NoPreviousVoice("no_previous_voice")
+    if current and current != previous:
+        unlist_castable(current)
+    return previous
+
+
 def panel_designs(rows: Mapping[str, Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Where each speaker's designed voice stands, as a Voices panel shows it."""
+    """Where each speaker's designed voice stands, as a Voices panel shows it: the current voice's casting line, the
+    directions kept for making it again, and whether there is a previous voice to go back to."""
     return [{"speaker_id": speaker, "status": row["status"], "description": row["casting_description"],
              "inferred": bool(row["inferred"]), "error": row["error"] if row["status"] == "failed" else "",
-             "has_voice": bool(row["voice_id"])}
+             "has_voice": bool(row["voice_id"]), "directions": row.get("directions", ""),
+             "can_go_back": row["status"] == "ready" and bool(row.get("previous_voice_id"))}
             for speaker, row in sorted(rows.items())]
 
 
@@ -362,7 +442,7 @@ def owned_voices(rows: Mapping[str, Mapping[str, Any]], library: Iterable[Mappin
 
 
 __all__ = [
-    "DESCRIBED_A_CALL", "DESIGNED_A_JOB", "GENERATING", "MAX_ATTEMPTS", "RETRY_AFTER_SECONDS", "DesignedVoiceStore",
+    "DESCRIBED_A_CALL", "DESIGNED_A_JOB", "DIRECTIONS_MAX", "GENERATING", "NoPreviousVoice", "go_back", "MAX_ATTEMPTS", "RETRY_AFTER_SECONDS", "DesignedVoiceStore",
     "VoicesUnavailable", "describe_claimed", "describe_with_model", "design_claimed", "fail_held", "may_design",
     "owned_voices", "panel_designs",
 ]

@@ -39,20 +39,24 @@ class _Voices:
     def voices(self, context, world_id):
         return {speaker: {"speaker_id": speaker, "status": "ready", "source_id": "", "name": "",
                           "design_description": "", "casting_description": "", "inferred": False, "voice_id": "",
-                          "voice_revision": "", "previous_voice_id": "", "error": "", "claim": "", **row}
+                          "voice_revision": "", "previous_voice_id": "", "error": "", "claim": "", "directions": "",
+                          "pending_design_description": "", "pending_casting_description": "",
+                          "pending_inferred": False, "previous_design_description": "",
+                          "previous_casting_description": "", "previous_inferred": False, **row}
                 for speaker, row in self.rows.items()}
 
     def automatic(self, context, world_id):
         return self.on
 
-    def ask(self, context, world_id, speakers, *, source_id, again):
+    def ask(self, context, world_id, speakers, *, source_id, again, directions=None):
         queued = []
         for speaker, name in speakers:
             row = self.rows.get(speaker)
             if row is None or (again and row["status"] in {"ready", "failed"}) or (
                     not again and row["status"] == "failed" and row.get("due", True)):
+                kept = (row or {}).get("directions", "") if directions is None else directions
                 self.rows[speaker] = {**(row or {}), "status": "queued", "name": name,
-                                      "source_id": source_id, "error": ""}
+                                      "source_id": source_id, "error": "", "directions": kept}
                 queued.append(speaker)
         return queued
 
@@ -69,8 +73,8 @@ class _Voices:
         return [everything[speaker] for speaker in taken]
 
     def described(self, context, world_id, speaker, *, claim, design, casting, inferred):
-        self.rows[speaker].update(status="described", design_description=design, casting_description=casting,
-                                  inferred=inferred, claim="")
+        self.rows[speaker].update(status="described", pending_design_description=design,
+                                  pending_casting_description=casting, pending_inferred=inferred, claim="")
         return True
 
     def failed(self, context, world_id, speaker, *, claim, error):
@@ -82,7 +86,10 @@ class _Voices:
         if row.get("claim") != claim or row["status"] != "designing":
             return None
         previous = row.get("voice_id", "")
-        row.update(status="ready", voice_id=voice_id, voice_revision=revision, claim="")
+        row.update(status="ready", previous_voice_id=previous, voice_id=voice_id, voice_revision=revision, claim="",
+                   previous_casting_description=row.get("casting_description", ""),
+                   design_description=row.get("pending_design_description", ""),
+                   casting_description=row.get("pending_casting_description", ""))
         return previous
 
     def waiting(self, context, world_id, status):
@@ -243,6 +250,22 @@ def test_the_model_describes_from_public_canon_and_a_refused_answer_is_asked_aga
     assert work.enqueued == [(world_voices.DESIGN_JOB, WORLD, "job-1:design")]
 
 
+def test_directions_go_to_the_model_with_the_description_the_voice_was_made_from(work) -> None:
+    rows = work.rpg_world_voices.rows
+    rows["npc:orik"] = {"status": "ready", "voice_id": "orik-1", "casting_description": "an older man",
+                        "design_description": "An older man, low and slow, with a tired warmth to every word."}
+    world_voices.ask(work, OWNER, "rpg_1", DOCUMENT, ["npc:orik"], directions="rougher, and slower still")
+    writer = _writer([{"voices": [{"key": "npc:orik", **GOOD}]}])
+    world_voices.describe(WORLD, "job-1", writer=writer, load=lambda campaign: DOCUMENT)
+    told = writer.calls[0]["characters"][0]
+    assert told["directions"] == "rougher, and slower still" and told["previous_voice"].startswith("An older man")
+    # The current voice keeps its description until the new one is ready; the directions are kept for next time.
+    assert rows["npc:orik"]["casting_description"] == "an older man"
+    assert rows["npc:orik"]["pending_casting_description"] == GOOD["casting"]
+    world_voices.ask(work, OWNER, "rpg_1", DOCUMENT, None)
+    assert rows["npc:orik"]["directions"] == "rougher, and slower still"
+
+
 def test_no_model_fails_the_rows_with_the_reason(work) -> None:
     world_voices.ask(work, OWNER, "rpg_1", DOCUMENT, ["npc:orik"])
 
@@ -262,12 +285,12 @@ def test_the_design_job_makes_each_voice_waits_for_the_engine_and_unlists_one_re
     unlisted: list[str] = []
     monkeypatch.setattr(voice_casting, "unlist_castable", lambda voice_id, root=None: unlisted.append(voice_id))
     rows = work.rpg_world_voices.rows
-    rows.update({NARRATOR: {"status": "described", "name": "The narrator", "design_description": "d",
-                            "casting_description": "c"},
-                 "npc:orik": {"status": "described", "name": "Orik", "design_description": "d",
-                              "casting_description": "c", "voice_id": "orik-old"},
-                 "npc:liora": {"status": "described", "name": "Liora", "design_description": "d",
-                               "casting_description": "c"}})
+    rows.update({NARRATOR: {"status": "described", "name": "The narrator", "pending_design_description": "d",
+                            "pending_casting_description": "c"},
+                 "npc:orik": {"status": "described", "name": "Orik", "pending_design_description": "d",
+                              "pending_casting_description": "c", "voice_id": "orik-old"},
+                 "npc:liora": {"status": "described", "name": "Liora", "pending_design_description": "d",
+                               "pending_casting_description": "c"}})
     job = SimpleNamespace(id="job-2")
 
     def not_loaded(*args, **kwargs):
@@ -295,6 +318,7 @@ def test_the_panel_says_where_each_voice_stands(work) -> None:
     panel = world_voices.panel(work, OWNER, DOCUMENT)
     assert panel["available"] and panel["automatic"] and panel["may_design"]
     assert panel["designs"] == [{"speaker_id": "npc:orik", "status": "failed", "description": "an older man",
-                                 "inferred": False, "error": "no model", "has_voice": True}]
+                                 "inferred": False, "error": "no model", "has_voice": True, "directions": "",
+                                 "can_go_back": False}]
     assert world_voices.panel(work, GUEST, {"simulation_state": {}})["available"] is False
     assert world_voices.panel(work, GUEST, DOCUMENT)["may_design"] is False

@@ -41,6 +41,10 @@ class VoiceDesignNotAllowed(PermissionError):
     pass
 
 
+class VoiceDirectionsRefused(ValueError):
+    """Directions for more than one voice, or that name someone or ask for a likeness (Q-161)."""
+
+
 def may_design(context: Any) -> bool:
     """Only the install's own people make voices: they go into the install's library (like a clone). In a job, the
     workspace's own person decides (``may_design_voices``)."""
@@ -74,13 +78,22 @@ def _people(repository: PostgresStoryRepository, context: TenantContext, project
 
 # -- asking -------------------------------------------------------------------------------------------------------
 
-def ask(database: Any, context: TenantContext, project_id: str, speaker_ids: list[str] | None) -> list[str]:
+def ask(database: Any, context: TenantContext, project_id: str, speaker_ids: list[str] | None, *,
+        directions: str | None = None) -> list[str]:
     """A button: queue voices for ``speaker_ids`` (None: everyone the Voices panel lists), each made afresh if it has
-    one, and drop the writer's own choices for them, so the new voices are heard once ready. Returns those queued."""
+    one, and drop the writer's own choices for them, so the new voices are heard once ready. ``directions`` (one voice
+    made again, Q-161) are kept with it; None keeps those it has. Returns those queued."""
+    from app.platform.voice.contracts import voice_directions_problem
+
     from .service import _require
 
     if not may_design(context):
         raise VoiceDesignNotAllowed("voice_design_not_allowed")
+    if directions is not None:
+        if speaker_ids is None or len(speaker_ids) != 1:
+            raise VoiceDirectionsRefused("voice_directions_need_one_voice")
+        if voice_directions_problem(directions):
+            raise VoiceDirectionsRefused(voice_directions_problem(directions))
     with unit_of_work(database) as work:
         repository = PostgresStoryRepository(work.connection)
         _require(repository, context, project_id)
@@ -89,7 +102,7 @@ def ask(database: Any, context: TenantContext, project_id: str, speaker_ids: lis
                   if speaker in people]
         store = PostgresStoryDesignedVoiceRepository(work.connection)
         queued = store.ask(context, project_id, [(row["speaker_id"], row["name"]) for row in wanted],
-                           source_id=ASKED_BY_WRITER, again=True) if wanted else []
+                           source_id=ASKED_BY_WRITER, again=True, directions=directions) if wanted else []
         repository.forget_choices(context, project_id, [row["speaker_id"] for row in wanted])
         key = store.asked_at(context, project_id) if queued else ""
         work.commit()
@@ -259,6 +272,25 @@ def design(job: Any, job_store: Any, project_id: str, *, make: Callable[..., Map
     return report
 
 
+def go_back(database: Any, context: TenantContext, project_id: str, speaker_id: str) -> str:
+    """The speaker's previous voice is heard again, and the newer one dropped (Q-162). Raises ``StoryConflict`` when
+    there is none to go back to."""
+    from app.platform.voice.contracts import NoPreviousVoice, go_back_to_previous_voice
+
+    from .service import StoryConflict, _require
+
+    if not may_design(context):
+        raise VoiceDesignNotAllowed("voice_design_not_allowed")
+    with unit_of_work(database) as work:
+        project = _require(PostgresStoryRepository(work.connection), context, project_id)
+        work.rollback()
+    label = str(project.get("title") or "").strip() or "Story"
+    try:
+        return go_back_to_previous_voice(_stores(database), context, project_id, speaker_id, label=label)
+    except NoPreviousVoice as exc:
+        raise StoryConflict(str(exc)) from exc
+
+
 def fail_held(project_id: str, claim: str, reason: str, *, database: Any | None = None) -> int:
     """The rows a design job held fail with why it stopped (the design engine could not be swapped in)."""
     from app.persistence.database import default_database
@@ -281,7 +313,7 @@ def panel(connection: Any, context: TenantContext, project_id: str) -> dict[str,
 
 
 __all__ = [
-    "ASKED_AUTOMATICALLY", "ASKED_BY_WRITER", "DESCRIBE_JOB", "DESIGN_JOB", "NARRATOR", "VoiceDesignNotAllowed", "ask",
-    "describe", "design", "enqueue_describe", "enqueue_design", "fail_held", "may_design", "model_writer", "panel",
+    "ASKED_AUTOMATICALLY", "ASKED_BY_WRITER", "DESCRIBE_JOB", "DESIGN_JOB", "NARRATOR", "VoiceDesignNotAllowed",
+    "VoiceDirectionsRefused", "ask", "describe", "design", "go_back", "enqueue_describe", "enqueue_design", "fail_held", "may_design", "model_writer", "panel",
     "queue_automatic", "set_automatic", "wanting",
 ]

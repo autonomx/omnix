@@ -65,6 +65,7 @@ needs a row here, with a turn kind or an exemption.
 | `PUT /api/rpg/sessions/{session_id}/voices/{speaker_id:path}` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/voice_cast.py` | The player's voice choice in the cast, kept outside the document | None: the last choice stands | Exemption, narration transport (EV-13) |
 | `POST /api/rpg/sessions/{session_id}/voice-designs` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/world_voices.py` | Queued rows in `omnix_rpg_world_voices` for the world's speakers, this campaign's own choices for them dropped, then the describe job; never the document | The rows' status (one already on its way is left) | Exemption, narration transport (EV-13): voices are presentation (designed-voices.md) |
 | `PUT /api/rpg/sessions/{session_id}/voice-designs/automatic` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/world_voices.py` | The world's automatic setting (`omnix_rpg_world_voice_settings`); switched on, the speakers met are queued | None: the last setting stands | Exemption, narration transport (EV-13): voices are presentation (designed-voices.md) |
+| `POST /api/rpg/sessions/{session_id}/voice-designs/previous` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/world_voices.py` (`go_back`) | The world's row for the speaker: the previous voice heard again and listed castable, the newer one dropped (Q-162); never the document | The row's current voice (a voice made meanwhile stands) | Exemption, narration transport (EV-13): voices are presentation (designed-voices.md) |
 
 ## Campaign creation and binding
 
@@ -252,7 +253,7 @@ All of these write world tables or the world library and sharing state, never a 
 
 ## Counts
 
-- 149 mutating routes: 32 play actions and campaign tools, 7 creation and binding, 71 world authoring, library and
+- 150 mutating routes: 33 play actions and campaign tools, 7 creation and binding, 71 world authoring, library and
   sharing, 5 tools, 20 compatibility, 14 Hermes; and 13 job kinds.
 - Proposed turn kinds: `player_text` 1 route (+ `rpg.turn`); `structured_action` 9 routes (loadout, map actions,
   tactical move and attack, geometry patches, observe, lore discovery, Hermes approved flow and execute-step) plus the

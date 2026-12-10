@@ -29,6 +29,8 @@ given a voice of their own, made once from who they are.
 | Q-158 | A world voice is made while another campaign of that world has a voice the player chose by hand for that character. Which wins there? | The player's own choice. The world voice replaces only voices given automatically or by the author's bundle. In the campaign where the button was clicked it replaces whatever was there (the click is the player's choice). |
 | Q-159 | Whom does "all" cover in the RPG, and is there an automatic mode? | "All" is everyone the play screen's Voices panel lists (the narrator and each person heard or met) without a designed voice; not a world's whole population. An automatic mode is in the first build, a per-world (per-project) setting, **on by default**: each person is given a voice once they are met, and turning it on covers everyone already met. See "Automatic mode" below. |
 | Q-160 | Do designed voices travel with a shared world (community catalog, bundle export)? | No: they are kept per install, like a town's people (Q-27). (Exporting them would mean carrying the recordings, since the same description and seed do not give the same voice twice: design.py measured a speaker similarity of 0.31.) |
+| Q-161 | When a voice does not turn out as wanted, can the user steer it? | Yes: making a voice again takes optional directions from the user, per voice ("older and rougher, slower"). The chat model revises the description the voice was made from to follow them, about the sound only, under the same checks. The directions are kept with the voice and offered again next time. |
+| Q-162 | After a voice is made again, can the user go back to the previous one? | Yes: the previous voice is kept, and the user can go back to it. Going back drops the newer voice. This is one undo, not a choice between candidates (Q-154). |
 
 ## The changes
 
@@ -191,6 +193,34 @@ from them. A world that was never switched keeps the default, so existing worlds
   A batch of six is therefore about half a minute once the engine is in. Because the engine replaces the selected
   speech engine inside the speech service, the swap controller's existing checks are enough, and automatic mode
   gets no separate commit floor.
+
+## Built: making a voice again, and going back (Q-161, Q-162, 2026-12-10)
+
+- **Directions.** "Generate again" on a speaker who has a voice opens a field: "What should change?" (optional, at most
+  300 characters), filled with the directions kept from last time. The routes take `directions` only for one speaker
+  (422 `voice_directions_need_one_voice` otherwise). Directions that name someone or ask for a likeness are refused
+  before anything is queued (422 `voice_directions_refused`, `character_voices.directions_problem`): a likeness phrase
+  before a capitalised name, or two capitalised words mid-sentence. "Sound like an old sailor" is allowed. Directions
+  sent as "" clear the kept ones. Directions left out keep them.
+- **The model revises; it does not start over.** The describe step sends the speaker's material as before, plus
+  `directions` and `previous_voice` (the description the current voice was made from). The prompt
+  (`voice.character_voice_description.system`, version 2) treats everything as data except the directions. It writes
+  a new design that keeps what the directions leave alone, about the sound only. Directions to name or imitate someone
+  are ignored, and the description passes the same checks as any other.
+- **Descriptions wait until the voice is made.** The new descriptions go to `pending_*` columns. Only when the new voice
+  is ready do they become the current ones. The current voice and its descriptions then move to `previous_*`. The old
+  voice is taken off the castable list, as before, but its recording stays in the library for going back. A failed attempt leaves the voice heard, its
+  description and the previous voice as they were.
+- **Going back.** "Use the previous voice" shows when a voice is ready and has a previous one
+  (`designs[].can_go_back`). `POST .../voice-designs/previous` (body `speaker_id`) lists the previous voice castable
+  again, under its old name and casting line. It then swaps the row back, but only if the voice heard is still the one
+  the panel saw, and unlists the newer voice. If the previous voice's recording is gone from the library, the request
+  answers 409 `previous_voice_gone`; with no previous voice, 409 `no_previous_voice`. There is only one step back:
+  after going back there is no previous voice until the voice is made again.
+- **Migrations edited in place.** The new columns (`directions`, `pending_*`, `previous_*`) were added to 0222 and 0223
+  themselves. Neither had been applied anywhere that is kept (the branch is not merged to a running install). An
+  install that applied the first form of either must drop the two tables (and their migration rows) and apply them
+  again.
 
 ## Checking
 

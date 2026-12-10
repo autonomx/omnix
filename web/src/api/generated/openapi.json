@@ -60839,8 +60839,20 @@
       },
       "RpgVoiceDesignBody": {
         "additionalProperties": false,
-        "description": "Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists.",
+        "description": "Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists. ``directions``,\nfor one voice made again (Q-161), say how it should change; \"\" clears those kept, and none keeps them.",
         "properties": {
+          "directions": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directions"
+          },
           "speaker_ids": {
             "anyOf": [
               {
@@ -60861,10 +60873,18 @@
         "type": "object"
       },
       "RpgVoiceDesignEntry": {
-        "description": "Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,\ndesigning, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.",
+        "description": "Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,\ndesigning, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed;\nthe directions kept for making it again (Q-161), and whether there is a previous voice to go back to (Q-162).",
         "properties": {
+          "can_go_back": {
+            "title": "Can Go Back",
+            "type": "boolean"
+          },
           "description": {
             "title": "Description",
+            "type": "string"
+          },
+          "directions": {
+            "title": "Directions",
             "type": "string"
           },
           "error": {
@@ -60894,7 +60914,9 @@
           "description",
           "inferred",
           "error",
-          "has_voice"
+          "has_voice",
+          "directions",
+          "can_go_back"
         ],
         "title": "RpgVoiceDesignEntry",
         "type": "object"
@@ -60929,6 +60951,22 @@
           "designs"
         ],
         "title": "RpgVoiceDesigns",
+        "type": "object"
+      },
+      "RpgVoicePreviousBody": {
+        "additionalProperties": false,
+        "properties": {
+          "speaker_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Speaker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id"
+        ],
+        "title": "RpgVoicePreviousBody",
         "type": "object"
       },
       "RpgWorldAdoptRequestBody": {
@@ -72468,11 +72506,21 @@
         "type": "object"
       },
       "StoryVoiceDesign": {
-        "description": "Where a speaker's designed voice stands (docs/rpg/design/designed-voices.md): queued, describing, described,\ndesigning, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.",
+        "description": "Where a speaker's designed voice stands (docs/rpg/design/designed-voices.md): queued, describing, described,\ndesigning, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed;\nthe directions kept for making it again (Q-161), and whether there is a previous voice to go back to (Q-162).",
         "properties": {
+          "can_go_back": {
+            "default": false,
+            "title": "Can Go Back",
+            "type": "boolean"
+          },
           "description": {
             "default": "",
             "title": "Description",
+            "type": "string"
+          },
+          "directions": {
+            "default": "",
+            "title": "Directions",
             "type": "string"
           },
           "error": {
@@ -72505,15 +72553,29 @@
           "description",
           "inferred",
           "error",
-          "has_voice"
+          "has_voice",
+          "directions",
+          "can_go_back"
         ],
         "title": "StoryVoiceDesign",
         "type": "object"
       },
       "StoryVoiceDesignRequest": {
         "additionalProperties": false,
-        "description": "Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists.",
+        "description": "Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists.\n``directions``, for one voice made again (Q-161), say how it should change; \"\" clears those kept, and none keeps\nthem.",
         "properties": {
+          "directions": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directions"
+          },
           "speaker_ids": {
             "anyOf": [
               {
@@ -72597,6 +72659,22 @@
           "castable"
         ],
         "title": "StoryVoiceOption",
+        "type": "object"
+      },
+      "StoryVoicePrevious": {
+        "additionalProperties": false,
+        "properties": {
+          "speaker_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Speaker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id"
+        ],
+        "title": "StoryVoicePrevious",
         "type": "object"
       },
       "StrategyCatalystCaptureRequest": {
@@ -106619,6 +106697,62 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/voice-designs/previous": {
+      "post": {
+        "description": "Go back to a person's previous voice after making it again (Q-162): heard again in every campaign of the\nworld, and the newer one dropped. 409 when there is none to go back to.",
+        "operationId": "rpg_previous_voice_api_rpg_sessions__session_id__voice_designs_previous_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgVoicePreviousBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgVoiceCastResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Previous Voice Api Rpg Sessions  Session Id  Voice Designs Previous Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Previous Voice",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/voices": {
       "get": {
         "operationId": "rpg_voice_cast_api_rpg_sessions__session_id__voices_get",
@@ -113714,6 +113848,56 @@
           }
         },
         "summary": "Set Story Voice Designs Automatic"
+      }
+    },
+    "/api/story/projects/{project_id}/voice-designs/previous": {
+      "post": {
+        "description": "Go back to a speaker's previous voice after making it again (Q-162); the newer one is dropped. 409 when there\nis none to go back to.",
+        "operationId": "go_back_to_previous_story_voice_api_story_projects__project_id__voice_designs_previous_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryVoicePrevious"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryVoiceCast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Go Back To Previous Story Voice"
       }
     },
     "/api/story/projects/{project_id}/voices": {

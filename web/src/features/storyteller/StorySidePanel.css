@@ -297,6 +297,29 @@
     opacity: 0.55;
   }
 
+  /* Making a voice again: what should change (Q-161), and going back to the previous voice (Q-162). */
+  .storyteller-voice-again {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .storyteller-voice-again input {
+    background: color-mix(in srgb, var(--bg-slate-130) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 16%, transparent);
+    border-radius: 0.5rem;
+    color: var(--fg-slate-970-2);
+    flex: 1 1 12rem;
+    font: inherit;
+    font-size: 0.8rem;
+    min-width: 0;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .storyteller-voice-previous {
+    justify-self: start;
+  }
+
   .storyteller-voice-design-failed {
     color: var(--fg-red-720);
   }

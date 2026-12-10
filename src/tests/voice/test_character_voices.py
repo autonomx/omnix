@@ -6,7 +6,12 @@ from __future__ import annotations
 import json
 
 from app.platform.voice import design, voice_casting
-from app.platform.voice.character_voices import checked_voice_descriptions, name_in, voice_description_messages
+from app.platform.voice.character_voices import (
+    checked_voice_descriptions,
+    directions_problem,
+    name_in,
+    voice_description_messages,
+)
 
 DESIGN = "An older man with a low, gravelly voice, slow and deliberate, a faint rasp, warm but tired."
 CASTING = "an older man, gravelly, slow and warm"
@@ -101,3 +106,56 @@ def test_in_a_job_the_workspaces_own_person_decides_who_may_make_voices(monkeypa
                                                           roles=frozenset({"system"})))
     # No membership at all: no voices.
     assert not designed_voices.may_design(SimpleNamespace(user_id="user:x", workspace_id="ws", roles=frozenset({"system"})))
+
+
+def test_directions_may_shape_a_voice_but_never_name_anyone_or_ask_for_a_likeness() -> None:
+    assert directions_problem("") == ""
+    assert directions_problem("Older and rougher, slower, less cheerful.") == ""
+    assert directions_problem("Make him sound like an old sailor, with a Scottish lilt.") == ""
+    assert directions_problem("Make him sound like Morgan Freeman.") != ""
+    assert directions_problem("in the style of Attenborough") != ""
+    assert directions_problem("deeper " * 60) == "the directions are over 300 characters"
+
+
+def test_going_back_lists_the_previous_voice_again_and_drops_the_newer_one(monkeypatch) -> None:
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    import pytest
+
+    from app.platform.voice import designed_voices
+
+    row = {"status": "ready", "name": "Orik", "voice_id": "orik-2", "previous_voice_id": "orik-1",
+           "previous_casting_description": "an older man, gravelly"}
+    moved = []
+
+    class Store:
+        def voices(self, context, owner_id):
+            return {"npc:orik": dict(row)}
+
+        def go_back(self, context, owner_id, speaker_id, *, expected_voice_id, revision):
+            moved.append((speaker_id, expected_voice_id, revision))
+            return True
+
+    @contextmanager
+    def stores():
+        yield Store()
+
+    listed: dict[str, dict] = {"orik-2": {"castable": True}}
+    library = [{"voice_id": "orik-1", "revision": "r1"}]
+    monkeypatch.setattr(voice_casting, "list_castable", lambda voice_id, **entry: listed.__setitem__(voice_id, entry))
+    monkeypatch.setattr(voice_casting, "unlist_castable", lambda voice_id, **_: listed.pop(voice_id, None))
+    monkeypatch.setattr(voice_casting, "castable_voices", lambda root=None: [dict(v) for v in library if v["voice_id"] in listed])
+    context = SimpleNamespace(workspace_id="ws")
+    assert designed_voices.go_back(stores, context, "world:1", "npc:orik", label="Saltmarsh") == "orik-1"
+    assert moved == [("npc:orik", "orik-2", "r1")]
+    assert listed == {"orik-1": {"name": "Orik (Saltmarsh)", "description": "an older man, gravelly"}}
+    # The previous voice gone from the library: refused, and nothing is listed.
+    library.clear()
+    listed.clear()
+    with pytest.raises(designed_voices.NoPreviousVoice, match="previous_voice_gone"):
+        designed_voices.go_back(stores, context, "world:1", "npc:orik", label="Saltmarsh")
+    assert listed == {}
+    row["status"] = "designing"
+    with pytest.raises(designed_voices.NoPreviousVoice, match="no_previous_voice"):
+        designed_voices.go_back(stores, context, "world:1", "npc:orik", label="Saltmarsh")
