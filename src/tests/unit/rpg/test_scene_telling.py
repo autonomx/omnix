@@ -27,11 +27,22 @@ def test_the_scene_so_far_is_the_last_two_turns_before_this_one_oldest_first() -
     assert scene_so_far(session, "i9") == ["You hand him the licence.", "This turn's own narration."]
 
 
-def test_a_line_already_inside_the_scene_is_not_repeated() -> None:
-    words = '"Your frame has gone bad."'
-    session = _session(_row("i1", f"He leans in. {words} He taps the glass.",
-                            ({"speaker": "Brother Static", "text": words},)))
-    assert scene_so_far(session, "") == [f"He leans in. {words} He taps the glass."]
+def test_an_answer_told_in_the_scene_is_not_repeated_and_a_speaker_id_reads_as_a_name() -> None:
+    scene = 'He leans in. "Your frame," he says, "has gone bad." He taps the glass.'
+    session = _session(
+        _row("i1", scene, ({"speaker": "Brother Static", "text": "Your frame, has gone bad.", "in_scene": True},)),
+        _row("i2", "The door bangs.", ({"speaker": "ent:actors:oren-pike", "text": '"Shut it."'},)),
+    )
+    assert scene_so_far(session, "") == [scene, 'The door bangs.\nOren pike: "Shut it."']
+
+
+def test_who_may_be_quoted_is_who_is_here_and_who_has_spoken() -> None:
+    from app.apps.rpg.narration.lore_links import quote_speakers
+
+    simulation = {"present_npc_state": {"present_npc_ids": ["npc:oren"]},
+                  "dialogue": {"exchanges": {"npc:mira": {}, "npc:oren": {}}}}
+    assert quote_speakers(simulation) == ["npc:mira", "npc:oren"]
+    assert quote_speakers({}) == []
 
 
 def test_a_turn_narrated_after_its_commit_that_cannot_be_read_is_left_out() -> None:

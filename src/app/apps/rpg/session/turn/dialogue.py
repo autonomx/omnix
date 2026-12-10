@@ -183,7 +183,9 @@ def _scene(written: str) -> tuple[str, str]:
     no quotes is all words, as the plan's own line and an older model's are: its scene is that line, quoted."""
     written = written.replace("*", "").strip()
     if written.count('"') % 2 or written.count("“") > written.count("”"):
-        written += '"'  # cut off inside their words (the token budget): what they said so far is still theirs
+        # Cut off inside their words (the token budget): what they said so far is still theirs, its quote closed
+        # within the scene's length.
+        written = written[: MAX_SCENE - 1] + '"'
     quoted = [part.strip() for part in _QUOTED.findall(written) if part.strip()]
     if not quoted:
         words = written.strip('"“”').strip()[:MAX_LINE]

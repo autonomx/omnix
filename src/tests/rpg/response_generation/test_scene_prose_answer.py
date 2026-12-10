@@ -125,3 +125,82 @@ def test_the_writers_quote_marks_are_kept_in_the_block_and_checked() -> None:
     shown = block["text"].strip()
     (mark,) = block["quote_marks"]
     assert mark["speaker_id"] == "npc:oren" and shown[mark["start"]:mark["end"]] == '"Close the door."'
+
+
+def test_a_mark_is_placed_by_its_own_position_never_by_the_same_words_said_earlier() -> None:
+    from app.apps.rpg.narration.narrative_provider import _unmarked
+
+    raw = {"blocks": [{"beat_id": "b1", "claims": [],
+                       "text": 'You say, "No." [[Mira|npc:mira]] shakes her head. <<npc:mira|"No.">>'}]}
+    (block,) = _unmarked(raw)["blocks"]
+    (mark,) = block["quote_marks"]
+    assert block["text"][mark["start"]:mark["end"]] == '"No."' and mark["start"] > block["text"].index('"No."')
+
+
+def _writer_block(text: str, quotes: list[dict]) -> NarrativeBlock:
+    return NarrativeBlock(block_id="block:told", beat_id="beat:told", sequence=0, kind=BeatKind.NARRATION,
+                          purpose=BeatPurpose.SCENE_ESTABLISHMENT, text=text, metadata={"quotes": quotes})
+
+
+def test_a_quote_marked_to_someone_not_here_is_read_by_the_narrator_and_the_turn_goes_on() -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.narration.narrative_provider import _quotes_by_those_here
+
+    text = 'You say "Hello." Oren nods. "Come in."'
+    hero = {"speaker_id": "hero", "start": 8, "end": 16}
+    oren = {"speaker_id": "npc:oren", "start": 28, "end": 37}
+    stranger = {"speaker_id": "npc:nobody", "start": 28, "end": 37}
+    request = SimpleNamespace(actor_ids=(), target_actor_id="", metadata={"quote_speakers": ["npc:oren"]})
+    (kept,) = _quotes_by_those_here((_writer_block(text, [hero, oren]),), request, ())
+    assert kept.metadata["quotes"] == [oren]
+    (none,) = _quotes_by_those_here((_writer_block(text, [hero, stranger]),), request, ())
+    assert "quotes" not in none.metadata
+
+
+def test_a_repair_finds_each_quote_again_in_the_repaired_text() -> None:
+    from app.apps.rpg.narration.narrative_engine.validation import _reanchored
+
+    text = 'Oren looks up.   "Close  the door."  The stove ticks. "Now."'
+    block = _writer_block(text, [{"speaker_id": "npc:oren", "start": 17, "end": 35},
+                                 {"speaker_id": "npc:oren", "start": 54, "end": 60}])
+    assert text[17:35] == '"Close  the door."' and text[54:60] == '"Now."'
+    repaired = 'Oren looks up. "Close the door." The stove ticks.'
+    (quote,) = _reanchored(block, repaired)["quotes"]  # the second quote was cut by the repair
+    assert repaired[quote["start"]:quote["end"]] == '"Close the door."'
+    assert "quotes" not in _reanchored(block, "Oren looks up.")
+    assert _reanchored(block, text) is block.metadata
+
+
+def test_a_committed_answer_is_adopted_as_the_event_stored_it() -> None:
+    """The talk turn, as ``run.py`` stages it, through the bridge's adoption: the response's visible answer is the one
+    the interaction event stored at the commit (same scene, quotes and words), and a reload's projection agrees."""
+    from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
+    from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
+    from app.apps.rpg.narration.presentation.visible_response import build_visible_response
+    from app.apps.rpg.session.interaction_timeline import _bounded_visible_response
+    from app.apps.rpg.session.narrative_engine_bridge import canonicalize_direct_dialogue_result
+
+    npc = {"speaker": "Brother Static", "speaker_id": "npc:static", "line": WORDS}
+    aftermath = "Your quest moves on."
+    result = {
+        "ok": True, "interaction_id": "i7", "npc": dict(npc),
+        "first_call_semantic_advisory": {
+            "source": "compact_grounded_dialogue_v1", "target_id": "npc:static",
+            "visible_response": {"scene": SCENE, "npc": dict(npc), "aftermath": aftermath},
+            "first_call_grounding_diagnostics": {"provider_called": True},
+        },
+        "canonical_visible_response": scene_visible_response(SCENE, dict(npc), aftermath),
+    }
+    stored = _bounded_visible_response(build_visible_response(result))
+    adopted = canonicalize_direct_dialogue_result(result, session_id="campaign:scene", player_input="Is it good?")
+    visible = adopted["visible_response"]
+    assert visible["narration"] == stored["narration"] == SCENE
+    assert visible["voices"] == stored["voices"]
+    assert visible["plain_text"] == stored["plain_text"] == SCENE + "\n\n" + aftermath
+    assert [(message["kind"], message["text"], message.get("in_scene")) for message in visible["messages"]] == [
+        (message["kind"], message["text"], message.get("in_scene")) for message in stored["messages"]]
+    response = canonical_response_from_dict(adopted["canonical_narrative_response"])
+    reloaded = canonical_consumer_bundle(response)
+    assert _quoted(SCENE, reloaded["visible_response"]["voices"]["narration"]) == [
+        ("npc:static", '"Bad frame,"'), ("npc:static", '"see Pike."')]

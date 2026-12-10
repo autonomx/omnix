@@ -58,14 +58,22 @@ def _visible(session: Mapping[str, Any], row: Mapping[str, Any]) -> Mapping[str,
 def _shown(visible: Mapping[str, Any]) -> str:
     """The narration, then each line said, as the player read them."""
     parts = [_s(visible.get("narration")).strip()]
-    narration = parts[0]
     for message in _l(visible.get("messages")):
         text = _s(_d(message).get("text")).strip()
-        if not text or text in narration:  # a line already inside the scene (an in-scene answer) is not repeated
+        if not text or _d(message).get("in_scene") is True:  # an answer told in the scene is not told again
             continue
-        speaker = _s(_d(message).get("speaker")).strip()
+        speaker = _label(_s(_d(message).get("speaker")).strip())
         parts.append(f"{speaker}: {text}" if speaker else text)
     return "\n".join(part for part in parts if part)
+
+
+def _label(speaker: str) -> str:
+    """A speaker as a reader names them: a row patched from the response table holds their id ("ent:actors:oren-pike"),
+    told by its last part ("Oren pike")."""
+    if ":" not in speaker or " " in speaker:
+        return speaker
+    words = speaker.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ").strip()
+    return words[:1].upper() + words[1:] if words else ""
 
 
 def moment(simulation: Mapping[str, Any]) -> dict[str, Any]:

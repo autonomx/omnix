@@ -81,15 +81,22 @@ def taken_quotes() -> tuple[tuple[str, str], ...]:
     return quotes
 
 
+def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
+    """Who may be quoted in the narration: those in the scene and those the hero has spoken with; a quote marked to
+    anyone else is read in the narrator's voice."""
+    present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
+    spoken = _d(_d(simulation.get("dialogue")).get("exchanges"))
+    return sorted({str(npc_id) for npc_id in [*present, *spoken] if npc_id})
+
+
 def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
     """Where a quote inside ``text`` is spoken in its speaker's voice (EV-13): ``{"speaker_id", "start", "end"}``,
     kept only for someone who is in the scene or has spoken before; the rest is the narrator's."""
-    present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
-    spoken = set(_d(_d(simulation.get("dialogue")).get("exchanges")))
+    here = quote_speakers(simulation)
     found: list[dict[str, Any]] = []
     at = 0
     for speaker, quote in quotes:
-        if speaker not in present | spoken or not quote:
+        if speaker not in here or not quote:
             continue
         start = text.find(quote, at)
         if start < 0:
@@ -298,5 +305,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

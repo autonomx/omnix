@@ -175,7 +175,8 @@ class NarrativeValidator:
             valid_speakers.add(request.target_actor_id)
         seen_beats: set[str] = set()
         seen_text: set[str] = set()
-        quote_speakers = {ref for record in evidence for ref in record.entity_refs}
+        quote_speakers = {ref for record in evidence for ref in record.entity_refs} | {
+            str(value) for value in request.metadata.get("quote_speakers") or ()}
 
         for block in blocks:
             beat = expected.get(block.beat_id)
@@ -295,9 +296,33 @@ class NarrativeRepairer:
                     evidence_refs=beat.evidence_refs,
                     claim_refs=beat.required_claim_refs,
                     text=text,
+                    metadata=_reanchored(block, text),
                 )
             )
         return tuple(sorted(repaired, key=lambda block: block.sequence)), tuple(history)
+
+
+def _reanchored(block: NarrativeBlock, text: str) -> Mapping[str, Any]:
+    """The block's metadata for its repaired ``text``: each marked quote found again, in order, in the new text
+    (whitespace collapsed, a label taken off), so its span still covers its own words (scene-prose.md, 2); a quote
+    the repair changed is dropped, read in the narrator's voice."""
+    quotes = block.metadata.get("quotes")
+    if text == block.text or not isinstance(quotes, (list, tuple)) or not quotes:
+        return block.metadata
+    kept: list[dict[str, Any]] = []
+    at = 0
+    for quote in sorted((row for row in quotes if isinstance(row, Mapping)), key=lambda row: int(row.get("start") or 0)):
+        start, end = quote.get("start"), quote.get("end")
+        if not (isinstance(start, int) and isinstance(end, int) and 0 <= start < end <= len(block.text)):
+            continue
+        words = _WHITESPACE.sub(" ", block.text[start:end]).strip()
+        found = text.find(words, at) if words else -1
+        if found < 0:
+            continue
+        kept.append({**quote, "start": found, "end": found + len(words)})
+        at = found + len(words)
+    metadata = {key: value for key, value in block.metadata.items() if key != "quotes"}
+    return {**metadata, **({"quotes": kept} if kept else {})}
 
 
 @dataclass(frozen=True)

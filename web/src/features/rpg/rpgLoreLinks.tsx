@@ -80,14 +80,16 @@ export function useRpgLoreLinks(): LoreLinksValue | null {
 }
 
 /** `text`, its names that open their lore as buttons: the spans given (a turn's), else found by name. */
-export function RpgLinkedText({ text, spans }: { text: string; spans?: RpgLoreSpan[] }) {
+/** `text` with its names opening their lore: the turn's own `spans` when it gave them, else the names found in it
+ * (unless `search` is off: a piece of a text whose spans the turn gave, scene-prose.md, 3). */
+export function RpgLinkedText({ text, spans, search = true }: { text: string; spans?: RpgLoreSpan[]; search?: boolean }) {
   const links = useRpgLoreLinks();
   const marks = useMemo(() => {
     if (!links) return [];
     const valid = (spans ?? []).map((span) => utf16Span(text, span))
       .filter((span) => span.start >= 0 && span.end <= text.length && span.start < span.end);
-    return valid.length ? valid : linkSpans(text, links.linkable);
-  }, [links, spans, text]);
+    return valid.length || !search ? valid : linkSpans(text, links.linkable);
+  }, [links, spans, text, search]);
   if (!links || !marks.length) return <>{text}</>;
   const parts: ReactNode[] = [];
   let at = 0;

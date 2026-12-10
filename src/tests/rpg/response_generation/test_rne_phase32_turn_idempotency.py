@@ -51,6 +51,7 @@ def _request(
     request_id: str = "request:phase32",
     delivery_mode: DeliveryMode = DeliveryMode.BLOCKING,
     scene_so_far: tuple[str, ...] = (),
+    told: dict | None = None,
 ) -> TurnPresentationRequest:
     return TurnPresentationRequest(
         request_id=request_id,
@@ -63,7 +64,8 @@ def _request(
             "allowed_claim_refs": [],
         },
         delivery_mode=delivery_mode,
-        metadata={"response_mode": "action", **({"scene_so_far": list(scene_so_far)} if scene_so_far else {})},
+        metadata={"response_mode": "action", **({"scene_so_far": list(scene_so_far)} if scene_so_far else {}),
+                  **(told or {})},
     )
 
 
@@ -112,6 +114,9 @@ def test_a_replay_reading_the_scene_so_far_differently_is_the_same_turn() -> Non
     )
     first = service.generate(_request(scene_so_far=("The lamps gutter.",)))
     replay = service.generate(_request(scene_so_far=("The lamps gutter.", "Rain starts on the tin roof.")))
+    # Nor are the moment and who may be quoted, read from the campaign as it is when the turn is told.
+    service.generate(_request(told={"moment": {"part_of_day": "night", "indoors": True},
+                                    "quote_speakers": ["npc:oren"]}))
 
     assert writer.calls == 1
     assert replay.response.response_id == first.response.response_id

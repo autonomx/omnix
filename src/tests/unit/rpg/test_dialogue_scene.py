@@ -57,3 +57,11 @@ def test_the_codes_quote_spans_cover_every_quoted_part_with_its_marks() -> None:
 
 def test_markup_is_no_answer() -> None:
     assert _clean('{"line": "hi"}', "Brother Static") == ""
+
+
+def test_an_answer_cut_off_inside_its_words_closes_its_quote_within_the_scenes_length() -> None:
+    from app.apps.rpg.session.turn.dialogue import MAX_SCENE, _scene
+
+    scene, words = _scene('He leans in. "' + "word " * 600)
+    assert len(scene) <= MAX_SCENE and scene.endswith('"')
+    assert words.startswith("word word")

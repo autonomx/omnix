@@ -31,6 +31,7 @@
   justify-content: center;
   margin-inline-end: 0.3rem;
   padding: 0;
+  user-select: none;  /* copying the scene copies its words, never the speaker's initial */
   vertical-align: 0.1em;
   width: 1.45em;
 }

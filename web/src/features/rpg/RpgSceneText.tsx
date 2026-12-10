@@ -63,19 +63,20 @@ export function RpgSceneText({ text, voices, links, names }: {
   const parts: ReactNode[] = [];
   for (const segment of sceneSegments(points.length, voices)) {
     const words = points.slice(segment.start, segment.end).join('');
-    const linked = <RpgLinkedText spans={within(links, segment)} text={words} />;
+    const linked = <RpgLinkedText spans={within(links, segment)} text={words} search={!links?.length} />;
     if (segment.kind === 'told' || !segment.speakerId) {
       parts.push(<span key={`told:${segment.start}`}>{linked}</span>);
       continue;
     }
     const speakerId = segment.speakerId;
     const name = names(speakerId);
+    const initial = (Array.from(name)[0] ?? '?').toUpperCase();
     const long = sentences(words) > LONG_SPEECH_SENTENCES;
     const badge = segment.first || long ? (
       lore ? (
         <button className="rpg-scene-quote-who" onClick={() => lore.open(speakerId)} title={`About ${name}`}
-          type="button" aria-label={`${name}: open who they are`}>{name.charAt(0).toUpperCase() || '?'}</button>
-      ) : <span className="rpg-scene-quote-who" aria-hidden="true">{name.charAt(0).toUpperCase() || '?'}</span>
+          type="button" aria-label={`${name}: open who they are`}>{initial}</button>
+      ) : <span className="rpg-scene-quote-who" aria-hidden="true">{initial}</span>
     ) : null;
     parts.push(
       <span key={`quote:${segment.start}`} className={`rpg-scene-quote${long ? ' rpg-scene-quote-long' : ''}`}
