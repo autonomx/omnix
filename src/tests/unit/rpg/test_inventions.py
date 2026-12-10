@@ -10,6 +10,7 @@ from pathlib import Path
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.economy.trade import copper
 from app.apps.rpg.rules.inventions import fold_invention, inventions
 from app.apps.rpg.session import lore_review
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
@@ -76,10 +77,12 @@ def test_an_invented_item_can_lie_somewhere_or_be_sold_within_the_levels_budget(
         "slot": "main_hand", "stats": {"damage_max": 40}}}}
     assert fold_invention(_document(), too_strong).refused.startswith("its damage is outside the level's budget")
     sold = {**blade, "name": "Lantern Charm", "play": {"type": "trinket", "seller_id": "npc:brindle-gearwing",
-                                                       "price_copper": 30}}
+                                                       "price_copper": 64}}
     document, made = _played(_document(), sold)
     offers = document["simulation_state"]["world_model"]["offers"]["npc:brindle-gearwing"]
-    assert any(offer["label"] == "Lantern Charm" for offer in offers)
+    charm = next(offer for offer in offers if offer["label"] == "Lantern Charm")
+    # As coins, 10 copper a silver: a silver once counted 100 here, so 150 copper was written as 1 silver 50 (worth 60).
+    assert charm["price"] == {"gold": 0, "silver": 6, "copper": 4} and copper(charm["price"]) == 64
 
 
 def test_an_invention_is_refused_when_it_clashes_names_a_secret_or_joins_no_road() -> None:

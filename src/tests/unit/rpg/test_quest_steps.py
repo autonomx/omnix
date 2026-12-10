@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import CheckResolved, CombatAdvanced, DialogueExchanged
+from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.quest.arrival import quest_rewards
 from app.apps.rpg.rules.quest.progress import accepted_step, open_steps, quest_progress
 
@@ -46,6 +47,23 @@ def test_a_stage_done_advances_the_quest_and_the_last_completes_it_with_its_rewa
     assert _quest(document)["status"] == "completed" and _quest(document)["progress"]["branches"] == [
         {"stage": 1, "branch": 1}]  # the other way through: a persuading word
     assert any(change.type == "purse_changed" for change in changes) and lines[-1].startswith("Quest complete")
+
+
+def test_a_quests_stored_reward_pays_its_coin_and_experience() -> None:
+    # Stories, acts, director and invented quests store {"xp", "currency"}, not a rewards list; before, none of their
+    # coin was paid and their xp was the stages' 50 each.
+    stored = {**RATS, "rewards": [], "reward": {"xp": 120, "currency": Purse.of_copper(150).model_dump()}}
+    document, _, _ = _advance(_document(stored), [_won("creature:rat", "creature:rat")])
+    _, changes, lines = _advance(document, [CheckResolved(kind="persuade", natural=15, band="success")])
+    assert [change.delta_copper for change in changes if change.type == "purse_changed"] == [150]
+    assert "You receive 1 gold, 5 silver." in lines[-1]
+    assert sum(change.amount for change in changes if change.type == "experience_gained") == 120
+
+
+def test_copper_as_coins_counts_ten_copper_a_silver() -> None:
+    assert Purse.of_copper(150).model_dump() == {"gold": 1, "silver": 5, "copper": 0}
+    assert Purse.of_copper(64).model_dump() == {"gold": 0, "silver": 6, "copper": 4}
+    assert all(Purse.of_copper(total).total_copper == total for total in range(0, 1001))
 
 
 def test_a_deadline_gone_by_fails_the_quest_and_costs_the_givers_trust() -> None:

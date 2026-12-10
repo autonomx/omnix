@@ -22,6 +22,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
     FactEffectsAdded,
     FactSet,
@@ -881,7 +882,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
            **({"fail_when": fail_when} if fail_when else {}), "locations": places,
            # By id: what is shown of them is the places of the stages the hero has come to (public_row).
            "place_names": {entry_id: name for entry_id, name in names.items() if name},
-           "reward": {"xp": xp, "currency": {"gold": 0, "silver": copper // 100, "copper": copper % 100}}}
+           "reward": {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}}
     changes: list[StateChange] = []
     for change in entries:
         if change.family == "person" and change.entry_id == keeper:  # a new keeper's row carries the secret

@@ -27,6 +27,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import FactSet, InventionAdded, StateChange
 
 FAMILIES = ("person", "place", "item", "creature", "quest")
@@ -142,7 +143,7 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
             return {}, {}, f"a seller of the world's sells it, at a price within {band.low}-{band.high} copper"
         out["offer"] = {"offer_id": f"{seller}:{entry_id}", "provider_id": seller, "label": name, "description": text,
                         "service_kind": "shop_goods", "availability": "available",
-                        "price": {"gold": 0, "silver": price // 100, "copper": price % 100},
+                        "price": Purse.of_copper(price).model_dump(),
                         "effects": {"items_added": [{"item_id": entry_id, "name": name, "quantity": 1,
                                                      "type": row["type"], "description": text,
                                                      **({"equipment": row["equipment"]} if "equipment" in row else {})}]}}
@@ -207,7 +208,7 @@ def _quest(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
                         f"{rewards.copper.low}-{rewards.copper.high} copper)")
     row = {"quest_id": entry_id, "title": name, "objective": _s(play.get("objective"))[:300] or text,
            "description": text, "giver_id": giver, "status": "available", "steps": steps, "tier": "side",
-           "reward": {"xp": xp, "currency": {"gold": 0, "silver": copper // 100, "copper": copper % 100}}}
+           "reward": {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}}
     return row, {"steps": steps}, ""
 
 

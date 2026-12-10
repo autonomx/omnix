@@ -68,6 +68,12 @@ class Purse(BaseModel):
         return self.gold * 100 + self.silver * 10 + self.copper
 
     @classmethod
+    def of_copper(cls, total: int) -> Purse:
+        """``total`` copper as coins, 10 copper a silver and 10 silver a gold: 150 is 1 gold, 5 silver."""
+        total = max(0, int(total))
+        return cls(gold=total // 100, silver=total // 10 % 10, copper=total % 10)
+
+    @classmethod
     def read(cls, value: Any) -> Purse | None:
         if not isinstance(value, Mapping):
             return None

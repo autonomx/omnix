@@ -23,6 +23,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
     ArcActLinked,
     ArcCrossed,
@@ -771,7 +772,7 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
              **({"dormant_until": dormant} if dormant else {}), **({"returning": back} if back else {}),
              "locations": places,
              "place_names": {entry_id: name for entry_id, name in names.items() if name},
-             "reward": {"xp": xp, "currency": {"gold": 0, "silver": copper // 100, "copper": copper % 100}}}
+             "reward": {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}}
     source = {"quest_id": quest_id, "thread_id": thread_id}
     changes: list[StateChange] = []
     for change in entries:

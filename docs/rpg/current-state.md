@@ -269,13 +269,17 @@ The four strict xfails in the playthrough suite:
   In the shared working tree, `test_turn_outcome.py`'s suggestion test expected "Talk to" lines where the
   suggestion-menu work (`session/turn/suggestions.py`, Q-128/Q-129) offers "Ask Bran about ..."; it now asserts the
   menus (story cards first, at most eight; the scene's at most six; the roads; the standing cards) and passes.
-  Found on the way, outside the main story (not fixed):
+  Found on the way, outside the main story (fixed 2026-12-10):
   - stories, acts, director quests and invented quests store their reward as `{"xp", "currency"}`, which
-    `quest_rewards` never reads (it reads a `rewards` list), so each pays 50 xp a stage and none of its coin. The
-    director drafts show the player an xp the quest never pays;
-  - acts, stories, director quests, invented quests, invented sellers' prices and priced knowledge write silver =
-    copper // 100, where the economy counts 10 copper a silver. It is live for invented sellers: an item priced 150
-    copper sells for 60. Elsewhere it is unpaid or only spoken today.
+    `quest_rewards` never read (it read a `rewards` list), so each paid 50 xp a stage and none of its coin. Both
+    payers (`rules/quest/arrival.py` `quest_rewards` and `arrival_changes`) now read the stored reward as well, so
+    the xp a director draft shows is the xp paid;
+  - acts, stories, director quests, invented quests, invented sellers' prices and World Forge's derived gear offers
+    wrote silver = copper // 100, where the economy counts 10 copper a silver (an item priced 150 copper sold for 60).
+    All now write `Purse.of_copper` (`foundation/state/sections.py`). Priced knowledge was already right. Rows written
+    before the fix keep their values: no upgrade, as their shape is unchanged and the old values cannot be told apart
+    from new ones; a quest reward written before reads low (150 copper reads as 60), and a world drafted before keeps
+    its derived gear prices until it is drafted again.
   The narrator is told the threads the hero knows (2026-12-09): `rules/arc/view.narrator_lines` reads each unresolved
   thread the hero has seen from the player's own card (revealed parts, the force's name and word once known). It goes
   to the narrative writer as `known_stories` through the narrative engine bridge. The writer and its system prompt

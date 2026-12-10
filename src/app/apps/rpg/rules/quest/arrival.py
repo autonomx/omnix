@@ -17,16 +17,35 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import Purse
 
 _COINS = {"gold": 100, "silver": 10, "copper": 1}
 
 
-def _reward_coins(rewards: list[str]) -> dict[str, int]:
+def _reward_coins(quest: Mapping[str, Any]) -> dict[str, int]:
+    """The coin a quest pays: what its ``rewards`` lines name ("5 silver"), and the ``reward`` a story, act, director
+    or invented quest stores (``{"xp", "currency"}``)."""
     coins = {"gold": 0, "silver": 0, "copper": 0}
-    for reward in rewards:
+    for reward in (_s(reward) for reward in _l(quest.get("rewards"))):
         for amount, coin in re.findall(r"(\d+)\s*(gold|silver|copper)", reward.lower()):
             coins[coin] += int(amount)
+    stored = Purse.read(_d(_d(quest.get("reward")).get("currency")))
+    if stored is not None and stored.total_copper > 0:
+        for coin, amount in Purse.of_copper(stored.total_copper).model_dump().items():
+            coins[coin] += amount
     return coins
+
+
+def _reward_xp(quest: Mapping[str, Any]) -> int:
+    """The experience a quest names: in its ``rewards`` lines ("100 xp") and its stored ``reward``'s ``xp``; 0 when it
+    names none, and the caller pays for its stages instead (progression.md)."""
+    named = sum(int(amount) for reward in _l(quest.get("rewards"))
+                for amount in re.findall(r"(\d+)\s*(?:xp|experience)", _s(reward).lower()))
+    try:
+        stored = int(_d(quest.get("reward")).get("xp") or 0)
+    except (TypeError, ValueError):
+        stored = 0
+    return named + max(0, stored)
 
 
 def _reward_items(rewards: list[str], world_items: Mapping[str, Mapping[str, Any]]) -> list[ItemAdded]:
@@ -50,14 +69,14 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any])
     world_items = {_s(item.get("id")): _d(item) for item in _l(_d(_sections.world_model_of(simulation_state)).get("items"))
                    if isinstance(item, Mapping)}
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
-    coins = _reward_coins(rewards)
+    coins = _reward_coins(quest)
     changes: list[StateChange] = []
     copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
     if copper:
         changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {_s(quest.get('title'))}"))
     items = _reward_items(rewards, world_items)
     changes.extend(items)
-    named = sum(int(amount) for reward in rewards for amount in re.findall(r"(\d+)\s*(?:xp|experience)", reward.lower()))
+    named = _reward_xp(quest)
     stages = len(_l(quest.get("steps"))) or len(_l(quest.get("locations")))
     gained, xp_lines = progression.gain(simulation_state, named or progression.QUEST_STEP_XP * max(1, stages))
     received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount), *(item.name for item in items)]
@@ -92,7 +111,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
             from app.apps.rpg.rules.quest.progress import giver_thanks
 
             changes.extend(giver_thanks(simulation_state, quest))
-            coins = _reward_coins(rewards)
+            coins = _reward_coins(quest)
             copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
             if copper:
                 changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {title}"))
@@ -101,8 +120,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
             received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount), *(item.name for item in items)]
             lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else ""))
             # The experience the quest names, else QUEST_STEP_XP (50) for each of its places (progression.md).
-            named = sum(int(amount) for reward in rewards
-                        for amount in re.findall(r"(\d+)\s*(?:xp|experience)", reward.lower()))
+            named = _reward_xp(quest)
             earned += named or progression.QUEST_STEP_XP * max(1, len(places))
         else:
             lines.append(f"Progress on {title}: {len(visited) + 1} of {len(places)} places reached.")

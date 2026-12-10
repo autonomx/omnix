@@ -8,6 +8,8 @@ import time
 import pytest
 
 from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.direction import protected
 from app.apps.rpg.rules.player.requests import _active_stories
 from app.apps.rpg.rules.quest import director, story
@@ -386,6 +388,8 @@ def test_an_authors_story_is_offered_at_the_heros_level_then() -> None:
     changes, lines = director.held_turn(_sim(document), row, {LIORA}, {})
     assert [change.type for change in changes] == ["quest_status_changed", "quest_offered"]
     assert changes[1].reward == director.reward_for(_sim(document), 3.2) and changes[1].reward["xp"] == round(180 * 3.2)
+    band = budget(_sim(document), 3).quest_reward.copper  # the coin adds up to what was meant, 10 copper a silver
+    assert Purse.read(changes[1].reward["currency"]).total_copper == round((band.low + band.high) / 2 * 3.2)
     offered = _row(_apply(document, changes), checked.quest_id)
     assert offered["status"] == "available" and offered["reward"]["xp"] == round(180 * 3.2)
     assert lines == ["Liora Fen has a request: The Ferryman's Debt."]

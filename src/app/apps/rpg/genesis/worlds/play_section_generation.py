@@ -49,6 +49,7 @@ from .world_play_sections import (
     play_sections_document,
 )
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.state.sections import Purse
 
 # A pressure's words name the region dimension it wears down; anything else unsettles who governs.
 _DIMENSIONS = (
@@ -129,7 +130,7 @@ def _with_gear(canon: Mapping[str, Any], providers: list[ProviderEconomy]) -> li
         try:
             offers.append(ShopOffer(offer_key=_slug(clean_text(row["id"]).rsplit(":", 1)[-1]), service="shop_goods",
                                     name=_short(clean_text(row.get("name")) or clean_text(row["id"]), 120), item_id=clean_text(row["id"]),
-                                    price=Price(gold=0, silver=copper // 100, copper=copper % 100)))
+                                    price=Price(**Purse.of_copper(copper).model_dump())))
         except ValidationError:
             continue
     providers[index] = providers[index].model_copy(update={"sells": tuple(offers)})
