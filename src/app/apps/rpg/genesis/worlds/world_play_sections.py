@@ -90,6 +90,28 @@ class WorldCurrency(_Section):
         return self
 
 
+class EconomyLaw(_Section):
+    """One of the world's laws over trade (world-economy.md, section 12; ``rules/economy/laws.py`` checks it against
+    the markets at launch): where it holds (a settlement's ``place`` or a ``region``) and what it names."""
+
+    id: str = Field(default="", max_length=120)
+    kind: Literal["market_tax", "customs", "licence", "ban", "embargo", "monopoly"]
+    place: str = Field(default="", max_length=200)
+    region: str = Field(default="", max_length=200)
+    rate: float = Field(default=0, ge=0, le=0.5)
+    price: int = Field(default=0, ge=0)
+    group: str = Field(default="", max_length=40)
+    definition: str = Field(default="", max_length=200)
+    faction: str = Field(default="", max_length=200)
+    holder: str = Field(default="", max_length=200)
+
+    @model_validator(mode="after")
+    def _somewhere(self) -> "EconomyLaw":
+        if not (self.place or self.region):
+            raise ValueError("law_needs_place_or_region")
+        return self
+
+
 class Material(_Section):
     item_id: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1, le=10)
@@ -495,6 +517,7 @@ class Watch(_Section):
 class WorldPlaySections(_Section):
     currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
+    laws: tuple[EconomyLaw, ...] = ()
     routines: tuple[NpcRoutine, ...] = ()
     knowledge: tuple[NpcKnowledge, ...] = ()
     pressures: tuple[WorldPressure, ...] = ()
@@ -649,6 +672,9 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     if providers:
         parsed["providers"] = parse("economy.providers", ProviderEconomy, providers)
         authored.append("economy")
+    laws = _rows(_mapping(canon.get("economy")).get("laws"))
+    if laws:
+        parsed["laws"] = parse("economy.laws", EconomyLaw, laws)
     for section, model in (("routines", NpcRoutine), ("knowledge", NpcKnowledge), ("pressures", WorldPressure)):
         rows = _rows(canon.get(section))
         if rows:
@@ -996,6 +1022,7 @@ __all__ = [
     "CreaturePlay",
     "CreatureStats",
     "EconomyDraft",
+    "EconomyLaw",
     "KnowledgeFact",
     "NpcGoal",
     "NpcKnowledge",

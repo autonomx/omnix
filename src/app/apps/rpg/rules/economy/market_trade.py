@@ -8,6 +8,8 @@
 - **The provisions stall** sells the hero its staples at Q-82's price times the market's supply factor (at most
   twice), and draws what it sold from the market's holders at their asks, or imports it at the base price; a loss is
   covered by its cash, then its treasury's, then the stall's guarantee (a named source). It never refuses.
+- **The laws** (section 12): the hero pays the market's tax on top of a holder's ask (the holder passes it to the
+  treasury), and where the market asks for a licence, buys it from its clerk with the first trade of its goods there.
 - **Every coin the hero pays or is paid** names the other side (``payee``): the seller's or buyer's account where the
   economy keeps one, else a named sink.
 """
@@ -25,6 +27,10 @@ from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy.markets import economy_of
 
 STALL_GUARANTEE = f"{_book.MINT}stall_guarantee"
+
+
+def _int(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def book_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -107,9 +113,46 @@ def holder_count(simulation: Mapping[str, Any], holder: str, definition: str) ->
     return quotes.count_of(book_of(simulation), holder, market_here(simulation), definition)
 
 
+def ask_split(simulation: Mapping[str, Any], holder: str, definition: str, quantity: int, discount_k: int
+              ) -> tuple[int, int]:
+    """What the hero pays ``holder`` for ``quantity`` units here: (its price, the market's tax on it)."""
+    from app.apps.rpg.rules.economy import laws
+
+    model, market = model_of(simulation), market_here(simulation)
+    price = quotes.hero_buys(model, book_of(simulation), market, definition, holder, quantity, discount_k)
+    return price, laws.tax_on(price, _int(_d(_d(model.get("settlements")).get(market)).get("tax_k")))
+
+
 def ask_for(simulation: Mapping[str, Any], holder: str, definition: str, quantity: int, discount_k: int) -> int:
-    return quotes.hero_buys(model_of(simulation), book_of(simulation), market_here(simulation), definition, holder,
-                            quantity, discount_k)
+    """The hero's gross for ``quantity`` units: the holder's price and the market's tax."""
+    return sum(ask_split(simulation, holder, definition, quantity, discount_k))
+
+
+def taxed(simulation: Mapping[str, Any], holder: str, tax: int) -> MarketGoodsMoved | None:
+    """The tax the hero paid ``holder`` with a sale, passed on to the market's treasury (section 9's third step)."""
+    treasury = _book.treasury_of(market_here(simulation))
+    if tax <= 0 or not _book.part_of(book_of(simulation), treasury):
+        return None
+    return MarketGoodsMoved(transfers=[{"from": holder, "to": treasury, "amount": tax, "why": "the market tax"}])
+
+
+def licence_due(simulation: Mapping[str, Any]) -> int:
+    """The licence the hero must buy to trade market goods here, or 0 (none asked, or one held)."""
+    from app.apps.rpg.rules.economy import laws
+
+    market = market_here(simulation)
+    if not market or not active(simulation) or market in _l(book_of(simulation).get(_book.LICENCES)):
+        return 0
+    return laws.licence_price(model_of(simulation), market)
+
+
+def licence_bought(simulation: Mapping[str, Any], fee: int) -> list[Any]:
+    """The licence bought from the market's clerk: its fee to the treasury, and the licence kept."""
+    from app.apps.rpg.foundation.state.changes import LicenceBought, PurseChanged
+
+    market = market_here(simulation)
+    return [PurseChanged(delta_copper=-fee, reason="the market's licence", counterparty=_book.treasury_of(market)),
+            LicenceBought(settlement_id=market)]
 
 
 def stall_price(simulation: Mapping[str, Any], stall: str, key: str, price: int) -> int:
@@ -188,6 +231,6 @@ def stall_draw(simulation: Mapping[str, Any], stall: str, key: str, count: int, 
                                                                               group: left_over}})
 
 
-__all__ = ["STALL_GUARANTEE", "active", "ask_for", "book_of", "holder_count", "household_of_person",
-           "is_market_offer", "market_here", "model_of", "payee", "reward_paid", "service_level", "stall_draw",
-           "stall_price", "today"]
+__all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "book_of", "holder_count", "household_of_person",
+           "is_market_offer", "licence_bought", "licence_due", "market_here", "model_of", "payee", "reward_paid",
+           "service_level", "stall_draw", "stall_price", "taxed", "today"]

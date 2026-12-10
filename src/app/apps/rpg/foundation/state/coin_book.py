@@ -1,6 +1,7 @@
 """The world economy's accounts as the reducer keeps them (docs/rpg/design/world-economy.md, sections 4 and 23).
 
-Every coin in the world sits in an account: the hero's purse, a holder's cash, a market's households', a treasury's.
+Every coin in the world sits in an account: the hero's purse, a holder's cash, a market's households', a treasury's,
+a caravan's travel purse.
 An ordinary transaction moves coin from one account to another; only the named sources (``mint:<source>``) make it
 and only the named sinks (``sink:<name>``) destroy it, and trade beyond the map crosses to and from ``outside``. The
 ledger counts each of those, so ``world coin = base + minted - sunk + in - out`` holds exactly at every moment.
@@ -25,10 +26,12 @@ LAST_DAY = "last_day"
 HOLDERS = "holders"
 HOUSEHOLDS = "households"
 TREASURIES = "treasuries"
+CARAVANS = "caravans"  # a caravan's account is its travel purse (section 10)
 COUNTERS = "counters"
 LEDGER = "ledger"
 NOTABLE = "notable"
-ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES)
+LICENCES = "licences"  # the markets whose licence the hero holds (section 12)
+ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS)
 HOUSEHOLDS_PREFIX = "households:"
 TREASURY_PREFIX = "treasury:"
 
@@ -170,8 +173,8 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
     return world_coin(book, purse) == expected_coin(book)
 
 
-__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BookRefused", "CASH", "COUNTERS", "COUNTS", "DAYS", "DIFF", "HERO",
-           "HOLDERS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LEDGER", "MINT", "MINTED", "MOVED",
+__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BookRefused", "CARAVANS", "CASH", "COUNTERS", "COUNTS", "DAYS", "DIFF", "HERO",
+           "HOLDERS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LEDGER", "LICENCES", "MINT", "MINTED", "MOVED",
            "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING", "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED",
            "balanced", "cash_of", "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record",
            "transfer", "treasury_of", "with_record", "world_coin"]

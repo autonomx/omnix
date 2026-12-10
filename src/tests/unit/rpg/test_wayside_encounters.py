@@ -435,3 +435,58 @@ def test_each_kind_has_its_settings_row_and_only_danger_is_harder() -> None:
                                                    "special_encounters"))
     assert set(wayside.SETTING_OF.values()) <= set(BY_KEY)
     assert preset(difficulty="harsh")["others_fights"] == "more" and preset(difficulty="story")["others_fights"] == "fewer"
+
+
+# -- the world economy's roads (world-economy.md, sections 10 and 20) ------------------------------------------------------
+def _with_a_caravan(document: dict) -> dict:
+    """A caravan of the world's economy on a route through r1, its owner's stall holding coin."""
+    simulation = _sim(document)
+    simulation["world_model"]["economy"] = {
+        "goods": {"goods:food": {"group": "food", "base": 2, "bulk": 1}},
+        "routes": {"route:x|y": {"a": "x", "b": "y", "days": 2, "regions": ["r1"], "roads": []}}}
+    simulation["world_model"]["item_definitions"] = {"goods:food": {"name": "Grain"}}
+    simulation["world_economy"] = {
+        "last_day": 0, "holders": {"holder:x:food": {"cash": 500}}, "households": {}, "treasuries": {},
+        "caravans": {"caravan:holder:x:food:x:loc:ash:0": {
+            "cash": 0, "owner": "holder:x:food", "route": "route:x|y", "origin": "x", "destination": "loc:ash",
+            "departed": 0, "arrives": 2, "load": {"goods:food": 40}, "basis": 200, "guards": 0,
+            "state": "travelling", "loss_day": 1}},
+        "ledger": {"base": 100, "minted": {"start": 500}, "sunk": {}, "in": 0, "out": 0, "moved": {}}}
+    return document
+
+
+def test_a_caravan_set_upon_by_creatures_is_a_real_caravan_and_saving_it_pays(monkeypatch) -> None:
+    raided = {**CARAVAN, "sides": [CARAVAN["sides"][0], {"name": "wolves", "creature_id": "creature:wolf"}]}
+    document, lines = _met(_with_a_caravan(_campaign()), raided)
+    caravan_id = "caravan:holder:x:food:x:loc:ash:0"
+    assert wayside.encounter_of(_sim(document))["caravan"] == {"caravan_id": caravan_id, "side": 0}
+    assert "They are a caravan bound for Ashford, carrying grain." in lines
+    joined = wayside.act(_sim(document), "help", "way:r1:0:1", turn_key="3")
+    document = reduce(document, joined.changes)[0]
+    turn = None
+    for count in range(40):
+        if not _sim(document)["combat_state"].get("active"):
+            break
+        turn = fight(_sim(document), action="attack", turn_key=str(10 + count))
+        document = reduce(document, turn.changes)[0]
+    assert _sim(document)["combat_state"]["ended_reason"] == "enemy_side_defeated"
+    before = purse(_sim(document))
+    document, _, said = _settled(document, turn.changes if turn else ())
+    caravan = _sim(document)["world_economy"]["caravans"][caravan_id]
+    assert caravan["loss_day"] is None and caravan["spared"] is True
+    assert purse(_sim(document)) == before + 20  # a tenth of what its load cost, from its owner's account
+    assert _sim(document)["world_economy"]["holders"]["holder:x:food"]["cash"] == 480
+    assert "Its owner pays you 2 silver for saving the load." in said
+
+
+def test_people_fighting_people_are_no_caravan_of_the_economy() -> None:
+    document, _ = _met(_with_a_caravan(_campaign()), CARAVAN)
+    assert "caravan" not in wayside.encounter_of(_sim(document))
+
+
+def test_a_loaded_hero_is_asked_a_bigger_toll() -> None:
+    document = _with_a_caravan(_campaign(coin=300))
+    bare = wayside.toll_for(_sim(document))
+    _sim(document)["player_state"]["inventory_state"]["items"] = [
+        {"item_id": "goods:food", "name": "Grain", "qty": 50, "gear": {"kind": "goods", "definition_id": "goods:food"}}]
+    assert wayside.toll_for(_sim(document)) == bare + 100 // wayside.TOLL_SHARE  # 50 grain worth 100 at base

@@ -73,6 +73,35 @@ PACK_ANIMAL = {"carries": 40, "price": 150, "hire": 5, "upkeep": 2, "slows_k": 1
 CART = {"carries": 150, "price": 300, "hire": 8, "upkeep": 1, "slows_k": 250}
 MOST_GOODS_AT_ONCE = 200  # trade goods bought or sold in one go (bulk limits it first)
 
+# Section 6, from phase 3: a settlement with routes makes its staples by its size (villages feed towns), each times
+# its region's resource_access / 50; a town or a city never makes less than its neighbours can't spare it.
+SELF_SUFFICIENCY_BY_SIZE_K = {"hamlet": 1500, "village": 1300, "town": 600, "city": 300, "district": 600}
+TRADE_BALANCE_K = 1000  # a village buys what it receives with at most this share of what it spares the towns
+RECEIVED_LEAST_K, RECEIVED_MOST_K = 250, 4000  # households buy what comes by caravan by their cash: a quarter to 4x
+
+# Section 10: caravans.
+CARAVAN_BULK = 300  # a caravan's capacity
+SURPLUS_K = 1500  # a good stored above 1.5 times its target at the origin can be sent
+SHORT_K = 500  # to a market holding it below half its target
+JOURNEYS_AT_NORMAL = 2  # journeys an owner may start on a route in a week, at trade_access 50 (scaled by it)
+LOSS_PER_DANGER = 3  # a day's loss chance in ten-thousandths per point of danger (danger 100: 3%)
+GUARD_FROM_DANGER = 30  # an owner pays guards on a route at least this dangerous, halving the chance
+GUARD_PER_DAY = 3  # guards' pay a day, from the travel purse, to the origin's households
+WAIT_DAYS = 3  # a caravan on a closed route waits this long, then turns back
+WILL_DAYS_PER_LOSS = 7  # an owner sends nothing on a route for this many days per loss there
+WILL_MEMORY_DAYS = 60  # in the last 60 days
+CARAVAN_KEPT_DAYS = 7  # an ended caravan stays in the book this long, for its story
+RESCUE_REWARD_K = 100  # a caravan's owner pays the hero who saved it a tenth of what its load cost
+
+# Section 20: a loaded hero is a target.
+LOAD_WORTH_DOUBLES = 500  # a load worth this (at base prices) doubles a hostile band's chance, at most
+
+# Section 12: laws and public finances.
+MARKET_TAX_K = 50  # a world that writes no laws: this market tax in every town and city
+LAW_RATE_MOST_K = 500  # a tax's or customs' rate, at most half
+GUARDS_K = 10  # a treasury's positions (its watch and clerks): this share of its households, where it levies a tax
+TREASURY_RESERVE_DAYS = 60  # a treasury keeps this many days of its wages; over that, it pays for repairs
+
 LEDGER_DAYS = 30
 NOTABLE_DAYS = 60
 WEEK = 7
@@ -97,11 +126,15 @@ def week_of(day: int) -> int:
     return day // WEEK
 
 
-__all__ = ["BASE", "BUFFER_DAYS", "BULK", "CART", "CLASSES", "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K",
-           "FACTOR_MIN_K", "FLOOR_OVER_BID_K", "FOREST_SITES", "GROUPS", "HAND_BULK", "HOUSEHOLDS",
-           "HOUSEHOLD_START_DAYS", "K", "LABOUR_CEILING_K", "LEDGER_DAYS", "LUXURY_K", "MARGIN_K", "MINE_SITES",
-           "MOST_GOODS_AT_ONCE", "NORMAL_MEASURE", "NOTABLE_DAYS", "PACK_ANIMAL", "REWARD_HOUSEHOLD_K",
-           "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SIZES", "SPOILS_K",
-           "STALL_DRAWS_K", "STALL_FACTOR_CAP_K", "STAPLES", "STAPLE_FLOOR_K", "STORAGE_FLOOR", "STORAGE_TARGETS",
-           "TOWNS", "TOWN_WARES", "TREASURY_START_DAYS", "WAGE_K", "WAGE_SHARE_K", "WEEK", "WHOLESALE_K",
-           "WORKING_DAYS", "factor_k", "half_up", "share", "week_of"]
+__all__ = ["BASE", "BUFFER_DAYS", "BULK", "CARAVAN_BULK", "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS",
+           "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FLOOR_OVER_BID_K", "FOREST_SITES", "GROUPS",
+           "GUARDS_K", "GUARD_FROM_DANGER", "GUARD_PER_DAY", "HAND_BULK", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
+           "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LAW_RATE_MOST_K", "LEDGER_DAYS", "LOAD_WORTH_DOUBLES",
+           "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_K", "MARKET_TAX_K", "MINE_SITES", "MOST_GOODS_AT_ONCE",
+           "NORMAL_MEASURE", "NOTABLE_DAYS", "PACK_ANIMAL", "RECEIVED_LEAST_K", "RECEIVED_MOST_K", "RESCUE_REWARD_K",
+           "REWARD_HOUSEHOLD_K", "SELF_SUFFICIENCY_BY_SIZE_K", "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K",
+           "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SHORT_K", "SIZES", "SPOILS_K", "STALL_DRAWS_K", "STALL_FACTOR_CAP_K",
+           "STAPLES", "STAPLE_FLOOR_K", "STORAGE_FLOOR", "STORAGE_TARGETS", "SURPLUS_K", "TOWNS", "TOWN_WARES",
+           "TRADE_BALANCE_K", "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS", "WAGE_K", "WAGE_SHARE_K", "WAIT_DAYS",
+           "WEEK", "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS", "WORKING_DAYS", "factor_k", "half_up",
+           "share", "week_of"]

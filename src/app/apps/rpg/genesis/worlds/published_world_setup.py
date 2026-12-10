@@ -497,6 +497,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.
         **({"currency": sections.currency.model_dump(mode="json")} if sections.currency else {}),
+        # Its laws over trade (world-economy.md, 12); a world that writes none taxes its towns' markets.
+        **({"economy_laws": [row.model_dump(mode="json", exclude_defaults=True) for row in sections.laws]}
+           if sections.laws else {}),
         # The game master's palette (EV-0, EV-10): what its areas hold and favour, as its author wrote it.
         **({"gm_guide": dict(_mapping(canon.get("gm_guide")))} if _mapping(canon.get("gm_guide")) else {}),
         # Every quest the world has, as the log would keep it: one not in the log yet can be offered in play.

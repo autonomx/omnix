@@ -860,8 +860,8 @@ class MarketGoodsMoved(_Change):
 
 class EconomyAdvanced(_Change):
     """The world's economy moved on by the days ``from_day`` to ``to_day`` (world-economy.md, sections 8 and 21): the
-    records that changed, whole (holders, households, treasuries), the counters, the ledger and the notable moves as
-    they are left. Refused unless ``from_day`` is the day after the last one advanced."""
+    records that changed, whole (holders, households, treasuries; the caravans part whole when any changed), the
+    counters, the ledger and the notable moves as they are left. Refused unless ``from_day`` is the day after the last one advanced."""
 
     type: Literal["economy_advanced"] = "economy_advanced"
     from_day: int = Field(ge=0)
@@ -869,6 +869,7 @@ class EconomyAdvanced(_Change):
     holders: dict[str, dict[str, Any]] = Field(default_factory=dict)
     households: dict[str, dict[str, Any]] = Field(default_factory=dict)
     treasuries: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    caravans: dict[str, dict[str, Any]] | None = None  # the caravans as they are left, whole, when any changed
     counters: dict[str, Any] = Field(default_factory=dict)
     ledger: dict[str, Any] = Field(default_factory=dict)
     notable: list[dict[str, Any]] = Field(default_factory=list)
@@ -889,6 +890,22 @@ class HolderOpened(_Change):
     holder: dict[str, Any] = Field(default_factory=dict)
     funded_by: str = ""
     amount: int = Field(default=0, ge=0)
+
+
+class CaravanSpared(_Change):
+    """A caravan the hero saved on the road (world-economy.md, section 10): the loss scheduled for it no longer falls.
+    Refused for a caravan no longer under way."""
+
+    type: Literal["caravan_spared"] = "caravan_spared"
+    caravan_id: str = Field(min_length=1)
+
+
+class LicenceBought(_Change):
+    """The hero bought a market's licence (world-economy.md, section 12): trading its goods there no longer asks for
+    one. The fee is the ``PurseChanged`` beside it, paid to the market's treasury."""
+
+    type: Literal["licence_bought"] = "licence_bought"
+    settlement_id: str = Field(min_length=1)
 
 
 class TradeRemembered(_Change):
@@ -1438,7 +1455,7 @@ StateChange = Annotated[
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
-    | MarketGoodsMoved | EconomyAdvanced | HolderOpened,
+    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

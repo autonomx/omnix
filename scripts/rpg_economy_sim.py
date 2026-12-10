@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from app.apps.rpg.foundation.state import coin_book as B  # noqa: E402
 from app.apps.rpg.rules.economy import figures as F  # noqa: E402
-from app.apps.rpg.rules.economy import markets, quotes  # noqa: E402
+from app.apps.rpg.rules.economy import caravans, markets, quotes  # noqa: E402
 from app.apps.rpg.rules.economy import world as economy_world  # noqa: E402
 
 FIXTURES = ROOT / "src" / "tests" / "rpg" / "fixtures" / "campaign_documents_v5"
@@ -64,7 +64,16 @@ def scenarios() -> dict[str, tuple[dict, dict, bool]]:
     starved_inputs = {"locations": {"forge": _place("forge", "plain", "town")}}
     broke = {"locations": {"broke": _place("broke", "plain", "town")}}
     glut = {"locations": {"glut": _place("glut", "plain", "village")}}
+    # A town and the villages that feed it, a day's road each (and the woods by one of them); the road to the far
+    # village is dangerous (a creature pressure at 60), so its caravans hire guards and some are lost.
+    farmland = {"locations": {"market": _place("market", "vale", "town"),
+                              **{name: _place(name, "vale", "village") for name in ("east", "north", "west")},
+                              "wood": _place("wood", "vale", kind="site", site="forest")},
+                "routes": [{"id": f"road:{name}", "from": "market", "to": name, "travel_time": "1 day"}
+                           for name in ("east", "north", "west")]}
     return {"mining town and port": (mine_port, {}, True),
+            "villages feed a town": (farmland, {"conditions": {"route:market|west": {"danger": 60}},
+                                                "every_route": True}, True),
             "no production, little stock": (bare, {"no_makers": "bare", "stock_share": 0.1}, False),
             "merchants competing on margin": (rivals, {"margins": {"trader:a": 50, "trader:b": 150, "trader:c": 400}},
                                               False),  # the dear ones sell only when the cheap one runs out
@@ -165,17 +174,20 @@ def _trade_runs(model: dict, book: dict, days_between: int = 1) -> tuple[int, st
     return best, said
 
 
-def run_one(name: str, world: dict, book: dict, purse: int, *, days: int, healthy: bool) -> dict[str, Any]:
+def run_one(name: str, world: dict, book: dict, purse: int, *, days: int, healthy: bool,
+            conditions: dict | None = None, every_route: bool = False) -> dict[str, Any]:
     model = world["economy"]
     start = deepcopy(book)
     started = time.perf_counter()
     first = int(book["last_day"]) + 1
-    after = economy_world.advance(model, book, first, first + days - 1)
+    stands = {key: {"danger": 0, "open": True, **(conditions or {}).get(key, {})} for key in model.get("routes", {})}
+    after = economy_world.advance(model, book, first, first + days - 1, stands)
     elapsed = time.perf_counter() - started
     broken: list[str] = []
     if not B.balanced(after, purse):
         broken.append("conservation: the ledger's equation does not hold")
-    if any(row["before"] != row["after"] for row in after["ledger"]["days"]):
+    if any(row["before"] + row["minted"] - row["sunk"] + row["in"] - row["out"] != row["after"]
+           for row in after["ledger"]["days"]):
         broken.append("conservation: a day made or destroyed coin")
     world_start = B.world_coin(start, purse)
     outside = after["ledger"].get("in", 0) - after["ledger"].get("out", 0)
@@ -201,6 +213,10 @@ def run_one(name: str, world: dict, book: dict, purse: int, *, days: int, health
             for group, run in counters.get("shortage", {}).items():
                 if group in F.STAPLES and run > STAPLE_SHORTAGE_DAYS:
                     broken.append(f"{market}: {group} short {run} days running")
+        for market, place in model["settlements"].items():  # public finances (section 12): the watch stays paid
+            day_wages = F.half_up(place.get("guards", 0) * place["wage_k"], F.K)
+            if place.get("tax_k") and B.cash_of(after, B.treasury_of(market)) < day_wages:
+                broken.append(f"{market}: its treasury can't pay a day of its watch")
         longest = max((row.get("shortages", 0) for row in after["ledger"]["days"]), default=0)
         if longest and any(n.get("kind") == "shortage" and n.get("group") in F.STAPLES for n in after["notable"]):
             pass  # reported in the notable moves; the band above is the running length
@@ -208,6 +224,13 @@ def run_one(name: str, world: dict, book: dict, purse: int, *, days: int, health
     run, said = _trade_runs(model, _shocked(model, after)) if len(model["settlements"]) > 1 else (0, "")
     if run > TRADE_RUN_TIMES_QUEST * QUEST_DAY * 16 // 10:
         broken.append(f"trade run {run} a day over twice the quest reward a day: {said}")
+    trips = after["ledger"].get(caravans.TRIPS, {})
+    if every_route:  # each route with a surplus at one end and a shortage at the other carried goods (section 26)
+        idle = sorted(set(model.get("routes", {})) - set(trips.get("routes", {})))
+        if idle:
+            broken.append(f"routes that never carried goods: {idle}")
+        if not trips.get("caravan_arrived"):
+            broken.append("no caravan arrived")
     factors = [quotes.factor(model, m, k, quotes.held(model, after, m, k))
                for m, place in model["settlements"].items() for k in place["targets"]]
     if any(not F.FACTOR_MIN_K <= value <= F.FACTOR_MAX_K for value in factors):
@@ -216,7 +239,21 @@ def run_one(name: str, world: dict, book: dict, purse: int, *, days: int, health
             "markets": len(model["settlements"]), "holders": len(model["holders"]),
             "coin": B.world_coin(after, purse), "minted": sum(after["ledger"]["minted"].values()),
             "shortage_days": sum(row.get("shortages", 0) for row in after["ledger"]["days"]),
-            "best_trade_run": said and f"{run}/day: {said}", "bytes": len(json.dumps(after)), "broken": broken}
+            "best_trade_run": said and f"{run}/day: {said}", "bytes": len(json.dumps(after)),
+            "caravans": {key: value for key, value in trips.items() if key != "routes"},
+            "levied": after["ledger"]["moved"].get("holders>treasuries", 0), "broken": broken}
+
+
+def losses_by_danger(samples: int = 4000) -> dict[str, Any]:
+    """Caravan losses track danger (section 26): on a 6-day route at danger 80, about 14% of caravans are lost
+    unguarded and about 7% guarded (section 10's scale), within two points; none at danger 0."""
+    broken = []
+    for danger, guarded, expected in ((80, False, 0.136), (80, True, 0.070), (0, False, 0.0)):
+        lost = sum(1 for n in range(samples) if caravans.loss_day(f"sample:{n}", "go", 1, 6, danger, guarded))
+        share = lost / samples
+        if abs(share - expected) > 0.02:
+            broken.append(f"danger {danger}{' guarded' if guarded else ''}: {share:.3f} lost, expected {expected}")
+    return {"name": "caravan losses by danger", "broken": broken}
 
 
 def run_all(days: int = 360) -> list[dict[str, Any]]:
@@ -226,7 +263,9 @@ def run_all(days: int = 360) -> list[dict[str, Any]]:
     for name, (world_model, how, healthy) in scenarios().items():
         world, book = markets.founded(world_model, {}, day=0, purse=0)
         world, book = _shaped(world, book, how)
-        reports.append(run_one(name, world, book, 0, days=days, healthy=healthy))
+        reports.append(run_one(name, world, book, 0, days=days, healthy=healthy, conditions=how.get("conditions"),
+                               every_route=bool(how.get("every_route"))))
+    reports.append(losses_by_danger())
     return reports
 
 

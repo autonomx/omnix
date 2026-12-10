@@ -221,6 +221,8 @@ def _examples(doc: dict) -> list:
     first_day = economy["last_day"] + 1
     market = next(key for key in sorted(economy["holders"]) if key.startswith("holder:") and key.endswith(":food"))
     town, grain = market[len("holder:"):-len(":food")], "goods:food"
+    on_the_road, _ = reduce(doc, [c.EconomyAdvanced(from_day=first_day, to_day=first_day, caravans={
+        "caravan:x": {"cash": 0, "owner": market, "state": "travelling", "loss_day": first_day + 1}})])
     return [
         (c.PurseChanged(delta_copper=5), doc), (c.ItemAdded(item_id="item:x", name="X"), doc),
         (c.PurseChanged(delta_copper=-1, counterparty="stall:location:aurelia:starfall-village"), doc),
@@ -228,6 +230,8 @@ def _examples(doc: dict) -> list:
                             transfers=[{"from": "mint:stall_guarantee", "to": market, "amount": 1}]), doc),
         (c.EconomyAdvanced(from_day=first_day, to_day=first_day), doc),
         (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
+        (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
+        (c.LicenceBought(settlement_id=town), doc),
         (c.ItemRemoved(item_id=bread), doc), (c.ItemDropped(item_id=bread, location_id=here), doc),
         (c.ItemPickedUp(item_id=bread, location_id=here), dropped),
         (c.ItemEquipped(slot="tool", item_id=compass), doc), (c.ItemUnequipped(slot="tool"),

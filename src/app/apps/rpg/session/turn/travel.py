@@ -508,10 +508,15 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         *quests,
     ]
     changes += _fill_here(reduce(dict(document), changes)[0], target)
+    from app.apps.rpg.rules.economy.laws import hero_customs
+
+    customs, customs_lines = hero_customs(simulation, start_end, target)  # a region's border (world-economy.md, 12)
+    changes += customs
     here = routines.described(simulation, present, now + minutes, since=now, hero_at=target)
     # The place's own description reaches the narrator with the scene (runtime_state.current_scene).
     lines = [f"You travel to {name}; the road takes {_took(minutes)}."]
     lines += _road_lines(walked)
+    lines += customs_lines
     if here:
         lines.append(f"Here: {', '.join(here)}.")
     from app.apps.rpg.rules.population import crowd_line

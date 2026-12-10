@@ -586,6 +586,19 @@ Raised in review on 2026-10-26; none is a work package yet.
   purse's load on the play screen; the balance simulation (`scripts/rpg_economy_sim.py`) passes every band.
   Golden re-recorded: the document carries the book and market providers, and the two turns that cross a day patch
   `world_economy`; narration and outcomes unchanged.
+  Phase 3 built 2026-12-10: routes between markets from the world's roads, their danger and closure read from the
+  world each turn, caravans with scheduled losses, waiting and turning back, owners' will, villages feeding towns,
+  goods received by route within what a market's trade pays for, a caravan set upon met on the road and saved, a
+  loaded hero as a target. Golden re-recorded (document hashes only).
+  Phase 4 built 2026-12-10: the world's laws over trade (`economy.laws`; a 5% market tax in towns and cities by
+  default), the tax on every retail sale passed to the market's treasury, treasuries employing a watch and spending
+  over their reserve on repairs and on caravans' guards, customs on caravans and on the hero entering a region,
+  bans, monopolies, embargoes, and the market's licence bought with the first trade (`LicenceBought`). A fix to
+  phase 2 found by the production golden: a market's stalls and animal seller stood anywhere in their settlement, so
+  "buy a drink" in an inn bought a cask of the market's; they now stand at the market place (`stands`), and the
+  derived drink and medicine goods are named as wares ("Cask of drink", "Crate of medicine"). Published golden
+  re-recorded (document hashes only); the production-turn golden, stale on the base branch from the scene-prose
+  speech marking, re-recorded as rpg-gear did (d514ec946f).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

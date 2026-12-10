@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import figures as F
 
-RETAILERS = ("retail",)  # holders whose counts make a market's supply (caravan owners' unsold loads join in phase 3)
+RETAILERS = ("retail",)  # holders whose counts make a market's supply, with caravan owners' unsold loads (``sellers``)
 
 
 def profile(model: Mapping[str, Any], book: Mapping[str, Any], holder: str) -> dict[str, Any]:
@@ -36,9 +36,20 @@ def retail_holders(model: Mapping[str, Any], market: str, definition: str) -> li
                   and definition in (_d(row).get("deals") or ()))
 
 
+def sellers(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> list[str]:
+    """Who sells ``definition`` here: the market's retail holders, and any holder from elsewhere keeping stock of it
+    here (a caravan's unsold load, section 5), by id."""
+    own = retail_holders(model, market, definition)
+    away = [holder for holder in _d(book.get(_book.HOLDERS))
+            if holder not in own and _s(profile(model, book, holder).get("kind")) in RETAILERS
+            and _s(profile(model, book, holder).get("settlement")) != market
+            and count_of(book, holder, market, definition) > 0]
+    return sorted([*own, *away])
+
+
 def held(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> int:
-    """The market's supply of ``definition``: its retail holders' counts."""
-    return sum(count_of(book, holder, market, definition) for holder in retail_holders(model, market, definition))
+    """The market's supply of ``definition``: its sellers' counts."""
+    return sum(count_of(book, holder, market, definition) for holder in sellers(model, book, market, definition))
 
 
 def target(model: Mapping[str, Any], market: str, definition: str) -> int:
@@ -111,7 +122,7 @@ def cheapest(model: Mapping[str, Any], book: Mapping[str, Any], market: str, def
     for index, definition in enumerate(definitions):
         at = (supply or {}).get(definition)
         reference_k = reference(model, market, definition, held(model, book, market, definition) if at is None else at)
-        for holder in retail_holders(model, market, definition):
+        for holder in sellers(model, book, market, definition):
             if holder == exclude or count_of(book, holder, market, definition) <= 0:
                 continue
             key = (ask(reference_k, margin(model, book, holder), F.K), index, holder, definition, reference_k)
@@ -121,4 +132,4 @@ def cheapest(model: Mapping[str, Any], book: Mapping[str, Any], market: str, def
 
 
 __all__ = ["RETAILERS", "ask", "base", "best_bid", "bid", "cheapest", "count_of", "factor", "held", "hero_buys",
-           "hero_sells", "margin", "profile", "reference", "retail_holders", "target"]
+           "hero_sells", "margin", "profile", "reference", "retail_holders", "sellers", "target"]

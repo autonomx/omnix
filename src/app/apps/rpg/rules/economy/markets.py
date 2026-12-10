@@ -30,6 +30,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.sections import Purse, copper_in
 from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules.economy import laws as _laws
+from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.staples import STALL_PREFIX, is_stall, settlements
 
 ECONOMY = "economy"  # the world model's economy profile
@@ -44,9 +46,11 @@ HIRE_KIND = "hire"
 RETAIL, MAKER, STALL, SELLER = "retail", "maker", "stall", "seller"
 
 # A derived good's plain name per group (generation gives the world's own words, section 25).
-GOODS_NAMES = {"food": "Grain", "drink": "Drink", "fuel": "Fuel", "cloth": "Cloth", "metal": "Metal ingots",
+# A trade good's name never reads as something served or used on the spot: "buy a drink" in an inn is the inn's drink,
+# not a cask from the market (the production golden's turn bought the cask).
+GOODS_NAMES = {"food": "Grain", "drink": "Cask of drink", "fuel": "Fuel", "cloth": "Cloth", "metal": "Metal ingots",
                "timber": "Timber", "stone": "Stone", "tools": "Tools", "arms": "Arms", "armour": "Armour",
-               "medicine": "Medicine", "luxury": "Fine goods", "livestock": "Livestock", "materials": "Materials"}
+               "medicine": "Crate of medicine", "luxury": "Fine goods", "livestock": "Livestock", "materials": "Materials"}
 STALL_NAMES = {"food": "Food stall", "drink": "Drink stall", "fuel": "Fuel stall", "cloth": "Cloth stall",
                "metal": "Metal stall", "timber": "Timber yard", "stone": "Stone yard", "tools": "Tool stall",
                "arms": "Arms stall", "armour": "Armour stall", "medicine": "Medicine stall",
@@ -188,7 +192,6 @@ def _is_derived(provider_id: str) -> bool:
 
 def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world's economy profile (``world_model.economy``), derived from its world model (pure)."""
-    locations = _d(world_model.get("locations"))
     prior = economy_of(world_model)
     authored = authored_goods(world_model)
     by_group: dict[str, list[str]] = {}
@@ -199,30 +202,33 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any]) -> dic
     goods: dict[str, dict[str, Any]] = dict(authored)
     places: dict[str, dict[str, Any]] = {}
     holders: dict[str, dict[str, Any]] = {}
-    for sid, anchor in sorted(settlements(world_model).items()):
-        land = _land(_d(locations.get(sid))) if sid in locations else {}
-        size = _s(land.get("size")) if _s(land.get("size")) in F.SIZES else ("town" if sid in locations else "district")
-        region = _s(_d(locations.get(anchor)).get("region_id"))
-        wealth = _s(_d(_d(prior.get("settlements")).get(sid)).get("class"))
-        wealth = wealth if wealth in F.CLASSES else F.DEFAULT_CLASS
-        population = _measure(simulation, region, "population_index")
-        access = _measure(simulation, region, "resource_access")
-        households = max(1, F.HOUSEHOLDS[size] * population // F.NORMAL_MEASURE)
-        made: list[str] = list(F.STAPLES)
-        if size in F.TOWNS:
-            made += [group for group in F.TOWN_WARES if group != "luxury" or F.LUXURY_K[wealth] > 0]
-        extracted = []
-        if _nearby(world_model, region, F.FOREST_SITES):
-            extracted.append("timber")
-        if _nearby(world_model, region, F.MINE_SITES):
-            extracted += ["metal", "stone"]
-        made += extracted
-        # The definitions of each group made here: the world's own, else the derived good.
+    basics = _basics(world_model, simulation, prior)
+    routes = _routes.derive(world_model, basics)
+    near = {sid: _routes.neighbours(routes, sid) for sid in basics}
+    outputs = _outputs(basics, near)
+    laws = _laws.derive(world_model, basics)
+    lawbook = {"laws": laws, "settlements": basics}  # the laws read against the places as they are derived
+    for sid, first in basics.items():
+        anchor, size, wealth, region = first["anchor"], first["size"], first["class"], first["region"]
+        households, made = first["households"], list(first["made"])
+        # Groups its neighbours make and its households use come by caravan (section 10).
+        received = sorted({group for other in near[sid] for group in basics[other]["made"]
+                           if group not in made and _per(group, wealth)})
         defs: dict[str, list[str]] = {}
-        for group in made:
+        for group in [*made, *received]:
             defs[group] = sorted(by_group.get(group) or [f"{GOODS_PREFIX}{group}"])
             for key in defs[group]:
                 goods.setdefault(key, derived_good(group))
+        # What it receives, its households buy only as far as what it sends pays for (its trade balances).
+        paid_k = _affordable(basics, near, outputs, sid, received, {group: _base_of(goods, keys)
+                                                                    for group, keys in defs.items()})
+        for group in received:
+            if _per(group, wealth) * paid_k // F.K <= 0:
+                defs.pop(group)
+        received = [group for group in received if group in defs]
+
+        def use(group: str) -> int:
+            return _per(group, wealth) * (paid_k if group in received else F.K) // F.K
         # Authored providers here dealing in goods this market doesn't make: the market buys those too.
         dealers = {provider_id: named for provider_id, named in market_goods_of.items()
                    if _settlement_of(world_model, _d(providers.get(provider_id))) == sid}
@@ -232,38 +238,38 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any]) -> dic
                 goods.setdefault(key, authored.get(key) or derived_good(group))
                 if key not in defs.setdefault(group, []):
                     defs[group] = sorted([*defs[group], key])
-        demand: dict[str, int] = {}
-        for group in defs:
-            per = F.LUXURY_K[wealth] if group == "luxury" else F.DEMAND_K.get(group, 0)
-            if per:
-                demand[group] = households * per
+        for group in list(defs):  # what is banned here is not traded here (section 12)
+            defs[group] = [key for key in defs[group] if not _laws.is_banned(lawbook, sid, group, key)]
+            if not defs[group]:
+                defs.pop(group)
+        made = [group for group in made if group in defs]
+        received = [group for group in received if group in defs]
+        demand = {group: households * use(group) for group in defs if use(group)}
         accept = {group: sorted(keys) for group, keys in sorted(defs.items())}
         share_k: dict[str, int] = {}  # each definition's share of local daily demand, in thousandths of a unit
         for group, keys in accept.items():
             share_k.update(_split(demand.get(group, 0), keys))
         output_k: dict[str, int] = {}
         for group in made:
-            want = demand.get(group, 0)
-            if group in F.STAPLES:
-                out = max(want * F.STAPLE_FLOOR_K // F.K, want * F.SELF_SUFFICIENCY_K * access // (F.K * F.NORMAL_MEASURE))
-            elif group in F.TOWN_WARES:
-                out = want * F.SELF_SUFFICIENCY_K * access // (F.K * F.NORMAL_MEASURE)
-            else:
-                out = F.EXTRACTED[size] * F.K * access // F.NORMAL_MEASURE
             made_here = [key for key in accept[group] if key in (by_group.get(group) or [f"{GOODS_PREFIX}{group}"])]
-            output_k.update(_split(out, made_here))
+            output_k.update(_split(outputs[sid][group], made_here))
         targets = {key: max(1, F.BUFFER_DAYS * (share_k.get(key) or output_k.get(key, 0)) // F.K)
                    for keys in accept.values() for key in keys}
         capacity = {group: max(F.STORAGE_FLOOR[size], F.STORAGE_TARGETS * sum(targets[key] for key in keys))
                     for group, keys in accept.items()}
-        basket = sum(F.DEMAND_K.get(group, F.LUXURY_K[wealth] if group == "luxury" else 0)
-                     * sum(goods[key]["base"] for key in accept[group]) // len(accept[group])
+        basket = sum(use(group) * sum(goods[key]["base"] for key in accept[group]) // len(accept[group])
                      for group in demand)  # a household's day at base prices, in thousandths
         wage_k = max(1, basket * F.WAGE_K[wealth] // F.K)
         retail: dict[str, list[str]] = {f"{HOLDER_PREFIX}{sid}:{group}": list(keys) for group, keys in accept.items()
-                                        if any(key in output_k for key in keys)}
+                                        if group in received or any(key in output_k for key in keys)}
         for provider_id, named in dealers.items():
-            retail[provider_id] = list(named)
+            retail[provider_id] = [key for key in named if any(key in keys for keys in accept.values())]
+        for group, keys in accept.items():  # a monopoly: only its holder sells the good here
+            for key in keys:
+                sole = _laws.monopolist(lawbook, sid, group, key)
+                if sole in retail:
+                    retail = {holder: [k for k in dealt if k != key or holder == sole] for holder, dealt in retail.items()}
+        retail = {holder: keys for holder, keys in retail.items() if keys}
         shares: dict[str, dict[str, int]] = {holder: {} for holder in retail}
         for key, target in targets.items():
             dealing = sorted(holder for holder, keys in retail.items() if key in keys)
@@ -293,7 +299,13 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any]) -> dic
             holders[holder] = row
         holders[f"{STALL_PREFIX}{sid}"] = {"kind": STALL, "settlement": sid, "owner": _book.treasury_of(sid),
                                            "positions": 0, "working": 0}
+        # The treasury's watch and clerks, where it levies a tax (section 12): paid from what it raises.
+        tax_k = _laws.tax_k(lawbook, sid)
+        guards = households * F.GUARDS_K // F.K if tax_k else 0
+        bill = (sum(row["positions"] for row in settled.values()) + guards) * wage_k
         places[sid] = {"size": size, "class": wealth, "region": region, "anchor": anchor, "households": households,
+                       "faction": _laws.faction_of(world_model, sid, anchor), "tax_k": tax_k, "guards": guards,
+                       "start_cash": F.half_up(F.HOUSEHOLD_START_DAYS * bill, F.K), "received": received,
                        "demand_k": dict(sorted(demand.items())), "accept": accept,
                        "shares_k": dict(sorted(share_k.items())),
                        "targets": dict(sorted(targets.items())), "capacity": dict(sorted(capacity.items())),
@@ -312,7 +324,109 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any]) -> dic
                                                  "owner": _book.households_of(sid), "positions": 0,
                                                  "working": sum(row["price"] for _, row in CARRIERS.values())}
     return {"version": VERSION, "goods": dict(sorted(goods.items())), "settlements": places,
-            "holders": dict(sorted(holders.items()))}
+            "holders": dict(sorted(holders.items())), "routes": routes, "laws": laws}
+
+
+def _base_of(goods: Mapping[str, Any], keys: list[str]) -> int:
+    return sum(_int(_d(goods.get(key)).get("base"), 1) for key in keys) // max(1, len(keys))
+
+
+def _affordable(basics: Mapping[str, Mapping[str, Any]], near: Mapping[str, list[str]],
+                outputs: Mapping[str, Mapping[str, int]], sid: str, received: list[str], base: Mapping[str, int]
+                ) -> int:
+    """The share of its households' use of what a village or a hamlet receives that it can pay for, in thousandths:
+    ``TRADE_BALANCE_K`` of the worth of the staples it can spare to the towns it reaches, over the worth of what it
+    would receive (section 6). A town or a city receives at its full use."""
+    first = basics[sid]
+    if first["size"] in F.TOWNS or not received:
+        return F.K
+    if not any(basics[other]["size"] in F.TOWNS for other in near[sid]):
+        return 0
+    spare = sum(max(0, outputs[sid].get(group, 0) - first["households"] * _per(group, first["class"])) * base[group]
+                for group in F.STAPLES if group in base)
+    wanted = sum(first["households"] * _per(group, first["class"]) * base[group] for group in received)
+    return min(F.K, spare * F.TRADE_BALANCE_K // max(1, wanted))
+
+
+def _per(group: str, wealth: str) -> int:
+    """A household's daily use of ``group``, in thousandths of a unit: luxury by its class."""
+    return F.LUXURY_K[wealth] if group == "luxury" else F.DEMAND_K.get(group, 0)
+
+
+def _basics(world_model: Mapping[str, Any], simulation: Mapping[str, Any], prior: Mapping[str, Any]
+            ) -> dict[str, dict[str, Any]]:
+    """Each settlement's place, size, class, region, households, resource access and the groups it makes, by id."""
+    locations = _d(world_model.get("locations"))
+    out: dict[str, dict[str, Any]] = {}
+    for sid, anchor in sorted(settlements(world_model).items()):
+        land = _land(_d(locations.get(sid))) if sid in locations else {}
+        size = _s(land.get("size")) if _s(land.get("size")) in F.SIZES else ("town" if sid in locations else "district")
+        region = _s(_d(locations.get(anchor)).get("region_id"))
+        wealth = _s(_d(_d(prior.get("settlements")).get(sid)).get("class"))
+        wealth = wealth if wealth in F.CLASSES else F.DEFAULT_CLASS
+        population = _measure(simulation, region, "population_index")
+        made: list[str] = list(F.STAPLES)
+        if size in F.TOWNS:
+            made += [group for group in F.TOWN_WARES if group != "luxury" or F.LUXURY_K[wealth] > 0]
+        if _nearby(world_model, region, F.FOREST_SITES):
+            made.append("timber")
+        if _nearby(world_model, region, F.MINE_SITES):
+            made += ["metal", "stone"]
+        out[sid] = {"anchor": anchor, "size": size, "class": wealth, "region": region,
+                    "households": max(1, F.HOUSEHOLDS[size] * population // F.NORMAL_MEASURE),
+                    "access": _measure(simulation, region, "resource_access"), "made": made}
+    return out
+
+
+def _outputs(basics: Mapping[str, Mapping[str, Any]], near: Mapping[str, list[str]]) -> dict[str, dict[str, int]]:
+    """What each settlement makes of each group it makes, a day in thousandths (section 6).
+
+    - staples: a settlement with no route makes 1.1 times its own demand, never less than it (nothing can bring them
+      in); with routes, by its size (a hamlet 1.5 times, a village 1.3, a town 0.6, a city 0.3), times its region's
+      ``resource_access`` / 50, and a town or a city never less than its demand less what its smaller neighbours can
+      spare it (each sharing its surplus among the towns it reaches), so it buys all they spare;
+    - a town's wares: 1.1 times its own demand and its share of its routed neighbours' who don't make them, times
+      ``resource_access`` / 50;
+    - timber, metal and stone: by size, times ``resource_access`` / 50."""
+    def demand(sid: str, group: str) -> int:
+        return basics[sid]["households"] * _per(group, basics[sid]["class"])
+
+    def scaled(amount: int, sid: str) -> int:
+        return amount * basics[sid]["access"] // F.NORMAL_MEASURE
+
+    out: dict[str, dict[str, int]] = {sid: {} for sid in basics}
+    towns = {sid for sid in basics if basics[sid]["size"] in F.TOWNS}
+    for sid in sorted(set(basics) - towns):  # villages and hamlets first: the towns read what they spare
+        for group in basics[sid]["made"]:
+            if group in F.STAPLES:
+                out[sid][group] = _staples(demand(sid, group), basics[sid]["access"], basics[sid]["size"],
+                                           bool(near[sid]))
+            else:
+                out[sid][group] = scaled(F.EXTRACTED[basics[sid]["size"]] * F.K, sid)
+    for sid in sorted(towns):
+        size = basics[sid]["size"]
+        for group in basics[sid]["made"]:
+            want = demand(sid, group)
+            if group in F.STAPLES:
+                own = _staples(want, basics[sid]["access"], size, bool(near[sid]))
+                spared = sum(max(0, out[other].get(group, 0) - demand(other, group))
+                             // max(1, sum(1 for town in near[other] if town in towns))
+                             for other in near[sid] if other not in towns)
+                out[sid][group] = max(own, want - spared) if near[sid] else own
+            elif group in F.TOWN_WARES:
+                served = sum(demand(other, group) // max(1, sum(1 for town in near[other]
+                                                                 if group in basics[town]["made"]))
+                             for other in near[sid] if group not in basics[other]["made"])
+                out[sid][group] = scaled((want + served) * F.SELF_SUFFICIENCY_K // F.K, sid)
+            else:
+                out[sid][group] = scaled(F.EXTRACTED[size] * F.K, sid)
+    return out
+
+
+def _staples(want: int, access: int, size: str, routed: bool) -> int:
+    if not routed:
+        return max(want * F.STAPLE_FLOOR_K // F.K, want * F.SELF_SUFFICIENCY_K * access // (F.K * F.NORMAL_MEASURE))
+    return want * F.SELF_SUFFICIENCY_BY_SIZE_K[size] * access // (F.K * F.NORMAL_MEASURE)
 
 
 def _within_pool(settled: dict[str, dict[str, Any]], households: int) -> None:
@@ -353,8 +467,9 @@ def goods_definitions(world_model: Mapping[str, Any], model: Mapping[str, Any]) 
 
 def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
                      ) -> tuple[dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]]]:
-    """The derived holders the hero trades with, as providers and their offers: each market stall (always there,
-    anywhere in its settlement, like the provisions stall), and each animal seller."""
+    """The derived holders the hero trades with, as providers and their offers: each market stall and each animal
+    seller, standing at its settlement's market place (``stands``: there with no one present, and only there; the
+    provisions stall is the one that serves anywhere in the settlement)."""
     definitions = _definitions(world_model)
     places = _d(model.get("settlements"))
     providers: dict[str, dict[str, Any]] = {}
@@ -365,12 +480,12 @@ def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
         if holder.startswith(HOLDER_PREFIX):
             group = holder.rsplit(":", 1)[-1]
             providers[holder] = {"provider_id": holder, "provider_name": STALL_NAMES.get(group, "Market stall"),
-                                 "location_id": anchor, "settlement": sid, "always_present": True,
+                                 "location_id": anchor, "settlement": sid, "stands": True,
                                  "service_kinds": [MARKET_KIND]}
             offers[holder] = [_market_offer(holder, key, definitions, model) for key in _l(row.get("deals"))]
         elif holder.startswith(ANIMALS_PREFIX):
             providers[holder] = {"provider_id": holder, "provider_name": ANIMALS_NAME, "location_id": anchor,
-                                 "settlement": sid, "always_present": True, "service_kinds": ["shop_goods", HIRE_KIND],
+                                 "settlement": sid, "stands": True, "service_kinds": ["shop_goods", HIRE_KIND],
                                  "buys": {"item_types": ["mount"], "price_fraction": 0.5}}
             offers[holder] = _animal_offers(holder)
     return providers, offers
@@ -425,12 +540,14 @@ def opening_book(world_model: Mapping[str, Any], model: Mapping[str, Any], *, pu
     treasuries: dict[str, dict[str, Any]] = {}
     started = 0
     for sid, place in sorted(places.items()):
-        bill = sum(_int(row.get("positions")) for row in _d(model.get("holders")).values()
-                   if _s(row.get("settlement")) == sid) * _int(place.get("wage_k"))
-        cash = F.half_up(F.HOUSEHOLD_START_DAYS * bill, F.K)
+        cash = _int(place.get("start_cash"))
         households[_book.households_of(sid)] = {_book.CASH: cash}
-        treasuries[_book.treasury_of(sid)] = {_book.CASH: 0}  # phase 2: no positions, so 30 days of none
-        started += cash
+        # a treasury starts with its watch's wages for a while (section 12)
+        kept = F.half_up(F.TREASURY_START_DAYS * _int(place.get("guards")) * _int(place.get("wage_k")), F.K)
+        treasuries[_book.treasury_of(sid)] = {_book.CASH: kept}
+        started += cash + kept
+    for treasury in _laws.faction_treasuries(model):  # what customs raise for the factions
+        treasuries.setdefault(treasury, {_book.CASH: 0})
     left = dict(stock or {})
     for holder, row in sorted(_d(model.get("holders")).items()):
         cash = _int(row.get("working"))
@@ -443,7 +560,7 @@ def opening_book(world_model: Mapping[str, Any], model: Mapping[str, Any], *, pu
         holders[holder] = record
         started += cash
     return {_book.LAST_DAY: day, _book.HOLDERS: holders, _book.HOUSEHOLDS: households, _book.TREASURIES: treasuries,
-            _book.COUNTERS: {}, _book.LEDGER: {_book.BASE: purse, _book.MINTED: {"start": started} if started else {},
+            _book.CARAVANS: {}, _book.COUNTERS: {}, _book.LEDGER: {_book.BASE: purse, _book.MINTED: {"start": started} if started else {},
                                                 _book.SUNK: {}, _book.IN: 0, _book.OUT: 0, _book.MOVED: {},
                                                 _book.DAYS: []},
             _book.NOTABLE: []}

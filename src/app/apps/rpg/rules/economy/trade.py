@@ -79,8 +79,9 @@ class TradeOutcome:
 
 
 def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The sellers where the hero stands: those here and present, and a settlement's provisions stall anywhere in it
-    (``rules/economy/staples.py``, needs.md)."""
+    """The sellers where the hero stands: those here and present, a market's stalls at its market place (they stand
+    there with no one to be present), and a settlement's provisions stall anywhere in it (``rules/economy/staples.py``,
+    needs.md)."""
     from app.apps.rpg.rules.survival import land_of
 
     world = _d(_sections.world_model_of(simulation))
@@ -92,6 +93,8 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     def here(provider_id: str, provider: Mapping[str, Any]) -> bool:
         if provider.get("always_present") is True:
             return bool(settlement) and _s(provider.get("settlement")) == settlement
+        if provider.get("stands") is True:
+            return _s(provider.get("location_id")) == location
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
     return [_d(provider) for provider_id, provider in _d(world.get("providers")).items()
@@ -359,6 +362,9 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     if not priced:
         label = _s(matches[0][1].get("label"))
         return TradeOutcome(lines=[f"No one here has any {label} left."], refused=True, kind="refused")
+    fee = market_trade.licence_due(simulation)
+    if fee and _purse(simulation) < fee:
+        return _unlicensed(simulation, fee)
     _, holder, provider, offer, discount, why = min(priced, key=lambda row: (row[0], row[1]))
     definition, name, label = _s(offer.get("market_good")), _s(provider.get("provider_name")), _s(offer.get("label"))
     asked = max(1, min(_figures.MOST_GOODS_AT_ONCE, quantity or 1)) if discount else 1  # a gift is given once
@@ -369,7 +375,7 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
                                    f"{carrying.capacity(simulation, market_trade.today(simulation))} bulk. A pack "
                                    "animal or a cart would carry more."], refused=True, kind="refused")
     count = min(asked, market_trade.holder_count(simulation, holder, definition), room // bulk if bulk else asked)
-    purse = _purse(simulation)
+    purse = _purse(simulation) - fee
     total = market_trade.ask_for(simulation, holder, definition, count, discount)
     while count > 0 and total > purse:
         count -= 1
@@ -377,16 +383,23 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
     if count <= 0:
         one = market_trade.ask_for(simulation, holder, definition, 1, discount)
         return TradeOutcome(lines=[f"You cannot afford {label}: it costs {coins(one, simulation)} and you have "
-                                   f"{coins(purse, simulation)}."], refused=True, kind="refused")
+                                   f"{coins(purse, simulation)}" + (" after the market's licence" if fee else "") + "."],
+                            refused=True, kind="refused")
     what = label if count == 1 else f"{count} × {label}"
-    changes: list[StateChange] = ([PurseChanged(delta_copper=-total, reason=f"bought {what} from {name}",
-                                                counterparty=_paid_to(simulation, provider))] if total else [])
+    _, tax = market_trade.ask_split(simulation, holder, definition, count, discount)
+    changes: list[StateChange] = market_trade.licence_bought(simulation, fee) if fee else []
+    changes += ([PurseChanged(delta_copper=-total, reason=f"bought {what} from {name}",
+                              counterparty=_paid_to(simulation, provider))] if total else [])
+    passed = market_trade.taxed(simulation, holder, tax)  # the holder passes the market's tax to its treasury
     changes.append(MarketGoodsMoved(moves=[{"holder": holder, "market": market, "definition": definition,
-                                            "delta": -count}]))
+                                            "delta": -count}], transfers=passed.transfers if passed else []))
+    if tax:
+        why = [*why, f"{coins(tax, simulation)} of it the market's tax"]
     for item in _l(_d(offer.get("effects")).get("items_added")):
         changes += bought_items(simulation, _d(item), label=label, count=count, offer_copper=total // count)
     changes.append(TradeRemembered(provider_id=holder, provider_name=name, deal="bought", what=what, copper=total))
-    lines = [f"You pay {coins(total, simulation)} to the {name.casefold()} for {what}"
+    lines = ([f"You buy the market's licence from its clerk for {coins(fee, simulation)}."] if fee else [])
+    lines += [f"You pay {coins(total, simulation)} to the {name.casefold()} for {what}"
              + (f" ({', '.join(why)})" if why else "") + "." if total else
              f"The {name.casefold()} gives you {in_sentence(what)} for nothing" + (f" ({', '.join(why)})" if why else "") + "."]
     if count < asked:
@@ -656,7 +669,16 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
         if other or buyer_id in _d(_d(_sections.world_model_of(simulation)).get("npcs")):
             return TradeOutcome(lines=[f"{other or 'They'} does not deal in {name}."], refused=True, kind="refused")
     if not holders:
+        from app.apps.rpg.rules.economy import laws
+
+        group = _s(_d(_d(model.get("goods")).get(definition)).get("group"))
+        if market and laws.is_banned(model, market, group, definition):
+            return TradeOutcome(lines=[f"{name} is banned here: no one will buy it in the open."], refused=True,
+                                kind="refused")
         return TradeOutcome(lines=[f"No one here deals in {name}."], refused=True, kind="refused")
+    fee = market_trade.licence_due(simulation)
+    if fee and _purse(simulation) < fee:
+        return _unlicensed(simulation, fee)
     one = quotes.hero_sells(model, book, market, definition, 1)
     able = [holder for holder in ([buyer_id] if buyer_id in holders else holders) if cash_of(book, holder) >= one]
     if not able:
@@ -670,15 +692,24 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
         paid = quotes.hero_sells(model, book, market, definition, count)
     buyer = _s(_d(providers.get(holder)).get("provider_name")) or "the market"
     what = name if count == 1 else f"{count} × {name}"
-    lines = [f"You sell {what} to the {buyer.casefold()} for {coins(paid, simulation)}."]
+    lines = ([f"You buy the market's licence from its clerk for {coins(fee, simulation)}."] if fee else [])
+    lines.append(f"You sell {what} to the {buyer.casefold()} for {coins(paid, simulation)}.")
     if count < (quantity or 1) <= held:
         lines.append("That is all they can pay for just now.")
     return TradeOutcome(changes=[
+        *(market_trade.licence_bought(simulation, fee) if fee else []),
         ItemRemoved(item_id=_s(item.get("item_id") or item.get("id")), quantity=count, definition_id=definition),
         PurseChanged(delta_copper=paid, reason=f"sold {what} to {buyer}", counterparty=holder),
         MarketGoodsMoved(moves=[{"holder": holder, "market": market, "definition": definition, "delta": count}]),
         TradeRemembered(provider_id=holder, provider_name=buyer, deal="sold", what=what, copper=paid),
     ], lines=lines, kind="sold")
+
+
+def _unlicensed(simulation: Mapping[str, Any], fee: int) -> TradeOutcome:
+    """Refused: trading this market's goods needs its licence, which the purse can't buy (world-economy.md, 12)."""
+    return TradeOutcome(lines=[f"Trading in this market needs its licence, which its clerk sells for "
+                               f"{coins(fee, simulation)}; you have {coins(_purse(simulation), simulation)}."],
+                        refused=True, kind="refused")
 
 
 PAY_MINUTES = 2  # handing over the coin a person asked for

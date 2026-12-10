@@ -67,6 +67,13 @@ def load(simulation: Mapping[str, Any]) -> int:
                for row in _items(simulation) if _s(_d(row.get("gear")).get("kind")) == "goods")
 
 
+def worth(simulation: Mapping[str, Any]) -> int:
+    """What the trade goods the hero carries are worth at their base prices (a loaded hero is a target, section 20)."""
+    goods = _d(economy_of(_d(_sections.world_model_of(simulation))).get("goods"))
+    return sum(_int(_d(goods.get(_definition(row))).get("base")) * max(1, _int(row.get("qty") or row.get("quantity")))
+               for row in _items(simulation) if _s(_d(row.get("gear")).get("kind")) == "goods")
+
+
 def capacity(simulation: Mapping[str, Any], day: int) -> int:
     """How much bulk the hero can carry: by hand, and with each carrier held (a hired one through its last day)."""
     total = F.HAND_BULK
@@ -128,4 +135,4 @@ def _payee(simulation: Mapping[str, Any]) -> str:
 
 
 __all__ = ["HIRED", "HIRED_UNTIL", "UPKEEP_ON_THE_ROAD", "bulk_of", "capacity", "carrier_of", "daily", "is_hired",
-           "load", "room", "slowed"]
+           "load", "room", "slowed", "worth"]

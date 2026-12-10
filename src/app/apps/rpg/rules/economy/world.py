@@ -3,22 +3,32 @@ world tick (``session/turn/world_tick.py``) for each campaign day it crosses, af
 
 Every market advances every day, in a fixed order: markets by settlement id, holders by holder id, definitions by
 definition id, all bytewise and sorted explicitly. Within a step the reference prices are the ones read at its start.
-The day's steps in phase 2 (no caravans, calendar or laws yet):
+The day's steps (no calendar yet):
 
-1. spoilage and storage: perishable stock spoils by its daily share (exact, by remainder), and a group stored over
+1. caravans' losses, then arrivals (``caravans.settle``): a caravan lost today never arrives; one arriving sells its
+   load to the destination's merchants and keeps the rest in its owner's stock there, part of the market's supply;
+2. spoilage and storage: perishable stock spoils by its daily share (exact, by remainder), and a group stored over
    its capacity loses the excess, each holder in proportion; its makers make none of it the next day;
-2. staffing and making: every employer staffs the positions it can pay from the labour pool (shared out when they
+3. staffing and making: every employer staffs the positions it can pay from the labour pool (shared out when they
    are more than the pool) and reserves their wages; each maker makes its output by its staff, by remainder, taking
    any inputs from its stock or buying them, and makes nothing when it lacks one;
-3. wholesale: makers sell to the retail holders of their goods, each up to its share of the target, with its cash;
-4. payroll: every employer pays its staff's wages from the reserve to the households;
-5. demand: households buy each group's demand at the lowest effective ask first, up to their cash; a group less than
-   90% met is a shortage day;
-6. settlements: every holder's cash above its working capital goes to its owner;
-7. counters and notable moves.
+4. wholesale: makers sell to the retail holders of their goods, each up to its share of the target, with its cash;
+5. payroll: every employer pays its staff's wages from the reserve to the households;
+6. demand: households buy each group's demand at the lowest effective ask first, up to their cash; a group less than
+   90% met is a shortage day. Every retail sale here pays the market's tax on top, which the seller passes to the
+   treasury (section 12);
+7. caravans' departures (``caravans.depart``), after local demand, so a caravan takes only what is left over;
+8. settlements: every holder's cash above its working capital goes to its owner, and every treasury's above its
+   reserve to repairs (paid to its households, or a faction's to its markets' households);
+9. counters and notable moves.
 
-The day makes and destroys no coin: every step moves it between accounts, and each day's row in the ledger checks it.
-Given the same inputs, n days at once equal n single days: nothing here reads the turn, the clock or a roll.
+A treasury is an employer like a holder (its watch and clerks, ``guards`` on the place): staffed in step 3 and paid
+in step 5.
+
+The day makes no coin: every step moves it between accounts, and the only coin it destroys is a lost caravan's travel
+purse, sunk by name; each day's row in the ledger checks it. Given the same inputs (the book, and the routes'
+conditions read once at the turn's start), n days at once equal n single days: nothing here reads the turn or the
+clock, and a caravan's losses are scheduled at its departure.
 """
 from __future__ import annotations
 
@@ -30,7 +40,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import EconomyAdvanced, StateChange
-from app.apps.rpg.rules.economy import figures as F, quotes
+from app.apps.rpg.rules.economy import caravans, figures as F, quotes
+from app.apps.rpg.rules.economy import laws as _laws
+from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.markets import MAKER, RETAIL, economy_of
 
 MINUTES_PER_DAY = 24 * 60
@@ -43,8 +55,10 @@ def _int(value: Any) -> int:
 class _Day:
     """One run of days over a working copy of the book (mutated in place; the caller's book is never touched)."""
 
-    def __init__(self, model: Mapping[str, Any], book: Mapping[str, Any]) -> None:
+    def __init__(self, model: Mapping[str, Any], book: Mapping[str, Any],
+                 conditions: Mapping[str, Any] | None = None) -> None:
         self.model = model
+        self.conditions = _d(conditions)
         self.book = deepcopy(dict(book))
         self.places = _d(model.get("settlements"))
         self.goods = _d(model.get("goods"))
@@ -60,9 +74,33 @@ class _Day:
             if _s(row.get("kind")) == RETAIL:
                 for definition in _l(row.get("deals")):
                     self.retail.setdefault((sid, _s(definition)), []).append(holder)
-        self.minted = self.sunk = self.came_in = self.went_out = 0
+        # Stock a holder keeps away from home (a caravan's unsold load): part of that market's supply.
+        self.abroad: dict[str, list[str]] = {}
+        for holder in sorted(self.profiles):
+            home = _s(self.profiles[holder].get("settlement"))
+            for market, held in sorted(_d(self.accounts(_book.HOLDERS)[holder].get(_book.COUNTS)).items()):
+                for definition, count in sorted(_d(held).items()):
+                    if market != home and _int(count) > 0:
+                        self.keep_abroad(holder, market, definition)
+        self.sunk_today = 0
+
+    def keep_abroad(self, holder: str, market: str, definition: str) -> None:
+        """``holder`` keeps ``definition`` in ``market``, away from home: it sells there like the market's own."""
+        if holder not in self.abroad.setdefault(market, []):
+            self.abroad[market] = sorted([*self.abroad[market], holder])
+        sellers = self.retail.setdefault((market, definition), [])
+        if holder not in sellers:
+            self.retail[(market, definition)] = sorted([*sellers, holder])
+
+    def local_retail(self, market: str, definition: str) -> list[str]:
+        """The market's own retail holders of ``definition`` (not those selling a load here from away)."""
+        return [holder for holder in self.retail.get((market, definition), ())
+                if _s(self.profiles[holder].get("settlement")) == market]
 
     # -- the book ---------------------------------------------------------------------------------------------------
+    def accounts(self, part: str) -> dict[str, dict[str, Any]]:
+        return self._accounts(part)
+
     def _accounts(self, part: str) -> dict[str, dict[str, Any]]:
         rows = self.book.get(part)
         if not isinstance(rows, dict):
@@ -98,6 +136,25 @@ class _Day:
         key = f"{_book.part_of(self.book, payer)}>{_book.part_of(self.book, payee)}"
         moved[key] = _int(moved.get(key)) + amount
 
+    def sink(self, payer: str, amount: int, name: str) -> None:
+        """Coin destroyed by name (a lost caravan's purse): the only coin the day takes out of the world."""
+        if amount <= 0:
+            return
+        row = self._row(payer)
+        have = _int(row.get(_book.CASH))
+        if have < amount:
+            raise _book.BookRefused(f"{payer} cannot pay {amount}: it holds {have}")
+        row[_book.CASH] = have - amount
+        ledger = self.book.setdefault(_book.LEDGER, {})
+        sunk = _d(ledger.get(_book.SUNK))
+        key = name.removeprefix(_book.SINK)
+        sunk[key] = _int(sunk.get(key)) + amount
+        ledger[_book.SUNK] = dict(sorted(sunk.items()))
+        moved = ledger.setdefault(_book.MOVED, {})
+        line = f"{_book.part_of(self.book, payer)}>sink"
+        moved[line] = _int(moved.get(line)) + amount
+        self.sunk_today += amount
+
     def counts(self, holder: str, market: str) -> dict[str, int]:
         row = self._row(holder)
         counts = row.setdefault(_book.COUNTS, {})
@@ -127,7 +184,7 @@ class _Day:
                 if holder == exclude or _int(self.counts(holder, market).get(definition)) <= 0:
                     continue
                 rate = self.margin(holder)
-                key = (refs[definition] * (F.K + rate), index, holder, definition)
+                key = (refs[definition] * (F.K + rate), index, holder, definition)  # the tax is the same for all
                 if best is None or key[:3] < best[:3]:
                     best = key
         return (best[3], best[2]) if best else None
@@ -142,6 +199,7 @@ class _Day:
         keeps (a maker's input) or uses (households). The units bought."""
         bought = 0
         spendable = self.cash(buyer) if budget is None else min(budget, self.cash(buyer))
+        tax_k = _int(_d(self.places.get(market)).get("tax_k"))
         while bought < units:
             pick = self.cheapest(market, definitions, refs, exclude=buyer)
             if pick is None:
@@ -149,14 +207,17 @@ class _Day:
             definition, seller = pick
             reference_k, rate = refs[definition], self.margin(seller)
             stock = _int(self.counts(seller, market).get(definition))
-            most = min(units - bought, stock, spendable * F.K * F.K // max(1, reference_k * (F.K + rate)) + 1)
-            while most > 0 and quotes.ask(reference_k, rate, most) > spendable:
+            most = min(units - bought, stock,
+                       spendable * F.K * F.K * F.K // max(1, reference_k * (F.K + rate) * (F.K + tax_k)) + 1)
+            while most > 0 and self._gross(quotes.ask(reference_k, rate, most), tax_k) > spendable:
                 most -= 1
             if most <= 0:
                 break
             price = quotes.ask(reference_k, rate, most)
-            self.pay(buyer, seller, price)
-            spendable -= price
+            tax = _laws.tax_on(price, tax_k)
+            self.pay(buyer, seller, price + tax)  # the buyer pays the gross; the seller passes the tax on
+            self.pay(seller, _book.treasury_of(market), tax)
+            spendable -= price + tax
             self.counts(seller, market)[definition] = stock - most
             if keep:
                 mine = self.counts(buyer, market)
@@ -164,10 +225,19 @@ class _Day:
             bought += most
         return bought
 
+    @staticmethod
+    def _gross(price: int, tax_k: int) -> int:
+        return price + _laws.tax_on(price, tax_k)
+
+    def reserve(self, market: str) -> int:
+        """What a market's treasury keeps: its watch's wages for some days (section 12)."""
+        place = _d(self.places.get(market))
+        return F.half_up(F.TREASURY_RESERVE_DAYS * _int(place.get("guards")) * _int(place.get("wage_k")), F.K)
+
     # -- the steps --------------------------------------------------------------------------------------------------
     def spoil_and_store(self, market: str) -> list[str]:
         """Spoilage, then storage over capacity (section 7). The groups that overflowed."""
-        holders = self.by_market.get(market, [])
+        holders = [*self.by_market.get(market, []), *self.abroad.get(market, [])]
         for holder in holders:
             counts = self.counts(holder, market)
             spoiling = self.remainders(holder, _book.SPOILING)
@@ -216,8 +286,9 @@ class _Day:
         place = _d(self.places.get(market))
         wage = max(1, _int(place.get("wage_k")))
         funded: dict[str, int] = {}
-        for holder in self.by_market.get(market, []):
-            wanted = _int(self.profiles[holder].get("positions"))
+        employers = [(holder, _int(self.profiles[holder].get("positions"))) for holder in self.by_market.get(market, [])]
+        employers.append((_book.treasury_of(market), _int(place.get("guards"))))  # its watch and clerks
+        for holder, wanted in employers:
             if wanted <= 0:
                 continue
             cash = self.cash(holder)
@@ -258,7 +329,7 @@ class _Day:
                 share = _int(_d(_d(_d(self.places.get(market)).get("shares_k")).get(definition)))
                 gap = sum(max(0, _int(_d(self.profiles[retail].get("share")).get(definition))
                               - _int(self.counts(retail, market).get(definition)))
-                          for retail in self.retail.get((market, definition), ()))
+                          for retail in self.local_retail(market, definition))
                 made = min(output, share or gap * F.K)
             accrued = self.remainders(holder, _book.ACCRUED)
             total = _int(accrued.get(definition)) + made
@@ -292,7 +363,7 @@ class _Day:
                 continue
             definition = _s(row.get("makes"))
             mine = self.counts(holder, market)
-            for retail in self.retail.get((market, definition), ()):
+            for retail in self.local_retail(market, definition):
                 have = _int(mine.get(definition))
                 if have <= 0 or definition not in refs:
                     break
@@ -321,7 +392,14 @@ class _Day:
         refs = self.references(market)
         accrued = self.remainders(account, _book.ACCRUED)
         out: dict[str, tuple[int, int]] = {}
+        received = set(_l(place.get("received")))
+        # What comes by caravan, households buy more of when their cash is above where it started and less when
+        # below (within half and double): the trade between markets balances itself.
+        means_k = max(F.RECEIVED_LEAST_K, min(F.RECEIVED_MOST_K, self.cash(account) * F.K
+                                              // max(1, _int(place.get("start_cash")))))
         for group, per_day in sorted(_d(place.get("demand_k")).items()):
+            if group in received:
+                per_day = _int(per_day) * means_k // F.K
             total = _int(accrued.get(group)) + _int(per_day)
             units = total // F.K
             accrued[group] = total % F.K
@@ -339,6 +417,26 @@ class _Day:
             excess = self.cash(holder) - _int(row.get("working"))
             if owner and excess > 0 and _book.part_of(self.book, owner):
                 self.pay(holder, owner, excess)
+        treasury = _book.treasury_of(market)
+        repairs = self.cash(treasury) - self.reserve(market)
+        if repairs > 0:  # what it raised over its reserve it spends on repairs: wages to its households
+            self.pay(treasury, _book.households_of(market), repairs)
+
+    def factions_spend(self) -> None:
+        """A faction's treasury (customs) spends all it holds on its markets: paid to their households by their size,
+        the remainder to the first; one with no market keeps it."""
+        for treasury in _laws.faction_treasuries(self.model):
+            faction = treasury.removeprefix(_laws.FACTION_TREASURY)
+            markets = [sid for sid in sorted(self.places) if _s(_d(self.places[sid]).get("faction")) == faction]
+            cash = self.cash(treasury)
+            if not markets or cash <= 0:
+                continue
+            sizes = {sid: max(1, _int(_d(self.places[sid]).get("households"))) for sid in markets}
+            total = sum(sizes.values())
+            parts = {sid: cash * sizes[sid] // total for sid in markets}
+            parts[markets[0]] += cash - sum(parts.values())
+            for sid in markets:
+                self.pay(treasury, _book.households_of(sid), parts[sid])
 
     def count(self, market: str, day: int, met: Mapping[str, tuple[int, int]], over: list[str],
               notable: list[dict[str, Any]]) -> None:
@@ -365,9 +463,11 @@ class _Day:
 
     def day(self, day: int) -> None:
         before = self.coin()
+        self.sunk_today = 0
         markets = sorted(self.places)
         counters = _d(self.book.get(_book.COUNTERS))
         notable: list[dict[str, Any]] = []
+        caravans.settle(self, day, notable)
         yesterday_over = {market: [_s(group) for group in _l(_d(counters.get(market)).get("over"))] for market in markets}
         over = {market: self.spoil_and_store(market) for market in markets}
         staffed = {market: self.staff(market) for market in markets}
@@ -378,25 +478,41 @@ class _Day:
         for market in markets:
             self.payroll(market, staffed[market])
         met = {market: self.demand(market) for market in markets}
+        caravans.depart(self, day, notable)
         for market in markets:
             self.draws(market)
+        self.factions_spend()
         for market in markets:
             self.count(market, day, met[market], over[market], notable)
         after = self.coin()
         ledger = self.book.setdefault(_book.LEDGER, {})
         rows = [row for row in _l(ledger.get(_book.DAYS)) if _int(_d(row).get("day")) > day - F.LEDGER_DAYS]
-        rows.append({"day": day, "before": before, "after": after, "minted": 0, "sunk": 0, "in": 0, "out": 0,
-                     "shortages": sum(1 for market in markets for units, bought in met[market].values()
-                                      if units and bought * F.K < units * F.SHORTAGE_MET_K)})
+        rows.append({"day": day, "before": before, "after": after, "minted": 0, "sunk": self.sunk_today, "in": 0,
+                     "out": 0, "shortages": sum(1 for market in markets for units, bought in met[market].values()
+                                                if units and bought * F.K < units * F.SHORTAGE_MET_K)})
         ledger[_book.DAYS] = rows
+        trips = _d(ledger.get(caravans.TRIPS))  # every caravan's fate so far, and departures by route
+        for row in notable:
+            kind = _s(row.get("kind"))
+            if kind.startswith("caravan_"):
+                trips[kind] = _int(trips.get(kind)) + 1
+                if kind == "caravan_departed":
+                    by_route = _d(trips.get("routes"))
+                    by_route[_s(row.get("route"))] = _int(by_route.get(_s(row.get("route")))) + 1
+                    trips["routes"] = dict(sorted(by_route.items()))
+        if trips:
+            ledger[caravans.TRIPS] = dict(sorted(trips.items()))
         kept = [row for row in _l(self.book.get(_book.NOTABLE)) if _int(_d(row).get("day")) > day - F.NOTABLE_DAYS]
-        self.book[_book.NOTABLE] = kept + notable
+        # Caravans that set out and arrive are counted (above); the story keeps the ones lost or turned back.
+        self.book[_book.NOTABLE] = kept + [row for row in notable if _s(row.get("kind")) not in caravans.ROUTINE]
         self.book[_book.LAST_DAY] = day
 
 
-def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to_day: int) -> dict[str, Any]:
-    """The book after the days ``from_day`` to ``to_day``, one at a time (pure: ``book`` is not changed)."""
-    run = _Day(model, book)
+def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to_day: int,
+            conditions: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """The book after the days ``from_day`` to ``to_day``, one at a time, the routes standing as ``conditions`` say
+    throughout (pure: ``book`` is not changed)."""
+    run = _Day(model, book, conditions)
     for day in range(from_day, to_day + 1):
         run.day(day)
     return run.book
@@ -416,10 +532,13 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     today = after // MINUTES_PER_DAY
     if not book or not model or not isinstance(last, int) or today <= last:
         return [], []
-    moved = advance(model, book, last + 1, today)
+    world_model = _d(_sections.world_model_of(simulation))
+    moved = advance(model, book, last + 1, today, _routes.conditions(simulation, world_model, model))
+    convoys = _d(moved.get(_book.CARAVANS))
     return [EconomyAdvanced(from_day=last + 1, to_day=today, holders=_changed(book, moved, _book.HOLDERS),
                             households=_changed(book, moved, _book.HOUSEHOLDS),
                             treasuries=_changed(book, moved, _book.TREASURIES),
+                            caravans=convoys if convoys != _d(book.get(_book.CARAVANS)) else None,
                             counters=_d(moved.get(_book.COUNTERS)), ledger=_d(moved.get(_book.LEDGER)),
                             notable=[_d(row) for row in _l(moved.get(_book.NOTABLE))])], []
 

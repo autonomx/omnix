@@ -71,7 +71,8 @@ def test_derivation_gives_each_settlement_its_markets_and_holders() -> None:
     assert (ham["size"], ham["households"]) == ("hamlet", 20)
     assert set(ham["accept"]) == {"food", "drink", "fuel", "metal", "stone"}  # a mine in its region
     assert set(town["accept"]) == {"food", "drink", "fuel", "cloth", "tools", "medicine", "luxury"}
-    assert "holder:town:food" in world["providers"] and world["providers"]["holder:town:food"]["always_present"]
+    stall = world["providers"]["holder:town:food"]
+    assert stall["stands"] is True and stall["location_id"] == "town"  # at the market place, with no one to be there
     assert world["item_definitions"]["goods:food"]["kind"] == "goods"
     assert world["item_definitions"]["goods:food"]["gear"]["kind"] == "goods"
     assert "animals:town" in world["providers"] and "animals:ham" not in world["providers"]  # none in a hamlet
@@ -216,6 +217,20 @@ def test_buying_grain_takes_the_stalls_stock_and_pays_its_account() -> None:
     assert back.delta_copper < -purse.delta_copper  # buying and selling straight back loses the spread
     final, _ = reduce(after, sold.changes)
     assert B.balanced(_book(final), _purse(final))
+
+
+def test_a_markets_stalls_stand_at_its_market_place_not_in_an_inn() -> None:
+    """The production golden's turn: "buy a drink" in the starter town's tavern bought a cask of the market's."""
+    doc = _document()
+    inn = "location:test:inn"
+    doc["simulation_state"]["world_model"]["locations"][inn] = {
+        "name": "Inn", "region_id": doc["simulation_state"]["world_model"]["locations"][CITY].get("region_id"),
+        "land": {"kind": "building", "settlement": CITY}}
+    in_inn = reduce(doc, [c.LocationChanged(location_id=inn, location_name="Inn")])[0]
+    assert not [row for row in trade.sellers_here(in_inn["simulation_state"])
+                if row["provider_id"].startswith(("holder:", "animals:"))]
+    at_market = reduce(doc, [c.LocationChanged(location_id=CITY, location_name="Valecourt")])[0]
+    assert f"holder:{CITY}:food" in {row["provider_id"] for row in trade.sellers_here(at_market["simulation_state"])}
 
 
 def test_carrying_limits_trade_goods_by_hand() -> None:

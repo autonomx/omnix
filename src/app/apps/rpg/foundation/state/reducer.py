@@ -62,6 +62,8 @@ from .changes import (
     MarketGoodsMoved,
     EconomyAdvanced,
     HolderOpened,
+    CaravanSpared,
+    LicenceBought,
     WaysideCardAdded,
     EncounterOpened,
     EncounterAdvanced,
@@ -459,6 +461,21 @@ def _holder_opened(book: dict[str, Any], change: HolderOpened) -> dict[str, Any]
     return _book.transfer(book, change.funded_by, change.holder_id, change.amount) if change.amount else book
 
 
+def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, Any]:
+    row = (book.get(_book.CARAVANS) or {}).get(change.caravan_id)
+    if not isinstance(row, dict) or row.get("state") not in {"travelling", "waiting", "returning"}:
+        raise ChangeRejected(f"{change.caravan_id} is not on the road")
+    return _book.with_record(book, _book.CARAVANS, change.caravan_id, {**row, "loss_day": None, "wait_loss": None,
+                                                                         "spared": True})
+
+
+def _licence_bought(book: dict[str, Any], change: LicenceBought) -> dict[str, Any]:
+    held = [str(sid) for sid in book.get(_book.LICENCES) or () if isinstance(sid, str)]
+    if change.settlement_id in held:
+        raise ChangeRejected(f"the hero already holds {change.settlement_id}'s licence")
+    return {**book, _book.LICENCES: sorted([*held, change.settlement_id])}
+
+
 def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
     book = writer.get(_ECONOMY)
     if not isinstance(book, dict):
@@ -471,6 +488,8 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
                        (_book.TREASURIES, change.treasuries)):
         if rows:
             out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
+    if change.caravans is not None:
+        out[_book.CARAVANS] = copy_state(change.caravans)
     out[_book.COUNTERS] = copy_state(change.counters)
     out[_book.LEDGER] = copy_state(change.ledger)
     out[_book.NOTABLE] = copy_state(change.notable)
@@ -715,6 +734,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _economy_advanced(writer, change)
     elif isinstance(change, HolderOpened):
         _book_moved(writer, lambda book: _holder_opened(book, change))
+    elif isinstance(change, CaravanSpared):
+        _book_moved(writer, lambda book: _caravan_spared(book, change))
+    elif isinstance(change, LicenceBought):
+        _book_moved(writer, lambda book: _licence_bought(book, change))
     elif isinstance(change, TradeRemembered):
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,

@@ -1201,8 +1201,83 @@ Q-46 to Q-48).
 3. **Roads and trade:** routes, caravans and their life (capacity, travel purse, scheduled losses including waiting
    and the return), owners' will, blocked routes, the caravan encounter; the trade-dependent self-sufficiency table
    (section 6); trade runs.
+
+   **As built (phase 3, 2026-12-10):**
+   - `rules/economy/routes.py` derives the routes with the profile (`world_model.economy.routes`): the shortest way
+     along the world's roads from one settlement's places to another's through no third settlement, its days (a
+     started day for each day of road), regions and roads. `conditions` reads how each stands once a turn: danger
+     (the highest creature pressure of its regions), open (a road marked `blocked` or `locked`, or a creature
+     pressure at 90 or more, closes it) and journeys a week by the origin region's `trade_access` (2 at 50).
+   - `rules/economy/caravans.py`: section 10's life, in the day's steps 2 and 8. A caravan is an account in the
+     book's `caravans` part (its travel purse); its loss days are rolled at departure for each stage (`go`, `wait`,
+     `return`); a lost one's purse is sunk as `caravan_lost`, the day's row in the ledger showing it. `CaravanSpared`
+     is new.
+   - The caravan encounter: others' fight of people against creatures, met on a road a caravan travels that day,
+     is that caravan, told with its load and destination; helping its people win spares it, and its owner pays a
+     tenth of its load's cost from its account. A fight of people against people is no caravan.
+   - A loaded hero is a target: a load's worth at base prices raises a hostile band's chance (doubled at 500) and
+     adds to what the toll is a fifth of.
+   - Where it differs from the text above:
+     - **owner:** the origin's retail holder of the good's group. It takes its own stock above its share and buys
+       the rest from the origin's makers' kept stock at the wholesale price, so the origin's stalls stay at their
+       targets; "held there above 1.5 times the target" reads storage held (makers' kept stock included);
+     - **arrival:** the destination's stalls pay unit by unit at the wholesale share as the load fills the market,
+       not all at the shortage price read before;
+     - **self-sufficiency:** a settlement with no route keeps phase 2's rule. A town or a city makes at least its
+       demand less what its villages and hamlets spare it, each sharing its surplus among the towns it reaches, so
+       it buys all they spare and is not starved where the map has too few villages;
+     - **goods received by route:** a village or hamlet uses what a neighbour makes only as far as the staples it
+       spares the towns pay for (`TRADE_BALANCE_K`). Its households buy those goods by their cash against where it
+       started, from a quarter to four times (`RECEIVED_*_K`), which keeps trade from draining one side;
+     - **departures** go round the routes, starting one further each day, so no road always fills a shortage first;
+     - **outgoing flow** (section 9's target) is counted in the ledger by route but not yet added to targets;
+     - **notable moves** keep lost and turned-back caravans; departures and arrivals are counted in the ledger;
+     - the hero buys from the stalls present; a caravan owner's unsold load counts in the market's supply (prices
+       read it) but is sold to households only.
+   - The simulation's "villages feed a town" scenario runs a town and three villages a year with one road at danger
+     60: about 1,000 caravans, every route used, losses only there, every band held. "Caravan losses by danger"
+     checks section 10's scale (14% and 7% at danger 80 over 6 days).
 4. **Law and public finances:** levies, customs posts, licences, bans, embargoes, monopolies; treasury positions,
    and treasuries spending on wages, repairs and caravans.
+
+   **As built (phase 4, 2026-12-10):**
+   - `rules/economy/laws.py` keeps the closed list of kinds. A world writes its rows in `economy.laws` (each in a
+     settlement's `place` or a `region`; `world_play_sections.EconomyLaw`), folded into the world model as
+     `economy_laws`. At derivation (`markets.derive`) each row is checked against the markets, a row that doesn't
+     hold is dropped, and the rest become the profile's `laws`. A world that writes none has a 5% market tax in every
+     town and city. A market's faction is the group of its `watch` row, kept on its place.
+   - **Market tax:** every retail sale in the day (households' and makers' buying) pays the gross, and the seller
+     passes the tax to the market's treasury. The hero's price for market goods includes it; the trade line says
+     how much of it is the tax, and the holder passes it on in the trade's `MarketGoodsMoved`.
+   - **Treasuries:** a taxing market's treasury employs its watch and clerks (`guards`: 1% of households) like a
+     holder, staffed from the labour pool and paid with the payroll. It starts with 30 days of their wages and keeps
+     60; over that it pays for repairs (to its households) at the day's draws. A faction's treasury (customs) spends
+     all it holds on its markets' households by their size, or keeps it if it has none. Where a route needs guards,
+     the origin's treasury pays them when what it holds over its reserve covers them, else the owner does.
+   - **Customs:** a caravan pays at departure for each region its route enters other than its origin's, on its
+     load's worth at base prices, to `treasury:<faction>`. The hero pays on arrival at a place in another region
+     with a customs law (`laws.hero_customs`, from `session/turn/travel._leg`), on the trade goods carried.
+   - **Ban:** the good is taken out of the market at derivation (no stall, no demand, no caravan); selling it to a
+     holder there is refused as banned. **Monopoly:** only its holder deals the good there, and no other owner's
+     caravan carries it there. **Embargo:** no caravan runs between the two factions' markets.
+   - **Licence:** bought from the market's clerk with the hero's first trade of its goods there, refused when the
+     purse can't cover it; kept in the book's `licences` (`LicenceBought`, new).
+   - Where it differs from the text above:
+     - the clerk is a phrase, not a provider: the licence is bought with the trade, not offered on its own, and it
+       never runs out;
+     - customs posts are not their own wayside yet; the hero pays on arrival, and what the purse can't cover is
+       waved through until smuggling (section 15) gives the choice to declare or smuggle;
+     - a caravan pays customs once, going out; its return pays none;
+     - laws changing with a faction's fortunes (`war_levy`, `trade_war`) wait for phase 6's events, and the Law
+       setting for phase 8;
+     - treasuries run no caravans of their own; bounties come with phase 5;
+     - World Forge has no editor for the laws yet: a world writes them in its canon, and the editor keeps them.
+   - Found by the production golden and fixed here (phase 2's): a market's stalls and animal seller stood anywhere in
+     their settlement, so "buy a drink" in an inn bought the market's cask. They now stand at the market place
+     (`stands`), the provisions stall alone serving anywhere in the settlement, and the derived drink and medicine
+     goods are named as wares ("Cask of drink", "Crate of medicine").
+   - The simulation reports what each world levied and holds a new band: in a healthy world every taxing market's
+     treasury ends able to pay a day of its watch. All bands held.
 5. **Livelihoods:** work, hauling contracts, bounties from treasuries, gathering; crafting.
 6. **The living economy:** seasons, market days, fairs, events; the economic story (writers told, shortage quests
    with limits, the game master's events, aged price rumours).
