@@ -65,3 +65,7 @@ def test_an_answer_cut_off_inside_its_words_closes_its_quote_within_the_scenes_l
     scene, words = _scene('He leans in. "' + "word " * 600)
     assert len(scene) <= MAX_SCENE and scene.endswith('"')
     assert words.startswith("word word")
+    # Cut just before a quote opens: nothing is left open, so nothing is closed.
+    opened = 'He nods. "Fine." ' + "x" * (MAX_SCENE - 18) + ' "and then'
+    scene, _ = _scene(opened)
+    assert len(scene) <= MAX_SCENE and scene.count('"') == 2 and scene.endswith("x")

@@ -105,15 +105,20 @@ def test_the_scenes_visible_response_and_what_the_event_stores() -> None:
         {"speaker_id": "npc:static", "start": 0, "end": 40}]}}).get("voices") is None
 
 
-def test_links_keep_the_spans_a_turn_holds_and_add_the_narrators() -> None:
-    from app.apps.rpg.narration.lore_links import note, with_links
+def test_links_keep_the_spans_a_turn_holds_and_find_noted_quotes_only_when_it_holds_none() -> None:
+    from app.apps.rpg.narration.lore_links import note, taken_quotes, with_links
 
-    held = {"speaker_id": "npc:static", "start": 37, "end": 49}
-    note('<<npc:oren|"Close the door.">>')
-    document = {"simulation_state": {"present_npc_state": {"present_npc_ids": ["npc:oren", "npc:static"]}}}
-    linked = with_links({"narration": SCENE + ' "Close the door."', "voices": {"narration": [held]}}, document)
-    spans = linked["voices"]["narration"]
-    assert spans[0] == held and spans[-1]["speaker_id"] == "npc:oren"
+    document = {"simulation_state": {"present_npc_state": {"present_npc_ids": ["npc:mira", "npc:oren"]}}}
+    # The hero says the same words first: the span the writer's mark was placed at is the quote, never the hero's.
+    text = 'You say "No." Mira frowns. "No."'
+    held = {"speaker_id": "npc:mira", "start": 27, "end": 32}
+    note('You say "No." Mira frowns. <<npc:mira|"No.">>')
+    linked = with_links({"narration": text, "voices": {"narration": [held]}}, document)
+    assert linked["voices"]["narration"] == [held] and taken_quotes() == ()
+    # An older response holding no spans has its noted quote found by its words.
+    note('Oren looks up. <<npc:oren|"Close the door.">>')
+    linked = with_links({"narration": 'Oren looks up. "Close the door."'}, document)
+    assert linked["voices"]["narration"] == [{"speaker_id": "npc:oren", "start": 15, "end": 32}]
 
 
 def test_the_writers_quote_marks_are_kept_in_the_block_and_checked() -> None:
@@ -170,6 +175,12 @@ def test_a_repair_finds_each_quote_again_in_the_repaired_text() -> None:
     assert repaired[quote["start"]:quote["end"]] == '"Close the door."'
     assert "quotes" not in _reanchored(block, "Oren looks up.")
     assert _reanchored(block, text) is block.metadata
+    # The same words said earlier in the block are never taken for the quote.
+    said = 'You say "No."   Mira frowns. "No."'
+    repaired = 'You say "No." Mira frowns. "No."'
+    (quote,) = _reanchored(_writer_block(said, [{"speaker_id": "npc:mira", "start": 29, "end": 34}]),
+                           repaired)["quotes"]
+    assert (quote["start"], quote["end"]) == (27, 32)
 
 
 def test_a_committed_answer_is_adopted_as_the_event_stored_it() -> None:

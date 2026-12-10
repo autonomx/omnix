@@ -185,7 +185,8 @@ def _scene(written: str) -> tuple[str, str]:
     if written.count('"') % 2 or written.count("“") > written.count("”"):
         # Cut off inside their words (the token budget): what they said so far is still theirs, its quote closed
         # within the scene's length.
-        written = written[: MAX_SCENE - 1] + '"'
+        written = written[: MAX_SCENE - 1]
+        written += '"' if written.count('"') % 2 else "”" if written.count("“") > written.count("”") else ""
     quoted = [part.strip() for part in _QUOTED.findall(written) if part.strip()]
     if not quoted:
         words = written.strip('"“”').strip()[:MAX_LINE]

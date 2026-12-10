@@ -194,10 +194,13 @@ def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None) -
     if not isinstance(document, Mapping):
         return dict(visible)
     simulation = _d(_sections.simulation_state_of(document))
-    # Spans the turn already holds (a person's answer, marked by the code; scene-prose.md, 2) are kept, and the
-    # narrator's marked quotes are added to them.
+    # Spans the turn already holds (a person's answer, marked by the code, and the writer's marks placed where each
+    # was written; scene-prose.md, 2) are its quotes. Only a response holding none has its noted marks found by their
+    # words, which could pick the same words said earlier (by the hero, say). The marks are taken either way, so one
+    # response's never reach the next.
     held = [dict(span) for span in _l(_d(visible.get("voices")).get("narration")) if isinstance(span, Mapping)]
-    found = voices(_s(visible.get("narration")), simulation, taken_quotes())
+    noted = taken_quotes()
+    found = [] if held else voices(_s(visible.get("narration")), simulation, noted)
     merged = {(span.get("start"), span.get("end")): span for span in [*held, *found]}
     return {**dict(visible), "links": visible_links(visible, simulation, taken()),
             "voices": {"narration": sorted(merged.values(), key=lambda span: int(span.get("start") or 0))}}

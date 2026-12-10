@@ -316,7 +316,12 @@ def _reanchored(block: NarrativeBlock, text: str) -> Mapping[str, Any]:
         if not (isinstance(start, int) and isinstance(end, int) and 0 <= start < end <= len(block.text)):
             continue
         words = _WHITESPACE.sub(" ", block.text[start:end]).strip()
-        found = text.find(words, at) if words else -1
+        # Where it falls in the text as the repair collapses it: searched from there first, so the same words said
+        # earlier in the block (the hero's "No." before theirs) are never taken for it.
+        near = len(_WHITESPACE.sub(" ", _LABEL_PREFIX.sub("", block.text[:start])).lstrip())
+        found = text.find(words, max(at, near)) if words else -1
+        if found < 0 and words:
+            found = text.find(words, at)
         if found < 0:
             continue
         kept.append({**quote, "start": found, "end": found + len(words)})
