@@ -34,6 +34,7 @@ class FightEffect:
     heal: int = 0
     hinder: int = 0  # taken from the target's blows
     hinder_turns: int = 0
+    reach: str = ""  # "melee" or "ranged"; "" fights at the reach of the weapon in hand (combat.md, part 3)
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -135,8 +136,14 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[State
 def in_fight(ability: Mapping[str, Any]) -> FightEffect:
     """What the ability's effect operations do in a fight."""
     strikes, damage, accuracy, heal, hinder, turns = False, 0, 0, 0, 0, 0
+    authored = ability.get("range")  # an author's range wins (combat.md, part 3)
+    reach = (_s(authored) if _s(authored) in {"melee", "ranged"}
+             else ("melee" if authored <= 2 else "ranged") if isinstance(authored, int) and not isinstance(authored, bool)
+             else "")
     for op in map(_d, _l(ability.get("effect_ops"))):
         kind, amount, check = _s(op.get("op")), int(op.get("amount") or 0), _s(op.get("check"))
+        if not reach and check in {"melee_attack", "ranged_attack"}:
+            reach = check.removesuffix("_attack")
         if kind == "resource_delta" and _s(op.get("resource")) == "hp":
             if _s(op.get("target")) in {"target", "enemy"} and amount < 0:
                 strikes, damage = True, damage + math.ceil(-amount / DAMAGE_PER_BONUS)
@@ -147,7 +154,7 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
         elif kind == "modify_next_check" and check.startswith("enemy") and amount < 0:
             hinder, turns = hinder - amount, max(turns, int(op.get("duration_turns") or 1))
     return FightEffect(strikes=strikes, damage_bonus=damage, accuracy_bonus=accuracy, heal=heal, hinder=hinder,
-                       hinder_turns=turns)
+                       hinder_turns=turns, reach=reach)
 
 
 @dataclass(frozen=True)

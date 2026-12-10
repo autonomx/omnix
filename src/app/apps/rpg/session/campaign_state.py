@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 34
+CURRENT_SCHEMA_VERSION = 35
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -516,6 +516,14 @@ def _to_v32_party_bond(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_party_bond(document)
 
 
+def _to_v35_fight_distance(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 35 (docs/rpg/design/combat.md, part 3): an open fight's foes stand beside every party member standing
+    (``upgrades/fight_distance.py``)."""
+    from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
+
+    return upgrade_fight_distance(document)
+
+
 def _to_v34_party_growth(document: dict[str, Any]) -> dict[str, Any]:
     """Version 34 (docs/rpg/design/party.md, step 4): each member has a level, the hero's less one
     (``upgrades/party_growth.py``)."""
@@ -565,6 +573,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (32, _to_v32_party_bond),
     (33, _to_v33_party_road),
     (34, _to_v34_party_growth),
+    (35, _to_v35_fight_distance),
 )
 
 

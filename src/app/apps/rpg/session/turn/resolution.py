@@ -306,8 +306,10 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         planned = planned.model_copy(update={"mechanic": "wayside", "reason": "strike"})  # joins others' fight
         mechanic = "wayside"
     if mechanic == "fight":
-        turn = fight(simulation, action={"flee": "flee", "defend": "defend", "sneak": "sneak", "persuade": "parley",  # type: ignore[arg-type]
-                                         "intimidate": "parley", "pay": "pay"}.get(planned.reason, "attack"),
+        moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)
+        turn = fight(simulation, action=moved or {"flee": "flee", "defend": "defend", "sneak": "sneak",  # type: ignore[arg-type]
+                                                  "persuade": "parley", "intimidate": "parley",
+                                                  "pay": "pay"}.get(planned.reason, "attack"),
                      target_ref=planned.target_id, turn_key=str(next_turn(session).turn_count),
                      parley="intimidate" if planned.reason == "intimidate" else "persuade", weakness=slots.weakness)
         if turn is None:
@@ -554,7 +556,7 @@ def _camp_attacked(session: Mapping[str, Any], rested: Any) -> Resolution | None
     woke, _ = reduce(dict(session), slept)
     watcher, noticed = watch_notices(simulation, turn_key=turn_key)
     opened, said, fought = wayside.open_encounter(_d(_sections.simulation_state_of(woke)), card, turn_key=turn_key,
-                                                  camp=True, surprised=not noticed)
+                                                  camp=True, surprised=not noticed, seen_first=noticed)
     first = (f"In the night {watcher} sees them coming and wakes you: you are up and ready." if noticed
              else "In the night they fall on your camp while you sleep.")
     later = [TimeAdvanced(ticks=-(-fought // MINUTES_PER_TICK), minutes=fought)] if fought else []

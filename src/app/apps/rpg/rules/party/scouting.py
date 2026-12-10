@@ -56,14 +56,14 @@ def go_around(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[st
 
 def meet(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str], int]:
     """Going on into what was spotted: it starts as it would have (a road creature confronts the hero; a wayside
-    card opens), the hero choosing first."""
+    card opens), the hero choosing first, and no foe beside the party (combat.md, part 3)."""
     from app.apps.rpg.rules import wayside
     from app.apps.rpg.rules.combat.fight import fight
 
     row = spotted(simulation)
     cleared: list[StateChange] = [EncounterSpotted()]
     if _s(row.get("foe")):
-        met = fight(simulation, action="confront", target_ref=_s(row["foe"]), turn_key=turn_key)
+        met = fight(simulation, action="confront", target_ref=_s(row["foe"]), turn_key=turn_key, seen_first=True)
         if met is not None and not met.refused:
             return [*cleared, *met.changes], met.lines, met.minutes
     card_id = _s(row.get("card_id"))
@@ -72,7 +72,7 @@ def meet(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateCha
     if card is None:
         return cleared, [f"{_s(row.get('what')) or 'What waited here'} is gone from the road."], 0
     left, left_lines = wayside.passed(simulation)
-    opened, said, minutes = wayside.open_encounter(simulation, card, turn_key=turn_key)
+    opened, said, minutes = wayside.open_encounter(simulation, card, turn_key=turn_key, seen_first=True)
     return [*cleared, *left, *opened], [*left_lines, *said], minutes
 
 

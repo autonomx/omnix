@@ -89,6 +89,9 @@ class ReadingSlots(BaseModel):
     # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way; or goes around what
     # a scout spotted ahead (party.md, 3).
     wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on", "go_around"] = ""
+    # How the hero moves in a fight (combat.md, part 3): closes on a foe without a blow, charges it, or falls back with
+    # the party, still fighting. Unset is a plain blow or a shot.
+    fight_move: Literal["", "close_in", "charge", "fall_back"] = ""
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

@@ -208,7 +208,8 @@ one-turn target and a guard order first: `front`, `ranged`, `protector` (guards 
 hero, and strikes whoever attacks the ward) and `keeps_back` (guarding, +2 defence; strikes only what came for
 them). `support` waits for a heal on the companion path (party.md section 5's ability picks). One guard rule
 (`guard_of`) serves both sides in initiative order, once a blow. The leader (`leader`) is the one marked `leads`,
-else `leader`, else the highest level. Until distance is built, `nearest` is the first of the party standing.
+else `leader`, else the highest level. `nearest` is the first party member beside the foe (part 3), else the first
+of the party standing.
 
 ### 2. Morale: foes break, people surrender
 
@@ -324,6 +325,29 @@ fight's experience now make their creatures fearless or switch nerve off, since 
   unengaged and shoots.
 - **Breaking away** gets +5 when no foe is engaged with any member of the party.
 - **Readings:** "charge", "fall back", "close in" and "shoot". The grid keeps its own commands.
+
+**Part 3 built (2026-12-10, `rules/combat/distance.py`):** each foe's row keeps `engaged`; those fighting beside the
+hero for a turn of the road (`ally`) stand outside it, as before. A fight starts by `distance.begin`: each foe beside
+its tactics' target, no one when the party saw it first (a scout ahead met, a watch that woke the camp), a ranged foe
+never, and a foe the hero opened on with a melee blow beside the hero too. A ranged foe is one whose definition's
+`attack` is `ranged` or whose tags say `ranged`; a person is one whose name or role is a shooter's (archer,
+crossbowman...), and a band's strangers now bring their role into the fight for it. A member or a melee foe whose
+target is not beside them spends the turn closing (`engage` in the log: "The Troll closes on you."), a foe leaving
+its other engagements; a `keeps_back` member strikes only a foe beside them. A melee blow, or an ability whose reach
+is melee, at a foe not beside the hero is refused in the game's words with no turn taken; with no foe named, the
+hero's blow goes to one beside them. A ranged blow by anyone engaged takes the named term `Engaged` −2. An ability's
+reach is its author's `range` (`melee`, `ranged`, or a number: up to 2 is melee), else its `melee_attack` or
+`ranged_attack` check, else the weapon in hand's (`FightEffect.reach`). `close_in`, `charge` (+1 damage; defence −2
+until the hero's next turn; a plain blow when already beside the foe; refused with a weapon that shoots) and
+`fall_back` (parting blows at disadvantage from each foe beside someone, at the hero if beside them, else the first
+beside it) are fight actions; outside a fight, closing in or charging opens the fight as an attack. Breaking away
+gets +5 when no foe stands beside any of the party, and draws parting blows only from those beside someone. The
+reading is the slot `fight_move` (`close_in`, `charge`, `fall_back`) on an attack, in intent prompt version 15;
+"shoot" is a plain attack. On the grid the hero's reach is measured on the squares (`tactical.py`: a melee weapon's
+own `range`, a polearm's 2, through `distance.melee_reach`), and a blow landed there stands the hero beside its
+target; foes still close by the text rule, a limit until the grid moves them itself. Document version 35 stands an
+open fight's foes beside every party member standing. Thrown weapons, bombs and condition cures wait for the gear
+lane's item kinds and for something that inflicts the conditions.
 
 ### What the narrator is told
 

@@ -52,6 +52,13 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         if entry.get("held"):
             return f"{who} holds {'firm' if person else 'its ground'}."
         return f"{who} throws down their weapon and yields." if person else f"{who} loses its nerve."
+    if kind == "engage":  # one closes on another (combat.md, part 3)
+        target = _name(combat_state, safe_str(entry.get("target_id")), subject=False)
+        if entry.get("charge"):
+            return f"{who} {'charge' if who == 'You' else 'charges'} {target}."
+        return f"{who} {'close' if who == 'You' else 'closes'} on {target}."
+    if kind == "fall_back":
+        return "You fall back together, out of reach."
     if kind == "target":  # a foe's tactics turn it on someone new (combat.md, part 1)
         return f"{who} turns on {_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "foe_call":
@@ -114,12 +121,15 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
         lines.append(f"You try to break away, but {foe_names or 'your foe'} cuts you off.")
     elif reason == "combat_defended":
         lines.append("You raise your guard.")
+    elif reason == "combat_fell_back":  # the parting blows first, then the party clear of every foe
+        lines.extend(_blow(combat_state, safe_dict(blow)) for blow in safe_list(combat_result.get("parting_blows")))
     elif reason == "combat_ability":
         lines.append(f"You use {safe_str(combat_result.get('ability')) or 'an ability'}.")
         if safe_int(combat_result.get("healed"), 0) > 0:
             lines.append(f"You recover {safe_int(combat_result.get('healed'), 0)} health.")
         if safe_str(combat_result.get("hindered_id")):
             lines.append(f"{_name(combat_state, safe_str(combat_result.get('hindered_id')), subject=True)} is hindered.")
+    lines.extend(_act(combat_state, safe_dict(entry)) for entry in safe_list(combat_result.get("moved")))
     if combat_result.get("hit") is not None:
         lines.append(_blow(combat_state, combat_result))
     lines.extend(_act(combat_state, safe_dict(entry)) for entry in safe_list(combat_result.get("hero_after")))

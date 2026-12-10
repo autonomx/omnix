@@ -387,10 +387,11 @@ def _seller(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str, Any
 
 
 def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, turn_key: str, camp: bool = False,
-                   surprised: bool = False) -> tuple[list[StateChange], list[str], int]:
+                   surprised: bool = False, seen_first: bool = False) -> tuple[list[StateChange], list[str], int]:
     """A drawn card met where the hero stands: its strangers here, and for a hostile band its fight, barring the way
     with its toll asked (the hero chooses first). At a ``camp`` (Q-184) the band comes to fight, asking nothing, and a
-    party caught asleep (``surprised``) takes its first blows. The changes, what the narrator is told, and the
+    party caught asleep (``surprised``) takes its first blows; one that saw it coming (``seen_first``: a scout ahead,
+    a ready watch) starts with no foe beside it (combat.md, part 3). The changes, what the narrator is told, and the
     fight's minutes."""
     from app.apps.rpg.rules.combat.fight import fight, person_in_fight
 
@@ -437,9 +438,11 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     minutes = 0
     if shape == "hostile" and persons:
         toll = 0 if camp else toll_for(simulation)
-        band = tuple(person_in_fight(npc_id, {"name": _s(person.get("name"))}, rank=band_rank(level))
+        band = tuple(person_in_fight(npc_id, {"name": _s(person.get("name")), "role": _s(person.get("role"))},
+                                     rank=band_rank(level))
                      for npc_id, person in persons)
-        met = fight(simulation, action="confront", turn_key=turn_key, band=band, toll=toll, surprised=surprised)
+        met = fight(simulation, action="confront", turn_key=turn_key, band=band, toll=toll, surprised=surprised,
+                    seen_first=seen_first)
         if met is not None and not met.refused:
             encounter["combat_id"] = _s(_d(met.report.get("combat_state")).get("encounter_id"))
             lines += [*([f"They want {toll} copper to let you pass."] if toll else []), *met.lines]

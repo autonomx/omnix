@@ -113,7 +113,10 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, _seen: frozenset[str
         first = next((foe for foe in living_enemy_ids(dict(combat)) if _s(rows[foe].get("definition_id")) == kind), "")
         if first and first != actor_id and first not in _seen:
             chosen = foe_target(combat, first, _seen=_seen | {actor_id})
-    return chosen if chosen in party else party[0]
+    if chosen in party:
+        return chosen
+    beside = [member for member in map(_s, _l(actor.get("engaged"))) if member in party]
+    return beside[0] if beside else party[0]  # nearest: one beside it (combat.md, part 3), else the first standing
 
 
 def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
