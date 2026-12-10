@@ -17,6 +17,10 @@ from app.apps.rpg.rules.interactions import gear, gear_items, gear_properties
 BARE_HANDS = {"damage_min": 1, "damage_max": 1, "accuracy_bonus": 0, "range": 1}
 _SUMMED = ("armor", "accuracy_bonus", "defense_bonus", "initiative_bonus", "stealth_penalty")
 _WEAPON_ONLY = ("damage_min", "damage_max", "range", "armor_pierce")
+FOCUS_MANA = 10  # a focus held in the tool slot raises mana's factor by a tenth (section 6)
+# The tools a rule reads, by the check each helps while carried (section 6, Q-214): +2, +3 at rare and better.
+TOOL_HELPS = {"pick_lock": "lockpicks", "climb": "rope", "notice": "spyglass", "recall_lore": "book"}
+TOOL_HELP, TOOL_HELP_RARE = 2, 3
 
 
 def _key(item: Mapping[str, Any]) -> str:
@@ -101,6 +105,8 @@ def project_equipment_stats(simulation: Mapping[str, Any], *, actor_id: str = "p
             checks[key] = checks.get(key, 0) + value
         for key, value in gear_properties.reserve_of(piece["bonuses"]).items():
             reserve[key] = reserve.get(key, 0) + value
+        if piece["kind"] == "focus" and piece["slot"] == "tool":  # a held focus: mana's factor, its kind's number
+            reserve["mana"] = reserve.get("mana", 0) + FOCUS_MANA
     return {"projected": True, "actor_id": actor_id, "stats": stats, "equipped_items": pieces,
             "handling": list(weapon["handling"]) if weapon else [], "checks": checks, "reserve": reserve,
             "material": weapon["material"] if weapon else ""}
@@ -114,10 +120,28 @@ def check_bonus(simulation: Mapping[str, Any], kind: str, actor_id: str = "playe
             [piece["name"] for piece in pieces])
 
 
+def tool_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, str]:
+    """The best carried tool's help with a check of ``kind`` and its name (section 5: of tools, only the best)."""
+    tool = TOOL_HELPS.get(kind)
+    if not tool:
+        return 0, ""
+    items, _, _ = _store(simulation, "player")
+    best = (0, "")
+    for item in items:
+        snap = gear_of(simulation, item)
+        if _s(snap.get("kind")) != tool:
+            continue
+        help_ = TOOL_HELP_RARE if _s(snap.get("rarity")) in {"rare", "epic", "legendary"} else TOOL_HELP
+        if help_ > best[0]:
+            best = (help_, _s(item.get("name")) or tool)
+    return best
+
+
 def reserve(simulation: Mapping[str, Any], actor_id: str = "player", *,
             worn: Mapping[str, str] | None = None) -> dict[str, int]:
     """What worn gear adds to each pool's factor, in hundredths (``reserve``, section 5); ``worn`` as above."""
     return dict(project_equipment_stats(simulation, actor_id=actor_id, worn=worn)["reserve"])
 
 
-__all__ = ["BARE_HANDS", "check_bonus", "gear_of", "project_equipment_stats", "reserve", "worn_pieces"]
+__all__ = ["BARE_HANDS", "FOCUS_MANA", "TOOL_HELPS", "check_bonus", "gear_of", "project_equipment_stats", "reserve",
+           "tool_help", "worn_pieces"]

@@ -18411,6 +18411,13 @@
         "additionalProperties": false,
         "description": "A timed effect on the hero (well fed, sick; needs.md) until ``expires_at`` on the campaign clock; one of a kind,\nso gaining one again replaces it.",
         "properties": {
+          "amount": {
+            "default": 0,
+            "maximum": 50,
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
           "expires_at": {
             "minimum": 0,
             "title": "Expires At",
@@ -18431,7 +18438,8 @@
         "required": [
           "kind",
           "expires_at",
-          "type"
+          "type",
+          "amount"
         ],
         "title": "EffectGained",
         "type": "object"

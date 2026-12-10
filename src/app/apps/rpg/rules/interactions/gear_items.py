@@ -78,6 +78,12 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
         out["material"] = props.material
     if props.dropped:
         out["dropped"] = list(props.dropped)
+    from app.apps.rpg.rules.interactions import gear_uses
+
+    use = gear_uses.derive(kind=found.kind, name=_s(row.get("name")),
+                           effect=_s(row.get("effect") or row.get("description")), authored=row.get("use"))
+    if use:
+        out["use"] = use
     return out
 
 
@@ -147,7 +153,8 @@ def made_from(row: Mapping[str, Any], *, level: int = 0, paid: int = 0, tiers: i
         tiers=tiers, authored=_d(_d(row.get("equipment")).get("stats")),
         price=copper_of(row.get("price") or row.get("price_copper")), paid=max(0, int(paid)),
         floor=dict(floor or {}), refillable=row.get("refillable") is True, table=tuple(table),
-        properties=properties_of(derived_row), material=_s(derived_row.get("material")))
+        properties=properties_of(derived_row), material=_s(derived_row.get("material")),
+        use=_s(_d(derived_row.get("use")).get("effect")))
 
 
 def instance_row(holder: Mapping[str, Any], row: Mapping[str, Any], *, quantity: int = 1, level: int = 0,

@@ -5111,6 +5111,11 @@ export interface components {
          *     so gaining one again replaces it.
          */
         EffectGained: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
             /** Expires At */
             expires_at: number;
             /** Kind */

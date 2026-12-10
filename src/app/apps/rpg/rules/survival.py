@@ -114,7 +114,8 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
                                  if _whole(points)}
                           for need, by_need in _safe_dict(raw.get("worn")).items() if need in ("hunger", "thirst")}
     normalized["worn"] = {need: points for need, points in normalized["worn"].items() if points}
-    normalized["effects"] = [{"kind": str(row.get("kind")), "expires_at": _whole(row.get("expires_at"))}
+    normalized["effects"] = [{"kind": str(row.get("kind")), "expires_at": _whole(row.get("expires_at")),
+                              **({"amount": _whole(row.get("amount"))} if _whole(row.get("amount")) else {})}
                              for row in raw.get("effects") or () if isinstance(row, Mapping) and row.get("kind")]
     normalized["foraged"] = {str(place): {"day": _whole(row.get("day")), "food": _whole(row.get("food")),
                                           "water": _whole(row.get("water"))}
@@ -185,6 +186,48 @@ EFFECTS: dict[str, dict[str, Any]] = {
 }
 WELL_FED = ("well_fed", "well_fed_fine")
 
+# A boost (gear-and-items.md section 8): ``boost:<check kind or stat>`` with an amount, for an hour on the campaign
+# clock; a family beside ``EFFECTS``, kept, ended and listed like them, which attributes and factors ignore.
+BOOST = "boost:"
+BOOST_MINUTES = HOUR
+
+
+def is_boost(kind: Any) -> bool:
+    return isinstance(kind, str) and kind.startswith(BOOST) and len(kind) > len(BOOST)
+
+
+def _timed(kind: Any) -> bool:
+    """An effect the body keeps and ends by its time: needs.md's, and boosts."""
+    return kind in EFFECTS or is_boost(kind)
+
+
+def boost(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
+    """The running boost to ``target`` (a check kind, ``accuracy`` or ``defense``) at ``now`` (the campaign clock's
+    minute when not given); 0 with none."""
+    if now is None:
+        from app.apps.rpg.rules.routines import clock
+
+        now = clock(simulation)
+    return max([int(row.get("amount") or 0) for row in body_of(simulation)["effects"]
+                if row["kind"] == f"{BOOST}{target}" and row["expires_at"] > now] or [0])
+
+
+def boost_gained(simulation: Mapping[str, Any], target: str, amount: int, *, now: int) -> list[Any]:
+    """A boost begun at ``now``, replacing a weaker one to the same target; nothing when the one running is as strong."""
+    from app.apps.rpg.foundation.state.changes import EffectGained
+
+    if amount <= 0 or boost(simulation, target, now) >= amount:
+        return []
+    return [EffectGained(kind=f"{BOOST}{target}", expires_at=now + BOOST_MINUTES, amount=amount)]
+
+
+def effect_label(row: Mapping[str, Any]) -> str:
+    """How a running effect is named on the play screen."""
+    kind = str(row.get("kind") or "")
+    if is_boost(kind):
+        return f"{kind.removeprefix(BOOST).replace('_', ' ').capitalize()} +{int(row.get('amount') or 0)}"
+    return str(EFFECTS.get(kind, {}).get("label") or kind)
+
 
 def body_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The hero's survival record as the rules read it (normalized; the stored one is never changed)."""
@@ -220,7 +263,7 @@ def span(simulation: Mapping[str, Any], need: str) -> tuple[int, bool]:
 def effects_now(simulation: Mapping[str, Any], now: int | None = None) -> list[dict[str, Any]]:
     """The hero's timed effects still running at ``now`` (all of them when ``now`` is not given)."""
     return [row for row in body_of(simulation)["effects"]
-            if row["kind"] in EFFECTS and (now is None or row["expires_at"] > now)]
+            if _timed(row["kind"]) and (now is None or row["expires_at"] > now)]
 
 
 def worn_points(survival: Mapping[str, Any]) -> dict[str, int]:
@@ -380,7 +423,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     spans = {need: span(simulation, need) for need in WITHOUT}
     hp = int(_safe_dict(_safe_dict(_safe_dict(_sections.player_state_of(simulation)).get("resources")).get("hp"))
              .get("current") or 0)
-    effects = [row for row in survival["effects"] if row["kind"] in EFFECTS]
+    effects = [row for row in survival["effects"] if _timed(row["kind"])]
     awake = int(survival["awake_minutes"])
     start = dict(bars), dict(without), dict(eased), {need: dict(points) for need, points in worn.items()}, awake
     drained = 0

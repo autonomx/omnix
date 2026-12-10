@@ -62,7 +62,7 @@ from app.apps.rpg.rules.combat.stakes import (
 )
 from app.apps.rpg.rules.interactions.gear_items import make, unmade
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
-from app.apps.rpg.rules.survival import attribute_modifier, fatigue_penalty
+from app.apps.rpg.rules.survival import attribute_modifier, boost, fatigue_penalty
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -150,7 +150,7 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
         trained = _skill_effects(simulation, _weapon_skill(simulation))
         harder = max(0, strength) + trained.get("damage", 0)
         numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + (_level(simulation) - 1) // 3 + max(0, strength, dexterity)
-                       + trained.get("hit", 0),
+                       + trained.get("hit", 0) + boost(simulation, "accuracy"),  # a running boost (gear-and-items.md 8)
                        damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
                        critical=trained.get("critical", 0))
     elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
@@ -324,6 +324,8 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     penalty = _penalty(conditions, actor_id) + (fatigue_penalty(simulation) if actor_id == "player" else 0)  # Q-80
     total = roll + numbers["accuracy_bonus"] - penalty
     defense = int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
+    if target_id == "player":
+        defense += boost(simulation, "defense")  # a running boost (gear-and-items.md section 8)
     # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
     # and the blow adds its weapon's most.
     critical = bool(numbers.get("critical")) and roll >= 20 - int(numbers.get("critical") or 0)

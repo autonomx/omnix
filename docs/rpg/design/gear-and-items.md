@@ -837,6 +837,22 @@ lists it for the author.
   - food: 10 minutes;
   - the waterskin: 5 minutes.
 
+### As built (phase 3, 2026-12-10)
+
+- `rules/interactions/gear_uses.py` holds the effect list, its amounts at the five tiers, and how an effect is found.
+  A used-up thing's snapshot carries its `use` (the effect and its amount at the instance's rarity). A row made
+  before that is read from its definition, as it would be made now.
+- **The words** are small closed lists: sickness words cure (`cure:sick`); a boost needs a marking word ("sharpens",
+  "for a while") and a target's word ("senses" → `notice`); pool words restore ("mana", "stamina", "vigour"); heal
+  words heal. A potion whose sentence says nothing heals; one whose sentence names nothing on the lists can't be used.
+- **Boosts** are `boost:<target>` rows with an `amount`. Survival keeps, ends and lists them, and the play screen
+  names them ("Notice +3"). Checks add the running one for their kind, and the fight adds `accuracy` to the hero's
+  blows and `defense` against blows at the hero.
+- **Tools** help a check while carried: the best one counts, +2, or +3 at rare and better. The roll's line names it
+  first ("with your Fine Lockpicks and Burglar Ring"). A focus in the `tool` slot raises mana's factor by 10.
+- **Version 32** keeps a stored effect's `amount`. Its upgrade keeps each effect row as `kind`, `expires_at` and
+  `amount`.
+
 ## 9. Seeing and comparing gear
 
 All from code, with no model call:

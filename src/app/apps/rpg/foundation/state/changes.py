@@ -197,6 +197,7 @@ class EffectGained(_Change):
     type: Literal["effect_gained"] = "effect_gained"
     kind: str = Field(min_length=1)
     expires_at: int = Field(ge=0)
+    amount: int = Field(default=0, ge=0, le=50)  # a boost's (gear-and-items.md section 8); 0 for needs.md's effects
 
 
 class EffectEnded(_Change):

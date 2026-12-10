@@ -561,7 +561,9 @@ Raised in review on 2026-10-26; none is a work package yet.
   renumbered then). Phase 1 built 2026-12-10 (document version 31 on that branch): kinds, the progression table,
   definitions and instances with snapshots and ids, uniques made once, the pure projection, both hands, selling by
   value, the engine catalog removed. Phase 2 built 2026-12-10: properties (authored, from words, picked), the bonus
-  band, worn bonuses in fights and checks, `reserve` through the pools, materials, World Forge findings. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
+  band, worn bonuses in fights and checks, `reserve` through the pools, materials, World Forge findings. Phase 3 built
+  2026-12-10 (version 32): use effects at five tiers (heal, restore, boost, cure, nourish; throw refused until step D),
+  nothing used up for nothing, use times by category, tools' help, the focus. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
   at least what it fought with. Golden re-recorded (the dagger sells for 4 silver, not 5 copper; the bare
   `iron_dagger` id is no longer grounded as a person). Open: the playthrough suite (not run: too little free memory
   beside the live speech services), the grid's reach and armour caps (party step D), loot (enemies' loot step).

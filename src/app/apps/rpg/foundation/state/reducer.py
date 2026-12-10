@@ -1268,7 +1268,8 @@ def _body(writer: _Writer, change: Any) -> None:
         survival["worn"] = {need: dict(points) for need, points in change.worn.items() if points}
     elif isinstance(change, EffectGained):
         kept = [dict(row) for row in survival.get("effects") or () if isinstance(row, dict) and row.get("kind") != change.kind]
-        survival["effects"] = [*kept, {"kind": change.kind, "expires_at": change.expires_at}]
+        survival["effects"] = [*kept, {"kind": change.kind, "expires_at": change.expires_at,
+                                       **({"amount": change.amount} if change.amount else {})}]
     elif isinstance(change, EffectEnded):
         survival["effects"] = [dict(row) for row in survival.get("effects") or ()
                                if isinstance(row, dict) and row.get("kind") != change.kind]

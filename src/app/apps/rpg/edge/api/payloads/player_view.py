@@ -188,9 +188,9 @@ def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "waterskin": {"draughts": int(body["waterskin"]["draughts"]), "holds": skins * survival.WATERSKIN_DRAUGHTS,
                       "quality": body["waterskin"]["quality"], "carried": skins},
-        "effects": [{"kind": row["kind"], "label": survival.EFFECTS[row["kind"]]["label"],
+        "effects": [{"kind": row["kind"], "label": survival.effect_label(row),
                      "minutes_left": max(0, int(row["expires_at"]) - now)}
-                    for row in survival.effects_now(simulation, now) if row["kind"] in survival.EFFECTS],
+                    for row in survival.effects_now(simulation, now)],
         "worn": survival.worn_points(body),
         "fatigue_penalty": survival.fatigue_penalty(simulation),
         "going_without": {need: stage_words.get(stage, "") for need, stage in survival.stages(simulation).items()},

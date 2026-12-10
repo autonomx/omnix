@@ -520,6 +520,7 @@ class Made:
     table: tuple[Mapping[str, Any], ...] = ()  # a legacy row's one-row table, kept as it is
     properties: tuple[str, ...] = ()  # its definition's (section 5), ``unique`` among them for a unique piece
     material: str = ""  # a weapon's, for what resists it
+    use: str = ""  # a used-up thing's effect (section 8)
 
 
 def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
@@ -532,6 +533,10 @@ def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
     out: dict[str, Any] = {"definition_id": made.definition_id, "kind": kind.name, "rarity": made.rarity}
     if kind.family == USED_UP:
         out["value"] = made.paid or made.price or value_at("", own_level(made.rarity), place, band_of)
+        if made.use:
+            from app.apps.rpg.rules.interactions.gear_uses import amounts
+
+            out["use"] = amounts(made.use, made.rarity)
     else:
         level = max(int(made.level), kind.first_level)
         authored: dict[str, int] = {}

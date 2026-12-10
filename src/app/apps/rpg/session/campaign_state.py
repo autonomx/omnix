@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 31
+CURRENT_SCHEMA_VERSION = 32
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -507,6 +507,14 @@ def _to_v31_gear(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_gear(document)
 
 
+def _to_v32_effect_amounts(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 32 (docs/rpg/design/gear-and-items.md, phase 3): a stored timed effect may carry an ``amount`` (a
+    boost's); every stored effect row is kept as ``kind``, ``expires_at`` and, when it has one, ``amount``."""
+    from app.apps.rpg.session.upgrades.gear import upgrade_effect_amounts
+
+    return upgrade_effect_amounts(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -537,6 +545,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (29, _to_v29_real_people),
     (30, _to_v30_scene_prose),
     (31, _to_v31_gear),
+    (32, _to_v32_effect_amounts),
 )
 
 

@@ -260,4 +260,16 @@ def upgrade_gear(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
-__all__ = ["kit_id", "upgrade_gear"]
+def upgrade_effect_amounts(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 32: each stored timed effect as ``kind``, ``expires_at`` and its ``amount`` when it has one (a boost's,
+    gear-and-items.md section 8); nothing else changes."""
+    survival = _sections.survival_of(_sections.simulation_state_of(document))
+    if isinstance(survival, dict) and isinstance(survival.get("effects"), list):
+        survival["effects"] = [
+            {"kind": _s(row.get("kind")), "expires_at": max(0, int(row.get("expires_at") or 0)),
+             **({"amount": int(row["amount"])} if isinstance(row.get("amount"), int) and row["amount"] > 0 else {})}
+            for row in survival["effects"] if isinstance(row, dict) and _s(row.get("kind"))]
+    return document
+
+
+__all__ = ["kit_id", "upgrade_effect_amounts", "upgrade_gear"]

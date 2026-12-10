@@ -12,6 +12,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     ConditionsChanged,
+    EffectEnded,
     HpChanged,
     ItemDropped,
     ItemEquipped,
@@ -20,6 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemUnequipped,
     MaximumsChanged,
     RegardChanged,
+    ResourcesChanged,
     StateChange,
     WaterskinChanged,
 )
@@ -28,7 +30,8 @@ from app.apps.rpg.rules.combat.stakes import WOUNDED, conditions, healing
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.foundation.state import access as _sections
 
-HEAL_SHARE = 0.30
+HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's table)
+USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
 MIN_HEAL = 10
 _EDIBLE = survival.FOOD_KINDS | survival.DRINK_KINDS
 GIFT_REGARD = 5  # a gift warms its receiver a little
@@ -99,26 +102,81 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
                            [" ".join(part for part in ("You drink from your waterskin. It eases your thirst.", said)
                                      if part)], minutes=5)
     used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1, definition_id=definition_id_of(item))]
-    if kind == "potion":
-        player = _d(_sections.player_state_of(simulation))
+    use = _use_of(simulation, item)
+    effect, _, target = _s(use.get("effect")).partition(":")
+    minutes = USE_MINUTES.get(kind, 1)  # gear-and-items.md section 8: food 10 minutes, a potion, drink or herb 1
+    verb = {"food": "eat", "herb": "take"}.get(kind, "drink")
+    player = _d(_sections.player_state_of(simulation))
+    if effect == "nourish" or (not effect and kind in _EDIBLE):
+        fed = survival.nourishment(simulation, {**item, "category": kind} if kind in _EDIBLE else item)
+        if fed:  # by its size and quality (needs.md, Q-79): a good meal leaves the hero well fed; spoiled food may sicken
+            verb = "eat" if fed["need"] == "hunger" else "drink"
+            eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item))
+            return ItemOutcome([*used, *eased], [" ".join(part for part in (
+                f"You {verb} the {name}. It eases your {fed['need']}.", said) if part)], minutes=minutes)
+    if effect == "heal":
         hp = _d(_d(player.get("resources")).get("hp"))
         maximum, current = int(hp.get("max") or 0), int(hp.get("current") or 0)
-        restored = min(max(0, maximum - current), healing(dict(simulation), "player", max(MIN_HEAL, int(maximum * HEAL_SHARE))))
-        lines = [f"You drink the {name}." + (f" It restores {restored} health." if restored else " You feel no different.")]
-        changes = [*used, *([HpChanged(delta=restored)] if restored else [])]
+        share = int(use.get("share") or HEAL_PERCENT)
+        restored = min(max(0, maximum - current), healing(dict(simulation), "player", max(MIN_HEAL, maximum * share // 100)))
         held = conditions(player)
-        if any(condition.get("kind") == WOUNDED for condition in held):
+        wounded = any(condition.get("kind") == WOUNDED for condition in held)
+        if not restored and not wounded:  # nothing used up for nothing
+            return ItemOutcome(lines=[f"You are not hurt; you keep the {name}."], refused=True)
+        lines = [f"You {verb} the {name}." + (f" It restores {restored} health." if restored else "")]
+        changes = [*used, *([HpChanged(delta=restored)] if restored else [])]
+        if wounded:
             changes.append(ConditionsChanged(actor_id="player", conditions=tuple(
                 condition for condition in held if condition.get("kind") != WOUNDED)))
             lines.append("Your wound closes.")
-        return ItemOutcome(changes, lines, minutes=10)
-    fed = survival.nourishment(simulation, {**item, "category": kind} if kind in _EDIBLE else item)
-    if fed:  # by its size and quality (needs.md, Q-79): a good meal leaves the hero well fed; spoiled food may sicken
-        verb = "eat" if fed["need"] == "hunger" else "drink"
-        eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item))
-        return ItemOutcome([*used, *eased], [" ".join(part for part in (
-            f"You {verb} the {name}. It eases your {fed['need']}.", said) if part)], minutes=10)
+        return ItemOutcome(changes, lines, minutes=minutes)
+    if effect == "restore" and target in {"mana", "stamina"}:
+        pool = _d(_d(player.get("resources")).get(target))
+        maximum, current = int(pool.get("max") or 0), int(pool.get("current") or 0)
+        if current >= maximum:
+            return ItemOutcome(lines=[f"Your {target} is full; you keep the {name}."], refused=True)
+        restored = min(maximum - current, max(1, maximum * int(use.get("share") or 0) // 100))
+        return ItemOutcome([*used, ResourcesChanged(**{target: restored}, reason=f"used {name}")],
+                           [f"You {verb} the {name}. It restores {restored} {target}."], minutes=minutes)
+    if effect == "boost" and target:
+        amount = int(use.get("amount") or 0)
+        gained = survival.boost_gained(simulation, target, amount, now=routines.clock(simulation))
+        what = target.replace("_", " ")
+        if not gained:
+            return ItemOutcome(lines=[f"Something as strong already helps your {what}; you keep the {name}."],
+                               refused=True)
+        return ItemOutcome([*used, *gained], [f"You {verb} the {name}. Your {what} is sharper for an hour (+{amount})."],
+                           minutes=minutes)
+    if effect == "cure" and target == "sick":
+        now = routines.clock(simulation)
+        if not any(row["kind"] == "sick" for row in survival.effects_now(simulation, now)):
+            return ItemOutcome(lines=[f"You are not sick; you keep the {name}."], refused=True)
+        return ItemOutcome([*used, EffectEnded(kind="sick")], [f"You {verb} the {name}. The sickness leaves you."],
+                           minutes=minutes)
+    if effect == "throw":  # thrown things wait for combat's step D: refused, kept, no action spent
+        return ItemOutcome(lines=[f"You cannot throw the {name} yet; you keep it."], refused=True)
     return ItemOutcome(lines=[f"The {name} is not something you can use like that."], refused=True)
+
+
+def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+    """What using a carried thing does (gear-and-items.md section 8): its snapshot's ``use``, else its definition's
+    effect at its rarity, as it would be made now."""
+    from app.apps.rpg.rules.interactions import gear_items, gear_uses
+
+    snap = _gear(simulation, item)
+    if isinstance(snap.get("use"), Mapping):
+        return dict(snap["use"])
+    rarity = _s(snap.get("rarity")) or "common"
+    if _s(snap.get("kind")) == "thrown":
+        return gear_uses.amounts("throw", rarity)
+    row = gear_items.definition(simulation, definition_id_of(item), fallback={
+        "name": _s(item.get("name")), "type": _s(item.get("category") or item.get("type")),
+        "effect": _s(item.get("description"))})
+    effect = _s(_d(_d(row.get("gear")).get("use")).get("effect")) or _s(gear_uses.derive(
+        kind=_s(snap.get("kind")), name=_s(row.get("name") or item.get("name")),
+        effect=_s(row.get("effect") or row.get("description") or item.get("description")),
+        authored=row.get("use")).get("effect"))
+    return gear_uses.amounts(effect, rarity) if effect else {}
 
 
 def _maximums(simulation: Mapping[str, Any], worn_after: Mapping[str, str]) -> list[StateChange]:
