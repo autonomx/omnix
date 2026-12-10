@@ -1303,6 +1303,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/bestiary/portraits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Bestiary Portraits */
+        get: operations["rpg_bestiary_portraits_api_rpg_sessions__session_id__bestiary_portraits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/campaign-genesis": {
         parameters: {
             query?: never;
@@ -8937,6 +8954,33 @@ export interface components {
             status: "not_required" | "queued" | "marked_stale" | "queue_failed";
             /** Topic Ids */
             topic_ids: string[];
+        };
+        /**
+         * RpgBestiaryPortrait
+         * @description One creature's portrait: ``ready`` with its drawing (a map piece's shapes, four cells square, painted in the
+         *     art style's materials), or ``pending`` while it is drawn.
+         */
+        RpgBestiaryPortrait: {
+            /** Art Style */
+            art_style: string;
+            /** Drawing */
+            drawing: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "pending";
+        };
+        /** RpgBestiaryPortraitsResponse */
+        RpgBestiaryPortraitsResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Portraits */
+            portraits: {
+                [key: string]: components["schemas"]["RpgBestiaryPortrait"];
+            };
         };
         /** RpgBindCampaignWorldRequestBody */
         RpgBindCampaignWorldRequestBody: {
@@ -16853,6 +16897,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgAbilityCoverageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_bestiary_portraits_api_rpg_sessions__session_id__bestiary_portraits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgBestiaryPortraitsResponse"];
                 };
             };
             /** @description Validation Error */

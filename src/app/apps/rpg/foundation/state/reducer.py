@@ -1290,6 +1290,11 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
         writer.set(_WORLD + ("locations", entry_id), dict(change.row))
         if change.row.get("hidden") is not True:  # a hidden place joins the roads when it is found (EV-10)
             _join_roads(writer, entry_id, change.name, play.get("roads") or ())
+        master = play.get("master") if isinstance(play.get("master"), dict) else {}
+        if master.get("region") and master.get("creature"):  # a region's master's lair (enemies.md, 10)
+            region = dict(writer.get(_WORLD + ("region_play", str(master["region"]))) or {})
+            writer.set(_WORLD + ("region_play", str(master["region"])),
+                       {**region, "master": {"creature": str(master["creature"]), "lair": entry_id}})
         for room in (play.get("site") or {}).get("rooms") or ():  # a site's rooms, each a place, one way to the next
             writer.set(_WORLD + ("locations", str(room["id"])), {
                 "name": str(room.get("name") or ""), "description": str(room.get("description") or ""),

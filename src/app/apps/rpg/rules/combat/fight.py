@@ -26,7 +26,6 @@ from app.apps.rpg.foundation.state.changes import (
     ConditionsChanged,
     EcologyAdvanced,
     HpChanged,
-    ItemAdded,
     GuardSet,
     PurseChanged,
     PhaseEntered,
@@ -34,13 +33,13 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import rolls, routines
-from app.apps.rpg.rules import loot
-from app.apps.rpg.rules.ranks import AFFIXES, GROUP_FACTOR, encounter_experience, flee_share, rank_of
+from app.apps.rpg.rules.ranks import AFFIXES, flee_share, rank_of
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.rules.combat.exchange_lines import describe_combat_exchange
+from app.apps.rpg.rules.combat.spoils import beaten, learned, seen, spoils
 from app.apps.rpg.rules.combat.runtime_core import (
     build_initiative_order,
     combat_seed,
@@ -592,117 +591,6 @@ def _named(combat: Mapping[str, Any], target_ref: str) -> str:
 
 
 # -- the end ------------------------------------------------------------------------------------------------------------
-def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
-            ) -> tuple[list[StateChange], list[str], dict[str, list[str]]]:
-    """What a won fight earns: each fallen creature's experience, and its drops on their seeded chances; and the
-    names of what each kind left (the bestiary's)."""
-    # A person beaten yields: no experience or spoils for beating people (combat.md).
-    fallen = [participant(dict(combat), actor_id) for actor_id, row in _d(combat.get("participants")).items()
-              if _s(_d(row).get("side")) == "enemy" and _s(_d(row).get("kind")) != "person"
-              and int(_d(row).get("hp") or 0) <= 0]  # one that got away earns nothing
-    # Each creature's experience as the world rates it (or 25 a level), at its rank; the encounter pays as one,
-    # capped, a champion's and a boss's own outside the cap (enemies.md, 9).
-    amount = encounter_experience(fallen, _level(simulation))
-    changes, lines = progression.gain(simulation, amount)  # the one curve, and the level's choice (progression.md)
-    world = _d(_sections.world_model_of(simulation))
-    items = {**{_s(_d(row).get("id")): _d(row) for row in _l(world.get("items")) if _s(_d(row).get("id"))},
-             **{_s(key): {**_d(row), "id": _s(key)} for key, row in _d(world.get("item_definitions")).items()}}
-    encounter = _s(combat.get("encounter_id"))
-    dropped_by: list[tuple[str, int, str, str]] = []
-    copper = 0
-    for row in fallen:
-        definition = campaign_creature_definition(simulation, _s(row.get("definition_id"))) or {}
-        actor = _s(row.get("actor_id"))
-        # What it leaves, by its kind and rank (enemies.md, 11), on seeded chances.
-        found, coin = loot.dropped(_s(definition.get("definition_id")) or _s(row.get("definition_id")), definition,
-                                   rank_of(row), lambda key, actor=actor: deterministic_roll(
-                                       f"{encounter}|loot|{actor}|{key}", 1, 10_000) / 10_000)
-        copper += coin
-        dropped_by += [(item_id, quantity, _s(row.get("name")) or "the fallen", _s(row.get("definition_id")))
-                       for item_id, quantity in found]
-    drops: dict[str, list[str]] = {}
-    for item_id, quantity, source, kind in dropped_by:
-        item = _d(items.get(item_id))
-        if not item:
-            continue  # an author's drop the world no longer has
-        name = _s(item.get("name")) or item_id
-        drops.setdefault(kind, []).append(name)
-        changes.append(ItemAdded(item_id=item_id, name=name, quantity=quantity,
-                                 category=_s(item.get("type")) or "misc",
-                                 fields={"description": _s(item.get("effect") or item.get("description")),
-                                         "rarity": _s(item.get("rarity")), "source": "loot",
-                                         **({"loot": _s(item["loot"])} if _s(item.get("loot")) else {}),
-                                         **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})}))
-        lines.append(f"You take {name}{f' x{quantity}' if quantity > 1 else ''} from {source}.")
-    copper = round(copper * GROUP_FACTOR[min(len(fallen), len(GROUP_FACTOR) - 1)])  # one encounter's coin
-    if copper > 0:
-        changes.append(PurseChanged(delta_copper=copper, reason="loot"))
-        from app.apps.rpg.rules.economy.trade import coins
-
-        lines.append(f"You find {coins(copper)} on the fallen.")
-    return changes, lines, drops
-
-
-def _seen(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[str, Any]:
-    """A creature met, as the bestiary notes it: its rank, and the region and ground it was met in."""
-    from app.apps.rpg.rules import ecology
-
-    here = routines.hero_location(simulation)
-    region = ecology.region_of_place(simulation, ecology.site_of(simulation, here)) or ecology.region_of_place(
-        simulation, here)
-    terrain = ecology.terrain_of(simulation, here)
-    return {"met": 1, "rank": rank_of(enemy), **({"region": region} if region else {}),
-            **({"terrain": terrain} if terrain else {})}
-
-
-def _creatures(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(row) for row in _d(combat.get("participants")).values()
-            if _s(_d(row).get("side")) == "enemy" and _s(_d(row).get("kind")) != "person"]
-
-
-def _beaten(simulation: Mapping[str, Any], combat: Mapping[str, Any], drops: Mapping[str, list[str]]
-            ) -> list[StateChange]:
-    """A won fight in the bestiary (each kind beaten, and what it left), and a region's master fallen: gone, and its
-    region calm (enemies.md, 10 and 13b)."""
-    from app.apps.rpg.rules import ecology
-
-    notes: dict[str, dict[str, Any]] = {}
-    for row in _creatures(combat):
-        if int(row.get("hp") or 0) <= 0:
-            kind = _s(row.get("definition_id"))
-            note = notes.setdefault(kind, {"beaten": 0, "drops": list(drops.get(kind, ()))})
-            note["beaten"] += 1
-    changes: list[StateChange] = [EcologyAdvanced(bestiary=notes)] if notes else []
-    for definition_id in sorted(notes):
-        region = ecology.master_region(simulation, definition_id)
-        if region:
-            changes.append(EcologyAdvanced(calm={
-                "region": region, "master": definition_id,
-                "until": routines.clock(simulation) + ecology.CALM_DAYS * routines.MINUTES_PER_DAY}))
-    return changes
-
-
-def _learned(simulation: Mapping[str, Any], combat: Mapping[str, Any], log_start: int,
-             report: Mapping[str, Any]) -> list[StateChange]:
-    """What the hero's blows this turn taught of a kind (enemies.md, 13b): a weakness struck, a material resisted.
-    A boss's phase laying its weakness bare teaches nothing by itself."""
-    notes: dict[str, dict[str, Any]] = {}
-    material = weapon_material(simulation)
-    for entry in map(_d, _l(combat.get("combat_log"))[log_start:]):
-        target = participant(dict(combat), _s(entry.get("target_id")))
-        kind = _s(target.get("definition_id"))
-        if not kind or _s(entry.get("actor_id")) != "player" or _s(target.get("side")) != "enemy":
-            continue
-        if _s(entry.get("kind")) == "weakness" and _s(entry.get("weakness")):
-            notes.setdefault(kind, {})["learned"] = _s(entry["weakness"])
-        if entry.get("resisted") is True and material:
-            notes.setdefault(kind, {})["resisted"] = [material]
-    target = participant(dict(combat), _s(report.get("target_id")))
-    if _s(report.get("weakness_struck")) and _s(target.get("definition_id")):  # a weakness that felled it, too
-        notes.setdefault(_s(target["definition_id"]), {})["learned"] = _s(report["weakness_struck"])
-    return [EcologyAdvanced(bestiary=notes)] if notes else []
-
-
 def _carried(simulation: Mapping[str, Any]) -> int:
     """The hero's coin, in copper (the trade rule's reading of the purse)."""
     from app.apps.rpg.rules.economy.trade import purse
@@ -996,7 +884,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left)
         report["reason"] = "combat_started"
         if _s(enemy.get("side")) == "enemy" and _s(enemy.get("kind")) != "person":  # the bestiary (enemies.md, 13b)
-            recorded.append(EcologyAdvanced(bestiary={_s(enemy.get("definition_id")): _seen(simulation, enemy)}))
+            recorded.append(EcologyAdvanced(bestiary={_s(enemy.get("definition_id")): seen(simulation, enemy)}))
         if _s(enemy.get("rank")) == "champion":  # the record of the champion met, and its name used (enemies.md, 8)
             recorded.append(EcologyAdvanced(
                 last_champion={"definition_id": _s(enemy.get("definition_id")), "name": _s(enemy.get("name")),
@@ -1147,7 +1035,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         report["other_turns"] = later
     changes: list[StateChange] = []
     minutes = MINUTES_PER_TURN
-    spoils: list[str] = []
+    won: list[str] = []
     after: list[StateChange] = []
     if ended == "victory":  # a boss beaten is left no longer
         left = _d(combat.get("left"))
@@ -1155,8 +1043,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             left.pop(_s(_d(row).get("definition_id")), None)
             left.pop(_s(_d(row).get("left_key")), None)
         combat["left"] = left
-        after, spoils, drops = _spoils(simulation, combat)
-        recorded.extend(_beaten(simulation, combat, drops))
+        after, won, drops = spoils(simulation, combat)
+        recorded.extend(beaten(simulation, combat, drops))
         # Fought beside them and won (the playtest: a whole campaign together, and Liora's regard moved only when a
         # quest ended).
         after = [*after, *(RegardChanged(npc_id=_s(row.get("npc_id")), name=_s(row.get("name")) or _s(row.get("npc_id")),
@@ -1166,7 +1054,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     elif ended == "defeat":
         after, minutes = _defeat(simulation, combat, conditions)
         minutes = minutes or MINUTES_PER_TURN
-    recorded.extend(_learned(simulation, combat, log_start, report))
+    recorded.extend(learned(simulation, combat, log_start, report))
     changes.append(CombatAdvanced(combat_state=combat))
     changes.extend(guards)
     changes.extend(recorded)
@@ -1195,7 +1083,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
-    lines = [*tried_lines, *describe_combat_exchange(report), *spoils, *practice_lines]
+    lines = [*tried_lines, *describe_combat_exchange(report), *won, *practice_lines]
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         lines.insert(len(tried_lines), f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its "

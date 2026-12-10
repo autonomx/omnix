@@ -54183,6 +54183,65 @@
         "title": "RpgAuthorshipRemediation",
         "type": "object"
       },
+      "RpgBestiaryPortrait": {
+        "additionalProperties": false,
+        "description": "One creature's portrait: ``ready`` with its drawing (a map piece's shapes, four cells square, painted in the\nart style's materials), or ``pending`` while it is drawn.",
+        "properties": {
+          "art_style": {
+            "title": "Art Style",
+            "type": "string"
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawing"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "pending"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "art_style",
+          "drawing"
+        ],
+        "title": "RpgBestiaryPortrait",
+        "type": "object"
+      },
+      "RpgBestiaryPortraitsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "portraits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RpgBestiaryPortrait"
+            },
+            "title": "Portraits",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "portraits"
+        ],
+        "title": "RpgBestiaryPortraitsResponse",
+        "type": "object"
+      },
       "RpgBindCampaignWorldRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -104614,6 +104673,48 @@
         "summary": "Rpg Ability Coverage",
         "tags": [
           "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/bestiary/portraits": {
+      "get": {
+        "operationId": "rpg_bestiary_portraits_api_rpg_sessions__session_id__bestiary_portraits_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgBestiaryPortraitsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Bestiary Portraits",
+        "tags": [
+          "rpg"
         ]
       }
     },

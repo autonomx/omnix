@@ -433,9 +433,21 @@
   }
 
   .rpg-bestiary-entry header {
-    align-items: baseline;
+    align-items: center;
     display: flex;
     gap: 0.5rem;
+  }
+
+  .rpg-bestiary-portrait {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: var(--bg-slate-130);
+  }
+
+  .rpg-bestiary-portrait-pending {
+    opacity: 0.5;
   }
 
   .rpg-bestiary-entry h3 {

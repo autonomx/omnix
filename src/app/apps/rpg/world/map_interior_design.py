@@ -286,5 +286,17 @@ def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def checked_drawing(row: Mapping[str, Any]) -> tuple[MapPieceDrawing | None, list[str]]:
+    """One drawing in a piece's shape format, checked as a design's new pieces are (a designed creature's portrait,
+    enemies.md 13): the drawing, or ``None``, and what was dropped."""
+    findings: list[str] = []
+    return _drawing(row, findings), findings
+
+
+def drawing_document(drawing: MapPieceDrawing) -> dict[str, Any]:
+    """A checked drawing as it is stored, and read back by ``checked_drawing``."""
+    return _drawing_document(drawing)
+
+
 __all__ = ["DESIGN_VERSION", "FLOORS", "PIECE_PREFIX", "READY_PIECES", "SHAPES", "SITE_EDGES", "SIZES", "InteriorDesign",
-           "checked_design", "design_document", "stored_design"]
+           "checked_design", "checked_drawing", "design_document", "drawing_document", "stored_design"]

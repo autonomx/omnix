@@ -39,6 +39,7 @@ RANK_CHANCE = {"young": 0.5}  # a young creature drops half as often
 FINE, FLAWLESS = "fine", "flawless"  # a champion's sure drop, and a boss's (or a champion's on a chance)
 GRADE = {FINE: ("Fine", "uncommon", 3), FLAWLESS: ("Flawless", "rare", 6)}  # its word, rarity and value times
 CHAMPION_FLAWLESS_CHANCE = 0.25
+SIGNATURE_TIMES = 10  # a signature item is worth ten times a normal creature's whole loot
 
 
 def _slug(value: str) -> str:
@@ -60,17 +61,24 @@ def drop_definitions(definition_id: str, definition: Mapping[str, Any]) -> dict[
 
     name = _s(definition.get("name")) or definition_id
     parts = parts_of(kind_of(definition))
-    if not parts:
-        return {}
     level = written_level(definition)
-    each = max(1, COPPER_PER_LEVEL * level // len(parts))
     rows: dict[str, dict[str, Any]] = {}
+    signature = _s(definition.get("signature_name"))
+    if signature:  # a designed master's own item, named by its design (section 11): legendary, one of a kind
+        rows[drop_id(definition_id, "signature")] = {**_row(signature, "signature", "legendary",
+                                                            COPPER_PER_LEVEL * level * SIGNATURE_TIMES, definition_id),
+                                                     "unique": True}
+    if not parts:
+        return rows
+    each = max(1, COPPER_PER_LEVEL * level // len(parts))
+    named = _d(definition.get("drop_names"))  # a design's own words for its parts
+    said = {part: _s(named.get(part)) or f"{name} {part.capitalize()}" for part, _loot in parts}
     for part, loot in parts:
-        rows[drop_id(definition_id, part)] = _row(f"{name} {part.capitalize()}", loot, "common", each, definition_id)
+        rows[drop_id(definition_id, part)] = _row(said[part], loot, "common", each, definition_id)
     first, loot = parts[0]
     for grade, (word, rarity, times) in GRADE.items():
-        rows[drop_id(definition_id, first, grade)] = _row(f"{word} {name} {first.capitalize()}", loot, rarity,
-                                                         each * times, definition_id)
+        rows[drop_id(definition_id, first, grade)] = _row(f"{word} {said[first]}", loot, rarity, each * times,
+                                                         definition_id)
     return rows
 
 

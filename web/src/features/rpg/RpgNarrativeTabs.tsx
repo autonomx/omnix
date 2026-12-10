@@ -3,6 +3,7 @@ import { VirtualList } from '../../design/VirtualList';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
 import { RpgStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgBestiaryEntry } from './rpgBestiary';
+import { CreaturePortrait, useBestiaryPortraits } from './rpgBestiaryPortraits';
 import { RpgLinkedText } from './rpgLoreLinks';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
 import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
@@ -106,7 +107,7 @@ export function RpgNarrativeTabs({
       ) : null}
       {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}
       {activeTab === 'history' ? <HistoryPanel logEntries={logEntries} recentEvents={recentEvents} /> : null}
-      {activeTab === 'bestiary' ? <BestiaryPanel entries={bestiary} /> : null}
+      {activeTab === 'bestiary' ? <BestiaryPanel entries={bestiary} sessionId={sessionId} /> : null}
     </section>
   );
 }
@@ -115,7 +116,10 @@ const rankWords: Record<string, string> = {
   young: 'young', normal: 'grown', elder: 'elder', alpha: 'alpha', champion: 'a champion', boss: 'a boss',
 };
 
-function BestiaryPanel({ entries }: { entries: RpgBestiaryEntry[] }) {
+function BestiaryPanel({ entries, sessionId }: { entries: RpgBestiaryEntry[]; sessionId?: string }) {
+  // Asked again when a creature is met for the first time or again: a designed one's portrait is claimed on asking.
+  const metKey = entries.map((entry) => `${entry.id}:${entry.met}`).join('|');
+  const portraits = useBestiaryPortraits(sessionId, metKey).data ?? {};
   return (
     <div aria-labelledby="rpg-bestiary-tab" className="rpg-bestiary" id="rpg-bestiary-panel" role="tabpanel">
       {entries.length === 0 ? (
@@ -124,6 +128,7 @@ function BestiaryPanel({ entries }: { entries: RpgBestiaryEntry[] }) {
         entries.map((entry) => (
           <article className="rpg-bestiary-entry" key={entry.id}>
             <header>
+              <CreaturePortrait name={entry.name} portrait={portraits[entry.id]} />
               <h3>{entry.name}</h3>
               {entry.kind ? <span className="rpg-bestiary-kind">{entry.kind}</span> : null}
             </header>

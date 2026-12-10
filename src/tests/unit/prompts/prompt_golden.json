@@ -460,20 +460,24 @@
     "version": "4"
   },
   "rpg.game_master.area": {
-    "sha256": "ff2b38745d84f752e96650b90fdf1916d870fac81f043b7afbb4260e8eb38415",
-    "version": "1"
+    "sha256": "00509dc86163dbf660613ee943fa75e11a9e8be1e17e5b820ed9182c6bdf5274",
+    "version": "2"
   },
   "rpg.game_master.chapter": {
     "sha256": "b70b3ac81b52ed37f543c6ce3c4b6376adee971f1d47e80592e6470e8dad3c9e",
     "version": "3"
+  },
+  "rpg.game_master.creatures": {
+    "sha256": "972639436ce043113867412721740078f73bd1fe1887d27ea31dfc6de93ee70c",
+    "version": "1"
   },
   "rpg.game_master.deepen": {
     "sha256": "19b4786b68d41074d4a997669469d5e25d1fcda55a49a5b0cc8b7b60a42701f7",
     "version": "1"
   },
   "rpg.game_master.direction": {
-    "sha256": "0c98c12966b24d678500e45fc58a20d819df091903af04d288fe437762e51ee7",
-    "version": "5"
+    "sha256": "34ac5f01a1a98136c4c66bb93018d4621e03d26487fda4ad03f499260655c92c",
+    "version": "6"
   },
   "rpg.game_master.director": {
     "sha256": "69ddd0128ef34d77ac1df2b9fa9d5a1d9f7e59400c03b58e07db6b21a901408e",
@@ -624,8 +628,12 @@
     "version": "1"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "8f664cfaa90ab07314b1c0412c7c1684e5bf0fbc58ebd7687bc6ab57aef951de",
-    "version": "12"
+    "sha256": "ca5f999d1b4f7f2d7387b8b2f99ab337bda570cc32291e4f7826ae66de9f992f",
+    "version": "13"
+  },
+  "rpg.worlds_creature_portrait.system": {
+    "sha256": "dfcbbd3fd7d7584588d99b4066359db4225783fa80904931a92caab9860c0ed7",
+    "version": "1"
   },
   "rpg.worlds_generation_first_pass_provider.authored_registry_system_prompt": {
     "sha256": "f5665ee7a037b9dfbe15cbe15b93f5d70842f50947d76f9d0e33cc4429a4cfce",

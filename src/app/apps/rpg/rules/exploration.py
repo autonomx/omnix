@@ -260,6 +260,15 @@ def _boss_affixes(simulation: Mapping[str, Any], definition: Mapping[str, Any], 
     return rolled_affixes(rng, "boss", definition, material=weapon_material(simulation))
 
 
+def master_ending(simulation: Mapping[str, Any], site_id: str, definition_id: str,
+                  definition: Mapping[str, Any]) -> dict[str, Any]:
+    """A region's master in its own lair's last room (enemies.md, 10): at its one level, as a boss, with two affixes."""
+    return {"encounter": {"members": [{"definition_id": definition_id,
+                                       "level": max(1, int(definition.get("level") or 1)), "rank": "boss",
+                                       "affixes": _boss_affixes(simulation, definition, site_id)}],
+                          "context": "defending"}}
+
+
 def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_id: str,
                 met: list[dict[str, Any]]) -> dict[str, Any]:
     """How a site ends, in its last room (enemies.md, 4): its named boss, if it lives there and fits once raised (a
@@ -272,10 +281,7 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
     rows = ecology.definitions(simulation)
     if (boss_id in rows and _master_of(simulation, site_id, boss_id)
             and not ecology.master_beaten(simulation, boss_id)):  # a fallen master is gone (enemies.md, 10)
-        return {"encounter": {"members": [{"definition_id": boss_id, "level": max(1, int(rows[boss_id].get("level") or 1)),
-                                           "rank": "boss",
-                                           "affixes": _boss_affixes(simulation, rows[boss_id], site_id)}],
-                              "context": "defending"}}
+        return master_ending(simulation, site_id, boss_id, rows[boss_id])
     boss = (_as_boss(simulation, boss_id, site_id)
             if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id) else None)
     if boss:
@@ -311,12 +317,14 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
 
 def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapping[str, Any]], *,
                boss_id: str = "", reward_item_id: str = "", kind: str = "",
-               place: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+               place: Mapping[str, Any] | None = None,
+               master: tuple[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
     """A site's rooms, as code lays them out (enemies.md, 4): the game master's names and descriptions (as many as
     the budget holds, else the plain names), each room the way to the next, each room's encounter composed when the
     site is built from what lives there (``ecology.compose_encounter``), a hazard or nothing where nothing does, and
     the last room its ending (``site_ending``) with its reward. ``place`` and ``kind`` are the site's own, when it
-    is being invented."""
+    is being invented. ``master`` is a region's master designed with this, its lair (its definition, not yet in the
+    campaign): it ends the site."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.rules.budgets import SITE_ROOMS
     from app.apps.rpg.rules.ecology import compose_encounter, hero_level
@@ -344,7 +352,8 @@ def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapp
                       "map": room_grid(room_id, rng)})
     last = written[count - 1] if count - 1 < len(written) else {}
     room_id = f"{site_id}:room-{count}"
-    ending = site_ending(simulation, site_id, kind=kind, boss_id=boss_id, met=met)
+    ending = (master_ending(simulation, site_id, *master) if master else
+              site_ending(simulation, site_id, kind=kind, boss_id=boss_id, met=met))
     built.append({"id": room_id, "name": _s(last.get("name"))[:120] or _ROOM_NAMES[count - 1],
                   "description": _s(last.get("description"))[:600], "from": built[-1]["id"] if built else site_id,
                   **ending, **({"loot_item_id": reward_item_id} if reward_item_id else {}),
@@ -499,5 +508,5 @@ def site_maps(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 __all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "explore", "hidden_here", "hunt",
-           "huntable", "room_encounter", "room_foe", "room_grid", "room_waits", "site_ending",
+           "huntable", "master_ending", "room_encounter", "room_foe", "room_grid", "room_waits", "site_ending",
            "room_hazard", "rooms_cleared", "site_maps"]

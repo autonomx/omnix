@@ -660,6 +660,24 @@ the hero, within the world's lore and palette, inside the same ecosystem rules. 
 
   There is no redesign of a portrait for now.
 
+**As built (step 6):** `rules/designs.py` turns a model's type into a definition. Every choice is from its closed
+list, and the words may not name a number. Levels are clamped into the region's band, or refused when they can't
+reach it. Code makes every number from the kind and the lowest level; the model's numbers are ignored. The area call
+is v2: creatures come as types, and a master with its lair comes when `MASTER` is true. A master and its lair are
+folded together in `_fold_master`, the creature first, and the area counts both. A master sits two levels above
+its band's top, at one level, unique, at `boss` rank. Its signature item is a drop definition
+(`item:drop:<slug>:signature`, legendary), since there is no unique registry yet. The top-up call
+(`rpg.game_master.creatures` v1) runs after a turn that moves the hero, gives a direction, or adds to the world. It
+looks at the near regions already filled in that have fewer than 3 kinds at their band or a quiet place, and still
+have room. A quiet place is derived (a wild, unhidden place where nothing lives), not recorded. A job is keyed by the
+region and the stretch of 20 turns; a wish's job is keyed by its direction id instead. The direction call is v6:
+`gm_invent`'s creature carries no numbers. Q-194 (a) and Q-195 were taken as recommended: campaign only, the default
+chat model for the area and top-up calls, and Sonnet 5.5 for portraits. A portrait is served by its own route
+(`GET /api/rpg/sessions/{id}/bestiary/portraits`), not by the player view's bestiary field. That route claims a
+portrait for each designed creature met, and the page polls it every 15 seconds while one is pending. Portraits
+are kept in `omnix_rpg_creature_portraits` (migration 0225), so the campaign document has no new version. The spike
+drew an ash hound, a glass wight, a bog lurker and cinder wasps in a 4×4 box, and every shape was kept.
+
 ## 13b. The bestiary page (Q-199)
 
 The play screen gets a **Bestiary** page: every kind of creature the hero has met, and what they have learned of it.

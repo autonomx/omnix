@@ -19,6 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.narration.game_master.creature_call import TYPE_RULE
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
 from app.prompts import prompt_template
 
@@ -26,20 +27,23 @@ logger = logging.getLogger(__name__)
 AREA_TIMEOUT_SECONDS = 90.0
 MAX_ENTRIES = 24
 _PROMPT = prompt_template(
-    "rpg.game_master.area", "1",
+    "rpg.game_master.area", "2",
     "You are the game master of a role-playing campaign, filling in an area of its world before the hero reaches it. "
     "From the AREA's lore and the world's PALETTE, write what the area holds, at most WANTED of each kind: places "
     "(a building, a district, a landmark), sites (a cave, a ruin, a dungeon, usually hidden, with rooms named and "
-    "described), people (who live and work there), creatures, things, quests, rumours and lore (its history, "
-    "customs, dangers). Keep every number inside BUDGETS. Name only ids in WORLD. Never tell a secret. Reply with "
-    "JSON only: {{\"entries\": [{{\"kind\": \"place\"|\"site\"|\"person\"|\"creature\"|\"item\"|\"quest\"|\"rumour\""
-    "|\"lore\", \"name\", \"description\", \"play\": {{}}, \"told\", \"hidden\", \"difficulty\", \"site\": "
-    "{{\"theme\", \"rooms\": [{{\"name\", \"description\"}}], \"boss_id\"}}}}]}}. play is as an invention's: a place or "
-    "site {{\"roads\": [{{\"to\", \"travel_time\"}}]}}; a person {{\"location_id\", \"role\", \"schedule\", "
-    "\"knowledge\"}}; a creature {{\"level\", \"hp\", \"damage_max\", \"defense\", \"weakness\"}}; an item "
-    "{{\"type\", \"equipment\", \"location_id\" or \"seller_id\" and \"price_copper\"}}; a quest {{\"giver_id\", "
-    "\"objective\", \"steps\", \"reward\"}}. A rumour or lore is its line, told. " + WORLD_DATA_RULE
-    + "\nAREA: {v0}\nCONTEXT: ",
+    "described), people (who live and work there), creatures (kinds that live there), things, quests, rumours and "
+    "lore (its history, customs, dangers). Keep every number inside BUDGETS. Name only ids in WORLD. Never tell a "
+    "secret. Reply with JSON only: {{\"entries\": [{{\"kind\": \"place\"|\"site\"|\"person\"|\"creature\"|\"item\""
+    "|\"quest\"|\"rumour\"|\"lore\"|\"master\", \"name\", \"description\", \"play\": {{}}, \"told\", \"hidden\", "
+    "\"difficulty\", \"site\": {{\"theme\", \"rooms\": [{{\"name\", \"description\"}}], \"boss_id\"}}}}]}}. play is as "
+    "an invention's: a place or site {{\"roads\": [{{\"to\", \"travel_time\"}}]}}; a person {{\"location_id\", "
+    "\"role\", \"schedule\", \"knowledge\"}}; an item {{\"type\", \"equipment\", \"location_id\" or \"seller_id\" "
+    "and \"price_copper\"}}; a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. " + TYPE_RULE + " When "
+    "MASTER is true, add one master: the area's most dangerous creature, one of a kind, in its own hidden lair: "
+    "{{\"kind\": \"master\", \"name\", \"description\", \"play\": a creature's play with \"entrance\" (the line told "
+    "when it is met) and \"signature\" (the name of its own treasure), \"lair\": {{\"name\", \"description\", "
+    "\"play\": {{\"roads\": [{{\"to\", \"travel_time\"}}]}}, \"site\": {{\"theme\", \"rooms\"}}}}}}. A rumour or lore is "
+    "its line, told. " + WORLD_DATA_RULE + "\nAREA: {v0}\nCONTEXT: ",
 )
 
 
@@ -47,9 +51,8 @@ def _region(simulation: Mapping[str, Any], place_id: str) -> str:
     return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place_id)).get("region_id"))
 
 
-def open_areas(document: Mapping[str, Any]) -> list[str]:
-    """The larger areas next to the hero that are still open: their own region, then those a road from any of its
-    places reaches (the lead time is the hero's whole stay in the area, not their last step before leaving it)."""
+def near_regions(document: Mapping[str, Any]) -> list[str]:
+    """The larger areas next to the hero: their own region, then those a road from any of its places reaches."""
     from app.apps.rpg.rules.routines import hero_location
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -62,9 +65,14 @@ def open_areas(document: Mapping[str, Any]) -> list[str]:
     for route in _l(world.get("routes")):
         start, end = _s(_d(route).get("from")), _s(_d(route).get("to"))
         near += [end] if start in places else [start] if end in places else []
-    filled = _d(_sections.area_detail_of(simulation))
-    areas = [_region(simulation, place) for place in near]
-    return [area for area in dict.fromkeys(areas) if area and not _l(_d(filled.get(area)).get("entries"))]
+    return [area for area in dict.fromkeys(_region(simulation, place) for place in near) if area]
+
+
+def open_areas(document: Mapping[str, Any]) -> list[str]:
+    """The larger areas next to the hero that are still open (the lead time is the hero's whole stay in the area, not
+    their last step before leaving it)."""
+    filled = _d(_sections.area_detail_of(_d(_sections.simulation_state_of(document))))
+    return [area for area in near_regions(document) if not _l(_d(filled.get(area)).get("entries"))]
 
 
 def _wanted(simulation: Mapping[str, Any], area_id: str) -> dict[str, int]:
@@ -82,24 +90,34 @@ def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]
     from app.apps.rpg.rules.consequences import names_a_secret_here
     from app.apps.rpg.rules.inventions import _known_names
 
+    from app.apps.rpg.narration.game_master.creature_call import checked_type
+    from app.apps.rpg.rules.designs import wants_master
+
     simulation = _d(_sections.simulation_state_of(document))
-    wanted = _wanted(simulation, area_id)
+    wanted = {**_wanted(simulation, area_id), **({"master": 1} if wants_master(simulation, area_id) else {})}
     names = _known_names(simulation)
     kept, dropped = [], []
     for row in rows[:MAX_ENTRIES]:
         kind, name = _s(row.get("kind")), _s(row.get("name")).strip()
         texts = [name, _s(row.get("description")), _s(row.get("told"))]
+        lair = _s(_d(row.get("lair")).get("name")).strip()
         why = ("no kind the area still wants" if wanted.get(kind, 0) <= 0 else
+               "a master comes with its lair" if kind == "master" and not lair else
+               "its lair's name clashes with the world's" if kind == "master" and lair.casefold() in names else
                "no name" if kind not in {"rumour", "lore"} and not name else
                "its name clashes with the world's" if name and name.casefold() in names else
                "it names a secret" if any(text and names_a_secret_here(simulation, text) for text in texts) else
                "the town there is peopled on arrival" if kind == "person"
                and _s(_d(row.get("play")).get("location_id")) in townsfolk_at else "")
+        if not why and kind in {"creature", "master"}:  # a designed type: code's checks (enemies.md, 13)
+            why = checked_type(document, area_id, row, names, master=kind == "master")
         if why:
             dropped.append(f"{kind or '?'}: {why}")
             continue
         wanted[kind] -= 1
         names.add(name.casefold())
+        if kind == "master":
+            names.add(lair.casefold())
         kept.append(row)
     return kept, dropped
 
@@ -135,7 +153,13 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
     secrets = list(secrets_held(world.get("npcs")))
     places = {place_id: {key: _d(row).get(key) for key in ("name", "description")}
               for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == area_id}
-    context = {"WANTED": wanted, "BUDGETS": budget(simulation, level).model_dump(mode="json"),
+    from app.apps.rpg.narration.game_master.creature_call import design_context
+    from app.apps.rpg.rules.designs import designs_allowed, wants_master
+
+    if not designs_allowed(simulation):  # the author keeps the bestiary their own (enemies.md, 13)
+        wanted.pop("creature", None)
+    context = {"WANTED": wanted, "MASTER": wants_master(simulation, area_id), **design_context(document, area_id),
+               "BUDGETS": budget(simulation, level).model_dump(mode="json"),
                "WORLD": _palette(simulation), "AREA": for_the_model({"id": area_id, "places": places}, secrets),
                "PALETTE": for_the_model(_d(_d(_d(world.get("gm_guide")).get("areas")).get(area_id)), secrets)}
     prompt = _PROMPT.format(v0=area_id) + world_data(context)
@@ -154,4 +178,4 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
     return {"proposed": stored, "dropped": dropped, "reason": f"fill:{area_id}"}
 
 
-__all__ = ["checked", "fill_area", "open_areas"]
+__all__ = ["checked", "fill_area", "near_regions", "open_areas"]
