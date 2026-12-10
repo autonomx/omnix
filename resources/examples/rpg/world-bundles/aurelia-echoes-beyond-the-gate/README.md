@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `70c1d12022450bc4a2d52dd94a6cc1ff7384af67d2fc3609b381141aba1167a7`
+Bundle SHA-256: `0c5424b834db5b1fd0ec17ad5c6a302e38bd9b3d6efec8829470691e7824714b`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -23,6 +23,8 @@ Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, 
 Aurelia's author wrote its people's days (`play-sections.json`): where each of the ten is, hour by hour, and their goals. By day everyone keeps their place (Liora in the grove, Miri and Seraphine at the guild, Orik, Brindle and Rhea in the village); evenings and nights differ (Liora by the inn's hearth, Brindle pitching at the guild, Rhea checking the pass's barricades, Naia at the grove at dawn).
 
 The author also wrote its pressures, how its creatures fight (the deeper the place, the stronger what lives there: the pass's Sky Mantas at level 4, the ashen Glass Wights at 5, the Loom's Rootbound Knights at 6, the Hollow Archon at 10), and every quest's steps: the first night ends with a companion chosen, the phone is mended and its voice followed and named, Orik's daughter's memory is won back past the Loom's knights (and pays the Moonroot Key), and the finale needs that key, the descent, Malrec, the Archon, and a choice of the gate's fate. Its main story (`main-story.json`) starts at Gateborn on *First Night in Aurelia*; the other two openings begin it on their own first quests (`openings`, Q-144, carried in by `lore-additions.json`): *A Page Cut from the Registry* at the Wayfarers' Guild (Guild Initiation) and *The Lost Scholar's Notes* at the Moonroot Ruins (Moonroot Expedition). Its economy and knowledge are still played from its lore. Its four roads leave Valecourt, Cinderhold and the Hollow Meridian unreached; a launch joins each to them (`lore_sections.joined_routes`).
+
+Liora Fen's profile (who she is apart from her job: real-people.md, 1) is her author's, set by `lore-additions.json`'s `amend` on her character row; it brings her willingness to join a newcomer's party to **give** (party.md, 1), and waits for the owner's review.
 
 The sections are written in the way a world author writes them, by the world library's own lifecycle: `author_play_sections.py` imports the bundle into a disposable database, saves and publishes the sections (a new world revision, each opening pinned to it), exports the world, and writes its `world.json` into the source parts, the checksum above and this README.
 

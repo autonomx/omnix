@@ -55,7 +55,8 @@ def _json(value) -> bytes:
 def with_lore_additions(payload: dict, additions: dict) -> dict:
     """The source world with ``lore-additions.json``'s game-master palette (what each area holds and favours, EV-10) in
     each revision's canon, and its entries (``topics``: a topic's list, then its rows)
-    appended by id to the world's topics, as the world editor adds them. A publication carries them into the canon
+    appended by id to the world's topics, as the world editor adds them, and ``amend``'s fields set on rows it already
+    holds, as the editor edits them. A publication carries them into the canon
     (``published_world_json``), so a published revision is never rewritten (each opening's own first quest of the main
     story, Q-144)."""
     from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
@@ -69,6 +70,13 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
         for key, rows in lists.items():
             held = {str(row.get("id")) for row in content.get(key) or ()}
             content[key] = [*(content.get(key) or ()), *(row for row in rows if str(row.get("id")) not in held)]
+        topics[topic_id]["content_hash"] = canonical_hash(content)
+    # ``amend``: fields an author added to rows the world already holds (a person's profile, party.md, 1), by id.
+    for topic_id, lists in (additions.get("amend") or {}).items():
+        content = topics[topic_id]["content"]
+        for key, rows in lists.items():
+            fields = {str(row.get("id")): {name: value for name, value in row.items() if name != "id"} for row in rows}
+            content[key] = [{**row, **fields.get(str(row.get("id")), {})} for row in content.get(key) or ()]
         topics[topic_id]["content_hash"] = canonical_hash(content)
     return payload
 

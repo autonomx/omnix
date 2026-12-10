@@ -98,6 +98,7 @@ export function RpgPlayerRail({
               <article className="rpg-party-line" key={member.name}>
                 <strong>{member.name}</strong>
                 <span>{member.hp}</span>
+                {member.wage ? <span className="rpg-party-wage" aria-label={`Hireling, paid ${member.wage}`}>Hireling · {member.wage}</span> : null}
               </article>
             ))}
           </div>

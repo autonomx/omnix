@@ -3190,7 +3190,8 @@
           "kind": {
             "enum": [
               "fact",
-              "way"
+              "way",
+              "recruit"
             ],
             "title": "Kind",
             "type": "string"
@@ -12634,7 +12635,34 @@
       },
       "CompanionJoined": {
         "additionalProperties": false,
+        "description": "Someone joins the party (party.md, 1): as a ``companion`` or a ``hireling`` at ``wage`` copper a day, for a\nquest (``joined_for``) or for themselves, at the campaign minute ``joined_at``; ``limit``: the party's size, which\nthe reducer holds the party to (from the rule that decided the join, the one source).",
         "properties": {
+          "joined_at": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Joined At",
+            "type": "integer"
+          },
+          "joined_for": {
+            "default": "",
+            "title": "Joined For",
+            "type": "string"
+          },
+          "kind": {
+            "default": "companion",
+            "enum": [
+              "companion",
+              "hireling"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "limit": {
+            "default": 3,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
           "name": {
             "minLength": 1,
             "title": "Name",
@@ -12655,23 +12683,56 @@
             "default": "companion_joined",
             "title": "Type",
             "type": "string"
+          },
+          "wage": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Wage",
+            "type": "integer"
           }
         },
         "required": [
           "npc_id",
           "name",
           "type",
-          "role"
+          "role",
+          "kind",
+          "wage",
+          "joined_for",
+          "joined_at",
+          "limit"
         ],
         "title": "CompanionJoined",
         "type": "object"
       },
       "CompanionLeft": {
         "additionalProperties": false,
+        "description": "A member leaves (party.md, 6) for ``reason``, going home to ``home_id`` (their routine's place, or where they\njoined).",
         "properties": {
+          "home_id": {
+            "default": "",
+            "title": "Home Id",
+            "type": "string"
+          },
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "dismissed",
+            "enum": [
+              "dismissed",
+              "bond",
+              "unpaid",
+              "breaking_deed",
+              "story_done",
+              "their_story",
+              "rival",
+              "heartbreak",
+              "died"
+            ],
+            "title": "Reason",
             "type": "string"
           },
           "type": {
@@ -12683,7 +12744,9 @@
         },
         "required": [
           "npc_id",
-          "type"
+          "type",
+          "reason",
+          "home_id"
         ],
         "title": "CompanionLeft",
         "type": "object"
@@ -12766,6 +12829,70 @@
           "stance"
         ],
         "title": "CompanionOrdered",
+        "type": "object"
+      },
+      "CompanionPaid": {
+        "additionalProperties": false,
+        "description": "A hireling's wage for a day, paid at its start (party.md, 1 and 4); the coin is the purse's own change.",
+        "properties": {
+          "copper": {
+            "minimum": 0,
+            "title": "Copper",
+            "type": "integer"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_paid",
+            "default": "companion_paid",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "copper",
+          "day",
+          "type"
+        ],
+        "title": "CompanionPaid",
+        "type": "object"
+      },
+      "CompanionWageMissed": {
+        "additionalProperties": false,
+        "description": "A hireling's wage the purse could not cover at a day's start: the first is a warning, the second they leave\nover (party.md, 6, ``unpaid``).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_wage_missed",
+            "default": "companion_wage_missed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "day",
+          "type"
+        ],
+        "title": "CompanionWageMissed",
         "type": "object"
       },
       "CompanyEvents": {
@@ -79718,6 +79845,8 @@
                   "companion_joined": "#/components/schemas/CompanionJoined",
                   "companion_left": "#/components/schemas/CompanionLeft",
                   "companion_ordered": "#/components/schemas/CompanionOrdered",
+                  "companion_paid": "#/components/schemas/CompanionPaid",
+                  "companion_wage_missed": "#/components/schemas/CompanionWageMissed",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
                   "conversation_ended": "#/components/schemas/ConversationEnded",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
@@ -79894,6 +80023,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/CompanionLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionPaid"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionWageMissed"
                 },
                 {
                   "$ref": "#/components/schemas/CombatStarted"

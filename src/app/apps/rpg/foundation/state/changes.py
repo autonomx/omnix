@@ -249,15 +249,48 @@ class QuestPlaceReached(_Change):
 
 
 class CompanionJoined(_Change):
+    """Someone joins the party (party.md, 1): as a ``companion`` or a ``hireling`` at ``wage`` copper a day, for a
+    quest (``joined_for``) or for themselves, at the campaign minute ``joined_at``; ``limit``: the party's size, which
+    the reducer holds the party to (from the rule that decided the join, the one source)."""
+
     type: Literal["companion_joined"] = "companion_joined"
     npc_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     role: str = "companion"
+    kind: Literal["companion", "hireling"] = "companion"
+    wage: int = Field(default=0, ge=0)  # copper a day; a hireling's only
+    joined_for: str = ""  # a quest id: a story recruit's (party.md, 1)
+    joined_at: int = Field(default=0, ge=0)
+    limit: int = Field(default=3, ge=1)
 
 
 class CompanionLeft(_Change):
+    """A member leaves (party.md, 6) for ``reason``, going home to ``home_id`` (their routine's place, or where they
+    joined)."""
+
     type: Literal["companion_left"] = "companion_left"
     npc_id: str = Field(min_length=1)
+    reason: Literal["dismissed", "bond", "unpaid", "breaking_deed", "story_done", "their_story", "rival", "heartbreak",
+                    "died"] = "dismissed"
+    home_id: str = ""
+
+
+class CompanionPaid(_Change):
+    """A hireling's wage for a day, paid at its start (party.md, 1 and 4); the coin is the purse's own change."""
+
+    type: Literal["companion_paid"] = "companion_paid"
+    npc_id: str = Field(min_length=1)
+    copper: int = Field(ge=0)
+    day: int = Field(ge=0)
+
+
+class CompanionWageMissed(_Change):
+    """A hireling's wage the purse could not cover at a day's start: the first is a warning, the second they leave
+    over (party.md, 6, ``unpaid``)."""
+
+    type: Literal["companion_wage_missed"] = "companion_wage_missed"
+    npc_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
 
 
 class CompanionOrdered(_Change):
@@ -1031,7 +1064,7 @@ class AskMade(_Change):
     ask_id: str = Field(min_length=1, max_length=200)
     npc_id: str = Field(min_length=1)
     subject: str = Field(min_length=1, max_length=300)  # a fact id, or a way's address "quest|step|way"
-    kind: Literal["fact", "way"]
+    kind: Literal["fact", "way", "recruit"]  # recruit: joining the party (party.md, 1)
     about: str = Field(default="", max_length=300)  # what it is about, in words, never a withheld fact's text
     ways: dict[str, Any] = Field(default_factory=dict)
     made_at: int = Field(default=0, ge=0)
@@ -1364,6 +1397,7 @@ StateChange = Annotated[
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
+    | CompanionPaid | CompanionWageMissed
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

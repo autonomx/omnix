@@ -164,7 +164,8 @@ def changes_between(before_document: Mapping[str, Any], after_document: Mapping[
     party_after = {companion.npc_id: companion for companion in after.party.companions}
     for npc_id, companion in party_after.items():
         if npc_id not in party_before:
-            changes.append(CompanionJoined(npc_id=npc_id, name=companion.name or npc_id, role=companion.role or "companion"))
+            changes.append(CompanionJoined(npc_id=npc_id, name=companion.name or npc_id, role=companion.role or "companion",
+                                           limit=max(3, len(party_after))))
     for npc_id in sorted(party_before - set(party_after)):
         changes.append(CompanionLeft(npc_id=npc_id))
     changes.extend(_combat_changes(before, after))
@@ -181,7 +182,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "needs_set": "survival", "body_clocked": "survival", "attributes_worn": "survival", "effect_gained": "survival",
     "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
-    "companion_left": "party", "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
+    "companion_left": "party", "companion_paid": "party", "companion_wage_missed": "party",
+    "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",

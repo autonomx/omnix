@@ -35,7 +35,7 @@ HOT_MANNERS = frozenset({"rude", "pushy", "threatening"})
 class Subject:
     """Something the hero asks of a person that may cost them: a fact of theirs, or a way through them."""
 
-    kind: str  # "fact" or "way"
+    kind: str  # "fact", "way" or "recruit" (joining the party: party.md, 1)
     subject: str  # the fact id, or the way's address
     weight: int = 1
     about: str = ""  # in words, never a withheld fact's text
@@ -240,11 +240,15 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     score += SHIELD_POINTS if set(profile.shields) & set(subject.concerns) else 0
     score += PRESSURE_POINTS if _pressed(simulation, npc_id) else 0
     score += REFERRAL if subject.referred else 0
+    if subject.kind == "recruit":  # the party's own points: ties and help (party.md, 1)
+        from app.apps.rpg.rules.party.join import recruit_points
+
+        score += recruit_points(simulation, npc_id)
     return score + manner_today(simulation, npc_id, landing)
 
 
 def answer(score: int, weight: int, *, refusable: bool) -> str:
-    """``give`` at weight + 2 or more; ``refuse`` (a fact only) at weight - 6 or less; else ``ask``."""
+    """``give`` at weight + 2 or more; ``refuse`` (a fact or a recruit only) at weight - 6 or less; else ``ask``."""
     if score >= weight + 2:
         return "give"
     if refusable and score <= weight - 6:
@@ -302,6 +306,10 @@ def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile:
     instead (``buy``; never for an item way's own price, which buys that item); and the item their profile wants brought (``favour``). A ``for_price`` fact asks its author's
     price, and nothing else."""
     profile = profile or profile_of(simulation, npc_id)
+    if subject.kind == "recruit":  # the wage, their favour or a persuade check; never buying first (party.md, 1)
+        from app.apps.rpg.rules.party.join import recruit_terms
+
+        return recruit_terms(simulation, npc_id)
     if subject.kind == "fact" and subject.shares == "for_price":
         return {"coin": max(1, subject.price_copper)}
     found: dict[str, Any] = {}
@@ -385,7 +393,7 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
         return Decision("give", "arranged")
     profile = profile_of(simulation, npc_id)
     score = willingness(simulation, npc_id, subject, profile, landing=landing)
-    said = answer(score, subject.weight, refusable=subject.kind == "fact")
+    said = answer(score, subject.weight, refusable=subject.kind in {"fact", "recruit"})
     if subject.kind == "way" and subject.item:  # an item way is always an ask, whatever the willingness (section 3)
         said = "ask"
     if held:
@@ -433,6 +441,14 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
 
     subject: Subject | None = None
     named = False  # whether the reading names one of their facts or steps at all
+    from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
+
+    if RECRUIT_SUBJECT in topics:  # the recruit card's check (party.md, 1): only an open ask to join is aimed at
+        held = unresolved_ask(simulation, npc_id, RECRUIT_SUBJECT)
+        level = _d(_d(held.get("ways")).get("checks")).get(kind)
+        if held.get("status") == "open" and isinstance(level, int):
+            return Aim(ask_id=_s(held.get("ask_id")), subject=RECRUIT_SUBJECT, difficulty=level)
+        return Aim()
     if step:
         way = open_way(simulation, step)
         named = way is not None and way.person == npc_id

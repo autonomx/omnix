@@ -6,6 +6,7 @@ import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, f
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import { coins } from './rpgCoins';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -463,7 +464,8 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const level = firstNumber(record.level, record.lv);
     const role = firstString(record.role, record.class, record.archetype, record.type) ?? 'Companion';
     const hp = readMetric([record, recordValue(record.stats), recordValue(record.resources)], ['hp', 'health'], ['max_hp', 'max_health', 'health_max']);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50 };
+    const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}) };
   });
 }
 

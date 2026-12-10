@@ -44,6 +44,7 @@ def _record(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
 
+LAUNCH_TRUST = 50  # a launch member's bond when the opening names none (party.md, 2)
 _BIBLE_PROJECTION_KEYS = (
     "documents",
     "entities",
@@ -203,13 +204,16 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
     party = [str(npc_id) for npc_id in resources.get("party") or () if str(npc_id) in npcs]
     if party:
         location_id = str(scenario.starting_location_id)
+        # A launch's members join as companions, with no ask (party.md, 1); their bond is the relation row's trust,
+        # one store (party.md, 2): 50 unless the opening's standing says otherwise.
         player_state["party_state"] = {
             **_record(player_state.get("party_state")), "max_size": max(3, len(party)),
             "companions": [{"npc_id": npc_id, "name": str(_record(npcs[npc_id]).get("name") or npc_id),
                             "role": str(_record(npcs[npc_id]).get("role") or "companion"), "hp": 100, "max_hp": 100,
                             "status": "active", "follow_mode": "following_player", "location_id": location_id,
-                            "trust": standing.get(npc_id, 50)} for npc_id in party],
+                            "kind": "companion", "wage": 0, "joined_for": "", "joined_at": 0} for npc_id in party],
         }
+        standing = {**{npc_id: LAUNCH_TRUST for npc_id in party}, **standing}
         state["party"] = [{"name": str(_record(npcs[npc_id]).get("name") or npc_id),
                            "class": str(_record(npcs[npc_id]).get("role") or "companion")} for npc_id in party]
     if standing:

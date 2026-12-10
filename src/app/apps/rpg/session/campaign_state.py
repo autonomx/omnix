@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 30
+CURRENT_SCHEMA_VERSION = 31
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -499,6 +499,15 @@ def _to_v30_scene_prose(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v31_party_joining(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 31 (docs/rpg/design/party.md, step 1): members have a kind (companion or hireling), a wage, the quest
+    they joined for and when; every member a campaign has becomes a companion, and a member row's own trust moves to
+    the relation row (``upgrades/party_joining.py``)."""
+    from app.apps.rpg.session.upgrades.party_joining import upgrade_party_joining
+
+    return upgrade_party_joining(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -528,6 +537,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (28, _to_v28_hero_name),
     (29, _to_v29_real_people),
     (30, _to_v30_scene_prose),
+    (31, _to_v31_party_joining),
 )
 
 

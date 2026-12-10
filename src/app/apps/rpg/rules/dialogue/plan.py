@@ -405,6 +405,11 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
               if _goal_id(goal)]
     found += [(_s(quest.get("quest_id") or quest.get("id")), _s(quest.get("title")))
               for quest in _offerable(simulation, world, npc, speaker_id)]
+    from app.apps.rpg.rules.dialogue.asks import unresolved_ask
+    from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
+
+    if unresolved_ask(simulation, speaker_id, RECRUIT_SUBJECT).get("status") == "open":  # a check the card aims at it
+        found.append((RECRUIT_SUBJECT, "joining the hero's party, on the terms they asked"))
     return found
 
 

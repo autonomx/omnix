@@ -133,13 +133,16 @@ def turn_consequences(document: dict[str, Any],
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
     (rules/arc/turn.py, main-story.md); what people asked of the hero, met, granted or closed (rules/dialogue/asks.py,
-    real-people.md); last, what the world's people saw the hero do,
+    real-people.md); story recruits who join or leave the party with their quests (rules/party/join.py, party.md); last,
+    what the world's people saw the hero do,
     and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
-    strangers who leave the world are gone before anyone remembers anything."""
+    strangers who leave the world are gone before anyone remembers anything; then an ask to join that the turn met
+    (rules/party/join.py), so the quests see who joined."""
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
+    from app.apps.rpg.rules.party.join import join_consequences, recruits_met
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
@@ -157,6 +160,9 @@ def turn_consequences(document: dict[str, Any],
     held_before = {fact: row for fact, row in world_facts(_d(_sections.simulation_state_of(document))).items()
                    if fact not in written_first}
     for step in (lambda simulation: settle_wayside(simulation, applied),
+                 # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
+                 # so a step that wants a companion sees them (party.md, 1)
+                 lambda simulation: recruits_met(simulation, applied),
                  lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
@@ -175,6 +181,8 @@ def turn_consequences(document: dict[str, Any],
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the
                  # last step that can end a quest, so it sees every step done and quest ended this turn
                  lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision),
+                 # the party (party.md, 1): a story recruit, a story recruit's quest ended
+                 lambda simulation: join_consequences(simulation, [*applied, *changes]),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), [])):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:

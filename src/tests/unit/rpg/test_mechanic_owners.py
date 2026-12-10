@@ -52,14 +52,16 @@ MECHANIC_OWNERS = {
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
-               "app.apps.rpg.rules.arc.clock")  # the story threads' clocks, dormancy and fading (main-story.md)
+               "app.apps.rpg.rules.arc.clock",  # the story threads' clocks, dormancy and fading (main-story.md)
+               "app.apps.rpg.rules.party.upkeep")  # the party's day: hirelings' wages (party.md, 4)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
-                      "app.apps.rpg.rules.dialogue.asks")  # what people asked of the hero (real-people.md, 2)
+                      "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
+                      "app.apps.rpg.rules.party.join")  # who joins or leaves the party for it (party.md, 1)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -231,6 +233,7 @@ def _examples(doc: dict) -> list:
         (c.QuestStatusChanged(quest_id="quest:voices-in-the-phone", status="active"), doc),
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),
         (c.CompanionJoined(npc_id=npc, name="Elyra"), doc), (c.CompanionLeft(npc_id=npc), joined),
+        (c.CompanionPaid(npc_id=npc, copper=6, day=2), joined), (c.CompanionWageMissed(npc_id=npc, day=2), joined),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),
         (c.CombatEnded(), fighting), (c.WorldTicked(simulation={"environment": {"absolute_minutes": 600}}), doc),
         (c.JournalWritten(calendar={"day": 1}, journal={"entries": []}), doc), (c.ServiceReserved(offer_id="offer:room", service_kind="lodging"), doc),

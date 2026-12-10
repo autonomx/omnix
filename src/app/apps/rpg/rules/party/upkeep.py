@@ -1,0 +1,64 @@
+"""The party's day (party.md, 4): a day tick, run once for each campaign day the world tick crosses.
+
+Hirelings are paid their wage at each day's start, from the purse, in the order they joined; a day they join on is
+paid already (by the ask's first wage) or given. A wage the purse can't cover is missed: the first is a warning, and
+at the second missed day in a row they leave, ``unpaid``, and go home. Pure: it reads the campaign and returns
+changes and the lines to tell.
+"""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state.changes import (
+    CompanionLeft,
+    CompanionPaid,
+    CompanionWageMissed,
+    PurseChanged,
+    StateChange,
+)
+from app.apps.rpg.rules.party.members import all_members
+
+WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
+UNPAID_LEAVES_AT = 2  # missed days in a row
+
+
+def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
+    """Wages for each day from the one after ``before`` to the one ``after`` is in (campaign minutes)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.party.join import home
+
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    money = purse(simulation)
+    gone: set[str] = set()
+    missed = {_s(row.get("npc_id")): int(row.get("unpaid_days") or 0) for row in all_members(simulation)}
+    first, last = before // routines.MINUTES_PER_DAY + 1, after // routines.MINUTES_PER_DAY
+    for day in range(first, last + 1):
+        for row in all_members(simulation):
+            npc_id, pay = _s(row.get("npc_id")), int(row.get("wage") or 0)
+            name = _s(row.get("name")) or npc_id
+            if (row.get("kind") != "hireling" or pay <= 0 or npc_id in gone
+                    or int(row.get("joined_at") or 0) // routines.MINUTES_PER_DAY >= day):
+                continue
+            if money >= pay:
+                money -= pay
+                missed[npc_id] = 0
+                changes += [PurseChanged(delta_copper=-pay, reason=f"{WAGE_REASON}{npc_id}"),
+                            CompanionPaid(npc_id=npc_id, copper=pay, day=day)]
+                lines.append(f"You pay {name} their wage of {coins(pay)}.")
+                continue
+            missed[npc_id] += 1
+            changes.append(CompanionWageMissed(npc_id=npc_id, day=day))
+            if missed[npc_id] >= UNPAID_LEAVES_AT:
+                changes.append(CompanionLeft(npc_id=npc_id, reason="unpaid", home_id=home(simulation, npc_id)))
+                lines.append(f"{name} leaves your party: their wage has gone unpaid.")
+                gone.add(npc_id)
+            else:
+                lines.append(f"{name} warns you: their wage of {coins(pay)} is unpaid, and they won't go another "
+                             "day without it.")
+    return changes, lines
+
+
+__all__ = ["UNPAID_LEAVES_AT", "WAGE_REASON", "party_upkeep"]

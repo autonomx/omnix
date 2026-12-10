@@ -137,8 +137,8 @@ def stale_for(simulation: Mapping[str, Any], npc_id: str = "", subject: str = ""
 def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mapping[str, Any], *,
          revision: int) -> list[StateChange]:
     """A new ask on ``subject`` (``rules/dialogue/disposition.Subject``), after the close of any old one on it that
-    lapsed: one subject never has two open rows. A fact's ask lapses at the end of its day; a way's lasts while its
-    way is open."""
+    lapsed: one subject never has two open rows. A fact's ask and an ask to join lapse at the end of their day; a way's
+    lasts while its way is open."""
     from app.apps.rpg.rules import routines
 
     now = routines.clock(simulation)
@@ -146,7 +146,7 @@ def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mappin
     return [*stale_for(simulation, npc_id, subject.subject),
             AskMade(ask_id=ask_id_for(revision, npc_id, subject.subject), npc_id=npc_id, subject=subject.subject,
                     kind=subject.kind, about=subject.about[:300], ways=dict(terms), made_at=now,
-                    expires_at=end_of_day if subject.kind == "fact" else None)]
+                    expires_at=end_of_day if subject.kind in {"fact", "recruit"} else None)]
 
 
 def describe(row: Mapping[str, Any]) -> str:

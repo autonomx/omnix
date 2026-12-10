@@ -536,7 +536,12 @@ Raised in review on 2026-10-26; none is a work package yet.
   `rules/rolls.py` holds the modifier formula, the d20, a body's penalties and each roll's named terms, which the
   dice show; Q-185 is applied (a load on the body's checks, armour on sneaking, `check_penalty` no longer written).
   Combat depth (morale, foes that choose, distance) is planned as the party plan's step D (`design/combat.md`).
-  Also: party and quests have no rule module of their own (`rules/player/requests.py` holds both).
+  The party's rules moved to `rules/party/` (step 0). Step 1 (joining for real, document version 31) is built on the
+  same branch: asking someone to join is an ask through their disposition (refusals with a reason, terms on the
+  card, a wage for the greedy), hirelings are paid at each day's start and leave after a second unpaid day, story
+  recruits come with a quest's `joins` and go when it ends, and a member who leaves goes home. Liora Fen's profile
+  is set in Aurelia's bundle for owner review. Open: a world's authored profile reaches the narrator's context with
+  its temperament numbers (the lore context renders the character row whole), which predates the branch.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

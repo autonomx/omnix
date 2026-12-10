@@ -67,6 +67,8 @@ export interface RpgPartyMemberPreview {
   role: string;
   hp: string;
   percent: number;
+  /** A hireling's wage ("3 silver a day", party.md, 1); none for a companion. */
+  wage?: string;
 }
 
 export interface RpgQuestPreview {

@@ -54,6 +54,16 @@ describe('RpgPlayerRail', () => {
     expect(onSelectCommand).toHaveBeenCalledWith('I rest');
   });
 
+  it('shows a hireling with their wage and a companion without one (party.md, 1)', () => {
+    const members = [
+      { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day' },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100 },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} partyMembers={members} />);
+    expect(screen.getByLabelText('Hireling, paid 3 silver a day')).toHaveTextContent('Hireling · 3 silver a day');
+    expect(screen.getAllByText(/Hireling/)).toHaveLength(1);
+  });
+
   it('opens a goal in place to show the quest whole, then the quest log from it; no party card without a party', () => {
     const onOpenQuests = vi.fn();
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenQuests={onOpenQuests} partyMembers={[]} />);

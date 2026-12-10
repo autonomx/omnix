@@ -22,6 +22,8 @@ from .changes import (
     CombatEnded,
     CompanionJoined,
     CompanionLeft,
+    CompanionPaid,
+    CompanionWageMissed,
     CompanionOrdered,
     ExperienceGained,
     HpChanged,
@@ -801,10 +803,12 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         companions = [dict(row) for row in party.get("companions") or ()]
         if any(row.get("npc_id") == change.npc_id for row in companions):
             raise ChangeRejected(f"{change.npc_id} is already in the party")
-        if len(companions) >= int(party.get("max_size") or 3):
+        if len(companions) >= change.limit:  # the size the joining rule read (party.md, 3: one source)
             raise ChangeRejected("the party is full")
         companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": 100,
-                           "max_hp": 100, "status": "active", "follow_mode": "following_player"})
+                           "max_hp": 100, "status": "active", "follow_mode": "following_player",
+                           "kind": change.kind, "wage": change.wage if change.kind == "hireling" else 0,
+                           "joined_for": change.joined_for, "joined_at": change.joined_at})
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions, "max_size": party.get("max_size", 3)})
         _show_party(writer)
     elif isinstance(change, CompanionLeft):
@@ -812,6 +816,16 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         companions = [dict(row) for row in party.get("companions") or () if row.get("npc_id") != change.npc_id]
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
         _show_party(writer)
+    elif isinstance(change, (CompanionPaid, CompanionWageMissed)):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+        paid = isinstance(change, CompanionPaid)
+        party["companions"] = [{**row, "paid_day": change.day if paid else row.get("paid_day", 0),
+                                "unpaid_days": 0 if paid else int(row.get("unpaid_days") or 0) + 1}
+                               if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
     elif isinstance(change, CompanionOrdered):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -1561,7 +1575,8 @@ def _show_party(writer: _Writer) -> None:
     writer.set(("state", "party"), [
         {"npc_id": str(row.get("npc_id") or ""), "name": str(row.get("name") or row.get("npc_id") or ""),
          "class": str(row.get("role") or "companion"), "role": str(row.get("role") or "companion"),
-         "hp": row.get("hp"), "max_hp": row.get("max_hp")} for row in companions])
+         "hp": row.get("hp"), "max_hp": row.get("max_hp"), "kind": str(row.get("kind") or "companion"),
+         "wage": int(row.get("wage") or 0)} for row in companions])
 
 
 def _show_regard(writer: _Writer, name: str, trust: int) -> None:

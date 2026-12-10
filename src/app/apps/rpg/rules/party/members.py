@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 
 DEFAULT_SIZE = 3  # members besides the hero (party.md, section 3)
+FRIEND = 40  # the bond a member is a friend at (party.md, 2)
 
 
 def _party(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -37,4 +38,4 @@ def person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return {**_d(_d(world.get("npcs")).get(npc_id)), **_d(_d(_sections.npc_index_of(simulation)).get(npc_id))}
 
 
-__all__ = ["DEFAULT_SIZE", "all_members", "limit", "member", "person"]
+__all__ = ["DEFAULT_SIZE", "FRIEND", "all_members", "limit", "member", "person"]

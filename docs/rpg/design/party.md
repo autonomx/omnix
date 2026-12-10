@@ -159,7 +159,7 @@ manner today), then these, from the campaign alone:
 | Factor | Points |
 |---|---|
 | A **tie** keeps them in place: a seller at their stall, a guard on duty in their routine, someone with a household they shield at this place | −3 each, at most −4 |
-| They are the giver of an open quest, or someone its steps need here | refuse, `after_this_is_done` |
+| The current step of one of the hero's running quests needs them here (a way through talking to them or giving to them). Giving a quest alone doesn't tie them: the hero who took it up can take its giver along (built in step 1, so that Liora, who gives the opening quest, can join) | refuse, `after_this_is_done` |
 | The hero **helped** them: a gift memory (`ItemRemoved(to_npc)`, `people_memory`) or a quest done for them | +2, once |
 | The hero has **attacked someone they shield**, or threatened them (a `saw_an_attack` or threat memory) | refuse, `not_after_that` |
 | The author marks them `recruitable: never`, or `story` and no story has asked yet | refuse, `not_their_road` |
@@ -878,7 +878,13 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    and 4 add their terms (help, a member's need, level) to the core, not to each rule.
 0. **Move** the party's rules into `rules/party/` with no change in behaviour (golden unchanged).
 1. **Joining for real:** kinds, the recruit ask and card, story recruits, wages, `CompanionJoined.limit` (the size
-   stays 3), leave reasons and going home. Document version and upgrade.
+   stays 3), leave reasons and going home. Document version and upgrade. **Built** (version 31): `rules/party/join.py`
+   (the recruit subject through the disposition, the party's refusals and points, the consequence step for a met ask,
+   a story recruit and `story_done`), `rules/party/upkeep.py` (the day tick: wages, a warning, `unpaid`), the hireling's
+   wage on the party panel. Liora's profile is set in Aurelia's bundle (`lore-additions.json`'s `amend`, for owner
+   review): warmth 5, caution 2 and an interest in guiding a party bring her willingness to 4, so the golden's line
+   stays **give**. The hireling's offer to stay without pay comes with the bond (step 2), and the wages setting with
+   the party settings (step 3).
 2. **Bond:** the active/all accessor and its readers, `profile_extension` and leanings (writer and authoring), members
    as witnesses, deeds, tiers, the trust history, the cap and warning, reactions in the narration and the line,
    members' quotes limited, `breaking_deed`. Finishing a beaten person (Q-182).
