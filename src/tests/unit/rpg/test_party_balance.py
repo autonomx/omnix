@@ -3,11 +3,14 @@ companion growth must not make the level-matched fight shorter than its target. 
 hero of level 4 to 6, against Aurelia's creature of that level, keeps the median ordinary fight at 3 rounds or more
 (EV-2's 3 to 5), and growth never wins less.
 
-Measured 2026-12-10 (40 seeds): the grown party's medians are 5/4/3 rounds (level 4), 6/5/4 (level 5) and 8/6/5
-(level 6) for 1/2/3 members; the hero alone, 8.5, 11 and 14. Every fight's foe strikes the hero alone, so one member
-takes all of the party's lost health: combat depth (step D, combat.md) gives foes their tactics, and its gate is
-that no single member takes most of the blows. ``test_until_combat_depth_the_hero_takes_the_blows`` is strict: when
-step D spreads them, it fails, and goes.
+Measured 2026-12-10 (40 seeds, after combat depth part 3, the foe fighting by each of nearest, weakest, avenge and
+caster in turn, a party of soldier, scout and scholar): the grown party's medians are 5/4/4 rounds (level 4), 6/5/5
+(level 5) and 8/6/6 (level 6) for 1/2/3 members; no member is brought down; the foe flees in 3-20% of fights. The
+share of the foe's blows at its main target is 0.70-0.81 with one member and 0.60-0.68 with two or three: a lone foe
+keeps striking the one beside it, as ``nearest`` means, so the plan's "no single member takes most of the blows" holds
+for no make-up yet (an open question for the owner, current-state.md). A protector (a guard) takes the blows aimed at
+the hero by design, so the run has none. The tests below hold the spread where it is, and the support comparison
+waits for heal picks on the companion path.
 """
 from __future__ import annotations
 
@@ -46,6 +49,13 @@ def test_growth_never_wins_less(table) -> None:
         assert grown["win_rate"] >= level1["win_rate"], (level1, grown)
 
 
-def test_until_combat_depth_the_hero_takes_the_blows(table) -> None:
-    """Strict: step D's foe tactics spread the blows, and then this fails and goes (combat.md's gate takes over)."""
-    assert all(row["most_taken_share"] > 0.5 for row in table)
+def test_the_foes_blows_spread_over_the_party(table) -> None:
+    """A ratchet on the measured spread (combat.md, part 4): the foe's main target takes at most 85% of its blows with
+    one member beside the hero, and at most 70% with two or three."""
+    for row in table:
+        assert row["main_target_share"] <= (0.85 if row["members"] == 1 else 0.70), row
+
+
+def test_the_run_reports_downs_surrenders_and_flights(table) -> None:
+    assert all({"downed_rate", "yield_rate", "flee_rate"} <= row.keys() for row in table)
+    assert all(row["downed_rate"] == 0 for row in table)  # no member falls against a level-matched lone foe

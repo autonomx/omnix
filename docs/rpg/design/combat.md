@@ -377,6 +377,14 @@ nerve test failed or the log's health is low, and it never adds a blow, a surren
     flight and member deaths. It also compares parties: a fighter, a scout and a support member against three
     fighters of the same levels and health. The gate holds that the party with a support member loses less health per
     fight, and that no single member takes most of the blows across a run.
+- **Part 4 built (2026-12-10, `scripts/rpg_party_balance.py`):** the run fights each level-matched Aurelia creature
+  by `nearest`, `weakest`, `avenge` and `caster` in turn, the simulated hero charging a foe not beside them, with a
+  party of soldier, scout and scholar (a protector takes the blows aimed at the hero by design, so the run has none).
+  It reports win rate, median rounds, lost health by member, the share of the foe's blows at its main target, members
+  brought down, and the foe's surrenders and flights. Member deaths wait for party.md step 7 ("Companions can die"),
+  and the support comparison for heal picks. Measured: the main target takes 70-81% of a lone foe's blows with one
+  member and 60-68% with two or three, so "no single member takes most of the blows" holds for no make-up; this is
+  an open question for the owner (current-state.md), and `test_party_balance.py` holds the spread as a ratchet.
 - **Scenarios:**
   - a bandit passes its `hurt` test, then fails its `leader` test when the leader falls, and surrenders;
   - one blow that drops the leader and half the band gives each bandit one test, not two;

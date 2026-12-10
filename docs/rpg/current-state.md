@@ -574,6 +574,14 @@ Raised in review on 2026-10-26; none is a work package yet.
   guard rule serves both sides (`rules/combat/tactics.py`). Support waits for heals on the companion path.
   Part 2: foes test their nerve when hurt, when their leader falls or half their side is out; people surrender
   and creatures flee or are cornered (`rules/combat/nerve.py`).
+  Part 3: distance. Foes stand beside the members they engage; a sword reaches only a foe beside the hero (refused
+  without a turn otherwise); the hero can close in, charge or fall back; a shot while engaged is −2; a scouted party
+  starts clear; archers shoot (`rules/combat/distance.py`, document version 35, intent prompt version 15, model gate
+  to run). Part 4: the balance simulation runs the foe by mixed tactics and reports blows at the main target, members
+  brought down, surrenders and flights. **Open question for the owner:** a lone foe keeps striking the one beside it
+  (60-81% of its blows), so the plan's gate "no single member takes most of the blows" holds for no make-up; the
+  simulation's test holds the measured spread as a ratchet until the owner says whether the gate is for bands only,
+  or lone foes should spread their blows. The support comparison waits for heal picks on the companion path.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 
