@@ -262,6 +262,7 @@ def test_in_a_fight_no_member_is_made_to_wait_dismissed_or_courted() -> None:
         planned = PlannedAction(mechanic=mechanic, target_id="npc:wren", ticks=0, reason=reason)
         resolved = resolve_turn(planned, campaign, "now")
         assert resolved.refused and resolved.lines == ["That can wait until the fight is over."]
+        assert not resolved.told and [change.type for change in resolved.changes] == ["turn_counted"]
 
 
 def test_one_left_waiting_too_long_warns_and_then_leaves() -> None:
@@ -269,11 +270,14 @@ def test_one_left_waiting_too_long_warns_and_then_leaves() -> None:
     from app.apps.rpg.rules.party.deeds import party_deeds
 
     left = _waiting(_simulation(members=[_member(DACE)], profiles={}, trust={DACE: -30}), DACE)
-    made, lines = party_deeds(left, [], revision=5)
+    waited = [RegardChanged(npc_id=DACE, name="Dace", delta=-1, reason="left_waiting")]
+    made, lines = party_deeds(left, waited, revision=5)
     assert made[0] == CompanionFlagged(npc_id=DACE, warned_at=5) and lines == ["Dace is tiring of waiting for you."]
+    assert party_deeds(left, [], revision=5)[1] == [  # brought low by something else: a wage, a deed
+        "Word reaches you that Dace, waiting where you left them, is losing patience with you."]
     for row in left["player_state"]["party_state"]["companions"]:
         row["warned_at"] = 5
-    made, lines = party_deeds(left, [], revision=6)
+    made, lines = party_deeds(left, waited, revision=6)
     assert [change.type for change in made if isinstance(change, CompanionLeft)] == ["companion_left"]
     assert lines == ["Dace, left waiting too long, gives up on you and leaves your party."]
     content = _waiting(_simulation(members=[_member(DACE)], profiles={}, trust={DACE: 20}), DACE)

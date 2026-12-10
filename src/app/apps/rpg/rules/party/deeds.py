@@ -179,6 +179,7 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     """What the turn's deeds did to each member's bond (``simulation`` as the turn leaves it, after witnessing), and
     what their bond's tier now means: warnings, leaving, the hireling's offer. One reaction a turn is told."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
+    from app.apps.rpg.rules.party.upkeep import LEFT_WAITING
 
     deeds = deeds_in(simulation, changes)
     seen = witnesses(changes)
@@ -236,16 +237,19 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             continue
         name = _s(row.get("name")) or npc_id
         now = bond(simulation, npc_id)
-        before = now - sum(change.delta for change in changes if isinstance(change, RegardChanged)
-                           and change.npc_id == npc_id)
+        moved = [change for change in changes if isinstance(change, RegardChanged) and change.npc_id == npc_id]
+        before = now - sum(change.delta for change in moved)
+        waited = any(change.reason == LEFT_WAITING for change in moved)  # the wait itself, not a wage or a deed
         flags, gone, said = _tiered(row, before=before, after=now, turn=turn, name=name)
         if flags is not None:
             made.append(CompanionFlagged(npc_id=npc_id, **flags))
         if gone:
             made.append(CompanionLeft(npc_id=npc_id, reason="bond", home_id=_home(simulation, npc_id)))
-            said = [f"{name}, left waiting too long, gives up on you and leaves your party."]
+            said = [f"{name}, left waiting too long, gives up on you and leaves your party." if waited
+                    else f"{name}, waiting where you left them, has had enough of you and leaves your party."]
         elif flags and "warned_at" in flags:
-            said = [f"{name} is tiring of waiting for you."]
+            said = [f"{name} is tiring of waiting for you." if waited
+                    else f"Word reaches you that {name}, waiting where you left them, is losing patience with you."]
         lines += said
     from app.apps.rpg.rules.party.pairs import lapsed, pair_deeds
 

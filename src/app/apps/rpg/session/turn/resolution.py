@@ -408,7 +408,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         if mechanic in {"party", "romance"} and _d(_sections.combat_state_of(simulation)).get("active") is True:
             # who travels with the hero, and what is between them, waits for the fight's end (a member gone mid-fight
             # would fight on unseen, their wounds never written)
-            return Resolution([], ["That can wait until the fight is over."], refused=True)
+            return Resolution(timed_changes(session, [], 0), ["That can wait until the fight is over."],
+                              refused=True, told=False)
         if mechanic == "romance":  # party.md, 10: asking for more, or ending it
             from app.apps.rpg.rules.party.romance import ask, part
 

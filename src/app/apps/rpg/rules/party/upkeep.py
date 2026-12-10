@@ -27,6 +27,7 @@ WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
 UNPAID_LEAVES_AT = 2  # missed days in a row
 UNPAID_BOND = -3  # each day a hireling's wage goes unpaid (party.md, 2)
 WAITING_BOND = -1  # each day a member is left waiting, from the eighth (party.md, 2)
+LEFT_WAITING = "left_waiting"  # that bond move's reason
 WANT_BOND = -1  # each day a member with the hero starts with a need at its worst (party.md, 2 and 4)
 
 
@@ -78,7 +79,7 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
             waited = day - int(row.get("waiting_since") or 0) // routines.MINUTES_PER_DAY
             if waited > WAITING_BOND_AFTER:
                 changes.append(RegardChanged(npc_id=npc_id, name=_s(row.get("name")) or npc_id, delta=WAITING_BOND,
-                                             reason="left_waiting"))
+                                             reason=LEFT_WAITING))
     if last >= first:  # a waiting member rests where they are: health back by the day's start
         changes += [CompanionHpChanged(npc_id=_s(row.get("npc_id")), hp=int(row.get("max_hp") or 0))
                     for row in waiting_members(simulation) if _s(row.get("npc_id")) not in gone
@@ -91,4 +92,4 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
     return changes, lines
 
 
-__all__ = ["UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "WAITING_BOND", "party_upkeep"]
+__all__ = ["LEFT_WAITING", "UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "WAITING_BOND", "party_upkeep"]
