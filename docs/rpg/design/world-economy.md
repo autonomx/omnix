@@ -236,7 +236,8 @@ assumed built first (section 24).
   Bundles already store the internal encoding, so nothing authored changes meaning.
 - **One reader** (`rules/economy/currency.py`, today only `normalize_currency`, grown):
   - `say(world, total)` for the screen and the narrator ("1 gold, 5 silver"; "150 credits");
-  - `read(world, text)` for amounts in the player's and the model's words, converted to internal units;
+  - `read(world, text)` for amounts in the player's and the model's words, converted to internal units: digits,
+    grouped or not ("1,000"), and number words, compound ones included ("twenty-five", "two hundred and fifty");
   - `words(world)` for prompts.
 - **What moves behind it.** Every place that writes or reads the coin words or splits a total for display:
   - `trade.coins`, `staples._coins`;
@@ -664,8 +665,9 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
   consequence's price effect (`PriceEffect.percent`, which may go down to −100) apply to the hero's ask. They never
   apply to a bid; today's selling applies neither trust nor haggling either (`trade.sell`). After every discount,
   the hero's ask for a market good is floored at 1.05 × the best bid any holder here would pay for the same unit, so
-  buying from one holder to sell to another never pays. A consequence that waives a price (a gift) gives at most its
-  stated quantity, once, as a story gift.
+  buying from one holder to sell to another never pays. Each unit is floored on its own bid as a sale of that unit
+  alone would be rounded, so buying in bulk and selling back one at a time never pays either. A consequence that
+  waives a price (a gift) gives one unit, once, as a story gift: no floor and no tax, and the waiver is used.
 - **A test holds the floor:** for every definition and market state in the scenario worlds, the lowest ask the hero
   can reach here is at least 1.05 × the best bid here.
 - **This replaces two of economy.md's modifiers for market goods:** the +25% scarcity and the +20% choked trade. A
@@ -726,10 +728,12 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
   covers. When a caravan starts waiting, its loss day is rolled again for the waiting days, the danger being the
   region it waits in; when it turns back, again for the days back. Each roll is seeded by the caravan's id and the
   stage (`wait`, `return`), and becomes a date like the first. A loss day that falls on a day the caravan no longer
-  travels (it arrived earlier) never happens.
+  travels (it arrived earlier) never happens. While it waits, only the waiting's loss day counts (rolled from the day
+  after it stops); when the road opens, its road loss day and its arrival move on by the days it waited, and it may
+  arrive that same day.
 - **Meeting one:** a hero on the same road on the same day may meet the caravan itself: encounters.md's "caravan set
   upon" is this caravan, with its real load and owner. Helping it brings the load in, saves the owner's coin, and
-  earns their regard and a reward from their account.
+  earns their regard and a reward from their account. A caravan saved once is not set upon again on that journey.
 
 ## 11. Seasons, market days and events
 
@@ -1293,7 +1297,9 @@ Q-46 to Q-48).
      when it holds the reward; else the richest that does of the settlements in its region or a road away (a village
      keeps no tax, so its market town's council pays for the creatures on its roads); else, for a settlement that
      levies no tax and so is never broke, the world's (minted). Otherwise there is no bounty. A campaign without an
-     economy, or a giver in no settlement, pays from the world, as before.
+     economy, or a giver in no settlement, pays from the world, as before. A treasury pays a bounty only as far as
+     its cash goes: no one else pays a faction's bounty, so the rest is not minted, and the hero is told what was
+     paid.
    - **Hauling** (`rules/economy/hauling.py`, a consequence step after the pressures' offers):
      - **Offered** where the hero stands in a market with a merchant, trader or clerk present. The good must be
        held above 1.5 times its target here and below half its target in a neighbour along an open, unembargoed
@@ -1414,7 +1420,9 @@ Q-46 to Q-48).
      at 80% of their price. A stake is not taken. What is still owed leaves the loan defaulted (regard falls by
      20).
    - **The hero lends** to someone present who trusts them (50 or more), or to a holder whose coin is under twice the
-     loan. The rate is 2.5% a week, for the days named (7 to 90, else 28). Once due, it is repaid from the borrower's
+     loan: a person at most 10 days of the market's wage, a holder 30, and an account no more than 3 times that in
+     all its open loans from the hero. One loan moves coin in a turn. The rate is 2.5% a week, for the days named
+     (7 to 90, else 28). Once due, it is repaid from the borrower's
      account as far as it holds. Unrepaid at 28 days late, a holder's goods are taken at its market's bid, and what
      is left is lost.
    - **Property** (`rules/economy/property.py`, the `own` mechanic), priced in days of the market's wage:
@@ -1424,7 +1432,8 @@ Q-46 to Q-48).
        0.5% of its price a week, paid from the purse to the treasury by `property_turn`. Four weeks unpaid and the
        council takes it. Sold back, it fetches 80% of its price, as far as the households can pay.
      - A room or house is where the hero sleeps without paying (`rest.py`) and keeps things (`store` and `fetch`:
-       items lie at the holding, as on a floor of its own).
+       items lie at the holding, as on a floor of its own). Things left there are fetched even after the rent runs
+       out or the house is sold or taken. A place given up and taken again, even the same day, is a new holding.
      - A workshop is a forge, workbench and table of the hero's own, and a house a hearth, rent-free for crafting.
    - **A business** (a stall bought) is a retail holder owned by the hero (`business:<settlement>:<n>`) that keeps
      no restocking share:
@@ -1433,9 +1442,12 @@ Q-46 to Q-48).
      - from its takings it pays a hand's day wage to the households while it has stock, and its upkeep to the
        treasury each day;
      - the hero draws its takings and is told what it sold since the last draw (Q-234);
-     - sold, its stock goes to the market's best-funded seller of each good at the bid, and the holder stops.
-   - **A stake** is coin put into a seller here, for its share of the seller's worth (cash, and stock at the
-     market's price) after the stake. Each day the seller pays the stake that share of any rise in its worth above
+     - sold, its stock goes to the market's best-funded seller of each good at the bid, as far as that seller's coin
+       goes after the stall's other goods; what no one here can pay for comes back to the pack, and the holder
+       stops.
+   - **A stake** is coin put into a seller here (a person present, or a provider whose keeper is present), in a
+     market, for its share of the seller's worth (cash, and stock at the market's reference price, as the day's rule
+     counts it) after the stake. Each day the seller pays the stake that share of any rise in its worth above
      the best it has stood at (a high-water mark, less what its owner drew). The payment goes into the stake's
      contract, from the seller's cash over its working coin and the stakes' capital, which it keeps. Cashing a stake
      pays the dividends, and the principal as the share of the seller's worth stands, at most what was put in, as
@@ -1463,7 +1475,7 @@ Q-46 to Q-48).
    - **Customs and smuggling** (`rules/economy/crime.py`'s `at_customs`, from the journey's region crossing):
      - the hero declares their legal goods and pays each customs law's share of their worth;
      - contraband (banned in the market arrived at, or by a ban on the region for a place that is no market) rides
-       hidden, and so does everything when the purse can't pay the customs;
+       hidden, and so does everything when the purse can't pay every post's customs (nothing is paid then);
      - hidden goods face a d20 and Dexterity, less heavy armour's stealth penalty, against the post's watch: 10, 13
        or 16 by the Law setting.
      Caught (Q-232), the hidden goods are seized (they leave the trade), a fine of half their worth is paid from the
@@ -1471,8 +1483,10 @@ Q-46 to Q-48).
      second offence the faction posts a bounty of the goods' worth.
    - **The watch** (`law_turn`, a consequence step) collects, where the hero stands, the bounties of the faction
      that keeps the peace there (`world_model.watch`) and the debts left unpaid to a lender of that settlement (the
-     lender's bounty of section 18). It takes coin first, then trade goods carried at their base worth; what is left
-     stays owed. A debt collected in full is repaid. The status card tells the bounties.
+     lender's bounty of section 18). It takes coin first, then as few trade goods carried as cover the rest, sold at
+     the market's bid to the seller here with the coin to pay, the coin going to the one owed; a good no one here can
+     buy is left. A debt is collected with its interest to the day. What is left stays owed. A debt collected in full
+     is repaid. The status card tells the bounties.
    - **Fences** are the people present whose role trades outside the law (a fence, smuggler, thief, receiver,
      black marketeer, fixer). Through the `trade` mechanic they buy contraband and stolen goods (an item with
      `stolen_from`) at 40% of their base worth, from their household's coin; they refuse anything else. Honest

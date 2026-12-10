@@ -152,6 +152,9 @@ LEND_TRUST_LEAST = -25  # and below this lends nothing
 LEND_NEED_TIMES = 2  # a holder borrows from the hero when its coin is under this many times the loan
 HERO_LEND_RATE_K = 25  # the hero lends at the guilds' rate a week
 HERO_LEND_DAYS_LEAST, HERO_LEND_DAYS_MOST = 7, 90
+LEND_PERSON_DAYS = 10  # the most a person borrows from the hero, in days of their market's wage
+LEND_HOLDER_DAYS = 30  # and a holder short of coin
+LEND_ACCOUNT_TIMES = 3  # all the hero lends one account (a holder, or a market's households) at once, in such loans
 LATE_REGARD = 5  # regard lost at the due day and at the collectors
 LATE_REGARD_SEIZED = 20
 # Property (section 19), in days of the market's wage.

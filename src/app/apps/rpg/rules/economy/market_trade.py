@@ -113,7 +113,7 @@ def reward_paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], amount:
     """Who pays a quest's coin reward, and how much each (section 4, Q-243): a bounty from its ``payer`` (a treasury,
     section 13) within its cash; a game-written quest (a director's, a story's, an act's) from its giver's account, a
     holder within its cash, a person through their household at most 5% of its cash; the rest, and an authored
-    quest's whole reward, minted."""
+    quest's whole reward, minted. A bounty pays only what its treasury holds: no one else pays a faction's bounty."""
     if amount <= 0:
         return []
     giver = _s(quest.get("giver_id"))
@@ -122,8 +122,7 @@ def reward_paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], amount:
     payer = _s(quest.get("payer"))  # a bounty: its treasury, within its cash (section 13)
     if payer and active(simulation) and _book.part_of(book, payer):
         share = min(amount, _book.cash_of(book, payer))
-        if share > 0:
-            paid.append((payer, share))
+        return [(payer, share)] if share > 0 else []
     elif quest.get("story") is True and giver and active(simulation):
         if _book.part_of(book, giver) == _book.HOLDERS:
             account, most = giver, _book.cash_of(book, giver)

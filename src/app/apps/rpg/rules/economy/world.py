@@ -110,7 +110,10 @@ class _Day:
         self.out_today = 0
 
     def keep_abroad(self, holder: str, market: str, definition: str) -> None:
-        """``holder`` keeps ``definition`` in ``market``, away from home: it sells there like the market's own."""
+        """``holder`` keeps ``definition`` in ``market``, away from home: it sells there like the market's own. At home
+        it already sells (or, not dealing in it, doesn't): it is not abroad there."""
+        if _s(_d(self.profiles.get(holder)).get("settlement")) == market:
+            return
         if holder not in self.abroad.setdefault(market, []):
             self.abroad[market] = sorted([*self.abroad[market], holder])
         sellers = self.retail.setdefault((market, definition), [])

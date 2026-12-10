@@ -23,7 +23,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F, market_trade
+from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
 
 FENCES = re.compile(r"\b(fence|smuggler|thief|thieves|cutpurse|receiver|black.?market|fixer|underworld)", re.I)
 SMUGGLING = "smuggling"
@@ -186,14 +186,14 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
     post = posts[0]
     faction = _s(post.get("faction"))
     treasury = treasury_of_faction(faction)
-    for row in posts:
-        due = F.share(sum(worth for *_, worth in declared), _int(row.get("rate_k")))
+    declared_worth = sum(worth for *_, worth in declared)
+    dues = [(row, F.share(declared_worth, _int(row.get("rate_k")))) for row in posts]
+    if sum(due for _, due in dues) > left:  # what the purse can't pay every post's customs on rides hidden
+        hidden += declared
+        declared, dues = [], []
+    for row, due in dues:
         if due <= 0:
             continue
-        if due > left:  # what the purse can't declare rides hidden
-            hidden += declared
-            declared = []
-            break
         left -= due
         changes.append(PurseChanged(delta_copper=-due, reason="customs", counterparty=treasury_of_faction(
             _s(row.get("faction")))))
@@ -256,9 +256,11 @@ def owed_here(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]
 
 
 def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
-    """The watch collects what the hero owes here: coin, then trade goods carried (the turn's consequences)."""
+    """The watch collects what the hero owes here: coin, then trade goods carried, as few as cover it, sold at the
+    market's bid to whoever here can pay, the coin to the one owed (the turn's consequences). A loan is collected with
+    its interest to today."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved, LawRecorded, LoanChanged, PurseChanged
-    from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules.economy import carrying, credit
     from app.apps.rpg.rules.economy.markets import good_name
     from app.apps.rpg.rules.economy.trade import coins, purse
 
@@ -267,14 +269,23 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     owed = owed_here(simulation)
     if not owed:
         return [], []
+    market = market_trade.market_here(simulation)
+    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
+    today = market_trade.today(simulation)
     left = purse(simulation)
-    goods = list(carrying.goods_carried(simulation))
+    goods = [list(row) for row in carrying.goods_carried(simulation)]  # [item, definition, count left, worth]
+    spent: dict[str, int] = {}  # what this turn's sales took from each buyer
     changes: list[Any] = []
     taken_coin, taken_goods = 0, []
     law = law_of(simulation)
     records: dict[str, dict[str, Any]] = {}
     for key, row in owed:
-        due = _int(row.get("amount") if "#" in key else row.get("owed"))
+        interest: dict[str, int] = {}
+        if "#" in key:
+            due = _int(row.get("amount"))
+        else:
+            due, remainder, weeks = credit.owed_now(row, today)
+            interest = {"remainder_k": remainder, "weeks": weeks}
         payee = _s(row.get("payee") if "#" in key else row.get("lender"))
         pay = min(left, due)
         if pay:
@@ -282,10 +293,20 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             taken_coin += pay
             changes.append(PurseChanged(delta_copper=-pay, reason="collected by the watch", counterparty=payee))
         rest = due - pay
-        while rest > 0 and goods:
-            item_id, definition, count, worth = goods.pop(0)
-            changes.append(ItemRemoved(item_id=item_id, quantity=count, definition_id=definition))
-            taken_goods.append(f"{count} × {good_name(_world(simulation), market_trade.model_of(simulation), definition)}")
+        for good in goods:
+            if rest <= 0:
+                break
+            item_id, definition, count = good[0], good[1], good[2]
+            if count <= 0:
+                continue
+            need = next((units for units in range(1, count + 1)
+                         if quotes.hero_sells(model, book, market, definition, units) >= rest), count)
+            sold, worth, moved = credit._sell_to_market(simulation, market, definition, need, payee, spent=spent)
+            if not sold:
+                continue
+            good[2] = count - sold
+            changes += [ItemRemoved(item_id=item_id, quantity=sold, definition_id=definition), moved]
+            taken_goods.append(f"{sold} × {good_name(_world(simulation), model, definition)}")
             rest = max(0, rest - worth)
         if "#" in key:
             scope, index = key.split("#")
@@ -293,9 +314,7 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
                                                 "bounties": [dict(_d(b)) for b in _l(law.get(scope, {}).get("bounties"))]})
             record["bounties"][int(index)]["amount"] = rest
         else:
-            from app.apps.rpg.rules.economy import credit
-
-            changes.append(LoanChanged(loan_id=key, record={**row, "owed": rest,
+            changes.append(LoanChanged(loan_id=key, record={**row, **interest, "owed": rest,
                                                             "state": credit.REPAID if rest <= 0 else credit.DEFAULTED}))
     for scope, record in sorted(records.items()):
         record["bounties"] = [b for b in record["bounties"] if _int(b.get("amount")) > 0]

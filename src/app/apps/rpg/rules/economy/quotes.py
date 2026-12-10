@@ -91,16 +91,17 @@ def bid(reference_k: int, quantity: int) -> int:
 def hero_buys(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str, holder: str,
               quantity: int, discount_k: int = F.K) -> int:
     """What the hero pays ``holder`` for ``quantity`` units, unit by unit at the margin, after ``discount_k`` (trust,
-    a haggle, the Prices setting, a consequence: thousandths of the price), floored at 1.05 times the best bid here
-    for each unit."""
+    a haggle, the Prices setting, a consequence: thousandths of the price), floored at 1.05 times the bid for each
+    unit as it would be sold back alone (rounded as a sale is), so no bulk buy sold back unit by unit pays."""
     supply = held(model, book, market, definition)
     rate = margin(model, book, holder)
     asked = floor = 0
     for unit in range(1, quantity + 1):
         asked += reference(model, market, definition, supply - unit) * (F.K + rate)
-        floor += reference(model, market, definition, supply - unit + 1) * F.WHOLESALE_K * F.FLOOR_OVER_BID_K // F.K
+        sold_back = bid(reference(model, market, definition, supply - unit + 1), 1)
+        floor += -(-sold_back * F.FLOOR_OVER_BID_K // F.K)
     priced = F.half_up(asked * max(0, discount_k), F.K * F.K * F.K)
-    return max(priced, -(-floor // (F.K * F.K)))
+    return max(priced, floor)
 
 
 def hero_sells(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str, quantity: int) -> int:

@@ -37,7 +37,7 @@ def _reward_coins(simulation_state: Mapping[str, Any], quest: Mapping[str, Any])
 
 
 def _reward_paid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], copper: int, title: str
-                 ) -> list[StateChange]:
+                 ) -> list[PurseChanged]:
     """A quest's coin reward, from its giver's account for a game-written quest, the rest minted (world-economy.md,
     section 4)."""
     from app.apps.rpg.rules.economy.market_trade import reward_paid
@@ -89,7 +89,9 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
     copper = _reward_coins(simulation_state, quest)
     changes: list[StateChange] = []
-    changes += _reward_paid(simulation_state, quest, copper, _s(quest.get("title")))
+    paid = _reward_paid(simulation_state, quest, copper, _s(quest.get("title")))
+    changes += paid
+    copper = sum(change.delta_copper for change in paid)  # a bounty pays what its treasury holds
     hauled = ""
     if isinstance(quest.get("haul"), Mapping):  # a hauling contract delivered (world-economy.md, 13)
         from app.apps.rpg.rules.economy.hauling import delivered
@@ -140,7 +142,9 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
 
             changes.extend(giver_thanks(simulation_state, quest))
             copper = _reward_coins(simulation_state, quest)
-            changes += _reward_paid(simulation_state, quest, copper, title)
+            paid = _reward_paid(simulation_state, quest, copper, title)
+            changes += paid
+            copper = sum(change.delta_copper for change in paid)  # a bounty pays what its treasury holds
             items = _reward_items(simulation_state, quest, rewards, given)
             changes.extend(items)
             received = [*([_said(simulation_state, copper)] if copper > 0 else []),

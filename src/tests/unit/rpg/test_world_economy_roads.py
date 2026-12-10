@@ -190,6 +190,51 @@ def test_a_caravan_saved_on_the_road_is_spared_and_its_owner_pays() -> None:
     assert lines[0] == "The caravan's goods go on their way."
 
 
+
+def _a_caravan_east() -> tuple[dict, dict, int, str]:
+    world, book = _founded()
+    book = _short_town(world, book)
+    day = book["last_day"] + 1
+    after = economy_world.advance(world["economy"], book, day, day, _stands(world["economy"]))
+    caravan_id = next(key for key, row in after["caravans"].items() if row["origin"] == "east")
+    return world, after, day, caravan_id
+
+
+def _closed(model: dict, route: str) -> dict:
+    return {**_stands(model), route: {"danger": 0, "open": False}}
+
+
+def test_a_caravan_that_waited_out_a_closed_road_on_its_last_day_arrives_when_it_opens() -> None:
+    world, book, day, caravan_id = _a_caravan_east()
+    model, route = world["economy"], book["caravans"][caravan_id]["route"]
+    assert book["caravans"][caravan_id]["arrives"] == day + 1
+    book = economy_world.advance(model, book, day + 1, day + 1, _closed(model, route))
+    assert book["caravans"][caravan_id]["state"] == "waiting"
+    book = economy_world.advance(model, book, day + 2, day + 2, _stands(model))
+    assert book["caravans"][caravan_id]["state"] == "arrived"
+
+
+def test_a_waiting_caravan_meets_only_the_waitings_dangers_and_its_road_loss_moves_on() -> None:
+    world, book, day, caravan_id = _a_caravan_east()
+    model, route = world["economy"], book["caravans"][caravan_id]["route"]
+    book["caravans"][caravan_id].update(arrives=day + 5, loss_day=day + 2)
+    book = economy_world.advance(model, book, day + 1, day + 2, _closed(model, route))
+    assert book["caravans"][caravan_id]["state"] == "waiting"  # the road's loss day passed while it waited
+    book = economy_world.advance(model, book, day + 3, day + 3, _stands(model))
+    row = book["caravans"][caravan_id]
+    assert row["state"] == "travelling" and row["loss_day"] == day + 4 and row["arrives"] == day + 7
+
+
+def test_a_caravan_saved_once_is_not_set_upon_or_saved_again() -> None:
+    world, book, day, caravan_id = _a_caravan_east()
+    doc = {"simulation_state": {"world_model": world, "world_economy": book,
+                                "player_state": {"currency": {"copper": 0}}}}
+    doc, _ = reduce(doc, [c.CaravanSpared(caravan_id=caravan_id)])
+    simulation = doc["simulation_state"]
+    assert caravans.on_the_road(simulation, "vale") == ("", {})
+    assert caravans.rescued(simulation, caravan_id) == ([], [])
+
+
 def test_the_reducer_spares_a_caravan_under_way_and_refuses_one_that_ended() -> None:
     doc = {"simulation_state": {"world_economy": {"caravans": {
         "caravan:a": {"cash": 0, "state": "travelling", "loss_day": 9},

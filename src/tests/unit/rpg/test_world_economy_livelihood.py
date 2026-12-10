@@ -258,7 +258,8 @@ def test_a_bounty_is_paid_by_its_settlements_treasury_within_its_cash() -> None:
     assert payer == treasury and can_pay
     assert livelihood.bounty_payer(simulation, "npc:nobody", cash + 1) == (treasury, False)
     quest = {"payer": treasury, "giver_id": "npc:x"}
-    assert market_trade.reward_paid(simulation, quest, cash + 5) == [(treasury, cash), ("mint:quest_reward", 5)]
+    # no one else pays a faction's bounty: what its treasury lacks is not minted
+    assert market_trade.reward_paid(simulation, quest, cash + 5) == [(treasury, cash)]
     # A village keeps no tax: its market town a road away pays for the creatures on its roads, within its cash; with
     # none that can, the bounty is the world's (a council that raises nothing is never broke).
     village = _at(VILLAGE)

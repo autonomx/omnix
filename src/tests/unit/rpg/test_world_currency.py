@@ -33,6 +33,14 @@ def test_a_world_reads_amounts_in_its_own_words() -> None:
     assert currency.read(CREDITS, "1 gold") == []  # gold is no coin here
 
 
+
+def test_amounts_read_in_grouped_digits_and_compound_number_words() -> None:
+    assert currency.read({}, "1,000 copper") == [1000]
+    assert currency.read({}, "twenty-five copper") == [25]
+    assert currency.read({}, "two hundred and fifty copper") == [250]
+    assert currency.read({}, "a thousand copper and a hundred copper") == [1100]
+    assert currency.read(CREDITS, "twelve hundred credits") == [1200]
+
 @pytest.mark.parametrize("units", [
     [],
     [{"id": "a", "name": "a", "worth": 2}],  # the smallest is not worth 1

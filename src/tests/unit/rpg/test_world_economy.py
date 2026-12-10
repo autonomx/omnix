@@ -187,6 +187,20 @@ def test_the_heros_lowest_ask_is_never_below_105_of_the_best_bid(held: int, disc
             assert asked * F.K >= bid * F.FLOOR_OVER_BID_K - F.K, (held, quantity, asked, bid)
 
 
+
+@pytest.mark.parametrize("held", [3, 20, 140, 2_000])
+def test_a_bulk_buy_sold_back_one_unit_at_a_time_never_pays(held: int) -> None:
+    world, book = _founded()
+    model, book = world["economy"], deepcopy(book)
+    for quantity in range(1, min(held, 8) + 1):
+        book["holders"]["holder:ham:food"]["counts"] = {"ham": {"goods:food": held}}
+        asked = quotes.hero_buys(model, book, "ham", "goods:food", "holder:ham:food", quantity, 0)
+        sold_back = 0
+        for unit in range(quantity):  # each unit sold alone, the supply refilling as it goes
+            book["holders"]["holder:ham:food"]["counts"]["ham"]["goods:food"] = held - quantity + unit
+            sold_back += quotes.hero_sells(model, book, "ham", "goods:food", 1)
+        assert asked > sold_back, (held, quantity, asked, sold_back)
+
 def test_prices_follow_supply_within_the_curves_bounds() -> None:
     world, _ = _founded()
     model = world["economy"]

@@ -123,8 +123,14 @@ def _money(simulation: Mapping[str, Any], text: str) -> int:
     return sum(amounts) if amounts else 0
 
 
-def _loan_id(lender: str, borrower: str, day: int) -> str:
-    return f"loan:{lender}:{borrower}:{day}"
+def _loan_id(simulation: Mapping[str, Any], lender: str, borrower: str, day: int) -> str:
+    """A new loan's id: ``loan:<lender>:<borrower>:<day>``, with a serial when one that day is taken."""
+    taken = loans(simulation)
+    key, serial = f"loan:{lender}:{borrower}:{day}", 1
+    while key in taken:
+        serial += 1
+        key = f"loan:{lender}:{borrower}:{day}:{serial}"
+    return key
 
 
 def _open_with(simulation: Mapping[str, Any], person: str, *, hero_borrows: bool) -> tuple[str, dict[str, Any]]:
@@ -176,7 +182,7 @@ def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outco
     amount = amount or most
     day, rate = market_trade.today(simulation), rate_k(simulation, lender)
     account = market_trade.household_of_person(simulation, lender, "")
-    loan_id = _loan_id(lender, HERO, day)
+    loan_id = _loan_id(simulation, lender, HERO, day)
     record = {"lender": account, "lender_id": lender, "borrower": HERO, "borrower_id": "", "principal": amount,
               "owed": amount, "remainder_k": 0, "rate_k": rate, "start": day, "due": day + F.LOAN_DAYS, "weeks": 0,
               "state": OPEN, "told": "", "market": market_trade.market_here(simulation), "kind": lender_kind(simulation, lender)}
@@ -232,13 +238,23 @@ def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int 
     short = holder and _book.cash_of(book, account) < amount * F.LEND_NEED_TIMES
     if not account or trust < 0 or not (short or trust >= F.LEND_TRUSTED):
         return Outcome(lines=[f"{name} thanks you but will not borrow from you."], refused=True)
+    from app.apps.rpg.rules.economy.property import day_wage
+
+    market = market_trade.market_here(simulation)
+    most = day_wage(simulation, market) * (F.LEND_HOLDER_DAYS if holder else F.LEND_PERSON_DAYS)
+    owing = sum(_int(row.get("owed")) for row in loans(simulation).values()
+                if _s(row.get("lender")) == HERO and _s(row.get("borrower")) == account and _s(row.get("state")) == OPEN)
+    most = min(most, max(0, most * F.LEND_ACCOUNT_TIMES - owing))
+    if amount > most:
+        return Outcome(lines=[f"{name} would not take on a debt of {coins(amount, simulation)}"
+                              + (f"; at most {coins(most, simulation)}." if most else " just now.")], refused=True)
     term = max(F.HERO_LEND_DAYS_LEAST, min(F.HERO_LEND_DAYS_MOST, days or F.LOAN_DAYS))
     day = market_trade.today(simulation)
     record = {"lender": HERO, "lender_id": "", "borrower": account, "borrower_id": target_id, "principal": amount,
               "owed": amount, "remainder_k": 0, "rate_k": F.HERO_LEND_RATE_K, "start": day, "due": day + term,
               "weeks": 0, "state": OPEN, "told": "", "market": market_trade.market_here(simulation)}
     return Outcome([PurseChanged(delta_copper=-amount, reason=f"lent to {name}", counterparty=account),
-                    LoanChanged(loan_id=_loan_id(HERO, target_id, day), record=record)],
+                    LoanChanged(loan_id=_loan_id(simulation, HERO, target_id, day), record=record)],
                    [f"{name} takes {coins(amount, simulation)} from you at {F.HERO_LEND_RATE_K / 10:g}% a week, to "
                     f"repay within {term} days."])
 
@@ -270,7 +286,7 @@ def _goods_carried(simulation: Mapping[str, Any]) -> list[tuple[str, str, int]]:
 
 
 def _sell_to_market(simulation: Mapping[str, Any], market: str, definition: str, units: int, payee: str,
-                    holder_from: str = "") -> tuple[int, int, Any]:
+                    holder_from: str = "", spent: dict[str, int] | None = None) -> tuple[int, int, Any]:
     """``units`` of a good sold at ``market``'s bid to its richest retail holder, paid to ``payee``: (units sold, coin,
     the change moving them); none when no holder there can pay."""
     from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
@@ -279,13 +295,15 @@ def _sell_to_market(simulation: Mapping[str, Any], market: str, definition: str,
     buyers = [holder for holder in quotes.retail_holders(model, market, definition) if holder != holder_from]
     if not buyers:
         return 0, 0, None
-    buyer = max(buyers, key=lambda holder: (_book.cash_of(book, holder), holder))
-    cash = _book.cash_of(book, buyer)
+    spent = {} if spent is None else spent  # what earlier sales of the same turn took from each buyer
+    buyer = max(buyers, key=lambda holder: (_book.cash_of(book, holder) - spent.get(holder, 0), holder))
+    cash = _book.cash_of(book, buyer) - spent.get(buyer, 0)
     while units > 0 and quotes.hero_sells(model, book, market, definition, units) > cash:
         units -= 1
     if units <= 0:
         return 0, 0, None
     worth = quotes.hero_sells(model, book, market, definition, units)
+    spent[buyer] = spent.get(buyer, 0) + worth
     moves = [{"holder": buyer, "market": market, "definition": definition, "delta": units}]
     if holder_from:
         moves.append({"holder": holder_from, "market": market, "definition": definition, "delta": -units})
@@ -308,13 +326,15 @@ def _seize(simulation: Mapping[str, Any], key: str, row: dict[str, Any], owed: i
         changes.append(PurseChanged(delta_copper=-coin, reason=f"seized for a debt to {name}", counterparty=lender))
         owed -= coin
         taken.append(coins(coin, simulation))
+    spent: dict[str, int] = {}
     for item_id, definition, count in _goods_carried(simulation):
         if owed <= 0 or not market:
             break
         model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
         needed = next((units for units in range(1, count + 1)
                        if quotes.hero_sells(model, book, market, definition, units) >= owed), count)
-        units, worth, moved = _sell_to_market(simulation, market, definition, needed, lender)
+        units, worth, moved = _sell_to_market(simulation, market, definition, needed, lender,
+                                              spent=spent)
         if moved is None:
             continue
         changes += [ItemRemoved(item_id=item_id, quantity=units, definition_id=definition), moved]
@@ -440,16 +460,23 @@ def _owed_to_hero(simulation: Mapping[str, Any], key: str, row: dict[str, Any], 
 def credit_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """Loans' interest added, late steps told, seizures made, and loans the hero made repaid (the turn's
     consequences)."""
+    from app.apps.rpg.foundation.state.changes import RegardChanged
+
     if not market_trade.active(simulation):
         return [], []
     today = market_trade.today(simulation)
     changes: list[Any] = []
     lines: list[str] = []
+    moved = False
     for key, row in sorted(loans(simulation).items()):
         if _s(row.get("state")) != OPEN:
             continue
         made, said = (_hero_owes(simulation, key, row, today) if _s(row.get("borrower")) == HERO
                       else _owed_to_hero(simulation, key, row, today))
+        moving = any(not isinstance(change, (LoanChanged, RegardChanged)) for change in made)
+        if moving and moved:  # each loan reads the turn's start: a second that moves coin or goods waits a turn
+            continue
+        moved = moved or moving
         changes += made
         lines += said
     return changes, lines

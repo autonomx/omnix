@@ -133,6 +133,16 @@ def test_the_economy_activity_setting_scales_the_caravans() -> None:
     assert B.balanced(quiet, 0) and B.balanced(busy, 0)
 
 
+
+def test_an_event_placed_nowhere_is_the_worlds_even_beside_a_settlement_of_no_region() -> None:
+    doc = _at(CITY)
+    settlements = doc["simulation_state"]["world_model"]["economy"]["settlements"]
+    settlements[sorted(settlements)[0]]["region"] = ""
+    folded = events.fold_event(doc, {"kind": "war_levy", "place": ""})
+    assert not folded.refused, folded.refused
+    after, _ = reduce(doc, folded.changes)
+    assert after["simulation_state"]["world_economy"][B.EVENTS][folded.changes[0].event_id]["scope"] == "world"
+
 def test_the_game_masters_event_is_checked_and_one_a_week() -> None:
     doc = _at(CITY)
     folded = events.fold_event(doc, {"kind": "fire", "place": CITY})

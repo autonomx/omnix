@@ -319,6 +319,77 @@ def test_a_stake_in_a_seller_pays_dividends_and_is_cashed_for_at_most_what_was_p
     assert market_trade.book_of(doc["simulation_state"])[B.CONTRACTS][row["contract"]]["state"] == "delivered"
 
 
+
+# -- review fixes -----------------------------------------------------------------------------------------------------
+
+def test_the_hero_lends_a_person_at_most_some_days_of_wage() -> None:
+    doc = _on_day(_with_person(_at(), "npc:friend", "Bram", "carter", trust=F.LEND_TRUSTED), 3)
+    simulation = doc["simulation_state"]
+    most = holdings.day_wage(simulation, _market(doc)) * F.LEND_PERSON_DAYS
+    doc = _given(doc, most * 2)
+    too_much = credit.act(doc["simulation_state"], "lend", target_id="npc:friend", money=f"{most + 1} copper")
+    assert too_much.refused and "at most" in too_much.lines[0]
+    assert not credit.act(doc["simulation_state"], "lend", target_id="npc:friend", money=f"{most} copper").refused
+
+
+def test_a_place_sold_and_bought_again_the_same_day_is_a_new_holding() -> None:
+    doc = _on_day(_at(), 1)
+    price = holdings.price_of(doc["simulation_state"], "house", _market(doc))
+    doc = _given(doc, 2 * price)
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_house").changes)
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "sell", target_id="house").changes)
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_house").changes)
+    rows = holdings.holdings(doc["simulation_state"])
+    assert sorted(row["state"] for row in rows.values()) == ["held", "sold"] and _balanced(doc)
+
+
+def test_things_left_in_a_room_are_fetched_after_its_rent_runs_out() -> None:
+    doc = _on_day(_with_an_inn(_at()), 2)
+    doc = _given(doc, holdings.price_of(doc["simulation_state"], "room", _market(doc), rent=True))
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "rent_room").changes)
+    item = _items(doc)[0]
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "store", target_id=item.get("item_id") or item.get("id"))
+                    .changes)
+    made, _ = holdings.property_turn(_on_day(doc, 2 + F.WEEK)["simulation_state"])
+    doc, _ = reduce(doc, made)
+    assert holdings.keeps_here(doc["simulation_state"]) == ""
+    fetched = holdings.act(doc["simulation_state"], "fetch")
+    assert not fetched.refused and fetched.changes[0].type == "item_picked_up"
+    assert holdings.act(doc["simulation_state"], "store", target_id=item.get("item_id") or item.get("id")).refused
+
+
+def test_a_sellers_worth_counts_its_stock_at_the_reference_price() -> None:
+    doc = _on_day(_at(), 1)
+    simulation = doc["simulation_state"]
+    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
+    seller = next(holder for holder in sorted(book[B.HOLDERS])
+                  if quotes.profile(model, book, holder).get("settlement") == _market(doc)
+                  and quotes.profile(model, book, holder).get("kind") == "retail")
+    counts = book[B.HOLDERS][seller].get("counts", {}).get(_market(doc), {})
+    stock = sum(count * quotes.reference(model, _market(doc), good, quotes.held(model, book, _market(doc), good)) // F.K
+                for good, count in sorted(counts.items()) if count > 0)
+    assert holdings.worth_of(simulation, seller) == B.cash_of(book, seller) + stock
+
+
+def test_a_stall_sold_gives_back_the_stock_no_one_here_can_pay_for() -> None:
+    doc = _on_day(_at(), 1)
+    doc = _given(doc, holdings.price_of(doc["simulation_state"], "stall", _market(doc)))
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_stall").changes)
+    good = _a_good_sold_here(doc)
+    doc = _goods_carried(doc, good, 30)
+    item = next(item for item in _items(doc) if good in (item.get("definition_id"), item.get("item_id")))
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "stock", target_id=item.get("item_id") or item.get("id"),
+                                      everything=True).changes)
+    model = market_trade.model_of(doc["simulation_state"])
+    book = doc["simulation_state"]["world_economy"]
+    for holder in quotes.retail_holders(model, _market(doc), good):  # every buyer here penniless (a test's shortcut)
+        book[B.HOLDERS][holder]["cash"] = 0
+    sold = holdings.act(doc["simulation_state"], "sell", target_id="stall")
+    assert not any(change.type == "purse_changed" and change.reason == "a stall's stock sold" for change in sold.changes)
+    back = [change for change in sold.changes if change.type == "item_added"]
+    assert back and sum(change.quantity for change in back) == 30
+
+
 # -- the pipeline -----------------------------------------------------------------------------------------------------
 
 def test_lend_and_own_readings_plan_their_mechanics_or_ask_which() -> None:

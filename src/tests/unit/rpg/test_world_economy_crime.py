@@ -150,6 +150,57 @@ def test_the_watch_collects_a_debt_left_unpaid_to_a_lender_here() -> None:
     assert doc["simulation_state"]["world_economy"]["loans"]["loan:x"]["state"] == "repaid"
 
 
+
+def test_the_watch_takes_only_the_goods_that_cover_a_debt_sold_to_a_buyer_here() -> None:
+    doc = _with_food(_in_city(), 20)
+    market = market_trade.market_here(doc["simulation_state"])
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=-_purse(doc), reason="spent", counterparty=B.households_of(market))])
+    one = quotes.hero_sells(market_trade.model_of(doc["simulation_state"]), market_trade.book_of(doc["simulation_state"]),
+                            market, "goods:food", 1)
+    loan = {"lender": B.households_of(market), "lender_id": "", "borrower": B.HERO, "borrower_id": "",
+            "principal": one, "owed": one, "remainder_k": 0, "rate_k": 0, "start": 0, "due": 28, "weeks": 4,
+            "state": "defaulted", "told": "seizure", "market": market}
+    doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:x", record=loan)])
+    households = B.cash_of(market_trade.book_of(doc["simulation_state"]), B.households_of(market))
+    carried = carrying.goods_carried(doc["simulation_state"])[0][2]
+    made, said = crime.law_turn(doc["simulation_state"])
+    doc, _ = reduce(doc, made)
+    assert carrying.goods_carried(doc["simulation_state"])[0][2] == carried - 1 and "1 × " in said[0]
+    assert B.cash_of(market_trade.book_of(doc["simulation_state"]), B.households_of(market)) == households + one
+    assert _balanced(doc)
+
+
+def test_the_watch_collects_a_debt_with_its_interest_to_today() -> None:
+    doc = _in_city()
+    market = market_trade.market_here(doc["simulation_state"])
+    today = market_trade.today(doc["simulation_state"])
+    loan = {"lender": B.households_of(market), "lender_id": "", "borrower": B.HERO, "borrower_id": "",
+            "principal": 100, "owed": 100, "remainder_k": 0, "rate_k": 100, "start": today - 3 * F.WEEK, "due": 0,
+            "weeks": 1, "state": "defaulted", "told": "seizure", "market": market}
+    doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:x", record=loan)])
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=500, reason="given", counterparty=B.households_of(market))])
+    purse = _purse(doc)
+    made, _ = crime.law_turn(doc["simulation_state"])
+    doc, _ = reduce(doc, made)
+    assert _purse(doc) == purse - 121  # two more weeks at 10%: 110, then 121
+    row = doc["simulation_state"]["world_economy"]["loans"]["loan:x"]
+    assert row["state"] == "repaid" and row["weeks"] == 3
+
+
+def test_customs_at_two_posts_the_purse_cannot_both_pay_hides_everything() -> None:
+    doc = _with_customs(_with_food(_in_city(), 20), rate_k=300)
+    simulation = doc["simulation_state"]
+    region = simulation["world_model"]["locations"][_away(doc)]["region_id"]
+    simulation["world_model"]["economy"]["laws"].append({"id": "law:customs:y", "kind": "customs", "place": "",
+                                                         "faction": FACTION, "region": region, "rate_k": 300})
+    worth = carrying.worth(simulation)
+    market = market_trade.market_here(simulation)
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=F.share(worth, 300) + 1 - _purse(doc), reason="evened",
+                                         counterparty=B.households_of(market))])
+    changes, said = _crossing(doc, caught=False)
+    assert not any(change.type == "purse_changed" for change in changes) and "slip" in said[-1]
+
+
 # -- fences and stolen goods ------------------------------------------------------------------------------------------
 
 def _with_fence(doc: dict) -> dict:

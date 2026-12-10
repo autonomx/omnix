@@ -92,30 +92,30 @@ def settle(run: "_Day", day: int, notable: list[dict[str, Any]]) -> None:
                 caravans.pop(caravan_id)
             continue
         stands = _d(run.conditions.get(_s(row.get("route"))))
+        if state == WAITING:  # a waiting caravan meets only the waiting's dangers; its road's loss day moves on
+            if row.get("wait_loss") == day:
+                _lose(run, caravan_id, row, day, notable)
+                continue
+            waited = day - _int(row.get("wait_from"))
+            if stands.get("open") is False:
+                if waited >= F.WAIT_DAYS:
+                    back = max(1, _int(row.get("wait_from")) - _int(row.get("departed")))
+                    row.update(state=RETURNING, arrives=day + back, wait_loss=None,
+                               loss_day=loss_day(caravan_id, "return", day + 1, back, _int(stands.get("danger")),
+                                                 _int(row.get("guards")) > 0))
+                continue
+            row.update(state=TRAVELLING, arrives=_int(row.get("arrives")) + waited, wait_loss=None,
+                       loss_day=None if row.get("loss_day") is None else _int(row.get("loss_day")) + waited)
+            state = TRAVELLING  # on the road again today: it may arrive today
         if row.get("loss_day") == day:
             _lose(run, caravan_id, row, day, notable)
             continue
         if state == TRAVELLING and stands and stands.get("open") is False:
             row.update(state=WAITING, wait_from=day,
-                       wait_loss=loss_day(caravan_id, "wait", day, F.WAIT_DAYS, _int(stands.get("danger")),
+                       wait_loss=loss_day(caravan_id, "wait", day + 1, F.WAIT_DAYS, _int(stands.get("danger")),
                                           _int(row.get("guards")) > 0))
             continue
-        if state == WAITING:
-            if row.get("wait_loss") == day:
-                _lose(run, caravan_id, row, day, notable)
-                continue
-            waited = day - _int(row.get("wait_from"))
-            if stands.get("open") is not False:
-                shift = waited
-                row.update(state=TRAVELLING, arrives=_int(row.get("arrives")) + shift, wait_loss=None,
-                           loss_day=None if row.get("loss_day") is None else _int(row.get("loss_day")) + shift)
-            elif waited >= F.WAIT_DAYS:
-                back = max(1, _int(row.get("wait_from")) - _int(row.get("departed")))
-                row.update(state=RETURNING, arrives=day + back, wait_loss=None,
-                           loss_day=loss_day(caravan_id, "return", day + 1, back, _int(stands.get("danger")),
-                                             _int(row.get("guards")) > 0))
-            continue
-        if _int(row.get("arrives")) == day:
+        if _int(row.get("arrives")) <= day:
             home = state == RETURNING
             _arrive(run, caravan_id, row, _s(row.get("origin")) if home else _s(row.get("destination")), day, home,
                     notable)
@@ -447,7 +447,7 @@ def on_the_road(simulation: Mapping[str, Any], region: str) -> tuple[str, dict[s
     routes = _d(economy_of(_d(_sections.world_model_of(simulation))).get("routes"))
     for caravan_id, row in under_way(_d(_sections.world_economy_of(simulation))).items():
         if region and region in _l(_d(routes.get(_s(row.get("route")))).get("regions")) \
-                and _s(row.get("state")) == TRAVELLING:
+                and _s(row.get("state")) == TRAVELLING and row.get("spared") is not True:  # saved once is saved
             return caravan_id, row
     return "", {}
 
@@ -461,7 +461,7 @@ def rescued(simulation: Mapping[str, Any], caravan_id: str) -> tuple[list[Any], 
 
     book = _d(_sections.world_economy_of(simulation))
     row = _d(_d(book.get(_book.CARAVANS)).get(caravan_id))
-    if _s(row.get("state")) not in UNDER_WAY:
+    if _s(row.get("state")) not in UNDER_WAY or row.get("spared") is True:
         return [], []
     owner = _s(row.get("owner"))
     reward = min(_book.cash_of(book, owner), _int(row.get("basis")) * F.RESCUE_REWARD_K // F.K)

@@ -366,17 +366,21 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
         if market_trade.holder_count(simulation, holder, definition) > 0:
             free = waived(simulation, holder, _s(offer.get("offer_key")))
             discount, why = (0, [free]) if free else discount_of(simulation, provider)
-            priced.append((market_trade.ask_for(simulation, holder, definition, 1, discount), holder, provider, offer,
-                           discount, why))
+            priced.append((0 if free else market_trade.ask_for(simulation, holder, definition, 1, discount), holder,
+                           provider, offer, discount, why, bool(free)))
     if not priced:
         label = _s(matches[0][1].get("label"))
         return TradeOutcome(lines=[f"No one here has any {label} left."], refused=True, kind="refused")
     fee = market_trade.licence_due(simulation)
     if fee and _purse(simulation) < fee:
         return _unlicensed(simulation, fee)
-    _, holder, provider, offer, discount, why = min(priced, key=lambda row: (row[0], row[1]))
+    _, holder, provider, offer, discount, why, free = min(priced, key=lambda row: (row[0], row[1]))
     definition, name, label = _s(offer.get("market_good")), _s(provider.get("provider_name")), _s(offer.get("label"))
-    asked = max(1, min(_figures.MOST_GOODS_AT_ONCE, quantity or 1)) if discount else 1  # a gift is given once
+    asked = 1 if free else max(1, min(_figures.MOST_GOODS_AT_ONCE, quantity or 1))  # a gift is given once
+
+    def cost(units: int) -> int:  # a gift (a waiver) costs nothing: no floor, no tax
+        return 0 if free else market_trade.ask_for(simulation, holder, definition, units, discount)
+
     bulk = carrying.bulk_of(simulation, definition)
     room = carrying.room(simulation, market_trade.today(simulation))
     if bulk and room < bulk:
@@ -385,17 +389,17 @@ def _buy_goods(simulation: Mapping[str, Any], matches: list[tuple[dict[str, Any]
                                    "animal or a cart would carry more."], refused=True, kind="refused")
     count = min(asked, market_trade.holder_count(simulation, holder, definition), room // bulk if bulk else asked)
     purse = _purse(simulation) - fee
-    total = market_trade.ask_for(simulation, holder, definition, count, discount)
+    total = cost(count)
     while count > 0 and total > purse:
         count -= 1
-        total = market_trade.ask_for(simulation, holder, definition, count, discount)
+        total = cost(count)
     if count <= 0:
-        one = market_trade.ask_for(simulation, holder, definition, 1, discount)
+        one = cost(1)
         return TradeOutcome(lines=[f"You cannot afford {label}: it costs {coins(one, simulation)} and you have "
                                    f"{coins(purse, simulation)}" + (" after the market's licence" if fee else "") + "."],
                             refused=True, kind="refused")
     what = label if count == 1 else f"{count} × {label}"
-    _, tax = market_trade.ask_split(simulation, holder, definition, count, discount)
+    _, tax = (0, 0) if free else market_trade.ask_split(simulation, holder, definition, count, discount)
     changes: list[StateChange] = market_trade.licence_bought(simulation, fee) if fee else []
     changes += ([PurseChanged(delta_copper=-total, reason=f"bought {what} from {name}",
                               counterparty=_paid_to(simulation, provider))] if total else [])

@@ -275,8 +275,8 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused(f"no economic event {kind_name!r}")
     model = market_trade.model_of(simulation)
     places = _d(model.get("settlements"))
-    regions = {_s(_d(row).get("region")) for row in places.values()}
-    scope = SETTLEMENT if place in places else REGION if place in regions else WORLD if place in ("", WORLD) else ""
+    regions = {_s(_d(row).get("region")) for row in places.values()} - {""}
+    scope = WORLD if place in ("", WORLD) else SETTLEMENT if place in places else REGION if place in regions else ""
     if not scope:
         return refused(f"{place!r} is no settlement or region of the economy")
     if scope not in kind.scopes:

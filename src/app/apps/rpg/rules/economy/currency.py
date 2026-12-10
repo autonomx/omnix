@@ -128,7 +128,7 @@ _NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "fi
                  "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
                  "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
                  "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
-                 "hundred": 100}
+                 "hundred": 100, "thousand": 1000}
 # The metal, not the coin: "two silver rings".
 _THINGS = (r"rings?|chains?|lockets?|bracelets?|necklaces?|earrings?|brooch(?:es)?|cups?|goblets?|spoons?|plates?|"
            r"buttons?|bells?|threads?|mirrors?|wires?|pins?|teeth|tooth|bars?|ingots?|nuggets?|pots?|kettles?|"
@@ -142,8 +142,30 @@ def _amount_pattern(coins: tuple[Unit, ...]) -> tuple[re.Pattern[str], dict[str,
     worth = {word: unit.worth for unit in coins for word in (unit.name, unit.plural)}
     alternation = "|".join(re.escape(word) for word in sorted(worth, key=lambda word: (-len(word), word)))
     numbers = "|".join(sorted(_NUMBER_WORDS, key=lambda word: (-len(word), word)))
-    pattern = re.compile(rf"\b(\d+|{numbers})\s+({alternation})s?\b(?!\s+(?:{_THINGS}))", re.IGNORECASE)
+    # "1,000", "1200"; "twenty-five", "two hundred and fifty", "a thousand"
+    spoken = rf"(?:{numbers})(?:(?:\s+and\s+|[\s-]+)(?:{numbers}))*"
+    pattern = re.compile(rf"\b(\d{{1,3}}(?:,\d{{3}})+|\d+|{spoken})\s+({alternation})s?\b(?!\s+(?:{_THINGS}))",
+                         re.IGNORECASE)
     return pattern, worth
+
+
+def _number(text: str) -> int:
+    """A number written in digits ("1,000") or words ("two hundred and fifty", "twenty-five")."""
+    digits = text.replace(",", "")
+    if digits.isdigit():
+        return int(digits)
+    total = current = 0
+    for word in re.split(r"[\s-]+", text.casefold()):
+        if word == "and":
+            continue
+        if word == "hundred":
+            current = max(current, 1) * 100
+        elif word == "thousand":
+            total += max(current, 1) * 1000
+            current = 0
+        else:
+            current += _NUMBER_WORDS[word]
+    return total + current
 
 
 def runs_in(coins: tuple[Unit, ...], text: str) -> list[tuple[int, int, int]]:
@@ -154,7 +176,7 @@ def runs_in(coins: tuple[Unit, ...], text: str) -> list[tuple[int, int, int]]:
     text = text or ""
     for found in pattern.finditer(text):
         number, word = found.group(1).casefold(), found.group(2).casefold()
-        value = (int(number) if number.isdigit() else _NUMBER_WORDS[number]) * worth[word]
+        value = _number(number) * worth[word]
         if runs and JOINED.match(text[runs[-1][1]:found.start()]):
             start, _, total = runs[-1]
             runs[-1] = (start, found.end(), total + value)
