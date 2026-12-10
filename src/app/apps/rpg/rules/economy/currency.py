@@ -139,8 +139,8 @@ _UNITS = "one|two|three|four|five|six|seven|eight|nine"
 _TEENS = "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen"
 _TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
 _BELOW_100 = rf"(?:(?:{_TENS})(?:[\s-]+(?:{_UNITS}))?|{_TEENS}|{_UNITS})"
-_BELOW_1000 = rf"(?:(?:an?|{_TEENS}|{_UNITS})\s+hundred(?:\s+(?:and\s+)?{_BELOW_100})?|{_BELOW_100})"
-_SPOKEN = rf"(?:(?:an?|{_BELOW_1000})\s+thousand(?:\s+(?:and\s+)?{_BELOW_1000})?|{_BELOW_1000}|an?)"
+_BELOW_1000 = rf"(?:(?:(?:an?|{_BELOW_100})[\s-]+)?hundred(?:\s+(?:and\s+)?{_BELOW_100})?|{_BELOW_100})"
+_SPOKEN = rf"(?:(?:(?:an?|{_BELOW_1000})[\s-]+)?thousand(?:\s+(?:and\s+)?{_BELOW_1000})?|{_BELOW_1000}|an?)"
 # What joins the coins of one amount: "1 silver, 8 copper", "one silver and eight copper".
 JOINED = re.compile(r"\s*[,;]?\s*(?:(?:and|plus|&)\s+)?$", re.IGNORECASE)
 

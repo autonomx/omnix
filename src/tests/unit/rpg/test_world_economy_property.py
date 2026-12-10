@@ -104,7 +104,9 @@ def test_a_moneylender_lends_at_their_rate_and_interest_is_added_each_week_exact
     assert credit.rate_k(simulation, "npc:lender") == 40
     most = credit.most_lent(simulation, "npc:lender")
     assert most > 0
-    outcome = credit.act(simulation, "borrow", target_id="npc:lender")
+    asked = credit.act(simulation, "borrow", target_id="npc:lender")  # never the most by default
+    assert asked.refused and "How much" in asked.lines[0]
+    outcome = credit.act(simulation, "borrow", target_id="npc:lender", money=f"{most} copper")
     assert not outcome.refused
     after, _ = reduce(doc, outcome.changes)
     assert _purse(after) == _purse(doc) + most and _balanced(after)
@@ -493,6 +495,94 @@ def test_a_sellers_worth_leaves_out_what_it_owes_the_hero() -> None:
             "market": _market(doc)}
     doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:x", record=loan)])
     assert holdings.worth_of(doc["simulation_state"], seller) == worth - 100
+
+def test_an_amount_not_read_asks_and_two_lenders_ask_whom() -> None:
+    doc = _on_day(_lender(_at()), 2)
+    unread = credit.act(doc["simulation_state"], "borrow", target_id="npc:lender", money="some coins")
+    assert unread.refused and "How much" in unread.lines[0] and not unread.changes
+    loan = {"lender_id": "", "borrower": B.HERO, "borrower_id": "", "principal": 10, "owed": 10, "remainder_k": 0,
+            "rate_k": 0, "start": 1, "due": 29, "weeks": 0, "state": "open", "told": "", "market": _market(doc)}
+    households = B.households_of(_market(doc))
+    doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:a", record={**loan, "lender": households, "lender_id": "npc:lender"}),
+                          c.LoanChanged(loan_id="loan:b", record={**loan, "lender": households, "lender_id": "npc:other"})])
+    asked = credit.act(doc["simulation_state"], "repay")
+    assert asked.refused and asked.lines[0].startswith("Repay whom")
+    assert not credit.act(doc["simulation_state"], "repay", target_id="npc:lender").refused
+
+
+def test_selling_with_a_house_and_a_stall_asks_which_and_sell_stall_sells_the_stall() -> None:
+    doc = _on_day(_at(), 1)
+    simulation = doc["simulation_state"]
+    doc = _given(doc, holdings.price_of(simulation, "house", _market(doc))
+                 + holdings.price_of(simulation, "stall", _market(doc)))
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_house").changes)
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_stall").changes)
+    asked = holdings.act(doc["simulation_state"], "sell")
+    assert asked.refused and asked.lines[0].startswith("Which") and not asked.changes
+    sold = holdings.act(doc["simulation_state"], "sell_stall")
+    assert not sold.refused
+    doc, _ = reduce(doc, sold.changes)
+    states = {row["kind"]: row["state"] for row in holdings.holdings(doc["simulation_state"]).values()}
+    assert states == {"house": "held", "stall": "sold"} and _balanced(doc)
+
+
+def _owing_stall(doc: dict, wage: int, upkeep: int) -> tuple[dict, str, str]:
+    """A stall bought here whose hand and upkeep are owed (a test's shortcut: set on its book record)."""
+    doc = _given(doc, holdings.price_of(doc["simulation_state"], "stall", _market(doc)))
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_stall").changes)
+    (key, row), = holdings.holdings(doc["simulation_state"]).items()
+    record = doc["simulation_state"]["world_economy"][B.HOLDERS][row["business"]]
+    record["wage_owed"], record["upkeep_owed"] = wage, upkeep
+    return doc, key, row["business"]
+
+
+def test_the_owner_covers_what_a_stall_owes_and_four_weeks_uncovered_the_council_takes_it() -> None:
+    doc, key, business = _owing_stall(_on_day(_at(), 1), 3, 4)
+    doc = _given(_spend_all(doc), 5)
+    made, said = holdings.property_turn(doc["simulation_state"])
+    covered = [change for change in made if change.type == "purse_changed"]
+    assert [(change.delta_copper, change.counterparty) for change in covered] == [(-5, business)]
+    assert "for its hand and upkeep" in said[0] and not any(change.type == "holding_changed" for change in made)
+    doc, _ = reduce(doc, made)
+    assert _balanced(doc)
+    upkeep_day = quotes.profile(market_trade.model_of(doc["simulation_state"]),
+                                market_trade.book_of(doc["simulation_state"]), business)["upkeep_day"]
+    doc, key, business = _owing_stall(_on_day(_at(), 1), 0, F.ARREARS_WEEKS * F.WEEK * max(1, upkeep_day))
+    doc = _spend_all(doc)
+    made, said = holdings.property_turn(doc["simulation_state"])
+    doc, _ = reduce(doc, made)
+    assert "council takes" in said[-1] and holdings.holdings(doc["simulation_state"])[key]["state"] == "seized"
+
+
+def test_a_stall_sold_settles_what_it_owes_from_its_takings_then_the_purse() -> None:
+    doc, key, business = _owing_stall(_on_day(_at(), 1), 6, 9)
+    book = doc["simulation_state"]["world_economy"]
+    doc = reduce(doc, [c.PurseChanged(delta_copper=-10, reason="spent", counterparty=business)])[0]  # 10 in takings
+    sold = holdings.act(doc["simulation_state"], "sell_stall")
+    transfers = [t for change in sold.changes if change.type == "market_goods_moved" for t in change.transfers]
+    assert [(t["to"], t["amount"]) for t in transfers] == [(B.households_of(_market(doc)), 6),
+                                                          (B.treasury_of(_market(doc)), 4)]
+    from_purse = [change for change in sold.changes if change.type == "purse_changed" and "owed" in change.reason]
+    assert [change.delta_copper for change in from_purse] == [-5] and "you pay the" in sold.lines[0]
+    doc, _ = reduce(doc, sold.changes)
+    assert _balanced(doc) and book is not None
+
+
+def test_a_stall_sold_prices_its_stock_as_if_it_were_not_already_in_the_market() -> None:
+    import copy
+
+    doc, business, good = _stocked_stall(_on_day(_at(), 1))
+    simulation = doc["simulation_state"]
+    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
+    without = copy.deepcopy(book)
+    without[B.HOLDERS][business][B.COUNTS][_market(doc)][good] = 0
+    sold = holdings.act(simulation, "sell_stall")
+    taken = [t for change in sold.changes if change.type == "market_goods_moved" for t in change.moves
+             if t["holder"] != business and t["definition"] == good]
+    paid = [change.delta_copper for change in sold.changes
+            if change.type == "purse_changed" and change.reason == "a stall's stock sold"]
+    assert taken and paid == [quotes.hero_sells(model, without, _market(doc), good, taken[0]["delta"])]
+
 
 # -- the pipeline -----------------------------------------------------------------------------------------------------
 

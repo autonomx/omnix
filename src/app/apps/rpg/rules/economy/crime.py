@@ -300,9 +300,8 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             item_id, definition, count = good[0], good[1], good[2]
             if count <= 0:
                 continue
-            need = next((units for units in range(1, count + 1)
-                         if quotes.hero_sells(model, book, market, definition, units, sold.get(definition, 0)) >= rest),
-                        count)
+            need = quotes.fewest_covering(
+                lambda n: quotes.hero_sells(model, book, market, definition, n, sold.get(definition, 0)), count, rest)
             units, worth, moved = credit._sell_to_market(simulation, market, definition, need, payee, spent=spent,
                                                          sold=sold)
             if not units:

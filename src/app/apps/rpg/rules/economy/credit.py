@@ -149,11 +149,16 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     """The ``lend`` mechanic: borrow, repay or lend."""
     if not market_trade.active(simulation):
         return Outcome(lines=["Nobody lends or borrows coin here."], refused=True)
+    amount = _money(simulation, money)
+    if money.strip() and amount <= 0:  # an amount named but not read: never move what was not asked
+        from app.apps.rpg.rules.economy.currency import say
+
+        return Outcome(lines=[f"How much? Name it in coin, as in \"{say(_world(simulation), 25)}\"."], refused=True)
     if action == "repay":
-        return _repay(simulation, target_id, _money(simulation, money))
+        return _repay(simulation, target_id, amount)
     if action == "lend":
-        return _lend(simulation, target_id, _money(simulation, money), days)
-    return _borrow(simulation, target_id, _money(simulation, money))
+        return _lend(simulation, target_id, amount, days)
+    return _borrow(simulation, target_id, amount)
 
 
 def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome:
@@ -161,6 +166,8 @@ def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outco
     from app.apps.rpg.rules.economy.trade import coins
 
     here = lenders_here(simulation)
+    if not target_id and len(here) > 1:
+        return Outcome(lines=[f"Borrow from whom: {', '.join(_name(simulation, npc) for npc in here)}?"], refused=True)
     lender = target_id if target_id in here else (here[0] if here and not target_id else "")
     if not lender:
         who = _name(simulation, target_id) if target_id else ""
@@ -179,7 +186,9 @@ def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outco
         return Outcome(lines=[f"{name} has no coin to lend just now."], refused=True)
     if amount > most:
         return Outcome(lines=[f"{name} lends at most {coins(most, simulation)} to you."], refused=True)
-    amount = amount or most
+    if amount <= 0:  # never the most by default: the hero names what they borrow
+        return Outcome(lines=[f"How much would you borrow? {name} lends you up to {coins(most, simulation)}."],
+                       refused=True)
     day, rate = market_trade.today(simulation), rate_k(simulation, lender)
     account = market_trade.household_of_person(simulation, lender, "")
     loan_id = _loan_id(simulation, lender, HERO, day)
@@ -201,6 +210,9 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
              and (not target_id or _s(row.get("lender_id")) == target_id)]
     if not owing:
         return Outcome(lines=["You owe no one here." if target_id else "You owe no one."], refused=True)
+    lenders = sorted({_s(row.get("lender_id")) or _s(row.get("lender")) for _, row in owing})
+    if not target_id and len(lenders) > 1:
+        return Outcome(lines=[f"Repay whom: {', '.join(_name(simulation, who) for who in lenders)}?"], refused=True)
     key, row = owing[0]
     today = market_trade.today(simulation)
     owed, remainder, weeks = owed_now(row, today)
@@ -337,9 +349,8 @@ def _seize(simulation: Mapping[str, Any], key: str, row: dict[str, Any], owed: i
         if owed <= 0 or not market:
             break
         model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
-        needed = next((units for units in range(1, count + 1)
-                       if quotes.hero_sells(model, book, market, definition, units, sold.get(definition, 0)) >= owed),
-                      count)
+        needed = quotes.fewest_covering(
+            lambda n: quotes.hero_sells(model, book, market, definition, n, sold.get(definition, 0)), count, owed)
         units, worth, moved = _sell_to_market(simulation, market, definition, needed, lender, spent=spent, sold=sold)
         if moved is None:
             continue

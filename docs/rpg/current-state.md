@@ -632,6 +632,11 @@ Raised in review on 2026-10-26; none is a work package yet.
   settlement. Fences (by role) buy contraband and stolen goods at 40% of their worth; honest sellers refuse a
   known theft. A person's class sets the coin they ask. New Settings rows Trade margins and Law. New change
   `LawRecorded`. No theft mechanic and no black-market sellers yet.
+  Code review, three agent rounds (2026-12-10), each fixed with tests: coin conservation and the book's
+  counterparties, a stall's hand and upkeep owed past its coin (covered by its owner, settled at sale, four weeks
+  uncovered and the council takes it), stakes' marks net of capital, borrowing, repaying and selling that ask
+  rather than assume (intent prompt v15), spoken amounts ("twenty five hundred gold"), and market claims read by
+  clause and only in a market's context. Known limits are listed in the plan's phase 7.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

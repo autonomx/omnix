@@ -92,7 +92,8 @@ class ReadingSlots(BaseModel):
     # names, as said ("50 silver"); code reads the amount in the world's money.
     finance: Literal["", "borrow", "repay", "lend"] = ""
     holding: Literal["", "rent_room", "rent_house", "buy_house", "buy_stall", "buy_workshop", "stock", "margin", "draw",
-                     "sell", "store", "fetch", "stake", "cash_stake"] = ""
+                     "sell", "sell_room", "sell_house", "sell_stall", "sell_workshop", "store", "fetch", "stake",
+                     "cash_stake"] = ""
     money: str = Field(default="", max_length=60)
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.

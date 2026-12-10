@@ -47,6 +47,8 @@ def test_amounts_read_in_grouped_digits_and_compound_number_words() -> None:
     assert currency.read({}, "give each one a copper") == [1]
     assert currency.read({}, "between five and ten gold") == [1000]
     assert currency.read({}, "a hundred and one copper") == [101]
+    assert currency.read({}, "twenty five hundred gold") == [250000]
+    assert currency.read({}, "hundred gold") == [10000]
 
 @pytest.mark.parametrize("units", [
     [],

@@ -201,25 +201,39 @@ def market_words(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
             "steady": sorted({word for group in traded - short - over for word in words(group)})}
 
 
-_SCARCE = re.compile(r"\b(scarce|shortage|short of|running (?:low|out|short)|hard to (?:find|come by)|sold out|"
-                     r"none to be had|in short supply|want of)\b", re.I)
-_PLENTY = re.compile(r"\b(plenty|plentiful|abundant|abundance|a glut|piled high|overflowing|cheap)\b", re.I)
+# Words that speak of a market wherever they stand, and words that do so only in a sentence about the market (its
+# stalls, prices, sellers, the place): "your food is running low" and "in want of sleep" claim nothing of the market.
+_SCARCE = re.compile(r"\b(scarce|shortage|hard to (?:find|come by)|sold out|none to be had|in short supply)\b", re.I)
+_SCARCE_THERE = re.compile(r"\b(short of|running (?:low|out|short)|want of)\b", re.I)
+_PLENTY = re.compile(r"\b(a glut|cheap)\b", re.I)
+_PLENTY_THERE = re.compile(r"\b(plenty|plentiful|abundant|abundance|piled high|overflowing)\b", re.I)
+_MARKET = re.compile(r"\b(markets?|stalls?|prices?|sellers?|merchants?|traders?|shops?|shopkeepers?|for sale|to buy|"
+                     r"to be had|in town|the town|this town|the city|the village|here)\b", re.I)
+_OWNED = r"\b(?:your|my|his|her|their|our|its)\s+(?:\w+\s+)?"
+_CLAUSE = re.compile(r";|,?\s+\b(?:but|while|whereas|though|although|yet)\b", re.I)  # where one claim gives way
 
 
 def wrong_claims(text: str, words: Mapping[str, Any]) -> list[str]:
     """The market claims in ``text`` the market does not bear out (Q-14, by subject): a good said to be scarce that is
-    not short here, or plentiful that is short. A sentence is read for the goods it names and what it says of them."""
+    not short here, or plentiful that is short. Each clause is read for the goods it names and what it says of them."""
     short = {_s(word) for word in _l(words.get("short"))}
     known = short | {_s(word) for word in _l(words.get("plenty"))} | {_s(word) for word in _l(words.get("steady"))}
     wrong = []
     for sentence in re.split(r"(?<=[.!?])\s+", text):
-        lowered = sentence.casefold()
-        named = sorted(word for word in known if word and re.search(rf"\b{re.escape(word)}\b", lowered))
-        for word in named:
-            if _SCARCE.search(lowered) and word not in short:
-                wrong.append(f"{word} is not short here")
-            elif _PLENTY.search(lowered) and not _SCARCE.search(lowered) and word in short:
-                wrong.append(f"{word} is short here")
+        market = bool(_MARKET.search(sentence.casefold()))  # the sentence sets the scene for each of its clauses
+        for lowered in _CLAUSE.split(sentence.casefold()):  # "timber is cheap, but cloth is scarce": two claims
+            scarce = bool(_SCARCE.search(lowered) or market and _SCARCE_THERE.search(lowered))
+            plenty = bool(_PLENTY.search(lowered) or market and _PLENTY_THERE.search(lowered))
+            if not scarce and not plenty:
+                continue
+            # a good named only as someone's own ("your food") is not the market's
+            named = sorted(word for word in known if word and re.search(
+                rf"\b{re.escape(word)}\b", re.sub(rf"{_OWNED}{re.escape(word)}\b", "", lowered)))
+            for word in named:
+                if scarce and word not in short:
+                    wrong.append(f"{word} is not short here")
+                elif plenty and not scarce and word in short:
+                    wrong.append(f"{word} is short here")
     return sorted(set(wrong))
 
 

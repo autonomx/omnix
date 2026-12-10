@@ -157,9 +157,7 @@ def holder_count(simulation: Mapping[str, Any], holder: str, definition: str) ->
 def ask_split(simulation: Mapping[str, Any], holder: str, definition: str, quantity: int, discount_k: int
               ) -> tuple[int, int]:
     """What the hero pays ``holder`` for ``quantity`` units here: (its price, the market's tax on it)."""
-    from app.apps.rpg.rules.economy import laws
-
-    from app.apps.rpg.rules.economy import events
+    from app.apps.rpg.rules.economy import events, laws
 
     model, market, book = model_of(simulation), market_here(simulation), book_of(simulation)
     price = quotes.hero_buys(model, book, market, definition, holder, quantity, discount_k)

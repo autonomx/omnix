@@ -112,8 +112,9 @@ def hero_buys(model: Mapping[str, Any], book: Mapping[str, Any], market: str, de
 def hero_sells(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str, quantity: int,
                already: int = 0) -> int:
     """What a holder here pays the hero for ``quantity`` units, unit by unit at the margin (the bid); ``already``,
-    units of it the same turn sold here before (the book not yet showing them)."""
-    supply = held(model, book, market, definition) + max(0, already)
+    units of it the same turn sold here before (the book not yet showing them), or less than none for units the book
+    counts in the supply that are the ones being sold (a stall's own stock)."""
+    supply = max(0, held(model, book, market, definition) + already)
     paid = sum(reference(model, market, definition, supply + unit) * F.WHOLESALE_K for unit in range(1, quantity + 1))
     return F.half_up(paid, F.K * F.K)
 
@@ -129,6 +130,12 @@ def most_within(cost: Callable[[int], int], upper: int, budget: int) -> int:
         else:
             high = middle - 1
     return low
+
+
+def fewest_covering(cost: Callable[[int], int], upper: int, owed: int) -> int:
+    """The fewest units, at most ``upper``, whose ``cost`` (rising with the units) covers ``owed``; ``upper`` when none
+    does."""
+    return min(max(0, upper), most_within(cost, upper, owed - 1) + 1)
 
 
 def best_bid(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> int:
@@ -156,4 +163,4 @@ def cheapest(model: Mapping[str, Any], book: Mapping[str, Any], market: str, def
 
 
 __all__ = ["RETAILERS", "ask", "base", "best_bid", "bid", "cheapest", "count_of", "factor", "held", "hero_buys",
-           "hero_sells", "margin", "most_within", "profile", "reference", "retail_holders", "sellers", "target"]
+           "fewest_covering", "hero_sells", "margin", "most_within", "profile", "reference", "retail_holders", "sellers", "target"]

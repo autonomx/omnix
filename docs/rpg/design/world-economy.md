@@ -1388,7 +1388,9 @@ Q-46 to Q-48).
      there (3 copper)").
    - **The narrator's market claims** (Q-14): outside a person's lines, a sentence naming a good the market trades
      and calling it scarce when it is not short, or plentiful when it is, fails the narration check
-     (`unsupported_market_claim`).
+     (`unsupported_market_claim`). Each clause is read on its own ("timber is cheap, but cloth is scarce"). Words
+     that could mean the hero's own needs ("running low", "plenty") count only in a sentence about the market (its
+     stalls, prices, sellers, the town), and a good named as someone's own ("your food") is not the market's.
    - Where it differs from the text above:
      - seasons swing gently (above), and no stores or granaries carry a harvest over;
      - a shortage quest is offered only in the short market itself, not on the hero's known roads;
@@ -1411,6 +1413,9 @@ Q-46 to Q-48).
      1 point more, and one at -25 or below lends nothing. A lender lends from their own account or their household's
      (`household_of_person`), at most a quarter of its coin and five quest rewards at the hero's level, one loan at
      a time, never again after a debt left unpaid. A borrowed amount is due in 28 days.
+   - **Asking, not assuming:** the hero names what they borrow (the lender says how much they would lend), and whom
+     they borrow from or repay when more than one could be meant. An amount named but not read as coin ("some
+     coins") is asked again, never read as nothing or everything. Repaying with no amount repays the whole debt.
    - **Interest** is added each whole week exactly: its thousandths are kept as the loan's remainder and its whole
      coins added to what is owed (section 4).
    - **Late** (`credit_turn`, a consequence step), each step told once:
@@ -1434,6 +1439,8 @@ Q-46 to Q-48).
      - A house (300 days' wage), a stall (120) or a workshop (200) is bought from the households. Its upkeep is
        0.5% of its price a week, paid from the purse to the treasury by `property_turn`. Four weeks unpaid and the
        council takes it. Sold back, it fetches 80% of its price, as far as the households can pay.
+     - Selling names the holding (`sell_room`, `sell_house`, `sell_stall`, `sell_workshop`); a plain `sell` with
+       more than one holding here asks which. A night's bed is still bought from the innkeeper (`buy`), not rented.
      - A room or house is where the hero sleeps without paying (`rest.py`) and keeps things (`store` and `fetch`:
        items lie at the holding, as on a floor of its own). Things left there are fetched even after the rent runs
        out or the house is sold or taken. A place given up and taken again, even the same day, is a new holding.
@@ -1443,12 +1450,16 @@ Q-46 to Q-48).
      - the hero stocks it with trade goods carried and sets its margin, 0 to 40%;
      - it sells in the day's demand step at its ask and tallies what it sold;
      - from the day's takings, after the demand step, it pays a hand's day wage to the households on a day it
-       opened with stock, and its upkeep to the treasury; what its coin can't cover is carried and paid first from
-       later takings, and settled from its takings when it is sold;
+       opened with stock, and its upkeep to the treasury; what its coin can't cover is carried (`wage_owed`,
+       `upkeep_owed` on its record) and paid first from later takings;
+     - what it owes past its coin, its owner covers from the purse each turn (`property_turn`); four weeks of its
+       upkeep left uncovered and the council takes it, as a house;
+     - its takings are drawn only past what it owes;
      - the hero draws its takings and is told what it sold since the last draw (Q-234);
-     - sold, its stock goes to the market's best-funded seller of each good at the bid, as far as that seller's coin
-       goes after the stall's other goods; what no one here can pay for comes back to the pack, and the holder
-       stops.
+     - sold, what it owes is settled from its takings, then from the purse; its stock goes to the market's
+       best-funded seller of each good at the bid (priced as if the stall's own units were not already in the
+       market's supply), as far as that seller's coin goes after the stall's other goods; what no one here can pay
+       for comes back to the pack, and the holder stops.
    - **A stake** is coin put into a seller here (a person present, or a provider whose keeper is present), in a
      market, for its share of the seller's worth (cash, and stock at the market's reference price, as the day's rule
      counts it, less what the seller owes the hero) after the stake. Each day the seller pays the stake that share of any rise in its worth above
@@ -1463,7 +1474,8 @@ Q-46 to Q-48).
      margin and a stake of 100 in a seller, run 60 days. Coin is conserved, every stall sells out, and in a village
      the hand's wages outrun the stall's sales (Valecourt's stall keeps 514 copper; the villages' keep nothing).
    - **New readings:** the `lend` and `own` families, with the slots `finance`, `holding` and `money`. The
-     intent prompt is now version 14.
+     intent prompt is now version 15 (round 3 of the code review: the selling slots, and a night's bed as a
+     purchase).
    - Where it differs from the text above:
      - lenders are found by their role, not by a `loan` service;
      - the game master sets no debt terms, and people's debts to each other are not built;
@@ -1474,6 +1486,13 @@ Q-46 to Q-48).
      - prices scale with the market's wage, not its size and class, and the only charges are upkeep and the sales
        tax;
      - stakes are in sellers only, not caravans.
+   - Known limits, after three rounds of code review:
+     - cashing one of two stakes in the same seller at a loss leaves the other's high-water mark where it was, so
+       the other reads the drop's recovery as gain (a change type that moves another stake's mark would fix it);
+     - marks recorded before review round 2 counted the stakes' capital (only campaigns made on this branch);
+     - the narrator's claims are checked for prices and shortages only, not loan rates, due days or holdings;
+     - a big purchase (a house, a stall) has no confirmation card;
+     - a stall the lender seizes leaves what it owed for its hand and upkeep unpaid.
 8. **Crime and class:** contraband, black markets, fences, smuggling; wealth classes' full behaviour (section 16,
    phase 8's part).
 
