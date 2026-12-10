@@ -158,7 +158,8 @@ fighters of the same levels and health.
 - `weakest`: the party member with the lowest share of health left;
 - `caster`: whoever used an ability or a heal since the foe's last turn, otherwise `nearest`;
 - `protect`: it guards its side's leader (the guard rule below), and strikes whoever last struck the leader;
-- `pack`: it strikes the same target as the first of its kind standing, as that one chooses this turn.
+- `pack`: it strikes the same target as the first of its kind standing, as that one chooses this turn;
+- `avenge`: it strikes whoever last struck one of its side, otherwise `nearest` (an alpha's, enemies.md section 8).
 
 How the choice is made:
 - **Chosen every turn.** A foe chooses at the start of each of its turns, from the fight as it stands. Nothing is
@@ -202,15 +203,18 @@ Today's `_guard_of` is this rule for the party, and `protect` uses the same rule
 - **The threshold.** Every foe has a nerve threshold: the share of its health at which its nerve is tested. A creature
   takes it from its definition's `morale_threshold`, which is now read. A person takes it from their calling: a
   fighter 25, the hardy 35, anyone else 50.
-- **The leader.** A definition marked `leader: true`, otherwise the side's highest level (ties by id). A side of one
-  has no leader.
+- **The leader.** The participant its encounter marked `leads` (enemies.md section 12), otherwise a definition marked
+  `leader: true`, otherwise the side's highest level (ties by id). A side of one has no leader.
 - **Three triggers, each one-time for each foe:**
   - `hurt`: the first time the foe drops below its threshold;
   - `leader`: its side's leader is out (down, fled or yielded);
   - `half`: half of its side, rounded up, is out.
 
+  A young creature (enemies.md section 8) has a fourth, `kin`: the first time one of its own group falls.
+
   Each trigger tests a given foe at most once in the fight. The triggers already used are kept on the participant
-  (`nerve_tests`). A `flees_when_hurt` creature has no `hurt` test: below 30% it tries to flee anyway, as today. Its
+  (`nerve_tests`). A `flees_when_hurt` creature has no `hurt` test: below its threshold it tries to flee anyway, as today (30%, or by its rank: young 50%, elder 15%,
+  alpha and champion never; enemies.md section 8). Its
   `leader` and `half` tests still apply.
 - **When.** Right after the blow or event that fires a trigger, before the next actor's turn. When one event fires
   triggers for several foes, they are tested in initiative order. When one event fires several triggers for the same
@@ -231,8 +235,9 @@ Today's `_guard_of` is this rule for the party, and `protect` uses the same rule
     (`_behaves`): a seeded d20 plus its initiative bonus, against 10 plus twice the best initiative bonus among the
     party still standing. It gets +5 when it is engaged with no one (section 3). If it gets away, it is `fled`. If
     not, it is **cornered**: it fights on, and is never tested and never tries to flee again.
-- **Who never breaks.** Bosses (as with the `morale` weakness), the foes of no-escape finales, and a definition with
-  `behaviour: fearless` (the undead or constructs of a world that has them).
+- **Who never breaks.** Bosses (as with the `morale` weakness), the foes of no-escape finales, a definition with
+  `behaviour: fearless`, champions, and creatures of a kind that never breaks (undead, constructs, elementals, plants
+  and dragons: enemies.md section 6).
 - **The end, for every mix.** The fight ends the moment no foe is still fighting, so the last foe to surrender ends it
   at once. Loot comes only from creatures brought down, as today.
 
