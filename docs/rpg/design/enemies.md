@@ -557,6 +557,17 @@ weakness or call allies), `no_escape`, wounds kept when left, never breaking.
 - **Authored loot stays.** A creature's written `loot` list is kept, and its kind's table adds to it.
 - **People** beaten in a fight still yield and give nothing (combat.md). This plan doesn't change that (Q-196).
 
+**As built (step 5):** a kind's parts are made for every bestiary creature at launch, by the upgrade (v35) and by a
+designed creature's invention. The first part also has a `fine` (uncommon) and a `flawless` (rare) grade; a champion
+leaves a fine one for certain and may leave a flawless one, and a boss leaves a flawless one. Coin is a purse change
+(`reason` `loot`), scaled by the group factor; parts are not, since each creature leaves its own. A drop is rolled by
+the encounter, the creature and the drop, as authored loot already was, and authored loot keeps its old seeds. A
+signature item is the author's item id, left by a creature at `boss` rank. There is no unique registry yet (it is
+gear-and-items.md section 5's): a site's boss and a master are gone once beaten, so neither drops it twice. Gear and
+consumable drops wait for gear-and-items.md section 11. A drop sells at its definition's price when the trader has no
+offer for it. A boss with no phases written gets one from code: at half health it braces (`defense_bonus` 2) when
+alone, or calls an ally. A beaten master is refused when called up again, and its site's ending and rooms skip it.
+
 ## 12. Groups: a pack, not one wolf
 
 - **Today** a road encounter and a room hold one creature; an others' fight side may hold one to three; a people's
