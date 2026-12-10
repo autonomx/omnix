@@ -232,8 +232,11 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
                            "bond": tier(int(standing[npc_id])), **({"waiting": place} if npc_id in waits else {})}
                           for npc_id in party]
     if standing:
+        from app.apps.rpg.foundation.state.affection import romance_default
+
         simulation["relationship_state"] = {**_record(simulation.get("relationship_state")),
-                                            **{npc_id: {"trust": trust, "history": []}
+                                            **{npc_id: {"trust": trust, "history": [], "affection": 0,
+                                                        "romance": romance_default()}  # party.md, 10
                                                for npc_id, trust in standing.items()}}
         # a member's standing in their bond's words, the number hidden (party.md, 2)
         state["relationships"] = [{"name": str(_record(npcs[npc_id]).get("name") or npc_id),

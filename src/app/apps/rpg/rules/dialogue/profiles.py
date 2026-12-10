@@ -91,6 +91,13 @@ def _profile_from(raw: Mapping[str, Any]) -> Profile:
         exclusive=raw.get("exclusive") if isinstance(raw.get("exclusive"), bool) else None, known=True)
 
 
+def _valid(key: str, value: Any) -> bool:
+    """Whether an extended field holds a value the rules keep: leanings an object, romance one of the three,
+    exclusive a plain true or false."""
+    return (isinstance(value, Mapping) if key == "leanings" else bool(romance_from(value)) if key == "romance"
+            else isinstance(value, bool))
+
+
 def romance_from(value: Any) -> str:
     """A profile's ``romance`` as the rules keep it: one of the three values, else none written."""
     text = _s(value).strip().casefold()
@@ -130,8 +137,8 @@ def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
     values always win."""
     held = _d(_d(_sections.npc_profiles_of(simulation)).get(npc_id))
     raw = authored_profile(simulation, npc_id) or held
-    if _d(raw.get("temperament")):  # an extension's fields, for those the profile has none of
-        raw = {**raw, **{key: held[key] for key in EXTENDED if key not in raw and key in held}}
+    if _d(raw.get("temperament")):  # an extension's fields, for those the profile has none of (or none valid)
+        raw = {**raw, **{key: held[key] for key in EXTENDED if not _valid(key, raw.get(key)) and key in held}}
     profile = _profile_from(raw) if _d(raw.get("temperament")) else Profile()
     if not profile.wants:
         wanted = _first_goal(_d(_sections.world_model_of(simulation)), npc_id)

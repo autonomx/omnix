@@ -468,3 +468,104 @@ def test_the_writers_are_told_the_stage_in_words_never_a_number() -> None:
     assert plan is not None and plan.context()["between_them_and_the_hero"] == words
     _sim(document)["campaign_rules"] = {"settings": {"romance": "off"}}
     assert romance.told(_sim(document), LIORA) == ""
+
+
+# -- review fixes --------------------------------------------------------------------------------------------------
+
+def _jealous(made: list, npc_id: str = LIORA) -> list:
+    return [change for change in made if isinstance(change, (c.MemoryNoted, c.AffectionChanged))
+            and change.npc_id == npc_id]
+
+
+def test_a_stage_and_its_scene_in_one_turn_are_one_thing_seen_and_a_later_scene_is_not_another() -> None:
+    document = _with_orik(_romance(_party(_document()), stage="together", affection=70),
+                          affection=60, romance={"stage": "courting", "since": 1, "until": 0, "history": [],
+                                                 "scene": "courting"})
+    _sim(document)["relationship_state"][LIORA]["romance"]["scene"] = "together"  # Liora has had hers
+    made, _ = romance.romance_consequences(_sim(document), [REST])
+    assert _types([change for change in made if getattr(change, "npc_id", "") == ORIK])[:2] == [
+        "romance_stage_changed", "romance_scene"]
+    assert [change.type for change in _jealous(made)] == ["memory_noted", "affection_changed"]
+    document = _apply(document, made)
+    _sim(document)["relationship_state"][ORIK]["romance"]["scene"] = "courting"  # the together scene owed again
+    again, _ = romance.romance_consequences(_sim(document), [REST])
+    assert any(isinstance(change, c.RomanceScene) for change in again) and _jealous(again) == []
+
+
+def test_a_romance_begun_again_after_an_ending_is_a_new_thing_to_see() -> None:
+    document = _with_orik(_romance(_party(_document()), stage="together", affection=70),
+                          affection=50, romance={"stage": "interested", "since": 1, "until": 0, "history": []})
+    day = _day(document)
+    first = [c.RomanceStageChanged(npc_id=ORIK, name="Orik Stonewake", stage="courting", day=day)]
+    document = _apply(document, [*first, *romance.romance_consequences(_sim(document), first)[0]])
+    again = [c.RomanceStageChanged(npc_id=ORIK, name="Orik Stonewake", stage="courting", day=day + 31)]
+    assert [change.type for change in _jealous(romance.romance_consequences(_sim(document), again)[0])] == [
+        "memory_noted", "affection_changed"]
+    # And an ended romance's scene is owed again when it starts over.
+    document = _apply(document, [c.RomanceEnded(npc_id=ORIK, name="Orik Stonewake", by="hero", reason="parted",
+                                                day=day, until=day)])
+    assert _sim(document)["relationship_state"][ORIK]["romance"]["scene"] == "none"
+
+
+def test_two_things_seen_in_one_turn_lower_the_pairs_regard_twice() -> None:
+    document = _with_orik(_romance(_party(_document()), stage="together", affection=70),
+                          affection=50, romance={"stage": "interested", "since": 1, "until": 0, "history": []})
+    day = _day(document)
+    changes = [_flirt(1, npc_id=ORIK, day=day),
+               c.RomanceStageChanged(npc_id=ORIK, name="Orik Stonewake", stage="courting", day=day)]
+    made, _ = romance.romance_consequences(_sim(document), changes)
+    pairs = [(change.regard, change.delta) for change in made if isinstance(change, c.PairRegardChanged)]
+    assert pairs == [(-10, -10), (-20, -10)]
+
+
+def test_a_romance_ended_by_jealousy_counts_the_bond_it_cost() -> None:
+    document = _with_orik(_romance(_party(_document()), stage="together", affection=30, trust=42))
+    made, lines = romance.romance_consequences(_sim(document), [_flirt(1, npc_id=ORIK, day=_day(document))])
+    ended = [change for change in made if isinstance(change, (c.RomanceEnded, c.CompanionLeft))
+             and change.npc_id == LIORA]
+    assert [(change.type, change.reason) for change in ended] == [("romance_ended", "affection"),
+                                                                    ("companion_left", "heartbreak")]
+    assert "Liora Fen can't stay with you after this, and leaves your party." in lines
+
+
+def test_parting_wants_a_romance_romance_on_and_the_person_there() -> None:
+    interested = romance.part(_sim(_romance(_party(_document()), stage="interested", affection=30)), LIORA)
+    assert interested.refused and interested.changes == [] and interested.lines == [
+        "There is no romance between you and Liora Fen to end."]
+    off = _romance(_party(_document()), stage="courting", affection=50)
+    _sim(off)["campaign_rules"] = {"settings": {"romance": "off"}}
+    assert romance.part(_sim(off), LIORA).refused
+    away = _romance(_party(_document(), waiting_at="loc:mill"), stage="courting", affection=50)
+    _sim(away)["present_npc_state"] = {"present_npc_ids": []}
+    assert romance.part(_sim(away), LIORA).lines == ["Liora Fen is not here to tell."]
+
+
+def test_the_card_says_nothing_of_romance_while_the_setting_is_off() -> None:
+    document = _party(_document())
+    _sim(document)["campaign_rules"] = {"settings": {"romance": "off"}}
+    document = _apply(document, [c.RomanceStageChanged(npc_id=LIORA, name="Liora Fen", stage="courting", day=1)])
+    assert not document["state"]["party"][0].get("romance")
+
+
+def test_a_stage_held_by_someone_since_found_closed_goes_quietly() -> None:
+    document = _profile(_romance(_party(_document()), stage="courting", affection=50), romance="taken")
+    made, lines = romance.romance_consequences(_sim(document), [])
+    assert made == [c.RomanceStageChanged(npc_id=LIORA, name="Liora Fen", stage="none", day=_day(document))]
+    assert lines == []
+
+
+def test_an_extension_fills_a_field_the_author_wrote_wrongly_and_is_not_asked_again() -> None:
+    document = _profile(_party(_document()), romance="maybe", exclusive="yes")
+    assert profiles.missing_fields(profiles.profile_of(_sim(document), LIORA)) == ("romance", "exclusive")
+    _sim(document).setdefault("npc_profiles", {})[LIORA] = {"romance": "closed", "exclusive": False}
+    profile = profiles.profile_of(_sim(document), LIORA)
+    assert (profile.romance, profile.exclusive) == ("closed", False) and not profiles.missing_fields(profile)
+
+
+def test_a_launched_relation_row_carries_affection_and_a_romance() -> None:
+    from app.apps.rpg.foundation.state.affection import romance_default
+    from app.apps.rpg.genesis.worlds import published_launch
+
+    source = published_launch.__file__
+    text = open(source, encoding="utf-8").read()
+    assert '"affection": 0,' in text and "romance_default()" in text and romance_default()["stage"] == "none"

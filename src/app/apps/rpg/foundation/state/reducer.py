@@ -1886,7 +1886,7 @@ def _romance_shown(writer: _Writer, relations: dict[str, Any], npc_id: str) -> s
     on, whether they'd want to be the only one (the author's or the profile's ``exclusive``; no value is yes), so the
     hero knows before courting. Nothing at no stage."""
     stage = romance_held(relations.get(npc_id)).get("stage")
-    if stage not in STAGE_WORDS:
+    if stage not in STAGE_WORDS or writer.get(("simulation_state", "campaign_rules", "settings", "romance")) == "off":
         return ""
     authored = writer.get(_WORLD + ("npcs", npc_id, "profile"))
     held = writer.get(("simulation_state", "npc_profiles", npc_id))
@@ -1960,7 +1960,7 @@ def _romance(writer: _Writer, change: Any) -> None:
         romance["scene"] = change.stage
         moved = {"scene": change.stage, "day": change.day}
     else:
-        romance.update(stage="none", since=change.day, until=change.until)
+        romance.update(stage="none", since=change.day, until=change.until, scene="none")  # a new one has its own
         moved = {"ended": change.by, "reason": change.reason, "day": change.day}
     romance["history"] = [*romance["history"], moved][-ROMANCE_KEPT:]
     writer.set(path, {**kept, "affection": affection, "romance": romance})
