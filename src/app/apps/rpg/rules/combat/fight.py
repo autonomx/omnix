@@ -25,7 +25,6 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionHpChanged,
     ConditionsChanged,
     HpChanged,
-    ItemAdded,
     GuardSet,
     PurseChanged,
     PhaseEntered,
@@ -61,6 +60,7 @@ from app.apps.rpg.rules.combat.stakes import (
     battered,
     setback,
 )
+from app.apps.rpg.rules.interactions.gear_items import make, unmade
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.survival import attribute_modifier, fatigue_penalty
 from app.apps.rpg.foundation.state import access as _sections
@@ -140,11 +140,11 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
     if _s(row.get("side")) in {"enemy", ALLY}:  # a foe, or one fighting beside the hero (a caravan's guard): its row's
         hindered = int(_d(row.get("hindered")).get("accuracy") or 0)  # an ability's hindrance, while it lasts
         return {"damage_min": max(1, int(row.get("damage_min") or 1)), "damage_max": max(1, int(row.get("damage_max") or 3)),
-                "accuracy_bonus": int(row.get("accuracy_bonus") or 0) - hindered, "encumbrance_penalty": 0}
+                "accuracy_bonus": int(row.get("accuracy_bonus") or 0) - hindered, "armor_pierce": 0}
     stats = _d(project_equipment_stats(dict(simulation), actor_id=actor_id).get("stats"))
-    numbers = {"damage_min": max(1, int(stats.get("damage_min") or 1)), "damage_max": max(1, int(stats.get("damage_max") or 2)),
-               "accuracy_bonus": int(stats.get("accuracy_bonus") or 0),
-               "encumbrance_penalty": int(stats.get("encumbrance_penalty") or 0)}
+    # The weapon's row for the wearer's level, or bare hands (gear-and-items.md: no number added to a weapon).
+    numbers = {"damage_min": max(1, int(stats.get("damage_min") or 1)), "damage_max": max(1, int(stats.get("damage_max") or 1)),
+               "accuracy_bonus": int(stats.get("accuracy_bonus") or 0), "armor_pierce": int(stats.get("armor_pierce") or 0)}
     if actor_id == "player":  # the hero's level, attributes and weapon's skill count, not their gear alone (progression.md)
         strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
         trained = _skill_effects(simulation, _weapon_skill(simulation))
@@ -259,12 +259,14 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
     the hero pass (``toll``, Q-90)."""
     hp, max_hp = _hero_hp(simulation)
-    armor = int(_d(project_equipment_stats(dict(simulation), actor_id="player").get("stats")).get("armor") or 0)
+    worn = _d(project_equipment_stats(dict(simulation), actor_id="player").get("stats"))
     participants: dict[str, dict[str, Any]] = {"player": {
-        "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp, "armor": armor,
+        "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp,
+        "armor": int(worn.get("armor") or 0),
         "defense": 10 + max(0, _modifier(simulation, "dexterity")) + _level(simulation) // 4
-        + growth_tree.total_effect(_skills(simulation), "defense"),
-        "initiative_bonus": 1 + max(0, _modifier(simulation, "dexterity")), "status": "active", "status_effects": []}}
+        + growth_tree.total_effect(_skills(simulation), "defense") + int(worn.get("defense_bonus") or 0),
+        "initiative_bonus": 1 + max(0, _modifier(simulation, "dexterity")) + int(worn.get("initiative_bonus") or 0),
+        "status": "active", "status_effects": []}}
     for companion in _companions(simulation):
         npc_id = _s(companion.get("npc_id"))
         maximum = int(companion.get("max_hp") or 16)
@@ -320,7 +322,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     if disadvantage:
         roll = min(roll, deterministic_roll(combat_seed(combat, kind, actor_id, target_id, 2), 1, 20))
     penalty = _penalty(conditions, actor_id) + (fatigue_penalty(simulation) if actor_id == "player" else 0)  # Q-80
-    total = roll + numbers["accuracy_bonus"] - numbers["encumbrance_penalty"] - penalty
+    total = roll + numbers["accuracy_bonus"] - penalty
     defense = int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
     # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
     # and the blow adds its weapon's most.
@@ -332,7 +334,8 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
         rolled = deterministic_roll(combat_seed(combat, "damage" if kind == "attack" else f"{kind}:damage", actor_id,
                                                 target_id), numbers["damage_min"], numbers["damage_max"])
         rolled += numbers["damage_max"] if critical else 0
-        damage = max(1, rolled - max(0, int(target.get("armor") or 0)))
+        # A crushing weapon's blow ignores some of the armour (gear-and-items.md, handling).
+        damage = max(1, rolled - max(0, int(target.get("armor") or 0) - int(numbers.get("armor_pierce") or 0)))
         material = _weapon_material(simulation) if actor_id == "player" else ""
         if material and material in _l(target.get("resists")):
             damage = max(1, damage // 2)  # what it resists blunts the blow
@@ -568,6 +571,7 @@ def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[l
     amount = sum(int(row.get("xp_value") or 0) or 25 * max(1, int(row.get("level") or 1)) for row in fallen)
     changes, lines = progression.gain(simulation, amount)  # the one curve, and the level's choice (progression.md)
     items = {_s(row.get("id")): row for row in _l(_d(_sections.world_model_of(simulation)).get("items")) if _s(_d(row).get("id"))}
+    dropped: set[str] = set()
     for row in fallen:
         definition = campaign_creature_definition(simulation, _s(row.get("definition_id"))) or {}
         for index, drop in enumerate(_l(definition.get("loot"))):
@@ -580,10 +584,15 @@ def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[l
             item = _d(items.get(item_id))
             name = _s(item.get("name")) or item_id
             quantity = max(1, int(drop.get("quantity") or 1))
-            changes.append(ItemAdded(item_id=item_id, name=name, quantity=quantity, category=_s(item.get("type")) or "misc",
-                                     fields={"description": _s(item.get("effect")), "rarity": _s(item.get("rarity")),
-                                             "source": "loot",
-                                             **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})}))
+            if not unmade(simulation, item_id) or item_id in dropped:  # a unique drops once (gear-and-items.md)
+                continue
+            # Made at the creature's level, else the hero's (gear-and-items.md section 3).
+            added = make(simulation, item_id, quantity=quantity, level=int(row.get("level") or 0),
+                         fallback={"name": name, "type": _s(item.get("type")) or "misc"}, fields={"source": "loot"})
+            if added is None:
+                continue
+            dropped.add(item_id)
+            changes.append(added)
             lines.append(f"You take {name}{f' x{quantity}' if quantity > 1 else ''} from {_s(row.get('name')) or 'the fallen'}.")
     return changes, lines
 

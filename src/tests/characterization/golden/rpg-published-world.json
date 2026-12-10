@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:beabbea0e2d6581538243e5317ea3a682888cc81970af0d5a2ca33cc72ac15ab",
+    "document_hash": "sha256:ce68bf4597deb8a29e42c1eb9b8371c03b2678ed1fc821b3ebb0505a9e51275d",
     "facts": {
       "combat": {
         "active": false,
@@ -89,7 +89,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:e9f51b65240e6989e271d4afbcb3657625450403b4c97cf369eee2be7cac3adf",
+      "document_hash": "sha256:8ef562b1e5f95da28f73bbe2616ff5b7bcf51a3703ae64b3ff5bf63a05dea6ba",
       "facts": {
         "combat": {
           "active": false,
@@ -238,7 +238,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:eca4fd0bca2c5e46bf02d16e1bd38a782f68cc1e162fbe845588aab31d15225c",
+      "document_hash": "sha256:fd2b212b33db4a6ecbc7205b99b13971a02cedf2db33470e6a2f564823ad5065",
       "facts": {
         "combat": {
           "active": false,
@@ -398,7 +398,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:6d248c92001890b76104aea5f9600ebce41f635e7aeb285a1acae9897fa9aab5",
+      "document_hash": "sha256:832a4ed2cbf6395aa869498e8fd5872cbb4f51b3422149824e69764c1144e5db",
       "facts": {
         "combat": {
           "active": false,
@@ -548,7 +548,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:bee358b7b49f2e0a7a7c0356a83c1a0b7fb0c43e96f9f6f442e59a119c6e8ca6",
+      "document_hash": "sha256:14cde3488e402b9b64e4025389f16ecc2eb16a55097d3b1c964780a1e3aebedf",
       "facts": {
         "combat": {
           "active": false,
@@ -690,7 +690,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:ecf29be843bc1de1537dc3036918cf740247e73b493eb6d4f5f3c0693ad71c75",
+      "document_hash": "sha256:1c546663899acf59f094fec763f5575c6f81b27b2c1ba64a3458c7b2bac19cc3",
       "facts": {
         "combat": {
           "active": false,
@@ -870,7 +870,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:10468f8fcac20c5b6260e70e7a12d2d83d24e4057ee2c1fbda7195136fe8ade0",
+      "document_hash": "sha256:dd50948bd6e2cef6a1b34c01f7235749ff8901a9962c6b5e12e68811e131a14f",
       "facts": {
         "combat": {
           "active": false,
@@ -1061,7 +1061,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:806ac0f963de516294d9f119246e8fa5a9c66f2c5ba60ae88357d6d3da4f5bd5",
+      "document_hash": "sha256:3e45ce8e55c8b66d113f21a776e6a7f40f4301ccc4bc59be4c62ca14c699f7ed",
       "facts": {
         "combat": {
           "active": false,
@@ -1224,7 +1224,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:f4d28ef73cfae6cbd6c01135c2247cc0fabfb6f083aecb0236293e797bdc3f04",
+      "document_hash": "sha256:c7a2697554c1f9e0abc9b656822064a7aea2e3e469ef35f2a48ba1018d44e988",
       "facts": {
         "combat": {
           "active": false,
@@ -1386,7 +1386,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:696b0e0bf71f9fe9a7d8af1370aa01a4e4eb6a3223a91bd712f2508bb566f881",
+      "document_hash": "sha256:9283e4d9d5d1367764d893ac24e5f8b88d782d2429fe2258488e0b936eca98b4",
       "facts": {
         "combat": {
           "active": false,
@@ -1545,7 +1545,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:ba3e09fb6397067ea89deadd9528549e2828fd98bea250da91d9b93956f1c064",
+      "document_hash": "sha256:5fa719850f4db48dded480db8aec07f43d3948c08189419aeed9278ea60cd741",
       "facts": {
         "combat": {
           "active": false,
@@ -1712,9 +1712,9 @@
         "inventory": {
           "Iron Dagger": -1
         },
-        "purse_copper": 5
+        "purse_copper": 40
       },
-      "document_hash": "sha256:bd09b00b829cbd5e9818d10b184e89b828767da3db7c0a99ea6db8d445e8738b",
+      "document_hash": "sha256:cc56f89c255f507f713972a946c2c5ac5ed0a4ecd7b722e5eaece8b697fbaa8a",
       "facts": {
         "combat": {
           "active": false,
@@ -1742,7 +1742,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 129,
+        "purse_copper": 164,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -1868,7 +1868,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:62d492d98c39570f7a33a9d5e1b10f1827426c1bcf86cecd3dee06d16e882e2b",
+      "document_hash": "sha256:6b0ea952763e1a71d1c1691db568a8e8776956c5b812f414772883a2e60ea4b8",
       "facts": {
         "combat": {
           "active": false,
@@ -1896,7 +1896,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 129,
+        "purse_copper": 164,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -2028,7 +2028,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:1c8ce83b57f556c8c41c2cad7f1d8012c1765401f3eb747d76aa5ca4187ba60e",
+      "document_hash": "sha256:852911da6f86108056d6eae79870cc4358d596b99a392c104846677cf6a912c9",
       "facts": {
         "combat": {
           "active": false,
@@ -2055,7 +2055,7 @@
           "npc:miri-kestrel",
           "npc:seraphine-valecourt"
         ],
-        "purse_copper": 129,
+        "purse_copper": 164,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -2209,7 +2209,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:1217e8b38c3e4a627f90a98679e5a97fa52a3de46ee3ef87833bda4e07dcb124",
+      "document_hash": "sha256:01ec4b2e2f90399ed899f3f26634999b8bf1436c08f619d687ada9930cc683d4",
       "facts": {
         "combat": {
           "active": false,
@@ -2236,7 +2236,7 @@
           "npc:miri-kestrel",
           "npc:seraphine-valecourt"
         ],
-        "purse_copper": 129,
+        "purse_copper": 164,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -2370,7 +2370,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:4b2f714f70be389419bff8c091a328abe011d1a1f1b6c3c90d947e6a69d194a2",
+      "document_hash": "sha256:ba53416aafb5c25160733094a648bb226600edf4da7d684a9a502ac0525fc436",
       "facts": {
         "combat": {
           "active": false,
@@ -2398,7 +2398,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 129,
+        "purse_copper": 164,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -2545,7 +2545,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:83d5714c8b74afe70d804fa85f45b88a9a46ddedac5543be4bd6a23144b0f8ab",
+      "document_hash": "sha256:741e353cb119972d0ba6b9020c8e64312254e6f930ffeb0f708fd1f82394d066",
       "facts": {
         "combat": {
           "active": false,
@@ -2573,7 +2573,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 129,
+        "purse_copper": 164,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -2693,7 +2693,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:70f8d31ab231da41faee53113626815d67ea0530234bdddefa1317199b5a4781",
+      "document_hash": "sha256:fd5e37f7053e239a5e561e620ee398a83bb3801f3f90823519e1f529245000c9",
       "facts": {
         "combat": {
           "active": false,
@@ -2721,7 +2721,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -2855,7 +2855,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:6256f055df72d922f73aecf135d635cfa27fade9da8715a8efe004396027d6f8",
+      "document_hash": "sha256:b76af482d8926b8d4026b564171f705d7d6b3a7ac32c27c6d2823421cfa9b6c0",
       "facts": {
         "combat": {
           "active": false,
@@ -2883,7 +2883,7 @@
           "npc:liora-fen",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -3024,7 +3024,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:859613c7263fed0603c158775cb88b3f7ced4f6db29b7a333e3a0f7a8a2063bb",
+      "document_hash": "sha256:b57e7c03f3f8a4702fe64918d4827bfe48b86ec50a75fe200043fe6ded8802a7",
       "facts": {
         "combat": {
           "active": false,
@@ -3051,7 +3051,7 @@
           "npc:miri-kestrel",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -3196,7 +3196,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:fe81383d950e6eb76b3a592a042d2c76607bbc4c587081f7e795ced02cabf10e",
+      "document_hash": "sha256:c548912336ba7b83b2c35728813ab928037bb6c44fb6db612a08177ceadd5527",
       "facts": {
         "combat": {
           "active": false,
@@ -3223,7 +3223,7 @@
           "npc:miri-kestrel",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -3362,7 +3362,7 @@
           "thirst": 23
         }
       },
-      "document_hash": "sha256:beb626f720da1606d20de9fbd425415c1ae3c0dfded47487bd5d410a15d5b02f",
+      "document_hash": "sha256:4f502fe570de0aa40fe5fed3d38f183119cf3ec4df9f82ce4124dc2f7b6af195",
       "facts": {
         "combat": {
           "active": true,
@@ -3391,7 +3391,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -3568,7 +3568,7 @@
         },
         "hp": -1
       },
-      "document_hash": "sha256:0461503f57cbb4149285614ad6479f563bb0ec1d3250ce2075a86b473a2b21c7",
+      "document_hash": "sha256:f88194eea153c3b36a64583eca7f4f8617b8cfbcc9a37c162121ed674c7d2aaf",
       "facts": {
         "combat": {
           "active": true,
@@ -3597,7 +3597,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -3727,7 +3727,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:b2acdbd9b50641bdee450a391067099b0438942c60d6bc38a6f99532610e99eb",
+      "document_hash": "sha256:f7f0ffc4616bfd564dfb7ce18a784fbdd083b6beeb0b8c6d386aebbd990bdeba",
       "facts": {
         "combat": {
           "active": true,
@@ -3756,7 +3756,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -3865,7 +3865,7 @@
           }
         }
       },
-      "document_hash": "sha256:039cbea0d2b58ce17c3f41728ac844e24a30787f62850cb09a01afa9abf0487e",
+      "document_hash": "sha256:80e7b66408bc079ab971b5c430256c0fe24d460efef04e22b3be788be987363b",
       "facts": {
         "combat": {
           "active": true,
@@ -3894,7 +3894,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -4033,7 +4033,7 @@
           }
         }
       },
-      "document_hash": "sha256:c82bc2c48ddcf48e1a95e371c970daecfb574a4af53d6f653c010f25086c906d",
+      "document_hash": "sha256:02707f40a81fd3d5b46f4f503f815bae9e342106b74c00c5d108c6715f9dd06a",
       "facts": {
         "combat": {
           "active": true,
@@ -4062,7 +4062,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -4190,7 +4190,7 @@
           "active": false
         }
       },
-      "document_hash": "sha256:c09441aa5c6faca8565b492b01aa91c3e0069dd6355ce26b6cfd9c25284bd9d6",
+      "document_hash": "sha256:1a90ff16366747e165a4e2651e3a3a0f52bb21700b81a54d75f40c529b0ff899",
       "facts": {
         "combat": {
           "active": false,
@@ -4219,7 +4219,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -4344,7 +4344,7 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:2692ba3d8eebf3b769ecacaef70a2462becf076f184646fdaac20553230afea1",
+      "document_hash": "sha256:aa7bffcf4a4fe81a590da1816629e17812e5020847603e52000999ca3bde245a",
       "facts": {
         "combat": {
           "active": false,
@@ -4372,7 +4372,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -4492,7 +4492,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:9b7aea195163f4d3a12d71db89dc2cd34dc66913475e3a4d879fa843c51270dc",
+      "document_hash": "sha256:3db7971d3e2e2a2722c335688a042e8b98c7108ca26ba619ce3a84ec52a52c01",
       "facts": {
         "combat": {
           "active": false,
@@ -4520,7 +4520,7 @@
         "present_npc_ids": [
           "npc:liora-fen"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -4645,7 +4645,7 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:e82979cc13442e0eb9debd674d40312f4a1e63f3c6e85ffa89c8ef911c91cf28",
+      "document_hash": "sha256:01881eb082e564990d938eecb3ec3454d386f1c8c289fe99d2e8d410b0468fb5",
       "facts": {
         "combat": {
           "active": false,
@@ -4677,7 +4677,7 @@
           "npc:miri-kestrel",
           "npc:orik-stonewake"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -4847,7 +4847,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:9e82e246c28285de2015edf091e1a5c68ddb3b9c1b0464f92241e547d410cc8b",
+      "document_hash": "sha256:eb4db5dee184a8aeb358989b70f4a8e0b4e93dc59bbf23bb1ab8e73edc07909a",
       "facts": {
         "combat": {
           "active": false,
@@ -4876,7 +4876,7 @@
           "npc:liora-fen",
           "npc:naia-of-the-open-hand"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"
@@ -5037,7 +5037,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:d3c3334678668a9e463854bd90defe81f5d7661c47e6b30175f1461a07c40a43",
+      "document_hash": "sha256:cc70f6c98cffcd3c8bb85aa1e164c119099032bfb63c1d073736ca370ff9903c",
       "facts": {
         "combat": {
           "active": false,
@@ -5066,7 +5066,7 @@
           "npc:liora-fen",
           "npc:naia-of-the-open-hand"
         ],
-        "purse_copper": 119,
+        "purse_copper": 154,
         "quests": {
           "Echo beasts on the March roads": "available",
           "First Night in Aurelia": "active"

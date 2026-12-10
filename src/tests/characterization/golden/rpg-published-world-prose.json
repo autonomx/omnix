@@ -10,11 +10,11 @@
     },
     {
       "blocks": [
-        "dialogue|npc:liora-fen|Welcome, traveler."
+        "dialogue|npc:liora-fen|\"Welcome, traveler.\""
       ],
       "step": "I greet Liora Fen and ask her where I am",
       "told": "",
-      "visible": "Liora Fen: \"Welcome, traveler.\""
+      "visible": "\"Welcome, traveler.\""
     },
     {
       "blocks": [
@@ -59,19 +59,19 @@
     },
     {
       "blocks": [
-        "dialogue|npc:orik-stonewake|Welcome, traveler."
+        "dialogue|npc:orik-stonewake|\"Welcome, traveler.\""
       ],
       "step": "I ask Orik Stonewake what he thinks of the newcomers.",
       "told": "",
-      "visible": "Orik Stonewake: \"Welcome, traveler.\""
+      "visible": "\"Welcome, traveler.\""
     },
     {
       "blocks": [
-        "dialogue|npc:brindle-gearwing|Welcome, traveler."
+        "dialogue|npc:brindle-gearwing|\"Welcome, traveler.\""
       ],
       "step": "I ask Brindle Gearwing what a Healing Potion costs.",
       "told": "",
-      "visible": "Brindle Gearwing: \"Welcome, traveler.\""
+      "visible": "\"Welcome, traveler.\""
     },
     {
       "blocks": [
@@ -83,11 +83,11 @@
     },
     {
       "blocks": [
-        "action||You sell the Iron Dagger to Brindle Gearwing for 5 copper."
+        "action||You sell the Iron Dagger to Brindle Gearwing for 4 silver."
       ],
       "step": "I sell my Iron Dagger to Brindle Gearwing.",
-      "told": "You sell the Iron Dagger to Brindle Gearwing for 5 copper. You sell the Iron Dagger to Brindle Gearwing for 5 copper. You sell the Iron Dagger to Brindle Gearwing for 5 copper.",
-      "visible": "You sell the Iron Dagger to Brindle Gearwing for 5 copper."
+      "told": "You sell the Iron Dagger to Brindle Gearwing for 4 silver. You sell the Iron Dagger to Brindle Gearwing for 4 silver. You sell the Iron Dagger to Brindle Gearwing for 4 silver.",
+      "visible": "You sell the Iron Dagger to Brindle Gearwing for 4 silver."
     },
     {
       "blocks": [

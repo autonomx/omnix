@@ -48,16 +48,20 @@ def _reward_xp(quest: Mapping[str, Any]) -> int:
     return named + max(0, stored)
 
 
-def _reward_items(rewards: list[str], world_items: Mapping[str, Mapping[str, Any]]) -> list[ItemAdded]:
+def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewards: list[str]) -> list[ItemAdded]:
+    """A quest's reward items, made at the quest's level, else the hero's (gear-and-items.md section 3); a unique
+    already made is not made again."""
+    from app.apps.rpg.rules.interactions.gear_items import make, unmade
+
+    level = int(quest.get("level") or 0) if isinstance(quest.get("level"), int) else 0
     items = []
     for reward in rewards:
-        if not reward.startswith("item:"):
+        if not reward.startswith("item:") or not unmade(simulation, reward):
             continue
-        item = _d(world_items.get(reward))
-        items.append(ItemAdded(item_id=reward, name=_s(item.get("name")) or reward.rsplit(":", 1)[-1].replace("-", " ").title(),
-                               category=_s(item.get("type")) or "misc",
-                               fields={"description": _s(item.get("effect") or item.get("description")),
-                                       **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})}))
+        added = make(simulation, reward, level=level, fallback={
+            "name": reward.rsplit(":", 1)[-1].replace("-", " ").title(), "type": "misc"})
+        if added is not None:
+            items.append(added)
     return items
 
 
@@ -66,15 +70,13 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any])
     places, progression.md), and how to say what the hero receives."""
     from app.apps.rpg.rules.player import progression
 
-    world_items = {_s(item.get("id")): _d(item) for item in _l(_d(_sections.world_model_of(simulation_state)).get("items"))
-                   if isinstance(item, Mapping)}
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
     coins = _reward_coins(quest)
     changes: list[StateChange] = []
     copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
     if copper:
         changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {_s(quest.get('title'))}"))
-    items = _reward_items(rewards, world_items)
+    items = _reward_items(simulation_state, quest, rewards)
     changes.extend(items)
     named = _reward_xp(quest)
     stages = len(_l(quest.get("steps"))) or len(_l(quest.get("locations")))
@@ -91,8 +93,6 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
     from app.apps.rpg.rules.player import progression
 
     earned = discovery_xp
-    world_items = {_s(item.get("id")): _d(item) for item in _l(_d(_sections.world_model_of(simulation_state)).get("items"))
-                   if isinstance(item, Mapping)}
     changes: list[StateChange] = []
     lines: list[str] = []
     for quest in _l(_d(_sections.quest_state_of(simulation_state)).get("quests")):
@@ -115,7 +115,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
             copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
             if copper:
                 changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {title}"))
-            items = _reward_items(rewards, world_items)
+            items = _reward_items(simulation_state, quest, rewards)
             changes.extend(items)
             received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount), *(item.name for item in items)]
             lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else ""))

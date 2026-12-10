@@ -556,7 +556,14 @@ Raised in review on 2026-10-26; none is a work package yet.
   items, after combat's step D); tools that help checks; world definitions apart from campaign instances, whose
   snapshots keep their numbers through later tuning; comparison on the cards; the engine catalog removed (document
   versions numbered when they ship). Q-210 to Q-223 decided by the owner on 2026-12-10, every recommended answer (Q-222: numbers read from the
-  level's budget band; Q-223: cloaks, rings and amulets of uncommon or better get a property). Ready to build.
+  level's budget band; Q-223: cloaks, rings and amulets of uncommon or better get a property). Building on branch
+  `rpg-gear` (worktree `omnix-gear`; merged after the party and enemies lanes, so its document versions are
+  renumbered then). Phase 1 built 2026-12-10 (document version 31 on that branch): kinds, the progression table,
+  definitions and instances with snapshots and ids, uniques made once, the pure projection, both hands, selling by
+  value, the engine catalog removed. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
+  at least what it fought with. Golden re-recorded (the dagger sells for 4 silver, not 5 copper; the bare
+  `iron_dagger` id is no longer grounded as a person). Open: the playthrough suite (not run: too little free memory
+  beside the live speech services), the grid's reach and armour caps (party step D), loot (enemies' loot step).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

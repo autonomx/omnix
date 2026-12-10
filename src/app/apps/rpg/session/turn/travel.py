@@ -313,9 +313,8 @@ def shortfall(document: Mapping[str, Any], target: str) -> dict[str, int]:
     """What the road to ``target`` lacks (needs.md, stocking up): the fewest waterskins, then rations, from the stall
     here that keep it from being asked first, at most ``STOCK_MOST`` of each, and their price in copper; {} when the
     stall is not here."""
-    from app.apps.rpg.foundation.state.changes import ItemAdded
     from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.economy.trade import full_skins, price_of
+    from app.apps.rpg.rules.economy.trade import bought_items, copper, full_skins, price_of
 
     simulation = _d(_sections.simulation_state_of(document))
     staples = _staples_here(simulation)
@@ -333,9 +332,10 @@ def shortfall(document: Mapping[str, Any], target: str) -> dict[str, int]:
             break
         need[key] += 1
         offer = _d(_l(_d(staples[key][1].get("effects")).get("items_added"))[0])
-        added: list[StateChange] = [ItemAdded(item_id=_s(offer.get("item_id")), name=_s(offer.get("name")),
-                                              category=_s(offer.get("type")),
-                                              fields={name: offer[name] for name in ("kcal", "quality") if name in offer})]
+        # As buying it would make it (``trade.bought_items``), so what the trial carries is what the hero would.
+        added: list[StateChange] = bought_items(_d(_sections.simulation_state_of(trial)), offer,
+                                                label=_s(offer.get("name")), count=1,
+                                                offer_copper=copper(_d(staples[key][1].get("price"))))
         if key == "waterskin":
             added += full_skins(_d(_sections.simulation_state_of(trial)), 1)
         trial, _ = reduce(trial, added, owned=trial is not document)  # the first reduce makes the trial's own copy

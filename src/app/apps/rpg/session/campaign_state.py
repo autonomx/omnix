@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 30
+CURRENT_SCHEMA_VERSION = 31
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -499,6 +499,14 @@ def _to_v30_scene_prose(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v31_gear(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 31 (docs/rpg/design/gear-and-items.md, phase 1): every item a definition's instance, with its snapshot
+    and id; the world model's definitions and items' kinds; ``uniques_made`` (``session/upgrades/gear.py``)."""
+    from app.apps.rpg.session.upgrades.gear import upgrade_gear
+
+    return upgrade_gear(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -528,6 +536,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (28, _to_v28_hero_name),
     (29, _to_v29_real_people),
     (30, _to_v30_scene_prose),
+    (31, _to_v31_gear),
 )
 
 

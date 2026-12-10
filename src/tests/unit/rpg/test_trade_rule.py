@@ -50,7 +50,10 @@ def test_buying_pays_takes_the_goods_and_the_stock_and_is_remembered() -> None:
     assert outcome.lines == ["You pay 3 silver to Brindle Gearwing for Healing Potion. The transaction is complete."]
     after = _after(campaign, outcome)
     assert after["player_state"]["currency"] == {"gold": 0, "silver": 7, "copper": 0}
-    assert [item["item_id"] for item in after["player_state"]["inventory_state"]["items"]] == ["healing_potion"]
+    # An instance of the offer's item, worth what the offer asks (gear-and-items.md sections 3 and 4).
+    [potion] = after["player_state"]["inventory_state"]["items"]
+    assert potion["definition_id"] == "healing_potion" and potion["item_id"].startswith("healing_potion~")
+    assert potion["gear"]["kind"] == "potion" and potion["gear"]["value"] == 30
     assert after["trade"]["stock"]["npc:brindle:healing-potion"] == {"remaining": 2, "day": 0}
     assert after["trade"]["ledger"][-1] == {"provider_id": "npc:brindle", "provider_name": "Brindle Gearwing",
                                            "deal": "bought", "what": "Healing Potion", "copper": 30, "tick": 4}
@@ -96,7 +99,7 @@ def test_what_sold_out_comes_back_with_the_days() -> None:
     assert stock_left(simulation, offer) == 0
 
 
-def test_selling_pays_half_for_the_shops_own_goods_a_token_for_others_and_nothing_for_quest_rewards() -> None:
+def test_selling_pays_half_for_the_shops_own_goods_a_share_of_its_worth_for_others_and_nothing_for_rewards() -> None:
     items = [{"item_id": "healing_potion", "name": "Healing Potion", "qty": 2},
              {"item_id": "iron_dagger", "name": "Iron Dagger", "qty": 1},
              {"item_id": "item:sigil", "name": "Wayfarer Sigil", "qty": 1}]
@@ -106,8 +109,9 @@ def test_selling_pays_half_for_the_shops_own_goods_a_token_for_others_and_nothin
     assert potion.lines == ["You sell the Healing Potion to Brindle Gearwing for 1 silver, 5 copper."]
     after = _after(campaign, potion)
     assert after["player_state"]["inventory_state"]["items"][0]["qty"] == 1
+    # Half of what a knife made at the hero's level is worth (80 copper; gear-and-items.md section 4), not a token.
     assert sold(simulation, "I sell my Iron Dagger to Brindle Gearwing.").lines == [
-        "You sell the Iron Dagger to Brindle Gearwing for 5 copper."]
+        "You sell the Iron Dagger to Brindle Gearwing for 4 silver."]
     assert sold(simulation, "I sell my Wayfarer Sigil to Brindle.").lines == [
         "Brindle Gearwing will not buy the Wayfarer Sigil: it was earned, not bought."]
     assert sold(simulation, "I sell my crown.").lines == ["You carry nothing by that name to sell."]
@@ -225,12 +229,15 @@ def test_a_worlds_gear_keeps_how_it_is_worn_and_fights_from_the_shop_to_the_figh
     purchase = bought(campaign["simulation_state"], "I buy a Gatewarden Shortsword from Rhea.")
     document, _ = reduce(campaign, purchase.changes)
     [sword] = document["simulation_state"]["player_state"]["inventory_state"]["items"]
-    assert sword["equipment"] == SWORD  # the world's numbers, not a guess from "shortsword"
-    wielded = equip_item(document["simulation_state"], "item:sword")  # as the reading names it
+    # The world's numbers, kept to the hero's level's band (gear-and-items.md section 4): a blade, worn in the main hand.
+    assert sword["definition_id"] == "item:sword" and sword["gear"]["kind"] == "blade"
+    assert sword["gear"]["slot"] == "main_hand" and sword["gear"]["authored"] == {
+        "damage_min": 2, "damage_max": 4, "accuracy_bonus": 1}
+    wielded = equip_item(document["simulation_state"], sword["item_id"])  # as the reading names it
     assert wielded.lines == ["You take up the Gatewarden Shortsword."]
     document, _ = reduce(document, wielded.changes)
     stats = project_equipment_stats(document["simulation_state"])["stats"]
-    assert (stats["damage_min"], stats["damage_max"], stats["accuracy_bonus"]) == (2, 7, 1)  # on a bare hand's 0-1
+    assert (stats["damage_min"], stats["damage_max"], stats["accuracy_bonus"]) == (2, 4, 1)  # nothing added to it
 
 
 def test_an_unnamed_sale_goes_to_the_one_shop_here_that_deals_in_it() -> None:
@@ -241,7 +248,7 @@ def test_an_unnamed_sale_goes_to_the_one_shop_here_that_deals_in_it() -> None:
         "You sell the Healing Potion to Brindle Gearwing for 1 silver, 5 copper."]
     assert sold(simulation, "I sell my Iron Dagger.").lines == [
         "To whom do you sell the Iron Dagger: Brindle Gearwing or Captain Rhea?"]
-    assert sold(simulation, "I sell my Iron Dagger to Rhea.").lines == ["You sell the Iron Dagger to Captain Rhea for 5 copper."]
+    assert sold(simulation, "I sell my Iron Dagger to Rhea.").lines == ["You sell the Iron Dagger to Captain Rhea for 4 silver."]
 
 
 def test_a_shop_buys_back_only_the_kinds_of_things_it_names() -> None:
@@ -254,7 +261,7 @@ def test_a_shop_buys_back_only_the_kinds_of_things_it_names() -> None:
     assert sold(simulation, "I sell my Healing Potion to Rhea.").lines == ["Captain Rhea does not buy the Healing Potion."]
     # Brindle buys his own goods back, and the materials he names; the captain neither.
     assert sold(simulation, "I sell my Healing Potion.").lines[0].startswith("You sell the Healing Potion to Brindle")
-    assert sold(simulation, "I sell my Aether Shard.").lines == ["You sell the Aether Shard to Brindle Gearwing for 5 copper."]
+    assert sold(simulation, "I sell my Aether Shard.").lines == ["You sell the Aether Shard to Brindle Gearwing for 2 silver."]
 
 
 def test_a_buyer_is_named_by_any_word_of_their_name_and_one_who_buys_nothing_refuses() -> None:
@@ -268,7 +275,7 @@ def test_a_buyer_is_named_by_any_word_of_their_name_and_one_who_buys_nothing_ref
                      "npc:rhea": {"name": "Captain Rhea Sunward"}}
     simulation = campaign["simulation_state"]
     assert sold(simulation, "sell the Aether Shard to Rhea").lines == [
-        "You sell the Aether Shard to Captain Rhea Sunward for 5 copper."]
+        "You sell the Aether Shard to Captain Rhea Sunward for 2 silver."]
     assert sold(simulation, "sell the Aether Shard to Orik").lines == ["Orik Stonewake does not buy the Aether Shard."]
 
 
@@ -309,7 +316,7 @@ def test_the_buyer_named_first_buys_and_counts_keep_their_plurals() -> None:
     simulation = campaign["simulation_state"]
     simulation["world_model"]["npcs"] = {"npc:rhea": {"name": "Captain Rhea"}, "npc:brindle": {"name": "Brindle Gearwing"}}
     for text in ("Rhea, I want to sell the Iron Dagger", "sell the Iron Dagger, Rhea, to pay for supper"):
-        assert sold(simulation, text).lines == ["You sell the Iron Dagger to Captain Rhea for 5 copper."], text
+        assert sold(simulation, text).lines == ["You sell the Iron Dagger to Captain Rhea for 4 silver."], text
     assert wanted_count("buy two pounds of salt", "Pound of Salt") == 2
     assert wanted_count("buy three potions", "Potion of the Three Moons") == 3
     assert wanted_count("buy 50 feet of rope", "50 Feet of Rope") == 1

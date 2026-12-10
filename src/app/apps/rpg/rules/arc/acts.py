@@ -38,6 +38,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.arc import threads as _threads
 from app.apps.rpg.rules.quest import story as _story
 
@@ -255,7 +256,7 @@ def _routes(package: _ActPackage, stages: Sequence[Mapping[str, Any]], entries: 
     simulation = package.simulation
     lying = {change.entry_id for change in entries if change.family == "item" and _s(change.play.get("location_id"))}
     own_items = {change.entry_id for change in entries if change.family == "item"}
-    pack = {_s(_d(item).get("item_id") or _d(item).get("id"))
+    pack = {definition_id_of(_d(item))  # by what each was made from (gear-and-items.md section 3)
             for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))}
     where = _whereabouts(simulation, entries)
     held = {fact: _d(row).get("value") for fact, row in package.held.items()}

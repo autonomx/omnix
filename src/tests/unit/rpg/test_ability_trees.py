@@ -255,7 +255,8 @@ def test_an_augment_is_installed_by_the_worlds_installer_for_money_and_an_hour()
     document = _document(tree, path="gunslinger", copper=1000, items=[implant], present=(("doc", "street ripperdoc"),))
     done = services.install(document, "smartlink")
     assert done.changes == [PurseChanged(delta_copper=-200, reason="Doc installed Smartlink"),
-                            ItemRemoved(item_id="item:smartlink"), AugmentInstalled(augment_id="smartlink")]
+                            ItemRemoved(item_id="item:smartlink", definition_id="item:smartlink"),
+                            AugmentInstalled(augment_id="smartlink")]
     assert done.minutes == services.INSTALL_MINUTES
     document, _ = reduce(document, done.changes)
     assert _hero(document)["growth"]["augments"] == ["smartlink"]

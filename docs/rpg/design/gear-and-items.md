@@ -340,7 +340,8 @@ A **definition** is a thing an item can be made from:
 - **the engine's kit:** the starter kit (`session/new_game.py` `STARTER_GEAR_CATALOG`, `DEFAULT_INVENTORY`,
   `REQUIRED_STARTER_ITEMS`) and the future gear (`rules/player/player_progression_state._FUTURE_GEAR`) become one
   engine kit table of generic definitions (`kit:iron-dagger`, `kit:travel-cloak`…).
-  - The kit lives in `session/`, holds generic words and no world's names, and serves every world.
+  - The kit lives in `genesis/worlds/gear_kit.py` (the launch, in `genesis`, makes the starting pack, and `genesis`
+    may not import `session`), holds generic words and no world's names, and serves every world.
   - It classifies like any item, at level 1. A world may give its own kit.
 - **a legacy row:** a row in a running campaign that has no definition gets one at the upgrade (`legacy:<slug>`),
   classified by its name and category.

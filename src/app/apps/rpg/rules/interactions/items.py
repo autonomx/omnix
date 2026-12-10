@@ -6,7 +6,6 @@ as changes. What an item does comes from its kind in the world (potion, food, dr
 """
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
@@ -25,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines, survival
 from app.apps.rpg.rules.combat.stakes import WOUNDED, conditions, healing
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.foundation.state import access as _sections
 
 HEAL_SHARE = 0.30
@@ -65,13 +65,15 @@ def item_by_name(simulation: Mapping[str, Any], name: str) -> str:
     return next((_id(stack) for stack in _pack(simulation) if _s(stack.get("name")).casefold() == wanted), "")
 
 
+def _gear(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
+
+    return gear_of(simulation, item)
+
+
 def _kind(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
-    world = {_s(_d(row).get("id")): _d(row) for row in _l(_d(_sections.world_model_of(simulation)).get("items"))}
-    kind = (_s(item.get("category") or item.get("type")) or _s(world.get(_id(item), {}).get("type"))).casefold()
-    healing_named = "heal" in _id(item).casefold() or "healing" in _s(item.get("name")).casefold()
-    if kind == "potion" or (kind in {"", "consumable", "misc"} and healing_named):
-        return "potion"
-    return kind
+    """The thing's kind (gear-and-items.md section 2): its snapshot's."""
+    return _s(_gear(simulation, item).get("kind"))
 
 
 def _quantity(quantity: int | None, everything: bool, held: int) -> int:
@@ -95,7 +97,7 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
         return ItemOutcome([WaterskinChanged(draughts=skin["draughts"] - 1, quality=skin["quality"]), *drunk],
                            [" ".join(part for part in ("You drink from your waterskin. It eases your thirst.", said)
                                      if part)], minutes=5)
-    used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1)]
+    used: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=1, definition_id=definition_id_of(item))]
     if kind == "potion":
         player = _d(_sections.player_state_of(simulation))
         hp = _d(_d(player.get("resources")).get("hp"))
@@ -109,7 +111,7 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
                 condition for condition in held if condition.get("kind") != WOUNDED)))
             lines.append("Your wound closes.")
         return ItemOutcome(changes, lines, minutes=10)
-    fed = survival.nourishment(simulation, item)
+    fed = survival.nourishment(simulation, {**item, "category": kind} if kind in _EDIBLE else item)
     if fed:  # by its size and quality (needs.md, Q-79): a good meal leaves the hero well fed; spoiled food may sicken
         verb = "eat" if fed["need"] == "hunger" else "drink"
         eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item))
@@ -153,7 +155,8 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
     relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))
     trust = int(relation.get("trust") or relation.get("score") or 0)
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust))
-    changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity, to_npc=recipient_id)]
+    changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity, to_npc=recipient_id,
+                                                definition_id=definition_id_of(item))]
     if warmed:
         changes.append(RegardChanged(npc_id=recipient_id, name=person, delta=warmed, reason=f"gift:{_id(item)}"))
     return ItemOutcome(changes, [f"You give {given} to {person}."])
@@ -172,27 +175,13 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
                        [f"You pick up the {name} and stow it in your pack."])
 
 
-# Where a thing is worn, by its kind or its name (the store's slots; the sheet calls main_hand "Weapon").
-_SLOT_WORDS = (
-    ("main_hand", ("weapon", "bow", "dagger", "sword", "axe", "staff", "wand", "mace", "spear", "longbow", "club")),
-    ("off_hand", ("shield",)),
-    ("body", ("armor", "armour", "mail", "leather", "plate", "robe")),
-    ("head", ("helmet", "helm", "hood", "cap")),
-    ("cloak", ("cloak", "cape", "mantle")),
-    ("ring", ("ring", "band")),
-    ("tool", ("tool", "compass", "lantern", "lamp", "torch", "spyglass", "lens", "pickaxe", "kit")),  # held to hand
-)
-
-
 def _slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
-    own = _s(_d(item.get("equipment")).get("slot"))
-    if own:  # where the world says it is worn or wielded
-        return own
-    kind = _kind(simulation, item)
-    if kind == "potion" or kind in _EDIBLE:  # eaten or drunk, never worn (Lantern Bread is no lantern)
-        return ""
-    words = set(re.findall(r"[a-z]+", f"{kind} {_s(item.get('name'))}".casefold()))
-    return next((slot for slot, names in _SLOT_WORDS if words & set(names)), "")
+    """Where a thing is worn or held: its kind's slot (none for what is eaten, drunk or only carried)."""
+    return _s(_gear(simulation, item).get("slot"))
+
+
+def _two_handed(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
+    return "two_handed" in _l(_gear(simulation, item).get("handling"))
 
 
 def _worn(simulation: Mapping[str, Any]) -> dict[str, str]:
@@ -211,6 +200,16 @@ def equip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
     if _worn(simulation).get(slot) == _id(item):
         return ItemOutcome(lines=[f"You already have the {name} ready."])  # nothing to change, and no harm asking
     verb = "take up" if slot in {"main_hand", "off_hand"} else "put on"
+    # Both hands: a two-handed weapon taken up puts the shield away, and a shield taken up the two-handed weapon.
+    worn = _worn(simulation)
+    pack = {_id(row): row for row in _pack(simulation)}
+    other = {"main_hand": "off_hand", "off_hand": "main_hand"}.get(slot, "")
+    held = pack.get(worn.get(other, "")) if other else None
+    if held is not None and (_two_handed(simulation, item) if slot == "main_hand" else _two_handed(simulation, held)):
+        put_away = _s(held.get("name")) or _id(held)
+        line = (f"You sling your {put_away} to take up the {name}." if slot == "main_hand"
+                else f"You put away the {put_away} to take up the {name}.")
+        return ItemOutcome([ItemUnequipped(slot=other), ItemEquipped(slot=slot, item_id=_id(item))], [line])
     return ItemOutcome([ItemEquipped(slot=slot, item_id=_id(item))], [f"You {verb} the {name}."])
 
 

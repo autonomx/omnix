@@ -112,10 +112,13 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
         losable = [item for item in carried if safe_str(item.get("item_id") or item.get("id")) not in worn
                    and item.get("equipped") is not True and item.get("quest_item") is not True
                    and safe_str(item.get("category")).casefold() != "quest"
+                   and safe_str(safe_dict(item.get("gear")).get("kind")) != "quest"
                    and "quest" not in {safe_str(tag).casefold() for tag in safe_list(item.get("tags"))}]
         if losable:
-            pick = max(losable, key=lambda item: (int(item.get("value") or item.get("price") or 0) if not isinstance(
-                item.get("value"), dict) else 0, safe_str(item.get("name"))))
+            # The most valuable: its snapshot's value (gear-and-items.md section 4), else what the row says.
+            pick = max(losable, key=lambda item: (int(safe_dict(item.get("gear")).get("value") or 0) or (
+                int(item.get("value") or item.get("price") or 0) if not isinstance(item.get("value"), dict) else 0),
+                safe_str(item.get("name"))))
             item_id = safe_str(pick.get("item_id") or pick.get("id"))
             changes.append(ItemRemoved(item_id=item_id, quantity=1))
             item_lost = {"item_id": item_id, "name": safe_str(pick.get("name")) or item_id}

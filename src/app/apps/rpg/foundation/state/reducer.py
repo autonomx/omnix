@@ -298,12 +298,31 @@ def _take(items: list[dict[str, Any]], item_id: str, quantity: int) -> dict[str,
     raise ChangeRejected(f"the pack holds no {item_id}")
 
 
+def _fingerprint(item: dict[str, Any]) -> str:
+    gear = item.get("gear")
+    return str(gear.get("fingerprint") or "") if isinstance(gear, dict) else ""
+
+
 def _put(items: list[dict[str, Any]], stack: dict[str, Any]) -> None:
+    """``stack`` onto the stack with its id, else a new one; two different instances never merge (gear-and-items.md
+    section 3: a merge of two fingerprints is refused, whoever built the id)."""
     for index, item in enumerate(items):
         if _key(item) == _key(stack):
+            if _fingerprint(item) != _fingerprint(stack):
+                raise ChangeRejected(f"{_key(stack)} is a different thing from the {_key(item)} held there")
             items[index] = _counted(item, _quantity(item) + _quantity(stack))
             return
     items.append(stack)
+
+
+def _register_unique(writer: _Writer, gear: dict[str, Any], definition_id: str) -> None:
+    """A unique made: recorded in ``uniques_made``; a second one is refused (gear-and-items.md section 5)."""
+    if gear.get("unique") is not True:
+        return
+    made = [str(value) for value in writer.get(_STORE + ("uniques_made",)) or ()]
+    if definition_id in made:
+        raise ChangeRejected(f"{definition_id} is unique and was made already")
+    writer.set(_STORE + ("uniques_made",), [*made, definition_id])
 
 
 def _ground(writer: _Writer, location_id: str) -> list[dict[str, Any]]:
@@ -421,7 +440,11 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, ItemAdded):
         items = _items(writer)
         _put(items, {**change.fields, "item_id": change.item_id, "name": change.name, "qty": change.quantity,
-                     "category": change.category})
+                     "category": change.category,
+                     **({"definition_id": change.definition_id} if change.definition_id else {}),
+                     **({"gear": dict(change.gear)} if change.gear else {})})
+        if change.made and change.gear:
+            _register_unique(writer, dict(change.gear), change.definition_id or change.item_id)
         _write_items(writer, items)
     elif isinstance(change, ItemRemoved):
         items = _items(writer)
@@ -876,15 +899,19 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _play_invention(writer, change)
     elif isinstance(change, ItemImproved):
         items = _items(writer)
-        stack = next((row for row in items if row.get("item_id") == change.item_id), None)
-        if stack is None or not (isinstance(stack.get("equipment"), dict) or change.slot):
+        stack = next((row for row in items if _key(row) == change.item_id), None)
+        if stack is None or not isinstance(stack.get("gear"), dict) or not change.gear:
             raise ChangeRejected(f"no gear {change.item_id} is carried")
-        equipment = dict(stack["equipment"]) if isinstance(stack.get("equipment"), dict) else {}
-        if not equipment.get("slot") and change.slot:  # a block with no slot of its own: where the gear is worn
-            equipment["slot"] = change.slot
-        stack.update(tier=change.tier, equipment={**equipment, "stats": {**dict(equipment.get("stats") or {}),
-                                                                          **change.stats}})
+        taken = _take(items, change.item_id, 1)
+        _put(items, {**{key: value for key, value in taken.items() if key not in {"tier", "equipment"}},
+                     "item_id": change.new_item_id, "qty": 1, **({"quantity": 1} if "quantity" in taken else {}),
+                     "gear": dict(change.gear)})
         _write_items(writer, items)
+        equipment = dict(writer.get(_STORE + ("equipment",)) or {})
+        for slot, worn in list(equipment.items()):
+            if worn == change.item_id:  # the piece worn is the one improved
+                equipment[slot] = change.new_item_id
+        writer.set(_STORE + ("equipment",), equipment)
     elif isinstance(change, AreaDetailed):
         held = dict(writer.get(("simulation_state", "area_detail", change.area_id)) or {})
         entries = [dict(row) for row in held.get("entries") or () if isinstance(row, dict)]
@@ -1297,21 +1324,26 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
             loot = str(room.get("loot_item_id") or "")
             item = next((dict(row) for row in writer.get(_WORLD + ("items",)) or ()
                          if isinstance(row, dict) and row.get("id") == loot), None)
-            if item is not None:  # the site's reward, where its last room is
+            instance = room.get("loot") if isinstance(room.get("loot"), dict) else None
+            if item is not None or instance:  # the site's reward, where its last room is: the instance the rule made
                 ground = _ground(writer, str(room["id"]))
-                _put(ground, {"item_id": loot, "name": str(item.get("name") or loot), "quantity": 1,
-                              "category": str(item.get("type") or ""),
-                              **({"equipment": dict(item["equipment"])} if isinstance(item.get("equipment"), dict) else {})})
+                _put(ground, dict(instance) if instance else {
+                    "item_id": loot, "name": str(item.get("name") or loot), "quantity": 1,
+                    "category": str(item.get("type") or "")})
+                if instance and isinstance(instance.get("gear"), dict):
+                    _register_unique(writer, instance["gear"], str(instance.get("definition_id") or loot))
                 writer.set(("simulation_state", "world_items", "by_location", str(room["id"])), ground)
     elif change.family == "item":
         items = [dict(row) for row in writer.get(_WORLD + ("items",)) or () if isinstance(row, dict)]
         writer.set(_WORLD + ("items",), [*items, dict(change.row)])
-        stack = {"item_id": entry_id, "name": change.name, "quantity": 1, "category": str(change.row.get("type") or ""),
-                 **({"description": change.row["effect"]} if change.row.get("effect") else {}),
-                 **({"equipment": dict(change.row["equipment"])} if isinstance(change.row.get("equipment"), dict) else {})}
+        stack = dict(play["instance"]) if isinstance(play.get("instance"), dict) else {
+            "item_id": entry_id, "name": change.name, "quantity": 1, "category": str(change.row.get("type") or ""),
+            **({"description": change.row["effect"]} if change.row.get("effect") else {})}
         if play.get("location_id"):
             ground = _ground(writer, str(play["location_id"]))
             _put(ground, stack)
+            if isinstance(stack.get("gear"), dict):
+                _register_unique(writer, stack["gear"], entry_id)
             writer.set(("simulation_state", "world_items", "by_location", str(play["location_id"])), ground)
         if play.get("offer"):
             seller = str(play["offer"].get("provider_id") or "")
@@ -1347,6 +1379,9 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
         if isinstance(provider, dict):
             writer.set(_WORLD + ("providers", npc_id), dict(provider))
             writer.set(_WORLD + ("offers", npc_id), [dict(row) for row in made.get("offers") or () if isinstance(row, dict)])
+            if isinstance(made.get("item_definitions"), dict) and made["item_definitions"]:  # their goods' definitions
+                held = dict(writer.get(_WORLD + ("item_definitions",)) or {})
+                writer.set(_WORLD + ("item_definitions",), {**held, **made["item_definitions"]})
             place = str(provider.get("location_id") or "")
             services = [str(kind) for kind in writer.get(_WORLD + ("locations", place, "services")) or ()]
             wanted = [str(kind) for kind in provider.get("service_kinds") or () if str(kind) not in services]
@@ -1402,6 +1437,9 @@ def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
         if isinstance(made.get("provider"), dict):
             writer.set(_WORLD + ("providers", npc_id), dict(made["provider"]))
             writer.set(_WORLD + ("offers", npc_id), [dict(row) for row in made.get("offers") or () if isinstance(row, dict)])
+            if isinstance(made.get("item_definitions"), dict) and made["item_definitions"]:  # their goods' definitions
+                held = dict(writer.get(_WORLD + ("item_definitions",)) or {})
+                writer.set(_WORLD + ("item_definitions",), {**held, **made["item_definitions"]})
     writer.set(_WAYSIDE + ("encounter",), encounter)
 
 

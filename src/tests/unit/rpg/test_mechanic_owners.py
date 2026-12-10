@@ -207,17 +207,19 @@ def _examples(doc: dict) -> list:
     here = sim["player_state"]["location_id"]
     npc = "npc:elyra-moonroot"
     joined, _ = reduce(doc, [c.CompanionJoined(npc_id=npc, name="Elyra")])
-    dropped, _ = reduce(doc, [c.ItemDropped(item_id="item:lantern-bread", location_id=here)])
+    held = {row.get("definition_id"): row["item_id"] for row in sim["player_state"]["inventory_state"]["items"]}
+    bread, compass = held["item:lantern-bread"], held["item:gateborn-compass"]  # instances' ids (gear-and-items.md)
+    dropped, _ = reduce(doc, [c.ItemDropped(item_id=bread, location_id=here)])
     reserved, _ = reduce(doc, [c.ServiceReserved(offer_id="offer:room", service_kind="lodging", label="A room")])
     combat = {"active": True, "participants": {"player": {"actor_id": "player", "side": "party", "hp": 10, "max_hp": 10},
                                                "enemy:a": {"actor_id": "enemy:a", "side": "enemy", "hp": 5, "max_hp": 5}}}
     fighting, _ = reduce(doc, [c.CombatAdvanced(combat_state=combat)])
     return [
         (c.PurseChanged(delta_copper=5), doc), (c.ItemAdded(item_id="item:x", name="X"), doc),
-        (c.ItemRemoved(item_id="item:lantern-bread"), doc), (c.ItemDropped(item_id="item:lantern-bread", location_id=here), doc),
-        (c.ItemPickedUp(item_id="item:lantern-bread", location_id=here), dropped),
-        (c.ItemEquipped(slot="tool", item_id="item:gateborn-compass"), doc), (c.ItemUnequipped(slot="tool"),
-         reduce(doc, [c.ItemEquipped(slot="tool", item_id="item:gateborn-compass")])[0]),
+        (c.ItemRemoved(item_id=bread), doc), (c.ItemDropped(item_id=bread, location_id=here), doc),
+        (c.ItemPickedUp(item_id=bread, location_id=here), dropped),
+        (c.ItemEquipped(slot="tool", item_id=compass), doc), (c.ItemUnequipped(slot="tool"),
+         reduce(doc, [c.ItemEquipped(slot="tool", item_id=compass)])[0]),
         (c.HpChanged(delta=-1), doc), (c.ExperienceGained(amount=5), doc),
         (c.SkillProgressed(skill_id="swordsmanship", level=1, xp=5, xp_to_next=100), doc),
         (c.LocationChanged(location_id="location:aurelia:starfall-village", location_name="Starfall Village"), doc),
@@ -290,8 +292,9 @@ def _examples(doc: dict) -> list:
             entry_id="gm:c:cave", family="place", name="Cave", row={"name": "Cave", "hidden": True},
             play={"roads": [{"to": here}]})])[0]),
         (c.RoomCleared(site_id="gm:c:cave", room_id="gm:c:cave:room-1"), doc),
-        (c.ItemImproved(item_id="item:blade", tier=1, stats={"damage_max": 5}), reduce(doc, [c.ItemAdded(
-            item_id="item:blade", name="Blade", fields={"equipment": {"slot": "main_hand", "stats": {"damage_max": 4}}})])[0]),
+        (c.ItemImproved(item_id="item:blade", tier=1, new_item_id="item:blade@1~b", gear={"kind": "blade", "tiers": 1,
+                                                                                         "fingerprint": "b"}),
+         reduce(doc, [c.ItemAdded(item_id="item:blade", name="Blade", gear={"kind": "blade", "fingerprint": "a"})])[0]),
         (c.QuestArchived(quest_id="quest:voices-in-the-phone"), doc),
         (c.LeadNoted(lead_id="lead:1:x", npc_id=npc, topic="goal:x", minute=600), doc),
         (c.LeadUsed(lead_id="lead:1:x", outcome="story", quest_id="gm:c:story", day=0),

@@ -128,12 +128,15 @@ def item_row(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any] | No
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
 
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+
+    pack = _sections.inventory_state_of(_d(_sections.player_state_of(simulation)))
+    stack = next((_d(row) for row in _d(pack).get("items") or () if item_id in {
+        _s(_d(row).get("item_id") or _d(row).get("id")), definition_id_of(_d(row))}), None)
+    item_id = definition_id_of(stack) if stack is not None else item_id  # the thing it was made from
     entry = _d(world_entries(simulation).get(item_id))
     if entry.get("hidden") is True or entry.get("secret") is True:
         return None
-    pack = _sections.inventory_state_of(_d(_sections.player_state_of(simulation)))
-    stack = next((_d(row) for row in _d(pack).get("items") or () if _s(_d(row).get("item_id") or _d(row).get("id"))
-                  == item_id), None)
     if entry.get("family") == "item" and (stack is not None or item_id in known_entries(simulation)):
         return entry
     if stack is None:
@@ -153,8 +156,15 @@ def described_item(document: Mapping[str, Any], item_id: str, *, writer: Writer 
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+
     simulation = _d(_sections.simulation_state_of(document))
     row = item_row(simulation, item_id)
+    # Described once per world, by what it was made from (gear-and-items.md section 3): an instance asks for its
+    # definition's description.
+    pack = _d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items") or ()
+    item_id = next((definition_id_of(_d(stack)) for stack in pack
+                    if _s(_d(stack).get("item_id") or _d(stack).get("id")) == item_id), item_id)
     world_id = WorldSection.from_document(document).world_id
     if row is None or not world_id or not needs_description(row) or not _s(row.get("name")):
         return "", False

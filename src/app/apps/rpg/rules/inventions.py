@@ -149,6 +149,11 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
                                                      **({"equipment": row["equipment"]} if "equipment" in row else {})}]}}
     if not out:
         return {}, {}, "an item lies somewhere, or someone sells it"
+    from app.apps.rpg.rules.interactions.gear_items import derived, instance_row
+
+    row["gear"] = derived(_d(_sections.world_model_of(simulation)), row)  # its kind, read once (gear-and-items.md)
+    if out.get("location_id"):  # the instance that lies there, made at the hero's level
+        out["instance"] = {**instance_row(simulation, row, level=_level(simulation)), "quantity": 1}
     return row, out, ""
 
 

@@ -521,14 +521,15 @@ def item_kind(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     world = {str(_safe_dict(row).get("id") or ""): _safe_dict(row)
              for row in _safe_dict(_sections.world_model_of(simulation)).get("items") or ()}
     own = str(item.get("category") or item.get("type") or "").casefold()
-    key = str(item.get("item_id") or item.get("id") or "")
+    key = str(item.get("definition_id") or item.get("item_id") or item.get("id") or "")
     return own or str(world.get(key, {}).get("type") or "").casefold()
 
 
 def _world_item(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.foundation.state import access as _sections
 
-    key = str(item.get("item_id") or item.get("id") or "")
+    # By what it was made from (gear-and-items.md section 3), and the row's own id for a thing made before.
+    key = str(item.get("definition_id") or item.get("item_id") or item.get("id") or "")
     return next((_safe_dict(row) for row in _safe_dict(_sections.world_model_of(simulation)).get("items") or ()
                  if str(_safe_dict(row).get("id") or "") == key), {})
 
@@ -761,7 +762,7 @@ def forage_table(place: Mapping[str, Any]) -> tuple[str, str, str]:
 def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: int) -> Provisioned:
     """Foraging for food or water (a seeded Wisdom check, 90 minutes, twice a day a place for each), filling the
     waterskin where water is free (10 minutes), or boiling its water clean (30 minutes)."""
-    from app.apps.rpg.foundation.state.changes import Foraged, ItemAdded, WaterskinChanged
+    from app.apps.rpg.foundation.state.changes import Foraged, WaterskinChanged
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
@@ -814,7 +815,11 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         return Provisioned(changes, [f"You search for {kind} ({roll}) and find none."], minutes=FORAGE_MINUTES,
                            rolls=shown)
     if kind == "food":
-        changes.append(ItemAdded(**FORAGED_FOOD, fields={"kcal": SIZES_KCAL["meal"], "quality": "plain"}))
+        from app.apps.rpg.rules.interactions.gear_items import make
+
+        changes.append(make(simulation, FORAGED_FOOD["item_id"], fallback={
+            "name": FORAGED_FOOD["name"], "type": FORAGED_FOOD["category"]},
+            fields={"kcal": SIZES_KCAL["meal"], "quality": "plain"}))
         return Provisioned(changes, [f"You search for food ({roll}) and find enough for a meal."],
                            minutes=FORAGE_MINUTES, rolls=shown)
     if has_skin:

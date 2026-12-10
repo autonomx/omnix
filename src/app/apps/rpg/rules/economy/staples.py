@@ -13,7 +13,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.rules.economy.pricing import staple_price
-from app.apps.rpg.rules.survival import LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
+from app.apps.rpg.rules.survival import FORAGED_FOOD, LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
 
 STALL_PREFIX = "stall:"
 STALL_NAME = "Provisions stall"
@@ -29,6 +29,20 @@ STAPLES: dict[str, dict[str, Any]] = {
               "kcal": SIZES_KCAL["snack"], "quality": "plain"},
     "waterskin": {"label": "Waterskin", "service_kind": STAPLES_KIND, "item_id": WATERSKIN, "category": "gear"},
 }
+
+
+def staple_definitions() -> dict[str, dict[str, Any]]:
+    """The engine's own definitions of what the stalls sell and foraging finds (gear-and-items.md section 3: origin
+    ``staple``): a ration and a snack are food; the waterskin is a refillable drink, whose water is needs.md's."""
+    rows: dict[str, dict[str, Any]] = {}
+    for staple in STAPLES.values():
+        if staple.get("item_id"):
+            rows[staple["item_id"]] = {"name": staple["label"], "type": staple["category"], "origin": "staple",
+                                       **{name: staple[name] for name in ("kcal", "quality") if name in staple}}
+    rows[WATERSKIN] = {**rows[WATERSKIN], "kind": "drink", "refillable": True}
+    rows[FORAGED_FOOD["item_id"]] = {"name": FORAGED_FOOD["name"], "type": FORAGED_FOOD["category"],
+                                     "origin": "staple", "kcal": SIZES_KCAL["meal"], "quality": "plain"}
+    return rows
 
 
 def is_stall(provider_id: str) -> bool:

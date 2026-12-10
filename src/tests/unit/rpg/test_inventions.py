@@ -72,7 +72,8 @@ def test_an_invented_item_can_lie_somewhere_or_be_sold_within_the_levels_budget(
                       "location_id": GROVE}}
     document, made = _played(_document(), blade)
     ground = document["simulation_state"]["world_items"]["by_location"][GROVE]
-    assert any(stack["item_id"] == made[0].entry_id and stack["equipment"]["slot"] == "main_hand" for stack in ground)
+    # An instance of the invented definition, made at the hero's level (gear-and-items.md section 3).
+    assert any(stack["definition_id"] == made[0].entry_id and stack["gear"]["slot"] == "main_hand" for stack in ground)
     too_strong = {**blade, "name": "Sunsplitter", "play": {**blade["play"], "equipment": {
         "slot": "main_hand", "stats": {"damage_max": 40}}}}
     assert fold_invention(_document(), too_strong).refused.startswith("its damage is outside the level's budget")

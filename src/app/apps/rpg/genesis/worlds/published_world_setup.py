@@ -442,7 +442,12 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
              **({"equipment": dict(_mapping(item.get("equipment")))} if _mapping(item.get("equipment")) else {}),
              # food's and drink's own quality and size, as authored (needs.md)
              **{key: item[key] for key in ("quality", "kcal", "ml") if isinstance(item.get(key), (str, int))
-                and item.get(key)}}
+                and item.get(key)},
+             # what its kind, rarity, level and value are read from (gear-and-items.md section 10): a unique stays one
+             **{key: item[key] for key in ("rarity", "kind", "level", "price", "price_copper")
+                if isinstance(item.get(key), (str, int, dict)) and not isinstance(item.get(key), bool) and item.get(key)},
+             **({"properties": [clean_text(word) for word in item["properties"] if clean_text(word)]}
+                if isinstance(item.get("properties"), list) else {})}
             for item in lore_rows(canon, "items")  # as authored, else the lore's (a world written as lore)
             if clean_text(item.get("id"))
         ],

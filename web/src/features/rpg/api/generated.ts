@@ -6411,7 +6411,9 @@ export interface components {
         InviteSummaryResponse: core["schemas"]["InviteSummaryResponse"];
         /**
          * ItemAdded
-         * @description Stacks into the pack: onto the stack with the same item id, else a new stack.
+         * @description Stacks into the pack: onto the stack with the same item id, else a new stack. An instance carries its
+         *     definition's id and its snapshot (``gear``, gear-and-items.md section 10); ``made`` when it is made now (a
+         *     purchase, a drop, a reward), not moved, so a unique is recorded as made.
          */
         ItemAdded: {
             /**
@@ -6419,12 +6421,26 @@ export interface components {
              * @default
              */
             category: string;
+            /**
+             * Definition Id
+             * @default
+             */
+            definition_id: string;
             /** Fields */
             fields?: {
                 [key: string]: unknown;
             };
+            /** Gear */
+            gear?: {
+                [key: string]: unknown;
+            };
             /** Item Id */
             item_id: string;
+            /**
+             * Made
+             * @default false
+             */
+            made: boolean;
             /** Name */
             name: string;
             /**
@@ -6478,21 +6494,19 @@ export interface components {
         };
         /**
          * ItemImproved
-         * @description A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): its tier
-         *     and the numbers it fights with now.
+         * @description A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): one is
+         *     taken from the stack ``item_id`` and made again as a new instance (``new_item_id``, its snapshot ``gear``), worn
+         *     where the piece was worn; the rest of the stack stays as it was (gear-and-items.md section 3).
          */
         ItemImproved: {
+            /** Gear */
+            gear?: {
+                [key: string]: unknown;
+            };
             /** Item Id */
             item_id: string;
-            /**
-             * Slot
-             * @default
-             */
-            slot: string;
-            /** Stats */
-            stats?: {
-                [key: string]: number;
-            };
+            /** New Item Id */
+            new_item_id: string;
             /** Tier */
             tier: number;
             /**
@@ -6526,6 +6540,11 @@ export interface components {
          * @description Taken from the pack's stack (used, sold, given); the stack goes when it is empty.
          */
         ItemRemoved: {
+            /**
+             * Definition Id
+             * @default
+             */
+            definition_id: string;
             /** Item Id */
             item_id: string;
             /**

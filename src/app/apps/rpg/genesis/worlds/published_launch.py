@@ -265,6 +265,9 @@ def _apply_published_opening_state(
     from app.apps.rpg.rules.survival import graded_items
 
     world_model["items"] = graded_items(world_model)  # food's and drink's quality, from their prices (needs.md)
+    from app.apps.rpg.genesis.worlds.gear_kit import starting_pack, starting_uniques, with_definitions
+
+    world_model = with_definitions(world_model)  # each item's kind; the kit and staples beside them (gear-and-items.md)
     locations = _record(world_model.get("locations"))
     location = _record(locations.get(location_id))
     location_name = location_label(revision, location_id)
@@ -304,6 +307,9 @@ def _apply_published_opening_state(
             else:
                 held["quantity"] = int(held.get("quantity") or 1) + 1
         kit = {**kit, "inventory": pack}
+    # The starting pack as instances, made at the kit's level (gear-and-items.md section 3).
+    world_model, pack = starting_pack(world_model, kit["inventory"])
+    kit = {**kit, "inventory": pack}
     if kit["equipment"]:
         player["equipment"] = kit["equipment"]
     player.update(
@@ -424,6 +430,9 @@ def _apply_published_opening_state(
     simulation = _record(session.get("simulation_state"))
     player_state = _record(simulation.get("player_state"))
     player_state["location_id"] = location_id
+    uniques = starting_uniques(_record(state.get("player")).get("inventory") or ())
+    if uniques:  # a unique the hero sets out with is made (gear-and-items.md section 5)
+        player_state["inventory_state"] = {**_record(player_state.get("inventory_state")), "uniques_made": uniques}
     simulation.update(
         {
             "world_model": world_model,

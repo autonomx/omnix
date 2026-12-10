@@ -308,6 +308,13 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
         made["provider"] = {"provider_id": npc_id, "provider_name": name, "location_id": workplace,
                             "service_kinds": sorted({_s(row.get("kind")) for row in sells})}
         made["offers"] = [_offer(npc_id, name, workplace, row) for row in sells]
+        # Each good's definition (gear-and-items.md section 3: origin ``population``), a curio worth its price, which
+        # the reducer writes beside the world's items without reading anything into it.
+        made["item_definitions"] = {
+            _s(added.get("item_id")): {"name": _s(added.get("name")), "type": "goods", "origin": "population",
+                                       "price": _d(offer.get("price")), "gear": {"kind": "curio", "rarity": "common",
+                                                                                 "level": 1}}
+            for offer in made["offers"] for added in map(_d, _l(_d(offer.get("effects")).get("items_added")))}
     return made
 
 

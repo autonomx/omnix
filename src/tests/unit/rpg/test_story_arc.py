@@ -1085,8 +1085,9 @@ def test_a_failed_check_on_a_way_with_on_failure_sets_its_facts_and_a_given_item
     assert lines == ["Orik clams up, but glances at the mill."]
     assert _failed_forward(quest, step, _sim(document), [failing.model_copy(update={"band": "success"})], {}) == ([], [])
     _sim(document)["world_model"]["items"].append({"id": "item:ledger", "name": "The Ledger", "type": "document"})
-    assert _given(_sim(document), {"gives": ["item:ledger"]}) == [c.ItemAdded(item_id="item:ledger", name="The Ledger",
-                                                                              category="document")]
+    given = _given(_sim(document), {"gives": ["item:ledger"]})  # made, an instance of the package's item
+    assert [(change.item_id, change.name, change.category, change.definition_id, change.made) for change in given] == [
+        ("item:ledger", "The Ledger", "document", "item:ledger", True)]
 
 
 def test_a_pressure_fact_effect_moves_its_pressure_once_with_the_package_s_source() -> None:
