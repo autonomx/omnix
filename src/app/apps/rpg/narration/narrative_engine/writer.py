@@ -207,7 +207,13 @@ def writer_payload(
                 "quiet_members are the hero's companions who did not react this turn: describe them only by what the "
                 "evidence holds, and never quote them or give them words.")
         reaction = request.metadata.get("member_reaction")
-        if isinstance(reaction, Mapping) and reaction.get("speaker_id"):
+        if isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("about"):
+            payload["member_interjection"] = {"speaker_id": str(reaction["speaker_id"]),
+                                              "about": str(reaction.get("about") or "")}
+            payload["forbidden_rules"].append(
+                "member_interjection is a companion speaking up about what its about says: give them one short "
+                "marked quote about it, in their own manner, adding no fact the evidence does not hold.")
+        elif isinstance(reaction, Mapping) and reaction.get("speaker_id"):
             payload["member_reaction"] = {"speaker_id": str(reaction["speaker_id"]),
                                           "reaction": str(reaction.get("reaction") or "")}
             payload["forbidden_rules"].append(

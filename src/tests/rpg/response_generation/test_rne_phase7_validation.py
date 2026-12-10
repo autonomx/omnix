@@ -120,6 +120,12 @@ def test_a_party_member_who_did_not_react_is_never_quoted() -> None:
                                                                              "reaction": "objects"}})
     assert writer_payload(reacting, plan, evidence)["member_reaction"] == {"speaker_id": "npc:dace",
                                                                           "reaction": "objects"}
+    speaking_up = replace(quiet, metadata={**quiet.metadata, "member_reaction": {
+        "speaker_id": "npc:dace", "about": "arriving at North Gate, a place they know well"}})
+    interjecting = writer_payload(speaking_up, plan, evidence)  # party.md, 8: an interjection, not a reaction
+    assert interjecting["member_interjection"] == {"speaker_id": "npc:dace",
+                                                   "about": "arriving at North Gate, a place they know well"}
+    assert "member_reaction" not in interjecting
     unlisted = replace(quiet, metadata={"quiet_members": ["npc:ines"]})
     kept = _quotes_by_those_here(tuple(told), unlisted, evidence)
     assert kept[0].metadata["quotes"][0]["speaker_id"] == "npc:ines"

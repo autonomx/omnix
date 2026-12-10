@@ -97,6 +97,8 @@ def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
     speaker = _s(reaction.get("npc_id"))
     if not speaker:
         return {}
+    if _s(reaction.get("about")):  # an interjection: what gives them cause, never the trigger's rule
+        return {"speaker_id": speaker, "about": _s(reaction.get("about"))}
     return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}
 
 

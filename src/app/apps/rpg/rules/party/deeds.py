@@ -243,9 +243,20 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
         made.append(PartyReacted(npc_id=reaction[2], deed=reaction[3], approves=reaction[0] > 0))
         lines.insert(0, f"{reaction[1]} approves of what you just did." if reaction[0] > 0
                      else f"{reaction[1]} objects to what you just did.")
+    elif (spoke := _interjection(simulation, [*changes, *made])) is not None:  # one speaker a turn (party.md, 8)
+        made.append(spoke[0])
+        lines.insert(0, spoke[1])
     elif _d(_party(simulation)).get("reaction"):
         made.append(PartyReacted())  # last turn's reaction is over
     return made, lines
+
+
+def _interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[PartyReacted, str] | None:
+    from app.apps.rpg.rules.party.voice import interjection
+
+    leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
+    spoke = interjection(simulation, changes)
+    return None if spoke is None or spoke[0].npc_id in leaving else spoke
 
 
 def _tiered(row: Mapping[str, Any], *, before: int, after: int, turn: int,

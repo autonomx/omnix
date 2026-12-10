@@ -1037,8 +1037,16 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, PartyReacted):  # the turn's one reaction, or none (party.md, 2 and 8)
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         party.pop("reaction", None)
-        if change.npc_id:
+        if change.npc_id and change.about:  # an interjection (party.md, 8)
+            party["reaction"] = {"npc_id": change.npc_id, "about": change.about}
+        elif change.npc_id:
             party["reaction"] = {"npc_id": change.npc_id, "deed": change.deed, "approves": change.approves}
+        if change.npc_id and change.remarked:  # its cause, spoken of once: the last 20 kept
+            party["companions"] = [
+                {**row, "remarked": [*[key for key in row.get("remarked") or () if key != change.remarked],
+                                     change.remarked][-20:]}
+                if isinstance(row, dict) and row.get("npc_id") == change.npc_id else row
+                for row in party.get("companions") or ()]
         writer.set(_PLAYER + ("party_state",), party)
     elif isinstance(change, PersonFinished):  # a person who yielded, killed (party.md, 2, Q-182)
         person = writer.get(_WORLD + ("npcs", change.npc_id))

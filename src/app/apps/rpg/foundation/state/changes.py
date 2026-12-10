@@ -351,13 +351,17 @@ class UltimatumAnswered(_Change):
 
 
 class PartyReacted(_Change):
-    """The turn's one member reaction to a deed (party.md, 2 and 8): who, to what, approving or not; ``npc_id`` empty
-    clears the last turn's. The narration may quote only this member of the party this turn."""
+    """The turn's one member who speaks (party.md, 2 and 8): a reaction to a deed (who, to what, approving or not), or
+    an interjection (``about``: what gives them cause, as the narrator is told it; ``remarked``: the cause's key, kept
+    on their row so it is spoken of once); ``npc_id`` empty clears the last turn's. The narration may quote only this
+    member of the party this turn."""
 
     type: Literal["party_reacted"] = "party_reacted"
     npc_id: str = ""
     deed: str = ""
     approves: bool = False
+    about: str = ""
+    remarked: str = ""
 
 
 class PersonFinished(_Change):
