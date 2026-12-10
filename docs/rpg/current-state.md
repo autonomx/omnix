@@ -536,10 +536,77 @@ Raised in review on 2026-10-26; none is a work package yet.
   `rules/rolls.py` holds the modifier formula, the d20, a body's penalties and each roll's named terms, which the
   dice show; Q-185 is applied (a load on the body's checks, armour on sneaking, `check_penalty` no longer written).
   Combat depth (morale, foes that choose, distance) is planned as the party plan's step D (`design/combat.md`).
-  Also: party and quests have no rule module of their own (`rules/player/requests.py` holds both).
+  The party's rules moved to `rules/party/` (step 0). Step 1 (joining for real, document version 31) is built on the
+  same branch: asking someone to join is an ask through their disposition (refusals with a reason, terms on the
+  card, a wage for the greedy), hirelings are paid at each day's start and leave after a second unpaid day, story
+  recruits come with a quest's `joins` and go when it ends, and a member who leaves goes home. Liora Fen's profile
+  is set in Aurelia's bundle for owner review. Open: a world's authored profile reaches the narrator's context with
+  its temperament numbers (the lore context renders the character row whole), which predates the branch; once an
+  author sets `leanings`, they would reach it by name too, which the plan forbids (to close in step 2's narration
+  part). Step 2's first part (the bond, document version 32) is built on the branch: a member's trust read in tiers
+  (shown in words, never the number), deeds the members saw judged by their leanings (`rules/party/deeds.py`, a
+  consequence step after witnessing), the turn's +6 / −10 cap, a warning before leaving, the breaking deed, the
+  hireling's offer to stay unpaid, the trust history on the relation row, and leanings on profiles (the profile
+  writer, prompt version 3), with `profile_extension` asking an older or authored profile for its leanings alone
+  (migration 0224). The turn's one reaction is committed (`PartyReacted`) and told as an outcome line; the narrator
+  phrases it as the reacting member's marked quote, and the other members may be described but never quoted (the
+  validator refuses it). Deferred: the talk turn's `MEMBER:` field (the line is written before the deeds are judged),
+  and keeping authored profiles out of the lore context (step 7). Finishing a beaten person (Q-182) is built: after
+  a fight won, an attack naming someone who yielded kills them (seen, remembered, judged by members, answered by a
+  watch on duty); otherwise the next turn lets them go. Step 2 is complete. Step 3's first part (document version 33) is built: members can be told
+  to wait where the hero is and asked back there, the party's size is a setting (2 to 5, default 3), a lowered size
+  or a launch past it leaves the last to join waiting, and a waiting member rests daily and minds it after a week.
+  Part two: members help on checks their calling fits (+1, +2 for two, at least at ease), one scouting adds to
+  searches, "guard Ines" names a ward, and a foe named in a fight is struck the next turn (intent prompt version 13,
+  model gate to run). Part three: members have their calling's health, fall unconscious at 0 and come round after
+  the fight (wounded, or battered after a loss), and heal at a full rest.
+  Part four: members get hungry, thirsty and tired with the hero, eat from the pack, and suffer at their worst.
+  Part five completes step 3: a camp in the wild may be come upon at night (a new camp encounters setting), where a
+  member on watch decides whether the party is ready or caught asleep, and a scout may spot what waits on the road
+  so the hero can go on, go around or wait (intent prompt version 14; model gate to run).
+  Step 4, part one: members level with the hero, one behind, and grow in health and aim (document version 34).
+  Part two: a companion path, a pick at levels 3, 5, 7 and 9 (aim, health or a check they help on), chosen on
+  their card or left to them by their leanings. Part three: the hero hands members a weapon, armour or trinket,
+  which stays the hero's and comes back when taken back or when they leave; the fight reads their armour.
+  Part four completes step 4: a party balance simulation (no database) holds a grown party's level-matched fight
+  at 3 rounds or more; it shows foes strike only the hero, which step D (combat depth) is to change.
+  Step D, part 1: foes choose whom to strike by their tactics each turn, members act by their role, and one
+  guard rule serves both sides (`rules/combat/tactics.py`). Support waits for heals on the companion path.
+  Part 2: foes test their nerve when hurt, when their leader falls or half their side is out; people surrender
+  and creatures flee or are cornered (`rules/combat/nerve.py`).
+  Part 3: distance. Foes stand beside the members they engage; a sword reaches only a foe beside the hero (refused
+  without a turn otherwise); the hero can close in, charge or fall back; a shot while engaged is −2; a scouted party
+  starts clear; archers shoot (`rules/combat/distance.py`, document version 35, intent prompt version 15, model gate
+  to run). Part 4: the balance simulation runs the foe by mixed tactics and reports blows at the main target, members
+  brought down, surrenders and flights. **Open question for the owner:** a lone foe keeps striking the one beside it
+  (60-81% of its blows), so the plan's gate "no single member takes most of the blows" holds for no make-up; the
+  simulation's test holds the measured spread as a ratchet until the owner says whether the gate is for bands only,
+  or lone foes should spread their blows. The support comparison waits for heal picks on the companion path.
+  Step 5 (voice, document version 36): pair regard between members and "Her or me" (three cards; a rest
+  unanswered refuses), interjections (one member speaks a turn, by fixed triggers), and banter at a rest or a
+  journey's end (a new "Companion talk" setting), carried by the narration call rather than a separate one. Not
+  built: the talk turn's `MEMBER:` field (the line is written before the deeds are judged) and story-decision
+  interjections. Intent prompt version 16 (model gate to run).
+  Step 6 (personal stories, no new document version): at `friend` a member's own story opens, the author's
+  `personal_story` first, else written by the story job from their public profile (where the author left stories
+  on); it counts toward no story limit, its steps and end raise the bond, and its ending may leave them behind
+  (`their_story`). The arc writer is told the open one. Model gate for a written personal story to run.
+  Step 7 part 1: "Companions can die", a setting off by default and locked on in hardcore; where on, a seeded
+  `mortal_wound` d10 for each member down at a fight's end (a win kills 1 in 5, a flight or a loss 1 in 2), shown as
+  a die; a death leaves the party and the world (`CompanionDied`), witnesses remember it, and their story closes.
+  Step 8 part a (romance's ground, document version 37): a Romance setting (on by default), profiles' `romance`
+  (open, closed, taken) and `exclusive`, from the author, the profile writer or the extension job (prompts
+  `rpg.worlds_person_profile.system` v4, `..._extension.system` v2; World Forge fields); flirting with someone closed
+  or taken lands as a sore spot; affection (0 to 100) on the relation row, moved by flirts, talk at `friend`, fights
+  won together, gifts, half of a seen deed's bond move and their own story, each under its cap and +8 a day
+  (`rules/party/romance.py`). Part b: the stages, the hero's ask and parting (the party reading's `romance` slot,
+  intent prompt v17), endings by affection or a breaking deed, heartbreak leaving. Part c: the camp scene before
+  banter (`together` comes only with it), jealousy by witnessing, the card's romance line, and the stage told to the
+  line writer (dialogue prompt v26) and the narrator. Open: a claim check for a narrated stage, vow or break; the
+  romance playthrough scenario (`test_romance.py`) and the full PG gate are not yet run on this step. Model gates to run: the profile writer's romance answers, the intent reading of an ask or a parting.
 - **Enemies.** Planned on 2026-12-10 (`design/enemies.md`, agent-reviewed in 5 rounds, satisfied). Built
   2026-12-10 on branch `rpg-enemies` (worktree `omnix-enemies`, off `rpg-party`), steps 1 to 8, document versions
-  31 to 35 (they renumber at the merge with the party lane, which goes first):
+  38 to 42 (after the party's 31 to 37: `rpg-party` merged into `rpg-enemies` on 2026-12-10):
   - habitats, and the hunt;
   - site kinds and endings;
   - kinds, levels and danger bands;

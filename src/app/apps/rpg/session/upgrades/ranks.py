@@ -1,4 +1,4 @@
-"""Version 34 (docs/rpg/design/enemies.md, step 4): ranks, affixes and the record of the world's creatures.
+"""Version 41 (docs/rpg/design/enemies.md, step 4): ranks, affixes and the record of the world's creatures.
 
 The creatures of a fight in progress are ``normal``, with no affixes; their numbers are unchanged. The campaign gets
 an empty ``ecology`` section (no champion met yet, no champion's name used). Definitions name no family, rank or

@@ -100,6 +100,9 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # What else they are called and the group they answer for, as the editor writes them (EV-6).
         **({"aliases": _texts(entity.get("aliases"))} if _texts(entity.get("aliases")) else {}),
         **({"group_id": clean_text(entity.get("group_id"))} if clean_text(entity.get("group_id")) else {}),
+        # Whether they may be asked to join, and their own story (party.md, 1 and 7), as the editor writes them.
+        **({"recruitable": clean_text(entity.get("recruitable"))} if clean_text(entity.get("recruitable")) else {}),
+        **({"personal_story": clean_text(entity.get("personal_story"))} if clean_text(entity.get("personal_story")) else {}),
         # Who they are, as the author wrote it (real-people.md, 1): checked at publication, carried to the launch.
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
     }

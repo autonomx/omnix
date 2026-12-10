@@ -67,6 +67,25 @@ export interface RpgPartyMemberPreview {
   role: string;
   hp: string;
   percent: number;
+  /** A hireling's wage ("3 silver a day", party.md, 1); none for a companion. */
+  wage?: string;
+  /** Their bond with the hero in words ("Friend"), never the number (party.md, 2). */
+  bond?: string;
+  romance?: string;  // where a romance with the hero stands, in words (party.md, 10)
+  /** A hireling's offer to stay without pay, waiting for the hero's word (party.md, 2). */
+  offer?: boolean;
+  /** Where a member told to wait is waiting, by name (party.md, 3); none for one travelling with the hero. */
+  waiting?: string;
+  /** Brought to 0 health: unconscious until the fight ends (party.md, 4). */
+  down?: boolean;
+  /** Their needs in words when pressing ("Hungry, weary"), never numbers (party.md, 4). */
+  body?: string;
+  /** Their id, for an action about them (a path pick). */
+  npcId?: string;
+  /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
+  learn?: number;
+  /** What they wear or wield, and whether it is the hero's, lent (party.md, 5). */
+  gear?: Array<{ slot: string; name: string; lent: boolean }>;
 }
 
 export interface RpgQuestPreview {
@@ -225,6 +244,10 @@ export interface RpgNpcRelationshipPreview {
   name: string;
   stance: string;
   score: number;
+  /** A party member: the stance is their bond's tier, and the number is not shown (party.md, 2). */
+  member?: boolean;
+  /** Killed by the hero after yielding (party.md, 2, Q-182): shown dead, with no standing. */
+  dead?: boolean;
 }
 
 export interface RpgJobCardPreview {

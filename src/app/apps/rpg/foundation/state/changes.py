@@ -148,6 +148,17 @@ class NeedsChanged(_Change):
     fatigue: int = 0
 
 
+class MemberNeedsChanged(_Change):
+    """A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating
+    from the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168)."""
+
+    type: Literal["member_needs_changed"] = "member_needs_changed"
+    npc_id: str = Field(min_length=1)
+    hunger: int = 0
+    thirst: int = 0
+    fatigue: int = 0
+
+
 class NeedsSet(_Change):
     """Hunger and thirst brought down to at most these (a setback after starving, needs.md); ``None`` leaves one."""
 
@@ -249,24 +260,225 @@ class QuestPlaceReached(_Change):
 
 
 class CompanionJoined(_Change):
+    """Someone joins the party (party.md, 1): as a ``companion`` or a ``hireling`` at ``wage`` copper a day, for a
+    quest (``joined_for``) or for themselves, at the campaign minute ``joined_at``; ``limit``: the party's size, which
+    the reducer holds the party to (from the rule that decided the join, the one source)."""
+
     type: Literal["companion_joined"] = "companion_joined"
     npc_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     role: str = "companion"
+    kind: Literal["companion", "hireling"] = "companion"
+    wage: int = Field(default=0, ge=0)  # copper a day; a hireling's only
+    joined_for: str = ""  # a quest id: a story recruit's (party.md, 1)
+    joined_at: int = Field(default=0, ge=0)
+    limit: int = Field(default=3, ge=1)
+    max_hp: int = Field(default=100, ge=1)  # their health, from their calling and level (party.md, 4), full
+    level: int = Field(default=1, ge=1)  # the hero's less one (party.md, 5)
 
 
 class CompanionLeft(_Change):
+    """A member leaves (party.md, 6) for ``reason``, going home to ``home_id`` (their routine's place, or where they
+    joined)."""
+
     type: Literal["companion_left"] = "companion_left"
     npc_id: str = Field(min_length=1)
+    reason: Literal["dismissed", "bond", "unpaid", "breaking_deed", "story_done", "their_story", "rival", "heartbreak",
+                    "died"] = "dismissed"
+    home_id: str = ""
+
+
+class CompanionPaid(_Change):
+    """A hireling's wage for a day, paid at its start (party.md, 1 and 4); the coin is the purse's own change."""
+
+    type: Literal["companion_paid"] = "companion_paid"
+    npc_id: str = Field(min_length=1)
+    copper: int = Field(ge=0)
+    day: int = Field(ge=0)
+
+
+class CompanionWageMissed(_Change):
+    """A hireling's wage the purse could not cover at a day's start: the first is a warning, the second they leave
+    over (party.md, 6, ``unpaid``)."""
+
+    type: Literal["companion_wage_missed"] = "companion_wage_missed"
+    npc_id: str = Field(min_length=1)
+    day: int = Field(ge=0)
+
+
+class CompanionFlagged(_Change):
+    """A member's bond flags (party.md, 2): ``warned_at``, the turn they warned the hero (set; ``unwarned`` clears it,
+    back at ease); ``offer_made``, a hireling's offer to stay without pay (made, or withdrawn below friend). A field
+    left at None stays as it was."""
+
+    type: Literal["companion_flagged"] = "companion_flagged"
+    npc_id: str = Field(min_length=1)
+    warned_at: int | None = Field(default=None, ge=1)
+    unwarned: bool = False
+    offer_made: bool | None = None
+
+
+class PairRegardChanged(_Change):
+    """What two members now make of each other (party.md, 8): their pair's regard, -50 to 50, after a deed they
+    judged alike or apart; ``first`` and ``second`` in order."""
+
+    type: Literal["pair_regard_changed"] = "pair_regard_changed"
+    first: str = Field(min_length=1)
+    second: str = Field(min_length=1)
+    regard: int = Field(ge=-50, le=50)
+    delta: int = 0
+    deed: str = ""  # a deed that moved them apart is kept as the pair's last split, for their banter
+
+
+class UltimatumOpened(_Change):
+    """ "Her or me" (party.md, 8): ``npc_id`` tells the hero to choose between them and ``rival_id``, until the next
+    rest."""
+
+    type: Literal["ultimatum_opened"] = "ultimatum_opened"
+    npc_id: str = Field(min_length=1)
+    rival_id: str = Field(min_length=1)
+    deed: str = ""
+    opened_at: int = 0
+
+
+class UltimatumAnswered(_Change):
+    """The ultimatum closed: who the hero kept ("" for none: refused, or it lapsed) and who leaves ("" when it closed
+    because one of them had already gone). The leaving itself is its own ``CompanionLeft``."""
+
+    type: Literal["ultimatum_answered"] = "ultimatum_answered"
+    kept: str = ""
+    leaving: str = ""
+
+
+class PartyReacted(_Change):
+    """The turn's one member who speaks (party.md, 2 and 8): a reaction to a deed (who, to what, approving or not), or
+    an interjection (``about``: what gives them cause, as the narrator is told it; ``remarked``: the cause's key, kept
+    on their row so it is spoken of once); ``npc_id`` empty clears the last turn's. The narration may quote only this
+    member of the party this turn."""
+
+    type: Literal["party_reacted"] = "party_reacted"
+    npc_id: str = ""
+    deed: str = ""
+    approves: bool = False
+    about: str = ""
+    remarked: str = ""
+    with_id: str = ""  # banter: the second member talking, with ``npc_id`` (party.md, 8)
+    scene: str = ""  # a romance scene between the hero and ``npc_id``, at this stage (party.md, 10)
+
+
+class PersonFinished(_Change):
+    """A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they
+    are dead, and nowhere from now on (``routines.whereabouts``)."""
+
+    type: Literal["person_finished"] = "person_finished"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+
+
+class YieldedSettled(_Change):
+    """What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a
+    later turn does anything else). Kept on the fight's record, so each is settled once."""
+
+    type: Literal["yielded_settled"] = "yielded_settled"
+    npc_id: str = Field(min_length=1)
+    finished: bool = False
+
+
+class CompanionKindChanged(_Change):
+    """A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted)."""
+
+    type: Literal["companion_kind_changed"] = "companion_kind_changed"
+    npc_id: str = Field(min_length=1)
+    kind: Literal["companion", "hireling"] = "companion"
 
 
 class CompanionOrdered(_Change):
-    """A standing order a companion keeps until given another: keep watch, stay here, follow."""
+    """A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a
+    ``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count
+    (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
+    foe for their next blow, one turn, and keeps their standing order (an empty target clears it)."""
 
     type: Literal["companion_ordered"] = "companion_ordered"
     npc_id: str = Field(min_length=1)
     order: str = Field(min_length=1)
     stance: str = ""
+    waiting_at: str = ""
+    since: int = Field(default=0, ge=0)
+    target: str = ""
+
+
+class CompanionLevelled(_Change):
+    """A member's level follows the hero's (party.md, 5): their new ``level`` and most health; what they have of it
+    rises by as much as the most did."""
+
+    type: Literal["companion_levelled"] = "companion_levelled"
+    npc_id: str = Field(min_length=1)
+    level: int = Field(ge=1)
+    max_hp: int = Field(ge=1)
+
+
+class CompanionPicked(_Change):
+    """A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most
+    health (what they have rises with it, unless they are down) or +1 on the checks they help with. ``by`` "them" is
+    a pick they made themselves, and from then on they choose their own."""
+
+    type: Literal["companion_picked"] = "companion_picked"
+    npc_id: str = Field(min_length=1)
+    level: int = Field(ge=1)
+    pick: Literal["hit", "health", "check"]
+    by: Literal["player", "them"] = "player"
+
+
+class CompanionEquipped(_Change):
+    """One of a carried thing handed to a member to wear or wield (party.md, 5): it leaves the pack for their
+    ``slot``, marked the hero's (``owner``). What the slot held goes back to the pack if it was the hero's, else
+    stays with them, put away. Not a gift: no gift memory and no bond."""
+
+    type: Literal["companion_equipped"] = "companion_equipped"
+    npc_id: str = Field(min_length=1)
+    item_id: str = Field(min_length=1)
+    slot: Literal["weapon", "armour", "trinket"]
+
+
+class CompanionGearReturned(_Change):
+    """What a member wears in ``slot`` taken back: the hero's goes back into the pack (party.md, 5)."""
+
+    type: Literal["companion_gear_returned"] = "companion_gear_returned"
+    npc_id: str = Field(min_length=1)
+    slot: Literal["weapon", "armour", "trinket"]
+
+
+class EncounterSpotted(_Change):
+    """What a member scouting ahead spotted waiting where the hero has come (party.md, 3), before it started: a road
+    creature (``foe``) or a wayside card (``card_id``), named ``what``, seen at the campaign minute ``at`` after a road
+    of ``minutes``. An empty ``place`` clears it (met, gone around, or moved on)."""
+
+    type: Literal["encounter_spotted"] = "encounter_spotted"
+    place: str = ""
+    foe: str = ""
+    card_id: str = ""
+    what: str = ""
+    minutes: int = Field(default=0, ge=0)
+    at: int = Field(default=0, ge=0)
+    came_from: str = ""  # where the journey set out: going back there leaves it behind
+
+
+class CompanionDied(_Change):
+    """A member down when a fight ended, dead of it (party.md, 4, Q-183): the ``mortal_wound`` roll, only where
+    companions can die. They leave the party as one who leaves does (what the hero lent comes back to the pack) and
+    are dead in the world, nowhere from now on."""
+
+    type: Literal["companion_died"] = "companion_died"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+
+
+class CompanionReturned(_Change):
+    """A member who was waiting comes with the hero again (party.md, 3), within the active ``limit`` the rule read."""
+
+    type: Literal["companion_returned"] = "companion_returned"
+    npc_id: str = Field(min_length=1)
+    limit: int = Field(ge=1)
 
 
 class DialogueExchanged(_Change):
@@ -279,6 +491,7 @@ class DialogueExchanged(_Change):
     player_line: str = ""
     npc_line: str = ""
     step: str = ""  # the quest step the line answers, as the reading proposed and the plan accepted (EV-3)
+    manner: str = ""  # how the hero said it, the reading's label when it is one of MANNERS (party.md, 10: a flirt)
 
 
 class ResourcesChanged(_Change):
@@ -453,13 +666,65 @@ class CheckResolved(_Change):
 
 
 class RegardChanged(_Change):
-    """How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100."""
+    """How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed
+    they saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the
+    relation row, for the party tab to say why."""
 
     type: Literal["regard_changed"] = "regard_changed"
     npc_id: str = Field(min_length=1)
     name: str = ""
     delta: int
     reason: str = ""
+    deed: str = ""
+    leaning: str = ""
+
+
+RomanceStage = Literal["none", "interested", "courting", "together", "committed"]
+
+
+class AffectionChanged(_Change):
+    """How drawn someone is to the hero moved (party.md, 10), 0 to 100, beside their trust and apart from it, for a
+    ``reason`` (its source, which the day's caps count): kept on the relation row with the romance's last moves."""
+
+    type: Literal["affection_changed"] = "affection_changed"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    delta: int = Field(ge=-100, le=100)
+    reason: str = Field(min_length=1, max_length=80)
+    day: int = Field(ge=0)
+
+
+class RomanceStageChanged(_Change):
+    """A romance with the hero moved to a stage (party.md, 10), only ever by code."""
+
+    type: Literal["romance_stage_changed"] = "romance_stage_changed"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    stage: RomanceStage
+    day: int = Field(ge=0)
+
+
+class RomanceScene(_Change):
+    """A romance scene between the hero and ``npc_id`` at camp, for ``stage`` (party.md, 10): had once a stage."""
+
+    type: Literal["romance_scene"] = "romance_scene"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    stage: RomanceStage
+    day: int = Field(ge=0)
+
+
+class RomanceEnded(_Change):
+    """A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes
+    back to none, and it cannot start again until ``until`` (a day)."""
+
+    type: Literal["romance_ended"] = "romance_ended"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    by: Literal["hero", "them"]
+    reason: str = Field(min_length=1, max_length=80)
+    day: int = Field(ge=0)
+    until: int = Field(ge=0)
 
 
 class HeroNameHeard(_Change):
@@ -905,13 +1170,14 @@ class JournalWritten(_Change):
 
 # -- the game master's stories (docs/rpg/design/dynamic-quests.md) ---------------------------------------------------
 
-LeadKind = Literal["pledge", "reveal"]
+LeadKind = Literal["pledge", "reveal", "personal"]  # personal: a member's own story (party.md, 7)
 LeadOutcome = Literal["story", "failed", "lapsed"]
 
 
 class LeadNoted(_Change):
     """A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or
-    heard a hook. Kept in the direction section until a story job's package uses it, or it lapses."""
+    heard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction
+    section until a story job's package uses it, or it lapses."""
 
     type: Literal["lead_noted"] = "lead_noted"
     lead_id: str = Field(min_length=1, max_length=200)
@@ -1019,6 +1285,15 @@ class PersonProfiled(_Change):
     provenance: Literal["authored", "generated"] = "generated"
 
 
+class ProfileExtended(_Change):
+    """Fields a person's profile was written without (their leanings), from the world's store, once (party.md, State:
+    ``profile_extension``). Kept beside the profile in the campaign; an author's values always win."""
+
+    type: Literal["profile_extended"] = "profile_extended"
+    npc_id: str = Field(min_length=1)
+    fields: dict[str, Any] = Field(default_factory=dict)
+
+
 AskReason = Literal["lapsed", "void", "moot", "not_needed"]
 
 
@@ -1031,7 +1306,7 @@ class AskMade(_Change):
     ask_id: str = Field(min_length=1, max_length=200)
     npc_id: str = Field(min_length=1)
     subject: str = Field(min_length=1, max_length=300)  # a fact id, or a way's address "quest|step|way"
-    kind: Literal["fact", "way"]
+    kind: Literal["fact", "way", "recruit"]  # recruit: joining the party (party.md, 1)
     about: str = Field(default="", max_length=300)  # what it is about, in words, never a withheld fact's text
     ways: dict[str, Any] = Field(default_factory=dict)
     made_at: int = Field(default=0, ge=0)
@@ -1378,18 +1653,23 @@ StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
-    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
+    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
+    | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
+    | PairRegardChanged | UltimatumOpened | UltimatumAnswered
+    | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
+    | CompanionLevelled | CompanionPicked | CompanionEquipped | CompanionGearReturned
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
-    | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | ResourcesChanged | AbilityUsed | HotbarChanged
+    | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
+    | RomanceScene | RomanceEnded | ResourcesChanged | AbilityUsed | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
-    | PersonProfiled | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
+    | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
     | ConversationEnded | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
     | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded | EcologyAdvanced
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged

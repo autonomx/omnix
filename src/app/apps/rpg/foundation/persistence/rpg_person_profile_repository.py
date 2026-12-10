@@ -16,6 +16,8 @@ RETRY_AFTER_SECONDS = 900
 
 
 class PostgresRpgPersonProfileRepository:
+    TABLE = "omnix_rpg_world_person_profiles"
+
     def __init__(self, connection: Any) -> None:
         self.connection = connection
 
@@ -24,7 +26,7 @@ class PostgresRpgPersonProfileRepository:
         if not npc_ids:
             return {}
         rows = self.connection.execute(
-            "SELECT npc_id, profile FROM omnix_rpg_world_person_profiles"
+            f"SELECT npc_id, profile FROM {self.TABLE}"
             " WHERE workspace_id = %s AND world_id = %s AND npc_id = ANY(%s) AND status = 'ready'"
             " ORDER BY npc_id",
             (context.workspace_id, world_id, list(npc_ids)),
@@ -36,17 +38,17 @@ class PostgresRpgPersonProfileRepository:
         profile was asked for, one failed with attempts left and is due another try, or a claim went stale. ``None``
         when another holds it, it is ready, or its try is not due."""
         row = self.connection.execute(
-            """
-            INSERT INTO omnix_rpg_world_person_profiles (workspace_id, world_id, npc_id, status, attempts)
+            f"""
+            INSERT INTO {self.TABLE} (workspace_id, world_id, npc_id, status, attempts)
             VALUES (%s, %s, %s, 'pending', 1)
             ON CONFLICT (workspace_id, world_id, npc_id) DO UPDATE
-               SET status = 'pending', error = '', attempts = omnix_rpg_world_person_profiles.attempts + 1,
+               SET status = 'pending', error = '', attempts = {self.TABLE}.attempts + 1,
                    claimed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-             WHERE (omnix_rpg_world_person_profiles.status = 'failed'
-                    AND omnix_rpg_world_person_profiles.attempts < %s
-                    AND omnix_rpg_world_person_profiles.updated_at < CURRENT_TIMESTAMP - make_interval(secs => %s))
-                OR (omnix_rpg_world_person_profiles.status = 'pending'
-                    AND omnix_rpg_world_person_profiles.claimed_at < CURRENT_TIMESTAMP - make_interval(secs => %s))
+             WHERE ({self.TABLE}.status = 'failed'
+                    AND {self.TABLE}.attempts < %s
+                    AND {self.TABLE}.updated_at < CURRENT_TIMESTAMP - make_interval(secs => %s))
+                OR ({self.TABLE}.status = 'pending'
+                    AND {self.TABLE}.claimed_at < CURRENT_TIMESTAMP - make_interval(secs => %s))
             RETURNING claimed_at
             """,
             (context.workspace_id, world_id, npc_id, MAX_ATTEMPTS, RETRY_AFTER_SECONDS, STALE_CLAIM_SECONDS),
@@ -60,8 +62,8 @@ class PostgresRpgPersonProfileRepository:
         finishes it (false otherwise)."""
         written = profile is not None
         cursor = self.connection.execute(
-            """
-            UPDATE omnix_rpg_world_person_profiles
+            f"""
+            UPDATE {self.TABLE}
                SET status = CASE WHEN %s THEN 'ready' ELSE 'failed' END, profile = %s::jsonb, error = %s,
                    model = %s, updated_at = CURRENT_TIMESTAMP,
                    attempts = CASE WHEN %s THEN attempts ELSE GREATEST(attempts - 1, 0) END
@@ -73,4 +75,12 @@ class PostgresRpgPersonProfileRepository:
         return bool(getattr(cursor, "rowcount", 0))
 
 
-__all__ = ["MAX_ATTEMPTS", "RETRY_AFTER_SECONDS", "STALE_CLAIM_SECONDS", "PostgresRpgPersonProfileRepository"]
+class PostgresRpgPersonProfileExtensionRepository(PostgresRpgPersonProfileRepository):
+    """The fields a person's profile was written without (their leanings: party.md, State, ``profile_extension``),
+    written once for the world beside the profile (migration 0224): the same life as a profile's row."""
+
+    TABLE = "omnix_rpg_world_person_profile_extensions"
+
+
+__all__ = ["MAX_ATTEMPTS", "RETRY_AFTER_SECONDS", "STALE_CLAIM_SECONDS", "PostgresRpgPersonProfileExtensionRepository",
+           "PostgresRpgPersonProfileRepository"]

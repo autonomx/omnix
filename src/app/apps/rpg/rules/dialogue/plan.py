@@ -93,6 +93,7 @@ class DialoguePlan:
     came_across: str = ""  # that, in words, for the writer: "flattering, and it pleased them"
     right_now: str = ""  # how they are right now: busy, at ease or worried (version 2)
     sent_by: tuple[str, ...] = ()  # who sent the hero to them (a way's sent_by that holds): they expect the hero
+    romance: str = ""  # where a romance with the hero stands, in words (party.md, 10): never a number
 
     def context(self) -> dict[str, Any]:
         """The plan as the line's writer is told it. The speaker's secrets are not in it: the model cannot say what it
@@ -106,6 +107,7 @@ class DialoguePlan:
             **({"right_now": self.right_now} if self.right_now else {}),
             **({"how_the_hero_came_across": self.came_across} if self.came_across else {}),
             **({"expects_the_hero_sent_by": list(self.sent_by)} if self.sent_by else {}),
+            **({"between_them_and_the_hero": self.romance} if self.romance else {}),
             "wants_first": [dict(row) for row in self.asking], "will_not_tell": list(self.refusing),
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
@@ -151,11 +153,10 @@ def _stem(word: str) -> str:
 
 
 def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    for row in _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions")):
-        if _d(row).get("npc_id") == npc_id:
-            return max(FRIENDLY_TRUST, int(_d(row).get("trust") or FRIENDLY_TRUST))
-    relation = _d(_d(simulation.get("relationship_state")).get(npc_id))
-    return int(relation.get("trust") or relation.get("score") or 0)
+    """Their trust with the hero: a member's is their bond, the same one number (party.md, 2)."""
+    from app.apps.rpg.rules.party.members import bond
+
+    return bond(simulation, npc_id)
 
 
 def _facts(world: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
@@ -364,8 +365,11 @@ def _offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Map
     hands_out_work = bool(_GIVES_WORK.search(_s(npc.get("role")).casefold()))
     logged = [_d(quest) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
     in_log = {_s(quest.get("quest_id") or quest.get("id")) for quest in logged}
+    from app.apps.rpg.rules.party.stories import reserved
+
+    owned = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
     unlogged = [{**_d(row), "status": "available"} for quest_id, row in _d(world.get("quests")).items()
-                if quest_id not in in_log]
+                if quest_id not in in_log and quest_id not in owned]
     offerable = []
     for quest in [*logged, *unlogged]:
         if not quest_open(simulation, quest):  # its facts close it to the hero (rules/consequences.py)
@@ -405,6 +409,11 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
               if _goal_id(goal)]
     found += [(_s(quest.get("quest_id") or quest.get("id")), _s(quest.get("title")))
               for quest in _offerable(simulation, world, npc, speaker_id)]
+    from app.apps.rpg.rules.dialogue.asks import unresolved_ask
+    from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
+
+    if unresolved_ask(simulation, speaker_id, RECRUIT_SUBJECT).get("status") == "open":  # a check the card aims at it
+        found.append((RECRUIT_SUBJECT, "joining the hero's party, on the terms they asked"))
     return found
 
 
@@ -534,7 +543,14 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         came_across=f"{landed.manner}, and it {'pleased' if landed.points > 0 else 'put off'} them" if landed else "",
         right_now="" if terms.brushed else _disposition.state_of_mind(simulation, speaker_id),
         sent_by=_senders(simulation, speaker_id),
+        romance=_romance_told(simulation, speaker_id),
     )
+
+
+def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:
+    from app.apps.rpg.rules.party.romance import told
+
+    return told(simulation, speaker_id)
 
 
 def _senders(simulation: Mapping[str, Any], speaker_id: str) -> tuple[str, ...]:

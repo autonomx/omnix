@@ -347,6 +347,31 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     return None
 
 
+CAMP_SHARE = 2  # a camp's chance is the road's hostile chance divided by this (Q-184)
+
+
+def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | None:
+    """A hostile band that comes at the hero's camp in the night (Q-184, party.md, 3), or ``None``: only in the wild
+    (never in a settlement, nor a site's rooms), with no encounter or fight here, at half the road's hostile chance by
+    the ``camp_encounters`` setting (doubled in a dangerous region, as on the road), on a seeded roll."""
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.pressures import dangerous
+    from app.apps.rpg.rules.settings import amount
+
+    here = routines.hero_location(simulation)
+    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
+    region = region_of(simulation, here)
+    if (not region or place.get("site_id") or not routines.is_wild(simulation) or encounter_of(simulation)
+            or _d(_sections.combat_state_of(simulation)).get("active") is True):
+        return None
+    cards = [card for card in usable(simulation, region) if _s(card.get("kind")) == "hostile"]
+    if not cards:
+        return None
+    chance = BASE_CHANCE["hostile"] * amount(simulation, "camp_encounters") // 100 // CAMP_SHARE
+    chance *= DANGER_WEIGHT if dangerous(simulation, region) else 1
+    return cards[0] if deterministic_roll(f"camp|{here}|{turn_key}", 1, 100) <= chance else None
+
+
 def toll_for(simulation: Mapping[str, Any]) -> int:
     """What a band asks to let the hero pass (Q-90): a fifth of their purse, within two and forty of the world's
     meals."""
@@ -386,10 +411,13 @@ def _seller(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str, Any
             "offers": offers}
 
 
-def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, turn_key: str
-                   ) -> tuple[list[StateChange], list[str], int]:
+def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, turn_key: str, camp: bool = False,
+                   surprised: bool = False, seen_first: bool = False) -> tuple[list[StateChange], list[str], int]:
     """A drawn card met where the hero stands: its strangers here, and for a hostile band its fight, barring the way
-    with its toll asked (the hero chooses first). The changes, what the narrator is told, and the fight's minutes."""
+    with its toll asked (the hero chooses first). At a ``camp`` (Q-184) the band comes to fight, asking nothing, and a
+    party caught asleep (``surprised``) takes its first blows; one that saw it coming (``seen_first``: a scout ahead,
+    a ready watch) starts with no foe beside it (combat.md, part 3). The changes, what the narrator is told, and the
+    fight's minutes."""
     from app.apps.rpg.rules.combat.fight import fight, person_in_fight
 
     here = routines.hero_location(simulation)
@@ -434,13 +462,15 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     changes: list[StateChange] = []
     minutes = 0
     if shape == "hostile" and persons:
-        toll = toll_for(simulation)
-        band = tuple(person_in_fight(npc_id, {"name": _s(person.get("name"))}, rank=band_rank(level))
+        toll = 0 if camp else toll_for(simulation)
+        band = tuple(person_in_fight(npc_id, {"name": _s(person.get("name")), "role": _s(person.get("role"))},
+                                     rank=band_rank(level))
                      for npc_id, person in persons)
-        met = fight(simulation, action="confront", turn_key=turn_key, band=band, toll=toll)
+        met = fight(simulation, action="confront", turn_key=turn_key, band=band, toll=toll, surprised=surprised,
+                    seen_first=seen_first)
         if met is not None and not met.refused:
             encounter["combat_id"] = _s(_d(met.report.get("combat_state")).get("encounter_id"))
-            lines += [f"They want {toll} copper to let you pass.", *met.lines]
+            lines += [*([f"They want {toll} copper to let you pass."] if toll else []), *met.lines]
             changes, minutes = list(met.changes), met.minutes
     opened: list[StateChange] = [
         EncounterOpened(encounter=encounter, people=people),

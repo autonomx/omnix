@@ -25,7 +25,8 @@ def test_the_wizards_choices_are_the_settings_a_campaign_starts_with() -> None:
     assert settings.preset() == settings.DEFAULTS
     story = settings.preset(difficulty="story", economy="relaxed", lethality="safe", world_activity="quiet")
     assert story == {**settings.DEFAULTS, "hunger": "slow", "thirst": "slow", "fatigue": "slow",
-                     "road_encounters": "fewer", "others_fights": "fewer", "checks": "easy", "prices": "low",
+                     "road_encounters": "fewer", "camp_encounters": "fewer", "others_fights": "fewer",
+                     "checks": "easy", "prices": "low",
                      "damage_taken": "gentle", "world_activity": "quiet"}
     harsh = settings.preset(difficulty="harsh", economy="strict", lethality="deadly", world_activity="living_world")
     assert (harsh["thirst"], harsh["checks"], harsh["prices"], harsh["damage_taken"], harsh["world_activity"]) == (
@@ -184,7 +185,7 @@ def test_the_version_21_upgrade_gives_a_campaign_the_settings_its_wizard_choices
     story = upcast_campaign_document(older({
         "difficulty": {"label": "Story"}, "economy": {"pressure": "strict"},
         "combat_lethality": {"lethality": "deadly"}, "world_activity": {"mode": "living_world"}}))
-    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 35
+    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 42
     assert story["simulation_state"]["campaign_rules"] == {"hardcore": False, "settings": settings.preset(
         difficulty="story", economy="strict", lethality="deadly", world_activity="living_world")}
     assert upcast_campaign_document(older(None))["simulation_state"]["campaign_rules"]["settings"] == settings.DEFAULTS

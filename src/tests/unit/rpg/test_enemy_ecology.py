@@ -1,6 +1,6 @@
 """How common creatures are, and what they are doing (docs/rpg/design/enemies.md, step 2): ``compose_encounter``'s
 choosing order and weights, a quiet place, the contexts in a fight, a site's rooms and its ending, a site's kind, and
-the version-32 upgrade."""
+the version-39 upgrade."""
 from __future__ import annotations
 
 import copy

@@ -41,7 +41,7 @@ class Setting:
 
 
 GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", "Time"), ("danger", "Danger"),
-                                       ("economy", "Economy & growth"), ("world", "World"))
+                                       ("economy", "Economy & growth"), ("world", "World"), ("party", "Party"))
 
 
 # How often a kind of encounter comes (Q-89): a share of the game's own chance of it.
@@ -84,6 +84,10 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("road_encounters", "danger", "Hostile encounters",
             "How often a dangerous region's creatures, or a hostile band, bar your way in the wild.",
             _FREQUENCY),
+    # Q-184 (party.md, 3): a camp in the wild come upon in the night; a companion on watch may see it coming.
+    Setting("camp_encounters", "danger", "Camp encounters",
+            "How often something comes at your camp in the wild at night. A companion keeping watch may see it "
+            "coming.", _FREQUENCY),
     Setting("others_fights", "danger", "Others' fights",
             "How often you come on others fighting in the wild (a caravan set upon), to join or to stand aside.",
             _FREQUENCY),
@@ -122,6 +126,27 @@ SETTINGS: tuple[Setting, ...] = (
             "How many things each person remembers of you. When one is full, the least important memory goes. A "
             "lower number forgets nothing at once: a person's memories are cut when they next gain one.",
             tuple(Option(str(count), str(count), count) for count in (10, 20, 50, 100, 200)), default="50", harder=0),
+    # party.md, 3 (Q-171): active members besides the hero. Smaller is harder. Lowered below the members travelling,
+    # those who joined last wait where they stand (rules/party/waiting.py); nobody is dismissed.
+    # party.md, 8: two companions talking among themselves, at a rest or at a journey's end.
+    Setting("banter", "party", "Companion talk",
+            "How often your companions talk among themselves when you rest or reach the end of a journey.",
+            _FREQUENCY, harder=0),
+    # party.md, 4 (Q-183): off by default; on, a member down when a fight ends may die of it. Locked on in hardcore.
+    Setting("companion_deaths", "party", "Companions can die",
+            "Whether a companion brought down in a fight may die of it. Off: they fall unconscious and come round "
+            "when the fight is over. A hardcore campaign always has it on.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=1),
+    # party.md, 10 (Q-174): romance with the people of the world. Not a difficulty. Off, affection and stages stay
+    # where they are; the fields are kept.
+    Setting("romance", "party", "Romance",
+            "Whether the people you travel with and meet can grow fond of you, and a romance can begin. Someone who "
+            "isn't open to it turns flirting away either way.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
+    Setting("party_size", "party", "Party size",
+            "How many companions travel with you, besides you. Lowering it leaves those who joined last waiting "
+            "where you are; members told to wait don't count.",
+            tuple(Option(str(count), str(count), count) for count in (2, 3, 4, 5)), default="3", harder=-1),
 )
 BY_KEY: dict[str, Setting] = {setting.key: setting for setting in SETTINGS}
 DEFAULTS: dict[str, str] = {setting.key: setting.default for setting in SETTINGS}
@@ -130,8 +155,10 @@ EVENTS_PER_DAY = {"quiet": 1, "standard": 3, "busy": 5}
 
 # The New Game wizard's choices as the settings they start a campaign with (Q-48); a choice not named keeps Normal.
 _DIFFICULTY = {"story": {"hunger": "slow", "thirst": "slow", "fatigue": "slow", "road_encounters": "fewer",
+                         "camp_encounters": "fewer",
                          "others_fights": "fewer", "checks": "easy"},
                "harsh": {"hunger": "fast", "thirst": "fast", "fatigue": "fast", "road_encounters": "more",
+                         "camp_encounters": "more",
                          "others_fights": "more", "checks": "hard", "going_without": "harsh"}}  # Q-81: the rest start at Mild
 _ECONOMY = {"relaxed": {"prices": "low"}, "strict": {"prices": "high"}}
 _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "deadly"}}
@@ -152,8 +179,19 @@ def _hardcore(simulation: Mapping[str, Any]) -> bool:
 def settings(simulation: Mapping[str, Any]) -> dict[str, str]:
     """Every setting's value for the campaign: its own, or the default for one it does not keep (or keeps wrong)."""
     kept = _d(_d(_sections.campaign_rules_of(simulation)).get("settings"))
-    return {setting.key: (value if setting.option(value := _s(kept.get(setting.key))) else setting.default)
+    held = {setting.key: (value if setting.option(value := _s(kept.get(setting.key))) else setting.default)
             for setting in SETTINGS}
+    return {**held, **_HARDCORE_LOCKED} if _hardcore(simulation) else held
+
+
+def companions_can_die(simulation: Mapping[str, Any]) -> bool:
+    """Whether a member down when a fight ends may die of it (party.md, 4, Q-183)."""
+    return settings(simulation)["companion_deaths"] == "on"
+
+
+def romance_on(simulation: Mapping[str, Any]) -> bool:
+    """Whether affection moves and a romance may begin or go on (party.md, 10)."""
+    return settings(simulation)["romance"] == "on"
 
 
 def amount(simulation: Mapping[str, Any], key: str) -> int:
@@ -271,7 +309,8 @@ def _held_short(simulation: Mapping[str, Any], changed: list[StateChange]) -> li
     return [BodyClocked(deprived=held, recovering=dict(body["recovering"]), awake_minutes=int(body["awake_minutes"]))]
 
 
-_NEVER_SPARED = frozenset({"going_without", "food_days", "water_days"})
+_NEVER_SPARED = frozenset({"going_without", "food_days", "water_days", "camp_encounters", "companion_deaths"})
+_HARDCORE_LOCKED = {"companion_deaths": "on"}  # what a hardcore campaign holds, whatever it keeps (Q-183)
 
 
 def _amount(setting: Setting, value: str) -> int:
@@ -293,5 +332,5 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount", "story_pace_days",
-           "catalog", "change", "check_shift", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "scaled",
+           "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings"]

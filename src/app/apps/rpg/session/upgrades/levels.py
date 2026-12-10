@@ -1,4 +1,4 @@
-"""Version 33 (docs/rpg/design/enemies.md, step 3): what each creature is, how it fights, and the levels it is met at.
+"""Version 40 (docs/rpg/design/enemies.md, step 3): what each creature is, how it fights, and the levels it is met at.
 
 Each creature definition gets the ``kind``, ``archetype`` and ``levels`` its words, its company and its written level
 tell (``rules/creature_kinds.completed``; one level for a boss, a unique creature or a region's master). A definition

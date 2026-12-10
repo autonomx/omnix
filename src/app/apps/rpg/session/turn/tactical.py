@@ -12,6 +12,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import CombatAdvanced
+from app.apps.rpg.rules.combat.distance import hero_weapon, melee_reach
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.runtime_core import current_actor_id, participant
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
@@ -115,8 +116,8 @@ def grid_attack(session_id: str, simulation: Mapping[str, Any], definition: Grid
     snapshot = foes_on_grid(snapshot, combat)  # the fight's foes, where it put them
     on_map = {actor.actor_id for actor in snapshot.actors}
     cover = 0
-    reach = {"ranged_attack": int(_d(project_equipment_stats(dict(simulation), actor_id="player").get("stats")).get("range")
-                                  or 1)}.get(attack, 1)
+    reach = (int(_d(project_equipment_stats(dict(simulation), actor_id="player").get("stats")).get("range") or 1)
+             if attack == "ranged_attack" else melee_reach(hero_weapon(simulation)))  # a polearm's 2 (combat.md, 3)
     if hero in on_map and target_id in on_map:  # a foe placed on the grid: its reach and cover count
         assessment = evaluate_cover(definition, snapshot, attacker_id=hero, target_id=target_id)
         if assessment.level == "blocked":
@@ -124,7 +125,7 @@ def grid_attack(session_id: str, simulation: Mapping[str, Any], definition: Grid
         if footprint_distance(snapshot.actor(hero), snapshot.actor(target_id)) > max(1, reach):
             raise TacticalSpatialError("tactical_target_out_of_reach", target_id)
         cover = int(assessment.defense_bonus)
-    turn = fight(simulation, action="attack", target_ref=target_id, turn_key=turn_key, cover=cover)
+    turn = fight(simulation, action="attack", target_ref=target_id, turn_key=turn_key, cover=cover, on_grid=True)
     if turn is None:
         raise TacticalSpatialError("tactical_target_not_in_fight", target_id)
     return GridTurn(

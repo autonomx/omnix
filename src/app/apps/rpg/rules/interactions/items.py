@@ -12,6 +12,8 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    CompanionEquipped,
+    CompanionGearReturned,
     ConditionsChanged,
     HpChanged,
     ItemDropped,
@@ -153,6 +155,12 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
     relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))
     trust = int(relation.get("trust") or relation.get("score") or 0)
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust))
+    from app.apps.rpg.rules import routines
+
+    if recipient_id in routines.companions(simulation):  # a member's bond: a gift that suits them (party.md, 2)
+        from app.apps.rpg.rules.party.deeds import member_gift
+
+        warmed = member_gift(simulation, recipient_id, item)
     changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity, to_npc=recipient_id)]
     if warmed:
         changes.append(RegardChanged(npc_id=recipient_id, name=person, delta=warmed, reason=f"gift:{_id(item)}"))
@@ -223,6 +231,73 @@ def unequip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
         return ItemOutcome(lines=["You are not wearing or wielding anything like that."], refused=True)
     slot = next(slot for slot, worn_id in worn.items() if worn_id == _id(wanted))
     return ItemOutcome([ItemUnequipped(slot=slot)], [f"You put away the {_s(wanted.get('name')) or _id(wanted)}."])
+
+
+# A member wears a weapon, armour and one trinket (party.md, 5): the hero's slot, as the member's.
+MEMBER_SLOTS = {"main_hand": "weapon", "body": "armour", "ring": "trinket"}
+_TRINKET_WORDS = frozenset({"amulet", "pendant", "necklace", "talisman", "locket", "torc"})
+
+
+def member_slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
+    """Where a member would wear a thing: "weapon", "armour" or "trinket", or "" when they would not."""
+    slot = _slot(simulation, item)
+    if slot in MEMBER_SLOTS:
+        return MEMBER_SLOTS[slot]
+    words = set(re.findall(r"[a-z]+", f"{_kind(simulation, item)} {_s(item.get('name'))}".casefold()))
+    return "trinket" if words & _TRINKET_WORDS else ""
+
+
+def _member_worn(row: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    inventory = _d(row.get("inventory"))
+    held = {_id(item): item for item in (_d(item) for item in _l(inventory.get("items"))) if _id(item)}
+    return {_s(slot): held.get(_s(item_id), {"item_id": _s(item_id)})
+            for slot, item_id in _d(inventory.get("equipment")).items() if _s(item_id)}
+
+
+def _with_you(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any] | None:
+    from app.apps.rpg.rules.party.members import active_members
+
+    return next((row for row in active_members(simulation) if _s(row.get("npc_id")) == npc_id), None)
+
+
+def hand_to_member(simulation: Mapping[str, Any], item_id: str, npc_id: str) -> ItemOutcome:
+    """One of a carried thing handed to a member with the hero, to wear or wield (party.md, 5); it stays the hero's."""
+    row = _with_you(simulation, npc_id)
+    if row is None:
+        return ItemOutcome(lines=["They are not with you."], refused=True)
+    item = _find(_pack(simulation), item_id)
+    if not item:
+        return ItemOutcome(lines=["You carry nothing like that."], refused=True)
+    who, name, slot = _s(row.get("name")) or npc_id, _s(item.get("name")) or _id(item), member_slot(simulation, item)
+    if not slot:
+        return ItemOutcome(lines=[f"{who} can take a weapon, armour or a trinket from you, not the {name}."],
+                           refused=True)
+    worn = _member_worn(row)
+    if any(_id(held) == _id(item) for held in worn.values()):
+        return ItemOutcome(lines=[f"{who} already has the {name}."])  # nothing to change, and no harm asking
+    line = f"You hand {who} the {name}."
+    before = worn.get(slot)
+    if before:
+        before_name = _s(before.get("name")) or _id(before)
+        line += (f" {who} gives you back the {before_name}." if before.get("owner") == "hero"
+                 else f" {who} puts away their {before_name}.")
+    return ItemOutcome([CompanionEquipped(npc_id=npc_id, item_id=_id(item), slot=slot)], [line])
+
+
+def take_back(simulation: Mapping[str, Any], item: str, npc_id: str) -> ItemOutcome:
+    """What the hero lent a member, by its id or name, back into the pack (party.md, 5); their own stays theirs."""
+    row = _with_you(simulation, npc_id)
+    if row is None:
+        return ItemOutcome(lines=["They are not with you."], refused=True)
+    who, wanted = _s(row.get("name")) or npc_id, _s(item).casefold()
+    slot, held = next(((slot, held) for slot, held in _member_worn(row).items()
+                       if wanted in {_id(held).casefold(), _s(held.get("name")).casefold()}), ("", {}))
+    if not slot:
+        return ItemOutcome(lines=[f"{who} is not wearing or wielding anything like that."], refused=True)
+    name = _s(held.get("name")) or _id(held)
+    if held.get("owner") != "hero":
+        return ItemOutcome(lines=[f"The {name} is {who}'s own."], refused=True)
+    return ItemOutcome([CompanionGearReturned(npc_id=npc_id, slot=slot)], [f"{who} gives you back the {name}."])
 
 
 def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:

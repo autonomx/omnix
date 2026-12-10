@@ -1,0 +1,94 @@
+"""The party's day (party.md, 4): a day tick, run once for each campaign day the world tick crosses.
+
+Hirelings are paid their wage at each day's start, from the purse, in the order they joined; a day they join on is
+paid already (by the ask's first wage) or given. A wage the purse can't cover is missed: the first is a warning, and
+at the second missed day in a row they leave, ``unpaid``, and go home; each missed day costs bond (-3). A member told
+to wait (party.md, 3) rests at each day's start (health back), and from the eighth day of waiting loses bond, -1 a
+day. Pure: it reads the campaign and returns changes and the lines to tell.
+"""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state.changes import (
+    CompanionHpChanged,
+    CompanionLeft,
+    CompanionPaid,
+    CompanionWageMissed,
+    MemberNeedsChanged,
+    PurseChanged,
+    RegardChanged,
+    StateChange,
+)
+from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER, active_members, all_members, waiting_members
+
+WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
+UNPAID_LEAVES_AT = 2  # missed days in a row
+UNPAID_BOND = -3  # each day a hireling's wage goes unpaid (party.md, 2)
+WAITING_BOND = -1  # each day a member is left waiting, from the eighth (party.md, 2)
+WANT_BOND = -1  # each day a member with the hero starts with a need at its worst (party.md, 2 and 4)
+
+
+def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
+    """Wages for each day from the one after ``before`` to the one ``after`` is in (campaign minutes)."""
+    from app.apps.rpg.rules import routines, survival
+    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.party.join import home
+
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    money = purse(simulation)
+    gone: set[str] = set()
+    missed = {_s(row.get("npc_id")): int(row.get("unpaid_days") or 0) for row in all_members(simulation)}
+    first, last = before // routines.MINUTES_PER_DAY + 1, after // routines.MINUTES_PER_DAY
+    for day in range(first, last + 1):
+        for row in all_members(simulation):
+            npc_id, pay = _s(row.get("npc_id")), int(row.get("wage") or 0)
+            name = _s(row.get("name")) or npc_id
+            if (row.get("kind") != "hireling" or pay <= 0 or npc_id in gone
+                    or int(row.get("joined_at") or 0) // routines.MINUTES_PER_DAY >= day):
+                continue
+            if money >= pay:
+                money -= pay
+                missed[npc_id] = 0
+                changes += [PurseChanged(delta_copper=-pay, reason=f"{WAGE_REASON}{npc_id}"),
+                            CompanionPaid(npc_id=npc_id, copper=pay, day=day)]
+                lines.append(f"You pay {name} their wage of {coins(pay)}.")
+                continue
+            missed[npc_id] += 1
+            changes += [CompanionWageMissed(npc_id=npc_id, day=day),
+                        RegardChanged(npc_id=npc_id, name=name, delta=UNPAID_BOND, reason="unpaid")]
+            if missed[npc_id] >= UNPAID_LEAVES_AT:
+                changes.append(CompanionLeft(npc_id=npc_id, reason="unpaid", home_id=home(simulation, npc_id)))
+                lines.append(f"{name} leaves your party: their wage has gone unpaid.")
+                gone.add(npc_id)
+            else:
+                lines.append(f"{name} warns you: their wage of {coins(pay)} is unpaid, and they won't go another "
+                             "day without it.")
+        for row in active_members(simulation):  # going without, with the hero (party.md, 4)
+            npc_id = _s(row.get("npc_id"))
+            if npc_id not in gone and survival.at_worst(row) and survival.member_bodies(simulation):
+                changes.append(RegardChanged(npc_id=npc_id, name=_s(row.get("name")) or npc_id, delta=WANT_BOND,
+                                             reason="going_without"))
+        for row in waiting_members(simulation):
+            npc_id = _s(row.get("npc_id"))
+            if npc_id in gone:
+                continue
+            waited = day - int(row.get("waiting_since") or 0) // routines.MINUTES_PER_DAY
+            if waited > WAITING_BOND_AFTER:
+                changes.append(RegardChanged(npc_id=npc_id, name=_s(row.get("name")) or npc_id, delta=WAITING_BOND,
+                                             reason="left_waiting"))
+    if last >= first:  # a waiting member rests where they are: health back by the day's start
+        changes += [CompanionHpChanged(npc_id=_s(row.get("npc_id")), hp=int(row.get("max_hp") or 0))
+                    for row in waiting_members(simulation) if _s(row.get("npc_id")) not in gone
+                    and int(row.get("hp") or 0) < int(row.get("max_hp") or 0)]
+        for row in waiting_members(simulation):  # and fed and rested where they wait: nothing from the pack
+            needs = {need: -int(value or 0) for need, value in dict(row.get("needs") or {}).items()
+                     if need in ("hunger", "thirst", "fatigue") and int(value or 0) > 0}
+            if needs and _s(row.get("npc_id")) not in gone:
+                changes.append(MemberNeedsChanged(npc_id=_s(row.get("npc_id")), **needs))
+    return changes, lines
+
+
+__all__ = ["UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "WAITING_BOND", "party_upkeep"]

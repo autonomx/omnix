@@ -28,6 +28,7 @@
             "Knows streets and checkpoints, not corporate plans"
           ],
           "speech_style": "Brisk, practical, counts things",
+          "personal_story": "ent:quests:okoro-debt",
           "image_role": "portrait",
           "image_prompt": "Cyberpunk RPG concept art for Ines Okoro. A wiry freelance guide in a patched, rain-dark shell stands beneath flickering station floodlights, a cracked rate placard slung at her hip and a knife worn openly, counting exits with a glance while commuters stream past a flooded stairwell."
         },
@@ -212,6 +213,37 @@
           ],
           "image_role": "cover",
           "image_prompt": "Cyberpunk RPG concept art for A Shift Nobody Worked. A crane operator and a confused docker in a rain-streaked crane cab above striking docks, a cracked slate shift log between them. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:quests:okoro-debt",
+          "kind": "quest",
+          "name": "The Okoro Debt",
+          "tier": "side",
+          "short_summary": "Ines Okoro wants to know what Helix really holds over her sister, and whether the number on it is honest.",
+          "description": "Ines has been paying down her sister's Helix treatment debt one day rate at a time, and the number never seems to shrink. Halcyon Memory Clinic services the Sump Levels' treatment loans from its billing floor, and somewhere in its files is the account itself.\n\nShe wants someone beside her who will walk into a Helix clinic and read the ledger with her, not for her. What she does with what they find is hers to decide.",
+          "public_truth": "Helix sells treatment on credit in the Sump Levels and services the debts from Halcyon's billing floor.",
+          "lived_detail": "Ines keeps the debt's running total on the back of her rate placard, crossed out and rewritten in smaller numbers each month.",
+          "hidden_truth": "The account bills her sister twice: once for the treatment, and again for the continuity of the memories it saved.",
+          "consequence": "Ines learns what the debt really is, and the hero earns the trust of someone who trusts almost no one.",
+          "stakes": "Whether Ines keeps paying a number that was never honest",
+          "objectives": [
+            "Hear from Ines what her sister owes, at Black Rain Station",
+            "Find the account at Halcyon Memory Clinic",
+            "Bring Ines what the ledger says"
+          ],
+          "rewards": [
+            "Ines Okoro's trust"
+          ],
+          "giver_id": "ent:actors:ines-okoro",
+          "group_ids": [
+            "ent:groups:helix-meridian"
+          ],
+          "location_ids": [
+            "ent:places:black-rain-station",
+            "ent:places:halcyon-memory-clinic"
+          ],
+          "image_role": "cover",
+          "image_prompt": "Cyberpunk RPG concept art for The Okoro Debt. A wiry guide in a patched, rain-dark shell stands at a Helix clinic's billing counter under cold white light, a cracked rate placard turned over in her hand to show a running total crossed out and rewritten, while a printout of an account curls from a terminal beside her."
         }
       ]
     },

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { rpgSessionClient, type RpgLoadoutActionRequest } from './api/rpgSessionClient';
 import { buildSelectedItemActions, type RpgItemUiAction } from './rpgItemUiState';
-import type { RpgHotbarAbilityPreview, RpgInventoryItemPreview } from './rpgUiTypes';
+import type { RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgPartyMemberPreview } from './rpgUiTypes';
 import './RpgLoadoutTabs.css';
 import { EffectsPanel, HotbarPanel, InventoryPanel } from './RpgLoadoutPanels';
 import { RpgGrowthTree } from './RpgGrowthTree';
@@ -18,6 +18,8 @@ export interface RpgLoadoutTabsProps {
   isApplyingLoadoutAction?: boolean;
   onApplyLoadoutAction?: (request: RpgLoadoutActionRequest) => void;
   onSelectCommand: (command: string) => void;
+  /** The party, for handing a thing to a member (party.md, 5). */
+  partyMembers?: RpgPartyMemberPreview[];
   /** Sends a typed turn, as the composer would (selling from the pack). */
   onSubmitCommand?: (command: string) => void;
   selectedSessionId?: string | null;
@@ -39,7 +41,7 @@ const tabs: Array<{ id: RpgCharacterTab; label: string }> = [
   { id: 'effects', label: 'Effects' },
 ];
 
-export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoadoutAction = false, onApplyLoadoutAction, onSelectCommand, onSubmitCommand, section, selectedSessionId, statsPanel, statusPanel, initialTab }: RpgLoadoutTabsProps) {
+export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoadoutAction = false, onApplyLoadoutAction, onSelectCommand, onSubmitCommand, partyMembers = [], section, selectedSessionId, statsPanel, statusPanel, initialTab }: RpgLoadoutTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgCharacterTab>(
     initialTab === 'stats' && !statsPanel ? 'abilities' : initialTab ?? (statusPanel ? 'status' : 'abilities'),
   );
@@ -87,7 +89,7 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
           hotbarAbilities={displayedHotbarAbilities}
           inventoryItems={inventoryItems}
           isApplyingLoadoutAction={isApplyingLoadoutAction}
-          itemActions={buildSelectedItemActions({ item: activeItem, selectedSessionId })}
+          itemActions={buildSelectedItemActions({ item: activeItem, selectedSessionId, members: partyMembers.flatMap((member) => (member.npcId && !member.waiting ? [{ npcId: member.npcId, name: member.name }] : [])) })}
           onApplyItemAction={applyItemAction}
           onApplyLoadoutAction={onApplyLoadoutAction}
           onSelectCommand={onSelectCommand}

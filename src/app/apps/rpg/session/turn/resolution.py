@@ -163,15 +163,27 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
         arrived, _ = reduce(arrived, hazard)
         arrived_at = _d(_sections.simulation_state_of(arrived))
     changes, lines = [*travel.changes, *hazard], [*travel.lines, *hazard_lines]
+    from app.apps.rpg.rules import routines, wayside
+    from app.apps.rpg.rules.party import scouting
+
     # In a site's room, the encounter that stands in it first (EV-10, enemies.md 15: only it clears the room); else,
     # on a dangerous road, the pressure's encounter.
-    encounter = room_encounter(arrived_at) or road_encounter(arrived_at, turn_key=turn_key)
+    room = room_encounter(arrived_at)
+    road = {} if room else road_encounter(arrived_at, turn_key=turn_key)
+    encounter = room or road
+    # The road's creature, as a scout sees it and the hero meets it on going on (composed then, for the place).
+    road_foe = _s(_d(next(iter(_l(road.get("members"))), {})).get("definition_id"))
+    card = None if encounter else wayside.due(arrived_at, turn_key=turn_key)
+    # A member scouting ahead may see the road's creature or the wayside encounter first: it waits (party.md, 3).
+    seen = (scouting.spot(arrived_at, foe=road_foe, card=card, minutes=travel.minutes, turn_key=turn_key,
+                          came_from=routines.hero_location(_d(_sections.simulation_state_of(session))))
+            if road_foe or card is not None else None)
+    if seen is not None:
+        return [*changes, *seen[0]], [*lines, *seen[1]], 0, rolls
     met = fight(arrived_at, action="confront", encounter=encounter, turn_key=turn_key) if encounter else None
     if met is None:
         # Else, where no one lives, the region's wayside encounter the roll draws (encounters.md, Q-86 to Q-90).
-        from app.apps.rpg.rules import wayside
-
-        card = wayside.due(arrived_at, turn_key=turn_key)
+        card = card if card is not None or not encounter else wayside.due(arrived_at, turn_key=turn_key)
         if card is None:
             return changes, lines, 0, rolls
         left, left_lines = wayside.passed(arrived_at)  # the one walked away from ends before this one opens
@@ -249,6 +261,9 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         waited = Resolution(changes, outcome_lines(planned, document), minutes=planned.ticks * MINUTES_PER_TICK,
                             needs=None if mechanic == "clarify" else "wait", told=mechanic == "look", paced=not named)
         return _cut_short(session, waited, lived, "You stop waiting") if lived is not None else waited
+    if mechanic == "travel" and _spotted(session) and not _turning_back(session, planned.target_id):
+        # on from where a scout spotted something: it is met first; turning back leaves it behind (party.md, 3)
+        return _meet_spotted(session, "You go on, and meet what waits on the road.")
     if mechanic == "travel":
         from app.apps.rpg.session.turn.local_map import prepare_arrival
 
@@ -295,8 +310,10 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         planned = planned.model_copy(update={"mechanic": "wayside", "reason": "strike"})  # joins others' fight
         mechanic = "wayside"
     if mechanic == "fight":
-        turn = fight(simulation, action={"flee": "flee", "defend": "defend", "sneak": "sneak", "persuade": "parley",  # type: ignore[arg-type]
-                                         "intimidate": "parley", "pay": "pay"}.get(planned.reason, "attack"),
+        moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)
+        turn = fight(simulation, action=moved or {"flee": "flee", "defend": "defend", "sneak": "sneak",  # type: ignore[arg-type]
+                                                  "persuade": "parley", "intimidate": "parley",
+                                                  "pay": "pay"}.get(planned.reason, "attack"),
                      target_ref=planned.target_id, turn_key=str(next_turn(session).turn_count),
                      parley="intimidate" if planned.reason == "intimidate" else "persuade", weakness=slots.weakness)
         if turn is None:
@@ -309,6 +326,13 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
     if mechanic == "wayside":  # the hero's choice about the encounter on the road (rules/wayside.py, encounters.md)
         from app.apps.rpg.rules import wayside
 
+        if _spotted(session) and planned.reason == "go_on":
+            return _meet_spotted(session, "You go on, and meet what waits on the road.")
+        if _spotted(session) and planned.reason == "go_around":
+            from app.apps.rpg.rules.party.scouting import go_around
+
+            around, said, minutes = go_around(simulation)
+            return Resolution(timed_changes(session, around, minutes), said, minutes=minutes, needs="journey")
         acted = wayside.act(simulation, planned.reason, planned.target_id, turn_key=str(next_turn(session).turn_count))
         if acted.refused:
             return Resolution([next_turn(session)], acted.lines, refused=True, told=False)
@@ -384,8 +408,13 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                                   rolls=tuple(turn.report.get("rolls") or ()))
         return Resolution(timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
                           refused=outcome.refused, told=not outcome.refused)
-    if mechanic in {"quest", "practice", "status", "party", "order"}:
-        if mechanic == "quest":
+    if mechanic in {"quest", "practice", "status", "party", "order", "romance"}:
+        if mechanic == "romance":  # party.md, 10: asking for more, or ending it
+            from app.apps.rpg.rules.party.romance import ask, part
+
+            asked = part(simulation, planned.target_id) if planned.reason == "romance_part" else ask(
+                simulation, planned.target_id)
+        elif mechanic == "quest":
             asked = (manage_quest(simulation, planned.target_id, slots.quest_action) if slots.quest_action
                      else accept_quest(simulation, planned.target_id))
         elif mechanic == "practice":
@@ -393,9 +422,15 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         elif mechanic == "status":
             asked = status(simulation, slots.status)
         elif mechanic == "party":
-            asked = leave(simulation, planned.target_id) if planned.reason == "party_leave" else join(simulation, planned.target_id)
+            from app.apps.rpg.rules.party.pairs import answer
+
+            asked = (leave(simulation, planned.target_id) if planned.reason == "party_leave"
+                     else answer(simulation, planned.target_id, refuse=planned.reason == "ultimatum_refuse")
+                     if planned.reason.startswith("ultimatum_")
+                     else join(simulation, planned.target_id,
+                               revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)))
         else:
-            ordered = order(simulation, planned.target_id, slots.order)
+            ordered = order(simulation, planned.target_id, slots.order, target=planned.second_target_id)
             if ordered is None:
                 return None  # spoken to someone who takes no orders: it is talk, the older path's
             asked = ordered
@@ -464,7 +499,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                            told=not rested.refused)
         if rested.refused or rested.kind == "while":
             return slept
-        return _night_cut_short(session, slept, rested)
+        return _camp_attacked(session, rested) or _night_cut_short(session, slept, rested)
     return None
 
 
@@ -503,6 +538,62 @@ def _cut_short(session: Mapping[str, Any], turn: Resolution, lived: Any, said: s
         lines.append(f"{said}: you are {_stage_said(before, after) or 'weaker'}.")
     # the turn's ten-minute ticks may round the wait up: the body step lives the minutes past what was stepped
     return replace(turn, changes=[*turn.changes, *lived.changes], lines=lines, stepped=min(turn.minutes, lived.minutes))
+
+
+def _spotted(session: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.rules.party.scouting import spotted
+
+    return bool(spotted(_d(_sections.simulation_state_of(session))))
+
+
+def _turning_back(session: Mapping[str, Any], target: str) -> bool:
+    """Whether a journey from where something was spotted goes back where the hero set out from (party.md, 3)."""
+    from app.apps.rpg.rules.party.scouting import spotted
+
+    return bool(target) and target == _s(spotted(_d(_sections.simulation_state_of(session))).get("came_from"))
+
+
+def _meet_spotted(session: Mapping[str, Any], said: str) -> Resolution:
+    """What a scout spotted, met: it starts where the hero is (rules/party/scouting.meet)."""
+    from app.apps.rpg.rules.party.scouting import meet
+
+    met, lines, minutes = meet(_d(_sections.simulation_state_of(session)), turn_key=str(next_turn(session).turn_count))
+    return Resolution(timed_changes(session, met, minutes), [said, *lines], minutes=minutes, needs="standard_turn")
+
+
+CAMP_NIGHT_SHARE = 50  # percent of the night slept before a camp is come upon (Q-184)
+
+
+def _camp_attacked(session: Mapping[str, Any], rested: Any) -> Resolution | None:
+    """A camp in the wild come upon in the night (Q-184, party.md, 3): after half the night, a hostile band of the
+    region (``wayside.camp_due``) comes at it. A member keeping watch may see it coming (``callings.watch_notices``):
+    then the party is up and ready, the hero choosing first; else it falls on them asleep and strikes first. The
+    half night gives its share of the rest, without a full rest's effects. ``None`` when nothing comes, or the body
+    would wake the hero first (the night's own cut)."""
+    from app.apps.rpg.rules import wayside
+    from app.apps.rpg.rules.party.callings import watch_notices
+    from app.apps.rpg.rules.rest import night
+
+    simulation = _d(_sections.simulation_state_of(session))
+    turn_key = str(next_turn(session).turn_count)
+    card = wayside.camp_due(simulation, turn_key=turn_key) if rested.kind == "camp" else None
+    if card is None:
+        return None
+    half = max(MINUTES_PER_TICK, rested.minutes * CAMP_NIGHT_SHARE // 100)
+    lived = _lived(session, half, "asleep", stop_at="drain", segment="camp")
+    if lived.stopped or lived.died:
+        return None
+    cut = night(simulation, kind="camp", share_of_night=CAMP_NIGHT_SHARE)
+    slept = timed_changes(session, [*cut.changes, *lived.changes], half)
+    woke, _ = reduce(dict(session), slept)
+    watcher, noticed = watch_notices(simulation, turn_key=turn_key)
+    opened, said, fought = wayside.open_encounter(_d(_sections.simulation_state_of(woke)), card, turn_key=turn_key,
+                                                  camp=True, surprised=not noticed, seen_first=noticed)
+    first = (f"In the night {watcher} sees them coming and wakes you: you are up and ready." if noticed
+             else "In the night they fall on your camp while you sleep.")
+    later = [TimeAdvanced(ticks=-(-fought // MINUTES_PER_TICK), minutes=fought)] if fought else []
+    return Resolution([*slept, *opened, *later], [first, *said], minutes=half + fought, needs="standard_turn",
+                      stepped=half + fought)
 
 
 def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any) -> Resolution:

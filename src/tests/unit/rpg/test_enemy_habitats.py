@@ -1,6 +1,6 @@
 """Where creatures live (docs/rpg/design/enemies.md, step 1): a place's terrain from its atlas ground, a site's kind,
 a creature's habitats and regions, ``lives_at``, the refusal that names where it keeps to, the hunt, the road and the
-wayside's checks, an invented place's ground, and the version-31 upgrade."""
+wayside's checks, an invented place's ground, and the version-38 upgrade."""
 from __future__ import annotations
 
 import copy

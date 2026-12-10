@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 35
+CURRENT_SCHEMA_VERSION = 42
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -499,40 +499,97 @@ def _to_v30_scene_prose(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
-def _to_v31_habitats(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 31 (docs/rpg/design/enemies.md, step 1): each creature definition's habitats, regions and unique mark,
+def _to_v31_party_joining(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 31 (docs/rpg/design/party.md, step 1): members have a kind (companion or hireling), a wage, the quest
+    they joined for and when; every member a campaign has becomes a companion, and a member row's own trust moves to
+    the relation row (``upgrades/party_joining.py``)."""
+    from app.apps.rpg.session.upgrades.party_joining import upgrade_party_joining
+
+    return upgrade_party_joining(document)
+
+
+def _to_v32_party_bond(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 32 (docs/rpg/design/party.md, step 2): a member's bond flags (no warning, no offer) and each relation
+    row's trust history, empty (``upgrades/party_bond.py``)."""
+    from app.apps.rpg.session.upgrades.party_bond import upgrade_party_bond
+
+    return upgrade_party_bond(document)
+
+
+def _to_v36_party_voice(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 36 (docs/rpg/design/party.md, step 5): each pair of members has its regard, from their leanings
+    (``upgrades/party_voice.py``)."""
+    from app.apps.rpg.session.upgrades.party_voice import upgrade_party_voice
+
+    return upgrade_party_voice(document)
+
+
+def _to_v37_romance(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 37 (docs/rpg/design/party.md, step 8): every relation row has affection 0 and no romance
+    (``upgrades/romance.py``)."""
+    from app.apps.rpg.session.upgrades.romance import upgrade_romance
+
+    return upgrade_romance(document)
+
+
+def _to_v35_fight_distance(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 35 (docs/rpg/design/combat.md, part 3): an open fight's foes stand beside every party member standing
+    (``upgrades/fight_distance.py``)."""
+    from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
+
+    return upgrade_fight_distance(document)
+
+
+def _to_v34_party_growth(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 34 (docs/rpg/design/party.md, step 4): each member has a level, the hero's less one
+    (``upgrades/party_growth.py``)."""
+    from app.apps.rpg.session.upgrades.party_growth import upgrade_party_growth
+
+    return upgrade_party_growth(document)
+
+
+def _to_v33_party_road(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 33 (docs/rpg/design/party.md, step 3): the party's size is a setting, ``party_size``; ``max_size``
+    moves into the settings when it differs from 3, and is dropped (``upgrades/party_road.py``)."""
+    from app.apps.rpg.session.upgrades.party_road import upgrade_party_road
+
+    return upgrade_party_road(document)
+
+
+def _to_v38_habitats(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 38 (docs/rpg/design/enemies.md, step 1): each creature definition's habitats, regions and unique mark,
     and the ground of the places the game master invented (``session/upgrades/habitats.py``)."""
     from app.apps.rpg.session.upgrades.habitats import upgrade_habitats
 
     return upgrade_habitats(document)
 
 
-def _to_v32_site_ecology(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 32 (docs/rpg/design/enemies.md, step 2): each creature definition's encounter weight, company and
+def _to_v39_site_ecology(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 39 (docs/rpg/design/enemies.md, step 2): each creature definition's encounter weight, company and
     companions; invented sites' kinds (``session/upgrades/site_ecology.py``). Built rooms keep their creature."""
     from app.apps.rpg.session.upgrades.site_ecology import upgrade_site_ecology
 
     return upgrade_site_ecology(document)
 
 
-def _to_v33_levels(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 33 (docs/rpg/design/enemies.md, step 3): each creature definition's kind, archetype and levels, its
+def _to_v40_levels(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 40 (docs/rpg/design/enemies.md, step 3): each creature definition's kind, archetype and levels, its
     kind's habitats where it named none, and each region's danger band (``session/upgrades/levels.py``)."""
     from app.apps.rpg.session.upgrades.levels import upgrade_levels
 
     return upgrade_levels(document)
 
 
-def _to_v34_ranks(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 34 (docs/rpg/design/enemies.md, step 4): an open fight's creatures are normal, with no affixes; the
+def _to_v41_ranks(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 41 (docs/rpg/design/enemies.md, step 4): an open fight's creatures are normal, with no affixes; the
     record of the world's creatures starts empty (``session/upgrades/ranks.py``)."""
     from app.apps.rpg.session.upgrades.ranks import upgrade_ranks
 
     return upgrade_ranks(document)
 
 
-def _to_v35_loot(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 35 (docs/rpg/design/enemies.md, step 5): each creature's drop definitions beside the world's items, an
+def _to_v42_loot(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 42 (docs/rpg/design/enemies.md, step 5): each creature's drop definitions beside the world's items, an
     empty bestiary and no calm region (``session/upgrades/loot.py``)."""
     from app.apps.rpg.session.upgrades.loot import upgrade_loot
 
@@ -568,11 +625,18 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (28, _to_v28_hero_name),
     (29, _to_v29_real_people),
     (30, _to_v30_scene_prose),
-    (31, _to_v31_habitats),
-    (32, _to_v32_site_ecology),
-    (33, _to_v33_levels),
-    (34, _to_v34_ranks),
-    (35, _to_v35_loot),
+    (31, _to_v31_party_joining),
+    (32, _to_v32_party_bond),
+    (33, _to_v33_party_road),
+    (34, _to_v34_party_growth),
+    (35, _to_v35_fight_distance),
+    (36, _to_v36_party_voice),
+    (37, _to_v37_romance),
+    (38, _to_v38_habitats),
+    (39, _to_v39_site_ecology),
+    (40, _to_v40_levels),
+    (41, _to_v41_ranks),
+    (42, _to_v42_loot),
 )
 
 

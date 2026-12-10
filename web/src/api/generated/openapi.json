@@ -716,6 +716,55 @@
         "title": "AdjustmentMode",
         "type": "string"
       },
+      "AffectionChanged": {
+        "additionalProperties": false,
+        "description": "How drawn someone is to the hero moved (party.md, 10), 0 to 100, beside their trust and apart from it, for a\n``reason`` (its source, which the day's caps count): kept on the relation row with the romance's last moves.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "delta": {
+            "maximum": 100,
+            "minimum": -100,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "affection_changed",
+            "default": "affection_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "delta",
+          "reason",
+          "day",
+          "type",
+          "name"
+        ],
+        "title": "AffectionChanged",
+        "type": "object"
+      },
       "AgentApproval": {
         "additionalProperties": false,
         "properties": {
@@ -3190,7 +3239,8 @@
           "kind": {
             "enum": [
               "fact",
-              "way"
+              "way",
+              "recruit"
             ],
             "title": "Kind",
             "type": "string"
@@ -12603,6 +12653,159 @@
         "title": "CompanionAttentionDecision",
         "type": "object"
       },
+      "CompanionDied": {
+        "additionalProperties": false,
+        "description": "A member down when a fight ended, dead of it (party.md, 4, Q-183): the ``mortal_wound`` roll, only where\ncompanions can die. They leave the party as one who leaves does (what the hero lent comes back to the pack) and\nare dead in the world, nowhere from now on.",
+        "properties": {
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_died",
+            "default": "companion_died",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "name"
+        ],
+        "title": "CompanionDied",
+        "type": "object"
+      },
+      "CompanionEquipped": {
+        "additionalProperties": false,
+        "description": "One of a carried thing handed to a member to wear or wield (party.md, 5): it leaves the pack for their\n``slot``, marked the hero's (``owner``). What the slot held goes back to the pack if it was the hero's, else\nstays with them, put away. Not a gift: no gift memory and no bond.",
+        "properties": {
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "slot": {
+            "enum": [
+              "weapon",
+              "armour",
+              "trinket"
+            ],
+            "title": "Slot",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_equipped",
+            "default": "companion_equipped",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "item_id",
+          "slot",
+          "type"
+        ],
+        "title": "CompanionEquipped",
+        "type": "object"
+      },
+      "CompanionFlagged": {
+        "additionalProperties": false,
+        "description": "A member's bond flags (party.md, 2): ``warned_at``, the turn they warned the hero (set; ``unwarned`` clears it,\nback at ease); ``offer_made``, a hireling's offer to stay without pay (made, or withdrawn below friend). A field\nleft at None stays as it was.",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "offer_made": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Made"
+          },
+          "type": {
+            "const": "companion_flagged",
+            "default": "companion_flagged",
+            "title": "Type",
+            "type": "string"
+          },
+          "unwarned": {
+            "default": false,
+            "title": "Unwarned",
+            "type": "boolean"
+          },
+          "warned_at": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warned At"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "unwarned"
+        ],
+        "title": "CompanionFlagged",
+        "type": "object"
+      },
+      "CompanionGearReturned": {
+        "additionalProperties": false,
+        "description": "What a member wears in ``slot`` taken back: the hero's goes back into the pack (party.md, 5).",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "slot": {
+            "enum": [
+              "weapon",
+              "armour",
+              "trinket"
+            ],
+            "title": "Slot",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_gear_returned",
+            "default": "companion_gear_returned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "slot",
+          "type"
+        ],
+        "title": "CompanionGearReturned",
+        "type": "object"
+      },
       "CompanionHpChanged": {
         "additionalProperties": false,
         "description": "A companion's health, as a fight leaves it.",
@@ -12634,7 +12837,46 @@
       },
       "CompanionJoined": {
         "additionalProperties": false,
+        "description": "Someone joins the party (party.md, 1): as a ``companion`` or a ``hireling`` at ``wage`` copper a day, for a\nquest (``joined_for``) or for themselves, at the campaign minute ``joined_at``; ``limit``: the party's size, which\nthe reducer holds the party to (from the rule that decided the join, the one source).",
         "properties": {
+          "joined_at": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Joined At",
+            "type": "integer"
+          },
+          "joined_for": {
+            "default": "",
+            "title": "Joined For",
+            "type": "string"
+          },
+          "kind": {
+            "default": "companion",
+            "enum": [
+              "companion",
+              "hireling"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 3,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "max_hp": {
+            "default": 100,
+            "minimum": 1,
+            "title": "Max Hp",
+            "type": "integer"
+          },
           "name": {
             "minLength": 1,
             "title": "Name",
@@ -12655,23 +12897,91 @@
             "default": "companion_joined",
             "title": "Type",
             "type": "string"
+          },
+          "wage": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Wage",
+            "type": "integer"
           }
         },
         "required": [
           "npc_id",
           "name",
           "type",
-          "role"
+          "role",
+          "kind",
+          "wage",
+          "joined_for",
+          "joined_at",
+          "limit",
+          "max_hp",
+          "level"
         ],
         "title": "CompanionJoined",
         "type": "object"
       },
-      "CompanionLeft": {
+      "CompanionKindChanged": {
         "additionalProperties": false,
+        "description": "A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted).",
         "properties": {
+          "kind": {
+            "default": "companion",
+            "enum": [
+              "companion",
+              "hireling"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_kind_changed",
+            "default": "companion_kind_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "kind"
+        ],
+        "title": "CompanionKindChanged",
+        "type": "object"
+      },
+      "CompanionLeft": {
+        "additionalProperties": false,
+        "description": "A member leaves (party.md, 6) for ``reason``, going home to ``home_id`` (their routine's place, or where they\njoined).",
+        "properties": {
+          "home_id": {
+            "default": "",
+            "title": "Home Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "dismissed",
+            "enum": [
+              "dismissed",
+              "bond",
+              "unpaid",
+              "breaking_deed",
+              "story_done",
+              "their_story",
+              "rival",
+              "heartbreak",
+              "died"
+            ],
+            "title": "Reason",
             "type": "string"
           },
           "type": {
@@ -12683,9 +12993,46 @@
         },
         "required": [
           "npc_id",
-          "type"
+          "type",
+          "reason",
+          "home_id"
         ],
         "title": "CompanionLeft",
+        "type": "object"
+      },
+      "CompanionLevelled": {
+        "additionalProperties": false,
+        "description": "A member's level follows the hero's (party.md, 5): their new ``level`` and most health; what they have of it\nrises by as much as the most did.",
+        "properties": {
+          "level": {
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "max_hp": {
+            "minimum": 1,
+            "title": "Max Hp",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_levelled",
+            "default": "companion_levelled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "level",
+          "max_hp",
+          "type"
+        ],
+        "title": "CompanionLevelled",
         "type": "object"
       },
       "CompanionMemoryMetrics": {
@@ -12735,7 +13082,7 @@
       },
       "CompanionOrdered": {
         "additionalProperties": false,
-        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow.",
+        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it).",
         "properties": {
           "npc_id": {
             "minLength": 1,
@@ -12747,9 +13094,20 @@
             "title": "Order",
             "type": "string"
           },
+          "since": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Since",
+            "type": "integer"
+          },
           "stance": {
             "default": "",
             "title": "Stance",
+            "type": "string"
+          },
+          "target": {
+            "default": "",
+            "title": "Target",
             "type": "string"
           },
           "type": {
@@ -12757,15 +13115,165 @@
             "default": "companion_ordered",
             "title": "Type",
             "type": "string"
+          },
+          "waiting_at": {
+            "default": "",
+            "title": "Waiting At",
+            "type": "string"
           }
         },
         "required": [
           "npc_id",
           "order",
           "type",
-          "stance"
+          "stance",
+          "waiting_at",
+          "since",
+          "target"
         ],
         "title": "CompanionOrdered",
+        "type": "object"
+      },
+      "CompanionPaid": {
+        "additionalProperties": false,
+        "description": "A hireling's wage for a day, paid at its start (party.md, 1 and 4); the coin is the purse's own change.",
+        "properties": {
+          "copper": {
+            "minimum": 0,
+            "title": "Copper",
+            "type": "integer"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_paid",
+            "default": "companion_paid",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "copper",
+          "day",
+          "type"
+        ],
+        "title": "CompanionPaid",
+        "type": "object"
+      },
+      "CompanionPicked": {
+        "additionalProperties": false,
+        "description": "A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most\nhealth (what they have rises with it, unless they are down) or +1 on the checks they help with. ``by`` \"them\" is\na pick they made themselves, and from then on they choose their own.",
+        "properties": {
+          "by": {
+            "default": "player",
+            "enum": [
+              "player",
+              "them"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "level": {
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "pick": {
+            "enum": [
+              "hit",
+              "health",
+              "check"
+            ],
+            "title": "Pick",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_picked",
+            "default": "companion_picked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "level",
+          "pick",
+          "type",
+          "by"
+        ],
+        "title": "CompanionPicked",
+        "type": "object"
+      },
+      "CompanionReturned": {
+        "additionalProperties": false,
+        "description": "A member who was waiting comes with the hero again (party.md, 3), within the active ``limit`` the rule read.",
+        "properties": {
+          "limit": {
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_returned",
+            "default": "companion_returned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "limit",
+          "type"
+        ],
+        "title": "CompanionReturned",
+        "type": "object"
+      },
+      "CompanionWageMissed": {
+        "additionalProperties": false,
+        "description": "A hireling's wage the purse could not cover at a day's start: the first is a warning, the second they leave\nover (party.md, 6, ``unpaid``).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_wage_missed",
+            "default": "companion_wage_missed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "day",
+          "type"
+        ],
+        "title": "CompanionWageMissed",
         "type": "object"
       },
       "CompanyEvents": {
@@ -17809,6 +18317,11 @@
         "additionalProperties": false,
         "description": "What was said between the hero and someone, kept for the conversation's continuity; they are now the one the\nhero is talking to.",
         "properties": {
+          "manner": {
+            "default": "",
+            "title": "Manner",
+            "type": "string"
+          },
           "name": {
             "default": "",
             "title": "Name",
@@ -17847,7 +18360,8 @@
           "name",
           "player_line",
           "npc_line",
-          "step"
+          "step",
+          "manner"
         ],
         "title": "DialogueExchanged",
         "type": "object"
@@ -19004,6 +19518,67 @@
           "type"
         ],
         "title": "EncounterOpened",
+        "type": "object"
+      },
+      "EncounterSpotted": {
+        "additionalProperties": false,
+        "description": "What a member scouting ahead spotted waiting where the hero has come (party.md, 3), before it started: a road\ncreature (``foe``) or a wayside card (``card_id``), named ``what``, seen at the campaign minute ``at`` after a road\nof ``minutes``. An empty ``place`` clears it (met, gone around, or moved on).",
+        "properties": {
+          "at": {
+            "default": 0,
+            "minimum": 0,
+            "title": "At",
+            "type": "integer"
+          },
+          "came_from": {
+            "default": "",
+            "title": "Came From",
+            "type": "string"
+          },
+          "card_id": {
+            "default": "",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "foe": {
+            "default": "",
+            "title": "Foe",
+            "type": "string"
+          },
+          "minutes": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "place": {
+            "default": "",
+            "title": "Place",
+            "type": "string"
+          },
+          "type": {
+            "const": "encounter_spotted",
+            "default": "encounter_spotted",
+            "title": "Type",
+            "type": "string"
+          },
+          "what": {
+            "default": "",
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "place",
+          "foe",
+          "card_id",
+          "what",
+          "minutes",
+          "at",
+          "came_from"
+        ],
+        "title": "EncounterSpotted",
         "type": "object"
       },
       "EntryMet": {
@@ -30966,13 +31541,14 @@
       },
       "LeadNoted": {
         "additionalProperties": false,
-        "description": "A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or\nheard a hook. Kept in the direction section until a story job's package uses it, or it lapses.",
+        "description": "A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or\nheard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction\nsection until a story job's package uses it, or it lapses.",
         "properties": {
           "kind": {
             "default": "pledge",
             "enum": [
               "pledge",
-              "reveal"
+              "reveal",
+              "personal"
             ],
             "title": "Kind",
             "type": "string"
@@ -35576,6 +36152,47 @@
         "title": "MechanismRiskScores",
         "type": "object"
       },
+      "MemberNeedsChanged": {
+        "additionalProperties": false,
+        "description": "A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating\nfrom the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168).",
+        "properties": {
+          "fatigue": {
+            "default": 0,
+            "title": "Fatigue",
+            "type": "integer"
+          },
+          "hunger": {
+            "default": 0,
+            "title": "Hunger",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "thirst": {
+            "default": 0,
+            "title": "Thirst",
+            "type": "integer"
+          },
+          "type": {
+            "const": "member_needs_changed",
+            "default": "member_needs_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "hunger",
+          "thirst",
+          "fatigue"
+        ],
+        "title": "MemberNeedsChanged",
+        "type": "object"
+      },
       "MemoryCandidateListResponse": {
         "additionalProperties": false,
         "properties": {
@@ -39227,6 +39844,54 @@
           "min_options"
         ],
         "title": "PackVerdict",
+        "type": "object"
+      },
+      "PairRegardChanged": {
+        "additionalProperties": false,
+        "description": "What two members now make of each other (party.md, 8): their pair's regard, -50 to 50, after a deed they\njudged alike or apart; ``first`` and ``second`` in order.",
+        "properties": {
+          "deed": {
+            "default": "",
+            "title": "Deed",
+            "type": "string"
+          },
+          "delta": {
+            "default": 0,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "first": {
+            "minLength": 1,
+            "title": "First",
+            "type": "string"
+          },
+          "regard": {
+            "maximum": 50,
+            "minimum": -50,
+            "title": "Regard",
+            "type": "integer"
+          },
+          "second": {
+            "minLength": 1,
+            "title": "Second",
+            "type": "string"
+          },
+          "type": {
+            "const": "pair_regard_changed",
+            "default": "pair_regard_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "regard",
+          "type",
+          "delta",
+          "deed"
+        ],
+        "title": "PairRegardChanged",
         "type": "object"
       },
       "PairedForecastMetrics": {
@@ -44145,6 +44810,65 @@
         "title": "PaperTradeJournalResponse",
         "type": "object"
       },
+      "PartyReacted": {
+        "additionalProperties": false,
+        "description": "The turn's one member who speaks (party.md, 2 and 8): a reaction to a deed (who, to what, approving or not), or\nan interjection (``about``: what gives them cause, as the narrator is told it; ``remarked``: the cause's key, kept\non their row so it is spoken of once); ``npc_id`` empty clears the last turn's. The narration may quote only this\nmember of the party this turn.",
+        "properties": {
+          "about": {
+            "default": "",
+            "title": "About",
+            "type": "string"
+          },
+          "approves": {
+            "default": false,
+            "title": "Approves",
+            "type": "boolean"
+          },
+          "deed": {
+            "default": "",
+            "title": "Deed",
+            "type": "string"
+          },
+          "npc_id": {
+            "default": "",
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "remarked": {
+            "default": "",
+            "title": "Remarked",
+            "type": "string"
+          },
+          "scene": {
+            "default": "",
+            "title": "Scene",
+            "type": "string"
+          },
+          "type": {
+            "const": "party_reacted",
+            "default": "party_reacted",
+            "title": "Type",
+            "type": "string"
+          },
+          "with_id": {
+            "default": "",
+            "title": "With Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "npc_id",
+          "deed",
+          "approves",
+          "about",
+          "remarked",
+          "with_id",
+          "scene"
+        ],
+        "title": "PartyReacted",
+        "type": "object"
+      },
       "PasswordChangeRequest": {
         "properties": {
           "current": {
@@ -44259,6 +44983,35 @@
           "type"
         ],
         "title": "PersonDeepened",
+        "type": "object"
+      },
+      "PersonFinished": {
+        "additionalProperties": false,
+        "description": "A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they\nare dead, and nowhere from now on (``routines.whereabouts``).",
+        "properties": {
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_finished",
+            "default": "person_finished",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "name"
+        ],
+        "title": "PersonFinished",
         "type": "object"
       },
       "PersonProfiled": {
@@ -47396,6 +48149,34 @@
           "persisted"
         ],
         "title": "ProactiveDeliveryResponse",
+        "type": "object"
+      },
+      "ProfileExtended": {
+        "additionalProperties": false,
+        "description": "Fields a person's profile was written without (their leanings), from the world's store, once (party.md, State:\n``profile_extension``). Kept beside the profile in the campaign; an author's values always win.",
+        "properties": {
+          "fields": {
+            "additionalProperties": true,
+            "title": "Fields",
+            "type": "object"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "profile_extended",
+            "default": "profile_extended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type"
+        ],
+        "title": "ProfileExtended",
         "type": "object"
       },
       "PromptRenderRequest": {
@@ -50634,11 +51415,21 @@
       },
       "RegardChanged": {
         "additionalProperties": false,
-        "description": "How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100.",
+        "description": "How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed\nthey saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the\nrelation row, for the party tab to say why.",
         "properties": {
+          "deed": {
+            "default": "",
+            "title": "Deed",
+            "type": "string"
+          },
           "delta": {
             "title": "Delta",
             "type": "integer"
+          },
+          "leaning": {
+            "default": "",
+            "title": "Leaning",
+            "type": "string"
           },
           "name": {
             "default": "",
@@ -50667,7 +51458,9 @@
           "delta",
           "type",
           "name",
-          "reason"
+          "reason",
+          "deed",
+          "leaning"
         ],
         "title": "RegardChanged",
         "type": "object"
@@ -52808,6 +53601,157 @@
           "items"
         ],
         "title": "RewardBudget",
+        "type": "object"
+      },
+      "RomanceEnded": {
+        "additionalProperties": false,
+        "description": "A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes\nback to none, and it cannot start again until ``until`` (a day).",
+        "properties": {
+          "by": {
+            "enum": [
+              "hero",
+              "them"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "romance_ended",
+            "default": "romance_ended",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "npc_id",
+          "by",
+          "reason",
+          "day",
+          "until",
+          "type",
+          "name"
+        ],
+        "title": "RomanceEnded",
+        "type": "object"
+      },
+      "RomanceScene": {
+        "additionalProperties": false,
+        "description": "A romance scene between the hero and ``npc_id`` at camp, for ``stage`` (party.md, 10): had once a stage.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "none",
+              "interested",
+              "courting",
+              "together",
+              "committed"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "type": {
+            "const": "romance_scene",
+            "default": "romance_scene",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "stage",
+          "day",
+          "type",
+          "name"
+        ],
+        "title": "RomanceScene",
+        "type": "object"
+      },
+      "RomanceStageChanged": {
+        "additionalProperties": false,
+        "description": "A romance with the hero moved to a stage (party.md, 10), only ever by code.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "none",
+              "interested",
+              "courting",
+              "together",
+              "committed"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "type": {
+            "const": "romance_stage_changed",
+            "default": "romance_stage_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "stage",
+          "day",
+          "type",
+          "name"
+        ],
+        "title": "RomanceStageChanged",
         "type": "object"
       },
       "RoomCleared": {
@@ -55856,7 +56800,9 @@
               "unlock_ability",
               "grow",
               "assign_hotbar",
-              "remove_hotbar"
+              "remove_hotbar",
+              "hand",
+              "take_back"
             ],
             "title": "Action",
             "type": "string"
@@ -80011,6 +80957,7 @@
               "discriminator": {
                 "mapping": {
                   "ability_used": "#/components/schemas/AbilityUsed",
+                  "affection_changed": "#/components/schemas/AffectionChanged",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
                   "arc_candidate_kept": "#/components/schemas/ArcCandidateKept",
@@ -80049,10 +80996,20 @@
                   "combat_ended": "#/components/schemas/CombatEnded",
                   "combat_started": "#/components/schemas/CombatStarted",
                   "combatant_hp_changed": "#/components/schemas/CombatantHpChanged",
+                  "companion_died": "#/components/schemas/CompanionDied",
+                  "companion_equipped": "#/components/schemas/CompanionEquipped",
+                  "companion_flagged": "#/components/schemas/CompanionFlagged",
+                  "companion_gear_returned": "#/components/schemas/CompanionGearReturned",
                   "companion_hp_changed": "#/components/schemas/CompanionHpChanged",
                   "companion_joined": "#/components/schemas/CompanionJoined",
+                  "companion_kind_changed": "#/components/schemas/CompanionKindChanged",
                   "companion_left": "#/components/schemas/CompanionLeft",
+                  "companion_levelled": "#/components/schemas/CompanionLevelled",
                   "companion_ordered": "#/components/schemas/CompanionOrdered",
+                  "companion_paid": "#/components/schemas/CompanionPaid",
+                  "companion_picked": "#/components/schemas/CompanionPicked",
+                  "companion_returned": "#/components/schemas/CompanionReturned",
+                  "companion_wage_missed": "#/components/schemas/CompanionWageMissed",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
                   "conversation_ended": "#/components/schemas/ConversationEnded",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
@@ -80067,6 +81024,7 @@
                   "encounter_advanced": "#/components/schemas/EncounterAdvanced",
                   "encounter_ended": "#/components/schemas/EncounterEnded",
                   "encounter_opened": "#/components/schemas/EncounterOpened",
+                  "encounter_spotted": "#/components/schemas/EncounterSpotted",
                   "entry_met": "#/components/schemas/EntryMet",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
@@ -80101,10 +81059,14 @@
                   "manner_landed": "#/components/schemas/MannerLanded",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
+                  "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
+                  "pair_regard_changed": "#/components/schemas/PairRegardChanged",
+                  "party_reacted": "#/components/schemas/PartyReacted",
                   "person_deepened": "#/components/schemas/PersonDeepened",
+                  "person_finished": "#/components/schemas/PersonFinished",
                   "person_profiled": "#/components/schemas/PersonProfiled",
                   "phase_entered": "#/components/schemas/PhaseEntered",
                   "points_refunded": "#/components/schemas/PointsRefunded",
@@ -80113,6 +81075,7 @@
                   "preference_noted": "#/components/schemas/PreferenceNoted",
                   "presence_changed": "#/components/schemas/PresenceChanged",
                   "pressures_moved": "#/components/schemas/PressuresMoved",
+                  "profile_extended": "#/components/schemas/ProfileExtended",
                   "purse_changed": "#/components/schemas/PurseChanged",
                   "quest_added": "#/components/schemas/QuestAdded",
                   "quest_archived": "#/components/schemas/QuestArchived",
@@ -80126,6 +81089,9 @@
                   "resources_changed": "#/components/schemas/ResourcesChanged",
                   "rest_taken": "#/components/schemas/RestTaken",
                   "revision_restored": "#/components/schemas/RevisionRestored",
+                  "romance_ended": "#/components/schemas/RomanceEnded",
+                  "romance_scene": "#/components/schemas/RomanceScene",
+                  "romance_stage_changed": "#/components/schemas/RomanceStageChanged",
                   "room_cleared": "#/components/schemas/RoomCleared",
                   "rumour_heard": "#/components/schemas/RumourHeard",
                   "rumour_spread": "#/components/schemas/RumourSpread",
@@ -80142,10 +81108,13 @@
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "turn_counted": "#/components/schemas/TurnCounted",
+                  "ultimatum_answered": "#/components/schemas/UltimatumAnswered",
+                  "ultimatum_opened": "#/components/schemas/UltimatumOpened",
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
-                  "world_ticked": "#/components/schemas/WorldTicked"
+                  "world_ticked": "#/components/schemas/WorldTicked",
+                  "yielded_settled": "#/components/schemas/YieldedSettled"
                 },
                 "propertyName": "type"
               },
@@ -80232,6 +81201,60 @@
                   "$ref": "#/components/schemas/CompanionLeft"
                 },
                 {
+                  "$ref": "#/components/schemas/CompanionDied"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionPaid"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionWageMissed"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionFlagged"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionKindChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/PartyReacted"
+                },
+                {
+                  "$ref": "#/components/schemas/PairRegardChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/UltimatumOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/UltimatumAnswered"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonFinished"
+                },
+                {
+                  "$ref": "#/components/schemas/YieldedSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionReturned"
+                },
+                {
+                  "$ref": "#/components/schemas/MemberNeedsChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/EncounterSpotted"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionLevelled"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionPicked"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionEquipped"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionGearReturned"
+                },
+                {
                   "$ref": "#/components/schemas/CombatStarted"
                 },
                 {
@@ -80302,6 +81325,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/RegardChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/AffectionChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/RomanceStageChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/RomanceScene"
+                },
+                {
+                  "$ref": "#/components/schemas/RomanceEnded"
                 },
                 {
                   "$ref": "#/components/schemas/ResourcesChanged"
@@ -80434,6 +81469,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/PersonProfiled"
+                },
+                {
+                  "$ref": "#/components/schemas/ProfileExtended"
                 },
                 {
                   "$ref": "#/components/schemas/AskMade"
@@ -80673,6 +81711,76 @@
           "world_events"
         ],
         "title": "TurnOutcome",
+        "type": "object"
+      },
+      "UltimatumAnswered": {
+        "additionalProperties": false,
+        "description": "The ultimatum closed: who the hero kept (\"\" for none: refused, or it lapsed) and who leaves (\"\" when it closed\nbecause one of them had already gone). The leaving itself is its own ``CompanionLeft``.",
+        "properties": {
+          "kept": {
+            "default": "",
+            "title": "Kept",
+            "type": "string"
+          },
+          "leaving": {
+            "default": "",
+            "title": "Leaving",
+            "type": "string"
+          },
+          "type": {
+            "const": "ultimatum_answered",
+            "default": "ultimatum_answered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "kept",
+          "leaving"
+        ],
+        "title": "UltimatumAnswered",
+        "type": "object"
+      },
+      "UltimatumOpened": {
+        "additionalProperties": false,
+        "description": "\"Her or me\" (party.md, 8): ``npc_id`` tells the hero to choose between them and ``rival_id``, until the next\nrest.",
+        "properties": {
+          "deed": {
+            "default": "",
+            "title": "Deed",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "default": 0,
+            "title": "Opened At",
+            "type": "integer"
+          },
+          "rival_id": {
+            "minLength": 1,
+            "title": "Rival Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ultimatum_opened",
+            "default": "ultimatum_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "rival_id",
+          "type",
+          "deed",
+          "opened_at"
+        ],
+        "title": "UltimatumOpened",
         "type": "object"
       },
       "UnderstandingChanged": {
@@ -85484,6 +86592,35 @@
           "yields"
         ],
         "title": "YieldCurveLine",
+        "type": "object"
+      },
+      "YieldedSettled": {
+        "additionalProperties": false,
+        "description": "What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a\nlater turn does anything else). Kept on the fight's record, so each is settled once.",
+        "properties": {
+          "finished": {
+            "default": false,
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "yielded_settled",
+            "default": "yielded_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "finished"
+        ],
+        "title": "YieldedSettled",
         "type": "object"
       },
       "app__conversation__memory_contracts__MemoryCandidate": {

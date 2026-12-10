@@ -1,6 +1,6 @@
 """What a creature is, how it fights, and the level it is met at (docs/rpg/design/enemies.md, step 3): kinds and
 archetypes from generic words, a type's level range, the danger bands derived from the roads, ``level_for``'s
-examples, the numbers at a level, a site boss's level, and the version-33 upgrade."""
+examples, the numbers at a level, a site boss's level, and the version-40 upgrade."""
 from __future__ import annotations
 
 import copy

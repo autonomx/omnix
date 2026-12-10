@@ -11,6 +11,10 @@ from app.apps.rpg.foundation.safe_values import clean_text
 
 # Entities the world's author wrote: runtime lore never generates over them.
 AUTHORED_CANON = "published_world"
+# A person's fields their public page leaves out: their secrets; who they are inside (the profile: temperament, never
+# told by number, Q-134, and leanings, never told by name, party.md, 2), which the rules and the line writer read
+# from the world (rules/dialogue/profiles.py); and the party's own bookkeeping (party.md, 1 and 7).
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -182,7 +186,7 @@ def project_published_canon(
         if not entity_id:
             continue
         title = clean_text(row.get("name")) or _label(entity_id.split(":")[-1])
-        safe_row = {field: value for field, value in row.items() if field != "secrets"}
+        safe_row = {field: value for field, value in row.items() if field not in _NOT_ON_THE_PAGE}
         page = _page(document_id=f"lore:published:{_slug(entity_id)}", topic_id="characters", title=title,
                      value=safe_row, canon_revision=revision)
         if page is not None:

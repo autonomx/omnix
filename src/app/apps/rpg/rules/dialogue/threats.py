@@ -88,10 +88,8 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
     """How the person answers a threat that went wrong, on ``simulation`` as the check leaves it: the changes, the
     lines, and the minutes a fight opened takes. Call only when ``sets_off`` holds."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.combat.fight import fight
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.wayside import band_rank, toll_for
 
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     name = _s(_d(people.get(npc_id)).get("name")) or "They"
@@ -110,17 +108,35 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
         reaction = "ended"
         changes[0] = ThreatAnswered(npc_id=npc_id, reaction="ended", day=day)
     if reaction == "guard":
-        level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
-        rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
-        fine = toll_for(simulation)
-        met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=fine, fine=True)
-        reported = [StandingChanged(group_id=group, delta=REPORTED, source="threat")] if group else []
-        if met is not None and not met.refused:
-            return ([*changes, *reported, *met.changes],
-                    [f"{name} shouts for the watch, and the watch comes.", f"They want a fine of {coins(fine)}.",
-                     *met.lines], met.minutes)
+        watched = called_watch(simulation, npc_id, turn_key=turn_key, source="threat")
+        if watched is not None:
+            more, said, minutes = watched
+            return [*changes, *more], [f"{name} shouts for the watch, and the watch comes.", *said], minutes
         changes[0] = ThreatAnswered(npc_id=npc_id, reaction="ended", day=day)
     return changes, [f"{name} turns away and won't hear another word from you today."], 0
 
 
-__all__ = ["REPORTED", "WARNING", "answer_threat", "reaction_of", "sets_off", "watch_on_duty", "watch_row"]
+def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, source: str
+                 ) -> tuple[list[StateChange], list[str], int] | None:
+    """The watch on duty at the hero's place, come for what the hero did to ``about`` (a threat gone wrong, Q-137; a
+    yielded person finished, Q-182): a band whose toll is a fine, and the hero's standing with its group lowered
+    (``source`` says why). ``None`` when no watch is on duty or no fight can open."""
+    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.wayside import band_rank, toll_for
+
+    band, group = watch_on_duty(simulation, about)
+    if not band:
+        return None
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
+    rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
+    fine = toll_for(simulation)
+    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=fine, fine=True)
+    if met is None or met.refused:
+        return None
+    reported = [StandingChanged(group_id=group, delta=REPORTED, source=source)] if group else []
+    return [*reported, *met.changes], [f"They want a fine of {coins(fine)}.", *met.lines], met.minutes
+
+
+__all__ = ["REPORTED", "WARNING", "answer_threat", "called_watch", "reaction_of", "sets_off", "watch_on_duty", "watch_row"]

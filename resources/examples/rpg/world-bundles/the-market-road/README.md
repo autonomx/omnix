@@ -32,7 +32,11 @@ beside the older world and existing campaigns keep theirs.
 - how the world plays (RQ-2.0 sections): three sellers with prices, stock, restock and buy-back; a daily routine
   and goals for each person; what each knows and on what terms; three pressures; a bestiary with fighting numbers,
   behaviour and loot;
-- 14 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
+- 15 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
+- the party (`docs/rpg/design/party.md`, 1 and 7): Bran, Elara, Captain Aldric, Captain Bryn and Marta keep posts the
+  town needs and are never asked to join (`recruitable: never`); Mira's own story is *The Road Mira Charted*
+  (`personal_story`), offered once she counts the hero a friend: the milestone tally, the pack at the Old Mill, and
+  what her pattern came to. Written for the owner's review;
 - 11 square-grid maps, with spawn points, zones and portals along the roads;
 - 6 openings: one per starting place the new-game screen offers (`metadata.starting_place_key`), and the demo
   (`metadata.preset_id`), a campaign already under way: a level 14 ranger with her party, kit, quests, standing

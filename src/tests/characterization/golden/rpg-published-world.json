@@ -505,10 +505,12 @@
         "simulation_state/environment",
         "simulation_state/npc_index",
         "simulation_state/player_state",
+        "simulation_state/relationship_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
         "state/party",
+        "state/relationships",
         "state/turn_count",
         "state/world"
       ],
@@ -516,8 +518,8 @@
         "changed_domains": [
           "time",
           "party",
-          "survival",
           "npcs",
+          "survival",
           "world",
           "narrative"
         ],
@@ -527,8 +529,8 @@
           "changed_domains": [
             "time",
             "party",
-            "survival",
             "npcs",
+            "survival",
             "world",
             "narrative"
           ],
@@ -821,6 +823,7 @@
           "time",
           "player",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -832,6 +835,7 @@
             "time",
             "player",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -1016,6 +1020,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "player",
@@ -1031,6 +1036,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "player",
@@ -1178,6 +1184,7 @@
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
         "simulation_state/merchant_state",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "simulation_state/travel_state",
@@ -1191,6 +1198,7 @@
           "knowledge",
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -1201,6 +1209,7 @@
             "knowledge",
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -1336,6 +1345,7 @@
         "simulation_state/dialogue",
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -1349,6 +1359,7 @@
           "time",
           "npcs",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -1361,6 +1372,7 @@
             "time",
             "npcs",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -1498,6 +1510,7 @@
         "runtime_state/state_revision",
         "simulation_state/dialogue",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -1510,6 +1523,7 @@
           "time",
           "npcs",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -1521,6 +1535,7 @@
             "time",
             "npcs",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -2169,6 +2184,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "player",
@@ -2182,6 +2198,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "player",
@@ -2315,6 +2332,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -2325,6 +2343,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -2334,6 +2353,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -2509,6 +2529,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "world",
@@ -2520,6 +2541,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "world",
@@ -3156,6 +3178,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "economy",
           "player",
           "npcs",
@@ -3168,6 +3191,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "economy",
             "player",
             "npcs",
@@ -3301,6 +3325,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -3311,6 +3336,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -3320,6 +3346,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -3518,6 +3545,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "player",
@@ -3534,6 +3562,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "player",
@@ -4300,6 +4329,7 @@
         "runtime_state/state_revision",
         "simulation_state/combat_state",
         "simulation_state/environment",
+        "simulation_state/people_memory",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -4312,6 +4342,7 @@
           "combat",
           "survival",
           "world",
+          "npcs",
           "narrative"
         ],
         "source": "narrative_engine_resolved_turn_v1",
@@ -4322,6 +4353,7 @@
             "combat",
             "survival",
             "world",
+            "npcs",
             "narrative"
           ],
           "revision": 26
@@ -4797,6 +4829,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "world",
@@ -4808,6 +4841,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "world",
@@ -4998,6 +5032,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "world",
@@ -5010,6 +5045,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "world",
@@ -5145,6 +5181,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -5155,6 +5192,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -5164,6 +5202,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],

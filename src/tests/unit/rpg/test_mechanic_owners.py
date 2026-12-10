@@ -37,6 +37,7 @@ MECHANIC_OWNERS = {
     "rest": "app.apps.rpg.rules.rest", "quest": "app.apps.rpg.rules.player.requests",
     "practice": "app.apps.rpg.rules.player.requests", "status": "app.apps.rpg.rules.player.requests",
     "party": "app.apps.rpg.rules.party.join", "order": "app.apps.rpg.rules.party.orders",
+    "romance": "app.apps.rpg.rules.party.romance",  # asking for more, or ending it (party.md, 10)
     "talk": "app.apps.rpg.rules.dialogue.plan", "fight": "app.apps.rpg.rules.combat.fight",
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "check": "app.apps.rpg.rules.checks",
@@ -52,14 +53,21 @@ MECHANIC_OWNERS = {
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
-               "app.apps.rpg.rules.arc.clock")  # the story threads' clocks, dormancy and fading (main-story.md)
+               "app.apps.rpg.rules.arc.clock",  # the story threads' clocks, dormancy and fading (main-story.md)
+               "app.apps.rpg.rules.party.upkeep")  # the party's day: hirelings' wages (party.md, 4)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
-                      "app.apps.rpg.rules.dialogue.asks")  # what people asked of the hero (real-people.md, 2)
+                      "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
+                      "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
+                      "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
+                      "app.apps.rpg.rules.party.romance",  # affection, after the bond (party.md, 10)
+                      "app.apps.rpg.rules.combat.yielded",  # those who yielded, let go (party.md, 2, Q-182)
+                      "app.apps.rpg.rules.party.waiting",  # a lowered party size: the last to join wait (party.md, 3)
+                      "app.apps.rpg.rules.party.scouting")  # what a scout spotted moves on (party.md, 3)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -85,6 +93,7 @@ FOLD_IN_OWNERS = {
     "gm_arc_start": "app.apps.rpg.rules.arc.acts:fold_start",
     "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
     "person_profile": "app.apps.rpg.rules.dialogue.profiles:fold_person_profile",  # real-people.md, 1
+    "profile_extension": "app.apps.rpg.rules.dialogue.profiles:fold_profile_extension",  # party.md, State
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -94,9 +103,16 @@ CHANGE_WRITES = {
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
     "journal_written": {"narrative", "time"},  # the journal entry, and the calendar it is dated by
     "regard_changed": {"npcs"},
+    # romance (party.md, 10): kept on the relation row beside trust
+    "affection_changed": {"npcs"}, "romance_stage_changed": {"npcs"}, "romance_ended": {"npcs"},
+    "romance_scene": {"npcs"},
     # a wayside encounter's strangers leave the world with what was kept of them: regard, memories, the index
     "encounter_ended": {"world", "npcs"},
     "resources_changed": {"player"},
+    # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
+    "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
+    "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
+    "companion_died": {"party", "inventory", "world"},  # as one who leaves, and dead in the world (Q-183)
     "ability_used": {"player"},
     "hotbar_changed": {"player"},
     "check_resolved": {"player"},
@@ -207,6 +223,8 @@ def _examples(doc: dict) -> list:
     here = sim["player_state"]["location_id"]
     npc = "npc:elyra-moonroot"
     joined, _ = reduce(doc, [c.CompanionJoined(npc_id=npc, name="Elyra")])
+    seasoned, _ = reduce(doc, [c.CompanionJoined(npc_id=npc, name="Elyra", level=3)])  # a path pick waits
+    lent, _ = reduce(joined, [c.CompanionEquipped(npc_id=npc, item_id="item:gateborn-compass", slot="trinket")])
     dropped, _ = reduce(doc, [c.ItemDropped(item_id="item:lantern-bread", location_id=here)])
     reserved, _ = reduce(doc, [c.ServiceReserved(offer_id="offer:room", service_kind="lodging", label="A room")])
     combat = {"active": True, "participants": {"player": {"actor_id": "player", "side": "party", "hp": 10, "max_hp": 10},
@@ -231,6 +249,24 @@ def _examples(doc: dict) -> list:
         (c.QuestStatusChanged(quest_id="quest:voices-in-the-phone", status="active"), doc),
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),
         (c.CompanionJoined(npc_id=npc, name="Elyra"), doc), (c.CompanionLeft(npc_id=npc), joined),
+        (c.CompanionDied(npc_id=npc, name="Elyra"), joined),
+        (c.CompanionPaid(npc_id=npc, copper=6, day=2), joined), (c.CompanionWageMissed(npc_id=npc, day=2), joined),
+        (c.CompanionFlagged(npc_id=npc, warned_at=3, offer_made=True), joined),
+        (c.CompanionKindChanged(npc_id=npc), joined),
+        (c.PartyReacted(npc_id=npc, deed="toll", approves=True), joined),
+        (c.PairRegardChanged(first="npc:a", second=npc, regard=-12, delta=-2, deed="toll"), joined),
+        (c.UltimatumOpened(npc_id=npc, rival_id="npc:a", deed="toll", opened_at=3), joined),
+        (c.UltimatumAnswered(kept=npc, leaving="npc:a"),
+         reduce(joined, [c.UltimatumOpened(npc_id=npc, rival_id="npc:a", deed="toll", opened_at=3)])[0]),
+        (c.PersonFinished(npc_id=npc, name="Elyra"), doc), (c.YieldedSettled(npc_id=npc, finished=True), doc),
+        (c.MemberNeedsChanged(npc_id=npc, hunger=5, fatigue=-3), joined),
+        (c.EncounterSpotted(place="loc:road", foe="creature:wolf", what="Grey Wolf", minutes=60, at=600), doc),
+        (c.CompanionLevelled(npc_id=npc, level=2, max_hp=24), joined),
+        (c.CompanionPicked(npc_id=npc, level=3, pick="hit"), seasoned),
+        (c.CompanionEquipped(npc_id=npc, item_id="item:gateborn-compass", slot="trinket"), joined),
+        (c.CompanionGearReturned(npc_id=npc, slot="trinket"), lent),
+        (c.CompanionReturned(npc_id=npc, limit=3),
+         reduce(joined, [c.CompanionOrdered(npc_id=npc, order="wait here", stance="stay", waiting_at=here)])[0]),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),
         (c.CombatEnded(), fighting), (c.WorldTicked(simulation={"environment": {"absolute_minutes": 600}}), doc),
         (c.JournalWritten(calendar={"day": 1}, journal={"entries": []}), doc), (c.ServiceReserved(offer_id="offer:room", service_kind="lodging"), doc),
@@ -246,6 +282,10 @@ def _examples(doc: dict) -> list:
         (c.DefeatRecorded(defeats=1), doc), (c.CampaignEnded(reason="hardcore"), doc),
         (c.WhereaboutsChanged(people=(c.PersonWhereabouts(npc_id=npc, location_id=here),)), doc),
         (c.RegardChanged(npc_id=npc, delta=-5), doc), (c.ResourcesChanged(stamina=-1), doc),
+        (c.AffectionChanged(npc_id=npc, delta=3, reason="flirt", day=1), doc),
+        (c.RomanceStageChanged(npc_id=npc, stage="interested", day=1), doc),
+        (c.RomanceEnded(npc_id=npc, by="them", reason="affection", day=1, until=31), doc),
+        (c.RomanceScene(npc_id=npc, stage="courting", day=1), doc),
         (c.AbilityUsed(ability_id="a:x", ready_at_turn=3), doc), (c.HotbarChanged(slot="2", ability_id="a:x"), doc),
         (c.InteractionRecorded(event={"interaction_id": "interaction:900", "sequence": 900, "state_revision": 900}), doc),
         (c.LifecycleRecorded(interaction_id="interaction:900", turn_id="turn:900", lifecycle={"status": "runtime_resolved"}),
@@ -334,6 +374,7 @@ def _people_examples(doc: dict, npc: str) -> list:
     met, _ = reduce(opened, [c.AskMet(ask_id="ask:1:x", way="coin", met_at=610)])
     return [
         (c.PersonProfiled(npc_id=npc, profile={"bio": "A herbalist.", "temperament": {"warmth": 3}}), doc),
+        (c.ProfileExtended(npc_id=npc, fields={"leanings": {"mercy": "for"}}), doc),
         (made, doc), (c.AskMet(ask_id="ask:1:x", way="coin", met_at=610), opened),
         (c.AskGranted(ask_id="ask:1:x"), met), (c.AskClosed(ask_id="ask:1:x", reason="moot"), opened),
         (c.MannerLanded(npc_id=npc, manner="polite", points=1, day=1), doc),
@@ -400,7 +441,7 @@ def test_each_section_has_the_writers_declared_and_no_others() -> None:
     assert writers["location"] == {"location_changed", "presence_changed", "revision_restored", "local_map_entered",
                                    "map_state_projected"}
     assert writers["combat"] == {"combat_started", "combatant_hp_changed", "combat_ended", "combat_advanced",
-                                 "phase_entered", "guard_set", "revision_restored"}
+                                 "phase_entered", "guard_set", "revision_restored", "yielded_settled"}
 
 
 def test_every_proposal_kind_has_one_owning_rule() -> None:

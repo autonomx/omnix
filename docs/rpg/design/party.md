@@ -159,7 +159,7 @@ manner today), then these, from the campaign alone:
 | Factor | Points |
 |---|---|
 | A **tie** keeps them in place: a seller at their stall, a guard on duty in their routine, someone with a household they shield at this place | −3 each, at most −4 |
-| They are the giver of an open quest, or someone its steps need here | refuse, `after_this_is_done` |
+| The current step of one of the hero's running quests needs them here (a way through talking to them or giving to them). Giving a quest alone doesn't tie them: the hero who took it up can take its giver along (built in step 1, so that Liora, who gives the opening quest, can join) | refuse, `after_this_is_done` |
 | The hero **helped** them: a gift memory (`ItemRemoved(to_npc)`, `people_memory`) or a quest done for them | +2, once |
 | The hero has **attacked someone they shield**, or threatened them (a `saw_an_attack` or threat memory) | refuse, `not_after_that` |
 | The author marks them `recruitable: never`, or `story` and no story has asked yet | refuse, `not_their_road` |
@@ -449,10 +449,16 @@ two or more. It shows on the dice (dice.md) as a named bonus ("+1 Ines").
 - **Joining late:** a member joins at the hero's level less one and gets **every pick they've already earned** at
   once. Someone joining a level-9 hero joins at 8 with the picks for levels 3, 5 and 7. The recruit card offers the
   choices, with Let them choose. A member is never weaker for joining late, and never left with a half-built path.
-- **Gear** (Q-167): the hero can hand a member a weapon, armour and one trinket. The store already exists: a member's
+- **Gear** (Q-167): the hero can hand a member a weapon, armour and one trinket (a ring or an amulet, in
+  gear-and-items.md's kinds; its `curio` is something else). The store already exists: a member's
   `inventory.{items,equipment}` on their row, which `equipment_runtime` reads. There is no new `equipment` field.
   - **Handing over** is `CompanionEquipped` (the pack item moves to the member's equipment), not `ItemRemoved(to_npc)`.
     It is not a gift: no gift memory, and no gift bond.
+  - **The items are gear-and-items.md's instances.** A handed-over item keeps its id and snapshot. Where
+    `CompanionEquipped` merges it into a member's rows by id, the reducer checks the fingerprints, as every placement
+    does (gear-and-items.md section 3).
+  - **Read at the member's level.** A member's gear grows into its strength by the member's own level, not the hero's,
+    from the item's progression table.
   - **The fight reads it.** Today the weapon's numbers come through, but armour comes from the calling (`fight.py`).
     The fight reads a member's equipped armour, as it does the hero's. This is new work for the fight's owner.
   - **Each item keeps an owner** (new: an `owner` mark on the member's item rows, `hero` or the member's id). An item
@@ -878,13 +884,136 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    and 4 add their terms (help, a member's need, level) to the core, not to each rule.
 0. **Move** the party's rules into `rules/party/` with no change in behaviour (golden unchanged).
 1. **Joining for real:** kinds, the recruit ask and card, story recruits, wages, `CompanionJoined.limit` (the size
-   stays 3), leave reasons and going home. Document version and upgrade.
+   stays 3), leave reasons and going home. Document version and upgrade. **Built** (version 31): `rules/party/join.py`
+   (the recruit subject through the disposition, the party's refusals and points, the consequence step for a met ask,
+   a story recruit and `story_done`), `rules/party/upkeep.py` (the day tick: wages, a warning, `unpaid`), the hireling's
+   wage on the party panel. Liora's profile is set in Aurelia's bundle (`lore-additions.json`'s `amend`, for owner
+   review): warmth 5, caution 2 and an interest in guiding a party bring her willingness to 4, so the golden's line
+   stays **give**. The hireling's offer to stay without pay comes with the bond (step 2), and the wages setting with
+   the party settings (step 3).
 2. **Bond:** the active/all accessor and its readers, `profile_extension` and leanings (writer and authoring), members
    as witnesses, deeds, tiers, the trust history, the cap and warning, reactions in the narration and the line,
-   members' quotes limited, `breaking_deed`. Finishing a beaten person (Q-182).
+   members' quotes limited, `breaking_deed`. Finishing a beaten person (Q-182). **Part one built** (version 32):
+   `foundation/state/bond.py` (the tiers), `rules/party/members.active_members` (read by `routines.companions`) and
+   `bond`, `rules/party/deeds.py` (the deed table, `party_deeds` after `people_memory.witnessed`, which now notes the
+   members' `saw_attack` and `deed` memories), `RegardChanged` with `deed` and `leaning` and the relation row's
+   history, `CompanionFlagged` and `CompanionKindChanged` (the offer taken up by asking the hireling to join, from the
+   party card), the `joined` move, −3 for an unpaid day, no trust for persuading a member, a member's gift by their
+   interests, and `leanings` on profiles (the profile writer, version 3). A seen attack on someone shielded closes
+   asking for 30 days. **`profile_extension` built:** a person whose profile has no `leanings` (an older profile, or an
+   author's that set none) is asked for them alone in the profile job (prompt `rpg.worlds_person_profile_extension`),
+   kept for the world in `omnix_rpg_world_person_profile_extensions` (migration 0224) and folded as
+   `ProfileExtended` beside the profile; an author's own values win. **Reactions built:** the turn's one reaction
+   (the larger move) is committed as `PartyReacted` on the party (`reaction`, cleared on the next turn without one)
+   and told as an outcome line ("Ines objects to what you just did."), which the narration's claim check holds the
+   narrator to. The narrator is told the reacting member (`member_reaction`: who, approves or objects, never the
+   leaning) to phrase as their marked quote; every other member is `quiet_members`, kept out of `quote_speakers` and
+   refused by the validator (`quiet_member_quoted`) if quoted, so the block is asked for again. Deferred: on a talk
+   turn the line writer writes before the consequence steps choose the reaction, so the `MEMBER:` field waits for a
+   turn order that judges deeds first; the reaction reaches a talk turn as its committed line. Keeping an authored
+   profile's leanings and temperament out of the narrator's lore context moves to step 7, with the bundles'
+   re-authoring. **Q-182 built** (`rules/combat/yielded.py`): after a fight won, an attack naming someone who yielded
+   finishes them (`PersonFinished`: dead, nowhere from then on, shown dead in the relationships list), seen as an
+   attack by those present (`saw_killing` memories, bystanders' regard) and, where a watch is on duty, answered by it
+   as a threat gone wrong is (`threats.called_watch`); the next turn that does anything else lets the rest go
+   (`let_go`, before witnessing). Members judge `finished` (against `mercy`, `law`) and `spared` (for `mercy`), and
+   finishing someone a member shields is a breaking deed. Each is settled once (`YieldedSettled`, on the fight's
+   record). Step 2 is complete.
 3. **On the road:** wait here and waiting members, the party size setting and a launch's extra members waiting, scout, help on checks, guard with a target, one-turn fight targets,
    needs as survival's bodies, real health, wounded and healing at rest, unconscious when down. Watch and camp encounters (Q-184).
+   **Part one built** (version 33, `session/upgrades/party_road.py`): "wait here" leaves a member waiting where the
+   hero is (`waiting_at`, `waiting_since` on the row), placed there by `routines.whereabouts` and outside the active
+   count; asked there to come (or to join), they come back (`CompanionReturned`) if the party has room.
+   `routines.companions` means every member again (talk, protection), and `routines.with_hero` the travelling ones,
+   read by placement, witnessing, suggestions, the fight, rest and stakes. The size is the `party_size` setting
+   (2 to 5, default 3; smaller is harder); lowering it below those travelling leaves the last to join waiting
+   (`rules/party/waiting.overflow`, a consequence step), and a launch's members past it wait at the start. A waiting
+   member rests at each day's start and loses 1 bond a day from the eighth (`party_upkeep`). The upgrade moves a
+   `max_size` other than 3 into the settings and drops it. The rest of step 3 extends version 33 until it ships.
+   **Part two built:** a member's calling is read from their role by a closed word table (`rules/party/callings.py`,
+   not `help.py`; scouting and the camp watch read it too). Help on checks is a term on the dice (`checks._terms`):
+   +1 for one travelling member at least at ease whose calling fits, +2 for two or more, never the check's own
+   target. A guide helps only `recall_lore`, since no check reads travel or survival yet, and not by region. A
+   member ordered to scout adds +1 to `search`. An order may name a second target (the intent prompt, version 13, and
+   the reading's `second_target_id`, a person or a foe for an order): "guard Ines" sets `guards` on the row, which the
+   fight reads before the hero; naming a living foe in a fight ("Dace, shoot the archer") sets `strike_at` for one
+   turn, read by the fight's `_target_of` and cleared by the fight once struck (`CompanionOrdered` with `stance`
+   `strike`, which keeps the standing order). Scouting ahead on a journey (`scout_ahead`) moves to part five, with the
+   watch and camp encounters, as both change how a journey's encounter opens.
+   **Part three built:** a member's health is their calling's (`fight.member_health`: the fight's calling numbers,
+   +2 a level past the calling's own, at the hero's level less one, `member_level`), set on joining
+   (`CompanionJoined.max_hp`) and at a launch; the version 33 upgrade gives older members (100 for everyone) the same
+   share of it, one who had any keeping at least 1. A member brought to 0 "falls unconscious" and sits out the rest
+   of the fight; when the fight ends, however it ends, they come round at 1 (`fight._come_round`), `wounded` after a
+   win or a flight and battered after a loss, and not at all after a hardcore loss. A full rest gives the members
+   resting with the hero the rest's share of their missing health (a room half, a camp a quarter), halved while
+   wounded (`stakes.healing`), through `CompanionHpChanged`; a night cut short heals no member. The party card shows
+   "Unconscious" at 0.
+   **Part four built:** each member with the hero has a body (`needs` on the row: hunger, thirst, fatigue), written
+   by one new change, `MemberNeedsChanged` (owned by survival; the table above planned the hero's needs change with a
+   body id, but one change writes one section). `survival.elapse` carries the members along every stretch it runs, at
+   the hero's rates (seeded fractions, `members_lived`), and never lets them stop it or die of it.
+   `survival.provisions` feeds them from the pack after the hero, by the same rule (below warning by the stretch's
+   end, the waterskin first), on a journey and, with `hero=False`, before each span of a turn's time in town, where
+   the hero eats only by choice ("Dace eats Bread from your pack."); no well-fed meal or sickness for them. A rest
+   eases their fatigue as the hero's (halved while one goes without). At their worst (critical) a member strikes at
+   −1 and loses 1 bond each day (`party_upkeep`, `going_without`); a member waiting elsewhere is fed and rested
+   where they wait at each day's start. They say so when it changes ("Dace is hungry and weary.", `members_said`),
+   and the party card shows the words, never numbers.
+   **Part five built** (step 3 complete): **keep watch** with camp encounters (Q-184). A camp turn in the wild
+   (never in a settlement or a site's rooms) may be come upon after half the night (`resolution._camp_attacked`):
+   one of the region's hostile wayside cards (`wayside.camp_due`), at half the road's hostile chance by the new
+   `camp_encounters` setting (a danger row, on `_NEVER_SPARED`, fewer and more in the story and harsh presets).
+   The half night gives its share of the rest. A member on watch rolls `watch_notice` (`callings.watch_notices`: a
+   scout or a guard 80%, anyone else 50%): seen, the party is up and ready and the hero chooses first; else the band
+   falls on them asleep and strikes first (`fight(surprised=True)`). A camp's band asks no toll. Only camps turned
+   into rest turns are rolled; a journey's own camps on the road are not (a later step). With no order menu yet,
+   "keep watch" is still taken when camp encounters are off. **Scouting ahead** (`rules/party/scouting.py`): where a
+   journey would meet a road's creature or a wayside card, a member scouting ahead rolls `scout_ahead` (a scout or a
+   guide 70%, anyone else 40%). Spotted, it waits there (`EncounterSpotted` on the party: what, where, the road's
+   minutes, where the journey set out). The hero may go on (the `wayside` reading `go_on`, or any journey on except
+   back where they set out) and it starts as it would have; go around it (`go_around`, prompt version 14: a quarter
+   of the road's time more, at least 10 minutes); or wait, and after an hour there it moves on (`scouting.moved_on`,
+   a consequence step). The suggestions offer the three.
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.
+   **Part one built (levels, document version 34):** each member row has a `level`, the hero's less one
+   (`member_level`), set on joining, at a launch and by the version 34 upgrade (a row with one keeps it). When the
+   hero rises, `rules/party/growth.levelled` brings every member up to the new mark (`CompanionLevelled`): their
+   most health grows by the calling's table (+2 a level past the calling's own, so a level-3 fighter rises in
+   health only from level 4) and what they have rises by as much; "Dace grows with you, to level 5." In the fight a
+   member strikes 1 truer for each 3 levels above the first (`MEMBER_HIT_EVERY`). The party card shows "Lv. N".
+   **Part two built (companion paths):** at levels 3, 5, 7 and 9 a member has a pick waiting
+   (`foundation/state/member_path.py`: worked out from their level and the picks they have taken, so one joining
+   late has every earned pick waiting and nothing is stored until it is taken): +1 to hit, +2 most health (what they
+   have rises with it, unless they are down), or +1 on the checks their calling helps with (offered only to a calling
+   that helps on one). A pick is `CompanionPicked`, made on the hero's grow path as the choice
+   `member:<npc_id>:<pick>` (`rules/party/paths.py`, through `progression.spend`; no hero points and no tree
+   needed): from the party card's buttons, a suggestion card, or a reading (`LEVEL_CHOICES` carries the waiting
+   picks; the prompt's words are unchanged). `member:<npc_id>:let` lets them choose: their first leaning held for
+   that names an open pick (`LEANS_TO`), else their calling's, now and at each path level after (`choose_own`,
+   picked as they level). The fight adds the hit picks; help on a check adds the check picks. The path is a numbers
+   table in code for now; picks from the world's ability tree come with combat depth (step D).
+   **Part three built (gear handed over):** the item rule (`hand_to_member`, `take_back`, `member_slot`) hands one of
+   a carried thing to a member with the hero, as their `weapon`, `armour` or `trinket` (the hero's main hand, body
+   and ring slots, and amulets and the like): `CompanionEquipped` moves it from the pack into the member's
+   `inventory` (items and equipment, where `equipment_runtime` reads it) marked `owner: "hero"`, and the hero stops
+   wearing it if none is left in the pack. Not a gift: no memory, no bond. What the slot held goes back to the pack
+   if it was the hero's, else stays with them, put away. `CompanionGearReturned` takes the hero's back
+   ("The Club is Dace's own." refuses theirs), and a member leaving gives back everything the hero lent
+   (`CompanionLeft`; dying, in step 7, will too, and drop their own where they fall). A row with no `owner` is the
+   member's own, so no upgrade marks old rows. The fight gives a member the better of their calling's armour and
+   what they wear. On screen: "Hand to Dace" on a wearable thing in the pack, and the party card lists what each
+   wears, with "Take back" on the hero's (the loadout actions `hand` and `take_back`, with the member as `target`).
+   Not yet: gear read at the member's level and the fingerprint checks of gear-and-items.md's instances (the gear
+   lane brings both when it merges after this one), and handing over by typed words (a reading change).
+   **Part four built (the balance simulation; step 4 complete):** `scripts/rpg_party_balance.py` plays the fight rule
+   with no database: a hero of level 4 to 6 (sword and mail) against Aurelia's creature of that level, beside 0 to 3
+   members, grown (the hero's level less one, every pick a hit, mail handed over) or at level 1, 40 seeds each. The
+   gate (`test_party_balance.py`): a grown party of 1 to 3 keeps the median at 3 rounds or more (measured 5/4/3,
+   6/5/4, 8/6/5 for 1/2/3 members at levels 4/5/6), growth takes at most a round off, and never wins less. It also
+   shows that every foe strikes only the hero, so one member takes all of the party's lost health: step D's foe
+   tactics are what spread it, and its gate (no member takes most of the blows) replaces a strict test kept until
+   then. The world-wide simulation (`rpg_balance_sim`, PostgreSQL) still plays the hero without a party.
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:
    - targets: foe tactics chosen every turn, companion roles by calling, and one guard rule for both sides;
@@ -895,15 +1024,93 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
 
    Step D has its own document version.
 5. **Voice:** interjections, camp confidences, banter, pair regard and "Her or me".
+   **Part a built (document version 36):** `rules/party/pairs.py`. Each pair's regard lives in
+   `party_state.pair_regard` (keyed by their ids in order); until a deed moves it, it is their leanings'. The deeds
+   rule hands it each member's judgement of each deed they saw: +2 judged alike, -2 one approving and the other
+   objecting (a member who judged nothing moves nothing). A pair already below -40 that the next deed splits opens
+   "Her or me" (`UltimatumOpened`): three story cards (keep one, keep the other, refuse), answered as a party reading
+   with the slot `ultimatum` (`keep` or `refuse`, intent prompt version 16); the rule decides who leaves
+   (`UltimatumAnswered` and `CompanionLeft(reason="rival")`). A rest unanswered is a refusal; an ultimatum whose two
+   are no longer both in the party closes. The upgrade gives existing pairs their leanings' regard.
+   **Part b built:** `rules/party/voice.py`. With no deed's reaction, a member may interject: a pair's regard falling
+   below -20 (kind 3), arriving at their home or a place they shield, someone they shield here, a need reaching its
+   worst (kind 4); by kind, then whoever joined earliest. Each cause once (`remarked` on their row: a place once, a
+   person or need once a day, the last 20 kept). The narrator gets `member_interjection` (one speaker, one reason);
+   `PartyReacted` gains `about` and `remarked`. Kind 2 (a story decision their leanings judge) is not built.
+   **Not built: the talk turn's `MEMBER:` field.** The line writer is called before the deeds rule judges the turn,
+   so no code can know the member's reaction when the line is written. On a talk turn the reaction is committed and
+   told as the game's line ("Ines objects to what you just did.") and the member stays quiet in the answer.
+   **Part d built (banter):** a setting, `banter` ("Companion talk", off/fewer/normal/more, default normal). At a full
+   rest, or a move of an hour or more (a journey's end), with no reaction or interjection that turn, a seeded roll at
+   50% of the setting chooses the pair whose regard is furthest from even, and the narrator is told
+   `member_banter`: the two, their tone (snipe below -20, easy above 20) and the deed that last split them
+   (`party_state.pair_split`). **It rides the narration call**, as reactions do, rather than a separate camp call:
+   no added latency, and the narration's checks (quiet members, quotes by those here, claims) already hold it. Both
+   may be quoted; the hero is never quoted. A romance scene taking the occasion first waits for step 8.
+   Camp confidences need nothing new (section 7).
 6. **Their own story:** personal stories, written and authored, and the arc writer's view of them (Q-146).
+   **Built** (`rules/party/stories.py`, a step of the turn's end before witnessing). The first active member at
+   `friend` without a story gets one, one at a time across the party, never in a fight and never on a turn that noted
+   a lead or made an offer of its own. An author's comes first: a person's `personal_story` names one of the world's
+   quests, offered as theirs (`QuestOffered` with `personal_of`) even where stories are off, and never offered in
+   ordinary talk before then. Otherwise the rule notes a lead of kind `personal`, and the story job writes it from the
+   member's public profile (description, bio, wants, values, interests, unhidden goals, those they shield, through
+   `for_the_model`; never a leaning or a secret), with the ask in the data, so the story prompt's text and version are
+   unchanged. `fold_story` makes it theirs (`personal_of`), one chapter, and keeps an ending's `member:
+   "stays_behind"`. A lead whose job failed is tried again on a later day. Under way, it counts toward no limit
+   (`director.under_way`, and `accept_quest` takes one with two stories under way). Each step seen through is +5
+   (`personal_step`, inside the turn's cap); completion is +10 (`personal_story`, outside it), then they stay, a
+   hireling offers to stay without pay, or an ending's `stays_behind` sends them home with `their_story`. An author's
+   quest may say `member: "stays_behind"` on itself. The arc writer's act call is told the open story's public row
+   (`PERSONAL`) and may weave it in. **Differences from section 7:** a written story has the story package's 3 to 5
+   stages, not 2 to 4; no `PersonalStoryOpened` change was needed (the lead's kind and the quest's `personal_of`
+   carry it); the ending's Q-109 change is the package's own effects (whereabouts, standing, a quest opened), not
+   checked for presence. The relationship and past-event facts (EV-1) need nothing new: the package's facts and
+   knowledge are those.
 7. **Stakes:** death by the `mortal_wound` roll (the setting, off by default and locked on in hardcore). World Forge editor fields (`recruitable`, `leanings`,
    `personal_story`, `joins` on ways). Bundle content for Aurelia (Liora), Vesper-9 (Ines Okoro) and the starter town,
    for owner review.
+   **Part 1 built (death):** the setting `companion_deaths` ("Companions can die", off/on, default off, in the party
+   group). In hardcore it reads on whatever is kept, and turning it off is refused (`_NEVER_SPARED`). Where it is on,
+   `fight._come_round` rolls a seeded d10 named `mortal_wound` for each member down when a fight ends, shown as a die
+   ("Mortal wound · name", lives on 3+ after a win, 6+ after a flight or a loss). One who fails it dies
+   (`CompanionDied`: they leave the party as a leaver does, so what the hero lent comes back to the pack and their
+   own goes with them, and they are dead in the world). One who lives through a flight waits at the fight's place
+   (`CompanionOrdered` stay); the rest come round as before. Those with the hero and those there remember it
+   (`saw_death`, importance 5), and the dead member's open personal story closes as failed. A hardcore loss rolls
+   nothing: the campaign ends.
+   **Part 2 built (World Forge fields):** the character form (`RpgEntityPlayFields`) writes "Joins the party" (when
+   asked, only through a story, never: `recruitable`), "Their own story" (`personal_story`, a quest id), and a written
+   profile's leanings (at most three, each for or against; a character without a written profile is told the game
+   writes them in play, since a profile is kept only whole). Both fields now reach play (`lore_sections._character`,
+   `published_world_setup`), and publication checks them: `play_section_bad_recruitable` for a value the rules don't
+   know, `play_section_unknown_quest` for a story that names no quest of the world. A way's `joins` stays in the
+   quest's JSON with its other marks (no form edits ways' marks); `marks_problem` already checks it.
 8. **Romance**, a separate milestone, started only once steps 0 to 7 are built and played: romance depends on bond,
    deeds, memory, the camp call and personal stories, and building it on moving ground would make it hard to debug.
    Profile fields (`romance`, `exclusive`), affection and its caps, stages, the `romance` reading, the camp call's
    choice, scenes, learning of another romance, a partner outside the party, endings, the setting, the romance
-   upgrade. Family follows in its own note (Q-181).
+   upgrade. Family follows in its own note (Q-181). Started 2026-12-10 at the owner's word, before steps 0 to 7 were
+   played, in three parts. **Part a, built:** the setting, the profile fields (the full profile and the extension job
+   ask for them; World Forge sets them), the disposition's sore spot for a closed or taken person, the relation row's
+   affection and romance (`foundation/state/affection.py`, version 37 and its upgrade), and affection's sources and
+   caps (`rules/party/romance.py`, a consequence step after `party_deeds`). A camp conversation is read as any
+   conversation with a member at `friend`, and a flirt that lands neither way from the exchange's `manner`. Someone
+   whose profile has no `romance` yet is read as open. **Part b, built:** the stages (`interested` by itself at 20
+   and gone below it; `courting` and `committed` by the `romance` reading's `ask`, a slot of the party reading, prompt
+   `rpg.turn_intent.readings` v17, planned as the `romance` mechanic), "not yet" with its reason, the hero's `part`,
+   their ending by affection or a breaking deed, heartbreak leaving and the 30 days' wait. `interested` with no
+   ending is not a romance: falling below 20 returns it to `none` without a cooldown. A vow's "no story can exist"
+   reads the game master's stories switch and the person's `personal_story`. **Part c, built:** the camp call's choice (a pending scene, or `together` with its own scene, at a rest or
+   a journey's end, before banter; `RomanceScene`, and the scene told to the narrator as the turn's one party
+   speaker, `member_romance`), learning of another romance by witnessing (a flirt, a stage moved, a scene, seen by
+   an exclusive partner there; a `saw_romance` memory, paid once per thing), the card's line from `interested` on,
+   and what the line writer (`between_them_and_the_hero`, dialogue prompt v26) and the narrator (`member_romances`)
+   are told, in words. Two departures from the text above: jealousy's bond move is emitted by `romance_consequences`
+   (under the turn's cap, as `party_deeds` caps), because a witnessed scene is chosen after `party_deeds`; and the
+   narrator's claim check for a stage, vow or break has no rule of its own yet (the writer is told not to claim
+   one; a wording check would misread). Interjections that carry a flirt back (section 8, kind 3) are left to the
+   line writer, who is told the stage.
 
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.

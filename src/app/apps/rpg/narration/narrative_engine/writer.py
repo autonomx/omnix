@@ -198,6 +198,50 @@ def writer_payload(
         moment = request.metadata.get("moment")
         if isinstance(moment, Mapping) and moment:
             payload["moment"] = {str(key): value for key, value in moment.items()}
+        # The party's members who did not react this turn (party.md, 8): described, never quoted; the validator
+        # checks it (``quiet_member_quoted``).
+        quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
+        if quiet:
+            payload["quiet_members"] = quiet
+            payload["forbidden_rules"].append(
+                "quiet_members are the hero's companions who did not react this turn: describe them only by what the "
+                "evidence holds, and never quote them or give them words.")
+        romances = [dict(row) for row in request.metadata.get("member_romances") or () if isinstance(row, Mapping)]
+        if romances:
+            payload["member_romances"] = romances
+            payload["forbidden_rules"].append(
+                "member_romances say where a companion's romance with the hero stands: never claim a stage, a vow or "
+                "a break they do not hold.")
+        reaction = request.metadata.get("member_reaction")
+        if isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("scene"):
+            payload["member_romance"] = {"speaker_id": str(reaction["speaker_id"]), "stage": str(reaction["scene"]),
+                                         "about": str(reaction.get("about") or "")}
+            payload["forbidden_rules"].append(
+                "member_romance is a quiet romance scene between the hero and this companion, at the stage it names "
+                "(courting, together, or committed by a vow) and as its about says: write it about closeness, trust "
+                "and what is between them, never bodies; any intimacy fades to black. Give the companion one to three "
+                "short marked quotes in their own manner; the hero is described, never quoted. Add no fact, promise, "
+                "secret or stage the evidence does not hold.")
+        elif isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("with_id"):
+            payload["member_banter"] = {"speaker_id": str(reaction["speaker_id"]),
+                                        "with_id": str(reaction["with_id"]), "about": str(reaction.get("about") or "")}
+            payload["forbidden_rules"].append(
+                "member_banter is two companions talking among themselves, as its about says: give them two to four "
+                "short marked quotes between them, in their own manners, adding no fact, promise or secret the "
+                "evidence does not hold; the hero is described, never quoted.")
+        elif isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("about"):
+            payload["member_interjection"] = {"speaker_id": str(reaction["speaker_id"]),
+                                              "about": str(reaction.get("about") or "")}
+            payload["forbidden_rules"].append(
+                "member_interjection is a companion speaking up about what its about says: give them one short "
+                "marked quote about it, in their own manner, adding no fact the evidence does not hold.")
+        elif isinstance(reaction, Mapping) and reaction.get("speaker_id"):
+            payload["member_reaction"] = {"speaker_id": str(reaction["speaker_id"]),
+                                          "reaction": str(reaction.get("reaction") or "")}
+            payload["forbidden_rules"].append(
+                "member_reaction is a companion's reaction to what the hero just did, as the outcome tells it: give "
+                "them one short marked quote that approves or objects as it says, in their own manner, and nothing "
+                "more than the outcome holds.")
     revision = request.metadata.get("narrative_revision_feedback")
     if isinstance(revision, Mapping) and revision:
         payload["revision_feedback"] = dict(revision)

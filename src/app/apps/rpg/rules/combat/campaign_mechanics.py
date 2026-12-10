@@ -113,6 +113,12 @@ def instantiate_campaign_creature(
         "no_escape": definition.get("no_escape") is True,
         "recovers": float(raw_recovers if (raw_recovers := definition.get("recovers")) is not None else 1.0),
         "behaviour": clean_text(definition.get("behaviour")) or "fights",
+        # combat depth (combat.md): how it picks its prey, whether it leads, its rank and kind (enemies.md)
+        **{key: clean_text(definition.get(key)) for key in ("tactics", "rank", "creature_kind")
+           if clean_text(definition.get(key))},
+        **({"leader": True} if definition.get("leader") is True else {}),
+        **({"traits": [clean_text(trait) for trait in definition.get("traits") or () if clean_text(trait)]}
+           if definition.get("traits") else {}),
         "speaks": definition.get("speaks") is True,
         **({"rank": rank, "affixes": list(affixes)} if rank else {}),
         "status": "active",

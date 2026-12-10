@@ -1,4 +1,4 @@
-"""Version 31 (docs/rpg/design/enemies.md, step 1): where creatures live.
+"""Version 38 (docs/rpg/design/enemies.md, step 1): where creatures live.
 
 Each creature definition of the campaign gets its ``habitats`` from the words of its own name, traits and description
 (``rules/ecology.derived_habitats``: none where no word fits, so it lives anywhere, as before), no ``regions`` and no

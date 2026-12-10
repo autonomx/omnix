@@ -341,6 +341,65 @@
             "8 silver",
             "Elyra Moonroot's trust"
           ]
+        },
+        {
+          "id": "quest:the-wardens-last-patrol",
+          "title": "The Wardens' Last Patrol",
+          "tier": "side",
+          "objective": "Follow the gatewardens' last patrol for Liora, and find what they left behind",
+          "locations": [
+            "location:aurelia:arrival-grove",
+            "location:aurelia:skybridge-pass"
+          ],
+          "rewards": [
+            "Liora Fen's trust"
+          ],
+          "giver_id": "npc:liora-fen"
+        }
+      ]
+    }
+  },
+  "amend": {
+    "characters": {
+      "characters": [
+        {
+          "id": "npc:liora-fen",
+          "personal_story": "quest:the-wardens-last-patrol",
+          "profile": {
+            "bio": "The gatewardens who raised Liora vanished in the last Meridian flare, and she has walked newcomers out of Starfall Grove ever since. She counts the ones she lost more often than the ones she saved, and she would rather walk beside someone than wave them off.",
+            "temperament": {
+              "warmth": 5,
+              "caution": 2,
+              "greed": 1,
+              "candour": 4,
+              "temper": 2
+            },
+            "interests": [
+              "Earth slang",
+              "guiding a party through the wilds",
+              "old gatework"
+            ],
+            "values": [
+              "no one is left behind",
+              "say it plainly"
+            ],
+            "shields": [],
+            "manner": "dry and quick, softening the moment someone looks lost",
+            "wants": "to find her foster mother, and to keep this arrival alive while she looks",
+            "soft_spots": [
+              "joking",
+              "honest"
+            ],
+            "sore_spots": [
+              "rude"
+            ],
+            "favour_item": "",
+            "leanings": {
+              "loyalty": "for",
+              "honesty": "for",
+              "mercy": "for"
+            }
+          }
         }
       ]
     }

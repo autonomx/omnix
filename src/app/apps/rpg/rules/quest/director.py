@@ -512,9 +512,10 @@ def director_quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def under_way(row: Mapping[str, Any]) -> bool:
     """A story counted against the stories under way: active, waiting for a chapter it will resume active from (its
-    next chapter brings it back active), or a director's held one (it is taken already)."""
+    next chapter brings it back active), or a director's held one (it is taken already). A member's own story
+    counts toward none (party.md, 7)."""
     status = _s(row.get("status"))
-    return row.get("story") is True and (
+    return row.get("story") is True and not _s(row.get("personal_of")) and (
         status == "active"
         or status == "awaiting_chapter" and _s(row.get("resumes_as")) != "inactive"
         or status == "held" and _s(row.get("director")) == "player")

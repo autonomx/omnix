@@ -2170,6 +2170,81 @@
           ]
         }
       ]
+    },
+    {
+      "id": "quest:the-wardens-last-patrol",
+      "giver_id": "npc:liora-fen",
+      "steps": [
+        {
+          "id": "wardens",
+          "summary": "Hear Liora out about the gatewardens who raised her, at the Arrival Grove",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "reach",
+                  "subject": "location:aurelia:arrival-grove"
+                },
+                {
+                  "kind": "talk",
+                  "subject": "npc:liora-fen",
+                  "about": [
+                    "gatewardens",
+                    "wardens",
+                    "foster",
+                    "mother",
+                    "flare",
+                    "patrol"
+                  ]
+                }
+              ],
+              "told": "Liora unknots the warden's cord she keeps tied in her scarf and shows you the patrol mark on it: the wardens' last patrol went up the Skybridge Pass, and no one has walked it since."
+            }
+          ]
+        },
+        {
+          "id": "cairn",
+          "summary": "Search the wardens' old cairn on the Skybridge Pass",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "reach",
+                  "subject": "location:aurelia:skybridge-pass"
+                },
+                {
+                  "kind": "check",
+                  "subject": "search"
+                }
+              ],
+              "told": "Under the pass's oldest cairn, wrapped in oilcloth, is a warden's patrol log. Its last entry is written in a hand Liora would know anywhere."
+            }
+          ]
+        },
+        {
+          "id": "log",
+          "summary": "Bring Liora the wardens' patrol log",
+          "ways": [
+            {
+              "conditions": [
+                {
+                  "kind": "talk",
+                  "subject": "npc:liora-fen",
+                  "about": [
+                    "log",
+                    "patrol",
+                    "entry",
+                    "wardens",
+                    "cairn",
+                    "mother"
+                  ]
+                }
+              ],
+              "told": "Liora reads the last entry twice. The wardens went toward the flare, not away from it. She is quiet for a long while, and then she asks you to keep walking with her."
+            }
+          ]
+        }
+      ]
     }
   ],
   "fact_effects": [

@@ -51,7 +51,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "wait": ("let time pass", frozenset({""})),
     "quest": ("take on a quest offered", frozenset({"quest"})),
     "practice": ("practise a skill", frozenset({"skill"})),
-    "party": ("invite someone into the party, or part ways (parting)", frozenset({"person"})),
+    "party": ("invite someone into the party, or part ways (parting); a romance with them (romance)",
+              frozenset({"person"})),
     "order": ("give a companion a standing order", frozenset({"person"})),
     "status": ("ask how the hero stands: their health, level, what they carry, quests or skills",
                frozenset({""})),
@@ -63,7 +64,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, or boil "
                   "water clean", frozenset({""})),
     "wayside": ("deal with an encounter on the road: pay the toll a band asks, help one side of a fight here (aimed at "
-                "one of that side) or someone in trouble, stand aside, try what the situation asks, or go on your way",
+                "one of that side) or someone in trouble, stand aside, try what the situation asks, or go on your way; "
+                "or go around what a companion scouting ahead spotted",
                 frozenset({"", "person"})),
     "check": ("try something risky: persuade, intimidate, deceive, haggle, sneak, climb, pick a lock, recall "
               "lore, search, notice", frozenset({"", "person", "creature", "item", "place"})),
@@ -73,12 +75,14 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "13",
+    "rpg.turn_intent.readings", "18",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
     "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
-    "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to. "
+    "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; for an "
+    "order, whom the companion is to guard, or the foe they are to strike (\"Dace, guard Ines\", \"Ines, shoot the "
+    "archer\"). "
     "asks is true when the line asks or supposes (\"what would happen if...\", \"can I...?\") rather than does. "
     "slots hold only what the line says: quantity (a number), everything (true: all of them), wait_minutes, or "
     "until_hour (0-23) with tomorrow, rest (while, sleep or camp), status (of STATUS_TOPICS), order (of ORDERS), "
@@ -88,7 +92,16 @@ _PROMPT = prompt_template(
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
     "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill or boil, for "
     "the provision family), and hunt (true: the hero hunts or lures out a creature to fight, for the explore family; "
-    "hunting for food is provision), and wayside (pay, help, stand_aside, try or go_on, for the wayside family), and manner "
+    "hunting for food is provision), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
+    "family), "
+    "and fight_move (for an attack in a fight: close_in to step up to a foe without a blow, charge to rush it and "
+    "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing; leave it "
+    "out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "
+    "hero's answer when two companions ask them to choose between them), and romance (ask or part, for a party "
+    "reading aimed at a person: ask is the hero asking them for more between them, to court them or to make a vow "
+    "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "
+    "manner, never romance), "
+    "and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "
@@ -158,18 +171,21 @@ def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -
     from app.apps.rpg.rules.player.progression import ATTRIBUTES
     from app.apps.rpg.rules.player.services import service_choices
 
+    from app.apps.rpg.rules.party.paths import choices as member_choices
+
     player = _d(_sections.player_state_of(simulation))
     state = _d(document.get("state"))
     tree = _d(state.get("ability_tree"))
+    members = member_choices(simulation)  # a member's waiting pick (party.md, 5)
     if not growth_tree.is_growth_tree(tree):
-        return []
+        return members
     offered: list[str] = []
     if int(player.get("unspent_points") or 0) > 0:
         known = {_s(item) for item in _l(_d(state.get("ability_state")).get("unlocked"))}
         offered += [f"skill:{skill_id}" for skill_id in sorted(_d(player.get("skills")))]
         offered += [f"ability:{ability_id}" for ability_id in growth_tree.abilities(tree) if ability_id not in known]
         offered += [f"attribute:{name}" for name in ATTRIBUTES]
-    return [*offered, *service_choices(document)]
+    return [*offered, *service_choices(document), *members]
 
 
 def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
@@ -241,9 +257,9 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
                 continue
             reason = f"check:{check}"
         second = _s(row.get("second_target_id"))
-        allowed = {"person", "creature"} if family == "ability" else {"person"}
+        allowed = {"person", "creature"} if family in {"ability", "order"} else {"person"}
         if second and (kinds.get(second) not in allowed or second not in here):
-            second = ""  # a receiver, seller or buyer is someone here; an ability's, the foe it is aimed at
+            second = ""  # a receiver, seller or buyer is someone here; an ability's or an order's, the foe it names
         try:
             confidence = max(0.0, min(1.0, float(row.get("confidence") or 0)))
         except (TypeError, ValueError):

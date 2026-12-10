@@ -1,8 +1,8 @@
-"""Version 32 (docs/rpg/design/enemies.md, step 2): how common creatures are, their company, and sites' kinds.
+"""Version 39 (docs/rpg/design/enemies.md, step 2): how common creatures are, their company, and sites' kinds.
 
 Each creature definition gets an ``encounter_weight`` of 6 (common), the ``group`` its words, behaviour and kind
 tell (``rules/ecology.derived_group``; the kind its words name, as a new campaign's launch reads it, since kinds come
-at version 33) and no ``companions``. Each site the game master invented gets its ``kind`` from
+at version 40) and no ``companions``. Each site the game master invented gets its ``kind`` from
 the words of its theme, else its name (none where no word fits), and its place and rooms the atlas's word for it in
 their ground. Rooms already built keep their creature (``creature_id``), met as before; a site is not rebuilt. Only
 the campaign's own copy of its world is read.

@@ -20,8 +20,10 @@ from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.session.turn.planning import plan_action
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 
-# Each written as a normal of its family, so a fight here meets it as it is (no rank rolled: enemies.md, 8).
+# Written as a normal of its family, so a fight here meets it as it is (no rank rolled: enemies.md, 8); fearless, so
+# it fights to the end and these tests read its experience and drops (combat.md, part 2: morale).
 RAT = {"definition_id": "creature:rat", "name": "Rat", "rank": "normal", "level": 1, "hp": 3, "defense": 1, "damage_min": 1,
+       "behaviour": "fearless",
        "damage_max": 1, "xp_value": 90, "loot": [{"item_id": "item:tail", "chance": 1.0, "quantity": 2}]}
 # A foe the hero cannot hurt and who barely hurts back: a fight that goes on.
 TROLL = {"definition_id": "creature:troll", "name": "Troll", "rank": "normal", "level": 3, "hp": 400, "defense": 45, "damage_min": 1,

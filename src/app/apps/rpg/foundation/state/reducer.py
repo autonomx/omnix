@@ -16,13 +16,28 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
 
+from .bond import HISTORY_KEPT, tier
+from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
+from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
     CombatantHpChanged,
     CombatStarted,
     CombatEnded,
+    CompanionFlagged,
     CompanionJoined,
+    CompanionKindChanged,
+    CompanionDied,
     CompanionLeft,
+    CompanionPaid,
+    CompanionWageMissed,
     CompanionOrdered,
+    PartyReacted,
+    PairRegardChanged,
+    UltimatumAnswered,
+    UltimatumOpened,
+    PersonFinished,
+    YieldedSettled,
+    CompanionReturned,
     ExperienceGained,
     HpChanged,
     ItemAdded,
@@ -38,6 +53,12 @@ from .changes import (
     EffectGained,
     Foraged,
     MaximumsChanged,
+    CompanionEquipped,
+    CompanionGearReturned,
+    CompanionLevelled,
+    CompanionPicked,
+    EncounterSpotted,
+    MemberNeedsChanged,
     NeedsChanged,
     NeedsSet,
     WaterskinChanged,
@@ -49,6 +70,7 @@ from .changes import (
     FactEffectsAdded,
     PersonDeepened,
     PersonProfiled,
+    ProfileExtended,
     AskMade,
     AskMet,
     AskGranted,
@@ -156,6 +178,10 @@ from .changes import (
     PointsSpent,
     LocalMapEntered,
     RegardChanged,
+    AffectionChanged,
+    RomanceEnded,
+    RomanceScene,
+    RomanceStageChanged,
     RevisionRestored,
     ResourcesChanged,
     WhereaboutsChanged,
@@ -165,6 +191,19 @@ from .changes import (
 JsonPatch = list[dict[str, Any]]
 TRADE_LEDGER_KEPT = 50
 NEED_MOST = 100  # a need never rises past this (rules/survival.py SURVIVAL_MAX)
+# A member's needs in words on the party card, at survival's warning and critical points (rules/survival.py)
+_MEMBER_NEED_WORDS = (("hunger", "hungry", "starving"), ("thirst", "thirsty", "parched"), ("fatigue", "weary", "exhausted"))
+
+
+def member_need_words(row: dict) -> list[str]:
+    """How a member's body stands in words (party.md, 4), never numbers: hungry or starving, thirsty or parched,
+    weary or exhausted."""
+    needs = row.get("needs") if isinstance(row.get("needs"), dict) else {}
+    words = []
+    for need, warned, worst in _MEMBER_NEED_WORDS:
+        value = int(needs.get(need) or 0)
+        words += [worst] if value >= 85 else [warned] if value >= 60 else []
+    return words
 WATERSKIN_ITEM = "item:waterskin"  # the game's waterskin (rules/survival.py reads these)
 WATERSKIN_HOLDS = 5  # draughts a waterskin holds
 DIALOGUE_EXCHANGES_KEPT = 8
@@ -305,6 +344,34 @@ def _put(items: list[dict[str, Any]], stack: dict[str, Any]) -> None:
             items[index] = _counted(item, _quantity(item) + _quantity(stack))
             return
     items.append(stack)
+
+
+def _member_row(writer: _Writer, npc_id: str) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+    """The party, its rows (copies) and the member's own row among them; refused when they are not in it."""
+    party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+    companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+    row = next((row for row in companions if row.get("npc_id") == npc_id), None)
+    if row is None:
+        raise ChangeRejected(f"{npc_id} is not in the party")
+    return party, companions, row
+
+
+def _d_inventory(row: dict[str, Any]) -> dict[str, Any]:
+    inventory = row.get("inventory")
+    return dict(inventory) if isinstance(inventory, dict) else {}
+
+
+def _member_gear(row: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """A member's things (copies) and what they wear, slot to item id (party.md, 5)."""
+    inventory = _d_inventory(row)
+    held = [dict(item) for item in inventory.get("items") or () if isinstance(item, dict)]
+    worn = {str(slot): str(item_id) for slot, item_id in (inventory.get("equipment") or {}).items() if item_id} \
+        if isinstance(inventory.get("equipment"), dict) else {}
+    return held, worn
+
+
+def _unowned(item: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in item.items() if key != "owner"}
 
 
 def _ground(writer: _Writer, location_id: str) -> list[dict[str, Any]]:
@@ -562,10 +629,22 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(("simulation_state", "checks"), {"last": record, "history": [*history, record][-CHECKS_KEPT:]})
     elif isinstance(change, RegardChanged):
         kept = writer.get(("simulation_state", "relationship_state", change.npc_id))
-        kept = dict(kept) if isinstance(kept, dict) else {}
+        # a row first written gets the romance's defaults, as the romance upgrade gives an older one (party.md, 10)
+        kept = dict(kept) if isinstance(kept, dict) else {"affection": 0, "romance": romance_default()}
         trust = max(-100, min(100, int(kept.get("trust") or kept.get("score") or 0) + change.delta))
-        writer.set(("simulation_state", "relationship_state", change.npc_id), {**kept, "trust": trust})
-        _show_regard(writer, change.name or change.npc_id, trust)
+        # The last moves, newest last, for the party tab to say why (party.md, 2): the relation row's own.
+        moved = {"delta": change.delta, "reason": change.reason, "deed": change.deed, "leaning": change.leaning,
+                 "tick": int(writer.get(("simulation_state", "tick")) or 0)}
+        history = [row for row in kept.get("history") or () if isinstance(row, dict)]
+        writer.set(("simulation_state", "relationship_state", change.npc_id),
+                   {**kept, "trust": trust, "history": [*history, moved][-HISTORY_KEPT:]})
+        member = any(isinstance(row, dict) and row.get("npc_id") == change.npc_id
+                     for row in writer.get(_PLAYER + ("party_state", "companions")) or ())
+        _show_regard(writer, change.name or change.npc_id, trust, member=member)
+        if member:
+            _show_party(writer)  # a member's tier, as the card words it
+    elif isinstance(change, (AffectionChanged, RomanceStageChanged, RomanceScene, RomanceEnded)):
+        _romance(writer, change)
     elif isinstance(change, WhereaboutsChanged):
         for person in change.people:  # the npcs section's index: where each is, doing what
             kept = writer.get(("simulation_state", "npc_index", person.npc_id))
@@ -643,6 +722,102 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         for need in ("hunger", "thirst", "fatigue"):
             survival[need] = max(0, min(NEED_MOST, int(survival.get(need) or 0) + getattr(change, need)))
         writer.set(("simulation_state", "survival"), survival)
+    elif isinstance(change, CompanionLevelled):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+
+        def grown(row: dict) -> dict:
+            rise = change.max_hp - int(row.get("max_hp") or change.max_hp)
+            return {**row, "level": change.level, "max_hp": change.max_hp,
+                    "hp": max(0, min(change.max_hp, int(row.get("hp") or 0) + max(0, rise)))}
+
+        party["companions"] = [grown(row) if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
+    elif isinstance(change, CompanionEquipped):
+        party, companions, row = _member_row(writer, change.npc_id)
+        held, worn = _member_gear(row)
+        if any(_key(item) == change.item_id for item in held):
+            raise ChangeRejected(f"{change.npc_id} already holds {change.item_id}")
+        pack = _items(writer)
+        taken = _take(pack, change.item_id, 1)
+        before = worn.pop(change.slot, None)
+        old = next((item for item in held if _key(item) == before), None) if before else None
+        if old is not None and old.get("owner") == "hero":  # the hero's goes back; their own stays, put away
+            held.remove(old)
+            _put(pack, _unowned(old))
+        held.append({**taken, "owner": "hero"})
+        worn[change.slot] = change.item_id
+        row["inventory"] = {**_d_inventory(row), "items": held, "equipment": worn}
+        if not any(_key(item) == change.item_id for item in pack):  # the hero no longer wears what left the pack
+            hero_worn = dict(writer.get(_STORE + ("equipment",)) or {})
+            for slot in [slot for slot, item_id in hero_worn.items() if item_id == change.item_id]:
+                hero_worn.pop(slot)
+                _show_worn(writer, slot, "")
+            writer.set(_STORE + ("equipment",), hero_worn)
+        _write_items(writer, pack)
+        party["companions"] = companions
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
+    elif isinstance(change, CompanionGearReturned):
+        party, companions, row = _member_row(writer, change.npc_id)
+        held, worn = _member_gear(row)
+        item_id = worn.pop(change.slot, None)
+        if not item_id:
+            raise ChangeRejected(f"{change.npc_id} wears nothing as {change.slot}")
+        item = next((item for item in held if _key(item) == item_id), None)
+        if item is not None and item.get("owner") == "hero":
+            held.remove(item)
+            pack = _items(writer)
+            _put(pack, _unowned(item))
+            _write_items(writer, pack)
+        row["inventory"] = {**_d_inventory(row), "items": held, "equipment": worn}
+        party["companions"] = companions
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
+    elif isinstance(change, CompanionPicked):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
+        if row is None:
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+        if change.level not in picks_waiting(row):
+            raise ChangeRejected(f"{change.npc_id} has no pick waiting at level {change.level}")
+        row["picks"] = [*picks_taken(row), {"level": change.level, "pick": change.pick}]
+        if change.pick == "health":
+            row["max_hp"] = int(row.get("max_hp") or 1) + PICK_HEALTH
+            if int(row.get("hp") or 0) > 0:  # one down comes round as the fight says, not by learning
+                row["hp"] = int(row["hp"]) + PICK_HEALTH
+        if change.by == "them":
+            row["choose_own"] = True
+        party["companions"] = companions
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
+    elif isinstance(change, EncounterSpotted):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if change.place:
+            party["spotted"] = {"place": change.place, "foe": change.foe, "card_id": change.card_id,
+                                "what": change.what, "minutes": change.minutes, "at": change.at,
+                                "came_from": change.came_from}
+        else:
+            party.pop("spotted", None)
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, MemberNeedsChanged):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+
+        def fed(row: dict) -> dict:
+            needs = row.get("needs") if isinstance(row.get("needs"), dict) else {}
+            return {**row, "needs": {need: max(0, min(NEED_MOST, int(needs.get(need) or 0) + getattr(change, need)))
+                                     for need in ("hunger", "thirst", "fatigue")}}
+
+        party["companions"] = [fed(row) if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, NeedsSet):
         survival = dict(writer.get(("simulation_state", "survival")) or {})
         for need, most in (("hunger", change.hunger_at_most), ("thirst", change.thirst_at_most)):
@@ -767,7 +942,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not isinstance(person, dict) or person.get("light") is not True:
             raise ChangeRejected(f"{change.npc_id} is no light person")
         writer.set(_WORLD + ("npcs", change.npc_id), {key: value for key, value in person.items() if key != "light"})
-    elif isinstance(change, (PersonProfiled, AskMade, AskMet, AskGranted, AskClosed)):
+    elif isinstance(change, (PersonProfiled, ProfileExtended, AskMade, AskMet, AskGranted, AskClosed)):
         _people_terms(writer, change)
     elif isinstance(change, (MannerLanded, ThreatAnswered, ConversationEnded)):
         _people_mood(writer, change)
@@ -804,25 +979,133 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         companions = [dict(row) for row in party.get("companions") or ()]
         if any(row.get("npc_id") == change.npc_id for row in companions):
             raise ChangeRejected(f"{change.npc_id} is already in the party")
-        if len(companions) >= int(party.get("max_size") or 3):
+        if sum(1 for row in companions if not row.get("waiting_at")) >= change.limit:  # active only (party.md, 3)
             raise ChangeRejected("the party is full")
-        companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": 100,
-                           "max_hp": 100, "status": "active", "follow_mode": "following_player"})
-        writer.set(_PLAYER + ("party_state",), {**party, "companions": companions, "max_size": party.get("max_size", 3)})
-        _show_party(writer)
-    elif isinstance(change, CompanionLeft):
-        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
-        companions = [dict(row) for row in party.get("companions") or () if row.get("npc_id") != change.npc_id]
+        companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": change.max_hp,
+                           "max_hp": change.max_hp, "level": change.level, "status": "active", "follow_mode": "following_player",
+                           "kind": change.kind, "wage": change.wage if change.kind == "hireling" else 0,
+                           "joined_for": change.joined_for, "joined_at": change.joined_at,
+                           "warned_at": 0, "offer_made": False})
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
         _show_party(writer)
+    elif isinstance(change, CompanionDied):
+        person = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(person, dict) or person.get("dead") is True:
+            raise ChangeRejected(f"{change.npc_id} is no living person of the world")
+        _leave_party(writer, change.npc_id)
+        writer.set(_WORLD + ("npcs", change.npc_id), {**person, "dead": True})
+        _show_dead(writer, str(person.get("name") or change.name))
+    elif isinstance(change, CompanionLeft):
+        _leave_party(writer, change.npc_id)
+    elif isinstance(change, (CompanionPaid, CompanionWageMissed)):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+        paid = isinstance(change, CompanionPaid)
+        party["companions"] = [{**row, "paid_day": change.day if paid else row.get("paid_day", 0),
+                                "unpaid_days": 0 if paid else int(row.get("unpaid_days") or 0) + 1}
+                               if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, (CompanionFlagged, CompanionKindChanged)):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+        if isinstance(change, CompanionKindChanged):
+            flags: dict[str, Any] = {"kind": change.kind, "offer_made": False,
+                                     **({"wage": 0} if change.kind == "companion" else {})}
+        else:
+            flags = {**({"warned_at": change.warned_at} if change.warned_at is not None else {}),
+                     **({"warned_at": 0} if change.unwarned else {}),
+                     **({"offer_made": change.offer_made} if change.offer_made is not None else {})}
+        party["companions"] = [{**row, **flags} if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
+    elif isinstance(change, PairRegardChanged):  # two members' regard for each other (party.md, 8)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if change.first >= change.second:
+            raise ChangeRejected("a pair is named in order")
+        party["pair_regard"] = {**dict(party.get("pair_regard") or {}), f"{change.first}|{change.second}": change.regard}
+        if change.delta < 0 and change.deed:  # the last deed that split them, for their banter
+            party["pair_split"] = {**dict(party.get("pair_split") or {}), f"{change.first}|{change.second}": change.deed}
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, UltimatumOpened):  # "Her or me" (party.md, 8)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if party.get("ultimatum"):
+            raise ChangeRejected("an ultimatum is already open")
+        party["ultimatum"] = {"npc_id": change.npc_id, "rival_id": change.rival_id, "deed": change.deed,
+                              "opened_at": change.opened_at}
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, UltimatumAnswered):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if not party.pop("ultimatum", None):
+            raise ChangeRejected("no ultimatum is open")
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, PartyReacted):  # the turn's one reaction, or none (party.md, 2 and 8)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        party.pop("reaction", None)
+        if change.npc_id and change.scene:  # a romance scene with the hero (party.md, 10)
+            party["reaction"] = {"npc_id": change.npc_id, "scene": change.scene, "about": change.about}
+        elif change.npc_id and change.with_id:  # two members talking among themselves (party.md, 8)
+            party["reaction"] = {"npc_id": change.npc_id, "with_id": change.with_id, "about": change.about}
+        elif change.npc_id and change.about:  # an interjection (party.md, 8)
+            party["reaction"] = {"npc_id": change.npc_id, "about": change.about}
+        elif change.npc_id:
+            party["reaction"] = {"npc_id": change.npc_id, "deed": change.deed, "approves": change.approves}
+        if change.npc_id and change.remarked:  # its cause, spoken of once: the last 20 kept
+            party["companions"] = [
+                {**row, "remarked": [*[key for key in row.get("remarked") or () if key != change.remarked],
+                                     change.remarked][-20:]}
+                if isinstance(row, dict) and row.get("npc_id") == change.npc_id else row
+                for row in party.get("companions") or ()]
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, PersonFinished):  # a person who yielded, killed (party.md, 2, Q-182)
+        person = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(person, dict) or person.get("dead") is True:
+            raise ChangeRejected(f"{change.npc_id} is no living person of the world")
+        writer.set(_WORLD + ("npcs", change.npc_id), {**person, "dead": True})
+        _show_dead(writer, str(person.get("name") or change.name))
+    elif isinstance(change, YieldedSettled):  # finished or let go, once (Q-182)
+        combat = dict(writer.get(("simulation_state", "combat_state")) or {})
+        settled = dict(combat.get("settled") or {})
+        if change.npc_id in settled:
+            raise ChangeRejected(f"{change.npc_id} was already finished or let go")
+        settled[change.npc_id] = "finished" if change.finished else "spared"
+        writer.set(("simulation_state", "combat_state"), {**combat, "settled": settled})
     elif isinstance(change, CompanionOrdered):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
         if not any(row.get("npc_id") == change.npc_id for row in companions):
             raise ChangeRejected(f"{change.npc_id} is not in the party")
-        party["companions"] = [{**row, "orders": change.order, "stance": change.stance or row.get("stance", "")}
-                               if row.get("npc_id") == change.npc_id else row for row in companions]
+        waits = ({"waiting_at": change.waiting_at, "waiting_since": change.since}
+                 if change.stance == "stay" and change.waiting_at else {})  # left waiting there (party.md, 3)
+
+        def ordered(row: dict) -> dict:
+            if change.stance == "strike":  # one turn's target; the standing order stays (party.md, 3)
+                kept = {key: value for key, value in row.items() if key != "strike_at"}
+                return {**kept, "strike_at": change.target} if change.target else kept
+            kept = {key: value for key, value in row.items() if key != "guards"}
+            guards = {"guards": change.target} if change.stance == "guard" and change.target else {}
+            return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits, **guards}
+
+        party["companions"] = [ordered(row) if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)
+        if waits:
+            _show_party(writer)
+    elif isinstance(change, CompanionReturned):  # a waiting member comes with the hero again (party.md, 3)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
+        if row is None or not row.get("waiting_at"):
+            raise ChangeRejected(f"{change.npc_id} is not waiting")
+        if sum(1 for other in companions if not other.get("waiting_at")) >= change.limit:
+            raise ChangeRejected("the party is full")
+        party["companions"] = [{**{key: value for key, value in other.items() if key not in {"waiting_at", "waiting_since"}},
+                                "orders": "follow", "stance": "follow"} if other is row else other
+                               for other in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, DialogueExchanged):
         exchanges = [dict(row) for row in writer.get(("simulation_state", "dialogue", "exchanges", change.npc_id)) or ()
                      if isinstance(row, dict)]
@@ -1468,6 +1751,13 @@ def _people_terms(writer: _Writer, change: Any) -> None:
             raise ChangeRejected(f"{change.npc_id} already has a profile")
         writer.set(_PROFILES + (change.npc_id,), {**dict(change.profile), "provenance": change.provenance})
         return
+    if isinstance(change, ProfileExtended):  # beside the profile: the author's profile stays the world's own
+        held = writer.get(_PROFILES + (change.npc_id,))
+        held = dict(held) if isinstance(held, dict) else {}
+        if set(change.fields) & set(held):
+            raise ChangeRejected(f"{change.npc_id}'s profile has {sorted(set(change.fields) & set(held))} already")
+        writer.set(_PROFILES + (change.npc_id,), {**held, **dict(change.fields)})
+        return
     if isinstance(change, AskMade):
         if isinstance(writer.get(_ASKS + (change.ask_id,)), dict):
             raise ChangeRejected(f"ask {change.ask_id} already made")
@@ -1606,22 +1896,135 @@ def _show_party(writer: _Writer) -> None:
     if not isinstance(writer.get(("state",)), dict):
         return
     companions = [row for row in writer.get(_PLAYER + ("party_state", "companions")) or () if isinstance(row, dict)]
+    relations = writer.get(("simulation_state", "relationship_state"))
+    relations = relations if isinstance(relations, dict) else {}
+
+    def trust(npc_id: str) -> int:
+        row = relations.get(npc_id)
+        return int((row.get("trust") or row.get("score") or 0) if isinstance(row, dict) else 0)
+
+    places = writer.get(_WORLD + ("locations",))
+    places = places if isinstance(places, dict) else {}
+
+    def place(location_id: str) -> str:
+        row = places.get(location_id)
+        return str((row.get("name") if isinstance(row, dict) else "") or location_id)
+
+    # A member's bond in words, never the number (party.md, 2, Q-164), a hireling's offer to stay unpaid, and where
+    # one told to wait is waiting (party.md, 3).
     writer.set(("state", "party"), [
         {"npc_id": str(row.get("npc_id") or ""), "name": str(row.get("name") or row.get("npc_id") or ""),
          "class": str(row.get("role") or "companion"), "role": str(row.get("role") or "companion"),
-         "hp": row.get("hp"), "max_hp": row.get("max_hp")} for row in companions])
+         "hp": row.get("hp"), "max_hp": row.get("max_hp"), "kind": str(row.get("kind") or "companion"),
+         **({"level": int(row["level"])} if row.get("level") else {}),
+         "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
+         "offer": row.get("offer_made") is True,
+         **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {}),
+         **({"body": words} if (words := member_need_words(row)) else {}),
+         **({"path": [pick["pick"] for pick in taken]} if (taken := picks_taken(row)) else {}),
+         **({"learn": len(waiting)} if (waiting := picks_waiting(row)) else {}),
+         **({"choose_own": True} if row.get("choose_own") is True else {}),
+         **({"gear": gear} if (gear := _gear_shown(row)) else {}),
+         **({"romance": words} if (words := _romance_shown(writer, relations, str(row.get("npc_id") or ""))) else {})}
+        for row in companions])
 
 
-def _show_regard(writer: _Writer, name: str, trust: int) -> None:
-    """The play screen's relationships list: the person's standing with the hero, as the sheet words it."""
+def _romance_shown(writer: _Writer, relations: dict[str, Any], npc_id: str) -> str:
+    """A member's romance with the hero, for their card (party.md, 10): its stage in words, and from ``interested``
+    on, whether they'd want to be the only one (the author's or the profile's ``exclusive``; no value is yes), so the
+    hero knows before courting. Nothing at no stage."""
+    stage = romance_held(relations.get(npc_id)).get("stage")
+    if stage not in STAGE_WORDS:
+        return ""
+    authored = writer.get(_WORLD + ("npcs", npc_id, "profile"))
+    held = writer.get(("simulation_state", "npc_profiles", npc_id))
+    exclusive = next((row.get("exclusive") for row in (authored, held)
+                      if isinstance(row, dict) and isinstance(row.get("exclusive"), bool)), True)
+    return f"{STAGE_WORDS[stage]}. " + ("They'd want to be the only one." if exclusive
+                                       else "They don't ask to be the only one.")
+
+
+def _gear_shown(row: dict[str, Any]) -> list[dict[str, Any]]:
+    """What a member wears, for their card: the slot, the name, and whether it is the hero's (party.md, 5)."""
+    held, worn = _member_gear(row)
+    names = {_key(item): item for item in held}
+    return [{"slot": slot, "name": str(names.get(item_id, {}).get("name") or item_id),
+             "lent": names.get(item_id, {}).get("owner") == "hero"} for slot, item_id in sorted(worn.items())]
+
+
+def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False) -> None:
+    """The play screen's relationships list: the person's standing with the hero, as the sheet words it; a member's
+    by their bond's tier, with the number hidden (party.md, 2)."""
     rows = writer.get(("state", "relationships"))
     if not isinstance(writer.get(("state",)), dict):
         return
     rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
     stance = "Friendly" if trust >= 50 else "Hostile" if trust <= -50 else "Wary" if trust < 0 else "Neutral"
-    entry = {"name": name, "stance": stance, "score": trust}
+    entry = ({"name": name, "stance": tier(trust).capitalize(), "member": True} if member
+             else {"name": name, "stance": stance, "score": trust})
     rows = [entry if row.get("name") == name else row for row in rows]
     writer.set(("state", "relationships"), rows if entry in rows else [*rows, entry])
+
+
+def _leave_party(writer: _Writer, npc_id: str) -> None:
+    """A member gone from the party (``CompanionLeft``, ``CompanionDied``): what the hero lent goes back into the pack,
+    their own goes with them (party.md, 5), and their standing is shown as anyone's, with its number."""
+    party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+    gone = next((dict(row) for row in party.get("companions") or () if row.get("npc_id") == npc_id), {})
+    lent = [item for item in _member_gear(gone)[0] if item.get("owner") == "hero"] if gone else []
+    if lent:
+        pack = _items(writer)
+        for item in lent:
+            _put(pack, _unowned(item))
+        _write_items(writer, pack)
+    companions = [dict(row) for row in party.get("companions") or () if row.get("npc_id") != npc_id]
+    writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
+    _show_party(writer)
+    kept = writer.get(("simulation_state", "relationship_state", npc_id))
+    if gone and isinstance(kept, dict):
+        _show_regard(writer, str(gone.get("name") or npc_id), int(kept.get("trust") or kept.get("score") or 0))
+
+
+def _romance(writer: _Writer, change: Any) -> None:
+    """Affection and a romance with the hero, on the person's relation row beside their trust (party.md, 10): a row
+    first written here gets the defaults, as the romance upgrade gives an older one."""
+    path = ("simulation_state", "relationship_state", change.npc_id)
+    kept = writer.get(path)
+    kept = dict(kept) if isinstance(kept, dict) else {"trust": 0, "history": []}
+    affection = affection_held(kept)
+    romance = romance_held(kept)
+    if isinstance(change, AffectionChanged):
+        affection = max(0, min(AFFECTION_MOST, affection + change.delta))
+        today = romance.get("today") if isinstance(romance.get("today"), dict) else {}
+        if today.get("day") != change.day:
+            today = {"day": change.day, "gained": 0, "sources": []}
+        romance["today"] = {"day": change.day, "gained": int(today.get("gained") or 0) + max(0, change.delta),
+                            "sources": list(dict.fromkeys([*(today.get("sources") or ()), change.reason]))}
+        moved = {"delta": change.delta, "reason": change.reason, "day": change.day}
+    elif isinstance(change, RomanceStageChanged):
+        romance.update(stage=change.stage, since=change.day)
+        moved = {"stage": change.stage, "day": change.day}
+    elif isinstance(change, RomanceScene):  # the stage's scene is had: none is pending until the next stage
+        romance["scene"] = change.stage
+        moved = {"scene": change.stage, "day": change.day}
+    else:
+        romance.update(stage="none", since=change.day, until=change.until)
+        moved = {"ended": change.by, "reason": change.reason, "day": change.day}
+    romance["history"] = [*romance["history"], moved][-ROMANCE_KEPT:]
+    writer.set(path, {**kept, "affection": affection, "romance": romance})
+    if any(isinstance(row, dict) and row.get("npc_id") == change.npc_id
+           for row in writer.get(_PLAYER + ("party_state", "companions")) or ()):
+        _show_party(writer)  # a member's card says where a romance stands (party.md, 10)
+
+
+def _show_dead(writer: _Writer, name: str) -> None:
+    """The relationships list: a person the hero killed is shown dead, without a standing (Q-182)."""
+    rows = writer.get(("state", "relationships"))
+    if not isinstance(rows, list) or not any(isinstance(row, dict) and row.get("name") == name for row in rows):
+        return
+    writer.set(("state", "relationships"), [{"name": name, "stance": "Dead", "dead": True}
+                                            if isinstance(row, dict) and row.get("name") == name else row
+                                            for row in rows])
 
 
 def _show_worn(writer: _Writer, slot: str, name: str) -> None:

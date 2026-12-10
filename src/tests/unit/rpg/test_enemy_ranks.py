@@ -1,6 +1,6 @@
 """Ranks, affixes, champions and an encounter's experience (docs/rpg/design/enemies.md, step 4): a rank's part of the
 range and its numbers, the seeded rolls, what a rank changes of fleeing, the champion's roll, name and record, the
-experience an encounter pays, and the version-34 upgrade."""
+experience an encounter pays, and the version-41 upgrade."""
 from __future__ import annotations
 
 import copy

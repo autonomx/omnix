@@ -81,7 +81,7 @@ STORY_LIMITS = Limits()
 SETS_MOST, EFFECTS_MOST = 6, 3
 _PUBLIC_KEYS = ("quest_id", "id", "title", "objective", "description", "premise", "status", "giver_id", "offered_by",
                 "tier", "story", "archived", "reward", "rewards", "chapter", "accepted_at_minute", "offered_at_minute",
-                "ended_at_minute", "awaiting_since_minute", "places", "giver_name", "director", "sealed")
+                "ended_at_minute", "awaiting_since_minute", "places", "giver_name", "director", "sealed", "personal_of")
 
 
 def generation_on(simulation: Mapping[str, Any]) -> bool:
@@ -729,12 +729,13 @@ def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] 
     return None
 
 
-def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False
+def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False, personal: bool = False
              ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The endings, tried in order (the last has no ``when``: there is always one), and their fact effects, each
     of which holds when its ending is the one taken. ``act``: a story thread's act, whose endings may also move prices,
     close a seller, give an offer free, add a place's line, close a quest, move a pressure, and set the thread's
-    ground (main-story.md, 2b and 4)."""
+    ground (main-story.md, 2b and 4). ``personal``: a member's own story, whose ending may say they stay behind
+    (``member``, party.md, 7)."""
     fewest, most = package.limits.endings
     if not fewest <= len(rows) <= most:
         raise _Refused(f"a story has {fewest} to {most} endings")
@@ -752,7 +753,8 @@ def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False
                         **({"when": package.when(row.get("when"))} if not last else {}),
                         **({"told": _text(row.get("told"))} if _s(row.get("told")) else {}),
                         **({"sets": package.sets(row.get("sets"))} if _l(row.get("sets")) else {}),
-                        **({"ground": ground} if act and ground is not None else {})})
+                        **({"ground": ground} if act and ground is not None else {}),
+                        **({"member": "stays_behind"} if personal and _s(row.get("member")) == "stays_behind" else {})})
         when = {ending_fact(package.quest_id): key}
         _most(package, _l(row.get("effects")), EFFECTS_MOST, "effects an ending")
         for effect in map(_d, _l(row.get("effects"))[:EFFECTS_MOST]):
@@ -837,7 +839,8 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     entries = _entries(package, raw)
     keeper = package.ref(raw.get("keeper"), "person")
     giver = _s(lead.get("npc_id"))
-    chapters = max(1, min(MAX_CHAPTERS, int(raw.get("chapters") or 1)))
+    personal = _s(lead.get("kind")) == "personal"  # a member's own story (party.md, 7): one chapter, theirs
+    chapters = 1 if personal else max(1, min(MAX_CHAPTERS, int(raw.get("chapters") or 1)))
     stages = _stages(package, _rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")), chapter=1)
     reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
     if not 0 <= reveal < len(stages):
@@ -846,7 +849,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     if not opposition:
         raise _Refused("someone works against the hero")
     knowledge = _knowledge(package, _l(raw.get("knowledge")), truth)
-    endings, effects = _endings(package, _l(raw.get("endings")))
+    endings, effects = _endings(package, _l(raw.get("endings")), personal=personal)
     if chapters == 1:
         _endings_reachable(quest_id, stages, opposition, endings)
     fail_when = package.when(raw.get("fail_when")) if _d(raw.get("fail_when")) else {}
@@ -876,6 +879,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     row = {"title": title, "objective": stages[0]["summary"], "description": _text(raw.get("premise")),
            "premise": _text(raw.get("premise")), "stakes": _text(raw.get("stakes")), "giver_id": giver,
            "giver_name": _s(_d(people.get(giver)).get("name")), "tier": "side", "story": True, "lead_id": lead_id,
+           **({"personal_of": giver} if personal else {}),
            "lead_topic": _s(lead.get("topic")), "added_at_minute": now, "chapter": 1, "chapters": chapters,
            "steps": stages, "reveal_stage": reveal, "keeper_id": keeper, "truth": truth, "endings": endings,
            **({"fail_when": fail_when} if fail_when else {}), "locations": places,

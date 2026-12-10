@@ -164,7 +164,8 @@ def changes_between(before_document: Mapping[str, Any], after_document: Mapping[
     party_after = {companion.npc_id: companion for companion in after.party.companions}
     for npc_id, companion in party_after.items():
         if npc_id not in party_before:
-            changes.append(CompanionJoined(npc_id=npc_id, name=companion.name or npc_id, role=companion.role or "companion"))
+            changes.append(CompanionJoined(npc_id=npc_id, name=companion.name or npc_id, role=companion.role or "companion",
+                                           limit=max(3, len(party_after)), max_hp=max(1, companion.max_hp or 100)))
     for npc_id in sorted(party_before - set(party_after)):
         changes.append(CompanionLeft(npc_id=npc_id))
     changes.extend(_combat_changes(before, after))
@@ -181,14 +182,21 @@ CHANGE_SECTIONS: dict[str, str] = {
     "needs_set": "survival", "body_clocked": "survival", "attributes_worn": "survival", "effect_gained": "survival",
     "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
-    "companion_left": "party", "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
+    "companion_left": "party", "companion_died": "party", "companion_paid": "party", "companion_wage_missed": "party",
+    "companion_flagged": "party", "companion_kind_changed": "party", "party_reacted": "party",
+    "pair_regard_changed": "party", "ultimatum_opened": "party", "ultimatum_answered": "party",
+    "person_finished": "world", "yielded_settled": "combat", "companion_returned": "party",
+    "member_needs_changed": "party", "encounter_spotted": "party", "companion_levelled": "party", "companion_picked": "party",
+    "companion_equipped": "party", "companion_gear_returned": "party",
+    "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",
     "dialogue_exchanged": "npcs", "hero_name_heard": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",
     "combat_advanced": "combat", "companion_hp_changed": "party", "level_reached": "player",
     "defeat_recorded": "player", "campaign_ended": "meta", "whereabouts_changed": "npcs",
-    "regard_changed": "npcs", "resources_changed": "player", "ability_used": "player", "hotbar_changed": "player", "interaction_recorded": "interactions", "interactions_replayed": "interactions",
+    "regard_changed": "npcs", "affection_changed": "npcs", "romance_stage_changed": "npcs",
+    "romance_ended": "npcs", "romance_scene": "npcs", "resources_changed": "player", "ability_used": "player", "hotbar_changed": "player", "interaction_recorded": "interactions", "interactions_replayed": "interactions",
     "lifecycle_recorded": "interactions", "interaction_presented": "interactions",
     "check_resolved": "player", "points_spent": "player", "points_refunded": "player",
     "augment_installed": "player", "augment_removed": "player", "revision_restored": "meta",
@@ -206,7 +214,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "fact_effects_added": "world",
     # A town's made people (population.md): the world's rows, and a light person made full.
     "population_folded": "world", "person_deepened": "world",
-    "person_profiled": "npcs", "ask_made": "npcs", "ask_met": "npcs", "ask_granted": "npcs", "ask_closed": "npcs",
+    "person_profiled": "npcs", "profile_extended": "npcs", "ask_made": "npcs", "ask_met": "npcs", "ask_granted": "npcs", "ask_closed": "npcs",
     "manner_landed": "npcs", "threat_answered": "npcs", "conversation_ended": "npcs",
     # Wayside encounters (encounters.md, Q-86 to Q-90): the region's deck and the encounter are the world's.
     "wayside_card_added": "world", "encounter_opened": "world", "encounter_advanced": "world",

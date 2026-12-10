@@ -81,8 +81,9 @@ def _difficulty(record: Mapping[str, Any], kind: str) -> int:
 
 
 def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id: str) -> tuple[list[dict[str, Any]], str]:
-    """What the roll adds, term by term (``rules/rolls.py``): the skill, the attribute, the situation, and what the
-    hero's body takes (conditions, fatigue; a load on the body's checks, armour on sneaking, Q-185)."""
+    """What the roll adds, term by term (``rules/rolls.py``): the skill, the attribute, the situation, what the
+    hero's body takes (conditions, fatigue; a load on the body's checks, armour on sneaking, Q-185), and the party's
+    help (party.md, 3)."""
     player = _d(_sections.player_state_of(simulation))
     attribute = _RESTS_ON[kind]
     skills = _d(player.get("skills"))
@@ -94,7 +95,10 @@ def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
         trust = int(_d(_d(simulation.get("relationship_state")).get(target_id)).get("trust") or 0)
         terms.append(rolls.term("Trusts you" if trust >= 50 else "Wary of you", 2 if trust >= 50 else -2 if trust < 0 else 0))
-    return [*terms, *rolls.check_body_terms(simulation, kind)], skill
+    from app.apps.rpg.rules.party.callings import help_terms
+
+    # the members with the hero whose calling fits the check, and one scouting ahead (party.md, 3)
+    return [*terms, *rolls.check_body_terms(simulation, kind), *help_terms(simulation, kind, target_id)], skill
 
 
 def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id: str) -> tuple[int, str]:
@@ -142,6 +146,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
                 "deceive": (f"{name} believes you completely.", f"{name} believes you.",
                             f"{name} believes you, for now.", f"{name} sees through the lie.")}[kind]
         line = said[("strong", "success", "cost", "failure").index(band)]
+        if kind == "persuade" and delta > 0 and target_id in routines.companions(simulation):
+            delta = 0  # a member gives anyway (Q-138): persuading them is no way to bond (party.md, 2)
         return ([regard(target_id, delta, f"{kind}:{band}")] if delta else []), [line], 0
     if kind in {"persuade", "intimidate", "deceive"}:  # a creature that speaks, talked to (encounters.md)
         return [], [f"The {name} gives way." if won else f"The {name} is not swayed."], 0

@@ -230,7 +230,7 @@ describe('rpg UI state', () => {
               context: { location_label: 'Rusty Flagon Tavern' },
             },
             player: { name: 'Mira Vale', reputation: { label: 'Trusted', score: 61 } },
-            relationships: [{ name: 'Bran', stance: 'Ally', score: 82 }],
+            relationships: [{ name: 'Bran', stance: 'Ally', score: 82 }, { name: 'Dov', stance: 'Friend', member: true }, { name: 'Lio', stance: 'Dead', dead: true }],
             encounter: { status: 'active', title: 'Road encounter', enemies: [{ name: 'Lookout' }] },
           },
         },
@@ -247,6 +247,8 @@ describe('rpg UI state', () => {
     expect(rows.Temperature).toBe('7C');
     expect(rows.Reputation).toBeUndefined();
     expect(state.npcRelationships[0]).toEqual({ name: 'Bran', stance: 'Ally', score: 82 });
+    expect(state.npcRelationships[1]).toMatchObject({ name: 'Dov', stance: 'Friend', member: true });  // a member's number is not shown (party.md, 2)
+    expect(state.npcRelationships[2]).toMatchObject({ name: 'Lio', stance: 'Dead', dead: true });  // finished (Q-182)
   });
 
   it('derives player rail content from live session state when available', () => {
@@ -274,7 +276,9 @@ describe('rpg UI state', () => {
               equipment: [{ name: 'Shortbow', slot: 'weapon' }],
               inventory: { items: [{ name: 'Ration', quantity: 3 }] },
             },
-            party: [{ name: 'Bran', role: 'Innkeeper', level: 2, hp: 18, max_hp: 22 }],
+            party: [{ name: 'Bran', role: 'Innkeeper', level: 2, hp: 18, max_hp: 22 },
+              { name: 'Dov', role: 'guide', hp: 20, max_hp: 20, kind: 'hireling', wage: 30, bond: 'friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' },
+              { name: 'Kit', role: 'scout', hp: 0, max_hp: 12, body: ['hungry', 'weary'] }],
             quests: [{ title: 'Find the Quarry Trail', objective: 'Ask Bran about the old quarry road.', status: 'active' }],
           },
           // The needs as the view carries them; an older climate copy beside them is not read.
@@ -304,6 +308,11 @@ describe('rpg UI state', () => {
       { label: 'Mana', value: '8 / 20', percent: 40, tone: 'mana' },
     ]);
     expect(state.partyMembers[0]).toMatchObject({ avatar: 'B', name: 'Bran', role: 'Lv. 2 Innkeeper', hp: '18 / 22', percent: 82 });
+    expect(state.partyMembers[0].wage).toBeUndefined();
+    expect(state.partyMembers[1]).toMatchObject({ name: 'Dov', wage: '3 silver a day', bond: 'Friend', offer: true, waiting: 'Mill', romance: 'Courting you. They\'d want to be the only one.' });
+    expect(state.partyMembers[2]).toMatchObject({ name: 'Kit', down: true, body: 'Hungry, weary' });  // party.md, 4
+    expect(state.partyMembers[1].down).toBeUndefined();
+    expect(state.partyMembers[0].bond).toBeUndefined();
     expect(state.activeQuests[0]).toMatchObject({ title: 'Find the Quarry Trail', detail: 'Ask Bran about the old quarry road.' });
     expect(state.inventoryItems[0]).toMatchObject({ label: 'Ration', count: '3' });
     expect(state.survival).toMatchObject({ source: 'live', status: 'Critical', warnings: [] });

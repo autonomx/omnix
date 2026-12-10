@@ -577,7 +577,7 @@ weakness or call allies), `no_escape`, wounds kept when left, never breaking.
 - **Authored loot stays.** A creature's written `loot` list is kept, and its kind's table adds to it.
 - **People** beaten in a fight still yield and give nothing (combat.md). This plan doesn't change that (Q-196).
 
-**As built (step 5):** a kind's parts are made for every bestiary creature at launch, by the upgrade (v35) and by a
+**As built (step 5):** a kind's parts are made for every bestiary creature at launch, by the upgrade (v42) and by a
 designed creature's invention. The first part also has a `fine` (uncommon) and a `flawless` (rare) grade; a champion
 leaves a fine one for certain and may leave a flawless one, and a boss leaves a flawless one. Coin is a purse change
 (`reason` `loot`), scaled by the group factor; parts are not, since each creature leaves its own. A drop is rolled by
@@ -839,7 +839,7 @@ affix, a group member, a context or a drop that the log doesn't have.
 - **A designed type** is refused, on every path, where the author forbids designs or its region keeps all the kinds it
   may; a direction's type is the region where the hero stands, whatever the model names.
 - **One passing by** keeps a swift affix's initiative but never strikes first, so the hero may let it pass.
-- **Coin** is paid by the level the creature was met at, and its rank. **The v32 upgrade** groups a creature by its
+- **Coin** is paid by the level the creature was met at, and its rank. **The v39 upgrade** groups a creature by its
   kind (or the kind its words name), as a new campaign's launch does.
 
 **As built (review, round 2):**
@@ -857,7 +857,8 @@ affix, a group member, a context or a drop that the log doesn't have.
 **A document version for each step that changes the stored shape.** The steps ship apart, and a campaign already at
 one step's version would never run an upgrade added to it later (party.md). So each step brings its own version and
 its own upgrade in `session/upgrades/`, numbered from the current version (30) in the order they ship, interleaved
-with the party's steps:
+with the party's steps. As merged after the party's versions 31 to 37, steps 1 to 5 are versions 38 to 42 (habitats
+38, site ecology 39, kinds and levels 40, ranks 41, loot, bosses and the bestiary 42):
 
 | Step (section 18) | Stored shape it adds | Its upgrade |
 |---|---|---|

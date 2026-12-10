@@ -105,6 +105,11 @@ def gain(simulation: Mapping[str, Any], amount: int) -> tuple[list[StateChange],
             max_hp_gain=risen * growth["hp"], max_stamina_gain=risen * growth["stamina"],
             max_mana_gain=risen * growth["mana"]))
         lines += [f"You reach level {level}, and gain {points} points to spend ({waiting} waiting).", GROWTH_HINT]
+        from app.apps.rpg.rules.party.growth import levelled
+
+        grown, said = levelled(simulation, level)  # the members follow, one level behind (party.md, 5)
+        changes += grown
+        lines += said
     return changes, lines
 
 
@@ -248,6 +253,10 @@ def spend(document: Mapping[str, Any], choice: str) -> Growth:
     tree, player, _state = _sheet(document)
     kind, _, value = _s(choice).partition(":")
     value = value.strip()
+    if kind == "member":  # a member's pick on their companion path (party.md, 5)
+        from app.apps.rpg.rules.party.paths import pick
+
+        return pick(_d(_sections.simulation_state_of(document)), value)
     if not _tree.is_growth_tree(tree):
         return Growth([], ["Your growth tree is not ready yet."], refused=True)
     if kind == "skill":

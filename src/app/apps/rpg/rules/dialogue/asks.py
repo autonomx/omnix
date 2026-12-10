@@ -46,11 +46,12 @@ def _rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Whether the person is gone from the world: no longer among its people, or taken nowhere by the latest move of
-    a beat or the game master (``routines.beat_moves``). The engine has no death of a named person."""
+    """Whether the person is gone from the world: no longer among its people, dead (finished by the hero, Q-182), or
+    taken nowhere by the latest move of a beat or the game master (``routines.beat_moves``)."""
     from app.apps.rpg.rules import routines
 
-    if npc_id not in _d(_d(_sections.world_model_of(simulation)).get("npcs")):
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    if npc_id not in people or _d(people.get(npc_id)).get("dead") is True:
         return True
     moved = routines.beat_moves(simulation).get(npc_id)
     return moved is not None and moved == ("", "")
@@ -137,8 +138,8 @@ def stale_for(simulation: Mapping[str, Any], npc_id: str = "", subject: str = ""
 def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mapping[str, Any], *,
          revision: int) -> list[StateChange]:
     """A new ask on ``subject`` (``rules/dialogue/disposition.Subject``), after the close of any old one on it that
-    lapsed: one subject never has two open rows. A fact's ask lapses at the end of its day; a way's lasts while its
-    way is open."""
+    lapsed: one subject never has two open rows. A fact's ask and an ask to join lapse at the end of their day; a way's
+    lasts while its way is open."""
     from app.apps.rpg.rules import routines
 
     now = routines.clock(simulation)
@@ -146,7 +147,7 @@ def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mappin
     return [*stale_for(simulation, npc_id, subject.subject),
             AskMade(ask_id=ask_id_for(revision, npc_id, subject.subject), npc_id=npc_id, subject=subject.subject,
                     kind=subject.kind, about=subject.about[:300], ways=dict(terms), made_at=now,
-                    expires_at=end_of_day if subject.kind == "fact" else None)]
+                    expires_at=end_of_day if subject.kind in {"fact", "recruit"} else None)]
 
 
 def describe(row: Mapping[str, Any]) -> str:

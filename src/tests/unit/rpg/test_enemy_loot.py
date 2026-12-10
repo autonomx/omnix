@@ -1,6 +1,6 @@
 """Drops, bosses and the bestiary (docs/rpg/design/enemies.md, step 5): a kind's drop definitions and what a rank
 leaves, a boss's phase, entrance and wounds kept where it stands, a region's master gone and its region calm, what the
-bestiary learns and shows, and the version-35 upgrade."""
+bestiary learns and shows, and the version-42 upgrade."""
 from __future__ import annotations
 
 import copy

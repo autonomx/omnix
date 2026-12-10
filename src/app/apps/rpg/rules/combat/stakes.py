@@ -47,11 +47,13 @@ def healing(simulation_state: dict[str, Any], actor_id: str, amount: int) -> int
 
 
 def _party(simulation_state: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """The hero and the companions with them, as stored (read only)."""
+    """The hero and the companions with them (not those told to wait elsewhere: party.md, 3), as stored (read only)."""
+    from app.apps.rpg.rules.party.members import active_members
+
     player = safe_dict(_sections.player_state_of(simulation_state))
     members: list[tuple[str, dict[str, Any]]] = [("player", player)]
-    for companion in safe_list(safe_dict(_sections.party_state_of(player)).get("companions")):
-        if isinstance(companion, dict) and safe_str(companion.get("npc_id")):
+    for companion in active_members(simulation_state):
+        if safe_str(companion.get("npc_id")):
             members.append((safe_str(companion.get("npc_id")), companion))
     return members
 

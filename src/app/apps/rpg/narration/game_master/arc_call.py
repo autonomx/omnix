@@ -345,6 +345,21 @@ def _wanted(document: Mapping[str, Any], thread_id: str, job: str, revision: int
     return row
 
 
+def _personal(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """A companion's own story under way (party.md, 7), which the act may weave in: its public row only."""
+    from app.apps.rpg.rules.party.stories import open_story
+    from app.apps.rpg.rules.quest.story import public_row
+
+    quest = open_story(simulation)
+    shown = public_row(quest) if quest is not None and _s(quest.get("status")) != "held" else None
+    if not shown:
+        return {}
+    return {"PERSONAL": {"ask": "A companion's own story is under way: the act may weave it in (one of its people or "
+                                "places, or its giver), but never decides its outcome.",
+                         "giver": _s(quest.get("giver_name")) or _s(quest.get("personal_of")),
+                         "title": _s(shown.get("title")), "premise": _s(shown.get("premise") or shown.get("description"))}}
+
+
 def write_act(session_id: str, document: Mapping[str, Any], thread_id: str, revision: int) -> dict[str, Any]:
     """The next act a thread waits for, as a ``gm_arc_act`` proposal (or ``gm_arc_start`` for a forming premise)."""
     simulation = _d(_sections.simulation_state_of(document))
@@ -356,7 +371,7 @@ def write_act(session_id: str, document: Mapping[str, Any], thread_id: str, revi
     replacing = act <= _threads.act_number(row)
     data = {"THREAD": {**thread_view(simulation, row, act=act), **_last_refused(row)}, "OTHERS": _others(simulation, thread_id),
             "GIVERS": _givers(simulation, row),
-            "DIRECTIONS": _directions(simulation),
+            "DIRECTIONS": _directions(simulation), **_personal(simulation),
             **({"REPLACING": "the act before this one was closed by other events (see the record's last "
                              "interruption): write a replacement with the same number, from what changed"}
                if replacing else {})}

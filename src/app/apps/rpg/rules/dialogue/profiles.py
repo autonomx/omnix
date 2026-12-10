@@ -23,6 +23,14 @@ TRAITS = ("warmth", "caution", "greed", "candour", "temper")
 PLAIN = 3  # a trait no profile gives yet
 BIO_MOST, LINE_MOST, PHRASE_MOST, LISTED_MOST = 600, 200, 60, 3
 SPOTS = tuple(manner for manner in MANNERS if manner != "plain")  # soft and sore spots (section 4, version 2)
+# What a member judges the hero's deeds by (party.md, 2): a closed list the rules read, each held for or against, at
+# most three. Values stay talk-only; leanings are never told to a writer by name.
+LEANINGS = ("mercy", "honesty", "law", "freedom", "gain", "loyalty", "daring", "caution")
+STANCES = ("for", "against")
+# Whether a person is open to a romance with the hero (party.md, 10): open, closed (never) or taken (a partner already).
+# Authors set it, else the profile writer proposes it; the player never changes it. With no value yet, a person is open.
+ROMANCE = ("open", "closed", "taken")
+CLOSED_TO = frozenset({"closed", "taken"})
 # What each trait at its ends says of a person, for the card and the line's writer: never a number (Q-134).
 _WORDS = {
     "warmth": ("Cold to strangers.", "Slow to warm to strangers.", "", "Easy with strangers.", "Open and warm."),
@@ -47,10 +55,21 @@ class Profile:
     soft_spots: tuple[str, ...] = ()
     sore_spots: tuple[str, ...] = ()
     favour_item: str = ""
+    leanings: tuple[tuple[str, str], ...] = ()  # (leaning, "for" or "against"), at most three
+    leanings_known: bool = False  # written (even as none), so no extension asks for them (party.md, State)
+    romance: str = ""  # open, closed or taken; empty when no one has written it yet (read as open)
+    exclusive: bool | None = None  # whether they'd want to be the only one; no value is exclusive (Q-179)
     known: bool = False
 
     def trait(self, name: str) -> int:
         return int(self.temperament.get(name, PLAIN))
+
+
+def leanings_from(value: Any) -> tuple[tuple[str, str], ...]:
+    """Leanings as the rules keep them: ``{"law": "for", "mercy": "against"}``, names from the closed list only, each
+    for or against, at most three (the first ones written)."""
+    found = [(name, _s(stance).strip().casefold()) for name, stance in _d(value).items()]
+    return tuple((name, stance) for name, stance in found if name in LEANINGS and stance in STANCES)[:LISTED_MOST]
 
 
 def _texts(value: Any, most: int = LISTED_MOST, length: int = PHRASE_MOST) -> tuple[str, ...]:
@@ -67,7 +86,25 @@ def _profile_from(raw: Mapping[str, Any]) -> Profile:
         soft_spots=tuple(spot for spot in _texts(raw.get("soft_spots")) if spot in SPOTS),
         sore_spots=tuple(spot for spot in _texts(raw.get("sore_spots")) if spot in SPOTS
                          and spot not in _texts(raw.get("soft_spots"))),  # a spot is soft or sore, never both
-        favour_item=_s(raw.get("favour_item")), known=True)
+        favour_item=_s(raw.get("favour_item")), leanings=leanings_from(raw.get("leanings")),
+        leanings_known=isinstance(raw.get("leanings"), Mapping), romance=romance_from(raw.get("romance")),
+        exclusive=raw.get("exclusive") if isinstance(raw.get("exclusive"), bool) else None, known=True)
+
+
+def romance_from(value: Any) -> str:
+    """A profile's ``romance`` as the rules keep it: one of the three values, else none written."""
+    text = _s(value).strip().casefold()
+    return text if text in ROMANCE else ""
+
+
+def open_to_romance(profile: Profile) -> bool:
+    """Whether a romance with the hero can grow (party.md, 10): not closed, not taken."""
+    return profile.romance not in CLOSED_TO
+
+
+def is_exclusive(profile: Profile) -> bool:
+    """Whether they'd want to be the only one: the profile's own value, else yes (Q-179)."""
+    return profile.exclusive is not False
 
 
 def _first_goal(world: Mapping[str, Any], npc_id: str) -> str:
@@ -88,8 +125,13 @@ def authored_profile(simulation: Mapping[str, Any], npc_id: str) -> Mapping[str,
 
 def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
     """Who ``npc_id`` is, as the rules read them: the world's own profile, else the one come into the campaign, else
-    every trait at 3 (``known`` false). A made person's want comes with their goals when it has none."""
-    raw = authored_profile(simulation, npc_id) or _d(_d(_sections.npc_profiles_of(simulation)).get(npc_id))
+    every trait at 3 (``known`` false). A made person's want comes with their goals when it has none. Fields a
+    profile was written without come from its extension in the campaign (``ProfileExtended``); the author's own
+    values always win."""
+    held = _d(_d(_sections.npc_profiles_of(simulation)).get(npc_id))
+    raw = authored_profile(simulation, npc_id) or held
+    if _d(raw.get("temperament")):  # an extension's fields, for those the profile has none of
+        raw = {**raw, **{key: held[key] for key in EXTENDED if key not in raw and key in held}}
     profile = _profile_from(raw) if _d(raw.get("temperament")) else Profile()
     if not profile.wants:
         wanted = _first_goal(_d(_sections.world_model_of(simulation)), npc_id)
@@ -131,13 +173,76 @@ def checked_profile(raw: Mapping[str, Any], world: Mapping[str, Any], secrets: l
     return as_record(profile), ""
 
 
+EXTENDED = ("leanings", "romance", "exclusive")  # the fields a profile may be extended by once written (party.md, State)
+
+
+def missing_fields(profile: Profile) -> tuple[str, ...]:
+    """The fields the rules read that a written profile has none of: its leanings; whether it is open to romance,
+    and with it whether they'd want to be the only one (asked only together: an author who set ``romance`` and no
+    ``exclusive`` meant the default)."""
+    if not profile.known:
+        return ()
+    return (*(() if profile.leanings_known else ("leanings",)),
+            *(() if profile.romance else ("romance", *(() if profile.exclusive is not None else ("exclusive",)))))
+
+
+def wants_extension(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a person with a profile was written without a field the rules now read (their leanings, whether
+    they're open to romance): an older profile, or an author's who set none. Asked of the writer once, as a
+    ``profile_extension``."""
+    return bool(missing_fields(profile_of(simulation, npc_id)))
+
+
+def checked_extension(raw: Mapping[str, Any], wanted: tuple[str, ...] = EXTENDED) -> tuple[dict[str, Any], str]:
+    """An extension's answer as the world may keep it, for the ``wanted`` fields: leanings from the closed list, each
+    for or against, at most three (none is an answer too); romance one of open, closed or taken; exclusive a plain
+    true or false, else left out (no value is exclusive). Or the reason it may not."""
+    fields: dict[str, Any] = {}
+    if "leanings" in wanted:
+        if not isinstance(raw.get("leanings"), Mapping):
+            return {}, "no leanings"
+        fields["leanings"] = dict(leanings_from(raw.get("leanings")))
+    if "romance" in wanted:
+        if not romance_from(raw.get("romance")):
+            return {}, "romance is not open, closed or taken"
+        fields["romance"] = romance_from(raw.get("romance"))
+    if "exclusive" in wanted and isinstance(raw.get("exclusive"), bool):
+        fields["exclusive"] = raw["exclusive"]
+    return fields, ""
+
+
+def fold_profile_extension(document: Mapping[str, Any], payload: Mapping[str, Any]):
+    """The fields a person's profile was written without, from the world's store, into the campaign once
+    (``profile_extension``): refused for one not of the world, with no profile, or whose profile has them already
+    (an author's values always win)."""
+    from app.apps.rpg.foundation.state.changes import ProfileExtended
+    from app.apps.rpg.foundation.state.proposals import Folded, refused
+
+    simulation = _d(_sections.simulation_state_of(document))
+    npc_id = _s(payload.get("npc_id"))
+    if npc_id not in _d(_d(_sections.world_model_of(simulation)).get("npcs")) \
+            and npc_id not in _d(_sections.npc_index_of(simulation)):
+        return refused(f"no person {npc_id}")
+    if not has_profile(simulation, npc_id):
+        return refused(f"{npc_id} has no profile to extend")
+    wanted = missing_fields(profile_of(simulation, npc_id))
+    if not wanted:
+        return refused(f"{npc_id}'s profile has every field an extension gives")
+    fields, reason = checked_extension(_d(payload.get("fields")), wanted)
+    if reason:
+        return refused(reason)
+    return Folded([ProfileExtended(npc_id=npc_id, fields=fields)])
+
+
 def as_record(profile: Profile) -> dict[str, Any]:
     """A profile as a campaign or the world's store keeps it."""
     return {key: value for key, value in {
         "bio": profile.bio, "temperament": dict(profile.temperament), "interests": list(profile.interests),
         "values": list(profile.values), "shields": list(profile.shields), "manner": profile.manner,
         "wants": profile.wants, "soft_spots": list(profile.soft_spots), "sore_spots": list(profile.sore_spots),
-        "favour_item": profile.favour_item}.items() if value}
+        "favour_item": profile.favour_item, "romance": profile.romance}.items() if value} | (
+            {"leanings": dict(profile.leanings)} if profile.leanings_known else {}) | (  # none, once asked, is kept
+            {"exclusive": profile.exclusive} if profile.exclusive is not None else {})
 
 
 def in_words(profile: Profile) -> str:
@@ -187,5 +292,7 @@ def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any])
     return Folded([PersonProfiled(npc_id=npc_id, profile=profile, provenance="generated")])
 
 
-__all__ = ["LISTED_MOST", "PLAIN", "SPOTS", "TRAITS", "Profile", "as_record", "authored_profile", "checked_profile",
-           "fold_person_profile", "has_profile", "in_words", "profile_of", "told"]
+__all__ = ["CLOSED_TO", "EXTENDED", "LEANINGS", "LISTED_MOST", "PLAIN", "ROMANCE", "SPOTS", "STANCES", "TRAITS", "Profile",
+           "as_record", "authored_profile", "checked_extension", "checked_profile", "fold_person_profile",
+           "fold_profile_extension", "has_profile", "in_words", "is_exclusive", "leanings_from", "missing_fields",
+           "open_to_romance", "profile_of", "romance_from", "told", "wants_extension"]

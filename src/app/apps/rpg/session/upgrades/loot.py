@@ -1,4 +1,4 @@
-"""Version 35 (docs/rpg/design/enemies.md, step 5): drops, bosses and the bestiary.
+"""Version 42 (docs/rpg/design/enemies.md, step 5): drops, bosses and the bestiary.
 
 Every creature definition gets its drop definitions (``rules/loot.drop_definitions``), written beside the world's
 items in ``world_model.item_definitions`` with origin ``drop``; a definition already there is kept. Wounds a boss was

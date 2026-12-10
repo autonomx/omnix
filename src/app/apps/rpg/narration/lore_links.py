@@ -81,12 +81,48 @@ def taken_quotes() -> tuple[tuple[str, str], ...]:
     return quotes
 
 
+def quiet_members(simulation: Mapping[str, Any]) -> list[str]:
+    """The party's members who may not be quoted this turn (party.md, 8): every one but the member whose reaction the
+    turn committed. They may still be described, by what the turn committed."""
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    reaction = _d(party.get("reaction"))
+    speaking = {_s(reaction.get("npc_id")), _s(reaction.get("with_id"))}  # banter: the two talking
+    return sorted({_s(_d(row).get("npc_id")) for row in _l(party.get("companions"))} - speaking - {""})
+
+
+def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """The member whose reaction the turn committed, for the narrator to phrase as their marked quote (party.md, 8):
+    who, and whether they approve or object; never the leaning or the number behind it. Empty on a quiet turn."""
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    reaction = _d(party.get("reaction"))
+    speaker = _s(reaction.get("npc_id"))
+    if not speaker:
+        return {}
+    if _s(reaction.get("scene")):  # a romance scene with the hero (party.md, 10): the stage, never a number
+        return {"speaker_id": speaker, "scene": _s(reaction.get("scene")), "about": _s(reaction.get("about"))}
+    if _s(reaction.get("with_id")):  # banter: the two talking, and how
+        return {"speaker_id": speaker, "with_id": _s(reaction.get("with_id")), "about": _s(reaction.get("about"))}
+    if _s(reaction.get("about")):  # an interjection: what gives them cause, never the trigger's rule
+        return {"speaker_id": speaker, "about": _s(reaction.get("about"))}
+    return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}
+
+
+def member_romances(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Where each member's romance with the hero stands, in words (party.md, 10), for the narrator: no number, and no
+    stage, vow or break beyond it."""
+    from app.apps.rpg.rules.party.romance import told
+
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    rows = [(_s(_d(row).get("npc_id")), told(simulation, _s(_d(row).get("npc_id")))) for row in _l(party.get("companions"))]
+    return [{"npc_id": npc_id, "between_them": words} for npc_id, words in rows if npc_id and words]
+
+
 def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
-    """Who may be quoted in the narration: those in the scene and those the hero has spoken with; a quote marked to
-    anyone else is read in the narrator's voice."""
+    """Who may be quoted in the narration: those in the scene and those the hero has spoken with, but the party's
+    quiet members; a quote marked to anyone else is read in the narrator's voice."""
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     spoken = _d(_d(simulation.get("dialogue")).get("exchanges"))
-    return sorted({str(npc_id) for npc_id in [*present, *spoken] if npc_id})
+    return sorted({str(npc_id) for npc_id in [*present, *spoken] if npc_id} - set(quiet_members(simulation)))
 
 
 def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
@@ -308,5 +344,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

@@ -24,7 +24,7 @@ from app.apps.rpg.session.turn.request import TurnRequest
 from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
-from app.apps.rpg.session.turn.body import body_said, body_step, lived_through
+from app.apps.rpg.session.turn.body import body_said, body_step, lived_through, members_said
 from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -38,7 +38,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "check": "skill_check",
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
-                "wayside": "wayside_encounter"}
+                "wayside": "wayside_encounter", "romance": "romance"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -47,7 +47,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "hotbar": "loadout",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
-           "wayside": "encounter"}
+           "wayside": "encounter", "romance": "social"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -133,13 +133,26 @@ def turn_consequences(document: dict[str, Any],
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
     (rules/arc/turn.py, main-story.md); what people asked of the hero, met, granted or closed (rules/dialogue/asks.py,
-    real-people.md); last, what the world's people saw the hero do,
-    and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md). First of all, the wayside
+    real-people.md); story recruits who join or leave the party with their quests (rules/party/join.py, party.md);
+    what the world's people saw the hero do,
+    and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md); last, what the deeds the
+    members saw did to their bond (rules/party/deeds.py, party.md, 2), and to affection (rules/party/romance.py,
+    party.md, 10). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
-    strangers who leave the world are gone before anyone remembers anything."""
+    strangers who leave the world are gone before anyone remembers anything; then those who yielded in a fight won and
+    were not finished, let go (rules/combat/yielded.py, Q-182); members past a lowered party size left waiting
+    (rules/party/waiting.py); then an ask to join that the turn met
+    (rules/party/join.py), so the quests see who joined."""
     from app.apps.rpg.rules.arc.turn import arc_turn
+    from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
+    from app.apps.rpg.rules.party.deeds import party_deeds
+    from app.apps.rpg.rules.party.join import join_consequences, recruits_met
+    from app.apps.rpg.rules.party.romance import romance_consequences
+    from app.apps.rpg.rules.party.scouting import moved_on
+    from app.apps.rpg.rules.party.stories import personal_stories
+    from app.apps.rpg.rules.party.waiting import overflow
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
@@ -157,6 +170,15 @@ def turn_consequences(document: dict[str, Any],
     held_before = {fact: row for fact, row in world_facts(_d(_sections.simulation_state_of(document))).items()
                    if fact not in written_first}
     for step in (lambda simulation: settle_wayside(simulation, applied),
+                 # those who yielded in the fight won, let go by a turn that did something else (Q-182)
+                 lambda simulation: let_go(simulation, applied),
+                 # a party size lowered below those travelling: the last to join wait here (party.md, 3)
+                 lambda simulation: overflow(simulation, applied),
+                 # what a scout spotted on the road moves on while the hero waits, or is left behind (party.md, 3)
+                 lambda simulation: moved_on(simulation, applied),
+                 # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
+                 # so a step that wants a companion sees them (party.md, 1)
+                 lambda simulation: recruits_met(simulation, applied),
                  lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
@@ -175,7 +197,15 @@ def turn_consequences(document: dict[str, Any],
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the
                  # last step that can end a quest, so it sees every step done and quest ended this turn
                  lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision),
-                 lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), [])):
+                 # the party (party.md, 1): a story recruit, a story recruit's quest ended
+                 lambda simulation: join_consequences(simulation, [*applied, *changes]),
+                 # a member's own story (party.md, 7): its steps and ending for their bond, or opened at friend
+                 lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
+                 lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
+                 # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
+                 lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
+                 # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
+                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision)):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)
@@ -238,7 +268,7 @@ def run_planned_turn(
     if minutes:  # the world moves on only when time passed
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id)
         document, _ = reduce(document, tick_changes)
-    seen = [*lived.lines, *body_said(session, document), *seen]
+    seen = [*lived.lines, *body_said(session, document), *members_said(session, document), *seen]
     applied = [*folded.changes, *resolution.changes, *lived.changes, *tick_changes]
     quested: list[StateChange] = []
     quest_lines: list[str] = []
@@ -504,23 +534,30 @@ def _load(ctx: Any, *, fold: bool = True) -> dict[str, Any]:
     return fold_at_load(ctx.session_id, session) if fold else session
 
 
-_LOADOUT = {"use": "use_item", "equip": "equip", "drop": "drop", "unequip": "unequip"}
+_LOADOUT = {"use": "use_item", "equip": "equip", "drop": "drop", "unequip": "unequip",
+            "hand": "equip", "take_back": "unequip"}  # a member's gear: the item rule's (party.md, 5)
 
 
 def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A pack action from the play screen's loadout (use, equip, take off, drop) as a turn: the item rule's, its
     lines the game's own (no model call); what the rule refuses refuses the request, with no turn taken."""
-    from app.apps.rpg.rules.interactions.items import drop_item, equip_item, item_by_name, unequip_item, use_item
+    from app.apps.rpg.rules.interactions.items import (
+        drop_item, equip_item, hand_to_member, item_by_name, take_back, unequip_item, use_item,
+    )
     from app.apps.rpg.session.turn.resolution import Resolution
 
-    mechanic = _LOADOUT[_s(action.get("action"))]
-    rule = {"use_item": use_item, "equip": equip_item, "drop": drop_item, "unequip": unequip_item}[mechanic]
+    verb, member = _s(action.get("action")), _s(action.get("target"))
+    mechanic = _LOADOUT[verb]
+    rule = {"use": use_item, "equip": equip_item, "drop": drop_item, "unequip": unequip_item,
+            "hand": lambda simulation, item_id: hand_to_member(simulation, item_id, member),
+            "take_back": lambda simulation, item_id: take_back(simulation, item_id, member)}[verb]
     simulation = _d(_sections.simulation_state_of(session))
     if mechanic == "use_item" and _d(_sections.combat_state_of(simulation)).get("active") is True:
         return {"ok": False, "error": "loadout_in_a_fight", "status_code": 409,
                 "detail": "In a fight, say what you use: the others act after it."}
     # The panel names the stack it shows (its id, or its name as shown), never a line to read.
-    item_id = _s(action.get("item_id")) or item_by_name(simulation, _s(action.get("item_name")))
+    item_id = _s(action.get("item_id")) or (_s(action.get("item_name")) if verb == "take_back"  # the member's
+                                             else item_by_name(simulation, _s(action.get("item_name"))))
     outcome = rule(simulation, item_id)
     if outcome.refused:
         return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": " ".join(outcome.lines)}
