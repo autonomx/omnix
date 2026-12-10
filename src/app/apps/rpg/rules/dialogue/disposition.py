@@ -124,6 +124,11 @@ def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
     return int(relation.get("trust") or relation.get("score") or 0)
 
 
+def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
+    """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
+    return _trust(simulation, npc_id)
+
+
 def _standing_points(simulation: Mapping[str, Any], npc_id: str) -> int:
     from app.apps.rpg.rules.consequences import standing_band, standing_with
 

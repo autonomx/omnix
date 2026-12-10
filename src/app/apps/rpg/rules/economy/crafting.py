@@ -185,12 +185,16 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
         lacks = ", ".join(f"{lack} more {label(group)}" for group, lack in short.items() if lack > 0)
         return Outcome(lines=[f"To make {name} you need {needs}; you lack {lacks}. The market sells them."],
                        refused=True)
-    keeper = station_here(simulation, station)
+    from app.apps.rpg.rules.economy.property import own_stations
+
+    own = station in own_stations(simulation)  # the hero's workshop or house (world-economy.md, 19)
+    keeper = {"provider_name": "your own", "own": True} if own else station_here(simulation, station)
     if not keeper:
         return Outcome(lines=[f"There is no {STATION_NAMES[station].split(' ', 1)[1]} here to rent; {name} is made "
                               f"at {STATION_NAMES[station]}."], refused=True)
     market = market_trade.market_here(simulation)
-    rent = max(1, F.half_up(hourly_k(simulation, market) * hours * F.STATION_RENT_K, F.K * F.K)) if market else hours
+    rent = 0 if own else (max(1, F.half_up(hourly_k(simulation, market) * hours * F.STATION_RENT_K, F.K * F.K))
+                          if market else hours)
     if purse(simulation) < rent:
         return Outcome(lines=[f"Renting {STATION_NAMES[station]} for {hours} hours costs {coins(rent, simulation)}; "
                               f"you have {coins(purse(simulation), simulation)}."], refused=True)
@@ -211,8 +215,9 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
             changes.append(ItemRemoved(item_id=_s(row.get("item_id") or row.get("id")), quantity=taken,
                                        definition_id=definition_id_of(row)))
             units -= taken
-    changes.append(PurseChanged(delta_copper=-rent, reason=f"rented {STATION_NAMES[station]}",
-                                counterparty=_paid_to(simulation, keeper)))
+    if rent:
+        changes.append(PurseChanged(delta_copper=-rent, reason=f"rented {STATION_NAMES[station]}",
+                                    counterparty=_paid_to(simulation, keeper)))
     row = {**made["row"], "gear": {**_d(made["row"].get("gear")), "rarity": made_rarity}}
     stack = instance_row(simulation, row, level=hero_level(simulation))
     extra = {key: value for key, value in stack.items()
@@ -223,8 +228,10 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Ou
     how = {1: f"; it comes out finer than you meant ({made_rarity})",
            -1: f"; it comes out rougher than you meant ({made_rarity})" if made_rarity != rarity else ""}.get(step, "")
     keeper_name = _s(keeper.get("provider_name"))
-    return Outcome(changes, [f"You rent {keeper_name}'s {STATION_NAMES[station].split(' ', 1)[1]} for {hours} hours "
-                             f"({coins(rent, simulation)}) and make {name} ({roll}){how}."],
+    at = (f"You work {hours} hours at your own {STATION_NAMES[station].split(' ', 1)[1]}" if own else
+          f"You rent {keeper_name}'s {STATION_NAMES[station].split(' ', 1)[1]} for {hours} hours "
+          f"({coins(rent, simulation)})")
+    return Outcome(changes, [f"{at} and make {name} ({roll}){how}."],
                    minutes=hours * 60,
                    rolls=(die("Craft", natural, bonus=bonus, against=target,
                               result="success" if step >= 0 else "failure", chosen=True),))

@@ -1289,8 +1289,11 @@ Q-46 to Q-48).
      employer in the book's `work`). The hours pass on the clock.
    - **Gathering** (a `provision` kind, `gather`): at a mine or in a forest or grove, a Wisdom check finds 3 units
      of the `materials` group (4 on a strong result), once a day a site (`Foraged`, kind `materials`).
-   - **Bounties:** a pressure's quest names its settlement's treasury as `payer`. The reward comes from it within
-     its cash, the rest minted. A treasury that can't pay the whole reward offers no bounty.
+   - **Bounties:** a pressure's quest names a treasury as `payer` (`livelihood.bounty_payer`): its settlement's,
+     when it holds the reward; else the richest that does of the settlements in its region or a road away (a village
+     keeps no tax, so its market town's council pays for the creatures on its roads); else, for a settlement that
+     levies no tax and so is never broke, the world's (minted). Otherwise there is no bounty. A campaign without an
+     economy, or a giver in no settlement, pays from the world, as before.
    - **Hauling** (`rules/economy/hauling.py`, a consequence step after the pressures' offers):
      - **Offered** where the hero stands in a market with a merchant, trader or clerk present. The good must be
        held above 1.5 times its target here and below half its target in a neighbour along an open, unembargoed
@@ -1386,6 +1389,73 @@ Q-46 to Q-48).
      (Aurelia's year: two bad harvests, one unrest, two fairs).
 7. **Credit and property:** loans, notices, collectors, seizure, people's debts; renting, holdings, businesses,
    shares.
+
+   **As built (phase 7, 2026-12-10):**
+   - **The book** keeps two record parts, not accounts: `loans` (`LoanChanged`, new) and `holdings`
+     (`HoldingChanged`, new, which may also set a business holder's profile). A repaid or seized loan and an
+     ended, sold or seized holding are closed: the reducer refuses to change them. A defaulted loan can still be
+     repaid. Stakes' dividends are contract accounts, so the day's change (`EconomyAdvanced`) now carries the
+     contracts a day moved.
+   - **Lenders** (`rules/economy/credit.py`, the `lend` mechanic: borrow, repay, lend) are the people present whose
+     role lends: a moneylender, banker or pawnbroker at 4% a week, a guild's factor or master at 2.5%, a temple's
+     priest at 1.5%. A lender the hero is trusted by (50 or more) charges 0.5 points less, one who distrusts the hero
+     1 point more, and one at -25 or below lends nothing. A lender lends from their own account or their household's
+     (`household_of_person`), at most a quarter of its coin and five quest rewards at the hero's level, one loan at
+     a time, never again after a debt left unpaid. A borrowed amount is due in 28 days.
+   - **Interest** is added each whole week exactly: its thousandths are kept as the loan's remainder and its whole
+     coins added to what is owed (section 4).
+   - **Late** (`credit_turn`, a consequence step), each step told once:
+     1. due: regard falls by 5;
+     2. 7 days: a first notice;
+     3. 14 days: a second notice naming what will be taken;
+     4. 21 days: collectors (a notice, not an encounter), regard falls by 5;
+     5. 28 days: seizure.
+   - **Seizure** takes, in order: coin; trade goods carried, sold to the lender's market at its bid; owned holdings,
+     at 80% of their price. A stake is not taken. What is still owed leaves the loan defaulted (regard falls by
+     20).
+   - **The hero lends** to someone present who trusts them (50 or more), or to a holder whose coin is under twice the
+     loan. The rate is 2.5% a week, for the days named (7 to 90, else 28). Once due, it is repaid from the borrower's
+     account as far as it holds. Unrepaid at 28 days late, a holder's goods are taken at its market's bid, and what
+     is left is lost.
+   - **Property** (`rules/economy/property.py`, the `own` mechanic), priced in days of the market's wage:
+     - A room is let by a lodging keeper present, 3 days' wage a week, paid to them. A house is let by the
+       households, 20 days' wage a month. Paying again extends the rent; it runs out at its day.
+     - A house (300 days' wage), a stall (120) or a workshop (200) is bought from the households. Its upkeep is
+       0.5% of its price a week, paid from the purse to the treasury by `property_turn`. Four weeks unpaid and the
+       council takes it. Sold back, it fetches 80% of its price, as far as the households can pay.
+     - A room or house is where the hero sleeps without paying (`rest.py`) and keeps things (`store` and `fetch`:
+       items lie at the holding, as on a floor of its own).
+     - A workshop is a forge, workbench and table of the hero's own, and a house a hearth, rent-free for crafting.
+   - **A business** (a stall bought) is a retail holder owned by the hero (`business:<settlement>:<n>`) that keeps
+     no restocking share:
+     - the hero stocks it with trade goods carried and sets its margin, 0 to 40%;
+     - it sells in the day's demand step at its ask and tallies what it sold;
+     - from its takings it pays a hand's day wage to the households while it has stock, and its upkeep to the
+       treasury each day;
+     - the hero draws its takings and is told what it sold since the last draw (Q-234);
+     - sold, its stock goes to the market's best-funded seller of each good at the bid, and the holder stops.
+   - **A stake** is coin put into a seller here, for its share of the seller's worth (cash, and stock at the
+     market's price) after the stake. Each day the seller pays the stake that share of any rise in its worth above
+     the best it has stood at (a high-water mark, less what its owner drew). The payment goes into the stake's
+     contract, from the seller's cash over its working coin and the stakes' capital, which it keeps. Cashing a stake
+     pays the dividends, and the principal as the share of the seller's worth stands, at most what was put in, as
+     far as the seller's cash goes.
+   - **The status card** tells debts and holdings with what the hero carries.
+   - The simulation adds a business scenario: in every fixture market a stall stocked with 30 of a wanted good at no
+     margin and a stake of 100 in a seller, run 60 days. Coin is conserved, every stall sells out, and in a village
+     the hand's wages outrun the stall's sales (Valecourt's stall keeps 524 copper; the villages' keep nothing).
+   - **New readings:** the `lend` and `own` families, with the slots `finance`, `holding` and `money`. The
+     intent prompt is now version 14.
+   - Where it differs from the text above:
+     - lenders are found by their role, not by a `loan` service;
+     - the game master sets no debt terms, and people's debts to each other are not built;
+     - the hero lends at a fixed rate, not terms they propose;
+     - collectors are a notice, not an encounter;
+     - seizure takes goods carried but not goods stored;
+     - an unpaid remainder posts no bounty yet: bounties by a group come with phase 8's crime economy (Q-232);
+     - prices scale with the market's wage, not its size and class, and the only charges are upkeep and the sales
+       tax;
+     - stakes are in sellers only, not caravans.
 8. **Crime and class:** contraband, black markets, fences, smuggling; wealth classes' full behaviour (section 16,
    phase 8's part).
 

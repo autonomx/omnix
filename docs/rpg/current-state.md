@@ -613,8 +613,19 @@ Raised in review on 2026-10-26; none is a work package yet.
   making, demand, tax, stock and borders; the Economy activity setting. The game master, story, director and
   story-thread writers hear the region's economy as facts (prompt versions bumped); shortage quests (one a region,
   two in all, a week's cooldown); caravans carry price news, told in listings with its age; the narrator's scarcity
-  and plenty claims are checked against the market. New change `EconomicEventStarted`. Gates as phase 5's; the
-  PostgreSQL-backed ones and the model gates still wait for Docker.
+  and plenty claims are checked against the market. New change `EconomicEventStarted`. Gates as phase 5's, and
+  since then the PostgreSQL-backed playthrough (passed) and goldens: the published-world golden lost a village's
+  bounty (its treasury held nothing), so a bounty falls back to a treasury nearby, then the world's for a settlement
+  that levies no tax; the golden was re-recorded (document hashes only). The model gates wait for the last phase.
+  Phase 7 built 2026-12-10: credit and property. Loans from the moneylenders, guild factors and priests present
+  (rate by kind and trust, a quarter of their coin and five quest rewards at most, due in 28 days, interest weekly
+  and exact), late steps told once each (due, notices at 7 and 14 days, collectors at 21, seizure at 28 of coin,
+  goods carried and holdings), and loans the hero makes, repaid when due (`lend`). Rooms and houses rented, houses,
+  stalls and workshops bought with weekly upkeep (four weeks unpaid and the council takes it). A room or house is a
+  bed and storage, a workshop or hearth rent-free. A stall is a business the hero stocks that sells in the day's
+  demand, pays its hand and upkeep, and reports its sales when drawn; stakes in sellers pay dividends above a
+  high-water mark (`own`). New changes `LoanChanged`, `HoldingChanged`; intent prompt v14. Gates: RPG unit suite,
+  the non-database goldens, ruff, lint, the economy simulation (a business scenario).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

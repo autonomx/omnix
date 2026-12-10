@@ -138,6 +138,28 @@ SHORT_QUEST_REGION = 1  # open shortage quests: at most one a region
 SHORT_QUEST_ALL = 2  # and two in all
 SHORT_QUEST_COOLDOWN_DAYS = 7  # a market and group raise no second one within this
 
+# Credit and debt (section 18).
+LOAN_DAYS = 28  # a loan is due this many days after it is made
+LOAN_SHARE_K = 250  # a lender lends at most this share of their coin
+LOAN_MOST_REWARDS = 5  # and at most this many quest rewards at the hero's level
+LEND_TRUSTED = 50  # a lender who trusts the hero this much lends cheaper, and a person borrows from them
+LEND_TRUSTED_LESS_K = 5
+LEND_DISTRUSTED_MORE_K = 10  # a lender who distrusts the hero charges more
+LEND_TRUST_LEAST = -25  # and below this lends nothing
+LEND_NEED_TIMES = 2  # a holder borrows from the hero when its coin is under this many times the loan
+HERO_LEND_RATE_K = 25  # the hero lends at the guilds' rate a week
+HERO_LEND_DAYS_LEAST, HERO_LEND_DAYS_MOST = 7, 90
+LATE_REGARD = 5  # regard lost at the due day and at the collectors
+LATE_REGARD_SEIZED = 20
+# Property (section 19), in days of the market's wage.
+RENT_DAYS = {"room": 3, "house": 20}  # a room's rent a week, a house's a month
+PRICE_DAYS = {"house": 300, "stall": 120, "workshop": 200}  # a place bought
+MONTH_DAYS = 30
+UPKEEP_WEEK_K = 5  # a bought place's upkeep a week, in thousandths of its price
+ARREARS_WEEKS = 4  # weeks of upkeep unpaid before the council takes a place
+SELL_BACK_K = 800  # a place sells back to the households at this share of its price
+MARGIN_MOST_K = 400  # a business's margin, at most
+
 LEDGER_DAYS = 30
 NOTABLE_DAYS = 60
 WEEK = 7
@@ -161,20 +183,24 @@ def factor_k(target: int, held: int) -> int:
 def week_of(day: int) -> int:
     return day // WEEK
 
-__all__ = ["BASE", "BUFFER_DAYS", "BULK", "CARAVAN_BULK", "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS",
-           "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FAIR_DAYS", "FAIR_DAYS_MOST", "FLOOR_OVER_BID_K",
-           "FOREST_SITES", "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER",
-           "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS", "HOUSEHOLDS",
-           "HOUSEHOLD_START_DAYS", "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LAW_RATE_MOST_K", "LEDGER_DAYS",
-           "LOAD_WORTH_DOUBLES", "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_K", "MARKET_TAX_K", "MINE_SITES",
+__all__ = ["ARREARS_WEEKS", "BASE", "BUFFER_DAYS", "BULK", "CARAVAN_BULK", "CARAVAN_KEPT_DAYS", "CART", "CLASSES",
+           "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FAIR_DAYS", "FAIR_DAYS_MOST",
+           "FLOOR_OVER_BID_K", "FOREST_SITES", "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K",
+           "GUARD_FROM_DANGER", "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS",
+           "HERO_LEND_DAYS_LEAST", "HERO_LEND_DAYS_MOST", "HERO_LEND_RATE_K", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
+           "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LATE_REGARD", "LATE_REGARD_SEIZED", "LAW_RATE_MOST_K",
+           "LEDGER_DAYS", "LEND_DISTRUSTED_MORE_K", "LEND_NEED_TIMES", "LEND_TRUSTED", "LEND_TRUSTED_LESS_K",
+           "LEND_TRUST_LEAST", "LOAD_WORTH_DOUBLES", "LOAN_DAYS", "LOAN_MOST_REWARDS", "LOAN_SHARE_K",
+           "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_K", "MARGIN_MOST_K", "MARKET_TAX_K", "MINE_SITES", "MONTH_DAYS",
            "MOST_GOODS_AT_ONCE", "NEWS_CHEAP_K", "NEWS_DEAR_K", "NEWS_KEPT_DAYS", "NEWS_MOST", "NEWS_TOLD",
-           "NORMAL_MEASURE", "NOTABLE_DAYS", "OPENING_HOURS", "PACK_ANIMAL", "QUEST_HOURS", "RECEIVED_LEAST_K",
-           "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RESCUE_REWARD_K", "REWARD_HOUSEHOLD_K", "SEASONAL_K",
-           "SELF_SUFFICIENCY_BY_SIZE_K", "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K",
-           "SHORT_K", "SHORT_QUEST_ALL", "SHORT_QUEST_COOLDOWN_DAYS", "SHORT_QUEST_DAYS", "SHORT_QUEST_HOURS",
-           "SHORT_QUEST_MOST", "SHORT_QUEST_PREMIUM_K", "SHORT_QUEST_REGION", "SIZES", "SPOILS_K", "STALL_DRAWS_K",
-           "STALL_FACTOR_CAP_K", "STAPLES", "STAPLE_FLOOR_K", "STATION_RENT_K", "STORAGE_FLOOR", "STORAGE_TARGETS",
-           "SURPLUS_K", "TOWNS", "TOWN_WARES", "TRADE_BALANCE_K", "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS",
-           "WAGE_K", "WAGE_SHARE_K", "WAIT_DAYS", "WEEK", "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS",
+           "NORMAL_MEASURE", "NOTABLE_DAYS", "OPENING_HOURS", "PACK_ANIMAL", "PRICE_DAYS", "QUEST_HOURS",
+           "RECEIVED_LEAST_K", "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RENT_DAYS", "RESCUE_REWARD_K",
+           "REWARD_HOUSEHOLD_K", "SEASONAL_K", "SELF_SUFFICIENCY_BY_SIZE_K", "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K",
+           "SELL_BACK_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SHORT_K", "SHORT_QUEST_ALL",
+           "SHORT_QUEST_COOLDOWN_DAYS", "SHORT_QUEST_DAYS", "SHORT_QUEST_HOURS", "SHORT_QUEST_MOST",
+           "SHORT_QUEST_PREMIUM_K", "SHORT_QUEST_REGION", "SIZES", "SPOILS_K", "STALL_DRAWS_K", "STALL_FACTOR_CAP_K",
+           "STAPLES", "STAPLE_FLOOR_K", "STATION_RENT_K", "STORAGE_FLOOR", "STORAGE_TARGETS", "SURPLUS_K", "TOWNS",
+           "TOWN_WARES", "TRADE_BALANCE_K", "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS", "UPKEEP_WEEK_K", "WAGE_K",
+           "WAGE_SHARE_K", "WAIT_DAYS", "WEEK", "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS",
            "WORKING_DAYS", "WORK_DAY_HOURS", "WORK_HOURS_A_DAY", "WORK_POORLY_K", "WORK_WELL_K", "factor_k", "half_up",
            "share", "week_of"]

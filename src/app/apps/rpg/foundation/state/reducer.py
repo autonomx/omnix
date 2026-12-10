@@ -68,6 +68,8 @@ from .changes import (
     ContractTaken,
     ContractSettled,
     EconomicEventStarted,
+    HoldingChanged,
+    LoanChanged,
     WaysideCardAdded,
     EncounterOpened,
     EncounterAdvanced,
@@ -512,6 +514,32 @@ def _contract_settled(book: dict[str, Any], change: ContractSettled) -> dict[str
     return _book.with_record(book, _book.CONTRACTS, change.contract_id, {**row, "state": change.outcome})
 
 
+_ENDED = {"repaid", "seized", "ended", "sold"}
+
+
+def _loan_changed(book: dict[str, Any], change: LoanChanged) -> dict[str, Any]:
+    loans = dict(book.get(_book.LOANS) or {})
+    if str((loans.get(change.loan_id) or {}).get("state") or "") in _ENDED:
+        raise ChangeRejected(f"{change.loan_id} has ended")
+    loans[change.loan_id] = copy_state(change.record)
+    return {**book, _book.LOANS: dict(sorted(loans.items()))}
+
+
+def _holding_changed(book: dict[str, Any], change: HoldingChanged) -> dict[str, Any]:
+    holdings = dict(book.get(_book.HOLDINGS) or {})
+    if str((holdings.get(change.holding_id) or {}).get("state") or "") in _ENDED:
+        raise ChangeRejected(f"{change.holding_id} has ended")
+    holdings[change.holding_id] = copy_state(change.record)
+    out = {**book, _book.HOLDINGS: dict(sorted(holdings.items()))}
+    if change.profile is not None:  # a business's holder (its deals and margin)
+        business = str(change.record.get("business") or "")
+        row = (book.get(_book.HOLDERS) or {}).get(business)
+        if not isinstance(row, dict):
+            raise ChangeRejected(f"{business or 'the holding'} keeps no business")
+        out = _book.with_record(out, _book.HOLDERS, business, {**row, "profile": copy_state(change.profile)})
+    return out
+
+
 def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
     book = writer.get(_ECONOMY)
     if not isinstance(book, dict):
@@ -521,7 +549,7 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
         raise ChangeRejected(f"the economy stands at day {last}: day {change.from_day} is not the next")
     out = dict(book)
     for part, rows in ((_book.HOLDERS, change.holders), (_book.HOUSEHOLDS, change.households),
-                       (_book.TREASURIES, change.treasuries)):
+                       (_book.TREASURIES, change.treasuries), (_book.CONTRACTS, change.contracts)):
         if rows:
             out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
     if change.caravans is not None:
@@ -784,6 +812,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _book_moved(writer, lambda book: _contract_settled(book, change))
     elif isinstance(change, EconomicEventStarted):
         _book_moved(writer, lambda book: _event_started(book, change))
+    elif isinstance(change, LoanChanged):
+        _book_moved(writer, lambda book: _loan_changed(book, change))
+    elif isinstance(change, HoldingChanged):
+        _book_moved(writer, lambda book: _holding_changed(book, change))
     elif isinstance(change, TradeRemembered):
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,

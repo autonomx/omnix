@@ -34,6 +34,8 @@ LEDGER = "ledger"
 NOTABLE = "notable"
 EVENTS = "events"  # the economic events under way, scheduled and lately ended (section 11)
 LICENCES = "licences"  # the markets whose licence the hero holds (section 12)
+LOANS = "loans"  # the debts the hero owes or is owed, by loan (section 18): records, not accounts
+HOLDINGS = "holdings"  # the hero's rented and owned property and stakes (section 19): records, not accounts
 ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS)
 HOUSEHOLDS_PREFIX = "households:"
 TREASURY_PREFIX = "treasury:"
@@ -176,8 +178,9 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
     return world_coin(book, purse) == expected_coin(book)
 
 
-__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BookRefused", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF", "EVENTS", "HERO",
-           "HOLDERS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LEDGER", "LICENCES", "MINT", "MINTED", "MOVED",
-           "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING", "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK",
-           "balanced", "cash_of", "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record",
-           "transfer", "treasury_of", "with_record", "world_coin"]
+__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF",
+           "EVENTS", "HERO", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY",
+           "LEDGER", "LICENCES", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
+           "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "BookRefused", "balanced", "cash_of",
+           "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record", "transfer", "treasury_of",
+           "with_record", "world_coin"]

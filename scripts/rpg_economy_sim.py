@@ -14,7 +14,10 @@ each built to test one situation, and checks the plan's bands:
 - the trade-run band: a run's profit per day of travel at most twice the level's quest reward per day;
 - the calendar (section 11) is reported: the events begun by kind and the fairs held;
 - livelihoods (section 13 and 14): a day's paid work at most the level's quest reward per day in every market, and
-  no recipe's output worth more than its inputs at base prices by more than a quarter, at levels 1, 5 and 10.
+  no recipe's output worth more than its inputs at base prices by more than a quarter, at levels 1, 5 and 10;
+- businesses and stakes (section 19): in every fixture market a stall of the hero's, stocked with a good the market
+  wants at no margin, and a stake in a seller, run 60 days: coin conserved, the stall sells, its takings a day after
+  its hand and upkeep at most the level 1 quest reward a day, and the stake's dividends a day at most the same.
 
 Run: ``python scripts/rpg_economy_sim.py`` (from the repository root, ``src`` on the path), ``--days N`` to shorten.
 Exit 1 when a band is broken. ``run_all`` is what the unit test calls.
@@ -297,6 +300,70 @@ def livelihoods() -> dict[str, Any]:
     return {"name": "livelihoods", "recipes": recipes, "broken": broken}
 
 
+BUSINESS_DAYS = 60
+BUSINESS_UNITS = 30
+STAKE = 100
+
+
+def businesses(days: int = BUSINESS_DAYS) -> dict[str, Any]:
+    """A stall of the hero's and a stake in a seller in every fixture market, run ``days`` (section 19)."""
+    from app.apps.rpg.rules.budgets import budget
+    from app.apps.rpg.rules.economy import property as holdings
+    from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+    broken: list[str] = []
+    stalls: dict[str, Any] = {}
+    for path in sorted(FIXTURES.glob("*.json.gz")):
+        document = upcast_campaign_document(json.loads(gzip.decompress(path.read_bytes())))
+        simulation = document.get("simulation_state") or {}
+        model = (simulation.get("world_model") or {}).get("economy") or {}
+        if not model.get("settlements") or not isinstance(simulation.get("world_economy"), dict):
+            continue
+        name = path.name.split(".")[0]
+        book = deepcopy(simulation["world_economy"])
+        purse = int(book["ledger"]["base"])
+        quest_day = budget(simulation, 1).quest_reward.copper.high
+        stakes: dict[str, str] = {}
+        for market, place in sorted(model["settlements"].items()):
+            wanted = sorted(group for group, per_day in place.get("demand_k", {}).items() if per_day)
+            goods = sorted(place.get("accept", {}).get(wanted[0], [])) if wanted else []
+            if not goods:
+                continue
+            business = f"business:{market}:1"
+            book[B.HOLDERS][business] = {B.CASH: 0, B.COUNTS: {market: {goods[0]: BUSINESS_UNITS}},
+                                         "profile": holdings.business_profile(simulation, market, f"holding:{market}",
+                                                                              [goods[0]], 0)}
+            seller = next((holder for holder, row in sorted(model["holders"].items())
+                           if row.get("settlement") == market and row.get("kind") == "retail"), "")
+            households = B.households_of(market)
+            if seller and B.cash_of(book, households) >= STAKE:
+                book = B.transfer(book, households, seller, STAKE)
+                contract = f"contract:stake:{seller}"
+                book.setdefault(B.CONTRACTS, {})[contract] = {B.CASH: 0, "state": "open", "kind": "stake",
+                                                              "owner": seller, "capital": STAKE, "share_m": 10_000}
+                stakes[market] = contract
+        first = int(book["last_day"]) + 1
+        stands = {key: {"danger": 0, "open": True} for key in model.get("routes", {})}
+        after = economy_world.advance(model, book, first, first + days - 1, stands)
+        if not B.balanced(after, purse):
+            broken.append(f"{name}: conservation with businesses and stakes")
+        for market in sorted(model["settlements"]):
+            row = after[B.HOLDERS].get(f"business:{market}:1")
+            if row is None:
+                continue
+            sold = sum(row.get("sold", {}).values())
+            takings = row.get(B.CASH, 0)
+            dividends = B.cash_of(after, stakes[market]) if market in stakes else 0
+            stalls[f"{name}:{market}"] = {"sold": sold, "takings": takings, "dividends": dividends}
+            if takings > quest_day * days:
+                broken.append(f"{name} {market}: a stall took {takings} in {days} days, over the quest reward a day")
+            if dividends > quest_day * days:
+                broken.append(f"{name} {market}: a stake paid {dividends} in {days} days, over the quest reward a day")
+        if not any(value["sold"] for key, value in stalls.items() if key.startswith(f"{name}:")):
+            broken.append(f"{name}: no stall sold anything in {days} days")
+    return {"name": "businesses", "days": days, "stalls": stalls, "broken": broken}
+
+
 def run_all(days: int = 360) -> list[dict[str, Any]]:
     reports = []
     for name, (world, book, purse) in _fixtures().items():
@@ -308,6 +375,7 @@ def run_all(days: int = 360) -> list[dict[str, Any]]:
                                every_route=bool(how.get("every_route"))))
     reports.append(losses_by_danger())
     reports.append(livelihoods())
+    reports.append(businesses(min(days, BUSINESS_DAYS)))
     return reports
 
 

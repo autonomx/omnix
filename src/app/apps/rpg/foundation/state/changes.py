@@ -871,6 +871,7 @@ class EconomyAdvanced(_Change):
     treasuries: dict[str, dict[str, Any]] = Field(default_factory=dict)
     caravans: dict[str, dict[str, Any]] | None = None  # the caravans as they are left, whole, when any changed
     events: dict[str, dict[str, Any]] | None = None  # the economic events as they are left, whole, when any changed
+    contracts: dict[str, dict[str, Any]] = Field(default_factory=dict)  # those a day moved: stakes' dividends (19)
     counters: dict[str, Any] = Field(default_factory=dict)
     ledger: dict[str, Any] = Field(default_factory=dict)
     notable: list[dict[str, Any]] = Field(default_factory=list)
@@ -945,6 +946,27 @@ class ContractSettled(_Change):
     type: Literal["contract_settled"] = "contract_settled"
     contract_id: str = Field(min_length=1)
     outcome: Literal["delivered", "forfeit"]
+
+
+class LoanChanged(_Change):
+    """A loan opened, repaid in part or whole, its interest added, a notice told, or ended (world-economy.md, section
+    18): its record whole (lender, borrower, what is owed, the interest's remainder, rate, due day, state, the late
+    steps told). The coin that moves with it is the ``PurseChanged`` beside it. Refused for a loan already ended."""
+
+    type: Literal["loan_changed"] = "loan_changed"
+    loan_id: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+
+
+class HoldingChanged(_Change):
+    """A holding the hero rents, owns or holds a stake in (world-economy.md, section 19), its record whole: rented,
+    bought, paid for, stocked, sold, given up or seized. ``profile``: a business's holder profile set with it (what it
+    deals in, its margin). Refused for a holding already ended."""
+
+    type: Literal["holding_changed"] = "holding_changed"
+    holding_id: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+    profile: dict[str, Any] | None = None
 
 
 class TradeRemembered(_Change):
@@ -1495,7 +1517,7 @@ StateChange = Annotated[
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
-    | EconomicEventStarted,
+    | EconomicEventStarted | LoanChanged | HoldingChanged,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

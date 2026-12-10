@@ -51,6 +51,8 @@ MECHANIC_OWNERS = {
     "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
     "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
     "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
+    "lend": "app.apps.rpg.rules.economy.credit",  # borrowing, repaying, lending (world-economy.md, 18)
+    "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -65,7 +67,9 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
                       "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
                       "app.apps.rpg.rules.economy.hauling",  # hauling contracts offered (world-economy.md, 13)
-                      "app.apps.rpg.rules.economy.story")  # shortage quests offered (world-economy.md, 17)
+                      "app.apps.rpg.rules.economy.story",  # shortage quests offered (world-economy.md, 17)
+                      "app.apps.rpg.rules.economy.credit",  # loans' notices and seizures (world-economy.md, 18)
+                      "app.apps.rpg.rules.economy.property")  # rent and upkeep (world-economy.md, 19)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -237,6 +241,9 @@ def _examples(doc: dict) -> list:
         (c.EconomyAdvanced(from_day=first_day, to_day=first_day, events={}), doc),
         (c.EconomicEventStarted(event_id="event:fire:x", event={"kind": "fire", "scope": "settlement",
                                                                 "place": town, "start": first_day}), doc),
+        (c.LoanChanged(loan_id="loan:x", record={"lender": market, "borrower": "hero", "owed": 5, "state": "open"}),
+         doc),
+        (c.HoldingChanged(holding_id="holding:room:x", record={"kind": "room", "state": "held"}), doc),
         (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),

@@ -19,7 +19,7 @@ Family = Literal[
     "look", "inspect", "move", "talk", "ask", "decline", "buy", "sell", "attack", "flee", "defend",
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
-    "wayside", "pay", "work", "craft",
+    "wayside", "pay", "work", "craft", "lend", "own",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask"]
 
@@ -88,6 +88,12 @@ class ReadingSlots(BaseModel):
     # What the hero does about an encounter on the road (encounters.md): pays a band's toll, helps a side or someone in
     # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way.
     wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on"] = ""
+    # Money (world-economy.md, 18 and 19): what the hero does with credit, with property, and the amount the line
+    # names, as said ("50 silver"); code reads the amount in the world's money.
+    finance: Literal["", "borrow", "repay", "lend"] = ""
+    holding: Literal["", "rent_room", "rent_house", "buy_house", "buy_stall", "buy_workshop", "stock", "margin", "draw",
+                     "sell", "store", "fetch", "stake", "cash_stake"] = ""
+    money: str = Field(default="", max_length=60)
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

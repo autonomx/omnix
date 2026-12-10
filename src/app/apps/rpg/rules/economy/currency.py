@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Any, Mapping
 
+from app.caching.bounded_cache import bounded_lru_cache
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 
 Currency = dict[str, int]
@@ -137,7 +137,7 @@ _THINGS = (r"rings?|chains?|lockets?|bracelets?|necklaces?|earrings?|brooch(?:es
 JOINED = re.compile(r"\s*[,;]?\s*(?:(?:and|plus|&)\s+)?$", re.IGNORECASE)
 
 
-@lru_cache(maxsize=64)
+@bounded_lru_cache(max_entries=64, ttl_seconds=3600.0)
 def _amount_pattern(coins: tuple[Unit, ...]) -> tuple[re.Pattern[str], dict[str, int]]:
     worth = {word: unit.worth for unit in coins for word in (unit.name, unit.plural)}
     alternation = "|".join(re.escape(word) for word in sorted(worth, key=lambda word: (-len(word), word)))

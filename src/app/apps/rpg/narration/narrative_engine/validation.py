@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import logging
 import re
-from functools import lru_cache
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
+from app.caching.bounded_cache import bounded_lru_cache
 from app.apps.rpg.rules.interactions import gear as _gear
 
 from .authority import BeatKind
@@ -66,7 +66,7 @@ def _allowed_claim_refs(request: TurnPresentationRequest) -> set[str]:
 _AMOUNT = re.compile(r"\b(\d[\d,]*)\s+(gold|silver|copper|coins?|experience|xp|health|hit points|hp)\b", re.IGNORECASE)
 
 
-@lru_cache(maxsize=32)
+@bounded_lru_cache(max_entries=32, ttl_seconds=3600.0)
 def _amount_with(coin_words: tuple[str, ...]) -> re.Pattern[str]:
     """The amount pattern with a world's own coin words beside the usual ones (world-economy.md, 3)."""
     if not coin_words:

@@ -93,6 +93,11 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
     player = _d(_sections.player_state_of(simulation))
     location = _s(player.get("location_id"))
     room = _room(simulation, location)
+    if not room:  # a room or house the hero rents or owns in this settlement (world-economy.md, 19)
+        from app.apps.rpg.rules.economy.property import home_here
+
+        home = home_here(simulation)
+        room = {"label": home, "own": True} if home else {}
     if how == "camp":
         kind = "camp"
     elif how == "sleep" or room:
@@ -110,7 +115,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
         if to_morning <= LONGEST_NIGHT:
             minutes = max(minutes, to_morning)
     changes, restored = _restored(simulation, kind)
-    if room:
+    if room and not room.get("own"):
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
     if full:
         changes.append(RestTaken(location_id=location))
@@ -118,8 +123,9 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
     hours = round(minutes / 60)
     duration = f"{hours} hour{'s' if hours != 1 else ''}"
     said = {
-        "room": f"You rest through the night in the room you paid for ({_s(room.get('label')).casefold() or 'a room'}, "
-                f"{duration}).",
+        "room": (f"You rest through the night in {_s(room.get('label'))} ({duration})." if room.get("own") else
+                 f"You rest through the night in the room you paid for ({_s(room.get('label')).casefold() or 'a room'}, "
+                 f"{duration})."),
         "camp": f"You make camp and rest through the night ({duration}).",
         "while": f"You rest a while ({duration}).",
     }[kind]
