@@ -6,7 +6,8 @@ agent-reviewed against the code (round 1: the stored shape decided as v30, quote
 repeat "only the evidence", talk turns' craft in the dialogue prompt, gates named; round 2: both stored records
 and the stage order, the in-scene canonical block and its three readers, marked quotes validated; round 3:
 SATISFIED, its notes taken: the carrier the event reads, the live response, narrator quotes on reload, span units,
-which copy of the words the rules read); not built.** It follows
+which copy of the words the rules read); built 2026-12-09 on branch `scene-prose` (items 1, 2 and 3; "Built" below
+says what differs from this plan and which gates are still to run).** It follows
 [storytelling.md](storytelling.md) (built 2026-12-04), which gave the RPG its length setting, a person's answer as a
 small scene, and scene continuity. The rule that governs all of it does not change: deterministic code decides what
 happens, and the model only tells it (roadmap §4, §7). Nothing here lets a line invent a reward, a task, a secret, a
@@ -366,6 +367,24 @@ Model-dependent, so beyond focused tests:
   production-turn goldens, re-recorded with the diff explained in the commit (every talk turn's document hash moves).
 - After 3: the web RPG tests and `npm --prefix web run build`, and U1 (the play screen at 360 and 1,440 px).
 - After each item, `docs/rpg/current-state.md` and the roadmap's §11 log are updated with the gates' numbers.
+
+## Built (2026-12-09, branch `scene-prose`)
+
+All three items are built, with focused tests; three things differ from the plan above:
+
+- **Spans, not marks, for a person's answer.** Its quotes are never written as `<<id|…>>` marks: the code computes
+  their spans (`lore_links.spoken_spans`) and the block keeps them. Splitting a long quote is never needed.
+- **The speaker's picture is their initial**, in their tint, on the first quote of a run and beside a long speech; it
+  opens who they are. No world gives people portraits the play screen could show (out of scope, below).
+- **No per-quote replay button yet.** The turn's speak button plays the whole scene, each quote in its speaker's
+  voice and the rest in the narrator's (`narrationBlocks`, from the stored spans after a reload too). A button per
+  quote is left for later.
+
+Run: the RPG Python suites without PostgreSQL, the prompt golden, ruff, the architecture lint, the web RPG tests
+(512), the typecheck and the build. **Not run yet:** the playthrough suite, the persistence upgrade tests and the
+published-world and production-turn goldens (all PostgreSQL; the scratch container was down and free commit under
+the 15 GB floor), and the model gates (the before/after sample, N1 with the judge re-calibrated, EV-13, S1, F1, F3)
+and U1.
 
 ## Out of scope
 

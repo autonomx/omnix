@@ -1,0 +1,52 @@
+/* A narration's quotes shown as speech (docs/rpg/design/scene-prose.md, 3): a soft tint per speaker over whatever is
+   behind it, so the text keeps its own colour in light and dark; the quotation marks stay in the text. */
+.rpg-scene-quote {
+  --rpg-scene-tint: hsl(210 70% 55%);
+  background: color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
+  border-radius: 0.35rem;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0.05rem 0.3rem;
+}
+
+.rpg-scene-quote[data-tint='1'] { --rpg-scene-tint: hsl(150 55% 42%); }
+.rpg-scene-quote[data-tint='2'] { --rpg-scene-tint: hsl(32 85% 52%); }
+.rpg-scene-quote[data-tint='3'] { --rpg-scene-tint: hsl(280 55% 60%); }
+.rpg-scene-quote[data-tint='4'] { --rpg-scene-tint: hsl(350 70% 58%); }
+.rpg-scene-quote[data-tint='5'] { --rpg-scene-tint: hsl(185 65% 42%); }
+
+/* The speaker's initial on the first quote of a run: it opens who they are. */
+.rpg-scene-quote-who {
+  align-items: center;
+  background: color-mix(in srgb, var(--rpg-scene-tint) 70%, transparent);
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.72em;
+  font-weight: 700;
+  height: 1.45em;
+  justify-content: center;
+  margin-inline-end: 0.3rem;
+  padding: 0;
+  vertical-align: 0.1em;
+  width: 1.45em;
+}
+
+span.rpg-scene-quote-who {
+  cursor: default;
+}
+
+.rpg-scene-quote-who:focus-visible {
+  outline: 2px solid var(--color-focus, #3b82f6);
+  outline-offset: 2px;
+}
+
+/* A long speech is set apart: an indented block, its speaker beside it. */
+.rpg-scene-quote-long {
+  display: block;
+  margin: 0.4rem 0 0.4rem 0.75rem;
+  padding: 0.35rem 0.6rem;
+}

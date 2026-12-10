@@ -128,6 +128,10 @@ export function rpgTurnEntriesFromPayload(
     });
   }
   const narration = visible.narration?.trim();
+  // A person's answer told inside the narration (scene-prose.md, 2): its words are shown there, never again.
+  const inScene = (visible.messages || []).filter((message) => (message as { in_scene?: unknown }).in_scene === true);
+  const quoteNames = Object.fromEntries(inScene.filter((message) => message.speaker_id)
+    .map((message) => [message.speaker_id as string, speakerLabel(message.speaker?.trim() || 'NPC')]));
   if (narration) {
     entries.push({
       id: `${interactionId}:narration`,
@@ -144,11 +148,12 @@ export function rpgTurnEntriesFromPayload(
       speakerId: 'narrator',
       ...(visible.voices?.narration?.length && narration === visible.narration ? { voices: visible.voices.narration } : {}),
       ...(visible.links?.narration?.length && narration === visible.narration ? { links: visible.links.narration } : {}),
+      ...(Object.keys(quoteNames).length ? { quoteNames } : {}),
     });
   }
   for (const [index, message] of (visible.messages || []).entries()) {
     const text = message.text?.trim();
-    if (!text) continue;
+    if (!text || (narration && inScene.includes(message))) continue;
     const speaker = speakerLabel(message.speaker?.trim() || 'NPC');
     entries.push({
       id: `${interactionId}:message:${index}`,

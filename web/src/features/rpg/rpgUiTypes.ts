@@ -280,6 +280,8 @@ export interface RpgStoryMessagePreview {
   speakerId?: string;
   /** The quotes inside a narration and who speaks each (EV-13). */
   voices?: { speaker_id: string; start: number; end: number }[];
+  /** The names of those who speak inside a narration, by id (scene-prose.md, 3): their answer is told in it. */
+  quoteNames?: Record<string, string>;
   /** The names in the text that open their lore (EV-12), as the turn's final text gave them. */
   links?: { entry_id: string; start: number; end: number }[];
   /** The hero's rolls this turn, as dice (dice.md, Q-123). */

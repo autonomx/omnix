@@ -347,6 +347,7 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- Scene prose (`docs/rpg/design/scene-prose.md`, Q-148, Q-149; branch `scene-prose`, 2026-12-09): built, focused tests green. Before merging: the playthrough suite, the persistence upgrade tests and both goldens on the scratch database (document version 30; every talk turn's hash moves), then the model gates (before/after sample, N1 with the re-calibrated judge, EV-13, S1, F1, F3) and U1.
 - Rerun F2 after `9f5c9e3b46` (one campaign read a turn) on a quiet machine; 1 MB p95 and statements are over.
 - Rerun N1 after the eval fix; near-duplicates (35%) and the correct speaker are the gaps.
 - Rerun M2 once the labels are checked (and for the lore-world reading in `46fb76145c`, not yet measured).

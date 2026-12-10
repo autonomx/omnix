@@ -202,6 +202,12 @@ export function buildInteractionStoryMessages(
       .map(recordValue).filter((span): span is Record<string, unknown> => !!span
         && typeof span.speaker_id === 'string' && typeof span.start === 'number' && typeof span.end === 'number')
       .map((span) => ({ speaker_id: span.speaker_id as string, start: span.start as number, end: span.end as number }));
+    // A person's answer told inside the narration (scene-prose.md, 2): its words are shown there, never again.
+    const quoteNames: Record<string, string> = {};
+    for (const message of visibleMessages) {
+      const id = firstString(message.speaker_id);
+      if (message.in_scene === true && id) quoteNames[id] = names.get(id) || speakerLabel(firstString(message.speaker) ?? id, names);
+    }
     const result: RpgStoryMessagePreview[] = [];
     if (playerInput) {
       result.push({
@@ -228,11 +234,12 @@ export function buildInteractionStoryMessages(
         // Read aloud as on the turn it was told: the narrator's voice, a quote inside it in its speaker's.
         speakerId: 'narrator',
         ...(narration === firstString(visible?.narration) && narrationVoices.length ? { voices: narrationVoices } : {}),
+        ...(Object.keys(quoteNames).length ? { quoteNames } : {}),
       });
     }
     visibleMessages.forEach((message, index) => {
       const text = firstString(message.text);
-      if (!text) return;
+      if (!text || (narration && message.in_scene === true)) return;
       const speakerId = firstString(message.speaker_id);
       const speaker = (speakerId && names.get(speakerId))
         || speakerLabel(firstString(message.speaker, event.speaker) ?? 'Omnix', names);
