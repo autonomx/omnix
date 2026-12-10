@@ -164,7 +164,7 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
 
     choices = growth_choices(document)
     if not choices:
-        return []
+        return _member_growth(document)
     simulation = _d(_sections.simulation_state_of(document))
     player = _d(_sections.player_state_of(simulation))
     tree = _d(_d(document.get("state")).get("ability_tree"))
@@ -184,7 +184,26 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
         name = _s(_d(abilities.get(choice.partition(":")[2])).get("name"))
         if name:
             offered.append(card(f"Grow: learn {name}", f"learn {name}", "grow", choice=choice, group="more"))
-    return offered[:2]
+    return offered[:2] + _member_growth(document)
+
+
+def _member_growth(document: Mapping[str, Any]) -> list[Suggestion]:
+    """A member's waiting pick (party.md, 5): the first such member's own choice by their leanings, and letting them
+    choose from now on."""
+    from app.apps.rpg.rules.party.members import active_members
+    from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
+    from app.apps.rpg.foundation.state.member_path import picks_waiting
+
+    simulation = _d(_sections.simulation_state_of(document))
+    row = next((row for row in active_members(simulation) if picks_waiting(row)), None)
+    if row is None:
+        return []
+    npc_id, name = _s(row.get("npc_id")), _s(row.get("name")) or _s(row.get("npc_id"))
+    words = PICK_WORDS[their_pick(simulation, row)]
+    return [card(f"{name}: {words}", f"{name} learns {words}", "grow", choice=f"{CHOICE}:{npc_id}:"
+                 f"{their_pick(simulation, row)}", group="more"),
+            card(f"Let {name} choose", f"let {name} choose what to learn", "grow", choice=f"{CHOICE}:{npc_id}:let",
+                 group="more")]
 
 
 def _held(simulation: Mapping[str, Any]) -> dict[str, str]:

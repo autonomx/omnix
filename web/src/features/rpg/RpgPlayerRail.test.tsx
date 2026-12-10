@@ -82,6 +82,20 @@ describe('RpgPlayerRail', () => {
     expect(onSelectCommand).toHaveBeenCalledWith('I ask Dov Hale to join my party.');
   });
 
+  it("offers a member's waiting path pick on their card, sent as a grow action (party.md, 5)", () => {
+    const onApplyLoadoutAction = vi.fn();
+    const members = [
+      { avatar: 'D', name: 'Dace', role: 'Lv. 3 guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace', learn: 1 },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, npcId: 'npc:ines' },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction} partyMembers={members} />);
+    expect(screen.getAllByRole('group', { name: /has something to learn/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: '+1 to hit' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'grow', choice: 'member:npc:dace:hit', ability_name: 'Dace learns +1 to hit' });
+    fireEvent.click(screen.getByRole('button', { name: 'Let them choose' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'member:npc:dace:let', ability_name: 'I let Dace choose what to learn' });
+  });
+
   it('opens a goal in place to show the quest whole, then the quest log from it; no party card without a party', () => {
     const onOpenQuests = vi.fn();
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenQuests={onOpenQuests} partyMembers={[]} />);

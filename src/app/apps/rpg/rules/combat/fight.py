@@ -64,6 +64,7 @@ from app.apps.rpg.rules.combat.stakes import (
 )
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.survival import attribute_modifier
+from app.apps.rpg.rules.party.paths import hit_bonus
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -164,6 +165,7 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
         row_of = member(simulation, actor_id) or {}
         worst = MEMBER_AT_WORST if at_worst(row_of) else 0  # party.md, 4
         levels = (max(1, int(row_of.get("level") or 1)) - 1) // MEMBER_HIT_EVERY  # party.md, 5: as the hero's
+        levels += hit_bonus(row_of)  # and their path's hit picks
         numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"] - worst + levels,
                        damage_min=max(numbers["damage_min"], calling["damage_min"]),
                        damage_max=max(numbers["damage_max"], calling["damage_max"]))

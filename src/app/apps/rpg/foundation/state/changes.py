@@ -379,6 +379,18 @@ class CompanionLevelled(_Change):
     max_hp: int = Field(ge=1)
 
 
+class CompanionPicked(_Change):
+    """A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most
+    health (what they have rises with it, unless they are down) or +1 on the checks they help with. ``by`` "them" is
+    a pick they made themselves, and from then on they choose their own."""
+
+    type: Literal["companion_picked"] = "companion_picked"
+    npc_id: str = Field(min_length=1)
+    level: int = Field(ge=1)
+    pick: Literal["hit", "health", "check"]
+    by: Literal["player", "them"] = "player"
+
+
 class EncounterSpotted(_Change):
     """What a member scouting ahead spotted waiting where the hero has come (party.md, 3), before it started: a road
     creature (``foe``) or a wayside card (``card_id``), named ``what``, seen at the campaign minute ``at`` after a road
@@ -1512,7 +1524,7 @@ StateChange = Annotated[
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
-    | CompanionLevelled
+    | CompanionLevelled | CompanionPicked
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

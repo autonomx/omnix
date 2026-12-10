@@ -362,3 +362,12 @@
     }
   }
 }
+
+/* A member's waiting path pick (party.md, 5). */
+.rpg-party-learn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.85em;
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
+import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
 import type { RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
 import './RpgPlayerRail.css';
@@ -15,6 +16,8 @@ interface RpgPlayerRailProps {
   /** Opens the character's growth tree, where the points waiting are spent. */
   onOpenLevelChoice?: () => void;
   onOpenQuests?: () => void;
+  /** Sends a structured action (a member's path pick, party.md, 5) as its turn. */
+  onApplyLoadoutAction?: (request: RpgLoadoutActionRequest) => void;
   onSelectCommand?: (command: string) => void;
   partyMembers: RpgPartyMemberPreview[];
   survival: RpgSurvivalPreview;
@@ -38,6 +41,7 @@ export function RpgPlayerRail({
   heroSummary,
   onOpenLevelChoice,
   onOpenQuests,
+  onApplyLoadoutAction,
   onSelectCommand,
   partyMembers,
   survival,
@@ -102,6 +106,9 @@ export function RpgPlayerRail({
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
                 {member.waiting ? <span className="rpg-party-waiting">Waiting at {member.waiting}</span> : null}
+                {member.learn && member.npcId && onApplyLoadoutAction ? (
+                  <PathPicks member={member} npcId={member.npcId} onApply={onApplyLoadoutAction} />
+                ) : null}
                 {member.wage ? <span className="rpg-party-wage" aria-label={`Hireling, paid ${member.wage}`}>Hireling · {member.wage}</span> : null}
                 {member.offer ? (
                   <button
@@ -164,5 +171,34 @@ function GoalList({ goals, onOpenQuests }: { goals: RpgQuestPreview[]; onOpenQue
         })}
       </ul>
     </section>
+  );
+}
+
+const PICKS: Array<{ pick: string; label: string }> = [
+  { pick: 'hit', label: '+1 to hit' },
+  { pick: 'health', label: '+2 health' },
+  { pick: 'let', label: 'Let them choose' },
+];
+
+/** A member's waiting path pick (party.md, 5): the player picks on the card, or lets them choose from now on. */
+function PathPicks({ member, npcId, onApply }: {
+  member: RpgPartyMemberPreview;
+  npcId: string;
+  onApply: (request: RpgLoadoutActionRequest) => void;
+}) {
+  return (
+    <span className="rpg-party-learn" role="group" aria-label={`${member.name} has something to learn`}>
+      <span>Something to learn{member.learn && member.learn > 1 ? ` (${member.learn})` : ''}</span>
+      {PICKS.map(({ pick, label }) => (
+        <button
+          className="rpg-secondary-button"
+          key={pick}
+          onClick={() => onApply({ action: 'grow', choice: `member:${npcId}:${pick}`, ability_name: pick === 'let' ? `I let ${member.name} choose what to learn` : `${member.name} learns ${label}` })}
+          type="button"
+        >
+          {label}
+        </button>
+      ))}
+    </span>
   );
 }

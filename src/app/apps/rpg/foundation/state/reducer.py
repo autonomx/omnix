@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import copy_state
 
 from .bond import HISTORY_KEPT, tier
+from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
     CombatantHpChanged,
     CombatStarted,
@@ -48,6 +49,7 @@ from .changes import (
     Foraged,
     MaximumsChanged,
     CompanionLevelled,
+    CompanionPicked,
     EncounterSpotted,
     MemberNeedsChanged,
     NeedsChanged,
@@ -689,6 +691,24 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                     "hp": max(0, min(change.max_hp, int(row.get("hp") or 0) + max(0, rise)))}
 
         party["companions"] = [grown(row) if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
+    elif isinstance(change, CompanionPicked):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
+        if row is None:
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+        if change.level not in picks_waiting(row):
+            raise ChangeRejected(f"{change.npc_id} has no pick waiting at level {change.level}")
+        row["picks"] = [*picks_taken(row), {"level": change.level, "pick": change.pick}]
+        if change.pick == "health":
+            row["max_hp"] = int(row.get("max_hp") or 1) + PICK_HEALTH
+            if int(row.get("hp") or 0) > 0:  # one down comes round as the fight says, not by learning
+                row["hp"] = int(row["hp"]) + PICK_HEALTH
+        if change.by == "them":
+            row["choose_own"] = True
+        party["companions"] = companions
         writer.set(_PLAYER + ("party_state",), party)
         _show_party(writer)
     elif isinstance(change, EncounterSpotted):
@@ -1737,7 +1757,10 @@ def _show_party(writer: _Writer) -> None:
          "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
          "offer": row.get("offer_made") is True,
          **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {}),
-         **({"body": words} if (words := member_need_words(row)) else {})} for row in companions])
+         **({"body": words} if (words := member_need_words(row)) else {}),
+         **({"path": [pick["pick"] for pick in taken]} if (taken := picks_taken(row)) else {}),
+         **({"learn": len(waiting)} if (waiting := picks_waiting(row)) else {}),
+         **({"choose_own": True} if row.get("choose_own") is True else {})} for row in companions])
 
 
 def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False) -> None:

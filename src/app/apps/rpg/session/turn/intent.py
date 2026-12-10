@@ -160,18 +160,21 @@ def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -
     from app.apps.rpg.rules.player.progression import ATTRIBUTES
     from app.apps.rpg.rules.player.services import service_choices
 
+    from app.apps.rpg.rules.party.paths import choices as member_choices
+
     player = _d(_sections.player_state_of(simulation))
     state = _d(document.get("state"))
     tree = _d(state.get("ability_tree"))
+    members = member_choices(simulation)  # a member's waiting pick (party.md, 5)
     if not growth_tree.is_growth_tree(tree):
-        return []
+        return members
     offered: list[str] = []
     if int(player.get("unspent_points") or 0) > 0:
         known = {_s(item) for item in _l(_d(state.get("ability_state")).get("unlocked"))}
         offered += [f"skill:{skill_id}" for skill_id in sorted(_d(player.get("skills")))]
         offered += [f"ability:{ability_id}" for ability_id in growth_tree.abilities(tree) if ability_id not in known]
         offered += [f"attribute:{name}" for name in ATTRIBUTES]
-    return [*offered, *service_choices(document)]
+    return [*offered, *service_choices(document), *members]
 
 
 def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:

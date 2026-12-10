@@ -79,6 +79,10 @@ export interface RpgPartyMemberPreview {
   down?: boolean;
   /** Their needs in words when pressing ("Hungry, weary"), never numbers (party.md, 4). */
   body?: string;
+  /** Their id, for an action about them (a path pick). */
+  npcId?: string;
+  /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
+  learn?: number;
 }
 
 export interface RpgQuestPreview {

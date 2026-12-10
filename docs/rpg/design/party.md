@@ -982,6 +982,17 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    most health grows by the calling's table (+2 a level past the calling's own, so a level-3 fighter rises in
    health only from level 4) and what they have rises by as much; "Dace grows with you, to level 5." In the fight a
    member strikes 1 truer for each 3 levels above the first (`MEMBER_HIT_EVERY`). The party card shows "Lv. N".
+   **Part two built (companion paths):** at levels 3, 5, 7 and 9 a member has a pick waiting
+   (`foundation/state/member_path.py`: worked out from their level and the picks they have taken, so one joining
+   late has every earned pick waiting and nothing is stored until it is taken): +1 to hit, +2 most health (what they
+   have rises with it, unless they are down), or +1 on the checks their calling helps with (offered only to a calling
+   that helps on one). A pick is `CompanionPicked`, made on the hero's grow path as the choice
+   `member:<npc_id>:<pick>` (`rules/party/paths.py`, through `progression.spend`; no hero points and no tree
+   needed): from the party card's buttons, a suggestion card, or a reading (`LEVEL_CHOICES` carries the waiting
+   picks; the prompt's words are unchanged). `member:<npc_id>:let` lets them choose: their first leaning held for
+   that names an open pick (`LEANS_TO`), else their calling's, now and at each path level after (`choose_own`,
+   picked as they level). The fight adds the hit picks; help on a check adds the check picks. The path is a numbers
+   table in code for now; picks from the world's ability tree come with combat depth (step D).
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:
    - targets: foe tactics chosen every turn, companion roles by calling, and one guard rule for both sides;

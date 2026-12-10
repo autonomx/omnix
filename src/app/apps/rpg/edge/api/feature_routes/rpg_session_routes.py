@@ -250,7 +250,8 @@ _PACK_VERBS = {"use": "use", "equip": "equip", "drop": "drop", "unequip": "take 
 # The growth tree's choice in the player's words, and the event's title (ability-trees.md).
 _GROWTH_WORDS = {"skill": ("I put a point in {}.", "Rank up {}"), "ability": ("I learn {}.", "Learn {}"),
                  "attribute": ("I raise my {}.", "Raise {}"), "install": ("I have the {} installed.", "Install {}"),
-                 "remove": ("I have the {} taken out.", "Remove {}"), "respec": ("I ask to be retrained.", "Respec")}
+                 "remove": ("I have the {} taken out.", "Remove {}"), "respec": ("I ask to be retrained.", "Respec"),
+                 "member": ("{}.", "{}")}  # a member's path pick, worded whole by the card (party.md, 5)
 
 
 def _loadout_turn(session_id: str, request: Any) -> dict[str, Any]:

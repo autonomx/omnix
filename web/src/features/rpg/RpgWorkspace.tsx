@@ -516,6 +516,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             heroSummary={heroSummary}
             onOpenLevelChoice={() => openPanelAt('character', { character: 'abilities' })}
             onOpenQuests={() => openPanelAt('journal', { journal: 'quests' })}
+            onApplyLoadoutAction={selectedLiveSessionId ? applyLoadoutAction : undefined}
             onSelectCommand={selectCommand}
             partyMembers={partyMembers}
             survival={survival}

@@ -38,7 +38,7 @@ def test_a_member_follows_the_hero_one_level_behind_and_their_health_grows_by_th
     grown = member_health(DACE, 5) - member_health(DACE, 1)
     assert grown == 4  # a guard fights as a level-3 fighter; +2 for each level past it
     assert changes == [CompanionLevelled(npc_id="npc:dace", level=5, max_hp=22 + grown)]
-    assert lines == ["Dace grows with you, to level 5."]
+    assert lines == ["Dace grows with you, to level 5.", "Dace has something new to learn (on their card)."]
     after = _dace(reduce(document, changes)[0])
     assert (after["level"], after["max_hp"], after["hp"]) == (5, 22 + grown, 10 + grown)
 
