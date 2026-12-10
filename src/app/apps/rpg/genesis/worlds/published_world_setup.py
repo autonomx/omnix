@@ -17,7 +17,7 @@ import re
 from typing import Any, Iterable, Mapping
 
 from .lore_sections import joined_routes, lore_location_rows, lore_routes, lore_rows
-from .world_play_sections import ProviderEconomy, ShopOffer, authorship, parse_play_sections
+from .world_play_sections import CreaturePlay, ProviderEconomy, ShopOffer, authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 
@@ -81,6 +81,16 @@ def region_play(canon: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             played["master"] = {"creature": clean_text(master.get("creature")), "lair": clean_text(master.get("lair"))}
         if played:
             rows[region_id] = played
+    # A master World Forge named (enemies.md, 14): a threat that is a region's master, with its lair one of that
+    # region's places; the first named for a region, and never over its author's.
+    places = {clean_text(row.get("id")): clean_text(row.get("region_id")) for row in lore_location_rows(canon, {})}
+    regions = _regions(canon)
+    for creature in lore_rows(canon, "bestiary"):
+        creature_id, region_id = clean_text(creature.get("id")), clean_text(creature.get("master_of"))
+        lair = clean_text(creature.get("lair"))
+        if creature_id and region_id in regions and lair and places.get(lair) == region_id \
+                and "master" not in rows.get(region_id, {}):
+            rows.setdefault(region_id, {})["master"] = {"creature": creature_id, "lair": lair}
     return rows
 
 
@@ -589,6 +599,29 @@ def creature_ecology(row: Mapping[str, Any], play: Any = None, *, behaviour: str
             "companions": [clean_text(ref) for ref in getattr(play, "companions", ()) or () if clean_text(ref)]}
 
 
+def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
+    """What World Forge chose for a creature from the game's closed lists (enemies.md, 14), as ``CreaturePlay``
+    fields, each kept only when it is on its list: its kind, archetype, company and behaviour, the terrain and site
+    kind it lives in, its regions and how common it is."""
+    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
+    from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
+    from app.apps.rpg.rules.ecology import GROUPS
+
+    lists = {"kind": KINDS, "archetype": ARCHETYPES, "group": GROUPS, "behaviour": BEHAVIOURS}
+    chosen: dict[str, Any] = {key: clean_text(row.get(key)) for key, values in lists.items()
+                              if clean_text(row.get(key)) in values}
+    if clean_text(row.get("terrain")) in TERRAINS:
+        chosen["terrains"] = (clean_text(row.get("terrain")),)
+    if clean_text(row.get("site_kind")) in SITE_KINDS:
+        chosen["site_kinds"] = (clean_text(row.get("site_kind")),)
+    regions = tuple(clean_text(region) for region in row.get("region_ids") or () if clean_text(region))
+    if regions:
+        chosen["regions"] = regions
+    if clean_text(row.get("how_common")) in WEIGHT_WORDS:
+        chosen["encounter_weight"] = WEIGHT_WORDS[clean_text(row.get("how_common"))]
+    return chosen
+
+
 def bestiary_mechanics(revision: Any) -> dict[str, Any]:
     """The world's creatures as combat definitions: numbers by threat, its weakness stuns it for a turn, and it
     behaves as the world says (else as its lore tells, ``derived_behaviour``)."""
@@ -605,7 +638,12 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             continue
         threat = clean_text(row.get("threat")).casefold()
         stats = threat_stats(threat)
+        # Its author's play, with what it leaves out taken from World Forge's choices (enemies.md, 14).
         play = played.get(creature_id)
+        chosen = {**lore_choices(row), **({"unique": True} if creature_id in masters else {})}
+        if chosen:
+            play = (CreaturePlay(id=creature_id, **chosen) if play is None
+                    else play.model_copy(update={key: value for key, value in chosen.items() if not getattr(play, key)}))
         if play is not None and play.stats is not None:
             stats = play.stats.model_dump()
         weakness = clean_text(row.get("weakness"))
@@ -940,6 +978,7 @@ __all__ = [
     "STARTING_ITEM_PICKS",
     "WORLD_MODEL_SCHEMA",
     "bestiary_mechanics",
+    "lore_choices",
     "companion_candidates",
     "creator_setup",
     "location_label",

@@ -1,0 +1,117 @@
+{
+  "world": "the-market-road",
+  "status": "draft for the owner's review (Q-192); not in the bundle",
+  "regions": {
+    "region:market-road:trade-road": {"name": "the Trade Road", "band": {"low": 1, "high": 3}, "band_source": "derived"},
+    "region:market-road:quarry": {"name": "the Abandoned Works", "band": {"low": 3, "high": 5}, "band_source": "derived"},
+    "region:market-road:pass": {"name": "the Mountain Pass", "band": {"low": 3, "high": 5}, "band_source": "derived"},
+    "region:market-road:north": {
+      "name": "the Northern Pass", "band": {"low": 8, "high": 11}, "band_source": "proposed",
+      "why": "Derived, the north is 5 to 7, below its own Icefang Wolves (level 9); an authored band keeps them its own.",
+      "master": {"creature": "creature:market-road:icefang-alpha", "lair": "location:market-road:icefang-den"}
+    }
+  },
+  "places": [
+    {
+      "id": "location:market-road:icefang-den", "name": "the Icefang Den", "region_id": "region:market-road:north",
+      "kind": "lair", "hidden": true, "near": "location:market-road:frostpine-hollow",
+      "description": "A split in the rock above Frostpine Hollow, its mouth littered with gnawed antlers and old spear shafts."
+    }
+  ],
+  "quest_changes": [
+    {
+      "quest": "quest:market-road:icefang-alpha",
+      "add_location": "location:market-road:icefang-den",
+      "add_step": {"kind": "defeat", "target": "creature:market-road:icefang-alpha", "count": 1}
+    }
+  ],
+  "existing": [
+    {"id": "creature:market-road:icefang-alpha", "play": {
+      "unique": true, "regions": ["region:market-road:north"], "terrains": ["snow"], "site_kinds": ["lair"],
+      "signature": "the Old Spearhead", "family": "icefang",
+      "entrance": "The snow on the ridge moves, and the scarred alpha comes down it without hurry."}}
+  ],
+  "creatures": [
+    {
+      "lore": {"id": "creature:market-road:brush-boar", "name": "Brush Boar", "threat": "low",
+               "traits": ["roots through the brush", "charges when cornered"], "weakness": "a braced spear",
+               "description": "A bristled boar of the Brushland, quick to anger and slow to stop once it has started a charge."},
+      "play": {"id": "creature:market-road:brush-boar", "kind": "beast", "archetype": "brute", "group": "solitary",
+               "behaviour": "fights", "terrains": ["fields", "forest"], "site_kinds": [], "regions": ["region:market-road:trade-road"],
+               "encounter_weight": 6, "levels": {"low": 1, "high": 3}, "family": "boar",
+               "champion_names": ["Old Tusk", "the Hedgebreaker"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:road-adder", "name": "Road Adder", "threat": "low",
+               "traits": ["basks on warm stones", "strikes from the verge"], "weakness": "cold",
+               "description": "A grey-banded snake that lies on the road's warm stones and strikes at what steps too close."},
+      "play": {"id": "creature:market-road:road-adder", "kind": "beast", "archetype": "striker", "group": "solitary",
+               "behaviour": "ambushes", "terrains": ["road", "fields"], "site_kinds": [], "regions": ["region:market-road:trade-road"],
+               "encounter_weight": 3, "levels": {"low": 1, "high": 2}, "family": "adder",
+               "champion_names": ["the Greyband"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:feral-dog", "name": "Feral Dog", "threat": "low",
+               "traits": ["runs in a pack", "haunts the mill yard"], "weakness": "a thrown scrap of meat",
+               "description": "Dogs left behind when the mill closed, gone half wild; they hunt together and scatter when one is hurt."},
+      "play": {"id": "creature:market-road:feral-dog", "kind": "beast", "archetype": "skirmisher", "group": "pack",
+               "behaviour": "calls_allies", "terrains": ["fields", "road"], "site_kinds": ["cellar"],
+               "regions": ["region:market-road:trade-road"], "encounter_weight": 6, "levels": {"low": 1, "high": 3},
+               "family": "feral dog", "champion_names": ["One-Ear", "the Mill Bitch"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:cave-bear", "name": "Cave Bear", "threat": "medium",
+               "traits": ["sleeps in the old tunnels", "guards its den"], "weakness": "fire",
+               "description": "A great brown bear that took the quarry's dead tunnels for its den and lets nothing pass its sleep."},
+      "play": {"id": "creature:market-road:cave-bear", "kind": "beast", "archetype": "brute", "group": "solitary",
+               "behaviour": "guards", "terrains": ["hills", "underground"], "site_kinds": ["cave", "mine"],
+               "regions": ["region:market-road:quarry"], "encounter_weight": 3, "levels": {"low": 3, "high": 5},
+               "family": "bear", "champion_names": ["Old Mother", "the Tunnel King"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:tunnel-bats", "name": "Tunnel Bats", "threat": "low",
+               "traits": ["roosts in the dark", "swarms at noise"], "weakness": "bright light",
+               "description": "A cloud of leather-winged bats in the quarry's galleries, roused all at once by a shout or a fall of stone."},
+      "play": {"id": "creature:market-road:tunnel-bats", "kind": "beast", "archetype": "swarm", "group": "swarm",
+               "behaviour": "flees_when_hurt", "terrains": ["underground"], "site_kinds": ["cave", "mine"],
+               "regions": ["region:market-road:quarry"], "encounter_weight": 6, "levels": {"low": 3, "high": 4},
+               "family": "bat", "champion_names": ["the Black Cloud"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:quarry-crawler", "name": "Quarry Crawler", "threat": "medium",
+               "traits": ["many-legged", "drawn to the fissure's warmth"], "weakness": "crushing blows",
+               "description": "A centipede as long as a cart, grown fat on whatever the fissure's glow draws into the cut."},
+      "play": {"id": "creature:market-road:quarry-crawler", "kind": "vermin", "archetype": "skirmisher", "group": "pair",
+               "behaviour": "ambushes", "terrains": ["underground", "hills"], "site_kinds": ["mine"],
+               "regions": ["region:market-road:quarry"], "encounter_weight": 3, "levels": {"low": 3, "high": 5},
+               "family": "crawler", "champion_names": ["the Long One"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:crag-cat", "name": "Crag Cat", "threat": "medium",
+               "traits": ["stalks from the ledges", "silent until it leaps"], "weakness": "a raised torch",
+               "description": "A grey mountain cat of the pass, watching travellers from the ledges and taking the last in line."},
+      "play": {"id": "creature:market-road:crag-cat", "kind": "beast", "archetype": "striker", "group": "solitary",
+               "behaviour": "ambushes", "terrains": ["mountain", "hills"], "site_kinds": ["lair"],
+               "regions": ["region:market-road:pass"], "encounter_weight": 3, "levels": {"low": 3, "high": 5},
+               "family": "crag cat", "champion_names": ["the Ledge Ghost"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:glimmerling", "name": "Glimmerling", "threat": "medium",
+               "traits": ["born of the quarry light", "glows and flickers"], "weakness": "darkness",
+               "description": "A drifting knot of the Glimmerdeep's light that has learned to want, and burns what it touches."},
+      "play": {"id": "creature:market-road:glimmerling", "kind": "elemental", "archetype": "skirmisher", "group": "pack",
+               "behaviour": "fights", "terrains": ["mountain", "underground"], "site_kinds": ["cave"],
+               "regions": ["region:market-road:pass"], "encounter_weight": 3, "levels": {"low": 4, "high": 5},
+               "family": "glimmerling", "champion_names": ["the Bright Knot"], "resists": ["plain steel"]}
+    },
+    {
+      "lore": {"id": "creature:market-road:rime-shambler", "name": "Rime Shambler", "threat": "high",
+               "traits": ["the frozen dead of the pass", "walks in the blizzard"], "weakness": "fire",
+               "description": "Travellers the north never gave back, frozen stiff and walking again when the snow blows hardest."},
+      "play": {"id": "creature:market-road:rime-shambler", "kind": "undead", "archetype": "brute", "group": "pair",
+               "behaviour": "fights", "terrains": ["snow"], "site_kinds": ["cave", "crypt"],
+               "regions": ["region:market-road:north"], "encounter_weight": 3, "levels": {"low": 8, "high": 10},
+               "family": "rime dead", "champion_names": ["the Frozen Captain"]}
+    }
+  ]
+}

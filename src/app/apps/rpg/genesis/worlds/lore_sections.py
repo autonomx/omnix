@@ -106,16 +106,29 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
+    low, high = entity.get("danger_low"), entity.get("danger_high")
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")),
             # Never its hidden truth: a lore world keeps it inside the description (public_text).
-            "summary": clean_text(entity.get("short_summary")) or public_text(entity)}
+            "summary": clean_text(entity.get("short_summary")) or public_text(entity),
+            # Its danger band, where World Forge wrote one (enemies.md, 7); region_play checks it.
+            **({"danger": {"low": low, "high": high}} if isinstance(low, int) and isinstance(high, int) else {})}
+
+
+# What World Forge's threats choose from the game's closed lists (enemies.md, 14), as a creature row names them;
+# the play sections check each against its list.
+_CREATURE_CHOICES = (("creature_kind", "kind"), ("archetype", "archetype"), ("company", "group"), ("fights_by", "behaviour"),
+                     ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
+                     ("master_of", "master_of"), ("lair_place_id", "lair"))
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
+    regions = [clean_text(region) for region in entity.get("region_ids") or () if clean_text(region)]
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")),
             "threat": clean_text(entity.get("threat_level") or entity.get("threat")) or "medium",
             "traits": _texts(entity.get("traits") or entity.get("capabilities")),
-            "weakness": ", ".join(_texts(entity.get("weaknesses") or entity.get("weakness")))}
+            "weakness": ", ".join(_texts(entity.get("weaknesses") or entity.get("weakness"))),
+            **({"region_ids": regions} if regions and isinstance(entity.get("region_ids"), list) else {}),
+            **{key: clean_text(entity.get(field)) for field, key in _CREATURE_CHOICES if clean_text(entity.get(field))}}
 
 
 def _item(entity: Mapping[str, Any]) -> dict[str, Any]:

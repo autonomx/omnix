@@ -75,6 +75,7 @@ def _field(
     required: bool = False,
     targets: tuple[str, ...] = (),
     semantic_role: str = "",
+    values: tuple[str, ...] = (),
 ) -> FieldDefinition:
     return FieldDefinition(
         field_id=field_id,
@@ -82,6 +83,7 @@ def _field(
         required=required,
         allowed_target_domains=targets,
         semantic_role=semantic_role,
+        enum_values=values,
     )
 
 
@@ -157,6 +159,34 @@ STANDARD_DOMAIN_IDS: tuple[str, ...] = (
 )
 
 
+def _threat_fields() -> tuple[FieldDefinition, ...]:
+    """A threat's fields (enemies.md, 14): its words, and what it is, where it lives and how common it is, each from
+    the game's closed lists, as a designed creature's are (``rules/designs.py``). It may be a wild region's master,
+    with its lair among that region's places."""
+    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
+    from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
+    from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS
+
+    return (
+        _field("name", required=True),
+        _field("region_ids", "entity_ref_list", required=True, targets=("regions",), semantic_role="habitat_region"),
+        _field("place_ids", "entity_ref_list", targets=("places",)),
+        _field("group_ids", "entity_ref_list", targets=("groups",)),
+        _field("capabilities", "structured_object", required=True),
+        _field("behaviour", required=True),
+        _field("weaknesses", "structured_object", required=True),
+        _field("creature_kind", "enum", required=True, values=KINDS),
+        _field("archetype", "enum", required=True, values=ARCHETYPES),
+        _field("company", "enum", required=True, values=GROUPS),
+        _field("fights_by", "enum", values=BEHAVIOURS),
+        _field("terrain", "enum", required=True, values=TERRAINS),
+        _field("site_kind", "enum", values=SITE_KINDS),
+        _field("how_common", "enum", required=True, values=tuple(WEIGHT_WORDS)),
+        _field("master_of", "entity_ref", targets=("regions",)),
+        _field("lair_place_id", "entity_ref", targets=("places",)),
+    )
+
+
 def _core_domains() -> tuple[DomainDefinition, ...]:
     """Return the engine-owned authoring catalogue shared by every genre."""
 
@@ -204,6 +234,9 @@ def _core_domains() -> tuple[DomainDefinition, ...]:
                 _field("identity", required=True),
                 _field("boundaries", "structured_object", required=True),
                 _field("current_pressure", required=True),
+                # Its danger band, the lowest and highest level met there (enemies.md, 7); derived when left out.
+                _field("danger_low", "integer"),
+                _field("danger_high", "integer"),
             ),
             target_range=DomainTargetRange((2, 4), (5, 8), (9, 14)),
             card_variant="regions",
@@ -360,16 +393,10 @@ def _core_domains() -> tuple[DomainDefinition, ...]:
             "threats",
             "Threats and Hostile Entities",
             "threat",
-            dependencies=("places", "groups", "technology_augmentations"),
-            fields=(
-                _field("name", required=True),
-                _field("place_ids", "entity_ref_list", targets=("places",)),
-                _field("group_ids", "entity_ref_list", targets=("groups",)),
-                _field("capabilities", "structured_object", required=True),
-                _field("behaviour", required=True),
-                _field("weaknesses", "structured_object", required=True),
-            ),
-            target_range=DomainTargetRange((3, 5), (6, 10), (12, 18)),
+            dependencies=("regions", "places", "groups", "technology_augmentations"),
+            fields=_threat_fields(),
+            # Enough for two in each wild region (enemies.md, 14).
+            target_range=DomainTargetRange((6, 9), (12, 16), (16, 20)),
             card_variant="monsters",
             image_role="portrait",
         ),

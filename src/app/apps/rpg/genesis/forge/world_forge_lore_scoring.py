@@ -14,7 +14,7 @@ from typing import Any, Mapping
 from .world_forge_contract import CampaignTopicNode
 from .world_forge_generation import GeneratedTopic
 from .world_forge_integrity import WorldForgeIntegrityError, WorldForgeIntegrityIssue
-from .world_forge_lore_quality import provider_lore_quality_issues
+from .world_forge_lore_quality import provider_lore_quality_issues, threat_region_issues
 from .world_forge_timeline_quality import timeline_lore_quality_issues
 
 _DEFAULT_THRESHOLD = 80
@@ -35,6 +35,7 @@ _ISSUE_WEIGHTS: Mapping[str, int] = {
     "provider_lore_field_not_explained": 8,
     "provider_lore_world_brief_echo_name": 20,
     "provider_lore_duplicate_entity_prose": 20,
+    "provider_threats_region_without_creature": 10,
     "provider_timeline_document_too_short": 25,
     "provider_timeline_entries_missing": 30,
     "provider_timeline_temporal_marker_missing": 18,
@@ -86,6 +87,7 @@ _DIMENSION_CODES: Mapping[str, frozenset[str]] = {
         {
             "provider_lore_reference_not_explained",
             "provider_lore_field_not_explained",
+            "provider_threats_region_without_creature",
             "provider_timeline_cause_missing",
             "provider_timeline_event_missing",
             "provider_timeline_participants_missing",
@@ -167,10 +169,12 @@ def assess_provider_lore_quality(
     node: CampaignTopicNode,
     topic: GeneratedTopic,
     campaign_context: Mapping[str, Any] | None = None,
+    dependency_topics: Mapping[str, GeneratedTopic] | None = None,
 ) -> LoreQualityAssessment:
     issues = (
         *provider_lore_quality_issues(node, topic, campaign_context),
         *timeline_lore_quality_issues(node, topic),
+        *threat_region_issues(node, topic, dependency_topics),
     )
     entity_ids = _entity_ids(topic)
     penalties = {entity_id: 0 for entity_id in entity_ids}
@@ -235,8 +239,9 @@ def require_preferred_lore_quality(
     node: CampaignTopicNode,
     topic: GeneratedTopic,
     campaign_context: Mapping[str, Any] | None = None,
+    dependency_topics: Mapping[str, GeneratedTopic] | None = None,
 ) -> GeneratedTopic:
-    assessment = assess_provider_lore_quality(node, topic, campaign_context)
+    assessment = assess_provider_lore_quality(node, topic, campaign_context, dependency_topics)
     scored = attach_lore_quality(topic, assessment)
     if not assessment.passed:
         raise WorldForgeLoreQualityError(assessment, scored)

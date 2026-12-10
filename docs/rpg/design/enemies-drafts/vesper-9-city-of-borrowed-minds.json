@@ -1,0 +1,97 @@
+{
+  "world": "vesper-9-city-of-borrowed-minds",
+  "status": "draft for the owner's review (Q-191, Q-192); not in the bundle",
+  "regions": {
+    "ent:regions:sump-levels": {"name": "The Sump Levels", "band": {"low": 1, "high": 3}, "band_source": "proposed"},
+    "ent:regions:glassline-corridor": {"name": "The Glassline Corridor", "band": {"low": 1, "high": 3}, "band_source": "proposed"},
+    "ent:regions:forge-quarter": {"name": "The Forge Quarter", "band": {"low": 3, "high": 5}, "band_source": "proposed"},
+    "ent:regions:drowned-ward": {"name": "The Drowned Ward", "band": {"low": 3, "high": 5}, "band_source": "proposed"},
+    "ent:regions:crown-spires": {
+      "name": "The Crown Spires", "band": {"low": 5, "high": 7}, "band_source": "proposed",
+      "why": "A city has no roads of the usual kind; the bands follow the descent from the Spires to the Sumps, and keep the Crown Spires for last.",
+      "master": {"creature": "ent:threats:the-quorum", "lair": "ent:places:sealed-floors"}
+    }
+  },
+  "places": [
+    {
+      "id": "ent:places:sealed-floors", "name": "the Sealed Floors", "region_id": "ent:regions:crown-spires",
+      "kind": "tower", "hidden": true, "near": "ent:places:meridian-stack-77",
+      "description": "Twelve floors of Meridian Stack 77 that Helix walled off after an experiment; their lights still change in patterns."
+    },
+    {
+      "id": "ent:places:old-cistern", "name": "the Old Cistern", "region_id": "ent:regions:sump-levels",
+      "kind": "sewer", "hidden": false, "near": "ent:places:saint-voltage-market",
+      "description": "The coastal city's flooded cistern under the market, where the maintenance machines still go about their work."
+    }
+  ],
+  "quest_changes": [],
+  "existing": [],
+  "creatures": [
+    {
+      "lore": {"id": "ent:threats:scrubber-drone", "name": "Scrubber Drone", "threat": "low",
+               "traits": ["maintenance drone gone feral", "strips anything left lying"], "weakness": "a magnetic pulse",
+               "description": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people."},
+      "play": {"id": "ent:threats:scrubber-drone", "kind": "construct", "archetype": "swarm", "group": "swarm",
+               "behaviour": "calls_allies", "terrains": ["underground"], "site_kinds": ["sewer"],
+               "regions": ["ent:regions:sump-levels"], "encounter_weight": 10, "levels": {"low": 1, "high": 2},
+               "family": "scrubber", "champion_names": ["Unit Nine"]}
+    },
+    {
+      "lore": {"id": "ent:threats:sludge-mender", "name": "Sludge Mender", "threat": "medium",
+               "traits": ["a maintenance organism that mutated", "patches pipes with its body"], "weakness": "fire",
+               "description": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one."},
+      "play": {"id": "ent:threats:sludge-mender", "kind": "aberration", "archetype": "guardian", "group": "solitary",
+               "behaviour": "guards", "terrains": ["underground", "water"], "site_kinds": ["sewer"],
+               "regions": ["ent:regions:sump-levels"], "encounter_weight": 3, "levels": {"low": 2, "high": 3},
+               "family": "mender", "champion_names": ["the Great Seal"]}
+    },
+    {
+      "lore": {"id": "ent:threats:hollowed-courier", "name": "Hollowed Courier", "threat": "medium",
+               "traits": ["a borrowed mind never returned", "repeats someone else's errand"], "weakness": "their own name spoken",
+               "description": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand."},
+      "play": {"id": "ent:threats:hollowed-courier", "kind": "humanoid", "archetype": "brute", "group": "pair",
+               "behaviour": "fights", "terrains": ["ruin", "underground"], "site_kinds": ["ruin"],
+               "regions": ["ent:regions:glassline-corridor", "ent:regions:sump-levels"], "encounter_weight": 3,
+               "levels": {"low": 2, "high": 3}, "family": "hollowed", "champion_names": ["the Woman Who Was Asked"],
+               "weakness_effect": "morale"}
+    },
+    {
+      "lore": {"id": "ent:threats:lockdown-warden", "name": "Lockdown Warden", "threat": "high",
+               "traits": ["a security construct with no owner", "seals every door it passes"], "weakness": "an electric surge",
+               "description": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago."},
+      "play": {"id": "ent:threats:lockdown-warden", "kind": "construct", "archetype": "guardian", "group": "solitary",
+               "behaviour": "guards", "terrains": ["ruin"], "site_kinds": ["tower", "ruin"],
+               "regions": ["ent:regions:forge-quarter", "ent:regions:glassline-corridor"], "encounter_weight": 3,
+               "levels": {"low": 3, "high": 5}, "family": "warden", "champion_names": ["Warden of Nothing"],
+               "resists": ["plain steel"]}
+    },
+    {
+      "lore": {"id": "ent:threats:grey-bloom", "name": "Grey Bloom", "threat": "medium",
+               "traits": ["a nanite swarm loose from the shipyards", "eats metal and grows"], "weakness": "salt water",
+               "description": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way."},
+      "play": {"id": "ent:threats:grey-bloom", "kind": "construct", "archetype": "swarm", "group": "swarm",
+               "behaviour": "fights", "terrains": ["ruin", "coast"], "site_kinds": ["ruin"],
+               "regions": ["ent:regions:forge-quarter"], "encounter_weight": 6, "levels": {"low": 3, "high": 4},
+               "family": "bloom", "champion_names": ["the Frost That Eats"]}
+    },
+    {
+      "lore": {"id": "ent:threats:vat-hound", "name": "Vat Hound", "threat": "high",
+               "traits": ["bred as a guard animal", "hunts by scent through flooded streets"], "weakness": "an ultrasonic whistle",
+               "description": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs."},
+      "play": {"id": "ent:threats:vat-hound", "kind": "beast", "archetype": "striker", "group": "pack",
+               "behaviour": "calls_allies", "terrains": ["water", "ruin"], "site_kinds": ["ruin"],
+               "regions": ["ent:regions:drowned-ward"], "encounter_weight": 6, "levels": {"low": 3, "high": 5},
+               "family": "vat hound", "champion_names": ["Specimen One"]}
+    },
+    {
+      "lore": {"id": "ent:threats:the-quorum", "name": "The Quorum", "threat": "deadly",
+               "traits": ["a mind made of a hundred borrowed minds", "speaks with many voices"], "weakness": "a single shared truth",
+               "description": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is."},
+      "play": {"id": "ent:threats:the-quorum", "kind": "aberration", "archetype": "guardian", "group": "solitary",
+               "behaviour": "calls_allies", "terrains": ["ruin"], "site_kinds": ["tower"], "unique": true,
+               "regions": ["ent:regions:crown-spires"], "encounter_weight": 1, "levels": {"low": 9, "high": 9},
+               "family": "quorum", "signature": "the Quorum's Last Voice", "weakness_effect": "morale",
+               "entrance": "Every screen on the floor lights with a different face, and all of them say your name at once."}
+    }
+  ]
+}

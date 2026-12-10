@@ -264,6 +264,8 @@ def _required_field_coverage_issues(
             continue
         value = entity.get(field_id)
         value_type = str(definition.get("value_type") or "")
+        if value_type == "enum":  # a choice from the game's closed lists: a mechanic, not prose to explain
+            continue
         if value_type in {"entity_ref", "entity_ref_list"}:
             references = (
                 [str(value)]
@@ -532,6 +534,33 @@ def provider_lore_quality_issues(
     return tuple(issues)
 
 
+def threat_region_issues(
+    node: CampaignTopicNode,
+    topic: GeneratedTopic,
+    dependency_topics: Mapping[str, GeneratedTopic] | None = None,
+) -> tuple[WorldForgeIntegrityIssue, ...]:
+    """The world's regions where none of its threats lives (enemies.md, 14): each is an issue of the threats topic,
+    so a world whose bestiary leaves a region empty is asked again."""
+
+    regions = dict(dependency_topics or {}).get("regions")
+    if node.topic_id != "threats" or regions is None or not _provider_generated(topic):
+        return ()
+    lived = {str(region) for entity in topic.entities for region in entity.get("region_ids") or ()}
+    return tuple(
+        _issue(
+            "provider_threats_region_without_creature",
+            node,
+            region_id,
+            "region_ids",
+            region_id,
+            f"No threat lives in region {region_id}. Give every region creatures of its own, at least two in each "
+            "wild one, and name the region in each one's region_ids.",
+        )
+        for region_id in dict.fromkeys(_entity_id(entity, index) for index, entity in enumerate(regions.entities, 1))
+        if region_id not in lived
+    )
+
+
 def require_provider_lore_quality(
     node: CampaignTopicNode,
     topic: GeneratedTopic,
@@ -548,4 +577,5 @@ __all__ = [
     "lore_quality_contract",
     "provider_lore_quality_issues",
     "require_provider_lore_quality",
+    "threat_region_issues",
 ]

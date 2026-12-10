@@ -737,6 +737,25 @@ kind and archetype, lore, an encounter weight, a level range, champion names, an
 
 Drafts of the new creatures are written for the owner's review before they go into the bundles (Q-192).
 
+**As built (step 7):**
+
+- **The drafts** are in `enemies-world-drafts.md`, and in machine form in `enemies-drafts/`. The Market Road has 9 new
+  creatures, Aurelia 9 new plus fields for its 5, and Vesper-9 7. `test_enemy_world_drafts.py` checks them.
+  Nothing is in a bundle until the owner approves (Q-248 to Q-251).
+- **World Forge's threats topic** asks for 6 to 9 creatures at quick depth, 12 to 16 at standard and 16 to 20 at
+  epic. Each threat must name its `region_ids` and choose from the closed lists: `creature_kind`, `archetype`,
+  `company`, `terrain` and `how_common`, and optionally `fights_by` and `site_kind`. Each list is an enum in the
+  model's schema. One terrain and one site kind are chosen, since the profile has no list type. A threat may name
+  `master_of` (a region) and `lair_place_id` (a place). `region_play` takes that master only when the lair is a
+  place of that region, and never over an author's master. A World Forge region may write its band
+  (`danger_low`, `danger_high`); a region without one gets a derived band.
+- **Launch** reads these choices from the lore row wherever the world's play row leaves them out, so a world played
+  straight from its lore keeps them. The editor's generated play sections take them too.
+- **The quality check** gives the threats topic one issue for each region where no threat lives
+  (`provider_threats_region_without_creature`), so a world that leaves a region empty is asked again. A closed-list
+  choice is not prose, so the "explain every required field" check skips enum fields. Many threats may share a
+  region, so `region_ids` is exempt from the reference-concentration check.
+
 ## What the narrator is told
 
 As today, the fight's log. New lines: each creature's name with its rank, affixes and context ("two young wolves and
@@ -942,5 +961,7 @@ the later drafts ask, so the rest is open as Q-202 and Q-203.
 - **Q-202. The later lists.** Are the closed lists added after the review right: contexts (section 3), kinds and
   archetypes (section 6), ranks and affixes (section 8), loot types and drop part words (section 11), and groups
   (section 12)?
+- **Q-248 to Q-251. The world drafts** (`enemies-world-drafts.md`): the north's authored band, the Ashen East's
+  master, Vesper-9's proposed bands, and the drafts themselves.
 - **Q-203. How a level is shown.** As a number, or as a word against the hero's level (easy, even, dangerous,
   deadly)? A region master's danger is shown before the hero enters its lair either way.
