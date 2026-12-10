@@ -24,7 +24,7 @@ from app.apps.rpg.session.turn.request import TurnRequest
 from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, free_action, resolve_turn, timed_changes
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
-from app.apps.rpg.session.turn.body import body_said, body_step, lived_through
+from app.apps.rpg.session.turn.body import body_said, body_step, lived_through, members_said
 from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 from app.apps.rpg.foundation.state import access as _sections
 
@@ -258,7 +258,7 @@ def run_planned_turn(
     if minutes:  # the world moves on only when time passed
         tick_changes, causal, seen = world_tick(document, minutes=minutes, turn_key=turn_id)
         document, _ = reduce(document, tick_changes)
-    seen = [*lived.lines, *body_said(session, document), *seen]
+    seen = [*lived.lines, *body_said(session, document), *members_said(session, document), *seen]
     applied = [*folded.changes, *resolution.changes, *lived.changes, *tick_changes]
     quested: list[StateChange] = []
     quest_lines: list[str] = []

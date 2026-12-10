@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionHpChanged,
     ConditionsChanged,
     HpChanged,
+    MemberNeedsChanged,
     NeedsChanged,
     ResourcesChanged,
     RestTaken,
@@ -159,6 +160,11 @@ def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 10
             for name, pool in pools.items()}
     if back["stamina"] > 0 or back["mana"] > 0:
         changes.append(ResourcesChanged(stamina=back["stamina"], mana=back["mana"], reason="rest"))
+    for npc_id, _name, needs in survival.member_bodies(simulation):  # the members resting with the hero (party.md, 4)
+        relief = fatigue * share_of_night // 100
+        relief = relief // 2 if any(needs[need] >= survival.NEED_CRITICAL_AT for need in survival.WITHOUT) else relief
+        if max(relief, -needs["fatigue"]) < 0:
+            changes.append(MemberNeedsChanged(npc_id=npc_id, fatigue=max(relief, -needs["fatigue"])))
     return changes, restored
 
 

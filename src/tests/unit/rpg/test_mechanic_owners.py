@@ -242,6 +242,7 @@ def _examples(doc: dict) -> list:
         (c.CompanionKindChanged(npc_id=npc), joined),
         (c.PartyReacted(npc_id=npc, deed="toll", approves=True), joined),
         (c.PersonFinished(npc_id=npc, name="Elyra"), doc), (c.YieldedSettled(npc_id=npc, finished=True), doc),
+        (c.MemberNeedsChanged(npc_id=npc, hunger=5, fatigue=-3), joined),
         (c.CompanionReturned(npc_id=npc, limit=3),
          reduce(joined, [c.CompanionOrdered(npc_id=npc, order="wait here", stance="stay", waiting_at=here)])[0]),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),

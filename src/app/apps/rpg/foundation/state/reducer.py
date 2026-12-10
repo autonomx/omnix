@@ -47,6 +47,7 @@ from .changes import (
     EffectGained,
     Foraged,
     MaximumsChanged,
+    MemberNeedsChanged,
     NeedsChanged,
     NeedsSet,
     WaterskinChanged,
@@ -174,6 +175,19 @@ from .changes import (
 JsonPatch = list[dict[str, Any]]
 TRADE_LEDGER_KEPT = 50
 NEED_MOST = 100  # a need never rises past this (rules/survival.py SURVIVAL_MAX)
+# A member's needs in words on the party card, at survival's warning and critical points (rules/survival.py)
+_MEMBER_NEED_WORDS = (("hunger", "hungry", "starving"), ("thirst", "thirsty", "parched"), ("fatigue", "weary", "exhausted"))
+
+
+def member_need_words(row: dict) -> list[str]:
+    """How a member's body stands in words (party.md, 4), never numbers: hungry or starving, thirsty or parched,
+    weary or exhausted."""
+    needs = row.get("needs") if isinstance(row.get("needs"), dict) else {}
+    words = []
+    for need, warned, worst in _MEMBER_NEED_WORDS:
+        value = int(needs.get(need) or 0)
+        words += [worst] if value >= 85 else [warned] if value >= 60 else []
+    return words
 WATERSKIN_ITEM = "item:waterskin"  # the game's waterskin (rules/survival.py reads these)
 WATERSKIN_HOLDS = 5  # draughts a waterskin holds
 DIALOGUE_EXCHANGES_KEPT = 8
@@ -661,6 +675,20 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         for need in ("hunger", "thirst", "fatigue"):
             survival[need] = max(0, min(NEED_MOST, int(survival.get(need) or 0) + getattr(change, need)))
         writer.set(("simulation_state", "survival"), survival)
+    elif isinstance(change, MemberNeedsChanged):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+
+        def fed(row: dict) -> dict:
+            needs = row.get("needs") if isinstance(row.get("needs"), dict) else {}
+            return {**row, "needs": {need: max(0, min(NEED_MOST, int(needs.get(need) or 0) + getattr(change, need)))
+                                     for need in ("hunger", "thirst", "fatigue")}}
+
+        party["companions"] = [fed(row) if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, NeedsSet):
         survival = dict(writer.get(("simulation_state", "survival")) or {})
         for need, most in (("hunger", change.hunger_at_most), ("thirst", change.thirst_at_most)):
@@ -1682,7 +1710,8 @@ def _show_party(writer: _Writer) -> None:
          "hp": row.get("hp"), "max_hp": row.get("max_hp"), "kind": str(row.get("kind") or "companion"),
          "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
          "offer": row.get("offer_made") is True,
-         **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {})} for row in companions])
+         **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {}),
+         **({"body": words} if (words := member_need_words(row)) else {})} for row in companions])
 
 
 def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False) -> None:

@@ -194,3 +194,52 @@ def test_the_upgrade_gives_older_members_their_calling_s_health_at_the_same_shar
     assert (rows[INES]["hp"], rows[INES]["max_hp"]) == (0, 22)  # a scout fights as a fighter
     assert (rows[MARA]["hp"], rows[MARA]["max_hp"]) == (1, 10)  # one who had any keeps 1; a baker is townsfolk
     assert document["state"]["party"] == [{"npc_id": DACE, "hp": 11, "max_hp": 22}]
+
+
+def _fed(simulation: dict, **needs: int) -> dict:
+    """The first member's needs set, and food in the pack."""
+    simulation = deepcopy(simulation)
+    simulation["player_state"]["party_state"]["companions"][0]["needs"] = {"hunger": 0, "thirst": 0, "fatigue": 0,
+                                                                            **needs}
+    simulation["player_state"]["inventory_state"]["items"] = [
+        {"item_id": "item:bread", "name": "Bread", "quantity": 2, "category": "food"}]
+    return simulation
+
+
+def test_a_member_s_body_is_carried_along_the_hero_s_time_and_eats_from_the_pack() -> None:
+    from app.apps.rpg.foundation.state.changes import ItemRemoved, MemberNeedsChanged
+    from app.apps.rpg.rules import survival
+    from app.apps.rpg.session.turn.body import members_said
+
+    simulation = _fed(_simulation(members=[_member(DACE)], profiles={}))
+    [carried] = survival.members_lived(simulation, minutes=8 * 60, activity="awake", key="t")
+    assert carried.npc_id == DACE and 16 <= carried.hunger <= 17 and 33 <= carried.thirst <= 34
+    assert survival.members_lived(_waiting(simulation, DACE), minutes=480, activity="awake", key="t") == []
+    hungry = _fed(simulation, hunger=70)
+    meals: list = []
+    fed, used = survival.provisions(hungry, minutes=60, activity="awake", now=600, roll_key="t", hero=False,
+                                    fed_members=meals)
+    assert fed[0] == ItemRemoved(item_id="item:bread", quantity=1) and isinstance(fed[1], MemberNeedsChanged)
+    assert fed[1].hunger == -13 and used == {"Bread": 1} and meals == [("Dace", "Bread")]
+    document, _ = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, hunger=70, fatigue=90)])
+    assert document["state"]["party"][0]["body"] == ["hungry", "exhausted"]  # the party card, in words
+    assert members_said(_document(simulation), document) == ["Dace is hungry and exhausted."]
+    assert members_said(document, document) == []  # said once, when it changes
+
+
+def test_a_member_at_their_worst_strikes_less_true_loses_bond_daily_and_rests_with_the_hero() -> None:
+    from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
+    from app.apps.rpg.rules import rest
+    from app.apps.rpg.rules.combat.fight import _numbers
+
+    combat = {"participants": {DACE: {"side": "party", "hp": 22}}}
+    well = _numbers(_fed(_simulation(members=[_member(DACE)], profiles={})), combat, DACE)["accuracy_bonus"]
+    starving = _fed(_simulation(members=[_member(DACE)], profiles={}), hunger=90)
+    assert _numbers(starving, combat, DACE)["accuracy_bonus"] == well - 1
+    changes, _ = party_upkeep(starving, before=600, after=600 + DAY)
+    assert RegardChanged(npc_id=DACE, name="Dace", delta=-1, reason="going_without") in changes
+    tired = _fed(_simulation(members=[_member(DACE)], profiles={}), fatigue=50)
+    assert MemberNeedsChanged(npc_id=DACE, fatigue=-40) in rest.night(tired, kind="camp").changes
+    waiting = _waiting(_fed(_simulation(members=[_member(DACE)], profiles={}), hunger=50, fatigue=20), DACE)
+    changes, _ = party_upkeep(waiting, before=600, after=600 + DAY)
+    assert MemberNeedsChanged(npc_id=DACE, hunger=-50, fatigue=-20) in changes  # fed where they wait

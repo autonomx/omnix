@@ -100,6 +100,7 @@ export function RpgPlayerRail({
                 <span>{member.hp}</span>
                 {member.bond ? <span className="rpg-party-bond">{member.bond}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
+                {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
                 {member.waiting ? <span className="rpg-party-waiting">Waiting at {member.waiting}</span> : null}
                 {member.wage ? <span className="rpg-party-wage" aria-label={`Hireling, paid ${member.wage}`}>Hireling · {member.wage}</span> : null}
                 {member.offer ? (

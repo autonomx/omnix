@@ -41,9 +41,10 @@ def test_a_journey_moves_the_party_says_who_is_there_and_takes_the_roads_time() 
     campaign = _campaign()
     travel = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:village"), campaign)
     assert not travel.refused and travel.minutes == 20
-    # The road's walk on the body first (needs.md), then the arrival; a first visit earns experience.
+    # The road's walk on the body first (needs.md), the companion's carried along (party.md, 4), then the arrival;
+    # a first visit earns experience.
     assert [change.type for change in travel.changes] == ["turn_counted", "needs_changed", "body_clocked",
-                                                          "location_changed", "presence_changed", "time_advanced",
+                                                          "member_needs_changed", "location_changed", "presence_changed", "time_advanced",
                                                           "experience_gained"]
     assert travel.lines == ["You travel to The Village; the road takes 20 minutes.", "Here: Orik, Liora.",
                             "You gain 15 experience."]

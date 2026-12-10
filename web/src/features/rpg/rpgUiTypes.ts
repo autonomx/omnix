@@ -77,6 +77,8 @@ export interface RpgPartyMemberPreview {
   waiting?: string;
   /** Brought to 0 health: unconscious until the fight ends (party.md, 4). */
   down?: boolean;
+  /** Their needs in words when pressing ("Hungry, weary"), never numbers (party.md, 4). */
+  body?: string;
 }
 
 export interface RpgQuestPreview {

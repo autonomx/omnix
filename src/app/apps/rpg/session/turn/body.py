@@ -85,8 +85,19 @@ def body_step(document: dict[str, Any], *, spans: list[tuple[int, str]], turn_ke
     changes: list[StateChange] = []
     ran = 0
     fighting = in_fight(document)
+    said: list[str] = []
     for index, (minutes, activity) in enumerate(spans):
         simulation = _d(_sections.simulation_state_of(document))
+        if not fighting and not away:  # the members eat from the pack as they need to (party.md, 4)
+            meals: list[tuple[str, str]] = []
+            fed, _used = survival.provisions(simulation, minutes=minutes, activity=activity, now=now + ran,
+                                             roll_key=f"{turn_key}:members{index}", hero=False, fed_members=meals)
+            if fed:
+                document, _ = reduce(document, fed)
+                changes += fed
+                said += [f"{who} eats {what} from your pack." if what != "waterskin"
+                         else f"{who} drinks from your waterskin." for who, what in meals]
+                simulation = _d(_sections.simulation_state_of(document))
         lived = survival.elapse(simulation, now=now + ran, minutes=minutes, activity=activity, turn_key=turn_key,
                                 segment=f"body{index}", in_fight=fighting)
         document, _ = reduce(document, lived.changes)
@@ -96,12 +107,12 @@ def body_step(document: dict[str, Any], *, spans: list[tuple[int, str]], turn_ke
             from app.apps.rpg.rules.combat.stakes import setback_turn
 
             fell = setback_turn(document, reason=lived.died, now=now + ran, turn_key=turn_key)
-            return BodyStep([*changes, *fell.changes], fell.lines, minutes=fell.minutes, died=lived.died)
+            return BodyStep([*changes, *fell.changes], [*said, *fell.lines], minutes=fell.minutes, died=lived.died)
     if not fighting and not away:
         slept = forced_sleep(document, now=now + ran, turn_key=turn_key, stop_at=stop_at)
         if slept.changes:
-            return BodyStep([*changes, *slept.changes], slept.lines, minutes=slept.minutes, died=slept.died)
-    return BodyStep(changes)
+            return BodyStep([*changes, *slept.changes], [*said, *slept.lines], minutes=slept.minutes, died=slept.died)
+    return BodyStep(changes, said)
 
 
 def forced_sleep(document: dict[str, Any], *, now: int, turn_key: str, stop_at: str = "") -> BodyStep:
@@ -148,8 +159,23 @@ def body_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
     return [f"You are {_listed(now)}."]
 
 
+def members_said(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
+    """How a member's body stands, in words, when the turn changed it for the worse or kept it bad (party.md, 4):
+    each says so ("Dace is hungry and weary."), never in numbers; one no longer in want says nothing."""
+    from app.apps.rpg.foundation.state.reducer import member_need_words
+
+    was = {npc_id: needs for npc_id, _name, needs in survival.member_bodies(_d(_sections.simulation_state_of(before)))}
+    lines = []
+    for npc_id, name, needs in survival.member_bodies(_d(_sections.simulation_state_of(after))):
+        now = member_need_words({"needs": needs})
+        if now and now != member_need_words({"needs": was.get(npc_id, {})}):
+            lines.append(f"{name} is {_listed(now)}.")
+    return lines
+
+
 def _listed(words: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
 
 
-__all__ = ["ACTIVITY", "BodyStep", "body_said", "body_step", "forced_sleep", "in_fight", "lived_through", "spans"]
+__all__ = ["ACTIVITY", "BodyStep", "body_said", "body_step", "forced_sleep", "in_fight", "lived_through",
+           "members_said", "spans"]

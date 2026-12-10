@@ -16,21 +16,23 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionLeft,
     CompanionPaid,
     CompanionWageMissed,
+    MemberNeedsChanged,
     PurseChanged,
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER, all_members, waiting_members
+from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER, active_members, all_members, waiting_members
 
 WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
 UNPAID_LEAVES_AT = 2  # missed days in a row
 UNPAID_BOND = -3  # each day a hireling's wage goes unpaid (party.md, 2)
 WAITING_BOND = -1  # each day a member is left waiting, from the eighth (party.md, 2)
+WANT_BOND = -1  # each day a member with the hero starts with a need at its worst (party.md, 2 and 4)
 
 
 def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
     """Wages for each day from the one after ``before`` to the one ``after`` is in (campaign minutes)."""
-    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules import routines, survival
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.party.join import home
 
@@ -64,6 +66,11 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
             else:
                 lines.append(f"{name} warns you: their wage of {coins(pay)} is unpaid, and they won't go another "
                              "day without it.")
+        for row in active_members(simulation):  # going without, with the hero (party.md, 4)
+            npc_id = _s(row.get("npc_id"))
+            if npc_id not in gone and survival.at_worst(row) and survival.member_bodies(simulation):
+                changes.append(RegardChanged(npc_id=npc_id, name=_s(row.get("name")) or npc_id, delta=WANT_BOND,
+                                             reason="going_without"))
         for row in waiting_members(simulation):
             npc_id = _s(row.get("npc_id"))
             if npc_id in gone:
@@ -76,6 +83,11 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
         changes += [CompanionHpChanged(npc_id=_s(row.get("npc_id")), hp=int(row.get("max_hp") or 0))
                     for row in waiting_members(simulation) if _s(row.get("npc_id")) not in gone
                     and int(row.get("hp") or 0) < int(row.get("max_hp") or 0)]
+        for row in waiting_members(simulation):  # and fed and rested where they wait: nothing from the pack
+            needs = {need: -int(value or 0) for need, value in dict(row.get("needs") or {}).items()
+                     if need in ("hunger", "thirst", "fatigue") and int(value or 0) > 0}
+            if needs and _s(row.get("npc_id")) not in gone:
+                changes.append(MemberNeedsChanged(npc_id=_s(row.get("npc_id")), **needs))
     return changes, lines
 
 

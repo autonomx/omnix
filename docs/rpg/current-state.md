@@ -560,6 +560,7 @@ Raised in review on 2026-10-26; none is a work package yet.
   searches, "guard Ines" names a ward, and a foe named in a fight is struck the next turn (intent prompt version 13,
   model gate to run). Part three: members have their calling's health, fall unconscious at 0 and come round after
   the fight (wounded, or battered after a loss), and heal at a full rest.
+  Part four: members get hungry, thirsty and tired with the hero, eat from the pack, and suffer at their worst.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

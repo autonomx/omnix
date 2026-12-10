@@ -943,6 +943,17 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    resting with the hero the rest's share of their missing health (a room half, a camp a quarter), halved while
    wounded (`stakes.healing`), through `CompanionHpChanged`; a night cut short heals no member. The party card shows
    "Unconscious" at 0.
+   **Part four built:** each member with the hero has a body (`needs` on the row: hunger, thirst, fatigue), written
+   by one new change, `MemberNeedsChanged` (owned by survival; the table above planned the hero's needs change with a
+   body id, but one change writes one section). `survival.elapse` carries the members along every stretch it runs, at
+   the hero's rates (seeded fractions, `members_lived`), and never lets them stop it or die of it.
+   `survival.provisions` feeds them from the pack after the hero, by the same rule (below warning by the stretch's
+   end, the waterskin first), on a journey and, with `hero=False`, before each span of a turn's time in town, where
+   the hero eats only by choice ("Dace eats Bread from your pack."); no well-fed meal or sickness for them. A rest
+   eases their fatigue as the hero's (halved while one goes without). At their worst (critical) a member strikes at
+   −1 and loses 1 bond each day (`party_upkeep`, `going_without`); a member waiting elsewhere is fed and rested
+   where they wait at each day's start. They say so when it changes ("Dace is hungry and weary.", `members_said`),
+   and the party card shows the words, never numbers.
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:

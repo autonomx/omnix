@@ -453,6 +453,14 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
   return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith };
 }
 
+/** A member's needs in words ("Hungry, weary"), as the party card shows them (party.md, 4). */
+function needWords(value: unknown): string | undefined {
+  const words = Array.isArray(value) ? value.filter((word): word is string => typeof word === 'string' && word.length > 0) : [];
+  if (!words.length) return undefined;
+  const said = words.join(', ');
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPreview[] {
   if (!session) return partyMembers;
   const roots = getSessionRecords(session);
@@ -466,7 +474,7 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const hp = readMetric([record, recordValue(record.stats), recordValue(record.resources)], ['hp', 'health'], ['max_hp', 'max_health', 'health_max']);
     const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
     const bond = firstString(record.bond);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}) };
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}) };
   });
 }
 

@@ -148,6 +148,17 @@ class NeedsChanged(_Change):
     fatigue: int = 0
 
 
+class MemberNeedsChanged(_Change):
+    """A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating
+    from the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168)."""
+
+    type: Literal["member_needs_changed"] = "member_needs_changed"
+    npc_id: str = Field(min_length=1)
+    hunger: int = 0
+    thirst: int = 0
+    fatigue: int = 0
+
+
 class NeedsSet(_Change):
     """Hunger and thirst brought down to at most these (a setback after starving, needs.md); ``None`` leaves one."""
 
@@ -1474,7 +1485,7 @@ StateChange = Annotated[
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
-    | PersonFinished | YieldedSettled | CompanionReturned
+    | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
