@@ -112,7 +112,7 @@ waits, as it does for a creature.
   wayside call (`narration/game_master/wayside_call.py`, prompt `rpg.game_master.wayside` v1; a job a region, keyed by
   what it has dealt and lacks and by the stretch of twenty turns, so a cast that stored nothing is tried again;
   one whose every card was refused fails and is retried). A card names new people only (a name, a calling, a line; a seller's wares by kind and
-  value), a creature of the world's bestiary within the hero's danger budget (one to three of it), and a faction or pressure the world has;
+  value), a creature of the world's bestiary within the hero's danger budget (one to three of it; planned, enemies.md Q-204: or a type the game master designed for that region, off the turn path), and a faction or pressure the world has;
   no number (code sets tolls, prices, strength) and no secret, in any of its words. A stranger's name is one
   person's: none the world's people have, none on any region's cards. Code checks each card before it is stored and again
   when it is folded in (`gm_wayside` → `fold_card` → `WaysideCardAdded`). A region keeps one card of each kind ready,

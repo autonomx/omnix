@@ -537,6 +537,11 @@ Raised in review on 2026-10-26; none is a work package yet.
   dice show; Q-185 is applied (a load on the body's checks, armour on sneaking, `check_penalty` no longer written).
   Combat depth (morale, foes that choose, distance) is planned as the party plan's step D (`design/combat.md`).
   Also: party and quests have no rule module of their own (`rules/player/requests.py` holds both).
+- **Enemies.** Planned on 2026-12-10 (`design/enemies.md`, seventh draft, agent-reviewed in 5 rounds, satisfied): creatures live
+  where their habitats say (terrains and site kinds) and are met as often as their weight says, never pulled from
+  another habitat; site kinds and endings; level ranges and regions' danger bands; ranks that change behaviour;
+  bosses and region masters; loot types; creature types the game master designs in words, with code's numbers; larger
+  bestiaries, Vesper-9's included. Q-186 to Q-193, Q-199 to Q-201 and Q-204 decided; Q-194 to Q-198, Q-202 and Q-203 open. Groups wait for combat depth (party step D).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

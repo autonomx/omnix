@@ -359,7 +359,7 @@ series, so an act does not use the story quest's chapters.
   - the throughline check (section 2);
   - `act` is the next number, and the proposal's revision is in the timeline;
   - `finale` is allowed (section 2b);
-  - creatures come from the world's bestiary only (Q-87). An act may name one bestiary creature, and invents none,
+  - creatures come from the world's bestiary only (Q-87). An act may name one of the world's own creatures (not one the game master designed for a region, Q-204), and invents none,
     unlike a story package's one invented creature;
   - **route coherence** (Q-122), a static walk of the act. Every way must be reachable: each item it holds is given
     by a way of an earlier stage or lies at a place; each fact it needs is set by an earlier way, an `on_failure`, a
