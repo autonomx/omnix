@@ -370,12 +370,15 @@ Model-dependent, so beyond focused tests:
 
 ## Built (2026-12-09, branch `scene-prose`)
 
-All three items are built, with focused tests; three things differ from the plan above:
+All three items are built, with focused tests; four things differ from the plan above:
 
 - **Spans, not marks, for a person's answer.** Its quotes are never written as `<<id|…>>` marks: the code computes
   their spans (`lore_links.spoken_spans`) and the block keeps them. Splitting a long quote is never needed.
 - **The speaker's picture is their initial**, in their tint, on the first quote of a run and beside a long speech; it
   opens who they are. No world gives people portraits the play screen could show (out of scope, below).
+- **The tint shows on hover** (owner, 2026-12-09, after seeing it built): the prose reads plain, and a quote takes
+  its speaker's tint when pointed at or when its speaker's initial is focused. The initial stays on the first quote
+  of a run, so who speaks is still seen at a glance.
 - **No per-quote replay button yet.** The turn's speak button plays the whole scene, each quote in its speaker's
   voice and the rest in the narrator's (`narrationBlocks`, from the stored spans after a reload too). A button per
   quote is left for later.

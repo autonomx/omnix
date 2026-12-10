@@ -1,12 +1,23 @@
-/* A narration's quotes shown as speech (docs/rpg/design/scene-prose.md, 3): a soft tint per speaker over whatever is
-   behind it, so the text keeps its own colour in light and dark; the quotation marks stay in the text. */
+/* A narration's quotes shown as speech (docs/rpg/design/scene-prose.md, 3): the prose reads plain, and a quote takes
+   a soft tint of its speaker when pointed at (or its speaker's initial is focused), over whatever is behind it, so the
+   text keeps its own colour in light and dark; the quotation marks stay in the text. The tint is a shadow, not
+   padding, so showing it never moves a word. */
 .rpg-scene-quote {
   --rpg-scene-tint: hsl(210 70% 55%);
-  background: color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
   border-radius: 0.35rem;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  padding: 0.05rem 0.3rem;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.rpg-scene-quote:hover,
+.rpg-scene-quote:focus-within {
+  background: color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--rpg-scene-tint) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpg-scene-quote { transition: none; }
 }
 
 .rpg-scene-quote[data-tint='1'] { --rpg-scene-tint: hsl(150 55% 42%); }
@@ -50,4 +61,9 @@ span.rpg-scene-quote-who {
   display: block;
   margin: 0.4rem 0 0.4rem 0.75rem;
   padding: 0.35rem 0.6rem;
+}
+
+.rpg-scene-quote-long:hover,
+.rpg-scene-quote-long:focus-within {
+  box-shadow: none;
 }
