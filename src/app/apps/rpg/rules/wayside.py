@@ -621,7 +621,8 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
 
 # -- the end -------------------------------------------------------------------------------------------------------------
 def _spared(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list[str]:
-    """The strangers the hero beat in the encounter's fight, who yielded: lives spared (Q-86)."""
+    """The strangers the hero beat in the encounter's fight, beaten down or surrendered when their nerve broke: lives
+    spared (Q-86), the hero's to finish or let go (Q-182)."""
     combat = _d(_sections.combat_state_of(simulation))
     if not _s(encounter.get("combat_id")) or _s(combat.get("encounter_id")) != _s(encounter.get("combat_id")):
         return []
@@ -630,15 +631,15 @@ def _spared(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list
     strangers = set(_l(encounter.get("strangers")))
     return [_s(row.get("npc_id")) for row in map(_d, _d(combat.get("participants")).values())
             if _s(row.get("side")) == "enemy" and _s(row.get("kind")) == "person" and _s(row.get("npc_id")) in strangers
-            and int(row.get("hp") or 0) <= 0]
+            and (int(row.get("hp") or 0) <= 0 or _s(row.get("status")) == "yielded")]
 
 
 def kept(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list[str]:
-    """The strangers something notable passed between with the hero (Q-86): helped, traded with, spared, or one who
-    gave the hero a quest or was offered one by them; the rest leave the world."""
+    """The strangers something notable passed between with the hero (Q-86): helped, traded with, spared, one who
+    gave the hero a quest or was offered one by them, or one who joined the party; the rest leave the world."""
     strangers = [_s(npc) for npc in _l(encounter.get("strangers"))]
     notable = {*map(_s, _l(encounter.get("helped"))), *map(_s, _l(encounter.get("traded"))),
-               *_spared(simulation, encounter)}
+               *_spared(simulation, encounter), *routines.companions(simulation)}
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         notable |= {_s(quest.get(key)) for key in ("giver_id", "offered_by", "npc_id") if _s(quest.get(key))}
     return [npc_id for npc_id in strangers if npc_id in notable]

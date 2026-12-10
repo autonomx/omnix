@@ -286,7 +286,23 @@ def change(simulation: Mapping[str, Any], requested: Mapping[str, Any]) -> Chang
     ordered = {setting.key: wanted[setting.key] for setting in SETTINGS if setting.key in wanted}
     said = ", ".join(_said(BY_KEY[key], value) for key, value in ordered.items())
     changed: list[StateChange] = [SettingsChanged(settings=ordered)]
-    return Changed(changes=[*changed, *_held_short(simulation, changed)], lines=[f"Settings changed: {said}."])
+    waits, told = _waits(simulation, changed)
+    if waits and _d(_sections.combat_state_of(simulation)).get("active") is True:
+        return Changed(lines=["The party can be made smaller when the fight is over."], refused=True)
+    return Changed(changes=[*changed, *_held_short(simulation, changed), *waits],
+                   lines=[f"Settings changed: {said}.", *told])
+
+
+def _waits(simulation: Mapping[str, Any], changed: list[StateChange]) -> tuple[list[StateChange], list[str]]:
+    """A party size lowered below those travelling: the last to join wait here (party.md, 3). Decided here, with
+    the setting, since a settings turn leads to nothing else."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.party.waiting import overflow
+
+    if not any("party_size" in change.settings for change in changed if isinstance(change, SettingsChanged)):
+        return [], []
+    return overflow(_sections.simulation_state_of(reduce({"simulation_state": dict(simulation)}, changed)[0]),
+                    changed)
 
 
 def _held_short(simulation: Mapping[str, Any], changed: list[StateChange]) -> list[StateChange]:

@@ -80,6 +80,11 @@ def test_resting_without_answering_is_refusing() -> None:
     assert made[0] == UltimatumAnswered(kept="", leaving=INES) and lines[0].startswith("You rested without choosing.")
     gone = _pair(ultimatum={"npc_id": INES, "rival_id": "npc:gone", "opened_at": 3})
     assert pairs.lapsed(gone, []) == ([UltimatumAnswered()], [])
+    for row in asked["player_state"]["party_state"]["companions"]:  # one told to wait is still in the party
+        if row["npc_id"] == DACE:
+            row["waiting_at"] = "loc:mill"
+    assert pairs.lapsed(asked, []) == ([], [])
+    assert pairs.lapsed(asked, [RestTaken(location_id="loc:square")])[0][0] == UltimatumAnswered(kept="", leaving=INES)
 
 
 def test_the_upgrade_gives_each_pair_its_leanings_regard() -> None:

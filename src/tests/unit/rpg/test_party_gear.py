@@ -89,3 +89,12 @@ def test_the_fight_reads_the_armour_a_member_wears() -> None:
     document = reduce(_armed(), [CompanionEquipped(npc_id="npc:dace", item_id="item:chain_mail", slot="armour")])[0]
     assert _worn_armor(_dace(document)) == 3
     assert _worn_armor({}) == 0
+
+
+def test_a_member_who_put_away_one_of_their_own_is_not_handed_another() -> None:
+    document = _armed()
+    _dace(document)["inventory"] = {"items": [{"item_id": "item:iron_sword", "name": "Iron Sword", "qty": 1},
+                                              {"item_id": "item:club", "name": "Club", "qty": 1}],
+                                    "equipment": {"weapon": "item:club"}}
+    refused = hand_to_member(_sim(document), "item:iron_sword", "npc:dace")
+    assert refused.refused and refused.changes == [] and refused.lines == ["Dace has their own Iron Sword already."]

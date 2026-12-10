@@ -66,7 +66,6 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
                       "app.apps.rpg.rules.party.romance",  # affection, after the bond (party.md, 10)
                       "app.apps.rpg.rules.combat.yielded",  # those who yielded, let go (party.md, 2, Q-182)
-                      "app.apps.rpg.rules.party.waiting",  # a lowered party size: the last to join wait (party.md, 3)
                       "app.apps.rpg.rules.party.scouting")  # what a scout spotted moves on (party.md, 3)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {

@@ -50,9 +50,11 @@ def _logged(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def open_story(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
-    """The party's personal story under way or on offer, if any (one at a time)."""
+    """The party's personal story under way or on offer, if any (one at a time): one of someone still in the party.
+    A story whose member left stays in the log, the hero's to finish or not, and holds no one else's back."""
+    members = {_s(row.get("npc_id")) for row in all_members(simulation)}
     return next((row for row in _logged(simulation)
-                 if personal_of(row) and _s(row.get("status")) not in QUEST_ENDED), None)
+                 if personal_of(row) in members and _s(row.get("status")) not in QUEST_ENDED), None)
 
 
 def _lead_open(simulation: Mapping[str, Any]) -> bool:

@@ -194,3 +194,14 @@ def test_the_arc_writer_is_told_the_open_personal_story_and_not_a_held_one() -> 
     _sim(document)["quest_state"]["quests"][-1]["status"] = "active"
     shown = _personal(_sim(document))["PERSONAL"]
     assert shown["giver"] == "Liora Fen" and shown["title"] == "The Ferry's Last Run"
+
+
+def test_a_story_whose_member_left_holds_no_one_elses_back() -> None:
+    from app.apps.rpg.rules.party.stories import open_story
+
+    document = _party(_document())
+    _personal_row(document, personal_of="npc:gone", giver_id="npc:gone")
+    assert open_story(_sim(document)) is None
+    assert [change.type for change in _opened(document)[0]] == ["lead_noted"]
+    _personal_row(document)
+    assert open_story(_sim(document))["personal_of"] == LIORA

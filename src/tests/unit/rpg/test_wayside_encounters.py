@@ -434,3 +434,20 @@ def test_each_kind_has_its_settings_row_and_only_danger_is_harder() -> None:
                                                    "special_encounters"))
     assert set(wayside.SETTING_OF.values()) <= set(BY_KEY)
     assert preset(difficulty="harsh")["others_fights"] == "more" and preset(difficulty="story")["others_fights"] == "fewer"
+
+
+def test_a_stranger_who_joined_the_party_stays_in_the_world_when_the_encounter_ends() -> None:
+    document, _ = _met(_campaign(), PEDLAR)
+    _sim(document)["player_state"].setdefault("party_state", {})["companions"] = [
+        {"npc_id": "way:r1:0:1", "name": "Ilse Varrow", "status": "active", "hp": 20, "max_hp": 20}]
+    assert wayside.kept(_sim(document), wayside.encounter_of(_sim(document))) == ["way:r1:0:1"]
+
+
+def test_a_stranger_whose_nerve_broke_is_spared_like_one_beaten_down() -> None:
+    document, _ = _met(_campaign(), PEDLAR)
+    encounter = {**wayside.encounter_of(_sim(document)), "combat_id": "fight:1"}
+    _sim(document)["combat_state"] = {"encounter_id": "fight:1", "ended_reason": "enemy_side_defeated", "participants": {
+        "way:r1:0:1": {"npc_id": "way:r1:0:1", "side": "enemy", "kind": "person", "hp": 6, "status": "yielded"}}}
+    assert wayside.kept(_sim(document), encounter) == ["way:r1:0:1"]
+    _sim(document)["combat_state"]["participants"]["way:r1:0:1"]["status"] = "fled"
+    assert wayside.kept(_sim(document), encounter) == []

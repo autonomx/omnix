@@ -352,9 +352,10 @@ start.
 
 **The setting's direction** (settings.md: in hardcore a change may only make the game harder). A larger party is
 easier, so in hardcore the size may be **lowered only**. Lowered below the active count, the members who joined last
-are made **waiting** where they stand (`CompanionOrdered` `stay`). Nobody is dismissed. The settings rule writes only
-the setting. The party's consequence step sees the change and writes the orders, so the settings rule never writes
-party changes.
+are made **waiting** where they stand (`CompanionOrdered` `stay`). Nobody is dismissed. As built, the settings rule
+writes the orders with the setting (`rules/party/waiting.overflow`, asked with the document as the change leaves it):
+a settings turn leads to no consequence steps, so a step that waited for the change never saw it. In a fight a size
+that would make anyone wait is refused until the fight is over.
 
 **Active and waiting: one accessor.** Today every reader treats every row as present. The plan adds
 `rules/party/members.active(simulation)` (members whose `waiting_at` is empty) and `members.all(simulation)`, and these
@@ -927,7 +928,8 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    `routines.companions` means every member again (talk, protection), and `routines.with_hero` the travelling ones,
    read by placement, witnessing, suggestions, the fight, rest and stakes. The size is the `party_size` setting
    (2 to 5, default 3; smaller is harder); lowering it below those travelling leaves the last to join waiting
-   (`rules/party/waiting.overflow`, a consequence step), and a launch's members past it wait at the start. A waiting
+   (`rules/party/waiting.overflow`, asked by the settings rule; refused in a fight), and a launch's members past it
+   wait at the start. A waiting
    member rests at each day's start and loses 1 bond a day from the eighth (`party_upkeep`). The upgrade moves a
    `max_size` other than 3 into the settings and drops it. The rest of step 3 extends version 33 until it ships.
    **Part two built:** a member's calling is read from their role by a closed word table (`rules/party/callings.py`,
@@ -1111,6 +1113,24 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    narrator's claim check for a stage, vow or break has no rule of its own yet (the writer is told not to claim
    one; a wording check would misread). Interjections that carry a flirt back (section 8, kind 3) are left to the
    line writer, who is told the stage.
+
+**Review fixes (2026-12-10).** After the agent reviews of steps C to 8 and D:
+- In a fight no member is made to wait, dismissed, chosen between or courted. "Wait here", the party and romance
+  readings, and a smaller party size are refused until the fight is over. Before this, a member who left the
+  fight's party kept fighting unseen, and their wounds were never written.
+- A waiting member is still in the party. An ultimatum stays open while one of the two waits. A member left waiting
+  until they reach `leaving` is warned ("tiring of waiting") and leaves at a later turn, as an active member would.
+- A wayside stranger who joined the party stays in the world when the encounter ends. A band member who surrendered
+  when their nerve broke is spared, like one beaten down (Q-182).
+- A personal story whose member left holds no one else's back. A member who put away one of their own isn't handed
+  another of the same.
+- The version 32 upgrade hides a member's number on the relationships list.
+- Romance:
+  - A stage and its scene are one thing seen, and a romance begun again is a new one.
+  - Jealousy's bond moves count toward heartbreak and bring warnings or leaving. Parting needs `courting` or more.
+  - A stage held by someone since found closed or taken goes quietly.
+  - An extension fills an authored field that isn't valid.
+  - Launched relation rows carry affection and a romance.
 
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.

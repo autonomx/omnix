@@ -54,6 +54,8 @@ def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "", *, targe
         return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=f"guard {ward_name}", stance="guard",
                                                 target=target)], [f"{name} will guard {ward_name}."], minutes=0)
     if stance == "stay":
+        if fight.get("active") is True:  # in a fight they fight on: one made to wait would leave it unfinished
+            return RequestOutcome([], [f"{name} can wait when the fight is over."], refused=True, minutes=0)
         return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=words, stance=stance,
                                                 waiting_at=routines.hero_location(simulation),
                                                 since=routines.clock(simulation))],
