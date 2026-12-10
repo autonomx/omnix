@@ -1006,6 +1006,14 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    wears, with "Take back" on the hero's (the loadout actions `hand` and `take_back`, with the member as `target`).
    Not yet: gear read at the member's level and the fingerprint checks of gear-and-items.md's instances (the gear
    lane brings both when it merges after this one), and handing over by typed words (a reading change).
+   **Part four built (the balance simulation; step 4 complete):** `scripts/rpg_party_balance.py` plays the fight rule
+   with no database: a hero of level 4 to 6 (sword and mail) against Aurelia's creature of that level, beside 0 to 3
+   members, grown (the hero's level less one, every pick a hit, mail handed over) or at level 1, 40 seeds each. The
+   gate (`test_party_balance.py`): a grown party of 1 to 3 keeps the median at 3 rounds or more (measured 5/4/3,
+   6/5/4, 8/6/5 for 1/2/3 members at levels 4/5/6), growth takes at most a round off, and never wins less. It also
+   shows that every foe strikes only the hero, so one member takes all of the party's lost health: step D's foe
+   tactics are what spread it, and its gate (no member takes most of the blows) replaces a strict test kept until
+   then. The world-wide simulation (`rpg_balance_sim`, PostgreSQL) still plays the hero without a party.
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:
    - targets: foe tactics chosen every turn, companion roles by calling, and one guard rule for both sides;

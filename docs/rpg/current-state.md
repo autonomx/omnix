@@ -568,6 +568,8 @@ Raised in review on 2026-10-26; none is a work package yet.
   Part two: a companion path, a pick at levels 3, 5, 7 and 9 (aim, health or a check they help on), chosen on
   their card or left to them by their leanings. Part three: the hero hands members a weapon, armour or trinket,
   which stays the hero's and comes back when taken back or when they leave; the fight reads their armour.
+  Part four completes step 4: a party balance simulation (no database) holds a grown party's level-matched fight
+  at 3 rounds or more; it shows foes strike only the hero, which step D (combat depth) is to change.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 
