@@ -1031,6 +1031,30 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-221 | What do item cards show? | Exact numbers, now and at full strength, and comparisons with every gain and loss. | Owner, 2026-12-10. |
 | Q-222 | How are an item's numbers set, given that fixed +1 steps can't stay inside the level budgets? | Read from its slot's budget band at its level: rarity, a "+N" and upgrade tiers set its position in the band (`p = min(1, 0.5 + s / 8)`), its kind an offset; Q-212's level term is dropped. Q-212's tiers and property counts and Q-213's growing into gear stand (`docs/rpg/design/gear-and-items.md` section 4). | Owner, 2026-12-10. |
 | Q-223 | Do cloaks, rings and amulets that would do nothing get a property? | Yes: one of uncommon or better always has at least one property; a common one is plain clothing or jewellery. | Owner, 2026-12-10. |
+| Q-224 | What does the world economy cover? | Production and specialties, supply and events, the hero's livelihood, who holds the money, economic story, seasons and market days, crafting, laws and levies, credit and debt, property and business, the crime economy, districts and classes (`docs/rpg/design/world-economy.md`). | Owner, 2026-12-10. |
+| Q-225 | How deep is stock? | Item level: holders own counts of item definitions, and caravans carry real loads. | Owner, 2026-12-10. |
+| Q-226 | Trade runs? | Yes, with risk: buying cheap in one town and selling dear in another pays. Gear and consumables keep gear-and-items' no-profit rule. | Owner, 2026-12-10. |
+| Q-227 | Currency per world? | Each world names its money, in the world-economy plan (section 3); internal encoding unchanged. | Owner, 2026-12-10. |
+| Q-228 | Economy or world generation first? | The economy first; world generation's improvements then fill in its shapes. | Owner, 2026-12-10. |
+| Q-229 | Carrying trade goods? | Trade goods have bulk: 10 by hand, more with a pack animal, cart or vehicle; gear and consumables unlimited. | Owner, 2026-12-10. |
+| Q-230 | Far-away markets? | Every market advances every day, exactly; no equilibrium shortcut. | Owner, 2026-12-10. |
+| Q-231 | Sellers' cash? | Sellers buy only with the cash they hold, refilled by real transactions. | Owner, 2026-12-10. |
+| Q-232 | Caught smuggling? | Goods seized, a fine, regard lost; a second offence the faction knows of posts a bounty. | Owner, 2026-12-10. |
+| Q-233 | Unpaid debts? | Interest and lost regard, then two notices, collectors and seizure in a fixed order; never death. | Owner, 2026-12-10. |
+| Q-234 | Businesses while away? | A business is a holder serving real demand while the hero is away, paying its costs; no cap on returns. | Owner, 2026-12-10. |
+| Q-235 | Crafting's reach? | Closed recipe shapes per output kind, the world's named recipes, recipes taught by people; a check moves rarity one step; a station is needed. | Owner, 2026-12-10. |
+| Q-236 | The game master's economic events? | At most one proposal per world per week, checked and run by code; pressure-driven and seasonal events apart. | Owner, 2026-12-10. |
+| Q-237 | Running campaigns? | They gain an economy at the upgrade, derived from their world, deterministic and idempotent; purse and pack untouched. | Owner, 2026-12-10. |
+| Q-238 | Seasons for every world? | Goods are seasonal only where the world or its genre's defaults say so. | Owner, 2026-12-10. |
+| Q-239 | Economy settings? | Three rows (Economy activity, Trade margins, Law), bounded by the world's values. | Owner, 2026-12-10. |
+| Q-240 | Who decides a district's class? | The author, or generation from the district's description; `common` by default. | Owner, 2026-12-10. |
+| Q-241 | Spoilage and storage? | Perishables spoil by a daily share kept exact by remainders; storage per group by size counts every good physically there. | Owner, 2026-12-10. |
+| Q-242 | Demand and substitution? | Household demand by group, met from a market's acceptable definitions at the lowest effective ask first; weights split demand for price targets; makers' inputs are exact definitions. | Owner, 2026-12-10. |
+| Q-243 | Accounts and money? | Accounts for hero, holders, households, treasuries, outside; ordinary transactions only move coin; named sources and sinks only; exact conservation is a gate; game-written quests pay from their giver. | Owner, 2026-12-10. |
+| Q-244 | Who owns market stock? | Holders own their counts and cash; a market is a view summing its retail holders; a sale is with one holder. | Owner, 2026-12-10. |
+| Q-245 | Catch-up correctness? | n days at once equal n single days, enforced by a test; chance scheduled as dates. | Owner, 2026-12-10. |
+| Q-246 | What population_index means? | A relative 0-100 index, 50 a size's normal; households = the size's base × index / 50. | Owner, 2026-12-10. |
+| Q-247 | The provisions stall's price? | Q-82's never-refuse rule stands; its scarcity markup becomes the market's food (or drink) supply factor, capped at 2.0 for the stall. | Owner, 2026-12-10. |
 
 ## 8. Risks
 
