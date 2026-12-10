@@ -94,10 +94,11 @@ def all_drop_definitions(creatures: Mapping[str, Any]) -> dict[str, dict[str, An
     return rows
 
 
-def dropped(definition_id: str, definition: Mapping[str, Any], rank: str, roll: Callable[[str], float]
-            ) -> tuple[list[tuple[str, int]], int]:
+def dropped(definition_id: str, definition: Mapping[str, Any], rank: str, roll: Callable[[str], float],
+            level: int = 0) -> tuple[list[tuple[str, int]], int]:
     """What one fallen creature leaves (section 11): its author's loot, each of its kind's parts on its chance at its
-    rank, a champion's or a boss's graded part, and its coin; ``roll(key)`` is a seeded number in (0, 1], and a drop
+    rank, a champion's or a boss's graded part, and its coin by the ``level`` it was met at (its written level when
+    not given) and its rank; ``roll(key)`` is a seeded number in (0, 1], and a drop
     falls when it is at most its chance (an author's drop keyed by its place in the list, as before). Returns
     ``[(item id, quantity)]`` and copper."""
     from app.apps.rpg.rules.creature_kinds import kind_of, written_level
@@ -122,7 +123,7 @@ def dropped(definition_id: str, definition: Mapping[str, Any], rank: str, roll: 
         items.append((_s(definition["signature"]), 1))
     copper = 0
     if kind in COIN_KINDS and (rank == "boss" or roll("coin") <= COIN_CHANCE * RANK_CHANCE.get(rank, 1.0)):
-        copper = round(COPPER_PER_LEVEL * written_level(definition) * COIN_KINDS[kind]
+        copper = round(COPPER_PER_LEVEL * (level if level > 0 else written_level(definition)) * COIN_KINDS[kind]
                        * float(RANK_TABLE.get(rank, RANK_TABLE["normal"])["xp"]))
     return items, max(0, copper)
 

@@ -73,6 +73,8 @@ def test_an_encounters_creature_has_a_rank_lowered_to_fit_and_an_authors_rank_st
     met = Counter(_composed(document, key)["members"][0]["rank"] for key in range(200))
     assert set(met) <= {"young", "normal", "elder"} and met["young"] and met["normal"]
     _sim(document)["campaign_mechanics"]["creatures"]["creature:wolf"]["rank"] = "elder"
+    assert _composed(document, 1) is None  # an elder's levels are past a level-1 hero's reach: quiet
+    _sim(document)["player_state"]["level"] = 4
     assert {_composed(document, key)["members"][0]["rank"] for key in range(30)} == {"elder"}
     tough = _document({**LEVELLED, "hp": 21})  # twice the middle of its band: an elder never fits a level-1 budget
     assert "elder" not in {_composed(tough, key)["members"][0]["rank"] for key in range(100)}

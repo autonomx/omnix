@@ -156,15 +156,22 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
 
 
 def _creature(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
-              play: Mapping[str, Any], *, master: bool = False) -> tuple[dict, dict, str]:
+              play: Mapping[str, Any], *, master: bool = False, limited: bool = False) -> tuple[dict, dict, str]:
     """A designed creature type (enemies.md, 13): its words and choices are the game master's, checked against the
-    closed lists and the region it is designed for (the area's, else where the hero stands); every number is code's."""
-    from app.apps.rpg.rules.designs import designed_type
+    closed lists and the region it is designed for (an area call's region; a direction's, where the hero stands); every
+    number is code's. None is designed where the world's author forbids it, nor past a region's kinds (section 13);
+    a region's master is checked by ``wants_master``."""
+    from app.apps.rpg.rules.designs import designed_type, designs_allowed, room_for
     from app.apps.rpg.rules.ecology import region_of_place
     from app.apps.rpg.rules.loot import drop_definitions
     from app.apps.rpg.rules.routines import hero_location
 
-    region = _s(play.get("region_id")) or region_of_place(simulation, hero_location(simulation))
+    if not designs_allowed(simulation):
+        return {}, {}, "the world's author keeps its creatures their own: none is designed"
+    here = region_of_place(simulation, hero_location(simulation))
+    region = here if limited else _s(play.get("region_id")) or here
+    if not master and not room_for(simulation, region):
+        return {}, {}, f"{region} keeps all the kinds it may"
     combat, why = designed_type(simulation, region, entry_id, name, text, play, master=master)
     if why:
         return {}, {}, why
@@ -246,7 +253,7 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
               "place": lambda: _place(simulation, name, text, play),
               "item": lambda: _item(simulation, entry_id, name, text, play),
               "creature": lambda: _creature(simulation, entry_id, name, text, play,
-                                            master=not limited and payload.get("master") is True),
+                                            master=not limited and payload.get("master") is True, limited=limited),
               "quest": lambda: _quest(simulation, entry_id, name, text, play)}[family]
     row, played, why = shaped()
     if why:

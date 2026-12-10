@@ -153,7 +153,20 @@ def test_a_unique_creature_with_a_lair_is_met_only_there_until_then_where_it_liv
     away = fight(_sim(document), action="attack", target_ref="grey alpha", turn_key="0")
     assert away.refused and away.lines[0].startswith("No Grey Alpha is here. It is met in its own lair")
     document["simulation_state"]["location_id"] = document["simulation_state"]["player_state"]["location_id"] = "loc:cave"
-    assert not fight(_sim(document), action="attack", target_ref="grey alpha", turn_key="0").refused
+    met = fight(_sim(document), action="attack", target_ref="grey alpha", turn_key="0")
+    assert not met.refused
+    alpha = met.report["combat_state"]["participants"]["enemy:creature-alpha:1"]
+    assert alpha["rank"] == "boss" and alpha["level"] == 9 and len(alpha.get("affixes") or ()) == 1  # its lair's boss
+    # A lair of rooms: the master waits in its last room, not at the door.
+    simulation = _sim(document)
+    simulation["lore_layer"] = {"entries": {"loc:cave": {"play": {"site": {"rooms": [
+        {"id": "loc:cave:room-1", "name": "Mouth"}, {"id": "loc:cave:room-2", "name": "Den"}]}}}}}
+    simulation["world_model"]["locations"]["loc:cave:room-1"] = {"name": "Mouth", "region_id": "region:vale",
+                                                                 "site_id": "loc:cave"}
+    for place in ("loc:cave", "loc:cave:room-1"):
+        simulation["location_id"] = simulation["player_state"]["location_id"] = place
+        door = fight(simulation, action="attack", target_ref="grey alpha", turn_key="0")
+        assert door.refused and door.lines[0] == "The Grey Alpha is not here. It waits deeper in its lair.", place
 
 
 def test_the_hunt_finds_only_what_lives_here() -> None:
@@ -217,3 +230,13 @@ def test_a_room_takes_its_sites_ground_when_the_site_is_invented() -> None:
     folded, _ = reduce(document, [InventionAdded(entry_id="gm:den", family="place", name="The Den", row=row, play=play,
                                                  provenance={})])
     assert folded["simulation_state"]["world_model"]["locations"]["gm:den:room-1"]["land"] == {"terrain": "temperate"}
+
+
+def test_the_hunt_reads_the_danger_budget_not_written_experience() -> None:
+    hoarder = {**WOLF, "definition_id": "creature:hoarder", "name": "Hoarder", "xp_value": 320}
+    dire = {**WOLF, "definition_id": "creature:dire-wolf", "name": "Dire Wolf", "level": 9, "hp": 90}
+    wood = _sim(_document(hoarder, dire, here="loc:wood"))
+    assert huntable(wood, "loc:wood") == ["creature:hoarder"]  # a written reward is not its danger (section 7)
+    too_much = hunt(wood, "dire wolf", turn=1)
+    assert not too_much.refused and too_much.found == "" and too_much.minutes > 0
+    assert too_much.lines == ["You find the trail of the Dire Wolf, but it is more than you can face yet."]

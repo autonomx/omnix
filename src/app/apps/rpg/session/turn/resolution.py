@@ -432,7 +432,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         from app.apps.rpg.rules.routines import hero_location
 
         found = compose_encounter(simulation, place=hero_location(simulation), purpose="hunt", seed_key=str(turn),
-                                  named=hunted.found) if hunted.found else None
+                                  among=(hunted.found,)) if hunted.found else None
         met = fight(simulation, action="confront", encounter=found, turn_key=str(turn)) if found else None
         if met is None or met.refused:
             return Resolution(timed_changes(session, [], hunted.minutes), hunted.lines, minutes=hunted.minutes,

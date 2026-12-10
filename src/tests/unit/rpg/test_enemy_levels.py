@@ -173,3 +173,31 @@ def test_the_upgrade_gives_kinds_levels_and_bands_and_keeps_what_was_written() -
     assert rows["creature:old"]["levels"] == {"low": 5, "high": 5}
     assert _sim(upgraded)["world_model"]["region_play"]["region:north"] == {"danger": {"low": 3, "high": 5}}
     assert upgrade_levels(copy.deepcopy(upgraded)) == upgraded  # once is enough
+
+
+def test_accuracy_moves_a_point_each_four_levels_from_the_written_one_either_way() -> None:
+    from app.apps.rpg.rules.creature_kinds import numbers_at
+
+    written = {"level": 6, "levels": {"low": 1, "high": 12}}
+    at = {level: numbers_at(written, level)["accuracy_bonus"] for level in (2, 3, 5, 6, 7, 9, 10)}
+    assert at == {2: -1, 3: 0, 5: 0, 6: 0, 7: 0, 9: 0, 10: 1}
+
+
+def test_a_creature_drawn_as_fitting_is_met_within_the_budget_itself() -> None:
+    from app.apps.rpg.rules import ecology
+    from tests.unit.rpg.test_enemy_habitats import WOLF, _document, _sim
+
+    # An authored elder is priced as the elder it is met as, not as a young one: here it does not fit.
+    elder = {**WOLF, "definition_id": "creature:elder-wolf", "name": "Elder Wolf", "rank": "elder", "level": 2,
+             "levels": {"low": 1, "high": 10}}
+    sim = _sim(_document(WOLF, elder))
+    sim["player_state"]["level"] = 2
+    budget = ecology.danger_high(sim)
+    assert ecology._cheapest(sim, "creature:elder-wolf", "loc:wood") > budget
+    for key in range(120):
+        met = ecology.compose_encounter(sim, place="loc:wood", purpose="test", seed_key=str(key))
+        assert ecology.member_cost(sim, met["members"][0]) <= budget, (key, met["members"][0])
+    alone = _sim(_document(elder))  # with nothing that fits, it is the nearest, met within one rank's step
+    alone["player_state"]["level"] = 2
+    met = ecology.compose_encounter(alone, place="loc:wood", purpose="test", seed_key="1")
+    assert budget < ecology.member_cost(alone, met["members"][0]) <= budget * ecology.RANK_STEP

@@ -179,3 +179,20 @@ def test_the_upgrade_gives_weights_companies_and_sites_kinds_and_keeps_built_roo
     assert site["kind"] == "mine" and site["rooms"][0]["creature_id"] == "creature:rat"
     assert upgraded["simulation_state"]["world_model"]["locations"]["gm:pit"]["land"]["site"] == "mine"
     assert upgrade_site_ecology(copy.deepcopy(upgraded)) == upgraded
+
+
+def test_the_upgrade_groups_a_creature_by_the_kind_its_words_name() -> None:
+    document = _document({**_BASE, "definition_id": "creature:wolf", "name": "Wolf", "tags": ["grey"]})
+    upgraded = upgrade_site_ecology(copy.deepcopy(document))
+    wolf = upgraded["simulation_state"]["campaign_mechanics"]["creatures"]["creature:wolf"]
+    assert wolf["group"] == "pack"
+
+
+def test_a_swift_creature_passing_by_leaves_the_hero_the_first_move() -> None:
+    encounter = {"members": [{"definition_id": "creature:wolf", "level": 1, "rank": "elder", "affixes": ["swift"]}]}
+    passing = fight(_sim(_document(WOLF)), action="confront", turn_key="0", encounter={**encounter, "context": "passing"})
+    assert passing.report["combat_state"]["initiative_order"][0]["actor_id"] == "player"
+    assert not passing.report["combat_state"]["combat_log"]
+    defending = fight(_sim(_document(WOLF)), action="confront", turn_key="0",
+                      encounter={**encounter, "context": "defending"})
+    assert defending.report["combat_state"]["combat_log"]  # swift: it strikes first otherwise

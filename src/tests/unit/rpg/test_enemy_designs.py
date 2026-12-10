@@ -41,8 +41,13 @@ def test_a_designed_type_takes_its_words_and_choices_and_code_makes_its_numbers(
     assert why == ""
     assert definition["levels"] == {"low": 1, "high": 3} and definition["level"] == 1  # kept inside the band
     assert definition["regions"] == ["region:vale"]
-    made = numbers_at({"level": 1, "archetype": "skirmisher"}, 1)
-    assert (definition["hp"], definition["damage_max"]) == (made["hp"], made["damage_max"])  # not 400 and 90
+    plain = numbers_at({"level": 1}, 1)
+    assert (definition["hp"], definition["damage_max"]) == (plain["hp"], plain["damage_max"])  # not 400 and 90
+    # Met in a fight, its archetype is applied once: as a skirmisher's level-3 numbers, not twice over.
+    shaped = numbers_at({"level": 3, "archetype": "skirmisher"}, 3)
+    met = numbers_at(definition, 3)
+    assert {key: met[key] for key in ("hp", "damage_max", "defense", "initiative_bonus")} == {
+        key: shaped[key] for key in ("hp", "damage_max", "defense", "initiative_bonus")}
     assert (definition["encounter_weight"], definition["group"], definition["behaviour"]) == (3, "pack", "ambushes")
     assert definition["habitats"] == {"terrains": ["forest"], "site_kinds": []}
     assert definition["vulnerabilities"][0]["trigger_tag"] == "fire" and definition["resists"] == ["silver"]
@@ -208,3 +213,19 @@ def test_top_ups_are_queued_once_a_stretch_and_at_once_for_a_wish(monkeypatch) -
     game_master_job.queue_top_ups("s", document, 9, wish="dir-2")
     assert keys == ["topup:region:vale|rpg.game_master:topup:s:region:vale:0",
                     "topup:region:vale|rpg.game_master:topup:s:region:vale:wish:dir-2"]
+
+
+def test_every_designed_type_keeps_the_authors_switch_the_regions_limit_and_the_heros_region() -> None:
+    moth = {"family": "creature", "name": "Glass Moth", "description": "A moth.",
+            "play": {"kind": "vermin", "terrains": ["forest"], "region_id": "region:north"}}
+    folded = fold_invention(_vale(WOLF), moth)  # a direction's type is the hero's region's, whatever the model says
+    combat = next(change for change in folded.changes if isinstance(change, InventionAdded)).play["combat"]
+    assert combat["regions"] == ["region:vale"]
+    closed = _vale(WOLF)
+    _sim(closed)["world_model"]["gm_guide"] = {"creatures": False}
+    assert fold_invention(closed, moth).refused == "the world's author keeps its creatures their own: none is designed"
+    assert fold_area_entry(closed, {"area_id": "region:vale", "entry": {"kind": "creature", "name": "Ash Hound",
+                                                                        "play": TYPE}}).refused
+    full = _vale(*({**DRIFTER, "definition_id": f"creature:drifter-{index}", "name": f"Drifter {index}"}
+                   for index in range(designs.MAX_REGION_KINDS)))
+    assert fold_invention(full, moth).refused == "region:vale keeps all the kinds it may"

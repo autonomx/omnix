@@ -495,17 +495,29 @@ def member_met(simulation: Mapping[str, Any], definition_id: str, definition: Ma
             "rank": rank}
 
 
+def _lowest_level(simulation: Mapping[str, Any], place: str) -> int:
+    """The lowest level ``level_for`` may give here before a creature's own range: the hero's, clamped into the
+    region's band and nudged one back toward the hero when below it (the bottom of the band when calm)."""
+    level = hero_level(simulation)
+    band = band_of(simulation, place)
+    if not band:
+        return level
+    if calm_here(simulation, place):
+        return band[0]
+    return band[0] - 1 if level < band[0] else min(level, band[1])
+
+
 def _cheapest(simulation: Mapping[str, Any], definition_id: str, place: str) -> float:
     """The cost of the cheapest composition of a creature here: one, at the lowest level and rank it may be met at
-    here (a unique one has no rank but its own)."""
+    here (a unique one has no rank but its own; an authored family member, the rank it is written as)."""
     from app.apps.rpg.rules.creature_kinds import levels_of
-    from app.apps.rpg.rules.ranks import rank_levels
+    from app.apps.rpg.rules.ranks import RANKS, rank_levels
 
     definition = definitions(simulation).get(definition_id, {})
-    rank = "normal" if is_unique(definition) else "young"
-    band = band_of(simulation, place)
+    written = _s(definition.get("rank"))
+    rank = "normal" if is_unique(definition) else written if written in RANKS else "young"
     low, high = rank_levels(rank, *levels_of(definition))
-    lowest = max(low, min(high, band[0] - 1 if band else hero_level(simulation)))
+    lowest = max(low, min(high, _lowest_level(simulation, place)))
     return member_cost(simulation, {"definition_id": definition_id, "level": max(1, lowest), "rank": rank})
 
 
@@ -546,6 +558,26 @@ def _living_here(simulation: Mapping[str, Any], location_id: str, among: Iterabl
     return living
 
 
+def within_reach(simulation: Mapping[str, Any], definition_id: str, place: str) -> bool:
+    """Whether a creature may be met here at all (section 7, Q-188): its cheapest composition at most one rank's step
+    over the hero's danger budget."""
+    return _cheapest(simulation, definition_id, place) <= danger_high(simulation) * RANK_STEP
+
+
+def chosen_here(simulation: Mapping[str, Any], place: str, rng: Any, among: Iterable[str] | None = None) -> str:
+    """The creature an encounter here is of (section 3): of those that live here (``among`` them, when given), one
+    whose cheapest composition fits the hero's danger budget, drawn by weight; else the one least over it, if within
+    reach; else none (``""``)."""
+    rows = definitions(simulation)
+    living = _living_here(simulation, place, among)
+    budget = danger_high(simulation)
+    fitting = [key for key in living if _cheapest(simulation, key, place) <= budget]
+    if fitting:
+        return _weighted(rng, fitting, rows)
+    nearest = sorted(living, key=lambda key: (_cheapest(simulation, key, place), key))
+    return nearest[0] if nearest and within_reach(simulation, nearest[0], place) else ""
+
+
 def _weighted(rng: Any, candidates: list[str], rows: Mapping[str, Mapping[str, Any]]) -> str:
     total = sum(weight_of(rows[key]) for key in candidates)
     pick = rng.randint(1, total)
@@ -571,14 +603,7 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
     if named:
         chosen = named if named in rows and lives_at(simulation, rows[named], place) else ""
     else:
-        living = _living_here(simulation, place, among)
-        budget = danger_high(simulation)
-        fitting = [key for key in living if _cheapest(simulation, key, place) <= budget]
-        if fitting:
-            chosen = _weighted(rng, fitting, rows)
-        else:
-            nearest = sorted(living, key=lambda key: (_cheapest(simulation, key, place), key))
-            chosen = nearest[0] if nearest and _cheapest(simulation, nearest[0], place) <= budget * RANK_STEP else ""
+        chosen = chosen_here(simulation, place, rng, among)
     if not chosen:
         return None
     from app.apps.rpg.rules import ranks
@@ -588,8 +613,10 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
     written = _s(definition.get("rank"))  # an authored family member stands for the rank it is written as
     rank = "normal" if unique else written if written in ranks.RANKS else ranks.rolled_rank(rng, group_of(definition))
     member = member_met(simulation, chosen, definition, place, rng, rank)
-    if not named:
-        member = _fitted(simulation, member, definition, place, rng)
+    if not named:  # one drawn as fitting is lowered to the budget itself; the nearest, to one rank's step over it
+        budget = danger_high(simulation)
+        limit = budget if _cheapest(simulation, chosen, place) <= budget else budget * RANK_STEP
+        member = _fitted(simulation, member, definition, place, rng, limit=limit)
     if not unique:
         member = {**member, "affixes": ranks.rolled_affixes(rng, member["rank"], definition,
                                                             material=_weapon(simulation))}
@@ -613,10 +640,10 @@ def _weapon(simulation: Mapping[str, Any]) -> str:
 
 
 def _fitted(simulation: Mapping[str, Any], member: dict[str, Any], definition: Mapping[str, Any], place: str,
-            rng: Any) -> dict[str, Any]:
+            rng: Any, *, limit: float) -> dict[str, Any]:
     """A creature met lowered to fit the budget (sections 7 and 8): its rank first, highest first, at its new rank's
-    part of its levels; then, while above what one rank's step over the budget holds, a level at a time, not below
-    its range."""
+    part of its levels; then, while above ``limit`` (the budget, or one rank's step over it for the nearest when
+    nothing fits), a level at a time, not below its range."""
     from app.apps.rpg.rules.creature_kinds import levels_of
     from app.apps.rpg.rules.ranks import LOWERED
 
@@ -624,7 +651,7 @@ def _fitted(simulation: Mapping[str, Any], member: dict[str, Any], definition: M
     while member_cost(simulation, member) > budget and member["rank"] in LOWERED and not definition.get("rank"):
         rank = LOWERED[member["rank"]]
         member = {**member, "rank": rank, "level": level_for(simulation, definition, place, rng, rank=rank)}
-    while member["level"] > levels_of(definition)[0] and member_cost(simulation, member) > budget * RANK_STEP:
+    while member["level"] > levels_of(definition)[0] and member_cost(simulation, member) > limit:
         member = {**member, "level": member["level"] - 1}
     return member
 
@@ -668,9 +695,9 @@ def _champion_last(simulation: Mapping[str, Any]) -> bool:
 __all__ = ["ATLAS_SITE_OF", "CALM_DAYS", "CHAMPION_PURPOSES", "CONTEXTS", "COST_PER_LEVEL", "Context",
            "DEFAULT_WEIGHT", "ENCOUNTER_WEIGHTS", "GROUPS", "GROUP_COST", "Group", "HUNTING_ODDS", "RANK_COST",
            "RANK_STEP", "ROAD_WORDS", "SITE_BOSS_ALLOWANCE", "SITE_KINDS", "SiteKind", "TERRAINS", "Terrain",
-           "band_of", "calm_here", "checked_habitats", "compose_encounter", "danger_high", "definitions",
+           "band_of", "calm_here", "checked_habitats", "chosen_here", "compose_encounter", "danger_high", "definitions",
            "derived_bands", "derived_group", "derived_habitats", "derived_site_kind", "encounter_context",
            "encounter_cost", "group_of", "habitats_of", "hero_level", "invented_land", "is_unique", "keeps_to",
            "kind_habitats", "level_for", "lives_at", "lives_in_region", "master_beaten", "master_region",
            "member_cost", "member_met", "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of",
-           "terrain_of", "toughness", "weight_of", "with_bands"]
+           "terrain_of", "toughness", "weight_of", "with_bands", "within_reach"]

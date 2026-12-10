@@ -221,7 +221,8 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
         definition.update(unique=True, rank="boss", **({"entrance": entrance} if entrance else {}))
         if signature:  # its own item, defined with its drops (``loot.drop_definitions``)
             definition.update(signature_name=signature, signature=drop_id(entry_id, "signature"))
-    numbers = numbers_at({"level": low, "archetype": archetype}, low)
+    # The level's plain numbers: its archetype is applied where it is met (``numbers_at``), once.
+    numbers = numbers_at({"level": low}, low)
     definition.update({key: numbers[key] for key in ("hp", "damage_min", "damage_max", "defense", "accuracy_bonus",
                                                      "initiative_bonus", "armor", "xp_value")})
     definition["budget_cost"] = 25 * low

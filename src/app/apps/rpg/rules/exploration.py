@@ -128,24 +128,24 @@ class Hunted:
 
 def huntable(simulation: Mapping[str, Any], location_id: str) -> list[str]:
     """The creatures a hunt may find at a place (enemies.md, 2): those that live there, no unique one (it is met where
-    a rule names it), within the hero's danger budget."""
-    from app.apps.rpg.rules.budgets import encounter_fits
-    from app.apps.rpg.rules.ecology import is_unique, lives_at
+    a rule names it), within reach of the hero's danger budget (section 7: ``ecology.within_reach``)."""
+    from app.apps.rpg.rules.ecology import is_unique, lives_at, within_reach
 
-    level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     return sorted(creature_id for creature_id, row in creatures.items()
                   if not is_unique(_d(row)) and lives_at(simulation, _d(row), location_id)
-                  and encounter_fits(simulation, [_d(row)], level))
+                  and within_reach(simulation, creature_id, location_id))
 
 
 def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) -> Hunted:
     """The hero hunts where they stand (enemies.md, 15, Q-193): only in the wild, with no fight under way. A seeded
     search (d20 and the hero's best searching skill against ``HUNT_DIFFICULTY``) finds the named creature if it lives
-    here, or one of what lives here; not found, or nothing of it here, the time passes all the same."""
+    here, or one of what lives here, drawn by weight (section 3); not found, nothing of it here, or more than the hero
+    can face yet, the time passes all the same. The fight is composed of ``found`` alone, lowered to the budget
+    (``compose_encounter(among=...)``)."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.ecology import keeps_to
+    from app.apps.rpg.rules.ecology import chosen_here, is_unique, keeps_to, lives_at
     from app.apps.rpg.rules.routines import is_wild
 
     here = _here(simulation)
@@ -160,6 +160,9 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
         return Hunted(lines=["You know of no such creature to hunt."], minutes=0, refused=True)
     candidates = huntable(simulation, here)
     if kind:
+        if kind not in candidates and not is_unique(named) and lives_at(simulation, named, here):
+            return Hunted(lines=[f"You find the trail of the {_s(named.get('name')) or kind}, but it is more than you"
+                                 " can face yet."])
         if kind not in candidates:
             where = keeps_to(simulation, named)
             return Hunted(lines=[f"You find no sign of the {_s(named.get('name')) or kind} here."
@@ -178,7 +181,7 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
     if not found:
         what = f"the {_s(named.get('name'))}" if kind else "anything to hunt"
         return Hunted(lines=[f"You search for {what}, but find no fresh sign this time."], rolls=(shown,))
-    return Hunted(found=rng.choice(candidates), rolls=(shown,))
+    return Hunted(found=kind or chosen_here(simulation, here, rng, among=candidates), rolls=(shown,))
 
 
 def _with_site(simulation: Mapping[str, Any], site_id: str, place: Mapping[str, Any] | None,

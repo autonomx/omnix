@@ -553,7 +553,8 @@ weakness or call allies), `no_escape`, wounds kept when left, never breaking.
   - **What code makes:** a definition for each trophy, material and provisions drop of its kind:
     - id `item:drop:<definition>:<part>`;
     - name: the creature's name and a part word from its kind's closed list (beast: pelt, fang, meat; vermin: tail;
-      construct: gears; spirit and elemental: essence; plant: sap, root; aberration: eye, ichor; undead: relic);
+      construct: gears; spirit and elemental: essence; plant: sap, root; aberration: eye, ichor; undead: relic;
+      dragon: scale, as built);
     - code's value and rarity. There is no weight: gear-and-items.md removed it (Q-216).
   - **Where they go:** into the campaign's `world_model.item_definitions` with origin `drop` (gear-and-items.md
     section 3), not into `world_model.items`. Site rewards, favours, lore and the other readers of a world's own items
@@ -824,6 +825,22 @@ affix, a group member, a context or a drop that the log doesn't have.
 - **Settings:** Hostile encounters (`road_encounters`) scales the road's creatures, as today, and champions (Off:
   none). Others' fights compose their creature sides by the same rules. Rooms, masters and the hunt are not rolled
   encounters, so these rows don't turn them off. Damage taken and Experience apply as today.
+
+**As built (review, round 1):**
+
+- **The hunt** reads the danger budget as the composer does (`ecology.within_reach`), not a definition's written
+  experience. It finds what lives here within one rank's step of the budget; a named creature that lives here but is
+  beyond that is told apart ("You find the trail of the Dire Wolf, but it is more than you can face yet."). An
+  unnamed hunt draws by weight (`ecology.chosen_here`), and the fight is composed of the creature found, lowered to the
+  budget (`compose_encounter(among=...)`).
+- **Fitting:** a creature's cheapest composition reads the lowest level `level_for` can give here, and an authored
+  family member is priced at the rank it is written as. One drawn as fitting is lowered to the budget itself; only the
+  nearest, when nothing fits, keeps the one rank's step over it.
+- **A designed type** is refused, on every path, where the author forbids designs or its region keeps all the kinds it
+  may; a direction's type is the region where the hero stands, whatever the model names.
+- **One passing by** keeps a swift affix's initiative but never strikes first, so the hero may let it pass.
+- **Coin** is paid by the level the creature was met at, and its rank. **The v32 upgrade** groups a creature by its
+  kind (or the kind its words name), as a new campaign's launch does.
 
 ## 16. State, and existing campaigns
 

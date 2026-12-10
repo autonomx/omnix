@@ -297,10 +297,12 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     _stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
     order = build_initiative_order(encounter_id=encounter_id, participants=participants)
-    # It strikes first in the first round: an ambusher, or a hunter on a seeded 1 in 3 (enemies.md, 3).
+    # It strikes first in the first round: an ambusher, a swift one, or a hunter on a seeded 1 in 3 (enemies.md, 3
+    # and 8); one passing by never does, so the hero may let it pass.
     hunting = _s(enemy.get("context")) == "hunting" and deterministic_roll(
         f"{encounter_id}|hunting", 1, HUNTING_ODDS) == 1
-    if _s(enemy.get("behaviour")) == "ambushes" or "swift" in _l(enemy.get("affixes")) or hunting:
+    swift = "swift" in _l(enemy.get("affixes")) and _s(enemy.get("context")) != "passing"
+    if _s(enemy.get("behaviour")) == "ambushes" or swift or hunting:
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
     elif confronted:  # it has not struck: the hero chooses first (fight, break away, slip past, talk)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != "player")
@@ -691,6 +693,12 @@ def _sent_here(simulation: Mapping[str, Any], kind: str, here: str) -> bool:
     return False
 
 
+def _has_rooms(simulation: Mapping[str, Any], site_id: str) -> bool:
+    """Whether a site has rooms of its own (a designed lair), rather than being met as one place."""
+    entry = _d(_d(_d(_sections.lore_layer_of(simulation)).get("entries")).get(site_id))
+    return bool(_l(_d(_d(entry.get("play")).get("site")).get("rooms")))
+
+
 def _lairs(simulation: Mapping[str, Any], kind: str) -> set[str]:
     """The lairs the world names for a region's master (enemies.md, 10)."""
     return {_s(_d(row.get("master")).get("lair")) for row in map(_d, _d(_d(_sections.world_model_of(simulation))
@@ -727,8 +735,12 @@ def _not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> st
     if not routines.is_wild(simulation):
         return f"No {name} is here. The world's creatures keep to the wild, where no one lives."
     if ecology.is_unique(definition) and _placed(simulation, kind):
-        return "" if ecology.site_of(simulation, here) in _lairs(simulation, kind) else (
-            f"No {name} is here. It is met in its own lair, or where a quest sends you after it.")
+        lairs = _lairs(simulation, kind)
+        if here in lairs and not _has_rooms(simulation, here):  # a lair that is a place: met there (section 10)
+            return ""
+        if ecology.site_of(simulation, here) in lairs or here in lairs:  # a lair of rooms: its last room's (above)
+            return f"The {name} is not here. It waits deeper in its lair."
+        return f"No {name} is here. It is met in its own lair, or where a quest sends you after it."
     if ecology.lives_at(simulation, definition, here):
         return ""
     where = ecology.keeps_to(simulation, definition)
@@ -768,6 +780,8 @@ def _as_a_boss(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[
 
     definition = _d(campaign_creature_definition(simulation, _s(enemy.get("definition_id"))))
     out: dict[str, Any] = {"left_key": f"at:{routines.hero_location(simulation)}"}
+    if float(enemy.get("recovers") if enemy.get("recovers") is not None else 1.0) >= 1.0:
+        out["recovers"] = 0.5  # a boss regains half of what it lost when left, as an authored one does (section 10)
     if not _l(enemy.get("phases")):
         solitary = ecology.group_of(definition) == "solitary"
         out["phases"] = [{"at": 0.5, "defense_bonus": 2} if solitary else {"at": 0.5, "calls_ally": True}]
@@ -779,7 +793,8 @@ def _as_a_boss(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[
 def _named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *, turn_key: str) -> dict[str, Any]:
     """The encounter a creature the hero names comes in (enemies.md, 15): the room's own; else, where it lives in the
     wild and is no unique one, one composed then, seeded by the place and the turn, the named creature first; else
-    none (a quest's target, a lair's master: met alone, as they were)."""
+    a region's master in its lair that is a plain place, its lair's boss (section 10); else none (a quest's target,
+    met alone, as it was)."""
     from app.apps.rpg.rules import ecology
     from app.apps.rpg.rules.exploration import room_encounter
 
@@ -789,6 +804,10 @@ def _named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *,
         return room
     here = routines.hero_location(simulation)
     definition = _d(campaign_creature_definition(simulation, kind))
+    if ecology.is_unique(definition) and here in _lairs(simulation, kind) and not _has_rooms(simulation, here):
+        from app.apps.rpg.rules.exploration import master_ending
+
+        return dict(master_ending(simulation, here, kind, definition)["encounter"])  # its lair's boss (section 10)
     if (not routines.is_wild(simulation) or ecology.is_unique(definition)
             or not ecology.lives_at(simulation, definition, here)):
         return {}

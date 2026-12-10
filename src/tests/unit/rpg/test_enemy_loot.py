@@ -57,13 +57,15 @@ def test_what_a_creature_leaves_follows_its_rank() -> None:
     boss = [item for item, _ in loot.dropped("creature:wolf", {**wolf, "signature": "item:crown"}, "boss", _never)[0]]
     assert boss == ["item:drop:wolf:fang:flawless", "item:crown"]
     assert loot.dropped("creature:bandit", BANDIT, "normal", _always)[1] == 2  # coin, by level
+    assert loot.dropped("creature:bandit", BANDIT, "normal", _always, level=3)[1] == 6  # the level it was met at
     authored = {**wolf, "loot": [{"item_id": "item:tail", "chance": 0.5, "quantity": 2}]}
     assert loot.dropped("creature:wolf", authored, "normal", lambda key: 0.4 if key == "0" else 1.0)[0] == [
         ("item:tail", 2)]  # an author's drop, on its own roll as before
 
 
-def _won(document: dict, creature: str = "creature:wolf", rank: str = "normal", key: str = "", **kwargs):
-    member = {"definition_id": creature, "level": 1, "rank": rank, "affixes": []}
+def _won(document: dict, creature: str = "creature:wolf", rank: str = "normal", key: str = "", level: int = 1,
+         **kwargs):
+    member = {"definition_id": creature, "level": level, "rank": rank, "affixes": []}
     started = fight(_sim(document), action="confront", turn_key=f"{key}1",
                     encounter={"members": [member], "context": ""})
     document, _ = reduce(document, started.changes)
@@ -91,6 +93,19 @@ def test_people_of_a_kind_that_carries_coin_leave_it() -> None:
             for change in _won(copy.deepcopy(document), "creature:bandit", key=f"s{seed}:")[2].changes
             if isinstance(change, PurseChanged) and change.reason == "loot"]
     assert paid and set(paid) == {2}  # on its chance, 2 copper a level
+    from app.apps.rpg.rules.combat.spoils import spoils
+
+    higher = _document({**BANDIT, "levels": {"low": 1, "high": 5}})
+    member = {"definition_id": "creature:bandit", "level": 3, "rank": "normal", "affixes": []}
+    paid = []
+    for seed in range(40):
+        started = fight(_sim(higher), action="confront", turn_key=f"s{seed}", encounter={"members": [member]})
+        combat = copy.deepcopy(started.report["combat_state"])
+        for row in combat["participants"].values():
+            row["hp"] = 0 if row.get("side") == "enemy" else row.get("hp")
+        paid += [change.delta_copper for change in spoils(_sim(higher), combat)[0]
+                 if isinstance(change, PurseChanged) and change.reason == "loot"]
+    assert paid and set(paid) == {6}  # met at level 3: its level met, not its written one
 
 
 def test_a_boss_raised_by_code_gets_a_phase_its_entrance_and_keeps_its_wounds_where_it_stands() -> None:
@@ -100,8 +115,21 @@ def test_a_boss_raised_by_code_gets_a_phase_its_entrance_and_keeps_its_wounds_wh
     turn = fight(_sim(document), action="confront", turn_key="1", encounter={"members": [member], "context": ""})
     boss = turn.report["combat_state"]["participants"]["enemy:creature-wolf:1"]
     assert boss["phases"] == [{"at": 0.5, "defense_bonus": 2}]  # alone by habit: it stands harder
-    assert boss["left_key"] == "at:loc:wood"
+    assert boss["left_key"] == "at:loc:wood" and boss["recovers"] == 0.5
     assert "The old wolf bares its teeth." in turn.lines
+    # Wounded, then left: met again where it stands, it has regained half of what it lost, not all of it.
+    wounded, _ = reduce(copy.deepcopy(document), turn.changes)
+    combat = _sim(wounded)["combat_state"]
+    combat["participants"]["enemy:creature-wolf:1"]["hp"] = 20
+    for key in range(1, 40):
+        left = fight(_sim(wounded), action="flee", turn_key=f"flee{key}")
+        wounded, _ = reduce(wounded, left.changes)
+        if not _sim(wounded)["combat_state"].get("active"):
+            break
+    whole = boss["max_hp"]
+    assert _sim(wounded)["combat_state"]["left"] == {"at:loc:wood": 20 + round(0.5 * (whole - 20))}
+    again = fight(_sim(wounded), action="confront", turn_key="2", encounter={"members": [member], "context": ""})
+    assert again.report["combat_state"]["participants"]["enemy:creature-wolf:1"]["hp"] == 20 + round(0.5 * (whole - 20))
     pack = _document({**lone, "group": "pack"})
     turn = fight(_sim(pack), action="confront", turn_key="1", encounter={"members": [member], "context": ""})
     assert turn.report["combat_state"]["participants"]["enemy:creature-wolf:1"]["phases"] == [

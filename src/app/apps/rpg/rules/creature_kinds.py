@@ -206,8 +206,9 @@ def numbers_at(definition: Mapping[str, Any], level: int) -> dict[str, int]:
     low = max(1, min(top, round(int(definition.get("damage_min") or 1) * now[1] / then[1] + shape["damage"])))
     defense = max(1, round(int(definition.get("defense") or then[2]) * now[2] / then[2] + shape["defense"]))
     xp = int(definition.get("xp_value") or 0)
+    steps = int((level - written) / 4)  # a point of accuracy each four levels from the written one, either way
     return {"level": level, "hp": hp, "max_hp": hp, "damage_min": low, "damage_max": top, "defense": defense,
-            "accuracy_bonus": int(definition.get("accuracy_bonus") or 0) + int(shape["accuracy"]) + (level - written) // 4,
+            "accuracy_bonus": int(definition.get("accuracy_bonus") or 0) + int(shape["accuracy"]) + steps,
             "initiative_bonus": int(definition.get("initiative_bonus") or 0) + int(shape["initiative"]),
             "armor": int(definition.get("armor") or 0) + int(shape["armor"]),
             "xp_value": round(xp * level / written) if xp else 25 * level}
