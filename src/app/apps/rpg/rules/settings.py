@@ -41,7 +41,7 @@ class Setting:
 
 
 GROUPS: tuple[tuple[str, str], ...] = (("survival", "Survival needs"), ("time", "Time"), ("danger", "Danger"),
-                                       ("economy", "Economy & growth"), ("world", "World"))
+                                       ("economy", "Economy & growth"), ("world", "World"), ("party", "Party"))
 
 
 # How often a kind of encounter comes (Q-89): a share of the game's own chance of it.
@@ -122,6 +122,12 @@ SETTINGS: tuple[Setting, ...] = (
             "How many things each person remembers of you. When one is full, the least important memory goes. A "
             "lower number forgets nothing at once: a person's memories are cut when they next gain one.",
             tuple(Option(str(count), str(count), count) for count in (10, 20, 50, 100, 200)), default="50", harder=0),
+    # party.md, 3 (Q-171): active members besides the hero. Smaller is harder. Lowered below the members travelling,
+    # those who joined last wait where they stand (rules/party/waiting.py); nobody is dismissed.
+    Setting("party_size", "party", "Party size",
+            "How many companions travel with you, besides you. Lowering it leaves those who joined last waiting "
+            "where you are; members told to wait don't count.",
+            tuple(Option(str(count), str(count), count) for count in (2, 3, 4, 5)), default="3", harder=-1),
 )
 BY_KEY: dict[str, Setting] = {setting.key: setting for setting in SETTINGS}
 DEFAULTS: dict[str, str] = {setting.key: setting.default for setting in SETTINGS}

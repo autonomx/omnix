@@ -204,21 +204,29 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
         player_state.update(level=level, xp=0, xp_to_next=100 * level)
     party = [str(npc_id) for npc_id in resources.get("party") or () if str(npc_id) in npcs]
     if party:
+        from app.apps.rpg.rules.party.members import limit
+
         location_id = str(scenario.starting_location_id)
         # A launch's members join as companions, with no ask (party.md, 1); their bond is the relation row's trust,
-        # one store (party.md, 2): 50 unless the opening's standing says otherwise.
+        # one store (party.md, 2): 50 unless the opening's standing says otherwise. Those past the party's size wait
+        # at the start (party.md, 3).
+        size = limit(simulation)
+        place = str(_record(_record(_record(simulation.get("world_model")).get("locations")).get(location_id))
+                    .get("name") or location_id)
+        waits = {npc_id: {"waiting_at": location_id, "waiting_since": 0} for npc_id in party[size:]}
         player_state["party_state"] = {
-            **_record(player_state.get("party_state")), "max_size": max(3, len(party)),
+            **{key: value for key, value in _record(player_state.get("party_state")).items() if key != "max_size"},
             "companions": [{"npc_id": npc_id, "name": str(_record(npcs[npc_id]).get("name") or npc_id),
                             "role": str(_record(npcs[npc_id]).get("role") or "companion"), "hp": 100, "max_hp": 100,
                             "status": "active", "follow_mode": "following_player", "location_id": location_id,
                             "kind": "companion", "wage": 0, "joined_for": "", "joined_at": 0, "warned_at": 0,
-                            "offer_made": False} for npc_id in party],
+                            "offer_made": False, **waits.get(npc_id, {})} for npc_id in party],
         }
         standing = {**{npc_id: LAUNCH_TRUST for npc_id in party}, **standing}
         state["party"] = [{"name": str(_record(npcs[npc_id]).get("name") or npc_id),
                            "class": str(_record(npcs[npc_id]).get("role") or "companion"), "kind": "companion",
-                           "bond": tier(int(standing[npc_id]))} for npc_id in party]
+                           "bond": tier(int(standing[npc_id])), **({"waiting": place} if npc_id in waits else {})}
+                          for npc_id in party]
     if standing:
         simulation["relationship_state"] = {**_record(simulation.get("relationship_state")),
                                             **{npc_id: {"trust": trust, "history": []}

@@ -124,7 +124,10 @@ def _hero_hp(simulation: Mapping[str, Any]) -> tuple[int, int]:
 
 
 def _companions(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(row) for row in _l(_d(_sections.party_state_of(_player(simulation))).get("companions")) if _s(_d(row).get("npc_id"))]
+    """The members with the hero: one told to wait elsewhere is not in the fight (party.md, 3)."""
+    from app.apps.rpg.rules.party.members import active_members
+
+    return [row for row in active_members(simulation) if _s(row.get("npc_id"))]
 
 
 def _conditions(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:

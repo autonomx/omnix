@@ -553,7 +553,9 @@ Raised in review on 2026-10-26; none is a work package yet.
   validator refuses it). Deferred: the talk turn's `MEMBER:` field (the line is written before the deeds are judged),
   and keeping authored profiles out of the lore context (step 7). Finishing a beaten person (Q-182) is built: after
   a fight won, an attack naming someone who yielded kills them (seen, remembered, judged by members, answered by a
-  watch on duty); otherwise the next turn lets them go. Step 2 is complete.
+  watch on duty); otherwise the next turn lets them go. Step 2 is complete. Step 3's first part (document version 33) is built: members can be told
+  to wait where the hero is and asked back there, the party's size is a setting (2 to 5, default 3), a lowered size
+  or a launch past it leaves the last to join waiting, and a waiting member rests daily and minds it after a week.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

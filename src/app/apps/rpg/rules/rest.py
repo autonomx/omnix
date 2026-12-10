@@ -67,8 +67,10 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> list[str]:
 def _full_rest(simulation: Mapping[str, Any]) -> list[StateChange]:
     """Each of the party: battered ends, and a wound is a night nearer healing."""
     player = _d(_sections.player_state_of(simulation))
-    party = [("player", player), *((_s(_d(row).get("npc_id")), _d(row))
-                                   for row in _l(_d(_sections.party_state_of(player)).get("companions")) if _d(row).get("npc_id"))]
+    from app.apps.rpg.rules.party.members import active_members
+
+    # The members resting with the hero; one told to wait rests where they are, at each day's start (party.md, 3).
+    party = [("player", player), *((_s(row.get("npc_id")), row) for row in active_members(simulation) if row.get("npc_id"))]
     changes: list[StateChange] = []
     for actor_id, actor in party:
         held = conditions(actor)

@@ -264,7 +264,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                     note(other, SAW_THREAT, change.npc_id, f"I saw the hero threaten {threatened}.")
         elif isinstance(change, PersonFinished):  # everyone there saw it, the party too (Q-182)
             victim = change.name or _s(people.get(change.npc_id, {}).get("name")) or "someone"
-            for other in dict.fromkeys([*routines.companions(simulation), *routines.present_now(simulation)[1]]):
+            for other in dict.fromkeys([*routines.with_hero(simulation), *routines.present_now(simulation)[1]]):
                 if other != change.npc_id:
                     note(other, SAW_KILLING, change.npc_id, f"I saw the hero kill {victim}, who had yielded.")
     fallen = _fallen(changes)
@@ -307,7 +307,7 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
     own memory. ``rules/party/deeds.party_deeds`` reads who saw what from these."""
     from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in
 
-    members = routines.companions(simulation)
+    members = routines.with_hero(simulation)  # a member left waiting elsewhere saw nothing (party.md, 3)
     if not members:
         return
     people = _people(simulation)

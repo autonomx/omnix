@@ -256,6 +256,12 @@
     font-style: italic;
   }
 
+  .rpg-party-waiting {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+
   .rpg-party-offer {
     flex-basis: 100%;
   }

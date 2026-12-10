@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 32
+CURRENT_SCHEMA_VERSION = 33
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -516,6 +516,14 @@ def _to_v32_party_bond(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_party_bond(document)
 
 
+def _to_v33_party_road(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 33 (docs/rpg/design/party.md, step 3): the party's size is a setting, ``party_size``; ``max_size``
+    moves into the settings when it differs from 3, and is dropped (``upgrades/party_road.py``)."""
+    from app.apps.rpg.session.upgrades.party_road import upgrade_party_road
+
+    return upgrade_party_road(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -547,6 +555,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (30, _to_v30_scene_prose),
     (31, _to_v31_party_joining),
     (32, _to_v32_party_bond),
+    (33, _to_v33_party_road),
 )
 
 

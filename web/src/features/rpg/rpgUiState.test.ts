@@ -277,7 +277,7 @@ describe('rpg UI state', () => {
               inventory: { items: [{ name: 'Ration', quantity: 3 }] },
             },
             party: [{ name: 'Bran', role: 'Innkeeper', level: 2, hp: 18, max_hp: 22 },
-              { name: 'Dov', role: 'guide', hp: 20, max_hp: 20, kind: 'hireling', wage: 30, bond: 'friend', offer: true }],
+              { name: 'Dov', role: 'guide', hp: 20, max_hp: 20, kind: 'hireling', wage: 30, bond: 'friend', offer: true, waiting: 'Mill' }],
             quests: [{ title: 'Find the Quarry Trail', objective: 'Ask Bran about the old quarry road.', status: 'active' }],
           },
           // The needs as the view carries them; an older climate copy beside them is not read.
@@ -308,7 +308,7 @@ describe('rpg UI state', () => {
     ]);
     expect(state.partyMembers[0]).toMatchObject({ avatar: 'B', name: 'Bran', role: 'Lv. 2 Innkeeper', hp: '18 / 22', percent: 82 });
     expect(state.partyMembers[0].wage).toBeUndefined();
-    expect(state.partyMembers[1]).toMatchObject({ name: 'Dov', wage: '3 silver a day', bond: 'Friend', offer: true });
+    expect(state.partyMembers[1]).toMatchObject({ name: 'Dov', wage: '3 silver a day', bond: 'Friend', offer: true, waiting: 'Mill' });
     expect(state.partyMembers[0].bond).toBeUndefined();
     expect(state.activeQuests[0]).toMatchObject({ title: 'Find the Quarry Trail', detail: 'Ask Bran about the old quarry road.' });
     expect(state.inventoryItems[0]).toMatchObject({ label: 'Ration', count: '3' });

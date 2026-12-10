@@ -60,11 +60,27 @@ def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
 
 
 def companions(simulation: Mapping[str, Any]) -> list[str]:
-    """The members travelling with the hero (``rules/party/members.active_members``): a member told to wait stays
-    where they were left (party.md, 3)."""
+    """Every member of the party, those told to wait included (party.md, 3): talk, protection and the party's own
+    rules read these. Who is with the hero now is ``with_hero``."""
+    from app.apps.rpg.rules.party.members import all_members
+
+    return [npc for npc in (_s(row.get("npc_id")) for row in all_members(simulation)) if npc]
+
+
+def with_hero(simulation: Mapping[str, Any]) -> list[str]:
+    """The members travelling with the hero (``rules/party/members.active_members``): one told to wait stays where
+    they were left (party.md, 3)."""
     from app.apps.rpg.rules.party.members import active_members
 
     return [npc for npc in (_s(row.get("npc_id")) for row in active_members(simulation)) if npc]
+
+
+def waiting(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """The members told to wait, and where each waits."""
+    from app.apps.rpg.rules.party.members import waiting_members
+
+    return {_s(row.get("npc_id")): _s(row.get("waiting_at")) for row in waiting_members(simulation)
+            if _s(row.get("npc_id"))}
 
 
 def visited(simulation: Mapping[str, Any]) -> list[str]:
@@ -101,7 +117,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     Away from the hero, a person is where their day puts them. Someone in the scene with the hero (the presence
     recorded where the hero is) stays there until their day turns to its next part, and then goes. The hero's
-    companions are with the hero.
+    companions are with the hero, but those told to wait, who are where they were left.
     """
     world = _d(_sections.world_model_of(simulation))
     people, index = _d(world.get("npcs")), _d(_sections.npc_index_of(simulation))
@@ -111,17 +127,21 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     schedules = _schedules(world)
     listed = {_s(_d(npc).get("id")): place_id for place_id, place in _d(world.get("locations")).items()
               for npc in _l(_d(place).get("present_npcs")) if _s(_d(npc).get("id"))}  # where the world put them
-    party = set(companions(simulation))
+    party = set(with_hero(simulation))
+    left = waiting(simulation)
     moved = {**moved_people(simulation),  # a day the world's facts replaced (rules/consequences.py, EV-1)
              **beat_moves(simulation)}  # and one a beat of their goals did (EV-4)
     here = hero_at or hero_location(simulation)
     scene_at, scene = present_now(simulation)
-    with_hero = set(scene) if scene_at and scene_at == here else set()
+    in_scene = set(scene) if scene_at and scene_at == here else set()
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
         if npc_id in party:
             found[npc_id] = Whereabouts(here)
+            continue
+        if npc_id in left:  # told to wait (party.md, 3): where they were left, whatever their day says
+            found[npc_id] = Whereabouts(left[npc_id], "waiting")
             continue
         if _d(person).get("dead") is True:  # finished by the hero (Q-182): nowhere
             found[npc_id] = Whereabouts("")
@@ -133,7 +153,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         now = _step(schedule, minute)
         step = _d(schedule[now]) if now is not None else {}
         turned = now is not None and (minute - since >= MINUTES_PER_DAY or now != _step(schedule, since))
-        if npc_id in with_hero and not turned:
+        if npc_id in in_scene and not turned:
             # In the scene with the hero: they stay, doing what their day says if this is where it has them.
             activity = _s(step.get("activity")) if _s(step.get("location_id")) == here else _s(kept.get("activity"))
             found[npc_id] = Whereabouts(here, activity)
@@ -357,7 +377,7 @@ def fold_beat(document: Mapping[str, Any], payload: Mapping[str, Any]):
 def present_at(simulation: Mapping[str, Any], location_id: str, minute: int, *, since: int | None = None) -> list[str]:
     """Who is at a place at ``minute`` when the hero is there: the people there, then the hero's companions."""
     found = whereabouts(simulation, minute, since=since, hero_at=location_id)
-    party = companions(simulation)
+    party = with_hero(simulation)
     there = [npc_id for npc_id, where in found.items() if where.location_id == location_id and npc_id not in party]
     return there + [npc_id for npc_id in party if npc_id in found]
 
@@ -426,4 +446,5 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
 
 __all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
            "clock", "comings_and_goings", "companions", "daily_beats", "described", "fold_beat", "fold_move", "goals",
-           "hero_location", "is_wild", "moves", "next_beat", "present_at", "present_now", "reached", "whereabouts"]
+           "hero_location", "is_wild", "moves", "next_beat", "present_at", "present_now", "reached", "waiting", "whereabouts",
+           "with_hero"]

@@ -48,7 +48,7 @@ def _place_ids(simulation: Mapping[str, Any]) -> dict[str, str]:
 
 def _people_here(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    party = set(routines.companions(simulation))
+    party = set(routines.with_hero(simulation))  # a member waiting here is someone to talk to (party.md, 3)
     return [(npc_id, _s(_d(people.get(npc_id)).get("name"))) for npc_id in routines.present_now(simulation)[1]
             if npc_id not in party and _s(_d(people.get(npc_id)).get("name"))]
 
@@ -86,7 +86,7 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
     offered.append(card("Defend", "I defend myself.", "defend"))
     if not any(foe.get("no_escape") for foe in foes):
         offered.append(card("Break away", "I break away and flee.", "flee"))
-    for npc_id in routines.companions(simulation)[:1]:
+    for npc_id in routines.with_hero(simulation)[:1]:
         name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
         offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
                     card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]

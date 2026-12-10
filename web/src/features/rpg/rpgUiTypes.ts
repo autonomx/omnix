@@ -73,6 +73,8 @@ export interface RpgPartyMemberPreview {
   bond?: string;
   /** A hireling's offer to stay without pay, waiting for the hero's word (party.md, 2). */
   offer?: boolean;
+  /** Where a member told to wait is waiting, by name (party.md, 3); none for one travelling with the hero. */
+  waiting?: string;
 }
 
 export interface RpgQuestPreview {

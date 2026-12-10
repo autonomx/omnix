@@ -253,8 +253,7 @@ class Companion(Typed):
 class PartySection(Section):
     PATHS = (PLAYER_STATE + ("party_state",),)
 
-    companions: list[Companion] = Field(default_factory=list)
-    max_size: int = 3
+    companions: list[Companion] = Field(default_factory=list)  # the size limit is a setting (party.md, 3)
 
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> PartySection:
@@ -266,8 +265,7 @@ class PartySection(Section):
                       extensions=_split(raw, {"npc_id", "name", "hp", "max_hp", "role", "status"}))
             for raw in party.get("companions") or () if isinstance(raw, Mapping) and raw.get("npc_id")
         ]
-        return cls(companions=companions, max_size=_int(party.get("max_size"), 3),
-                   extensions=_split(party, {"companions", "max_size"}))
+        return cls(companions=companions, extensions=_split(party, {"companions"}))
 
 
 class Combatant(Typed):

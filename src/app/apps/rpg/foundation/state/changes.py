@@ -342,12 +342,24 @@ class CompanionKindChanged(_Change):
 
 
 class CompanionOrdered(_Change):
-    """A standing order a companion keeps until given another: keep watch, stay here, follow."""
+    """A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a
+    ``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count
+    (party.md, 3)."""
 
     type: Literal["companion_ordered"] = "companion_ordered"
     npc_id: str = Field(min_length=1)
     order: str = Field(min_length=1)
     stance: str = ""
+    waiting_at: str = ""
+    since: int = Field(default=0, ge=0)
+
+
+class CompanionReturned(_Change):
+    """A member who was waiting comes with the hero again (party.md, 3), within the active ``limit`` the rule read."""
+
+    type: Literal["companion_returned"] = "companion_returned"
+    npc_id: str = Field(min_length=1)
+    limit: int = Field(ge=1)
 
 
 class DialogueExchanged(_Change):
@@ -1459,7 +1471,7 @@ StateChange = Annotated[
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
-    | PersonFinished | YieldedSettled
+    | PersonFinished | YieldedSettled | CompanionReturned
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

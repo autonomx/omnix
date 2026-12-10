@@ -31,6 +31,7 @@ from .changes import (
     PartyReacted,
     PersonFinished,
     YieldedSettled,
+    CompanionReturned,
     ExperienceGained,
     HpChanged,
     ItemAdded,
@@ -819,14 +820,14 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         companions = [dict(row) for row in party.get("companions") or ()]
         if any(row.get("npc_id") == change.npc_id for row in companions):
             raise ChangeRejected(f"{change.npc_id} is already in the party")
-        if len(companions) >= change.limit:  # the size the joining rule read (party.md, 3: one source)
+        if sum(1 for row in companions if not row.get("waiting_at")) >= change.limit:  # active only (party.md, 3)
             raise ChangeRejected("the party is full")
         companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": 100,
                            "max_hp": 100, "status": "active", "follow_mode": "following_player",
                            "kind": change.kind, "wage": change.wage if change.kind == "hireling" else 0,
                            "joined_for": change.joined_for, "joined_at": change.joined_at,
                            "warned_at": 0, "offer_made": False})
-        writer.set(_PLAYER + ("party_state",), {**party, "companions": companions, "max_size": party.get("max_size", 3)})
+        writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
         _show_party(writer)
     elif isinstance(change, CompanionLeft):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
@@ -886,9 +887,26 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
         if not any(row.get("npc_id") == change.npc_id for row in companions):
             raise ChangeRejected(f"{change.npc_id} is not in the party")
-        party["companions"] = [{**row, "orders": change.order, "stance": change.stance or row.get("stance", "")}
+        waits = ({"waiting_at": change.waiting_at, "waiting_since": change.since}
+                 if change.stance == "stay" and change.waiting_at else {})  # left waiting there (party.md, 3)
+        party["companions"] = [{**row, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits}
                                if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)
+        if waits:
+            _show_party(writer)
+    elif isinstance(change, CompanionReturned):  # a waiting member comes with the hero again (party.md, 3)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        row = next((row for row in companions if row.get("npc_id") == change.npc_id), None)
+        if row is None or not row.get("waiting_at"):
+            raise ChangeRejected(f"{change.npc_id} is not waiting")
+        if sum(1 for other in companions if not other.get("waiting_at")) >= change.limit:
+            raise ChangeRejected("the party is full")
+        party["companions"] = [{**{key: value for key, value in other.items() if key not in {"waiting_at", "waiting_since"}},
+                                "orders": "follow", "stance": "follow"} if other is row else other
+                               for other in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, DialogueExchanged):
         exchanges = [dict(row) for row in writer.get(("simulation_state", "dialogue", "exchanges", change.npc_id)) or ()
                      if isinstance(row, dict)]
@@ -1641,13 +1659,22 @@ def _show_party(writer: _Writer) -> None:
         row = relations.get(npc_id)
         return int((row.get("trust") or row.get("score") or 0) if isinstance(row, dict) else 0)
 
-    # A member's bond in words, never the number (party.md, 2, Q-164), and a hireling's offer to stay unpaid.
+    places = writer.get(_WORLD + ("locations",))
+    places = places if isinstance(places, dict) else {}
+
+    def place(location_id: str) -> str:
+        row = places.get(location_id)
+        return str((row.get("name") if isinstance(row, dict) else "") or location_id)
+
+    # A member's bond in words, never the number (party.md, 2, Q-164), a hireling's offer to stay unpaid, and where
+    # one told to wait is waiting (party.md, 3).
     writer.set(("state", "party"), [
         {"npc_id": str(row.get("npc_id") or ""), "name": str(row.get("name") or row.get("npc_id") or ""),
          "class": str(row.get("role") or "companion"), "role": str(row.get("role") or "companion"),
          "hp": row.get("hp"), "max_hp": row.get("max_hp"), "kind": str(row.get("kind") or "companion"),
          "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
-         "offer": row.get("offer_made") is True} for row in companions])
+         "offer": row.get("offer_made") is True,
+         **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {})} for row in companions])
 
 
 def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False) -> None:

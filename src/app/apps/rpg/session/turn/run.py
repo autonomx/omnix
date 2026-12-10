@@ -139,7 +139,8 @@ def turn_consequences(document: dict[str, Any],
     members saw did to their bond (rules/party/deeds.py, party.md, 2). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
     strangers who leave the world are gone before anyone remembers anything; then those who yielded in a fight won and
-    were not finished, let go (rules/combat/yielded.py, Q-182); then an ask to join that the turn met
+    were not finished, let go (rules/combat/yielded.py, Q-182); members past a lowered party size left waiting
+    (rules/party/waiting.py); then an ask to join that the turn met
     (rules/party/join.py), so the quests see who joined."""
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.combat.yielded import let_go
@@ -147,6 +148,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
+    from app.apps.rpg.rules.party.waiting import overflow
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
@@ -166,6 +168,8 @@ def turn_consequences(document: dict[str, Any],
     for step in (lambda simulation: settle_wayside(simulation, applied),
                  # those who yielded in the fight won, let go by a turn that did something else (Q-182)
                  lambda simulation: let_go(simulation, applied),
+                 # a party size lowered below those travelling: the last to join wait here (party.md, 3)
+                 lambda simulation: overflow(simulation, applied),
                  # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
                  # so a step that wants a companion sees them (party.md, 1)
                  lambda simulation: recruits_met(simulation, applied),

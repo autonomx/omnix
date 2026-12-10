@@ -68,9 +68,10 @@ describe('RpgPlayerRail', () => {
     const onSelectCommand = vi.fn();
     const members = [
       { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day', bond: 'Friend', offer: true },
-      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, bond: 'Strained' },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, bond: 'Strained', waiting: 'Mill' },
     ];
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onSelectCommand={onSelectCommand} partyMembers={members} />);
+    expect(screen.getByText('Waiting at Mill')).toBeInTheDocument();  // told to wait (party.md, 3)
     expect(screen.getByText('Friend')).toBeInTheDocument();
     expect(screen.getByText('Strained')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /unpaid/ })).toHaveLength(1);

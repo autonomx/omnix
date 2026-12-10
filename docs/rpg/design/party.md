@@ -915,6 +915,15 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    record). Step 2 is complete.
 3. **On the road:** wait here and waiting members, the party size setting and a launch's extra members waiting, scout, help on checks, guard with a target, one-turn fight targets,
    needs as survival's bodies, real health, wounded and healing at rest, unconscious when down. Watch and camp encounters (Q-184).
+   **Part one built** (version 33, `session/upgrades/party_road.py`): "wait here" leaves a member waiting where the
+   hero is (`waiting_at`, `waiting_since` on the row), placed there by `routines.whereabouts` and outside the active
+   count; asked there to come (or to join), they come back (`CompanionReturned`) if the party has room.
+   `routines.companions` means every member again (talk, protection), and `routines.with_hero` the travelling ones,
+   read by placement, witnessing, suggestions, the fight, rest and stakes. The size is the `party_size` setting
+   (2 to 5, default 3; smaller is harder); lowering it below those travelling leaves the last to join waiting
+   (`rules/party/waiting.overflow`, a consequence step), and a launch's members past it wait at the start. A waiting
+   member rests at each day's start and loses 1 bond a day from the eighth (`party_upkeep`). The upgrade moves a
+   `max_size` other than 3 into the settings and drops it. The rest of step 3 extends version 33 until it ships.
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:

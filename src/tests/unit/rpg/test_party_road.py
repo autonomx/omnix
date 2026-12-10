@@ -1,0 +1,117 @@
+"""The party on the road, part one (docs/rpg/design/party.md, section 3, build step 3): waiting members, the party
+size setting, a lowered size leaving members waiting, waiting members' day, and the version 33 upgrade."""
+from __future__ import annotations
+
+from copy import deepcopy
+
+from app.apps.rpg.foundation.state.changes import (
+    CompanionHpChanged,
+    CompanionOrdered,
+    CompanionReturned,
+    RegardChanged,
+    SettingsChanged,
+)
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import routines, settings
+from app.apps.rpg.rules.party import join as joining
+from app.apps.rpg.rules.party.members import active_members, limit, waiting_members
+from app.apps.rpg.rules.party.orders import order
+from app.apps.rpg.rules.party.upkeep import party_upkeep
+from app.apps.rpg.rules.party.waiting import overflow
+from app.apps.rpg.session.upgrades.party_road import upgrade_party_road
+from tests.unit.rpg.test_party_bond import DACE, INES, KIN, MARA, _document, _member, _simulation
+
+DAY = routines.MINUTES_PER_DAY
+
+
+def _moved(simulation: dict, location_id: str) -> dict:
+    simulation = deepcopy(simulation)
+    simulation["world_model"]["locations"][location_id] = {"name": "Mill"}
+    simulation["player_state"]["location_id"] = location_id
+    simulation["present_npc_state"] = {"location_id": location_id, "present_npc_ids": []}
+    return simulation
+
+
+def _waiting(simulation: dict, npc_id: str) -> dict:
+    asked = order(simulation, npc_id, "stay")
+    assert asked is not None and not asked.refused
+    document, _ = reduce(_document(simulation), asked.changes)
+    return document["simulation_state"]
+
+
+def test_a_member_told_to_wait_stays_there_out_of_the_active_count_and_comes_back_when_asked_there() -> None:
+    simulation = _simulation(members=[_member(DACE), _member(INES)], profiles={}, trust={DACE: 20, INES: 20})
+    asked = order(simulation, DACE, "stay")
+    assert asked.lines == ["Dace will wait here for you."]
+    assert asked.changes == [CompanionOrdered(npc_id=DACE, order="wait here", stance="stay", waiting_at="loc:square",
+                                              since=600)]
+    left = _waiting(simulation, DACE)
+    assert [row["npc_id"] for row in active_members(left)] == [INES]
+    assert routines.with_hero(left) == [INES] and routines.companions(left) == [DACE, INES]  # still in the party
+    assert routines.whereabouts(left, 600)[DACE].location_id == "loc:square"
+    away = _moved(left, "loc:mill")
+    assert routines.whereabouts(away, 600)[DACE] == routines.Whereabouts("loc:square", "waiting")
+    assert routines.whereabouts(away, 600)[INES].location_id == "loc:mill"
+    assert DACE not in routines.present_at(away, "loc:mill", 600)
+    # Asked from elsewhere: they are waiting where they were left; asked there, they come.
+    refused = order(away, DACE, "follow")
+    assert refused.refused and refused.lines == ["Dace is waiting at Square."]
+    back = order(left, DACE, "follow")
+    assert back.changes == [CompanionReturned(npc_id=DACE, limit=3)] and back.lines == ["Dace comes with you again."]
+    document, _ = reduce(_document(left), back.changes)
+    assert routines.with_hero(document["simulation_state"]) == [DACE, INES]
+    assert "waiting_at" not in document["simulation_state"]["player_state"]["party_state"]["companions"][0]
+    # Asking a waiting member to join is asking them to come.
+    assert joining.join(left, DACE, revision=7).changes == [CompanionReturned(npc_id=DACE, limit=3)]
+
+
+def test_the_party_size_counts_only_those_travelling_and_a_full_party_refuses_a_return() -> None:
+    simulation = _simulation(members=[_member(DACE), _member(INES), _member(KIN)], profiles={},
+                             trust={DACE: 20, INES: 20, KIN: 20})
+    assert limit(simulation) == 3
+    left = _waiting(simulation, DACE)
+    assert joining._room(left) == 1  # a waiting member is outside the limit
+    full = reduce(_document(left), [CompanionOrdered(npc_id=KIN, order="follow", stance="follow")])[0]
+    full_simulation = full["simulation_state"]
+    full_simulation["player_state"]["party_state"]["companions"].append(_member(MARA))
+    refused = order(full_simulation, DACE, "follow")
+    assert refused.refused and "party is full" in refused.lines[0]
+
+
+def test_lowering_the_party_size_leaves_the_last_to_join_waiting_and_hardcore_may_only_lower_it() -> None:
+    simulation = _simulation(members=[_member(DACE, joined_at=10), _member(INES, joined_at=30),
+                                      _member(KIN, joined_at=20)], profiles={}, trust={DACE: 20, INES: 20, KIN: 20})
+    changed = settings.change(simulation, {"party_size": "2"})
+    assert changed.changes[0] == SettingsChanged(settings={"party_size": "2"})
+    document, _ = reduce(_document(simulation), changed.changes)
+    made, lines = overflow(document["simulation_state"], changed.changes)
+    assert made == [CompanionOrdered(npc_id=INES, order="wait here", stance="stay", waiting_at="loc:square",
+                                     since=600)]
+    assert lines == ["Ines will wait here for you: the party is smaller now."]
+    assert overflow(document["simulation_state"], []) == ([], [])  # only a size change does it
+    simulation["campaign_rules"] = {"hardcore": True}
+    assert settings.change(simulation, {"party_size": "4"}).refused
+    assert not settings.change(simulation, {"party_size": "2"}).refused
+
+
+def test_a_waiting_member_rests_at_each_days_start_and_minds_it_from_the_eighth_day() -> None:
+    simulation = _simulation(members=[_member(DACE, hp=40)], profiles={}, trust={DACE: 20})
+    left = _waiting(simulation, DACE)
+    made, _ = party_upkeep(left, before=600, after=DAY + 600)
+    assert made == [CompanionHpChanged(npc_id=DACE, hp=100)]
+    made, _ = party_upkeep(left, before=7 * DAY + 600, after=9 * DAY + 600)  # days 8 and 9 of waiting
+    assert [change for change in made if isinstance(change, RegardChanged)] == [
+        RegardChanged(npc_id=DACE, name="Dace", delta=-1, reason="left_waiting")] * 2
+    assert waiting_members(left)[0]["waiting_since"] == 600
+
+
+def test_the_version_33_upgrade_moves_the_party_size_into_the_settings() -> None:
+    simulation = _simulation(members=[_member(DACE)], profiles={})
+    simulation["player_state"]["party_state"]["max_size"] = 4
+    upgraded = upgrade_party_road(_document(simulation))["simulation_state"]
+    assert "max_size" not in upgraded["player_state"]["party_state"]
+    assert upgraded["campaign_rules"]["settings"]["party_size"] == "4" and limit(upgraded) == 4
+    plain = _simulation(members=[_member(DACE)], profiles={})
+    upgraded = upgrade_party_road(_document(plain))["simulation_state"]
+    assert "max_size" not in upgraded["player_state"]["party_state"] and "campaign_rules" not in upgraded
+    assert upgrade_party_road(_document(upgraded))["simulation_state"] == upgraded  # run twice, the same

@@ -31,7 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStepCompleted,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import FRIEND, all_members, limit, member, person
+from app.apps.rpg.rules.party.members import FRIEND, active_members, all_members, limit, member, person
 from app.apps.rpg.rules.player.requests import RequestOutcome
 
 RECRUIT_SUBJECT = "recruit"  # the one recruit subject a person has: joining the hero (party.md, 1)
@@ -245,11 +245,15 @@ def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> Re
         # the hireling's offer to stay without pay, taken up (party.md, 2)
         return RequestOutcome([CompanionKindChanged(npc_id=npc_id, kind="companion")],
                               [f"{name} stays with you, unpaid now, as a companion."])
+    if row is not None and _s(row.get("waiting_at")):  # asked to come again (party.md, 3)
+        from app.apps.rpg.rules.party.orders import come_back
+
+        return come_back(simulation, npc_id)
     if row is not None:
         return RequestOutcome(lines=[f"{name} already travels with you."], refused=True, minutes=0)
     if npc_id not in present:
         return RequestOutcome(lines=[f"{name} is not here to ask."], refused=True, minutes=0)
-    if len(all_members(simulation)) >= limit(simulation):  # party_full: no turn
+    if len(active_members(simulation)) >= limit(simulation):  # party_full: no turn; waiting members don't count
         return RequestOutcome(lines=[f"Your party is full; {name} cannot join it."], refused=True, minutes=0)
     held = asks.unresolved_ask(simulation, npc_id, RECRUIT_SUBJECT)
     if held.get("status") == "met":  # met while the party was full: they come now
@@ -313,7 +317,7 @@ def leave(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 
 def _room(simulation: Mapping[str, Any]) -> int:
-    return limit(simulation) - len(all_members(simulation))
+    return limit(simulation) - len(active_members(simulation))
 
 
 def recruits_met(simulation: Mapping[str, Any],
