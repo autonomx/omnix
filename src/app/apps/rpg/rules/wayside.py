@@ -259,6 +259,28 @@ def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tupl
     return made, ""
 
 
+def _card_creatures(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> list[dict[str, Any]]:
+    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+
+    return [_d(campaign_creature_definition(simulation, _s(_d(side).get("creature_id"))))
+            for side in _l(card.get("sides")) if _s(_d(side).get("creature_id"))]
+
+
+def creatures_live_in(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id: str) -> bool:
+    """Whether a card's creatures each live somewhere in the region (enemies.md, 2)."""
+    from app.apps.rpg.rules.ecology import lives_in_region
+
+    return all(lives_in_region(simulation, creature, region_id) for creature in _card_creatures(simulation, card))
+
+
+def _lives_here(simulation: Mapping[str, Any], card: Mapping[str, Any], place_id: str) -> bool:
+    """Whether a card's creatures each live at the place the hero has reached: a card whose don't stays in the deck
+    for a place where they do (enemies.md, 2)."""
+    from app.apps.rpg.rules.ecology import lives_at
+
+    return all(lives_at(simulation, creature, place_id) for creature in _card_creatures(simulation, card))
+
+
 def _pressure_ids(simulation: Mapping[str, Any]) -> set[str]:
     world = _d(_sections.world_model_of(simulation))
     return {_s(_d(row).get("pressure_id")) for row in _l(world.get("pressures")) if _s(_d(row).get("pressure_id"))}
@@ -278,6 +300,8 @@ def fold_card(document: Mapping[str, Any], payload: Mapping[str, Any]):
     made, why = checked_card(simulation, _d(payload.get("card")))
     if why:
         return refused(why)
+    if not creatures_live_in(simulation, made, region_id):
+        return refused(f"a side's creature lives nowhere in {region_id}")
     if made["kind"] not in allowed(simulation):
         return refused(f"the campaign's settings bring no {made['kind']} encounters")
     if sum(1 for card in usable(simulation, region_id) if _s(card.get("kind")) == made["kind"]) >= DECK_MOST:
@@ -317,7 +341,8 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
         chance = BASE_CHANCE[kind] * amount(simulation, SETTING_OF[kind]) // 100
         chance *= DANGER_WEIGHT if danger and kind in {"hostile", "skirmish"} else 1
         if roll <= edge + chance:
-            return next((card for card in cards if _s(card.get("kind")) == kind), None)
+            return next((card for card in cards if _s(card.get("kind")) == kind and _lives_here(simulation, card, here)),
+                        None)
         edge += chance
     return None
 
@@ -702,5 +727,5 @@ def strangers_here(simulation: Mapping[str, Any]) -> list[str]:
 
 
 __all__ = ["BASE_CHANCE", "KINDS", "SETTING_OF", "SHAPES", "Acted", "act", "allowed", "band_rank", "band_size",
-           "checked_card", "deck", "drawn", "due", "encounter_of", "end", "fold_card", "kept", "open_encounter",
+           "checked_card", "creatures_live_in", "deck", "drawn", "due", "encounter_of", "end", "fold_card", "kept", "open_encounter",
            "passed", "region_of", "settle", "shape_of", "strangers_here", "toll_for", "usable", "wanted"]

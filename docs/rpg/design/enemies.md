@@ -151,8 +151,9 @@ enemies themselves are thin:
   function, `terrain_of(place)`, maps it in this order:
   1. the place's own `habitat_terrain`, when its author wrote one (world-authoring.md gets the field);
   2. `road` for a wild place with no atlas `site` whose name is a road word ("road", "track", "trail", "highway");
-  3. the atlas `setting`: plain → `fields`, coast → `coast`, river and lake → `water`, hills → `hills`, mountain →
-     `mountain`, forest → `forest`, swamp → `swamp`, desert → `desert`;
+  3. the atlas `setting`: coast → `coast`, river and lake → `water`, hills → `hills`, mountain → `mountain`, forest →
+     `forest`, swamp → `swamp`, desert → `desert`. `plain` is the atlas's setting for a place its lore says nothing
+     of, so it yields to the next step (a plain in the tundra is snow; in a temperate region, fields) (built, step 1);
   4. the region's atlas terrain (`land.terrain`, which `place_fields` copies from the region onto each of its places):
      temperate → `fields`, forest → `forest` (or `jungle` when the region's name says
      "jungle" or "rainforest"), mountain → `mountain`, desert → `desert`, volcanic → `volcanic`, swamp → `swamp`,
@@ -189,7 +190,8 @@ enemies themselves are thin:
     reads the site itself). A cave bear (terrains: mountain, forest; site kinds: cave) lives in a cave in a forest
     region and in the open forest. A bat (site kinds: cave) lives in any cave;
   - **a creature whose habitats name nothing** lives anywhere wild and in any site, as every creature does today.
-- **Where habitats come from:**
+- **Where habitats come from** (a bestiary row writes them as `terrains` and `site_kinds`, beside `regions` and
+  `unique`; built, step 1):
   - the author, or World Forge (its prompt now asks for values from the closed lists; its older free-text
     `habitats` are mapped by their words, and dropped where no word fits);
   - otherwise derived from the creature's kind (section 6) and its traits: "hunts in the brush" → terrain `forest`,

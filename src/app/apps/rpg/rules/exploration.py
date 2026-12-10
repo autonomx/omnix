@@ -110,6 +110,77 @@ def explore(document: Mapping[str, Any]) -> Explored:
                     rolls=tuple(rolls))
 
 
+HUNT_DIFFICULTY = 10  # a hunt's search: easier than finding what is hidden, since what lives here moves about
+HUNT_MINUTES = 30
+
+
+@dataclass(frozen=True)
+class Hunted:
+    """A hunt's outcome: the creature found (its definition id, "" when none), what is told, the time it took (none
+    when refused), and its roll as its die shows it."""
+
+    found: str = ""
+    lines: list[str] = field(default_factory=list)
+    minutes: int = HUNT_MINUTES
+    refused: bool = False
+    rolls: tuple[dict[str, Any], ...] = ()
+
+
+def huntable(simulation: Mapping[str, Any], location_id: str) -> list[str]:
+    """The creatures a hunt may find at a place (enemies.md, 2): those that live there, no unique one (it is met where
+    a rule names it), within the hero's danger budget."""
+    from app.apps.rpg.rules.budgets import encounter_fits
+    from app.apps.rpg.rules.ecology import is_unique, lives_at
+
+    level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
+    creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
+    return sorted(creature_id for creature_id, row in creatures.items()
+                  if not is_unique(_d(row)) and lives_at(simulation, _d(row), location_id)
+                  and encounter_fits(simulation, [_d(row)], level))
+
+
+def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) -> Hunted:
+    """The hero hunts where they stand (enemies.md, 15, Q-193): only in the wild, with no fight under way. A seeded
+    search (d20 and the hero's best searching skill against ``HUNT_DIFFICULTY``) finds the named creature if it lives
+    here, or one of what lives here; not found, or nothing of it here, the time passes all the same."""
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+    from app.apps.rpg.rules.ecology import keeps_to
+    from app.apps.rpg.rules.routines import is_wild
+
+    here = _here(simulation)
+    if not is_wild(simulation, here):
+        return Hunted(lines=["There is nothing to hunt here: the world's creatures keep to the wild, where no one lives."],
+                      minutes=0, refused=True)
+    if _d(_sections.combat_state_of(simulation)).get("active") is True:
+        return Hunted(lines=["You are already in a fight."], minutes=0, refused=True)
+    named = _d(campaign_creature_definition(simulation, creature_ref)) if creature_ref else {}
+    kind = _s(named.get("definition_id"))
+    if creature_ref and not kind:
+        return Hunted(lines=["You know of no such creature to hunt."], minutes=0, refused=True)
+    candidates = huntable(simulation, here)
+    if kind:
+        if kind not in candidates:
+            where = keeps_to(simulation, named)
+            return Hunted(lines=[f"You find no sign of the {_s(named.get('name')) or kind} here."
+                                 + (f" It keeps to {where}." if where else "")])
+        candidates = [kind]
+    if not candidates:
+        return Hunted(lines=["You find no sign of anything to hunt here."])
+    seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
+    rng = rng_for(seed, turn, "hunt", stable_sub_index(here))
+    natural = rng.randint(1, 20)
+    terms = _terms(simulation)
+    bonus = sum(int(row["value"]) for row in terms)
+    found = natural + bonus >= HUNT_DIFFICULTY
+    shown = die("Hunt", natural, bonus=bonus, against=HUNT_DIFFICULTY, result="success" if found else "failure",
+                terms=terms)
+    if not found:
+        what = f"the {_s(named.get('name'))}" if kind else "anything to hunt"
+        return Hunted(lines=[f"You search for {what}, but find no fresh sign this time."], rolls=(shown,))
+    return Hunted(found=rng.choice(candidates), rolls=(shown,))
+
+
 def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapping[str, Any]], *,
                boss_id: str = "", reward_item_id: str = "") -> list[dict[str, Any]]:
     """A site's rooms, as code lays them out: the game master's names and descriptions (as many as the budget holds,
@@ -269,5 +340,6 @@ def site_maps(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             for room in map(_d, _l(_d(_d(_d(row).get("play")).get("site")).get("rooms"))) if _d(room.get("map"))]
 
 
-__all__ = ["DEFAULT_DIFFICULTY", "Explored", "build_site", "explore", "hidden_here", "room_foe", "room_grid", "room_waits",
+__all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "explore", "hidden_here", "hunt",
+           "huntable", "room_foe", "room_grid", "room_waits",
            "room_hazard", "rooms_cleared", "site_maps"]

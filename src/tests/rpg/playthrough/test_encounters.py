@@ -21,6 +21,8 @@ def test_an_ambusher_strikes_before_the_hero_and_a_guardian_lets_them_go(launch)
             break
         play.turn("I break away and flee.")
 
+    play.turn("go to Old Quarry")  # the Quarry Husk keeps to the quarry's workings (enemies.md, 2)
+    play.clear_the_road()
     play.turn("I attack the Quarry Husk.")
     play.turn("I break away and flee.")  # once is enough: it keeps its post, and does not pursue
     combat = play.combat()

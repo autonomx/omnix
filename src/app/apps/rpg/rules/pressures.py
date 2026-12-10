@@ -276,8 +276,10 @@ def dangerous(simulation: Mapping[str, Any], region_id: str) -> bool:
 def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     """The creature that bars the hero's way where they have just arrived (its id), or "": only where no one lives,
     in a region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; one of the
-    pressure's creatures no stronger than a level above the hero, never the world's boss."""
+    pressure's creatures that lives there (enemies.md, 2), no stronger than a level above the hero, never the world's
+    boss."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.ecology import lives_at
     from app.apps.rpg.rules.settings import amount
 
     world_model = _d(_sections.world_model_of(simulation))
@@ -300,6 +302,7 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
                                                        for lever in _l(pressure.get("levers")))
                       if kind == "defeat" and (creature := campaign_creature_definition(simulation, subject))
                       and _s(creature.get("threat")).casefold() not in _UNIQUE
+                      and lives_at(simulation, creature, here)  # it lives where the hero has come (enemies.md, 2)
                       and int(creature.get("level") or 1) <= level + 1
                       and encounter_fits(simulation, [creature], level))
         if foes:

@@ -90,11 +90,15 @@ def _place(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[st
              for road in map(_d, _l(play.get("roads"))[:4])]
     if not roads or any(_hidden(simulation, road["to"], family="place") for road in roads):
         return {}, {}, "a place joins the roads: it needs a road to one of the world's places"
+    from app.apps.rpg.rules.ecology import invented_land
+    from app.apps.rpg.rules.survival import LAND
+
     region = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(roads[0]["to"])).get("region_id"))
     row = {"name": name, "description": text, "region_id": region, "deferred": True,
            "exits": {_s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(road["to"])).get("name"))
                      .casefold() or road["to"]: road["to"] for road in roads}}
-    return row, {"roads": roads}, ""
+    land = invented_land(simulation, region, roads[0]["to"])  # its ground, as the world's places keep theirs (enemies.md, 1)
+    return {**row, **({LAND: land} if land else {})}, {"roads": roads}, ""
 
 
 def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,

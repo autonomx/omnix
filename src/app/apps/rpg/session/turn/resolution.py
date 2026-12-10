@@ -420,6 +420,20 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return Resolution(timed_changes(session, [*answer.changes, *lead], MINUTES_PER_TICK), answer.lines,
                           minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech, paced=True,
                           replies=answer.replies)
+    if mechanic == "explore" and planned.reason == "hunt":  # a hunt (rules/exploration.py, enemies.md 15): no model call
+        from app.apps.rpg.rules.exploration import hunt
+
+        turn = next_turn(session).turn_count
+        hunted = hunt(simulation, planned.target_id, turn=turn)
+        if hunted.refused:
+            return Resolution([next_turn(session)], hunted.lines, refused=True, told=False)
+        met = fight(simulation, action="confront", target_ref=hunted.found, turn_key=str(turn)) if hunted.found else None
+        if met is None or met.refused:
+            return Resolution(timed_changes(session, [], hunted.minutes), hunted.lines, minutes=hunted.minutes,
+                              needs="standard_turn", paced=True, rolls=hunted.rolls)
+        return Resolution(timed_changes(session, met.changes, hunted.minutes + met.minutes), [*hunted.lines, *met.lines],
+                          minutes=hunted.minutes + met.minutes, needs="standard_turn",
+                          rolls=(*hunted.rolls, *(met.report.get("rolls") or ())))
     if mechanic == "explore":  # a search for what is hidden here (rules/exploration.py, EV-10): no model call
         from app.apps.rpg.rules.exploration import explore
 

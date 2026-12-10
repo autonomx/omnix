@@ -679,13 +679,8 @@ def _defeats(step: Any) -> list[str]:
     return []
 
 
-def _met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> bool:
-    """Whether the creature can be met where the hero is (encounters.md): in the wild, where no one lives, or at the
-    place a quest the hero has taken sends them to defeat it (an inn's cellar rats)."""
-    if routines.is_wild(simulation):
-        return True
-    here = routines.hero_location(simulation)
-    kind = _s(enemy.get("definition_id"))
+def _sent_here(simulation: Mapping[str, Any], kind: str, here: str) -> bool:
+    """Whether a quest the hero has taken sends them here to defeat the creature (an inn's cellar rats)."""
     for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
         quest = _d(quest)
         if quest.get("status") not in {"active", "inactive"} or here not in {_s(place) for place in _l(quest.get("locations"))}:
@@ -694,6 +689,48 @@ def _met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> bool:
                for ref in _defeats(quest.get("steps"))):
             return True
     return False
+
+
+def _lairs(simulation: Mapping[str, Any], kind: str) -> set[str]:
+    """The lairs the world names for a region's master (enemies.md, 10)."""
+    return {_s(_d(row.get("master")).get("lair")) for row in map(_d, _d(_d(_sections.world_model_of(simulation))
+                                                                       .get("region_play")).values())
+            if _s(_d(row.get("master")).get("creature")) == kind and _s(_d(row.get("master")).get("lair"))}
+
+
+def _placed(simulation: Mapping[str, Any], kind: str) -> bool:
+    """Whether a unique creature has its places: a lair, or a quest's step to defeat it (enemies.md, 8)."""
+    if _lairs(simulation, kind):
+        return True
+    quests = [*_l(_d(_sections.quest_state_of(simulation)).get("quests")),
+              *_d(_d(_sections.world_model_of(simulation)).get("quests")).values()]
+    return any(_s(_d(campaign_creature_definition(simulation, ref)).get("definition_id")) == kind
+               for quest in quests for ref in _defeats(_d(quest).get("steps")))
+
+
+def _not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str:
+    """Why the creature can't be met where the hero is (enemies.md, 2; encounters.md), or "" when it can: where a
+    quest the hero has taken sends them to defeat it; else only where no one lives, and where it lives (a unique one
+    that has its places, a lair or a quest's step, only there)."""
+    from app.apps.rpg.rules import ecology
+
+    here = routines.hero_location(simulation)
+    kind = _s(enemy.get("definition_id"))
+    definition = _d(campaign_creature_definition(simulation, kind)) or dict(enemy)
+    name = _s(enemy.get("name")) or kind
+    from app.apps.rpg.rules.exploration import room_foe
+
+    if _sent_here(simulation, kind, here) or room_foe(simulation) == kind:  # a quest's, or the room's own encounter
+        return ""
+    if not routines.is_wild(simulation):
+        return f"No {name} is here. The world's creatures keep to the wild, where no one lives."
+    if ecology.is_unique(definition) and _placed(simulation, kind):
+        return "" if ecology.site_of(simulation, here) in _lairs(simulation, kind) else (
+            f"No {name} is here. It is met in its own lair, or where a quest sends you after it.")
+    if ecology.lives_at(simulation, definition, here):
+        return ""
+    where = ecology.keeps_to(simulation, definition)
+    return f"No {name} is here. It keeps to {where}." if where else f"No {name} is here."
 
 
 def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = "", turn_key: str = "",
@@ -743,9 +780,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             return FightTurn([], [f"There is no fight to {'flee from' if action == 'flee' else 'guard against'}."],
                              refused=True, minutes=0)
         enemy = instantiate_campaign_creature(simulation, target_ref)
-        if enemy is not None and not _met_here(simulation, enemy):  # a wolf is met on the road, not in the guild hall
-            return FightTurn([], [f"No {enemy['name']} is here. The world's creatures keep to the wild, where no one "
-                                  "lives."], refused=True, minutes=0)
+        refusal = _not_met_here(simulation, enemy) if enemy is not None else ""
+        if refusal:  # a wolf is met in the forest, not in the guild hall nor on the town's road
+            return FightTurn([], [refusal], refused=True, minutes=0)
         if enemy is None:
             npc_id, person = _person(simulation, target_ref)
             if not npc_id:

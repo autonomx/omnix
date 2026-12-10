@@ -41,6 +41,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationEr
 
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
+from app.apps.rpg.rules.ecology import SiteKind, Terrain
 
 from app.apps.rpg.rules.quest.marks import way_marks
 
@@ -298,6 +299,12 @@ class BestiaryPlay(BaseModel):
     no_escape: bool = False  # a fight with it cannot be broken away from (a finale's)
     recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left
     weakness_effect: Literal["stun", "damage", "morale"] | None = None  # what using its weakness does
+    # Where it lives (enemies.md, 2): the habitat terrains and site kinds (closed lists), the regions it keeps to,
+    # and whether it is one of a kind (never drawn at random, never a pack's).
+    terrains: tuple[Terrain, ...] = ()
+    site_kinds: tuple[SiteKind, ...] = ()
+    regions: tuple[str, ...] = ()
+    unique: bool = False
 
 
 ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard"]
@@ -499,7 +506,8 @@ def _error_code(error: ValidationError) -> str:
     return f"{location}:{message}" if location else message
 
 
-_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect")
+_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
+                  "terrains", "site_kinds", "regions", "unique")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -822,6 +830,10 @@ class CreaturePlay(_Section):
     recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left
     weakness_effect: Literal["stun", "damage", "morale"] | None = None  # what using its weakness does
     loot: tuple[LootDrop, ...] = ()
+    terrains: tuple[Terrain, ...] = ()  # where it lives (enemies.md, 2)
+    site_kinds: tuple[SiteKind, ...] = ()
+    regions: tuple[str, ...] = ()
+    unique: bool = False
 
 
 class PlaySectionsDraft(_Section):

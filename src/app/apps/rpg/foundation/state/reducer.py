@@ -1291,7 +1291,9 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
             writer.set(_WORLD + ("locations", str(room["id"])), {
                 "name": str(room.get("name") or ""), "description": str(room.get("description") or ""),
                 "region_id": str(change.row.get("region_id") or ""), "deferred": True, "site_id": entry_id,
-                "exits": {}, **({"map_id": str(room["map"]["map_id"])} if isinstance(room.get("map"), dict) else {})})
+                "exits": {}, **({"map_id": str(room["map"]["map_id"])} if isinstance(room.get("map"), dict) else {}),
+                # a room is its site's ground (enemies.md, 1)
+                **({"land": dict(change.row["land"])} if isinstance(change.row.get("land"), dict) else {})})
             _join_roads(writer, str(room["id"]), str(room.get("name") or ""),
                         [{"to": str(room.get("from") or entry_id), "travel_time": "5 minutes"}])
             loot = str(room.get("loot_item_id") or "")
