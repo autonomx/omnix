@@ -594,6 +594,17 @@ alone, or calls an ally. A beaten master is refused when called up again, and it
 - **This waits for combat depth step D** (Q-190). Before then, groups may be composed and tested, but every
   encounter is met as its first creature alone, and no leader is marked, until morale and the loss of a leader work.
 
+**As built (step 8):** `rules/groups.py` (pure) composes a group. It comes in its habit's numbers. Its members are
+its own kind, or of its family or its author's `companions`, that live here. Each is at a seeded rank, or at its
+written one. A pack's or band's first creature is raised to its alpha when the budget allows. Then the highest
+lowerable rank is lowered, then the last member goes, never below one. A champion leads members that fit the normal
+budget, and a unique creature or a boss comes alone. A pair, pack or band of two or more is led (`leads`) by its
+champion or alpha, else an elder, else its highest level, ties by id.
+
+`compose_encounter` calls the group only when `groups.GROUPS_MET` is on. It is off, so every encounter is still its
+first creature alone, the seeded rolls are unchanged, and the golden doesn't move. Combat depth step D turns it on:
+there the fight reads `leads` first (combat.md), and the nerve and tactics of ranks (section 8) arrive with it.
+
 ## 13. Creatures the game master designs
 
 The world's own creatures are a start, not the whole bestiary. The game master designs new creature types ahead of

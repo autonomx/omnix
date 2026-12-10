@@ -477,8 +477,9 @@ def level_for(simulation: Mapping[str, Any], definition: Mapping[str, Any], loca
     return max(low, min(high, level))
 
 
-def _member(simulation: Mapping[str, Any], definition_id: str, definition: Mapping[str, Any], place: str,
-            rng: Any, rank: str = "normal") -> dict[str, Any]:
+def member_met(simulation: Mapping[str, Any], definition_id: str, definition: Mapping[str, Any], place: str,
+               rng: Any, rank: str = "normal") -> dict[str, Any]:
+    """One creature met here at a rank, at a seeded level of its rank's part of its levels, within the band."""
     return {"definition_id": definition_id, "level": level_for(simulation, definition, place, rng, rank=rank),
             "rank": rank}
 
@@ -575,7 +576,7 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
     unique = is_unique(definition)
     written = _s(definition.get("rank"))  # an authored family member stands for the rank it is written as
     rank = "normal" if unique else written if written in ranks.RANKS else ranks.rolled_rank(rng, group_of(definition))
-    member = _member(simulation, chosen, definition, place, rng, rank)
+    member = member_met(simulation, chosen, definition, place, rng, rank)
     if not named:
         member = _fitted(simulation, member, definition, place, rng)
     if not unique:
@@ -584,6 +585,10 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
         if purpose in CHAMPION_PURPOSES:
             member = _champion(simulation, member, definition, place, rng, seed_key=seed_key) or member
     members = [member]
+    from app.apps.rpg.rules import groups
+
+    if groups.GROUPS_MET:  # met whole only with combat depth step D (section 12, Q-190)
+        members = groups.composed_group(simulation, member, definition, place, rng)
     return {"members": members, "context": encounter_context(simulation, place, definition, members, rng)}
 
 
@@ -656,5 +661,5 @@ __all__ = ["ATLAS_SITE_OF", "CALM_DAYS", "CHAMPION_PURPOSES", "CONTEXTS", "COST_
            "derived_bands", "derived_group", "derived_habitats", "derived_site_kind", "encounter_context",
            "encounter_cost", "group_of", "habitats_of", "hero_level", "invented_land", "is_unique", "keeps_to",
            "kind_habitats", "level_for", "lives_at", "lives_in_region", "master_beaten", "master_region",
-           "member_cost", "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of", "terrain_of",
-           "toughness", "weight_of", "with_bands"]
+           "member_cost", "member_met", "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of",
+           "terrain_of", "toughness", "weight_of", "with_bands"]
