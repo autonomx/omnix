@@ -175,6 +175,9 @@ def test_a_top_up_asks_for_types_with_the_wishes_and_stores_only_those_that_pass
     sim["area_detail"] = {"region:vale": {"entries": [{"entry_id": "lore:region:vale:1", "kind": "lore"}]}}
     sim["direction"] = {"directions": [{"id": "dir-1", "text": "something huge in the woods", "status": "waiting"}]}
     assert regions_wanting(document) == ["region:vale"]
+    sim["world_model"]["gm_guide"] = {"creatures": False}  # the author forbids designs: no call, wish or not
+    assert regions_wanting(document) == []
+    del sim["world_model"]["gm_guide"]
     gateway, stored = _model(monkeypatch, {"entries": [
         {"kind": "creature", "name": "Ash Hound", "description": "A grey hound.", "play": TYPE},
         {"kind": "creature", "name": "Sky Whale", "play": {**TYPE, "kind": "leviathan"}},

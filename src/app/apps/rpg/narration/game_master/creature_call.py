@@ -98,14 +98,17 @@ def _parse(raw: str) -> list[dict[str, Any]]:
 
 
 def regions_wanting(document: Mapping[str, Any]) -> list[str]:
-    """The regions next to the hero, already filled in, that want a top-up now, or have room and a standing wish."""
+    """The regions next to the hero, already filled in, that want a top-up now, or have room and a standing wish;
+    none where the world's author forbids designs."""
     from app.apps.rpg.narration.game_master.area_call import near_regions
-    from app.apps.rpg.rules.designs import room_for, wants_top_up
+    from app.apps.rpg.rules.designs import designs_allowed, room_for, wants_top_up
     from app.apps.rpg.rules.direction import standing
 
     simulation = _d(_sections.simulation_state_of(document))
     filled = _d(_sections.area_detail_of(simulation))
     wished = bool(standing(simulation))
+    if not designs_allowed(simulation):
+        return []
     return [region for region in near_regions(document) if _l(_d(filled.get(region)).get("entries"))
             and (wants_top_up(simulation, region) or wished and room_for(simulation, region) > 0)]
 

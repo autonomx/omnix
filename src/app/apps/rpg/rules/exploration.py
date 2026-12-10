@@ -154,13 +154,18 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
                       minutes=0, refused=True)
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return Hunted(lines=["You are already in a fight."], minutes=0, refused=True)
+    if room_encounter(simulation):  # the room's own encounter is met first (section 4)
+        return Hunted(lines=["Something already waits here: deal with it first."], minutes=0, refused=True)
     named = _d(campaign_creature_definition(simulation, creature_ref)) if creature_ref else {}
     kind = _s(named.get("definition_id"))
     if creature_ref and not kind:
         return Hunted(lines=["You know of no such creature to hunt."], minutes=0, refused=True)
+    if kind and is_unique(named):  # one of a kind is not hunted down at random (section 10)
+        return Hunted(lines=[f"No {_s(named.get('name')) or kind} is to be found by searching. It is met in its own "
+                             "lair, or where a quest sends you after it."], minutes=0, refused=True)
     candidates = huntable(simulation, here)
     if kind:
-        if kind not in candidates and not is_unique(named) and lives_at(simulation, named, here):
+        if kind not in candidates and lives_at(simulation, named, here):
             return Hunted(lines=[f"You find the trail of the {_s(named.get('name')) or kind}, but it is more than you"
                                  " can face yet."])
         if kind not in candidates:
@@ -452,8 +457,9 @@ def room_waits(simulation: Mapping[str, Any]) -> bool:
 
 
 def room_encounter(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The encounter that stands in the room the hero is in, while it is not beaten (``{}`` when none). A room built
-    before rooms kept their encounter holds one creature, met as one normal at its written level, as it was."""
+    """The encounter that stands in the room the hero is in, while it is not beaten (``{}`` when none), marked with
+    its ``room`` (the fight it starts is the room's: ``rooms_cleared``). A room built before rooms kept their
+    encounter holds one creature, met as one normal at its written level, as it was."""
     site_id, room = _room(simulation, _here(simulation))
     if not room or _cleared(simulation, site_id, _s(room.get("id"))) == "beaten":
         return {}
@@ -463,13 +469,13 @@ def room_encounter(simulation: Mapping[str, Any]) -> dict[str, Any]:
         encounter = dict(_d(room["encounter"]))
         if any(master_beaten(simulation, _s(_d(member).get("definition_id"))) for member in _l(encounter.get("members"))):
             return {}  # its master fell elsewhere: gone for the campaign (enemies.md, 10)
-        return encounter
+        return {**encounter, "room": _s(room.get("id"))}
     creature = _s(room.get("creature_id"))
     if not creature:
         return {}
     definition = _d(_d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).get(creature))
     return {"members": [{"definition_id": creature, "level": max(1, int(definition.get("level") or 1)), "rank": "normal"}],
-            "context": "", "legacy": True}
+            "context": "", "legacy": True, "room": _s(room.get("id"))}
 
 
 def room_foe(simulation: Mapping[str, Any]) -> str:
@@ -486,15 +492,25 @@ def _won(change: StateChange) -> bool:
     return isinstance(change, CombatEnded) and change.outcome == "victory"
 
 
+def _the_rooms(simulation: Mapping[str, Any], applied: list[StateChange], room_id: str) -> bool:
+    """Whether the fight the turn won was the room's own encounter: its state marked with the room. Another fight
+    won there (a hunt, a creature named) leaves the room's encounter standing; a fight with no state kept at all (an
+    older turn's end) is read as the room's, as it was."""
+    states = [change.combat_state for change in applied if isinstance(change, CombatAdvanced)]
+    state = _d(states[-1]) if states else _d(_sections.combat_state_of(simulation))
+    return not state or _s(state.get("room")) == room_id
+
+
 def rooms_cleared(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> list[StateChange]:
-    """The rooms the turn cleared: a fight won where its encounter stood, or its loot taken."""
+    """The rooms the turn cleared: the room's own encounter beaten (``_the_rooms``), or its loot taken."""
     site_id, room = _room(simulation, _here(simulation))
     if not room:
         return []
     room_id = _s(room.get("id"))
     applied = list(applied)
     cleared: list[StateChange] = []
-    if _cleared(simulation, site_id, room_id) != "beaten" and any(_won(change) for change in applied):
+    if (_cleared(simulation, site_id, room_id) != "beaten" and any(_won(change) for change in applied)
+            and _the_rooms(simulation, applied, room_id)):
         cleared.append(RoomCleared(site_id=site_id, room_id=room_id, how="beaten"))
     loot = _s(room.get("loot_item_id"))
     if loot and not _cleared(simulation, site_id, room_id) and not cleared and any(

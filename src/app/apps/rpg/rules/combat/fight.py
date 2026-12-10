@@ -859,16 +859,20 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         band = tuple(person_in_fight(f"{here}:keeper-{index + 1}", {"name": _s(_d(row).get("name"))},
                                      rank=_s(_d(row).get("rank"))) for index, row in enumerate(_l(encounter["people"])))
     if not fighting and band:  # a wayside encounter's band, with those beside the hero (encounters.md)
+        room_of = _s(_d(encounter).get("room"))  # a room's own keepers (rules/exploration.rooms_cleared)
         combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront",
                         others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
                         toll=toll, left=_d(existing.get("left")))
         if fine and toll > 0:
             combat["fine"] = True  # the watch's fine, not a band's toll
+        if room_of:
+            combat["room"] = room_of
         report["reason"] = "combat_started"
     elif not fighting:
         if action in {"flee", "defend", "sneak", "parley"}:
             return FightTurn([], [f"There is no fight to {'flee from' if action == 'flee' else 'guard against'}."],
                              refused=True, minutes=0)
+        room_of = _s(_d(encounter).get("room"))  # a room's own encounter (rules/exploration.rooms_cleared)
         enemy = _encounter_foe(simulation, encounter) if encounter else instantiate_campaign_creature(simulation, target_ref)
         refusal = _not_met_here(simulation, enemy) if enemy is not None and not encounter else ""
         if refusal:  # a wolf is met in the forest, not in the guild hall nor on the town's road
@@ -876,6 +880,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if enemy is not None and not encounter:
             named = _named_encounter(simulation, enemy, turn_key=turn_key)
             enemy = (_encounter_foe(simulation, named) if named else None) or enemy
+            room_of = _s(_d(named).get("room"))
         if enemy is None:
             npc_id, person = _person(simulation, target_ref)
             if not npc_id:
@@ -901,6 +906,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if kept is not None:  # a boss left in an earlier fight: as the hero left it, less what it regained
             enemy = {**enemy, "hp": max(1, min(int(enemy.get("max_hp") or 1), int(kept)))}
         combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left)
+        if room_of:
+            combat["room"] = room_of
         report["reason"] = "combat_started"
         if _s(enemy.get("side")) == "enemy" and _s(enemy.get("kind")) != "person":  # the bestiary (enemies.md, 13b)
             recorded.append(EcologyAdvanced(bestiary={_s(enemy.get("definition_id")): seen(simulation, enemy)}))

@@ -93,6 +93,27 @@ def test_a_rooms_encounter_stands_until_it_is_beaten_and_its_loot_clears_it_too(
     assert exploration.room_foe(after["simulation_state"]) == ""
 
 
+def test_only_the_rooms_own_encounter_clears_it_not_a_hunt_or_another_fight_won_there() -> None:
+    from app.apps.rpg.rules.combat.fight import fight
+
+    document, made = _folded(_document(), SITE)
+    rooms = made[0].play["site"]["rooms"]
+    inside, _ = reduce(document, [c.LocationChanged(location_id=rooms[0]["id"], location_name="the root gate")])
+    simulation = inside["simulation_state"]
+    standing = exploration.room_encounter(simulation)
+    assert standing["room"] == rooms[0]["id"]
+    met = fight(simulation, action="confront", turn_key="9", encounter=standing)
+    assert met.report["combat_state"]["room"] == rooms[0]["id"]  # the fight is the room's
+    won = {"active": False, "ended_reason": "enemy_side_defeated"}
+    elsewhere = c.CombatAdvanced(combat_state={**won, "encounter_id": "enc:creature:x:9"})
+    assert exploration.rooms_cleared(simulation, [elsewhere]) == []  # a hunt's fight won: the room still waits
+    its_own = c.CombatAdvanced(combat_state={**won, "room": rooms[0]["id"]})
+    assert exploration.rooms_cleared(simulation, [its_own]) == [
+        c.RoomCleared(site_id=made[0].entry_id, room_id=rooms[0]["id"], how="beaten")]
+    hunted = exploration.hunt(simulation, turn=1)
+    assert hunted.refused and hunted.lines == ["Something already waits here: deal with it first."]
+
+
 def test_a_turn_folds_in_a_capped_share_places_first() -> None:
     document = _document()
     document["simulation_state"]["world_model"]["gm_guide"] = {"areas": {MARCH: {"counts": {"lore": 12, "site": 1}}}}

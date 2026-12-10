@@ -842,6 +842,16 @@ affix, a group member, a context or a drop that the log doesn't have.
 - **Coin** is paid by the level the creature was met at, and its rank. **The v32 upgrade** groups a creature by its
   kind (or the kind its words name), as a new campaign's launch does.
 
+**As built (review, round 2):**
+
+- **A room is cleared only by its own encounter.** `room_encounter` marks the encounter with its `room`, the fight it
+  starts carries the mark, and `rooms_cleared` clears a room as beaten only when the fight won is marked with it. A
+  hunt or another creature fought there leaves the room's boss, master or keepers standing. A hunt is refused while
+  a room's encounter stands ("Something already waits here: deal with it first.").
+- **No champion in a site's room**, whatever the purpose that composes it there (section 8).
+- **One of a kind is not hunted** ("It is met in its own lair, or where a quest sends you after it.").
+- **No top-up call** is made where the world's author forbids designs, wish or not.
+
 ## 16. State, and existing campaigns
 
 **A document version for each step that changes the stored shape.** The steps ship apart, and a campaign already at

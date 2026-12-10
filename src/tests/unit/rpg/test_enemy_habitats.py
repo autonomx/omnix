@@ -240,3 +240,18 @@ def test_the_hunt_reads_the_danger_budget_not_written_experience() -> None:
     too_much = hunt(wood, "dire wolf", turn=1)
     assert not too_much.refused and too_much.found == "" and too_much.minutes > 0
     assert too_much.lines == ["You find the trail of the Dire Wolf, but it is more than you can face yet."]
+
+
+def test_one_of_a_kind_is_not_hunted_and_no_rooms_encounter_is_a_champion() -> None:
+    hunted = hunt(_sim(_document(WOLF, {**ALPHA, "habitats": WOLF["habitats"]}, here="loc:wood")), "grey alpha", turn=1)
+    assert hunted.refused and hunted.lines == [
+        "No Grey Alpha is to be found by searching. It is met in its own lair, or where a quest sends you after it."]
+    sim = _sim(_document(DRIFTER, here="loc:wood"))
+
+    def ranks() -> set[str]:
+        return {ecology.compose_encounter(sim, place="loc:wood", purpose="road", seed_key=str(key))["members"][0]["rank"]
+                for key in range(300)}
+
+    assert "champion" in ranks()  # in the wild, now and then
+    sim["world_model"]["locations"]["loc:wood"]["site_id"] = "loc:den"  # as a site's room: never
+    assert "champion" not in ranks()

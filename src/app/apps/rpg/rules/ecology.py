@@ -620,7 +620,8 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
     if not unique:
         member = {**member, "affixes": ranks.rolled_affixes(rng, member["rank"], definition,
                                                             material=_weapon(simulation))}
-        if purpose in CHAMPION_PURPOSES:
+        in_room = bool(_s(_d(_locations(simulation).get(place)).get("site_id")))
+        if purpose in CHAMPION_PURPOSES and not in_room:  # the wild's, never a room's (section 8)
             member = _champion(simulation, member, definition, place, rng, seed_key=seed_key) or member
     members = [member]
     from app.apps.rpg.rules import groups
