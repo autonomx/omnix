@@ -917,7 +917,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         combat.update(active=False, ended_reason="paid_toll")
         report["reason"] = "combat_paid_toll"
         ended = "paid"
-    elif not ended and action in {"sneak", "parley"}:
+    elif not ended and action in {"sneak", "parley"} and not _passing(combat):  # a passing creature is let pass, below
         avoided = _avoid(simulation, combat, kind="sneak" if action == "sneak" else parley, turn_key=turn_key)
         if avoided is None:
             foe = _s(participant(combat, living_enemy_ids(combat)[0]).get("name")) or "your foe"

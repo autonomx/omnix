@@ -46,9 +46,12 @@ def test_on_a_dangerous_road_something_bars_the_way_and_can_be_slipped_past(laun
     assert play.location() == "location:aurelia:skybridge-pass"  # only where no one lives
     combat = play.combat()
     assert combat["current_actor_id"] == "player" and not [row for row in combat["combat_log"] if row.get("kind") == "attack"]
-    assert "bars your way" in arrived["visible_response"]["plain_text"] or "bars your way" in play.model.told()
+    # A creature only passing by crosses the path and is let pass (enemies.md, 3); one that bars it is slipped past.
+    passing = all(row.get("context") == "passing" for row in combat["participants"].values() if row.get("side") == "enemy")
+    met = "crosses your path" if passing else "bars your way"
+    assert met in arrived["visible_response"]["plain_text"] or met in play.model.told()
     play.turn("I sneak past it.")
     combat = play.combat()
-    assert combat["active"] is False and combat["ended_reason"] == "evaded"
-    assert "You go on your way; no blow was struck." in play.model.told()
+    assert combat["active"] is False and combat["ended_reason"] == ("let_pass" if passing else "evaded")
+    assert "no blow was struck." in play.model.told()
     assert play.location() == "location:aurelia:skybridge-pass"

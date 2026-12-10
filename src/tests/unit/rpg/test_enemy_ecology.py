@@ -70,12 +70,19 @@ def test_passing_creatures_are_let_pass_with_no_roll_and_nothing_won() -> None:
     document = _document(WOLF, here="loc:wood")
     met = _met(document, "passing")
     assert "The Wolf is passing by." in met.lines
+    # Nothing bars the way of a creature only passing by: the opening line says so.
+    assert "The Wolf crosses your path: let it pass, or fight." in met.lines
+    assert not any("bars your way" in line for line in met.lines)
     document, _ = reduce(document, met.changes)
     gone = fight(_sim(document), action="flee", turn_key="1")
     assert gone.ended == "let_pass" and gone.report["combat_state"]["ended_reason"] == "let_pass"
     assert not gone.report["parting_blows"] and not gone.report.get("rolls")
     assert gone.lines[-1] == "You let the Wolf pass and go on your way; no blow was struck."
     assert not any(change.type in {"experience_gained", "item_added"} for change in gone.changes)
+    # Sneaking past or talking to it needs no roll either: it is let pass the same way.
+    for action in ("sneak", "parley"):
+        crept = fight(_sim(document), action=action, parley="persuade", turn_key="1")
+        assert crept.ended == "let_pass" and not crept.report.get("rolls"), action
 
 
 def test_scavengers_are_driven_off_without_speech_and_defenders_never_flee() -> None:

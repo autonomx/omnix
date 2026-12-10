@@ -79,11 +79,17 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
         return []
     lines: list[str] = []
     if safe_str(combat_result.get("reason")) == "combat_confronted":
-        foes = [_name(combat_state, safe_str(actor_id), subject=False)
-                for actor_id, row in safe_dict(combat_state.get("participants")).items()
+        rows = [(safe_str(actor_id), safe_dict(row)) for actor_id, row in safe_dict(combat_state.get("participants")).items()
                 if safe_str(safe_dict(row).get("side")) == "enemy"]
-        lines.append(f"{' and '.join(foes)[:1].upper()}{' and '.join(foes)[1:]} {'bars' if len(foes) == 1 else 'bar'} "
-                     "your way: fight, break away, slip past, or talk it down.")
+        foes = [_name(combat_state, actor_id, subject=False) for actor_id, _ in rows]
+        named = f"{' and '.join(foes)[:1].upper()}{' and '.join(foes)[1:]}"
+        if rows and all(safe_str(row.get("context")) == "passing" for _, row in rows):
+            # Only passing by (enemies.md, 3): nothing bars the way; the hero may let it go or start a fight.
+            lines.append(f"{named} {'crosses' if len(foes) == 1 else 'cross'} your path: let "
+                         f"{'it' if len(foes) == 1 else 'them'} pass, or fight.")
+        else:
+            lines.append(f"{named} {'bars' if len(foes) == 1 else 'bar'} "
+                         "your way: fight, break away, slip past, or talk it down.")
     elif safe_str(combat_result.get("reason")) == "combat_started" or combat_result.get("opening"):
         foes = [_name(combat_state, safe_str(actor_id), subject=False)
                 for actor_id, row in safe_dict(combat_state.get("participants")).items()
