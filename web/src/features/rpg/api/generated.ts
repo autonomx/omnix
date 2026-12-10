@@ -5003,8 +5003,23 @@ export interface components {
              * @enum {string}
              */
             result: "strong" | "success" | "cost" | "failure" | "hit" | "miss" | "critical" | "";
+            /**
+             * Terms
+             * @default []
+             */
+            terms: components["schemas"]["DiceTerm"][];
             /** Total */
             total: number;
+        };
+        /**
+         * DiceTerm
+         * @description One thing a roll's bonus is made of, as its die names it ("Dexterity +2", "+1 Ines"; ``rules/rolls.py``).
+         */
+        DiceTerm: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
         };
         /**
          * DirectionAnswered

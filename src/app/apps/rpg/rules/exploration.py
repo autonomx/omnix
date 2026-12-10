@@ -68,13 +68,18 @@ def hidden_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return sorted(found, key=lambda row: (row["difficulty"], row["id"]))
 
 
-def _bonus(simulation: Mapping[str, Any]) -> int:
-    """What the hero's best searching skill gives (the check effects of their skill for searching or noticing)."""
+def _terms(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What the hero's best searching skill gives (the check effects of their skill for searching or noticing), as the
+    roll's term (``rules/rolls.py``)."""
+    from app.apps.rpg.rules import rolls
     from app.apps.rpg.rules.player import tree as growth_tree
 
     skills = _d(_d(_sections.player_state_of(simulation)).get("skills"))
     found = [growth_tree.check_skill(skills, kind) for kind in ("search", "notice")]
-    return max([growth_tree.hero_effects(_d(skills.get(skill))).get("check", 0) for skill in found if skill] or [0])
+    ranked = sorted(((growth_tree.hero_effects(_d(skills.get(skill))).get("check", 0), skill) for skill in found if skill),
+                    key=lambda pair: -pair[0])
+    best, skill = ranked[0] if ranked else (0, "")
+    return [rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill", best)]
 
 
 def explore(document: Mapping[str, Any]) -> Explored:
@@ -91,7 +96,8 @@ def explore(document: Mapping[str, Any]) -> Explored:
     changes: list[StateChange] = []
     lines: list[str] = []
     rolls: list[dict[str, Any]] = []
-    bonus = _bonus(simulation)
+    terms = _terms(simulation)
+    bonus = sum(int(row["value"]) for row in terms)
     for place in hidden:
         natural = rng_for(seed, turn, "explore", stable_sub_index(place["id"])).randint(1, 20)
         if natural + bonus >= place["difficulty"]:
@@ -99,7 +105,7 @@ def explore(document: Mapping[str, Any]) -> Explored:
             changes.append(SiteFound(location_id=place["id"], told=told))
             lines.append(told)
             rolls.append(die(f"Search · {place['name']}", natural, bonus=bonus, against=place["difficulty"],
-                             result="success"))
+                             result="success", terms=terms))
     return Explored(changes=changes, lines=lines or ["You search the area but find nothing this time."],
                     rolls=tuple(rolls))
 
@@ -180,9 +186,10 @@ def _hazard_roll(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[str, 
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     natural = rng_for(seed, 0, f"room_hazard:{turn_key}", stable_sub_index(room_id)).randint(1, 20)
     difficulty = int(hazard.get("difficulty") or DEFAULT_DIFFICULTY)
-    bonus = _bonus(simulation)
+    terms = _terms(simulation)
+    bonus = sum(int(row["value"]) for row in terms)
     return site_id, room, die("Hazard", natural, bonus=bonus, against=difficulty,
-                              result="success" if natural + bonus >= difficulty else "failure")
+                              result="success" if natural + bonus >= difficulty else "failure", terms=terms)
 
 
 def hazard_dice(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[dict[str, Any], ...]:

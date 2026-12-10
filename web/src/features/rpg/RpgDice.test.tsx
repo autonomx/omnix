@@ -107,6 +107,16 @@ describe('the dice on the turn (Q-123, Q-125)', () => {
     expect(diceLine({ ...SNEAK, label: 'Initiative', bonus: 0, total: 8, against: null, result: '' })).toBe('Initiative: rolled 8');
   });
 
+  it('name what the bonus is made of, leaving out what adds nothing', () => {
+    const terms = [{ label: 'Dexterity', value: 2 }, { label: 'Skill', value: 0 }, { label: 'Wounded', value: -1 }];
+    renderWithProviders(<RpgDiceTray id="t:terms" dice={[{ ...SNEAK, terms }]} animate={false} />);
+    const bonus = within(screen.getByRole('group', { name: 'Dice' })).getByRole('list', { name: 'Bonus' });
+    expect(within(bonus).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Dexterity +2', 'Wounded −1']);
+    renderWithProviders(<RpgRollOfferCard offer={{ ...OFFER, terms, command: 'I sneak past' }} />);
+    const card = screen.getByRole('group', { name: 'Sneak: roll d20' });
+    expect(within(card).getByRole('list', { name: 'Bonus' })).toHaveTextContent('Dexterity +2');
+  });
+
   it('land at once with the animation off', () => {
     renderWithProviders(<RpgDiceTray id="t:1" dice={[SNEAK]} animate={false} />);
     const tray = screen.getByRole('group', { name: 'Dice' });

@@ -532,10 +532,11 @@ Docker Desktop ran out of memory. Not run: the intent and narration benchmarks.
 
 Raised in review on 2026-10-26; none is a work package yet.
 
-- **A shared rules core.** Attribute modifiers, rolls and condition penalties are computed separately in
-  `rules/checks.py`, `rules/combat/fight.py` and `rules/player/progression.py`, and they disagree (a weak hero is
-  penalized on a check but not on an attack). Also: party and quests have no rule module of their own
-  (`rules/player/requests.py` holds both).
+- **A shared rules core.** Built 2026-12-10 as step C of the party plan (`design/party.md`), on branch `rpg-party`:
+  `rules/rolls.py` holds the modifier formula, the d20, a body's penalties and each roll's named terms, which the
+  dice show; Q-185 is applied (a load on the body's checks, armour on sneaking, `check_penalty` no longer written).
+  Combat depth (morale, foes that choose, distance) is planned as the party plan's step D (`design/combat.md`).
+  Also: party and quests have no rule module of their own (`rules/player/requests.py` holds both).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

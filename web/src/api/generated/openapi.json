@@ -17710,6 +17710,14 @@
             "title": "Result",
             "type": "string"
           },
+          "terms": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiceTerm"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -17724,9 +17732,30 @@
           "bonus",
           "against_label",
           "result",
-          "chosen"
+          "chosen",
+          "terms"
         ],
         "title": "DiceRoll",
+        "type": "object"
+      },
+      "DiceTerm": {
+        "additionalProperties": false,
+        "description": "One thing a roll's bonus is made of, as its die names it (\"Dexterity +2\", \"+1 Ines\"; ``rules/rolls.py``).",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "DiceTerm",
         "type": "object"
       },
       "Dictation": {

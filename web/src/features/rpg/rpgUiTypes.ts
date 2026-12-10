@@ -303,6 +303,14 @@ export interface RpgDiceRollPreview {
   /** A check's band (strong, success, cost, failure) or a blow's (hit, miss, critical); empty for none. */
   result?: string;
   chosen?: boolean;
+  /** What the bonus is made of, by name ("Dexterity +2", "Ines +1"); only the terms that add something. */
+  terms?: RpgDiceTerm[];
+}
+
+/** One named part of a roll's bonus (the shared rules core, ``rules/rolls.py``). */
+export interface RpgDiceTerm {
+  label: string;
+  value: number;
 }
 
 /** What is about to be rolled, before the roll (Q-126): never the roll itself. */
@@ -313,6 +321,7 @@ export interface RpgRollOfferPreview {
   bonus: number;
   against?: number | null;
   against_label?: string;
+  terms?: RpgDiceTerm[];
   /** What Roll sends: the player's line and the card that plays it. */
   command: string;
   card: Record<string, unknown>;

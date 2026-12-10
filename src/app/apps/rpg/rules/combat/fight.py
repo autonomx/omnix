@@ -32,7 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import rolls, routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
@@ -62,7 +62,7 @@ from app.apps.rpg.rules.combat.stakes import (
     setback,
 )
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
-from app.apps.rpg.rules.survival import attribute_modifier, fatigue_penalty
+from app.apps.rpg.rules.survival import attribute_modifier
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -146,11 +146,10 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
                "accuracy_bonus": int(stats.get("accuracy_bonus") or 0),
                "encumbrance_penalty": int(stats.get("encumbrance_penalty") or 0)}
     if actor_id == "player":  # the hero's level, attributes and weapon's skill count, not their gear alone (progression.md)
-        strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+        strength = _modifier(simulation, "strength")
         trained = _skill_effects(simulation, _weapon_skill(simulation))
         harder = max(0, strength) + trained.get("damage", 0)
-        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + (_level(simulation) - 1) // 3 + max(0, strength, dexterity)
-                       + trained.get("hit", 0),
+        numbers.update(accuracy_bonus=rolls.total(_hero_accuracy_terms(simulation, stats)),
                        damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
                        critical=trained.get("critical", 0))
     elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
@@ -159,6 +158,18 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
                        damage_min=max(numbers["damage_min"], calling["damage_min"]),
                        damage_max=max(numbers["damage_max"], calling["damage_max"]))
     return numbers
+
+
+def _hero_accuracy_terms(simulation: Mapping[str, Any], stats: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The hero's accuracy, term by term (``rules/rolls.py``): their gear, their level, the better of strength and
+    dexterity (never below 0), and their weapon skill's ranks."""
+    strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+    skill = _weapon_skill(simulation)
+    return [rolls.term("Weapon", int(stats.get("accuracy_bonus") or 0)),
+            rolls.term("Level", (_level(simulation) - 1) // 3),
+            rolls.term("Strength" if strength >= dexterity else "Dexterity", max(0, strength, dexterity)),
+            rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill",
+                       _skill_effects(simulation, skill).get("hit", 0))]
 
 
 def _skills(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -299,10 +310,6 @@ def _initiative_dice(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 # -- the blows ----------------------------------------------------------------------------------------------------------
-def _penalty(conditions: Mapping[str, list[dict[str, Any]]], actor_id: str) -> int:
-    return sum(int(row.get("attack_penalty") or 0) for row in conditions.get(actor_id, ()))
-
-
 def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
             actor_id: str, target_id: str, *, kind: str = "attack", disadvantage: bool = False,
             cover: int = 0, sharper: int = 0, harder: int = 0) -> dict[str, Any]:
@@ -316,11 +323,15 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + flank,
                "damage_min": numbers["damage_min"] + harder, "damage_max": numbers["damage_max"] + harder}
     target = participant(combat, target_id)
-    roll = deterministic_roll(combat_seed(combat, kind, actor_id, target_id), 1, 20)
-    if disadvantage:
-        roll = min(roll, deterministic_roll(combat_seed(combat, kind, actor_id, target_id, 2), 1, 20))
-    penalty = _penalty(conditions, actor_id) + (fatigue_penalty(simulation) if actor_id == "player" else 0)  # Q-80
-    total = roll + numbers["accuracy_bonus"] - numbers["encumbrance_penalty"] - penalty
+    roll = rolls.d20(combat_seed(combat, kind, actor_id, target_id),
+                     disadvantage_seed=combat_seed(combat, kind, actor_id, target_id, 2) if disadvantage else "")
+    body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
+    penalty = -rolls.total(body)
+    terms = [*(_hero_accuracy_terms(simulation, rolls.hero_stats(simulation)) if actor_id == "player"
+               else [rolls.term("Accuracy", numbers["accuracy_bonus"] - sharper - flank)]),
+             rolls.term("Ability", sharper), rolls.term("Flanking", flank),
+             *rolls.encumbrance_terms(numbers), *body]
+    total = roll + rolls.total(terms)
     defense = int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
     # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
     # and the blow adds its weapon's most.
@@ -361,7 +372,8 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow})
     if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
         shown = [die(f"Attack · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
-                     against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True)]
+                     against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True,
+                     terms=terms)]
         if hit:
             shown.append(die("Damage", rolled - (numbers["damage_max"] if critical else 0),
                              bonus=numbers["damage_max"] if critical else 0,

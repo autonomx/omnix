@@ -125,6 +125,23 @@
   font-size: 0.7rem;
 }
 
+/* What a roll's bonus is made of, by name (the shared rules core): "Dexterity +2 · Wounded −1". */
+.rpg-dice-terms {
+  color: var(--rpg-muted, var(--fg-slate-830));
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.66rem;
+  gap: 0 0.4rem;
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rpg-dice-terms li + li::before {
+  content: "· ";
+}
+
 .rpg-die-result {
   border-radius: 999px;
   font-size: 0.7rem;

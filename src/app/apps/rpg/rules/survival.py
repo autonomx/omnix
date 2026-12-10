@@ -244,7 +244,9 @@ def effective_attribute(simulation: Mapping[str, Any], attribute: str) -> int:
 
 
 def attribute_modifier(simulation: Mapping[str, Any], attribute: str) -> int:
-    return (effective_attribute(simulation, attribute) - 10) // 2
+    from app.apps.rpg.rules.rolls import modifier
+
+    return modifier(effective_attribute(simulation, attribute))
 
 
 def fatigue_penalty(simulation: Mapping[str, Any]) -> int:
@@ -764,7 +766,6 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
     from app.apps.rpg.foundation.state.changes import Foraged, ItemAdded, WaterskinChanged
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.settings import check_shift
 
     here = routines.hero_location(simulation)
@@ -802,14 +803,17 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         return Provisioned(lines=[f"You have searched this place for {kind} already today; there is no more to find "
                                   "until tomorrow."], refused=True)
     target = DIFFICULTIES[difficulty] + check_shift(simulation)
-    natural = deterministic_roll(f"forage.{kind}|{turn_key}|{here}", 1, 20)
-    bonus = attribute_modifier(simulation, "wisdom")
+    from app.apps.rpg.rules import rolls
+
+    natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}")
+    terms = [rolls.term("Wisdom", attribute_modifier(simulation, "wisdom"))]
+    bonus = rolls.total(terms)
     total = natural + bonus
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
     changes: list[Any] = [Foraged(location_id=here, day=day, kind=kind)]
     found = total >= target or natural == 20
     shown = (die("Forage for food" if kind == "food" else "Search for water", natural, bonus=bonus, against=target,
-                 result="success" if found else "failure", chosen=True),)
+                 result="success" if found else "failure", chosen=True, terms=terms),)
     if not found:
         return Provisioned(changes, [f"You search for {kind} ({roll}) and find none."], minutes=FORAGE_MINUTES,
                            rolls=shown)

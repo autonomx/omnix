@@ -13,6 +13,10 @@ someone.
   `pick_lock`, `recall_lore`, `search`, `notice`.
 - Roll: `d20 (seeded: check.<kind>.<target>) + skill rank + attribute modifier + situational modifiers`
   (conditions, tools, relationship: +2 trusted, −2 hostile).
+- Since the shared rules core (party.md step C, `rules/rolls.py`), the bonus is a list of named terms that the dice
+  show. The hero's body counts on every check: each condition's `attack_penalty` (battered 2, wounded 1) and fatigue.
+  On the body's own checks (`sneak`, `climb`, `pick_lock`), the load also counts (burdened 1, overloaded 3), and on
+  `sneak`, the worn armour's `stealth_penalty` (Q-185). Talk and lore checks don't feel the load.
 - Difficulty: trivial 5, easy 10, moderate 13 (default), hard 16, very hard 19, heroic 22. The world model can set a
   difficulty for a target (a locked door, a guarded gate); otherwise moderate.
 - Outcome by margin: ≥ +5 strong success (extra benefit), ≥ 0 success, −1 to −4 success at a cost (time, HP,

@@ -77,8 +77,9 @@ class Setback:
 
 
 def battered(actor_id: str) -> dict[str, Any]:
-    return {"kind": BATTERED, "attack_penalty": BATTERED_PENALTY, "check_penalty": BATTERED_PENALTY,
-            "until": "full_rest", "source": "defeat", "actor_id": actor_id}
+    # Its penalty counts against every roll, attacks and checks alike (``rules/rolls.condition_terms``, Q-185).
+    return {"kind": BATTERED, "attack_penalty": BATTERED_PENALTY, "until": "full_rest", "source": "defeat",
+            "actor_id": actor_id}
 
 
 def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated",

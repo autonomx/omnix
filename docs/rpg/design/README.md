@@ -38,6 +38,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [dice.md](dice.md) | Dice on screen: the hero's rolls shown as dice, offered before the roll and rolled by the player's click (built 2026-12-08 on branch `rpg-dice`, merged to main 2026-12-09; Q-123 to Q-127) | no |
 | [real-people.md](real-people.md) | Real people: everyone has a bio and a personality; nobody helps a stranger for nothing; asks, arranged quest steps, a hidden personality on the person's card (plan, 2026-12-08; Q-131 to Q-143 decided; agent-reviewed against the code in 8 rounds, satisfied (the last two on the asks' paths); three forwarded reviews taken; not built) | no |
 | [item-descriptions.md](item-descriptions.md) | Item descriptions: a thing that came with none is described once for its world by the default chat model, on its lore or inventory card (built 2026-12-08, uncommitted; Q-129) | no |
+| [party.md](party.md) | The party: companions join only if willing (or for a wage), judge the hero's deeds by their leanings, carry orders that matter on the road, grow, have needs, speak unasked, have their own stories, and can leave or (in hardcore) die and romance (plan, 2026-12-10; Q-161 to Q-181 decided, family deferred to its own note; agent-reviewed against the code in 3 rounds, SATISFIED; Q-182 to Q-185 decided; no open questions) | no |
 
 ## Note template
 

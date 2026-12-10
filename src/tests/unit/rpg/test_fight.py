@@ -217,7 +217,7 @@ def test_battered_takes_two_off_the_attack_roll() -> None:
     fresh, _ = _against_the_troll()
     battered = deepcopy(fresh)
     battered["simulation_state"]["player_state"]["conditions"] = [
-        {"kind": "battered", "attack_penalty": 2, "check_penalty": 2, "until": "full_rest", "actor_id": "player"}]
+        {"kind": "battered", "attack_penalty": 2, "until": "full_rest", "actor_id": "player"}]
     blows = [_log(fight(document["simulation_state"], action="attack", target_ref="troll", turn_key="1"),
                   "attack", "player")[-1] for document in (fresh, battered)]
     assert blows[1]["condition_penalty"] == 2 and blows[1]["attack_total"] == blows[0]["attack_total"] - 2

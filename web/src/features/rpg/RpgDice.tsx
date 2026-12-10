@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { diceLine } from './rpgTurnEntries';
-import type { RpgDiceRollPreview, RpgRollOfferPreview } from './rpgUiTypes';
+import type { RpgDiceRollPreview, RpgDiceTerm, RpgRollOfferPreview } from './rpgUiTypes';
 import './RpgDice.css';
 
 /** How long the dice tumble before they land. */
@@ -114,9 +114,23 @@ function RpgDie({ roll, settled, face }: { roll: RpgDiceRollPreview; settled: bo
         {roll.bonus ? <span>{roll.natural} {roll.bonus > 0 ? '+' : '−'} {Math.abs(roll.bonus)} = <strong>{roll.total}</strong></span>
           : <strong>{roll.total}</strong>}
         {against ? <span className="rpg-die-against">vs {roll.against_label || 'Difficulty'} {roll.against}</span> : null}
+        <RpgDiceTerms terms={roll.terms} />
       </div>
       {result ? <span className="rpg-die-result" hidden={!settled}>{RESULT_WORDS[result] ?? result}</span> : null}
     </figure>
+  );
+}
+
+/** What a roll's bonus is made of, by name: "Dexterity +2 · Wounded −1". Nothing when no term adds anything. */
+function RpgDiceTerms({ terms }: { terms?: RpgDiceTerm[] }) {
+  const shown = (terms ?? []).filter((term) => term.value !== 0);
+  if (!shown.length) {
+    return null;
+  }
+  return (
+    <ul className="rpg-dice-terms" aria-label="Bonus">
+      {shown.map((term, index) => <li key={`${term.label}-${index}`}>{term.label} {signed(term.value)}</li>)}
+    </ul>
   );
 }
 
@@ -150,7 +164,7 @@ export function RpgRollOfferCard({ offer, disabled = false, onRoll }: RpgRollOff
       </div>
       <dl className="rpg-roll-offer-terms">
         <div><dt>Roll</dt><dd>{offer.label}</dd></div>
-        <div><dt>Bonus</dt><dd>{signed(offer.bonus)}</dd></div>
+        <div><dt>Bonus</dt><dd>{signed(offer.bonus)}<RpgDiceTerms terms={offer.terms} /></dd></div>
         {against ? <div><dt>{offer.against_label || 'Difficulty'}</dt><dd>{offer.against}</dd></div> : null}
       </dl>
       <button type="button" className="rpg-roll-button" disabled={disabled || !onRoll} onClick={() => onRoll?.(offer)}>

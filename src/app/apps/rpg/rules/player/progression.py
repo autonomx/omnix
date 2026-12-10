@@ -58,8 +58,11 @@ def _player(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def modifier(score: Any) -> int:
-    """An attribute's modifier: (score - 10) / 2, rounded down."""
-    return (int(score or 10) - 10) // 2
+    """An attribute's modifier, from the hero's own score (spending points and level growth read the hero's own;
+    rolls read the effective score, ``survival.attribute_modifier``). One formula: ``rules/rolls.modifier``."""
+    from app.apps.rpg.rules.rolls import modifier as _modifier
+
+    return _modifier(score)
 
 
 def level_growth(player: Mapping[str, Any], stats: Mapping[str, Any] | None = None) -> dict[str, int]:
