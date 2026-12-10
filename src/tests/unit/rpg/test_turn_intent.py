@@ -150,6 +150,13 @@ def test_each_slot_is_kept_only_when_the_scene_and_the_rules_can_take_it() -> No
     [gift] = valid_readings([{"family": "give", "target_id": "item:rope", "second_target_id": "npc:bran",
                               "confidence": 0.9, "slots": {"quantity": 2}}], scene)
     assert (gift.second_target_id, gift.slots.quantity) == ("npc:bran", 2)
+    fighting = SceneView((*scene.entities, SceneEntity("creature:archer", "creature", ("Archer",), here=True)))
+    [aimed] = valid_readings([{"family": "order", "target_id": "npc:bran", "second_target_id": "creature:archer",
+                               "confidence": 0.9}], fighting)  # "Bran, shoot the archer" (party.md, 3)
+    assert aimed.second_target_id == "creature:archer"
+    [handed] = valid_readings([{"family": "give", "target_id": "item:rope", "second_target_id": "creature:archer",
+                                "confidence": 0.9}], fighting)
+    assert handed.second_target_id is None  # a thing is given to a person, never a foe
     [choice] = valid_readings([{"family": "grow", "confidence": 0.9, "slots": {"choice": "attribute:luck"}}], scene,
                               choices=["attribute:strength"])
     assert choice.slots.choice == ""

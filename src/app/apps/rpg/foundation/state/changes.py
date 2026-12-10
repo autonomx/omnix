@@ -344,7 +344,8 @@ class CompanionKindChanged(_Change):
 class CompanionOrdered(_Change):
     """A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a
     ``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count
-    (party.md, 3)."""
+    (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
+    foe for their next blow, one turn, and keeps their standing order (an empty target clears it)."""
 
     type: Literal["companion_ordered"] = "companion_ordered"
     npc_id: str = Field(min_length=1)
@@ -352,6 +353,7 @@ class CompanionOrdered(_Change):
     stance: str = ""
     waiting_at: str = ""
     since: int = Field(default=0, ge=0)
+    target: str = ""
 
 
 class CompanionReturned(_Change):

@@ -7,18 +7,20 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CompanionOrdered, CompanionReturned
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
 from app.apps.rpg.rules.party.members import active_members, limit, member
 from app.apps.rpg.rules.player.requests import RequestOutcome
 
 # A companion's standing orders (EV-9: the reading names one), and how the hero's line says it.
 ORDERS = {"watch": "keep watch", "guard": "stand guard", "stay": "wait here", "follow": "follow", "scout": "scout ahead",
-          "flank": "flank the foe"}
+          "flank": "flank the foe", "strike": "strike at"}  # strike: one turn, at a foe named (party.md, 3)
 
 
-def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "") -> RequestOutcome | None:
+def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "", *, target: str = "") -> RequestOutcome | None:
     """A standing order to a companion, one of ``ORDERS`` (unnamed or unknown: follow); ``None`` when the person
     spoken to is not one (then it is talk). ``stay`` leaves them waiting here, outside the active count; ``follow``
-    to one waiting here brings them back (``come_back``), if the party has room (party.md, 3)."""
+    to one waiting here brings them back (``come_back``), if the party has room (party.md, 3). ``guard`` may name one
+    of the party to guard (``target``); ``strike``, or any order naming a foe in the fight, aims their next blow."""
     companion = member(simulation, npc_id)
     if companion is None:
         return None
@@ -34,7 +36,23 @@ def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "") -> Reque
             return RequestOutcome([], [f"{name} is already waiting here."], refused=True, minutes=0)
         return RequestOutcome([], [f"{name} is waiting here: ask them to come with you first."], refused=True,
                               minutes=0)
+    fight = _d(_sections.combat_state_of(simulation))
+    foes = set(living_enemy_ids(dict(fight))) if fight.get("active") is True else set()
+    if target in foes or stance == "strike":  # their next blow, at the foe named: one turn
+        if target not in foes:
+            return RequestOutcome([], [f"There is no foe like that for {name} to strike."], refused=True, minutes=0)
+        foe = _s(_d(_d(fight.get("participants")).get(target)).get("name")) or "that foe"
+        return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=ORDERS["strike"], stance="strike", target=target)],
+                              [f"{name} will go for {foe}."], minutes=0)
     words = ORDERS[stance]
+    if stance == "guard" and target and target != "player":
+        ward = member(simulation, target)
+        if ward is None or target == npc_id or _s(ward.get("waiting_at")):
+            return RequestOutcome([], [f"{name} can guard you, or someone travelling with you."], refused=True,
+                                  minutes=0)
+        ward_name = _s(ward.get("name")) or target
+        return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=f"guard {ward_name}", stance="guard",
+                                                target=target)], [f"{name} will guard {ward_name}."], minutes=0)
     if stance == "stay":
         return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=words, stance=stance,
                                                 waiting_at=routines.hero_location(simulation),

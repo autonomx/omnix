@@ -624,8 +624,8 @@
     "version": "1"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "8f664cfaa90ab07314b1c0412c7c1684e5bf0fbc58ebd7687bc6ab57aef951de",
-    "version": "12"
+    "sha256": "7d872e9d181ca4503ca13e14f579b63f0762154a14edf598f53a5a560597022e",
+    "version": "13"
   },
   "rpg.worlds_generation_first_pass_provider.authored_registry_system_prompt": {
     "sha256": "f5665ee7a037b9dfbe15cbe15b93f5d70842f50947d76f9d0e33cc4429a4cfce",

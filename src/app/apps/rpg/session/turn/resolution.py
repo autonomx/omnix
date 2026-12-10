@@ -396,7 +396,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                      else join(simulation, planned.target_id,
                                revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)))
         else:
-            ordered = order(simulation, planned.target_id, slots.order)
+            ordered = order(simulation, planned.target_id, slots.order, target=planned.second_target_id)
             if ordered is None:
                 return None  # spoken to someone who takes no orders: it is talk, the older path's
             asked = ordered

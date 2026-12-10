@@ -924,6 +924,16 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    (`rules/party/waiting.overflow`, a consequence step), and a launch's members past it wait at the start. A waiting
    member rests at each day's start and loses 1 bond a day from the eighth (`party_upkeep`). The upgrade moves a
    `max_size` other than 3 into the settings and drops it. The rest of step 3 extends version 33 until it ships.
+   **Part two built:** a member's calling is read from their role by a closed word table (`rules/party/callings.py`,
+   not `help.py`; scouting and the camp watch read it too). Help on checks is a term on the dice (`checks._terms`):
+   +1 for one travelling member at least at ease whose calling fits, +2 for two or more, never the check's own
+   target. A guide helps only `recall_lore`, since no check reads travel or survival yet, and not by region. A
+   member ordered to scout adds +1 to `search`. An order may name a second target (the intent prompt, version 13, and
+   the reading's `second_target_id`, a person or a foe for an order): "guard Ines" sets `guards` on the row, which the
+   fight reads before the hero; naming a living foe in a fight ("Dace, shoot the archer") sets `strike_at` for one
+   turn, read by the fight's `_target_of` and cleared by the fight once struck (`CompanionOrdered` with `stance`
+   `strike`, which keeps the standing order). Scouting ahead on a journey (`scout_ahead`) moves to part five, with the
+   watch and camp encounters, as both change how a journey's encounter opens.
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:

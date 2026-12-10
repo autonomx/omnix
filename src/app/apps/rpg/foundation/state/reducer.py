@@ -889,8 +889,16 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             raise ChangeRejected(f"{change.npc_id} is not in the party")
         waits = ({"waiting_at": change.waiting_at, "waiting_since": change.since}
                  if change.stance == "stay" and change.waiting_at else {})  # left waiting there (party.md, 3)
-        party["companions"] = [{**row, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits}
-                               if row.get("npc_id") == change.npc_id else row for row in companions]
+
+        def ordered(row: dict) -> dict:
+            if change.stance == "strike":  # one turn's target; the standing order stays (party.md, 3)
+                kept = {key: value for key, value in row.items() if key != "strike_at"}
+                return {**kept, "strike_at": change.target} if change.target else kept
+            kept = {key: value for key, value in row.items() if key != "guards"}
+            guards = {"guards": change.target} if change.stance == "guard" and change.target else {}
+            return {**kept, "orders": change.order, "stance": change.stance or row.get("stance", ""), **waits, **guards}
+
+        party["companions"] = [ordered(row) if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)
         if waits:
             _show_party(writer)

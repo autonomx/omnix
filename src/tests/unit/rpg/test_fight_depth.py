@@ -152,3 +152,34 @@ def test_the_level_budgets_are_derived_or_authored_and_set_the_road_s_encounters
     assert not encounter_fits(simulation, [{"budget_cost": 25}], 3) and encounter_fits(simulation, [{"budget_cost": 5}], 3)
     assert creature_findings(simulation, {"definition_id": "creature:x", "level": 1, "hp": 400, "damage_max": 4,
                                           "defense": 10}) == ["creature:x: hp 400 is outside 7-14 for level 1"]
+
+
+def test_a_companion_guards_the_one_of_the_party_they_were_told_to_guard() -> None:
+    liora = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 30, "max_hp": 30, "stance": "guard", "guards": "npc:dace"}
+    dace = {"npc_id": "npc:dace", "name": "Dace", "hp": 30, "max_hp": 30, "stance": "follow"}
+    document = _document(companion=liora)
+    document["simulation_state"]["player_state"]["party_state"]["companions"].append(dace)
+    document["simulation_state"]["world_model"]["npcs"]["npc:dace"] = {"name": "Dace"}
+    document, _ = _turn(document, "attack", "creature:wight", 0)
+    assert document["simulation_state"]["combat_state"]["participants"]["npc:liora"]["guards"] == "npc:dace"
+    alone = {**deepcopy(liora), "guards": "npc:gone"}  # a ward not in the fight: they guard the hero
+    document, _ = _turn(_document(companion=alone), "attack", "creature:wight", 0)
+    assert document["simulation_state"]["combat_state"]["participants"]["npc:liora"]["guards"] == "player"
+
+
+def test_a_foe_named_for_a_companion_s_blow_is_struck_once_then_the_order_is_spent() -> None:
+    from app.apps.rpg.foundation.state.changes import CompanionOrdered
+    from app.apps.rpg.rules.combat.fight import _target_of
+
+    combat = {"participants": {"npc:liora": {"side": "party", "hp": 30, "strike_at": "creature:b"},
+                               "creature:a": {"side": "enemy", "hp": 5}, "creature:b": {"side": "enemy", "hp": 5}}}
+    assert _target_of(combat, "npc:liora") == "creature:b"
+    combat["participants"]["creature:b"]["hp"] = 0  # fallen: back to the first foe standing
+    assert _target_of(combat, "npc:liora") == "creature:a"
+    striking = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 30, "max_hp": 30, "stance": "follow",
+                "strike_at": "creature:wight"}
+    document, turn = _turn(_document(companion=striking), "attack", "creature:wight", 0)
+    assert CompanionOrdered(npc_id="npc:liora", order="strike at", stance="strike") in turn.changes
+    companion = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
+    assert "strike_at" not in companion and companion["stance"] == "follow"
+    assert "strike_at" not in document["simulation_state"]["combat_state"]["participants"]["npc:liora"]

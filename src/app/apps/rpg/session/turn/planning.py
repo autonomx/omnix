@@ -87,7 +87,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="fight", target_id=reading.target_id or "", ticks=0, reason="defend")
     if fighting and reading.family == "order" and reading.target_kind == "person" and reading.target_id:
         # A companion's order in a fight ("Liora, flank it"): the companion rule's, and the fight reads it (EV-2).
-        return PlannedAction(mechanic="order", target_id=reading.target_id, ticks=0, reason=reading.reason)
+        return PlannedAction(mechanic="order", target_id=reading.target_id, ticks=0, reason=reading.reason,
+                             second_target_id=reading.second_target_id or "")  # whom they guard, or strike
     if reading.family == "flee" and fighting:
         return PlannedAction(mechanic="fight", ticks=0, reason="flee")
     if fighting and reading.family == "use_item" and reading.target_kind == "item" and reading.target_id:
@@ -131,7 +132,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="status", ticks=0, reason=reading.reason)
     if reading.family in {"party", "order"} and reading.target_kind == "person" and reading.target_id:
         reason = "party_leave" if reading.family == "party" and reading.slots.parting else reading.reason
-        return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reason)
+        return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reason,
+                             second_target_id=(reading.second_target_id or "") if reading.family == "order" else "")
     if reading.family == "ask" and reading.reason == "asks_hypothetical":
         # A question about what would happen is speech, whatever it is about (RQ-3.2): asked of the person it
         # names, else of whoever the hero is talking with.

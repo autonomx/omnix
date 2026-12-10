@@ -115,3 +115,50 @@ def test_the_version_33_upgrade_moves_the_party_size_into_the_settings() -> None
     upgraded = upgrade_party_road(_document(plain))["simulation_state"]
     assert "max_size" not in upgraded["player_state"]["party_state"] and "campaign_rules" not in upgraded
     assert upgrade_party_road(_document(upgraded))["simulation_state"] == upgraded  # run twice, the same
+
+
+def test_a_member_whose_calling_fits_helps_a_check_when_at_ease_and_two_help_more() -> None:
+    from app.apps.rpg.rules.checks import _terms
+    from app.apps.rpg.rules.party.callings import calling, help_terms
+
+    assert calling({"role": "Old river Ranger"}) == "scout" and calling({"role": "baker"}) == ""
+    simulation = _simulation(members=[_member(INES), _member(DACE, role="guard")], profiles={},
+                             trust={INES: 20, DACE: 20})
+    assert help_terms(simulation, "search") == [{"label": "Ines", "value": 1}]
+    assert help_terms(simulation, "haggle") == []
+    simulation["player_state"]["party_state"]["companions"].append(_member(MARA, role="hunter"))
+    simulation["relationship_state"][MARA] = {"trust": 40}
+    assert help_terms(simulation, "notice") == [{"label": "Ines and Mara", "value": 2}]
+    assert {"label": "Ines and Mara", "value": 2} in _terms(simulation, "notice", "", "")[0]
+    simulation["relationship_state"][INES] = {"trust": 0}  # strained: no help
+    assert help_terms(simulation, "notice") == [{"label": "Mara", "value": 1}]
+    assert help_terms(simulation, "intimidate", DACE) == []  # never their own check's target
+
+
+def test_a_member_scouting_ahead_adds_to_a_search_and_one_waiting_helps_nothing() -> None:
+    from app.apps.rpg.rules.party.callings import help_terms
+
+    simulation = _simulation(members=[_member(DACE, role="guard", stance="scout")], profiles={}, trust={DACE: 0})
+    assert help_terms(simulation, "search") == [{"label": "Scouting (Dace)", "value": 1}]
+    simulation = _simulation(members=[_member(INES)], profiles={}, trust={INES: 20})
+    assert help_terms(_waiting(simulation, INES), "search") == []
+
+
+def test_an_order_names_whom_to_guard_or_which_foe_to_strike() -> None:
+    simulation = _simulation(members=[_member(DACE), _member(INES)], profiles={})
+    guarding = order(simulation, DACE, "guard", target=INES)
+    assert guarding is not None and guarding.lines == ["Dace will guard Ines."]
+    assert guarding.changes == [CompanionOrdered(npc_id=DACE, order="guard Ines", stance="guard", target=INES)]
+    document, _ = reduce(_document(simulation), guarding.changes)
+    row = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
+    assert row["stance"] == "guard" and row["guards"] == INES
+    assert order(simulation, DACE, "guard", target=DACE).refused  # not themselves
+    assert order(simulation, DACE, "guard", target=MARA).refused  # not one of the party
+    assert order(simulation, DACE, "strike", target="creature:wolf").refused  # no fight
+    simulation["combat_state"] = {"active": True, "participants": {
+        "creature:wolf": {"side": "enemy", "hp": 5, "name": "Grey Wolf"}}}
+    striking = order(simulation, DACE, "guard", target="creature:wolf")  # any order naming a foe aims a blow
+    assert striking is not None and striking.lines == ["Dace will go for Grey Wolf."]
+    document, _ = reduce(_document(simulation), striking.changes)
+    row = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
+    assert row["strike_at"] == "creature:wolf" and row.get("stance", "") != "strike"

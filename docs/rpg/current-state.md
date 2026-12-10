@@ -556,6 +556,9 @@ Raised in review on 2026-10-26; none is a work package yet.
   watch on duty); otherwise the next turn lets them go. Step 2 is complete. Step 3's first part (document version 33) is built: members can be told
   to wait where the hero is and asked back there, the party's size is a setting (2 to 5, default 3), a lowered size
   or a launch past it leaves the last to join waiting, and a waiting member rests daily and minds it after a week.
+  Part two: members help on checks their calling fits (+1, +2 for two, at least at ease), one scouting adds to
+  searches, "guard Ines" names a ward, and a foe named in a fight is struck the next turn (intent prompt version 13,
+  model gate to run).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

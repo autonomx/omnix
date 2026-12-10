@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced,
     CompanionHpChanged,
+    CompanionOrdered,
     ConditionsChanged,
     HpChanged,
     ItemAdded,
@@ -252,17 +253,24 @@ person_in_fight = _person_foe  # the wayside rule's strangers in a fight (rules/
 
 
 def _stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any]]) -> None:
-    """A companion's standing order in a fight (EV-2): guarding the hero takes the blows aimed at them; flanking
-    strikes truer."""
+    """A companion's standing order in a fight (EV-2): guarding the hero, or the one of the party they were told to
+    guard (party.md, 3), takes the blows aimed at them; flanking strikes truer; a foe named for their next blow is
+    struck this turn (``strike_at``, one turn)."""
     for companion in _companions(simulation):
         row = participants.get(_s(companion.get("npc_id")))
         if not row:
             continue
         stance = _s(companion.get("stance"))
-        row.pop("guards", None) if row.get("guards") == "player" and stance != "guard" else None
+        row.pop("guards", None)
         if stance == "guard":
-            row["guards"] = "player"
+            ward = _s(companion.get("guards"))
+            row["guards"] = ward if ward and ward in participants and ward != _s(companion.get("npc_id")) else "player"
         row["flanking"] = stance == "flank"
+        aimed = _s(companion.get("strike_at"))
+        if aimed and _s(_d(participants.get(aimed)).get("side")) == "enemy" and int(_d(participants.get(aimed)).get("hp") or 0) > 0:
+            row["strike_at"] = aimed
+        else:
+            row.pop("strike_at", None)
 
 
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
@@ -547,6 +555,9 @@ def _target_of(combat: dict[str, Any], actor_id: str) -> str:
         foes = living_actor_ids(combat, "enemy")
         if allies and actor_id in foes and foes.index(actor_id) % 2 == 1:
             return allies[0]
+    aimed = _s(participant(combat, actor_id).get("strike_at"))
+    if aimed and aimed in living_enemy_ids(combat):  # the foe the hero named for this one's blow (party.md, 3)
+        return aimed
     return default_target_for_actor(combat, actor_id)
 
 
@@ -940,6 +951,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         row = participant(combat, npc_id)
         if row and int(row.get("hp") or 0) != int(raw_hp if (raw_hp := companion.get("hp")) is not None else row.get("max_hp") or 0):
             changes.append(CompanionHpChanged(npc_id=npc_id, hp=max(0, int(row.get("hp") or 0))))
+        if _s(companion.get("strike_at")):  # a foe named for their next blow: one turn, now spent (party.md, 3)
+            row.pop("strike_at", None) if row else None
+            changes.append(CompanionOrdered(npc_id=npc_id, order="strike at", stance="strike"))
     conditions_before = _conditions(simulation)
     changes.extend(ConditionsChanged(actor_id=actor_id, conditions=tuple(rows))
                    for actor_id, rows in conditions.items() if rows != conditions_before.get(actor_id, []))
