@@ -406,8 +406,11 @@ def run_world_tick_turn(session: dict[str, Any], *, request: TurnRequest) -> dic
     document, known = _knowledge(document, changes)
     changes.extend(known)
     place = outcome_lines(PlannedAction(mechanic="look"), document)[0].removeprefix("You look around ").rstrip(".")
+    waiting = "" if asked else _still_waiting(session, document)
     if asked:
         opening = f"Time passes in {place}."
+    elif waiting:  # Q-151: the return tells the moment it interrupts, not that the hero left
+        opening = waiting
     else:
         opening = (f"You return to {place}. The world went on while you were away." if ticks
                    else f"You return to {place}; little time has passed.")
@@ -440,6 +443,29 @@ def _returned_last(session: Mapping[str, Any]) -> bool:
 
     last = _d(InteractionsSection.from_document(session).extensions.get("last_interaction"))
     return _s(last.get("action_type")) == "world_tick"
+
+
+def _still_waiting(session: Mapping[str, Any], document: Mapping[str, Any]) -> str:
+    """Q-151: the hero's last turn was talk and the one they were talking with is still here once the time away has
+    passed, so the recap tells that moment: "The innkeeper has gone back to keeping the inn, still waiting on your
+    answer."
+    "" otherwise (someone who left is told by the comings and goings)."""
+    from app.apps.rpg.foundation.state.sections import InteractionsSection
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.session.turn.dialogue import under_way
+
+    last = _d(InteractionsSection.from_document(session).extensions.get("last_interaction"))
+    npc_id = under_way(document)
+    if _s(last.get("action_type")) != _ACTION_TYPE["talk"] or not npc_id:
+        return ""
+    simulation = _d(_sections.simulation_state_of(document))
+    people = {**_d(_sections.npc_index_of(simulation)), **_d(_d(_sections.world_model_of(simulation)).get("npcs"))}
+    focus = _d(_d(_sections.runtime_state_of(document)).get("dialogue_focus"))
+    name = _s(_d(people.get(npc_id)).get("name")) or _s(focus.get("target_name")) or npc_id
+    found = routines.whereabouts(simulation, clock_minute(document)).get(npc_id)
+    activity = found.activity if found else ""
+    return (f"{name} has gone back to {activity}, still waiting on your answer." if activity
+            else f"{name} is still here, waiting on your answer.")
 
 
 _TURN_START: ContextVar[dict[str, Any] | None] = ContextVar("RPG_TURN_START", default=None)

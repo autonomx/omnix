@@ -58,7 +58,8 @@ A failure is told as well as a success: the hero slips behind the oak, and a bra
 |----|----------|--------|
 | Q-148 | May the narrator add ambient detail the world's text does not hold? | Yes: light, weather, sound, smell, temperature and texture, when it fits the place as described and asserts nothing the game tracks. No people, creatures, things, exits, dangers, quest facts or states of anyone the game knows. It is never a claim. |
 | Q-149 | Does a person's answer become prose with their quotes marked, or stay a narrator action plus a speaker message? | Prose with the quotes marked: one block, the action and the words interleaved as written, each quote marked to its speaker. Closes the open question in storytelling.md, 1. |
-| Q-150 | May the narrator invent ordinary props (a workbench, a pot, a rag, an old radio) the world does not list? | Yes, as set dressing: furniture, tools, containers, decorations and background equipment a place like that would hold, used for incidental business (a rag to wipe hands on, a stool pulled out). Never handed to the hero, never a clue, reward, weapon, obstacle, exit or way to do something; a player acting on one is resolved by the game, never by the prose. Widens Q-148, which barred any thing (owner, 2026-12-09, after a forwarded review of a Vesper-9 sample). |
+| Q-150 | May the narrator invent ordinary props (a workbench, a pot, a rag, an old radio) the world does not list? | Yes, as set dressing: furniture, tools, containers, decorations and background equipment a place like that would hold, used for incidental business with what is at hand, chosen by the model for the place (the prompt names no objects, so none recurs across worlds). Never handed to the hero, never a clue, reward, weapon, obstacle, exit or way to do something; a player acting on one is resolved by the game, never by the prose. Widens Q-148, which barred any thing (owner, 2026-12-09, after a forwarded review of a Vesper-9 sample). |
+| Q-151 | What does the return recap say when the hero comes back during a conversation? | It tells the open moment it interrupts: "<name> has gone back to <their activity>, still waiting on your answer" (or "<name> is still here, waiting on your answer"), in place of "You return to <place>. The world went on while you were away." Only when the hero's last turn was talk and that person is still here after the time away; someone who left is told by the comings and goings. The game's own line, no model call (owner, 2026-12-09, option (b)). |
 
 ## The changes
 
@@ -390,6 +391,10 @@ All three items are built, with focused tests; six things differ from the plan a
   words, so the same gesture (a thumb wiped down the apron) and image (the pot ticking) came back on the next line.
 - **Set dressing is allowed** (Q-150): the narrator's prompt, the writer's rules, the dialogue prompt and the
   narration judge say so.
+- **A return during a conversation tells the moment** (Q-151): `run_world_tick_turn`'s recap names the person
+  still waiting (`_still_waiting`, from `dialogue_focus` and the last interaction being talk).
+- **The narrator's prompt names no example props** (v10): an example ("a rag to wipe hands on") turned up in
+  every scene's prose; set dressing is chosen fresh for each place.
 - **No per-quote replay button yet.** The turn's speak button plays the whole scene, each quote in its speaker's
   voice and the rest in the narrator's (`narrationBlocks`, from the stored spans after a reload too). A button per
   quote is left for later.
@@ -402,11 +407,6 @@ and U1.
 
 ## Open questions
 
-- **Q-151: a return during a conversation.** Coming back after ten minutes away runs the `world_tick` resume turn
-  (RQ-2.7), and its recap ("You return to The Undertone. The world went on while you were away.") lands under a
-  person still waiting for the hero's answer, which reads as if the hero had left. Options: (a) as now; (b) the recap
-  tells the open moment it interrupts ("Brother Static has gone back to his radio, still waiting on your answer");
-  (c) the resume shows as a quiet divider, not a narrator line, when a conversation is open.
 - **Q-152: who chooses how an answer ends.** The open-moment rule makes most answers end on a question back, and in
   a fresh campaign the same one ("How long's it been stuttering on you?"). Options: (a) as now; (b) the game picks the
   ending kind per turn by a seeded roll (a question, a look or pause, a thing half said, back to their work, a remark

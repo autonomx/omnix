@@ -36,7 +36,7 @@ from app.apps.rpg.narration.narrative_engine.writer import (
 from app.prompts import prompt_template
 from app.apps.rpg.narration.narrative_engine.contracts import NarrativeBlock
 
-_PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "9", (
+_PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "10", (
     "You are the Omnix RPG Narrative Writer. Return strict JSON only. "
         "Follow the ordered beat contracts exactly. Use only each beat's approved evidence for what happens, who "
         "and what is there, and every fact; only ambient detail (below) may go beyond it. "
@@ -66,8 +66,8 @@ _PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "9", (
         "image scene_so_far already used. You may add ambient detail (light, weather, sound, smell, temperature, "
         "texture, a comparison) and ordinary set dressing (furniture, tools, containers, decorations, the clutter a "
         "place like this holds) that fit the place as described and the moment, when present (its part of the day "
-        "and whether the hero is indoors). Set dressing is scenery for small business (a rag to wipe hands on, a "
-        "stool pulled out): never handed to the hero, never a clue, reward, weapon, obstacle, exit or way to do "
+        "and whether the hero is indoors); choose it fresh for this place, never from a stock list. Set dressing is "
+        "scenery for a person's small business with what is at hand: never handed to the hero, never a clue, reward, weapon, obstacle, exit or way to do "
         "something. Neither introduces a person, creature, place, exit, danger or fact the game tracks, and "
         "neither is ever a claim. Lore (names, history, what is said of a place) is never ambient detail: it comes "
         "only from the evidence. "
