@@ -85,7 +85,8 @@ def test_the_writer_is_told_the_scene_so_far_and_the_moment_but_a_speakers_line_
     plan = DeterministicBeatPlanner().plan(request, evidence)
     plain = writer_payload(request, plan, evidence)
     assert "scene_so_far" not in plain and "moment" not in plain
-    assert any("Ambient detail" in rule and "never a claim" in rule for rule in plain["forbidden_rules"])
+    assert any("Ambient detail" in rule and "set dressing" in rule and "never handed to the hero" in rule
+               and "is a claim" in rule for rule in plain["forbidden_rules"])  # Q-150: scenery, never an item
     assert any("creatures" in rule and "places" in rule and "exits" in rule for rule in plain["forbidden_rules"])
     context = {"scene_so_far": ["The lamps gutter.", "  "], "moment": {"part_of_day": "night", "indoors": True}}
     told = writer_payload(replace(request, metadata={**request.metadata, **context}), plan, evidence)
@@ -106,7 +107,8 @@ def test_the_narrator_prompt_carries_the_craft_and_keeps_its_bounds() -> None:
     assert _PROMPT_1.version == "9"
     for phrase in ("scene_so_far", "never by naming it", "only when the evidence holds it",
                    "never softened into another", "already in the scene", "never on a sound, creature or stranger",
-                   "never a claim", "Lore (names, history, what is said of a place) is never ambient",
+                   "neither is ever a claim", "ordinary set dressing", "never handed to the hero",
+                   "Lore (names, history, what is said of a place) is never ambient",
                    "treat it the same way, and never as a fact of this turn", "never choose for the player"):
         assert phrase in text, phrase
 

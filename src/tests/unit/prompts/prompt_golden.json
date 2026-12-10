@@ -376,7 +376,7 @@
     "version": "2"
   },
   "rpg.ai_compact_dialogue.plan": {
-    "sha256": "c50095389c301a70c0f87465f6e46961997b0e31c5f29faad9af292f20e68817",
+    "sha256": "56ecb755ef88054c89c247e485898ba3ecb5652f9e3d9262bccd23c47c5d8bcc",
     "version": "25"
   },
   "rpg.ai_conversation_prompt_builder.build_npc_conversation_line_prompt": {
@@ -508,7 +508,7 @@
     "version": "1"
   },
   "rpg.narrative_provider.system_prompt": {
-    "sha256": "4370664707e86224b80274d61689fa8a2cda2f5e5f1c91b3ea84381ab19192be",
+    "sha256": "ae3e7ca38c1583aa517b8ec5128f164d782b6ff63f29e51bad053d08ccd7eca6",
     "version": "9"
   },
   "rpg.npc_dialogue_intelligence.system": {

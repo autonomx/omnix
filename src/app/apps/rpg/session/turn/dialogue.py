@@ -42,8 +42,9 @@ _LINE_PROMPT = prompt_template(
     "anyone else they repeat in single quotes. Their gestures are small and show what they feel without naming it; "
     "their hands hold their own things or the place's, never a thing the hero asks after or the story speaks "
     "of unless the PLAN puts it with them, and they do nothing with consequences (leave, attack, give or take) the "
-    "PLAN does not hold. The scene may carry ambient detail (light, sound, smell, warmth) that fits the place and "
-    "the hour and adds no person, thing or danger. It reacts to what the hero just did and said, and ends on an "
+    "PLAN does not hold. The scene may carry ambient detail (light, sound, smell, warmth) and ordinary set dressing "
+    "(furniture, tools, the clutter of their work) that fit the place and the hour: scenery for their hands, never "
+    "handed to the hero or made a clue, reward, weapon or way out, and adding no person or danger. It reacts to what the hero just did and said, and ends on an "
     "open moment from the scene (they wait on the hero's answer, a look, a thing half said), never on something "
     "new. Prefer one or two concrete details to adjectives, and avoid stock phrases. After the scene, three last lines "
     "and nothing more. First: " + "OFFERS: {{\"offers\": [{{\"thing\": \"...\", \"holds\": 0}}]}}" + ", listing each thing "
@@ -107,8 +108,9 @@ _LINE_PROMPT = prompt_template(
     "background or say they do not know. In PLAYER, words in quotation marks are the hero's own, said to them word "
     "for word, and the rest is what the hero does as they say them: answer the words, and never repeat or reword "
     "them. This is one scene, going on: answer in light of this_scene (what was "
-    "just said here, to them and to others present), earlier_with_them and just_happened, in its mood, and repeat "
-    "none of it: no phrase, gesture, image or saying of theirs again. " + WORLD_DATA_RULE
+    "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
+    "turns here as the hero saw them told), in its mood, and repeat none of it: no phrase, gesture, image, detail "
+    "or saying of theirs again. " + WORLD_DATA_RULE
     + "\nLENGTH: {v1}\nPLAYER: {v0}{v2}\nPLAN: ",
 )
 # A line that cannot stand as written is asked for once more, told why; the answer is never sent back (it may hold
@@ -365,7 +367,14 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
 def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], plan: DialoguePlan,
                     hero: Mapping[str, str]) -> dict[str, Any]:
     """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128)."""
+    from app.apps.rpg.session.scene_telling import scene_so_far
+
     scene = scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id)
+    # The last turns as they were told, gestures and all (scene-prose.md, 1): the exchanges keep only the words, so
+    # without it a gesture or image is used again on the next line. Presentation only, read from what is stored.
+    told = scene_so_far(session, "")
+    if told:
+        scene = {**scene, "scene_so_far": told}
     name = _s(hero.get("name"))
     return scene if not name or plan.hero.get("name") else unnamed(scene, name)
 

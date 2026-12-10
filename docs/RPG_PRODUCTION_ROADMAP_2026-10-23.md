@@ -1014,6 +1014,7 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-147 | A new person's shield names no one the world or the package has: refuse the act or drop the shield? | Drop the shield; the act stands. | Owner, 2026-12-09. |
 | Q-148 | May the narrator add ambient detail the world's text does not hold? | Yes: light, weather, sound, smell, temperature and texture that fit the place as described and assert nothing the game tracks (no people, creatures, things, exits, dangers or quest facts); it is never a claim (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
 | Q-149 | A person's answer: prose with their quotes marked, or a narrator action plus a speaker message? | Prose: one block, action and words interleaved as written, each quote marked to its speaker by code; closes storytelling.md 1's open question (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
+| Q-150 | May the narrator invent ordinary props the world does not list? | Yes, as set dressing (furniture, tools, containers, decorations, background equipment) for incidental business; never handed to the hero, a clue, reward, weapon, obstacle, exit or way to do something; acting on one is a turn the rules resolve. Widens Q-148 (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
 
 ## 8. Risks
 

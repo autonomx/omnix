@@ -240,8 +240,9 @@ JUDGE_SYSTEM = (
     "You grade one turn of a text role-playing game. Answer with JSON only: "
     '{"grounded": true|false, "continuous": true|false, "varied": true|false, "note": "<one short sentence>"}. '
     "grounded: the narration is consistent with the scene facts and the applied changes given, and invents no fact "
-    "that contradicts them; ambient detail (light, weather, sound, smell, temperature, texture, a comparison) that "
-    "fits the place and adds no person, creature, thing, place, exit or danger is grounded. continuous: it follows from the player's input and the previous narration. varied: it is "
+    "that contradicts them; ambient detail (light, weather, sound, smell, temperature, texture, a comparison) and "
+    "ordinary set dressing (furniture, tools, containers, decorations) that fit the place and add no person, "
+    "creature, place, exit, danger or thing the hero could take or use are grounded. continuous: it follows from the player's input and the previous narration. varied: it is "
     "not a near-repeat, in wording or structure, of the previous narrations."
 )
 

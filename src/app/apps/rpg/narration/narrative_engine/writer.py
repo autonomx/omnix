@@ -166,9 +166,9 @@ def writer_payload(
         ),
         "beats": beats,
         "forbidden_rules": [
-            "Do not add speakers, people, creatures, things, places, exits, dangers, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
+            "Do not add speakers, people, creatures, places, exits, dangers, things the hero could take or use, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
             "Use only each beat's approved_evidence for that beat's facts; never move narrator-only or another speaker's private evidence into dialogue.",
-            "Ambient detail (light, weather, sound, smell, temperature, texture, a comparison) that fits the place and the moment may colour any block; it asserts nothing the game tracks and is never a claim.",
+            "Ambient detail (light, weather, sound, smell, temperature, texture, a comparison) and ordinary set dressing (furniture, tools, containers, decorations a place like this holds) that fit the place and the moment may colour any block; set dressing is scenery, never handed to the hero or made a clue, reward, weapon, obstacle or exit, and neither asserts anything the game tracks or is a claim.",
             "Retell approved_evidence in your own words; never copy its sentences or phrases.",
             "List every factual assertion in that block's claims array with supporting evidence IDs and authority.",
             "Do not choose an action for the player.",

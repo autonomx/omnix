@@ -69,3 +69,19 @@ def test_an_answer_cut_off_inside_its_words_closes_its_quote_within_the_scenes_l
     opened = 'He nods. "Fine." ' + "x" * (MAX_SCENE - 18) + ' "and then'
     scene, _ = _scene(opened)
     assert len(scene) <= MAX_SCENE and scene.count('"') == 2 and scene.endswith("x")
+
+
+def test_a_talk_turn_is_told_the_last_turns_as_shown_gestures_and_all() -> None:
+    """The exchanges keep only the words: the last turns as told (scene-prose.md, 1) let the line use no gesture or
+    image again, and a speaker who has not heard the hero's name is not told it there either (Q-128)."""
+    from app.apps.rpg.rules.dialogue.plan import DialoguePlan
+    from app.apps.rpg.session.turn.dialogue import _scene_as_known
+
+    told = 'Static wipes his thumb down the orange streak on his apron. "Bad frame." Lena looks on.'
+    session = {"manifest": {"session_id": "campaign:scene"}, "runtime_state": {"recent_interactions": [
+        {"interaction_id": "i1", "visible_response": {"narration": told, "messages": []}}]}}
+    plan = DialoguePlan(speaker_id="npc:static", speaker_name="Brother Static")
+    scene = _scene_as_known({}, session, plan, {"name": "Lena"})
+    assert scene["scene_so_far"] == ['Static wipes his thumb down the orange streak on his apron. "Bad frame." '
+                                     "the hero looks on."]
+    assert "scene_so_far" not in _scene_as_known({}, {"manifest": {"session_id": "campaign:scene"}}, plan, {})

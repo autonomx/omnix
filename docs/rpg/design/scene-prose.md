@@ -58,6 +58,7 @@ A failure is told as well as a success: the hero slips behind the oak, and a bra
 |----|----------|--------|
 | Q-148 | May the narrator add ambient detail the world's text does not hold? | Yes: light, weather, sound, smell, temperature and texture, when it fits the place as described and asserts nothing the game tracks. No people, creatures, things, exits, dangers, quest facts or states of anyone the game knows. It is never a claim. |
 | Q-149 | Does a person's answer become prose with their quotes marked, or stay a narrator action plus a speaker message? | Prose with the quotes marked: one block, the action and the words interleaved as written, each quote marked to its speaker. Closes the open question in storytelling.md, 1. |
+| Q-150 | May the narrator invent ordinary props (a workbench, a pot, a rag, an old radio) the world does not list? | Yes, as set dressing: furniture, tools, containers, decorations and background equipment a place like that would hold, used for incidental business (a rag to wipe hands on, a stool pulled out). Never handed to the hero, never a clue, reward, weapon, obstacle, exit or way to do something; a player acting on one is resolved by the game, never by the prose. Widens Q-148, which barred any thing (owner, 2026-12-09, after a forwarded review of a Vesper-9 sample). |
 
 ## The changes
 
@@ -116,14 +117,19 @@ temperature, texture, and comparisons) that fits the place as described; it intr
 exit, danger or fact the game tracks, and it is never a claim." The claim ledger is unchanged: every factual
 assertion still needs a claim, and ambient colour makes none. The line between them:
 
-| Ambient colour (allowed, no claim) | Grounded in the world or the rules (evidence and a claim) |
-|------------------------------------|----------------------------------------------------------|
-| The warmth of sunlight on a road | Whether a gate is open or sealed |
-| Dust in the air | A bandit's presence |
-| The smell of damp earth | A hidden entrance |
-| Wind moving through branches | A wolf appearing |
-| A stone path cold underfoot | A weapon being drawn |
-| A comparison or a metaphor | A new place, landmark, person or group |
+| Ambient colour (allowed, no claim) | Set dressing (allowed, no claim; Q-150) | Grounded in the world or the rules (evidence and a claim) |
+|------------------------------------|------------------------------------------|----------------------------------------------------------|
+| The warmth of sunlight on a road | A workbench, a stool, shelves of parts | Whether a gate is open or sealed |
+| Dust in the air | A dented pot steaming, a rag, a screwdriver | A bandit's presence |
+| The smell of damp earth | An old radio being worked on | A hidden entrance, a clue |
+| Wind moving through branches | Cables hanging from a beam | A wolf appearing |
+| A stone path cold underfoot | A flickering lamp overhead | A weapon drawn, an item given or found |
+| A comparison or a metaphor | | A new place, landmark, person or group |
+
+Set dressing is scenery, not a game object. The game does not track it, so a player who takes the screwdriver or
+searches the shelves has a turn resolved by the rules, and the prose never puts a prop in the hero's hands or makes it
+a clue, a reward or a way out. A prop the narrator described stays consistent while it is in `scene_so_far`; that
+does not make it real to the rules.
 
 The narrator may make an existing road feel cold underfoot; it may not put an abandoned shrine beside it. Lore (a
 city's name, its gate, its guilds, what people say of its tunnels) is world knowledge, never ambient colour: it
@@ -370,7 +376,7 @@ Model-dependent, so beyond focused tests:
 
 ## Built (2026-12-09, branch `scene-prose`)
 
-All three items are built, with focused tests; four things differ from the plan above:
+All three items are built, with focused tests; six things differ from the plan above:
 
 - **Spans, not marks, for a person's answer.** Its quotes are never written as `<<id|…>>` marks: the code computes
   their spans (`lore_links.spoken_spans`) and the block keeps them. Splitting a long quote is never needed.
@@ -379,6 +385,11 @@ All three items are built, with focused tests; four things differ from the plan 
 - **The tint shows on hover** (owner, 2026-12-09, after seeing it built): the prose reads plain, and a quote takes
   its speaker's tint when pointed at or when its speaker's initial is focused. The initial stays on the first quote
   of a run, so who speaks is still seen at a glance.
+- **Talk turns are told the scene so far too** (after a real Vesper-9 sample, 2026-12-09): the dialogue prompt is
+  given `scene_so_far` (the last two turns as shown, gestures included). The exchanges it read before keep only the
+  words, so the same gesture (a thumb wiped down the apron) and image (the pot ticking) came back on the next line.
+- **Set dressing is allowed** (Q-150): the narrator's prompt, the writer's rules, the dialogue prompt and the
+  narration judge say so.
 - **No per-quote replay button yet.** The turn's speak button plays the whole scene, each quote in its speaker's
   voice and the rest in the narrator's (`narrationBlocks`, from the stored spans after a reload too). A button per
   quote is left for later.
@@ -388,6 +399,19 @@ Run: the RPG Python suites without PostgreSQL, the prompt golden, ruff, the arch
 published-world and production-turn goldens (all PostgreSQL; the scratch container was down and free commit under
 the 15 GB floor), and the model gates (the before/after sample, N1 with the judge re-calibrated, EV-13, S1, F1, F3)
 and U1.
+
+## Open questions
+
+- **Q-151: a return during a conversation.** Coming back after ten minutes away runs the `world_tick` resume turn
+  (RQ-2.7), and its recap ("You return to The Undertone. The world went on while you were away.") lands under a
+  person still waiting for the hero's answer, which reads as if the hero had left. Options: (a) as now; (b) the recap
+  tells the open moment it interrupts ("Brother Static has gone back to his radio, still waiting on your answer");
+  (c) the resume shows as a quiet divider, not a narrator line, when a conversation is open.
+- **Q-152: who chooses how an answer ends.** The open-moment rule makes most answers end on a question back, and in
+  a fresh campaign the same one ("How long's it been stuttering on you?"). Options: (a) as now; (b) the game picks the
+  ending kind per turn by a seeded roll (a question, a look or pause, a thing half said, back to their work, a remark
+  on the hero) and the prompt names it; (c) (b) plus a per-campaign situation (what they are doing, their mood) so a
+  fresh game opens differently.
 
 ## Out of scope
 
