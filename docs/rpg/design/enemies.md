@@ -303,7 +303,11 @@ them into numbers.
   name or traits carry a speaking word. An author's `speaks` wins.
 - "Never" breaks means it never tests its nerve once morale is built (combat.md step D).
 - The kind derives from the creature's name, traits and lore when a world gives none, as behaviour is derived today,
-  with generic words only; a creature no word fits is a `beast`.
+  with generic words only; a creature no word fits is a `beast`. Such a beast by default talks by its lore, not
+  by the table (the Hollow Archon keeps its speech), and its company is derived without a kind.
+- A definition whose habitats name nothing gets its kind's usual ones, and also the terrains of the regions the
+  world already places it in: those it keeps to (`regions`), and those whose pressure has a lever asking for it
+  to be defeated. A creature a world already sends somewhere still lives there (`ecology.kind_habitats`).
 
 **Archetype**: how it fights. These change the level's base numbers (section 7):
 
@@ -746,7 +750,7 @@ with the party's steps:
 |---|---|---|
 | 1 Habitats | creature definitions: `habitats`, `regions`, `unique`; world model: `region_play` (authored rows: `danger`, `master`); places: `habitat_terrain` (authored), `land` on invented places | habitats derived from each definition's name and traits, and from World Forge's free text where a word fits; none where no word fits (it lives anywhere, as today); `land` given to invented places and rooms that lack it |
 | 2 Sites and ecology | definitions: `encounter_weight`, `group`, `companions`; sites: `kind`; rooms: `encounter` | weight 6; groups derived; existing sites' kinds derived from their themes; rooms keep `creature_id` |
-| 3 Definitions and levels | definitions: `kind`, `archetype`, `levels`, `rank` (authored family members); `region_play`: derived `danger` bands | derived as sections 6 and 7 say; a definition with no habitats gets its kind's usual ones; bands derived once and stored |
+| 3 Definitions and levels | definitions: `kind`, `archetype`, `levels`, `rank` (authored family members); `region_play`: derived `danger` bands | derived as sections 6 and 7 say (`speaks` and `group` as stored); a definition with no habitats gets its kind's usual ones and its placed regions' terrains; bands derived once and stored. Authored family members' `rank` comes with step 4's families |
 | 4 Ranks | participants: `rank`, `affixes`, `context`, `name`; definitions: `family`, `champion_names`; the `ecology` section (`last_champion`, `names_used`) | an open fight's creatures are `normal`, with no affixes; an empty section |
 | 5 Loot and bosses | `world_model.item_definitions`: the drop definitions (origin `drop`; gear-and-items.md); `ecology.calm`, `ecology.bestiary`; `left` keyed by place | drop definitions made for every creature definition; `left` keeps its old keys, read as before; an empty bestiary (what was met before the upgrade isn't known) |
 | 8 Groups | participants: `leads` | an open fight is unchanged |

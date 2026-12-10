@@ -55,10 +55,17 @@ def instantiate_campaign_creature(
     creature_ref: str,
     *,
     instance_index: int = 1,
+    level: int | None = None,
 ) -> dict[str, Any] | None:
+    """A creature of the campaign as it joins a fight; at ``level`` (enemies.md, 7), its numbers are its
+    definition's scaled to that level and shaped by its archetype (``rules/creature_kinds.numbers_at``)."""
     definition = campaign_creature_definition(simulation_state, creature_ref)
     if definition is None:
         return None
+    if level is not None:
+        from app.apps.rpg.rules.creature_kinds import numbers_at
+
+        definition = {**definition, **numbers_at(definition, level)}
     definition_id = clean_text(definition.get("definition_id"))
     actor_id = f"enemy:{_slug(definition_id)}:{max(1, int(instance_index))}"
     hp = max(1, int(definition.get("hp") or 1))

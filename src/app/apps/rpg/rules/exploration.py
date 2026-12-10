@@ -227,15 +227,27 @@ def _master_of(simulation: Mapping[str, Any], site_id: str, creature_id: str) ->
                for row in map(_d, _d(_d(_sections.world_model_of(simulation)).get("region_play")).values()))
 
 
-def _as_boss(simulation: Mapping[str, Any], creature_id: str) -> dict[str, Any] | None:
-    """A creature raised to a site's boss, if it fits the site's boss allowance (enemies.md, 7)."""
-    from app.apps.rpg.rules.ecology import SITE_BOSS_ALLOWANCE, danger_high, definitions, member_cost
+def _as_boss(simulation: Mapping[str, Any], creature_id: str, site_id: str = "") -> dict[str, Any] | None:
+    """A creature raised to a site's boss (enemies.md, 7): at the hero's level + 1, within the site's danger band and
+    the creature's own levels, lowered a level at a time (not below its lowest) until it fits the site's boss
+    allowance; ``None`` if it never does."""
+    from app.apps.rpg.rules.creature_kinds import levels_of
+    from app.apps.rpg.rules.ecology import (SITE_BOSS_ALLOWANCE, band_of, danger_high, definitions, hero_level,
+                                            member_cost)
 
     definition = definitions(simulation).get(creature_id)
     if definition is None:
         return None
-    member = {"definition_id": creature_id, "level": max(1, int(definition.get("level") or 1)), "rank": "boss"}
-    return member if member_cost(simulation, member) <= SITE_BOSS_ALLOWANCE * danger_high(simulation) else None
+    level, band = hero_level(simulation) + 1, band_of(simulation, site_id) if site_id else None
+    if band:
+        level = max(band[0], min(band[1], level))
+    low, high = levels_of(definition)
+    allowance = SITE_BOSS_ALLOWANCE * danger_high(simulation)
+    for at in range(max(low, min(high, level)), low - 1, -1):
+        member = {"definition_id": creature_id, "level": at, "rank": "boss"}
+        if member_cost(simulation, member) <= allowance:
+            return member
+    return None
 
 
 def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_id: str,
@@ -251,7 +263,9 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
     if boss_id in rows and _master_of(simulation, site_id, boss_id):
         return {"encounter": {"members": [{"definition_id": boss_id, "level": max(1, int(rows[boss_id].get("level") or 1)),
                                            "rank": "boss"}], "context": "defending"}}
-    if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id) and (boss := _as_boss(simulation, boss_id)):
+    boss = (_as_boss(simulation, boss_id, site_id)
+            if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id) else None)
+    if boss:
         return {"encounter": {"members": [boss], "context": "defending"}}
     quest_foe = _quest_foe(simulation, site_id)
     if quest_foe:
@@ -265,14 +279,14 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
             if definition_id in rows and ecology.group_of(rows[definition_id]) != "solitary":
                 families[definition_id] = families.get(definition_id, 0) + 1
     for definition_id, _count in sorted(families.items(), key=lambda pair: (-pair[1], pair[0])):
-        boss = _as_boss(simulation, definition_id)
+        boss = _as_boss(simulation, definition_id, site_id)
         if boss:
             return {"encounter": {"members": [boss], "context": "defending"}}
         break
     living = [key for key, row in rows.items() if not ecology.is_unique(row) and ecology.lives_at(simulation, row, site_id)]
     for definition_id in sorted(living, key=lambda key: (-ecology.member_cost(
             simulation, {"definition_id": key, "level": int(rows[key].get("level") or 1)}), key)):
-        boss = _as_boss(simulation, definition_id)
+        boss = _as_boss(simulation, definition_id, site_id)
         if boss:
             return {"encounter": {"members": [boss], "context": "defending"}}
     level = ecology.hero_level(simulation)
@@ -425,7 +439,7 @@ def room_encounter(simulation: Mapping[str, Any]) -> dict[str, Any]:
         return {}
     definition = _d(_d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).get(creature))
     return {"members": [{"definition_id": creature, "level": max(1, int(definition.get("level") or 1)), "rank": "normal"}],
-            "context": ""}
+            "context": "", "legacy": True}
 
 
 def room_foe(simulation: Mapping[str, Any]) -> str:

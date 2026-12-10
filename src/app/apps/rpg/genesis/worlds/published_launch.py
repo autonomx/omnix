@@ -262,6 +262,10 @@ def _apply_published_opening_state(
     world_model = session_world_model(revision, scenario, present_at_start=present_at_start)
     _ground(world_model, revision, world)
     world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
+    from app.apps.rpg.rules.ecology import kind_habitats, with_bands
+
+    if with_bands(world_model):  # each region's danger band, its author's or derived once (enemies.md, 7)
+        world_model["region_play"] = with_bands(world_model)
     from app.apps.rpg.rules.survival import graded_items
 
     world_model["items"] = graded_items(world_model)  # food's and drink's quality, from their prices (needs.md)
@@ -468,6 +472,12 @@ def _apply_published_opening_state(
     causal_runtime = published_causal_runtime(_record(getattr(revision, "canon", None)))
     if causal_runtime:
         simulation["causal_world_runtime"] = causal_runtime
+    # A creature whose habitats name nothing lives where its kind usually does, and where the world puts it (16).
+    placed = kind_habitats(simulation)
+    if placed:
+        creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
+        simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {
+            key: {**_record(row), "habitats": placed[key]} if key in placed else row for key, row in creatures.items()}}
     session["simulation_state"] = simulation
 
 

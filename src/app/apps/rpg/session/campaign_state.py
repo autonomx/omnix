@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 32
+CURRENT_SCHEMA_VERSION = 33
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -515,6 +515,14 @@ def _to_v32_site_ecology(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_site_ecology(document)
 
 
+def _to_v33_levels(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 33 (docs/rpg/design/enemies.md, step 3): each creature definition's kind, archetype and levels, its
+    kind's habitats where it named none, and each region's danger band (``session/upgrades/levels.py``)."""
+    from app.apps.rpg.session.upgrades.levels import upgrade_levels
+
+    return upgrade_levels(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -546,6 +554,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (30, _to_v30_scene_prose),
     (31, _to_v31_habitats),
     (32, _to_v32_site_ecology),
+    (33, _to_v33_levels),
 )
 
 

@@ -201,6 +201,21 @@ def _pressure_region(world_model: Mapping[str, Any], pressure: Mapping[str, Any]
     return authored.get(_s(pressure.get("pressure_id"))) or _s(_d(pressure.get("next_tick_delta")).get("target_id"))
 
 
+def creature_regions(simulation: Mapping[str, Any]) -> dict[str, frozenset[str]]:
+    """The regions the world's pressures send each creature into: those whose pressure has a lever asking for it to be
+    defeated (enemies.md 16: such a creature lives there, whatever its kind)."""
+    world_model = _d(_sections.world_model_of(simulation))
+    sent: dict[str, set[str]] = {}
+    for pressure in _pressures(_runtime(simulation)):
+        region = _pressure_region(world_model, pressure)
+        for lever in map(_d, _l(pressure.get("levers"))):
+            kind, _, subject = _s(lever.get("action")).partition(":")
+            creature = campaign_creature_definition(simulation, subject) if kind == "defeat" and subject else None
+            if region and creature:
+                sent.setdefault(_s(creature.get("definition_id")) or subject, set()).add(region)
+    return {key: frozenset(regions) for key, regions in sorted(sent.items())}
+
+
 def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """A side quest a high pressure raises: offered by a fitting person who is with the hero, one from the world's
     pressures open at a time and at most one a day, the pressure of the hero's region first, else the most severe
@@ -309,5 +324,6 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str,
     return {}
 
 
-__all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "dangerous",
+__all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "creature_regions",
+           "dangerous",
            "escalated", "escalated_in_region", "lever_pulls", "pressure_offers", "road_encounter"]

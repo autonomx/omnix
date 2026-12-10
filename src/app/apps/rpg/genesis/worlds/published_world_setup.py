@@ -593,8 +593,11 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
     """The world's creatures as combat definitions: numbers by threat, its weakness stuns it for a turn, and it
     behaves as the world says (else as its lore tells, ``derived_behaviour``)."""
 
+    from app.apps.rpg.rules.creature_kinds import kind_fields, matched_kind, speaks_by_kind
+
     canon = _mapping(getattr(revision, "canon", None))
     played = {entry.id: entry for entry in parse_play_sections(canon)[0].bestiary}
+    masters = {row["master"]["creature"] for row in region_play(canon).values() if row.get("master")}
     creatures: dict[str, Any] = {}
     for row in lore_rows(canon, "bestiary"):
         creature_id = clean_text(row.get("id"))
@@ -633,12 +636,24 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             "boss": boss,
             "behaviour": play.behaviour if play is not None and row.get("behaviour") else derived_behaviour(row),
             "threat": threat,
-            "speaks": row["speaks"] is True if "speaks" in row else derived_speaks(row),
             "loot": [drop.model_dump() for drop in play.loot] if play is not None else [],
             **creature_habitats(row, play),
             "source": "published_world_bestiary",
         }
-        creatures[creature_id].update(creature_ecology(row, play, behaviour=creatures[creature_id]["behaviour"]))
+        creature = creatures[creature_id]
+        # What it is (enemies.md, 6), its company by it (12), then how it fights and the levels it is met at (6, 7).
+        named = getattr(play, "kind", None) or matched_kind(creature["name"], creature["tags"])
+        creature.update(creature_ecology(row, play, behaviour=creature["behaviour"], kind=named))
+        creature.update(kind_fields(
+            creature["name"], creature["tags"], level=int(stats.get("level") or 1), group=creature["group"],
+            single=boss or creature["unique"] or creature_id in masters, kind=named,
+            archetype=getattr(play, "archetype", None),
+            levels=play.levels.model_dump() if play is not None and play.levels is not None else None))
+        # Whether it talks: its author's word, else its kind's; by its lore, for a kind that may or may not and for
+        # one no word told (a beast only by default).
+        lore_speaks = derived_speaks(row)
+        creature["speaks"] = (row["speaks"] is True if "speaks" in row
+                              else speaks_by_kind(creature["kind"], lore_speaks) if named else lore_speaks)
     return {"creatures": creatures} if creatures else {}
 
 

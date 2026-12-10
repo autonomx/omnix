@@ -765,7 +765,10 @@ def _encounter_foe(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) 
     members = _l(encounter.get("members"))
     if not members:
         return None
-    enemy = instantiate_campaign_creature(simulation, _s(_d(members[0]).get("definition_id")))
+    first = _d(members[0])
+    # Met at its level, with code's numbers for it; a room built before keeps its creature as it was written.
+    level = None if encounter.get("legacy") is True else int(first.get("level") or 0) or None
+    enemy = instantiate_campaign_creature(simulation, _s(first.get("definition_id")), level=level)
     if enemy is None:
         return None
     context = _s(encounter.get("context"))

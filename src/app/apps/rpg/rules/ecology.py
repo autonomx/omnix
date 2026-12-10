@@ -350,13 +350,119 @@ def encounter_cost(simulation: Mapping[str, Any], members: Iterable[Mapping[str,
     return sum(member_cost(simulation, member, first=index == 0) for index, member in enumerate(members))
 
 
-def _member(definition_id: str, definition: Mapping[str, Any]) -> dict[str, Any]:
-    return {"definition_id": definition_id, "level": max(1, int(definition.get("level") or 1)), "rank": "normal"}
+# -- levels (section 7) --------------------------------------------------------------------------------------------
+FIRST_BAND = (1, 3)  # the regions nearest the opening that have wild places
+BAND_STEP = 2  # each further step of regions, higher at both ends
 
 
-def _cheapest(simulation: Mapping[str, Any], definition_id: str) -> float:
-    """The cost of the cheapest composition of a creature: one, as it is written (groups and ranks lower it later)."""
-    return member_cost(simulation, _member(definition_id, definitions(simulation).get(definition_id, {})))
+def derived_bands(world_model: Mapping[str, Any]) -> dict[str, dict[str, int]]:
+    """Each region's danger band (section 7), derived once from the world model's roads, hidden places included:
+    the regions nearest the opening that have wild places are 1 to 3, each further step of regions 2 higher at both
+    ends, within the world's levels. A region no road reaches has none."""
+    from app.apps.rpg.rules.budgets import MAX_LEVEL
+
+    locations = _d(world_model.get("locations"))
+    region = {str(key): _s(_d(row).get("region_id")) for key, row in locations.items()}
+    homes = {_s(_d(person).get("location_id")) for person in _d(world_model.get("npcs")).values()
+             if not _d(person).get("stranger") and _d(person).get("roams") is not True}
+    wild = {region[key] for key, row in locations.items() if region[key] and key not in homes
+            and not _s(_d(_d(row).get("land")).get("settlement")) and not _d(row).get("site_id")}
+    neighbours: dict[str, set[str]] = {}
+    for route in map(_d, _l(world_model.get("routes"))):
+        one = region.get(_s(route.get("from") or route.get("from_id")), "")
+        two = region.get(_s(route.get("to") or route.get("to_id")), "")
+        if one and two and one != two:
+            neighbours.setdefault(one, set()).add(two)
+            neighbours.setdefault(two, set()).add(one)
+    start = region.get(_s(world_model.get("start_location_id")), "")
+    if not start:
+        return {}
+    distance, frontier = {start: 0}, [start]
+    while frontier:
+        nearer = []
+        for here in sorted(frontier):
+            for there in sorted(neighbours.get(here, ())):
+                if there not in distance:
+                    distance[there] = distance[here] + 1
+                    nearer.append(there)
+        frontier = nearer
+    first = min((step for key, step in distance.items() if key in wild), default=0)
+    return {key: {"low": min(MAX_LEVEL, FIRST_BAND[0] + BAND_STEP * max(0, step - first)),
+                  "high": min(MAX_LEVEL, FIRST_BAND[1] + BAND_STEP * max(0, step - first))}
+            for key, step in sorted(distance.items())}
+
+
+def with_bands(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The world model's ``region_play`` with a derived danger band for each region its author gave none (section 7),
+    derived once and stored."""
+    rows = {str(key): dict(_d(row)) for key, row in _d(world_model.get("region_play")).items()}
+    for region, band in derived_bands(world_model).items():
+        if not _d(rows.get(region)).get("danger"):
+            rows[region] = {**_d(rows.get(region)), "danger": band}
+    return dict(sorted(rows.items()))
+
+
+def kind_habitats(simulation: Mapping[str, Any]) -> dict[str, dict[str, list[str]]]:
+    """The habitats of each definition that names none (sections 6 and 16): its kind's usual ones, with the terrains
+    of the regions the world itself places it in (those it keeps to, and those its pressures send it into), so a
+    creature a world already puts somewhere still lives there."""
+    from app.apps.rpg.rules.creature_kinds import kind_of, usual_habitats
+    from app.apps.rpg.rules.pressures import creature_regions
+
+    sent = creature_regions(simulation)
+    found: dict[str, dict[str, list[str]]] = {}
+    for definition_id, definition in sorted(definitions(simulation).items()):
+        if any(habitats_of(definition)):
+            continue
+        usual = usual_habitats(kind_of(definition))
+        regions = regions_of(definition) | sent.get(definition_id, frozenset())
+        placed = {terrain_of(simulation, place) for place, row in _locations(simulation).items()
+                  if _s(_d(row).get("region_id")) in regions}
+        found[definition_id] = {"terrains": sorted(set(usual["terrains"]) | (placed & set(TERRAINS))),
+                                "site_kinds": sorted(usual["site_kinds"])}
+    return found
+
+
+def band_of(simulation: Mapping[str, Any], location_id: str) -> tuple[int, int] | None:
+    """The danger band of the region a place is in (``region_play``), or ``None``."""
+    region = region_of_place(simulation, site_of(simulation, location_id)) or region_of_place(simulation, location_id)
+    danger = _d(_d(_d(_d(_sections.world_model_of(simulation)).get("region_play")).get(region)).get("danger"))
+    low, high = danger.get("low"), danger.get("high")
+    return (low, high) if isinstance(low, int) and isinstance(high, int) and 1 <= low <= high else None
+
+
+def level_for(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str, rng: Any, *,
+              start: int | None = None) -> int:
+    """The level a creature is met at (section 7): the hero's (or ``start``), clamped into its region's band, nudged
+    a seeded 0 or one step back toward the hero when the clamp moved it (Q-187), then into the creature's own range,
+    which always wins."""
+    from app.apps.rpg.rules.creature_kinds import levels_of
+
+    level = start if start is not None else hero_level(simulation)
+    band = band_of(simulation, location_id)
+    if band:
+        clamped = max(band[0], min(band[1], level))
+        if clamped != level:
+            clamped += rng.choice((0, 1)) * (1 if level > clamped else -1)
+        level = clamped
+    low, high = levels_of(definition)
+    return max(low, min(high, level))
+
+
+def _member(simulation: Mapping[str, Any], definition_id: str, definition: Mapping[str, Any], place: str,
+            rng: Any) -> dict[str, Any]:
+    return {"definition_id": definition_id, "level": level_for(simulation, definition, place, rng), "rank": "normal"}
+
+
+def _cheapest(simulation: Mapping[str, Any], definition_id: str, place: str) -> float:
+    """The cost of the cheapest composition of a creature here: one, at the lowest level it may be met at here."""
+    from app.apps.rpg.rules.creature_kinds import levels_of
+
+    definition = definitions(simulation).get(definition_id, {})
+    low, high = levels_of(definition)
+    band = band_of(simulation, place)
+    level = max(low, min(high, band[0] - 1 if band else hero_level(simulation)))
+    return member_cost(simulation, {"definition_id": definition_id, "level": max(1, level), "rank": "normal"})
 
 
 def _beside_a_camp(simulation: Mapping[str, Any], location_id: str) -> bool:
@@ -423,22 +529,30 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
     else:
         living = _living_here(simulation, place, among)
         budget = danger_high(simulation)
-        fitting = [key for key in living if _cheapest(simulation, key) <= budget]
+        fitting = [key for key in living if _cheapest(simulation, key, place) <= budget]
         if fitting:
             chosen = _weighted(rng, fitting, rows)
         else:
-            nearest = sorted(living, key=lambda key: (_cheapest(simulation, key), key))
-            chosen = nearest[0] if nearest and _cheapest(simulation, nearest[0]) <= budget * RANK_STEP else ""
+            nearest = sorted(living, key=lambda key: (_cheapest(simulation, key, place), key))
+            chosen = nearest[0] if nearest and _cheapest(simulation, nearest[0], place) <= budget * RANK_STEP else ""
     if not chosen:
         return None
-    members = [_member(chosen, rows[chosen])]
+    members = [_member(simulation, chosen, rows[chosen], place, rng)]
+    if not named and member_cost(simulation, members[0]) > danger_high(simulation) * RANK_STEP:
+        # Met above what the budget holds: lowered a level at a time, not below its range (section 7).
+        from app.apps.rpg.rules.creature_kinds import levels_of
+
+        while members[0]["level"] > levels_of(rows[chosen])[0] and member_cost(
+                simulation, members[0]) > danger_high(simulation) * RANK_STEP:
+            members[0] = {**members[0], "level": members[0]["level"] - 1}
     return {"members": members, "context": encounter_context(simulation, place, rows[chosen], members, rng)}
 
 
-__all__ = ["ATLAS_SITE_OF", "CONTEXTS", "COST_PER_LEVEL", "DEFAULT_WEIGHT", "ENCOUNTER_WEIGHTS", "GROUPS", "GROUP_COST",
-           "HUNTING_ODDS", "RANK_COST", "RANK_STEP", "ROAD_WORDS", "SITE_BOSS_ALLOWANCE", "SITE_KINDS", "TERRAINS",
-           "Context", "Group", "SiteKind", "Terrain", "checked_habitats", "compose_encounter", "danger_high",
-           "definitions", "derived_group", "derived_site_kind", "encounter_context", "encounter_cost", "group_of",
-           "hero_level", "member_cost", "toughness", "weight_of",
-           "derived_habitats", "habitats_of", "invented_land", "is_unique", "keeps_to", "lives_at", "lives_in_region",
-           "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of", "terrain_of"]
+__all__ = ["ATLAS_SITE_OF", "CONTEXTS", "COST_PER_LEVEL", "Context", "DEFAULT_WEIGHT", "ENCOUNTER_WEIGHTS", "GROUPS",
+           "GROUP_COST", "Group", "HUNTING_ODDS", "RANK_COST", "RANK_STEP", "ROAD_WORDS", "SITE_BOSS_ALLOWANCE",
+           "SITE_KINDS", "SiteKind", "TERRAINS", "Terrain", "band_of", "checked_habitats", "compose_encounter",
+           "danger_high", "definitions", "derived_bands", "derived_group", "derived_habitats", "derived_site_kind",
+           "encounter_context", "encounter_cost", "group_of", "habitats_of", "hero_level", "invented_land",
+           "is_unique", "keeps_to", "kind_habitats", "level_for", "lives_at", "lives_in_region", "member_cost",
+           "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of", "terrain_of", "toughness",
+           "weight_of", "with_bands"]

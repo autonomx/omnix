@@ -41,6 +41,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationEr
 
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
+from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from app.apps.rpg.rules.quest.marks import way_marks
@@ -251,6 +252,19 @@ class WorldPressure(_Section):
         return self
 
 
+class LevelRange(_Section):
+    """A creature type's lowest and highest level (enemies.md, 7)."""
+
+    low: int = Field(ge=1, le=30)
+    high: int = Field(ge=1, le=30)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "LevelRange":
+        if self.high < self.low:
+            raise ValueError("creature_levels_high_below_low")
+        return self
+
+
 class CreatureStats(_Section):
     level: int = Field(ge=1, le=30)
     hp: int = Field(ge=1, le=1000)
@@ -309,6 +323,10 @@ class BestiaryPlay(BaseModel):
     encounter_weight: Literal[1, 3, 6, 10] | None = None
     group: Group | None = None
     companions: tuple[str, ...] = ()
+    # What it is, how it fights, and the levels it is met at (enemies.md, 6 and 7): derived when left out.
+    kind: Kind | None = None
+    archetype: Archetype | None = None
+    levels: LevelRange | None = None
 
 
 ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard"]
@@ -511,7 +529,8 @@ def _error_code(error: ValidationError) -> str:
 
 
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
-                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions")
+                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
+                  "archetype", "levels")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -841,6 +860,9 @@ class CreaturePlay(_Section):
     encounter_weight: Literal[1, 3, 6, 10] | None = None  # how common, its company (enemies.md, 3 and 12)
     group: Group | None = None
     companions: tuple[str, ...] = ()
+    kind: Kind | None = None  # what it is, how it fights, its levels (enemies.md, 6 and 7)
+    archetype: Archetype | None = None
+    levels: LevelRange | None = None
 
 
 class PlaySectionsDraft(_Section):

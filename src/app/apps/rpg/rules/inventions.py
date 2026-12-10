@@ -158,6 +158,7 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
 def _creature(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
               play: Mapping[str, Any]) -> tuple[dict, dict, str]:
     from app.apps.rpg.rules.budgets import creature_findings
+    from app.apps.rpg.rules.creature_kinds import kind_fields
 
     level = max(1, min(_level(simulation) + 2, int(play.get("level") or _level(simulation))))
     combat: dict[str, Any] = {"definition_id": entry_id, "name": name, "level": level, "hp": int(play.get("hp") or 0),
@@ -167,6 +168,9 @@ def _creature(simulation: Mapping[str, Any], entry_id: str, name: str, text: str
               "budget_cost": 25 * level, "xp_value": 25 * level, "source": "game_master",
               "tags": [_s(tag) for tag in _l(play.get("tags"))[:4]], "description": text,
               "resists": [_s(kind) for kind in _l(play.get("resists"))[:3]]}
+    # What it is, how it fights, and its levels from the one it is designed at (enemies.md, 6 and 7).
+    combat.update(kind_fields(name, combat["tags"], level=level, kind=play.get("kind"),
+                              archetype=play.get("archetype")))
     if _s(play.get("weakness")):
         combat["vulnerabilities"] = [{"trigger_tag": _s(play.get("weakness")), "aliases": [], "condition": "stunned",
                                       "duration_turns": 1, "magnitude": 1}]
