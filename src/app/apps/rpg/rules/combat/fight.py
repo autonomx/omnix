@@ -757,7 +757,10 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         return FightTurn([], ["No one here asks a toll or a fine. Strike, break away, or use something you carry."],
                          refused=True, minutes=0)
     if fighting and action == "pay" and _carried(simulation) < int(existing.get("toll") or 0):
-        return FightTurn([], [f"They want {int(existing['toll'])} copper, and you carry {_carried(simulation)}."],
+        from app.apps.rpg.rules.economy.trade import coins
+
+        return FightTurn([], [f"They want {coins(int(existing['toll']), simulation)}, and you carry "
+                              f"{coins(_carried(simulation), simulation)}."],
                          refused=True, minutes=0)
     if not fighting and action == "pay":
         return FightTurn([], ["No one here asks a toll."], refused=True, minutes=0)
@@ -819,10 +822,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             paid.append(PurseChanged(delta_copper=-toll, reason="fine"))
             from app.apps.rpg.rules.economy.trade import coins
 
-            tried_lines.append(f"You pay the fine of {coins(toll)}, and the watch lets you go.")
+            tried_lines.append(f"You pay the fine of {coins(toll, simulation)}, and the watch lets you go.")
         else:
+            from app.apps.rpg.rules.economy.trade import coins
+
             paid.append(PurseChanged(delta_copper=-toll, reason="toll"))
-            tried_lines.append(f"You pay the toll of {toll} copper, and they let you pass.")
+            tried_lines.append(f"You pay the toll of {coins(toll, simulation)}, and they let you pass.")
         combat.update(active=False, ended_reason="paid_toll")
         report["reason"] = "combat_paid_toll"
         ended = "paid"
@@ -973,7 +978,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
-    lines = [*tried_lines, *describe_combat_exchange(report), *spoils, *practice_lines]
+    lines = [*tried_lines, *describe_combat_exchange(report, _sections.world_model_of(simulation)), *spoils, *practice_lines]
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         lines.insert(len(tried_lines), f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its "

@@ -69,7 +69,7 @@ def test_a_high_pressure_raises_one_side_quest_from_someone_whose_work_fits() ->
     assert lines == ['Rhea asks for your help: "Danger on the roads". Defeat 3 Grey Wolves.']
     offered, _ = reduce(document, changes)
     quest = offered["simulation_state"]["quest_state"]["quests"][0]
-    assert quest["status"] == "available" and quest["offered_by"] == "npc:rhea" and quest["rewards"] == ["10 silver"]
+    assert quest["status"] == "available" and quest["offered_by"] == "npc:rhea" and quest["rewards"] == ["1 gold"]
     assert pressure_offers(offered["simulation_state"]) == ([], [])  # one open quest for each pressure
     assert pressure_offers(_document(severity=50)["simulation_state"]) == ([], [])  # not yet pressing
     away = _document()

@@ -20,7 +20,7 @@ from architecture_analysis import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-RULES = tuple(f"AL{number:03}" for number in range(1, 22))
+RULES = tuple(f"AL{number:03}" for number in range(1, 23))
 MIGRATIONS = "src/app/persistence/migrations/"
 RETIRED_MIGRATIONS = "src/app/persistence/retired/"
 REGISTRY = "resources/architecture/migration-checksums.json"
@@ -336,6 +336,33 @@ def rpg_world_content_violations(analysis: SourceAnalysis) -> list[Violation]:
     return violations
 
 
+def rpg_coin_word_violations(analysis: SourceAnalysis) -> list[Violation]:
+    """AL022 (world-economy.md, section 3): a world names its own money, so engine code writes no coin words. A string
+    in the ``[rpg_coin_words]`` contexts that says gold, silver or copper counts, per module and word; docstrings do
+    not, nor a string that is only the word (a key of the internal encoding), nor the allowed modules (the reader,
+    ``rules.economy.currency``). Amounts are said with ``currency.say`` in the world's words."""
+    policy = analysis.config.get("rpg_coin_words", {})
+    words = [str(word) for word in policy.get("words", ()) if str(word)]
+    contexts = tuple(f"app.apps.rpg.{context}" for context in policy.get("contexts", ()))
+    allowed = {f"app.apps.rpg.{module}" for module in policy.get("allow", ())}
+    if not words or not contexts:
+        return []
+    pattern = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(re.escape(word) for word in words) + r")(?![A-Za-z0-9_])",
+                         re.IGNORECASE)
+    violations: list[Violation] = []
+    for path, tree in analysis.trees.items():
+        module = module_name(path)
+        if module in allowed or not any(module == context or module.startswith(context + ".") for context in contexts):
+            continue
+        docstrings = _docstrings(tree)
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings
+                    and node.value.casefold() not in words):
+                violations.extend(Violation("AL022", path, word.casefold(), getattr(node, "lineno", 1))
+                                  for word in pattern.findall(node.value))
+    return violations
+
+
 def cycle_violations(analysis: SourceAnalysis) -> list[Violation]:
     # The metric counts reciprocal package pairs. Lint additionally rejects
     # longer module-level package cycles, whose edges may use different modules.
@@ -394,7 +421,7 @@ def measure(sources: dict[str, str], config: dict, protected: dict[str, str]) ->
     analysis = SourceAnalysis(sources, config)
     violations = (analysis.violations() + cycle_violations(analysis) + reciprocal_violations(analysis)
                   + rpg_context_violations(analysis) + rpg_turn_path_violations(analysis)
-                  + rpg_world_content_violations(analysis)
+                  + rpg_world_content_violations(analysis) + rpg_coin_word_violations(analysis)
                   + analysis.table_ownership_violations()
                   + migration_violations(sources, protected))
     counts = Counter((item.rule, item.path, item.fingerprint) for item in violations)

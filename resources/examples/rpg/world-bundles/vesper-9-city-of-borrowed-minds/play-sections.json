@@ -1,5 +1,6 @@
 {
   "economy": {
+    "currency": {"units": [{"id": "credit", "name": "credit", "plural": "credits", "worth": 1}]},
     "providers": [
       {
         "provider_id": "ent:actors:pell-sato",

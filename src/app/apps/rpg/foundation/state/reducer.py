@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
+from .sections import Purse, copper_in
 
 from .changes import (
     CombatantHpChanged,
@@ -243,12 +244,11 @@ class _Writer:
 
 
 def _copper(purse: Any) -> int:
-    purse = purse if isinstance(purse, dict) else {}
-    return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
+    return copper_in(purse)
 
 
 def _purse(copper: int) -> dict[str, int]:
-    return {"gold": copper // 100, "silver": copper // 10 % 10, "copper": copper % 10}
+    return Purse.of_copper(copper).model_dump()
 
 
 def _items(writer: _Writer) -> list[dict[str, Any]]:

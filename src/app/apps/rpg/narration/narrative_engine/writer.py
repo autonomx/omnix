@@ -181,6 +181,11 @@ def writer_payload(
     hero = request.metadata.get("hero")
     if isinstance(hero, Mapping) and hero:
         payload["hero"] = {str(key): str(value) for key, value in hero.items()}
+    money = request.metadata.get("money")
+    if isinstance(money, str) and money.strip():
+        payload["money"] = money
+        payload["forbidden_rules"].append("Say every amount of money in the words money names, never in gold, silver "
+                                          "or copper unless money names them.")
     # What the hero already knows of their story threads (main-story.md, "What the narrator is told"): it colours the
     # telling as ``hero`` does, never a claim. Not in a speaker's line: a person knows only their own knowledge.
     stories = [str(line) for line in request.metadata.get("known_stories") or () if str(line).strip()]

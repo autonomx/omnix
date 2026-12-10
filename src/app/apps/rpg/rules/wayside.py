@@ -415,7 +415,9 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         met = fight(simulation, action="confront", turn_key=turn_key, band=band, toll=toll)
         if met is not None and not met.refused:
             encounter["combat_id"] = _s(_d(met.report.get("combat_state")).get("encounter_id"))
-            lines += [f"They want {toll} copper to let you pass.", *met.lines]
+            from app.apps.rpg.rules.economy.trade import coins
+
+            lines += [f"They want {coins(toll, simulation)} to let you pass.", *met.lines]
             changes, minutes = list(met.changes), met.minutes
     opened: list[StateChange] = [
         EncounterOpened(encounter=encounter, people=people),

@@ -117,7 +117,7 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
         reported = [StandingChanged(group_id=group, delta=REPORTED, source="threat")] if group else []
         if met is not None and not met.refused:
             return ([*changes, *reported, *met.changes],
-                    [f"{name} shouts for the watch, and the watch comes.", f"They want a fine of {coins(fine)}.",
+                    [f"{name} shouts for the watch, and the watch comes.", f"They want a fine of {coins(fine, simulation)}.",
                      *met.lines], met.minutes)
         changes[0] = ThreatAnswered(npc_id=npc_id, reaction="ended", day=day)
     return changes, [f"{name} turns away and won't hear another word from you today."], 0

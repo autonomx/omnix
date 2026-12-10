@@ -42,6 +42,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationEr
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 
+from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
 from app.apps.rpg.rules.quest.marks import way_marks
 
 from .lore_sections import lore_rows
@@ -64,6 +65,28 @@ class Price(_Section):
     def _not_free(self) -> "Price":
         if not (self.gold or self.silver or self.copper):
             raise ValueError("price_must_not_be_zero")
+        return self
+
+
+class CurrencyUnitPlay(_Section):
+    """One of the world's coins (world-economy.md, 3): its name and plural, and its worth in internal units."""
+
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    plural: str = Field(default="", max_length=40)
+    worth: int = Field(ge=1)
+
+
+class WorldCurrency(_Section):
+    """What the world calls its money: one to three coins, the smallest worth 1. Prices stay stored as internal units;
+    this only names them."""
+
+    units: tuple[CurrencyUnitPlay, ...] = Field(min_length=1, max_length=MOST_UNITS)
+
+    @model_validator(mode="after")
+    def _a_valid_set(self) -> "WorldCurrency":
+        if parse_units(self.model_dump(mode="json")) is None:
+            raise ValueError("currency_units_invalid")
         return self
 
 
@@ -470,6 +493,7 @@ class Watch(_Section):
 
 
 class WorldPlaySections(_Section):
+    currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
     routines: tuple[NpcRoutine, ...] = ()
     knowledge: tuple[NpcKnowledge, ...] = ()
@@ -614,6 +638,13 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
                 findings.append(f"play_section_invalid:{section}[{index}]:{_error_code(error)}")
         return tuple(result)
 
+    currency = _mapping(canon.get("economy")).get("currency")
+    if isinstance(currency, Mapping) and "units" in currency:  # the lore's words about money are no section
+        try:
+            parsed["currency"] = WorldCurrency.model_validate(currency)
+            authored.append("currency")
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:economy.currency:{_error_code(error)}")
     providers = _rows(_mapping(canon.get("economy")).get("providers"))
     if providers:
         parsed["providers"] = parse("economy.providers", ProviderEconomy, providers)
@@ -830,6 +861,7 @@ def authorship(sections: WorldPlaySections) -> dict[str, str]:
 
 
 class EconomyDraft(_Section):
+    currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
 
 
@@ -892,7 +924,8 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
             except ValidationError:
                 continue
     return {
-        "economy": {"providers": [_dump(row) for row in sections.providers]},
+        "economy": {**({"currency": _dump(sections.currency)} if sections.currency else {}),
+                    "providers": [_dump(row) for row in sections.providers]},
         "routines": [_dump(row) for row in sections.routines],
         "knowledge": [_dump(row) for row in sections.knowledge],
         "pressures": [_dump(row) for row in sections.pressures],
@@ -908,7 +941,10 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
     """``canon`` with the author's sections in place of its own: a section the draft leaves empty is removed (played
     from the lore), and each creature keeps its lore with the draft's numbers, behaviour and loot beside it."""
     canon = dict(canon)
-    economy = {key: value for key, value in _mapping(canon.get("economy")).items() if key != "providers"}
+    economy = {key: value for key, value in _mapping(canon.get("economy")).items()
+               if key != "providers" and not (key == "currency" and isinstance(value, Mapping) and "units" in value)}
+    if draft.economy.currency is not None:
+        economy["currency"] = _dump(draft.economy.currency)
     if draft.economy.providers:
         economy["providers"] = [_dump(row) for row in draft.economy.providers]
     if economy:

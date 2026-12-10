@@ -252,6 +252,22 @@ assumed built first (section 24).
 - World generation fills it in from the genre (section 25). The bundles get theirs (Vesper-9: credits).
 - **Running campaigns** read `world_model.currency`, which they don't have, so they keep the medieval words; phase 1
   needs no upgrade. A world's currency reaches its new campaigns, folded at launch.
+- **As built (phase 1, 2026-12-10):**
+  - `rules/economy/currency.py`: `units`, `say`, `read`, `runs_in`, `words`, `told`; an invalid set falls back to
+    the medieval one. The encoding's one table is `sections.COIN_WORTH` with `copper_in` and `Purse.of_copper`;
+    trade, pricing, population, gear items and the reducer read it.
+  - A world names its money in its economy play section (`economy.currency`, `WorldCurrency` in
+    `world_play_sections.py`), which publication carries to the canon and launch folds into `world_model.currency`.
+    The lore's words about money (a string) are no section. World Forge has a **Money** section, and its price
+    inputs are written in the world's coins and saved as the internal total.
+  - Said in the world's words: `trade.coins(total, simulation)` everywhere it is called, the outcome card's coin
+    facts, the defeat's lost coin, tolls and fines, quest rewards (read and said), the pressure quest's reward (100
+    internal units, now said "1 gold" where it was written "10 silver"), the purse on the play screen
+    (`session.purse.said`). Read in the world's words: a person's line's prices (`DialoguePlan.coins`), the
+    narrator's claim check (`coin_words` metadata) and the writer (`money`), both only for a world with its own money.
+  - Lint AL022 counts coin words in strings in `rules`, `world`, `session`, `narration` and `edge`; the baseline
+    holds the legacy narration modules and the prompts' internal `copper` field.
+  - Vesper-9 counts in credits.
 
 ## 4. Accounts: where money is, and how it moves (Q-243)
 

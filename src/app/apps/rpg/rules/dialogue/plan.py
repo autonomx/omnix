@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     DialogueExchanged,
@@ -93,6 +94,7 @@ class DialoguePlan:
     came_across: str = ""  # that, in words, for the writer: "flattering, and it pleased them"
     right_now: str = ""  # how they are right now: busy, at ease or worried (version 2)
     sent_by: tuple[str, ...] = ()  # who sent the hero to them (a way's sent_by that holds): they expect the hero
+    coins: tuple[Any, ...] = ()  # the world's money (world-economy.md, 3), read in the line; none: gold, silver, copper
 
     def context(self) -> dict[str, Any]:
         """The plan as the line's writer is told it. The speaker's secrets are not in it: the model cannot say what it
@@ -248,7 +250,7 @@ def _charged(simulation: Mapping[str, Any], world: Mapping[str, Any], speaker_id
     """An offer's price as the trade rule would charge it now (the playtest: Brindle said a potion was 3 silver, and
     the roads' fifth made it 3 silver 6 copper at the counter)."""
     provider = _d(_d(world.get("providers")).get(speaker_id)) or {"provider_id": speaker_id, "location_id": here}
-    return coins(price_of(simulation, provider, offer)[0])
+    return coins(price_of(simulation, provider, offer)[0], simulation)
 
 
 def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
@@ -534,6 +536,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         came_across=f"{landed.manner}, and it {'pleased' if landed.points > 0 else 'put off'} them" if landed else "",
         right_now="" if terms.brushed else _disposition.state_of_mind(simulation, speaker_id),
         sent_by=_senders(simulation, speaker_id),
+        coins=_currency.units(_sections.world_model_of(simulation)),
     )
 
 
@@ -577,11 +580,11 @@ class _Terms:
     def _ask(self, subject: Any, decision: Any) -> None:
         held = dict(decision.ask)
         if held:
-            self.asking.append({"about": subject.about, "terms": _asks.describe(held)})
+            self.asking.append({"about": subject.about, "terms": _asks.describe(held, self.simulation)})
             return
         made = _asks.made(self.simulation, self.speaker_id, subject, decision.terms, revision=self.revision)
         self.changes.extend(change for change in made if getattr(change, "ask_id", "") not in self.closed)
-        self.asking.append({"about": subject.about, "terms": _asks.describe({"ways": decision.terms})})
+        self.asking.append({"about": subject.about, "terms": _asks.describe({"ways": decision.terms}, self.simulation)})
 
     def fact(self, fact: Mapping[str, Any]) -> str:
         """How the person answers a fact the line asks about: "give", "ask", "held" (until trusted), or "" (kept)."""
@@ -650,51 +653,25 @@ def line_keeps_the_plan(plan: DialoguePlan, line: str) -> bool:
     return bool(line.strip()) and not _names_a_secret(line, [*plan.secrets, *plan.withheld])
 
 
-_AMOUNT = re.compile(r"\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
-                     r"fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|"
-                     r"ninety|hundred)\s+(gold|silver|copper)s?\b"
-                     # the metal, not the coin: "two silver rings"
-                     r"(?!\s+(?:rings?|chains?|lockets?|bracelets?|necklaces?|earrings?|brooch(?:es)?|cups?|"
-                     r"goblets?|spoons?|plates?|buttons?|bells?|threads?|mirrors?|wires?|pins?|teeth|tooth|bars?|"
-                     r"ingots?|nuggets?|pots?|kettles?|statues?|stars?|leaf|lining|plating|tongues?|thimbles?|"
-                     r"candlesticks?))", re.IGNORECASE)
 # A refusal to come down ("not one copper less", but not "why not ten silver?"): never a demand that only starts with
 # "no" ("no nine silver, no talk"), though "not one copper, no matter how you ask" is still a refusal.
 _NEGATED = re.compile(r"(?<!why )\b(?:not|nor|no|never)(?:\s+(?:a|one|single|even|so much as))*\s*$", re.IGNORECASE)
 _DEMAND = re.compile(r"^(?:\s+coins?)?\s*[,;]?\s*(?:and\s+)?no\b(?!\s+(?:matter|more|less|doubt|way|chance|one))",
                      re.IGNORECASE)
-_NUMBERS = {"a": 1, "an": 1, "one": 1,"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
-            "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
-            "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
-            "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100}
+def _runs(text: str, coins: tuple[Any, ...] = ()) -> list[tuple[int, int, int]]:
+    """Each amount the text names in the world's coins, with where it starts and ends, in internal units: coins named
+    one after another are one amount ("1 silver, 8 copper" is 18, never 8 on its own)."""
+    return _currency.runs_in(tuple(coins) or _currency.MEDIEVAL, text)
 
 
-# What joins the coins of one amount: "1 silver, 8 copper", "one silver and eight copper".
-_JOINED = re.compile(r"\s*[,;]?\s*(?:(?:and|plus|&)\s+)?$", re.IGNORECASE)
-
-
-def _runs(text: str) -> list[tuple[int, int, int]]:
-    """Each amount the text names, with where it starts and ends, in copper: coins named one after another are one
-    amount ("1 silver, 8 copper" is 18 copper, never 8 on its own)."""
-    runs: list[tuple[int, int, int]] = []
-    for found in _AMOUNT.finditer(text):
-        copper = _copper_of(found.group(1), found.group(2))
-        if runs and _JOINED.match(text[runs[-1][1]:found.start()]):
-            start, _, total = runs[-1]
-            runs[-1] = (start, found.end(), total + copper)
-        else:
-            runs.append((found.start(), found.end(), copper))
-    return runs
-
-
-def names_an_amount(text: str) -> bool:
+def names_an_amount(text: str, coins: tuple[Any, ...] = ()) -> bool:
     """Whether the text names a coin amount ("two silver", "a copper"), not the metal ("a silver ring")."""
-    return bool(_runs(text))
+    return bool(_runs(text, coins))
 
 
-def _amounts(texts: Sequence[str]) -> set[int]:
-    """Every coin amount the texts name, in copper, each whole ("1 gold, 2 silver" is 120 copper)."""
-    return {copper for text in texts for _, _, copper in _runs(text)}
+def _amounts(texts: Sequence[str], coins: tuple[Any, ...] = ()) -> set[int]:
+    """Every coin amount the texts name, in internal units, each whole ("1 gold, 2 silver" is 120)."""
+    return {copper for text in texts for _, _, copper in _runs(text, coins)}
 
 
 def line_names_a_wrong_price(plan: DialoguePlan, line: str, *, also: Sequence[str] = ()) -> bool:
@@ -710,20 +687,15 @@ def line_names_a_wrong_price(plan: DialoguePlan, line: str, *, also: Sequence[st
     granting = bool(plan.granted) and not (plan.asking or plan.wares or plan.for_a_price)
     if not (granting or plan.asking or plan.wares or plan.for_a_price or plan.refusing or plan.brushed):
         return False
-    priced = _amounts([*(row.get("terms", "") for row in plan.asking), *plan.wares, *plan.for_a_price])
+    priced = _amounts([*(row.get("terms", "") for row in plan.asking), *plan.wares, *plan.for_a_price], plan.coins)
     given = priced | _amounts([*plan.dealings, *plan.reveals, *plan.news, *plan.remembers,
-                               json.dumps(plan.context(), ensure_ascii=False, default=str)])
-    heard = set() if granting else _amounts([plan.player_said, *also])
-    named = {copper for start, end, copper in _runs(line)
+                               json.dumps(plan.context(), ensure_ascii=False, default=str)], plan.coins)
+    heard = set() if granting else _amounts([plan.player_said, *also], plan.coins)
+    named = {copper for start, end, copper in _runs(line, plan.coins)
              if not _NEGATED.search(line[:start]) or _DEMAND.match(line[end:])}
     if named - given - heard:
         return True
     return bool(priced) and bool(named - given) and not named & priced
-
-
-def _copper_of(number: str, coin: str) -> int:
-    amount = int(number) if number.isdigit() else _NUMBERS[number.casefold()]
-    return amount * {"gold": 100, "silver": 10, "copper": 1}[coin.casefold()]
 
 
 def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:

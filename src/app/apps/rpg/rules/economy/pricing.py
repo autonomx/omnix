@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.apps.rpg.foundation.state.sections import copper_in
+
 
 
 SERVICE_PRICES: dict[str, dict[str, dict[str, int]]] = {
@@ -38,13 +40,10 @@ STAPLE_MEAL_COPPER = 6  # a world with no meals of its own (rules/population.py'
 # Each staple's price as a share (percent) of the meal: a day's ration two meals, a waterskin ten.
 STAPLE_SHARES: dict[str, int] = {"meal": 100, "ration": 200, "snack": 50, "drink": 50, "hearty_meal": 300,
                                  "waterskin": 1000}
-_COPPER = {"gold": 100, "silver": 10, "copper": 1}
 
 
 def _copper(price: object) -> int:
-    if not isinstance(price, dict):
-        return 0
-    return sum(int(price.get(coin) or 0) * value for coin, value in _COPPER.items())
+    return copper_in(price) if isinstance(price, dict) else 0
 
 
 def median_meal(world_model: object) -> int:

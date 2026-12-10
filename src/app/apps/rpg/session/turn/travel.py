@@ -285,7 +285,7 @@ def _asked_first(document: Mapping[str, Any], went: TravelResolution, goal: str,
                                if count)
             from app.apps.rpg.rules.economy.trade import coins
 
-            buy = card(f"Buy what the road needs: {bought}, {coins(stock['copper'])}",
+            buy = card(f"Buy what the road needs: {bought}, {coins(stock['copper'], simulation)}",
                        f"buy what the road to {goal} needs", "buy")
             cards.insert(0, buy.model_copy(update={"action": {**buy.action, "for_journey": went.target}}))
     return TravelResolution([counted], [told], refused=True, choices=tuple(cards), target=went.target,

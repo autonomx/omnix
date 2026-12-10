@@ -56,6 +56,19 @@ class Typed(BaseModel):
     extensions: dict[str, Any] = Field(default_factory=dict)
 
 
+# The internal encoding of every stored amount (world-economy.md, section 3): one integer, kept as gold, silver and
+# copper at 100/10/1 whatever a world calls its money. Never shown; rules/economy/currency.py says it in the world's
+# words. The one table of it: rules read it from here.
+COIN_WORTH = {"gold": 100, "silver": 10, "copper": 1}
+
+
+def copper_in(value: Any) -> int:
+    """The total of a stored amount (a purse, a price, a reward's coins), in internal units; 0 for anything else."""
+    if not isinstance(value, Mapping):
+        return 0
+    return sum(_int(value.get(coin)) * worth for coin, worth in COIN_WORTH.items())
+
+
 class Purse(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 

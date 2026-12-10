@@ -7,6 +7,7 @@ from copy import deepcopy
 
 import pytest
 
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.foundation.state.changes import (
     EncounterEnded,
     ExperienceGained,
@@ -167,14 +168,14 @@ def test_a_band_bars_the_way_asks_a_toll_and_paying_it_lets_the_hero_pass() -> N
     document, lines = _met(_campaign(coin=300), BAND)
     toll = wayside.toll_for(_sim(_campaign(coin=300)))
     assert toll == 60  # a fifth of the purse, within two and forty of the world's meals
-    assert f"They want {toll} copper to let you pass." in lines
+    assert f"They want {coins(toll)} to let you pass." in lines
     combat = _sim(document)["combat_state"]
     assert combat["active"] is True and combat["toll"] == toll and combat["current_actor_id"] == "player"
     assert routines.is_wild(_sim(document))  # strangers live nowhere: the wood stays wild
     cards = [row.label for row in suggestions(document)]
-    assert f"Pay the toll ({toll} copper)" in cards
+    assert f"Pay the toll ({coins(toll)})" in cards
     paid = fight(_sim(document), action="pay", turn_key="3")
-    assert paid.ended == "paid" and "You pay the toll of 60 copper, and they let you pass." in paid.lines
+    assert paid.ended == "paid" and "You pay the toll of 6 silver, and they let you pass." in paid.lines
     document = reduce(document, paid.changes)[0]
     assert purse(_sim(document)) == 240
     document, changes, _ = _settled(document, paid.changes)
@@ -187,7 +188,7 @@ def test_a_band_bars_the_way_asks_a_toll_and_paying_it_lets_the_hero_pass() -> N
 def test_a_toll_the_hero_cannot_pay_is_refused() -> None:
     document, _ = _met(_campaign(coin=5), BAND)
     refused = fight(_sim(document), action="pay", turn_key="3")
-    assert refused.refused and refused.lines == [f"They want {wayside.toll_for(_sim(document))} copper, and you carry 5."]
+    assert refused.refused and refused.lines == [f"They want {coins(wayside.toll_for(_sim(document)))}, and you carry 5 copper."]
 
 
 def test_a_band_grows_and_hardens_with_the_hero() -> None:

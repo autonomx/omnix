@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+from functools import lru_cache
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
@@ -63,6 +64,16 @@ def _allowed_claim_refs(request: TurnPresentationRequest) -> set[str]:
 # What the rules decide (RQ-3.3): an amount of coin, experience or health, a level, a thing gained or lost by name.
 # The prose may say these only as the turn's evidence (its outcome, the scene) has them.
 _AMOUNT = re.compile(r"\b(\d[\d,]*)\s+(gold|silver|copper|coins?|experience|xp|health|hit points|hp)\b", re.IGNORECASE)
+
+
+@lru_cache(maxsize=32)
+def _amount_with(coin_words: tuple[str, ...]) -> re.Pattern[str]:
+    """The amount pattern with a world's own coin words beside the usual ones (world-economy.md, 3)."""
+    if not coin_words:
+        return _AMOUNT
+    extra = "|".join(re.escape(word) for word in sorted(coin_words, key=lambda word: (-len(word), word)))
+    return re.compile(rf"\b(\d[\d,]*)\s+({extra}|gold|silver|copper|coins?|experience|xp|health|hit points|hp)\b",
+                      re.IGNORECASE)
 _LEVEL = re.compile(r"\blevel\s+(\d+)\b", re.IGNORECASE)
 _GAINED = re.compile(r"\b(?:receive|receives|received|gain|gains|gained|earn|earns|earned|obtain|obtained|acquire|"
                      r"acquired|are given|is given|were given|are handed|loot|looted|lose|loses|lost)\b")
@@ -120,10 +131,11 @@ def _of_a_foe(clause: str, sentence: str, evidence_text: str = "") -> bool:
     return any(re.search(r"\bthe " + re.escape(tail) + r"\b", lowered) for tail in _struck(evidence_text))
 
 
-def _unsupported_amounts(clause: str, evidence_text: str, *, foes: bool) -> list[str]:
+def _unsupported_amounts(clause: str, evidence_text: str, *, foes: bool,
+                         coin_words: tuple[str, ...] = ()) -> list[str]:
     said = []
     forms = _ANY_HEALTH_FORMS if foes else _HEALTH_FORMS
-    for number, unit in _AMOUNT.findall(clause):
+    for number, unit in _amount_with(coin_words).findall(clause):
         amount = number.replace(",", "")
         if re.search(rf"\b{re.escape(amount)}\s+{re.escape(unit.casefold().rstrip('s'))}", evidence_text):
             continue
@@ -201,13 +213,15 @@ def _unsupported_gear(text: str, line_facts: str, worn_facts: str = "") -> list[
     return said
 
 
-def _unsupported_material(text: str, evidence_text: str, *, gear_facts: Sequence[str] = ()) -> list[str]:
+def _unsupported_material(text: str, evidence_text: str, coin_words: tuple[str, ...] = (), *,
+                          gear_facts: Sequence[str] = ()) -> list[str]:
     """The rules' facts the prose states and the evidence does not hold; ``gear_facts``, what the hero wears."""
     said: list[str] = _unsupported_gear(
         text, evidence_text, " ".join(f"({' '.join(str(fact).casefold().split())})" for fact in gear_facts))
     for sentence in _SENTENCE.split(text):
         for clause in _CLAUSE.split(sentence):
-            said += _unsupported_amounts(clause, evidence_text, foes=_of_a_foe(clause, sentence, evidence_text))
+            said += _unsupported_amounts(clause, evidence_text, foes=_of_a_foe(clause, sentence, evidence_text),
+                                         coin_words=coin_words)
     for level in _LEVEL.findall(text):
         if not re.search(rf"\blevel\s+{level}\b", evidence_text):
             said.append(f"level {level}")
@@ -296,8 +310,9 @@ class NarrativeValidator:
                 issues.append(ValidationIssue("unbalanced_quote", "Dialogue contains an unbalanced quote.", block.block_id))
 
         evidence_text = " ".join(" ".join(record.content.casefold().split()) for record in evidence)
+        coin_words = tuple(str(word).casefold() for word in request.metadata.get("coin_words") or ())
         for block in blocks:
-            invented = _unsupported_material(block.text, evidence_text,
+            invented = _unsupported_material(block.text, evidence_text, coin_words,
                                              gear_facts=tuple(request.metadata.get("gear_facts") or ()))
             if invented:
                 issues.append(ValidationIssue(

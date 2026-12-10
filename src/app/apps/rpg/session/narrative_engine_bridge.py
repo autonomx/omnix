@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.narration.narrative_engine import (
     BeatKind,
     BeatPurpose,
@@ -71,6 +72,15 @@ _TRIGGER_KIND = {
     "changed_return_visit": "changed_return_visit",
 }
 
+
+
+def _world_money(session: Mapping[str, Any]) -> dict[str, Any]:
+    """The world's own money for the writer and the claim check, when it names one; nothing for gold, silver and
+    copper, which both already know."""
+    world = _sections.world_model_of(_sections.simulation_state_of(session))
+    if _currency.units(world) == _currency.MEDIEVAL:
+        return {}
+    return {"money": _currency.told(world), "coin_words": list(_currency.words(world))}
 
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
@@ -353,6 +363,8 @@ def _request(
             "dialogue_speaker_ids": list(dialogue_speaker_ids),
             # Who the player plays (their name, pronouns and own backstory, Q-61), for the writer's voice only.
             "hero": _sections.hero_of(_mapping(result.get("session"))),
+            # A world with money of its own (world-economy.md, 3): the writer is told it, and the claim check reads it.
+            **_world_money(_mapping(result.get("session"))),
             **_known_stories(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),

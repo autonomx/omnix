@@ -20,6 +20,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import copper_in
+from app.apps.rpg.rules.economy import currency as _currency
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 PARTY_SIZE = 3
@@ -180,9 +182,9 @@ def _count(item: Mapping[str, Any]) -> int:
     return int(item.get("qty") or item.get("quantity") or 1)
 
 
-def _coins(currency: Mapping[str, Any]) -> str:
-    coins = [f"{int(currency.get(coin) or 0)} {coin}" for coin in ("gold", "silver", "copper") if int(currency.get(coin) or 0)]
-    return ", ".join(coins) or "no coin"
+def _coins(purse: Mapping[str, Any], simulation: Mapping[str, Any]) -> str:
+    total = copper_in(purse)
+    return _currency.say(_sections.world_model_of(simulation), total) if total > 0 else "no coin"
 
 
 def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> RequestOutcome:
@@ -208,7 +210,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
         items = [_d(item) for item in _l(store.get("items")) if _d(item).get("name")]
         carried = ", ".join(f"{_count(item)} {item['name']}" if _count(item) > 1 else _s(item["name"]) for item in items)
         lines.append(f"You carry {carried or 'nothing'}; your purse holds "
-                     f"{_coins(_d(store.get('currency') or player.get('currency')))}.")
+                     f"{_coins(_d(store.get('currency') or player.get('currency')), simulation)}.")
     if "quests" in topics:
         quests = _quests(simulation)
         active = [f"{_s(quest.get('title'))} ({_s(quest.get('objective'))})" if quest.get("objective") else _s(quest.get("title"))

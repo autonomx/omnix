@@ -91,13 +91,13 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
         offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
                     card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
     if not blooded:  # before blows: slipping past, and for a foe that speaks, talking it down (encounters.md)
+        from app.apps.rpg.rules.economy.trade import coins
+
         toll = int(_d(_sections.combat_state_of(simulation)).get("toll") or 0)
         if toll and _d(_sections.combat_state_of(simulation)).get("fine") is True:  # the watch's fine (Q-137)
-            from app.apps.rpg.rules.economy.trade import coins
-
-            offered.insert(0, card(f"Pay the fine ({coins(toll)})", "I pay the fine.", "wayside", wayside="pay"))
+            offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)})", "I pay the fine.", "wayside", wayside="pay"))
         elif toll:  # a band's toll, paid to pass (Q-90)
-            offered.insert(0, card(f"Pay the toll ({toll} copper)", "I pay the toll.", "wayside", wayside="pay"))
+            offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
         offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
         if foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes):
             offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))

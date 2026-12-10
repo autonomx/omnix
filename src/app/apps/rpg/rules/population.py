@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import COIN_WORTH, Purse, copper_in
 from app.apps.rpg.rules.dialogue.profiles import checked_profile
 from app.apps.rpg.foundation.state.changes import (
     GoalAdded,
@@ -46,7 +47,7 @@ MAX_STEPS = 8
 # What a kind costs when the world sells nothing of it, in copper; a value word moves it.
 FALLBACK_COPPER = {"drink": 3, "meal": 6, "lodging": 50, "shop_goods": 20}
 VALUE = {"cheap": 0.5, "ordinary": 1.0, "dear": 2.0}
-COPPER = {"gold": 100, "silver": 10, "copper": 1}
+COPPER = COIN_WORTH
 # The unit whole may run this many people short of what it was asked for (the spike's answers ran one short).
 SHORT_BY = 2
 # People a turn folds in (people written once, a slice a turn: §7's byte budget), traders first.
@@ -79,11 +80,11 @@ def person_id(unit_id: str, name: str) -> str:
 
 
 def _copper(price: Mapping[str, Any]) -> int:
-    return sum(int(price.get(coin) or 0) * value for coin, value in COPPER.items())
+    return copper_in(price)
 
 
 def _coins(total: int) -> dict[str, int]:
-    return {"gold": total // 100, "silver": total // 10 % 10, "copper": total % 10}
+    return Purse.of_copper(total).model_dump()
 
 
 def price_for(world_model: Mapping[str, Any], kind: str, value: str = "ordinary") -> dict[str, int]:

@@ -93,11 +93,11 @@ def _services(document: Mapping[str, Any], tree: Mapping[str, Any], simulation: 
         "capacity": services.capacity(tree, player),
         "augments": [{"augment_id": augment_id, "name": _s(row.get("name")) or augment_id,
                       "description": _s(row.get("description")), "installed": augment_id in installed,
-                      "price": coins(services.price_to_install(tree, row)),
+                      "price": coins(services.price_to_install(tree, row), simulation),
                       "can_install": f"install:{augment_id}" in offered,
                       "can_remove": f"remove:{augment_id}" in offered}
                      for augment_id, row in _tree.augments(tree).items()],
-        "respec": {"points": points, "price": coins(services.respec_price(tree, player, points)) if points else "",
+        "respec": {"points": points, "price": coins(services.respec_price(tree, player, points), simulation) if points else "",
                    "offered": "respec" in offered and points > 0},
     }
 
