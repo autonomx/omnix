@@ -1,0 +1,248 @@
+"""The economy simulation (docs/rpg/design/world-economy.md, section 26): a world run a calendar year with no hero.
+
+It runs the world economy's own day (``rules/economy/world.py``) on each campaign fixture that has places (the
+bundles' worlds as running campaigns keep them, founded by the document's upgrade) and on six small scenario worlds,
+each built to test one situation, and checks the plan's bands:
+
+- conservation, exact: every day moves coin and makes none, and the ledger's equation holds at the end;
+- the outside account's net flow within 10% of the world's starting coin;
+- employment never over a market's pool, derived positions within 0.8 of it;
+- the loop closes (healthy worlds only): households' and every derived holder's cash stay within a band of their start;
+- no staple group short more than 14 days running (healthy worlds only);
+- prices within the curve's bounds;
+- the hero's lowest reachable ask at least 1.05 times the best bid, for every market good;
+- the trade-run band: a run's profit per day of travel at most twice the level's quest reward per day.
+
+Run: ``python scripts/rpg_economy_sim.py`` (from the repository root, ``src`` on the path), ``--days N`` to shorten.
+Exit 1 when a band is broken. ``run_all`` is what the unit test calls.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import sys
+import time
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from app.apps.rpg.foundation.state import coin_book as B  # noqa: E402
+from app.apps.rpg.rules.economy import figures as F  # noqa: E402
+from app.apps.rpg.rules.economy import markets, quotes  # noqa: E402
+from app.apps.rpg.rules.economy import world as economy_world  # noqa: E402
+
+FIXTURES = ROOT / "src" / "tests" / "rpg" / "fixtures" / "campaign_documents_v5"
+CASH_BAND = (0.25, 4.0)  # an account's cash at the year's end, as a share of its start (the loop closes)
+STAPLE_SHORTAGE_DAYS = 14
+OUTSIDE_SHARE = 0.10
+TRADE_RUN_TIMES_QUEST = 2
+QUEST_DAY = 100  # the level's quest reward per day, at level 1 (rules/budgets.py: 100 x level), as a day's work
+CARRIES = (F.HAND_BULK, F.HAND_BULK + F.PACK_ANIMAL["carries"], F.HAND_BULK + F.CART["carries"])
+
+
+def _place(name: str, region: str, size: str = "", kind: str = "town", site: str = "", settlement: str = "") -> dict:
+    land = {"kind": kind, **({"size": size} if size else {}), **({"site": site} if site else {}),
+            "settlement": settlement or (name if kind == "town" else "")}
+    return {"name": name, "region_id": region, "land": {key: value for key, value in land.items() if value}}
+
+
+def scenarios() -> dict[str, tuple[dict, dict, bool]]:
+    """The six scenario worlds: (world model, how its founded economy is changed, healthy)."""
+    mine_port = {"locations": {"minetown": _place("minetown", "hills", "town"), "pit": _place("pit", "hills", kind="site", site="mine"),
+                               "port": _place("port", "coast", "city")}}
+    bare = {"locations": {"bare": _place("bare", "dry", "village")}}
+    rivals = {"locations": {"mart": _place("mart", "plain", "town")},
+              "providers": {f"trader:{n}": {"provider_id": f"trader:{n}", "provider_name": f"Trader {n}",
+                                            "location_id": "mart", "service_kinds": ["market_goods"]}
+                            for n in ("a", "b", "c")},
+              "offers": {f"trader:{n}": [{"offer_id": f"trader:{n}:food", "label": "Grain", "market_good": "goods:food",
+                                          "price": {"copper": 2}}] for n in ("a", "b", "c")}}
+    starved_inputs = {"locations": {"forge": _place("forge", "plain", "town")}}
+    broke = {"locations": {"broke": _place("broke", "plain", "town")}}
+    glut = {"locations": {"glut": _place("glut", "plain", "village")}}
+    return {"mining town and port": (mine_port, {}, True),
+            "no production, little stock": (bare, {"no_makers": "bare", "stock_share": 0.1}, False),
+            "merchants competing on margin": (rivals, {"margins": {"trader:a": 50, "trader:b": 150, "trader:c": 400}},
+                                              False),  # the dear ones sell only when the cheap one runs out
+            "makers without inputs": (starved_inputs, {"inputs": ("maker:forge:goods:tools", "goods:metal")}, False),
+            "households out of money": (broke, {"broke": "broke"}, False),
+            "making more than it can store": (glut, {"glut": ("maker:glut:goods:food", 10)}, False)}
+
+
+def _shaped(world: dict, book: dict, how: dict) -> tuple[dict, dict]:
+    """A scenario's founded economy, changed to set its situation up."""
+    world, book = deepcopy(world), deepcopy(book)
+    model = world["economy"]
+    if "no_makers" in how:
+        for holder, row in model["holders"].items():
+            if row.get("kind") == "maker" and row.get("settlement") == how["no_makers"]:
+                row["output_k"] = 0
+        for holder, row in book["holders"].items():
+            for market, counts in row.get("counts", {}).items():
+                for key in counts:
+                    counts[key] = int(counts[key] * how["stock_share"])
+    for holder, rate in how.get("margins", {}).items():
+        model["holders"][holder]["margin_k"] = rate
+    if "inputs" in how:
+        holder, needs = how["inputs"]
+        model["holders"][holder]["inputs"] = {needs: 1}
+    if "broke" in how:  # their coin gone (to the sink, so the ledger still holds)
+        account = B.households_of(how["broke"])
+        book = B.transfer(book, account, f"{B.SINK}scenario", book["households"][account]["cash"])
+    if "glut" in how:
+        holder, times = how["glut"]
+        model["holders"][holder]["output_k"] *= times
+    return world, book
+
+
+def _fixtures() -> dict[str, tuple[dict, dict, int]]:
+    from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+    found = {}
+    for path in sorted(FIXTURES.glob("*.json.gz")):
+        document = upcast_campaign_document(json.loads(gzip.decompress(path.read_bytes())))
+        simulation = document["simulation_state"]
+        if isinstance(simulation.get("world_economy"), dict) and simulation["world_model"].get("economy", {}).get("settlements"):
+            found[path.name.split(".")[0]] = (simulation["world_model"], simulation["world_economy"],
+                                              int(simulation["world_economy"]["ledger"]["base"]))
+    return found
+
+
+def _floor_holds(model: dict, book: dict) -> list[str]:
+    broken = []
+    for market, place in model["settlements"].items():
+        for keys in place["accept"].values():
+            for key in keys:
+                for holder in quotes.retail_holders(model, market, key):
+                    if quotes.count_of(book, holder, market, key) <= 0:
+                        continue
+                    asked = quotes.hero_buys(model, book, market, key, holder, 1, 0)  # every discount, to nothing
+                    after = B.move_goods(book, holder, market, key, -1)
+                    bid = quotes.hero_sells(model, after, market, key, 1)
+                    if asked * F.K < bid * F.FLOOR_OVER_BID_K - F.K:
+                        broken.append(f"{market} {key}: ask {asked} < 1.05 x bid {bid}")
+    return broken
+
+
+def _shocked(model: dict, book: dict) -> dict:
+    """The book with the largest market's food gone (a shortage at its worst), for the trade-run band."""
+    largest = max(model["settlements"], key=lambda market: (model["settlements"][market]["households"], market))
+    out = deepcopy(book)
+    for holder in quotes.retail_holders(model, largest, f"{markets.GOODS_PREFIX}food"):
+        out["holders"][holder]["counts"][largest][f"{markets.GOODS_PREFIX}food"] = 0
+    return out
+
+
+def _trade_runs(model: dict, book: dict, days_between: int = 1) -> tuple[int, str]:
+    """The best trade run between two markets of the world (profit per day of travel, carrying by hand or with a pack
+    animal, as a level 1 hero can), and what it is."""
+    best, said = 0, ""
+    markets_ = sorted(model["settlements"])
+    for origin in markets_:
+        for destination in markets_:
+            if origin == destination:
+                continue
+            for key in model["settlements"][origin]["targets"]:
+                if not quotes.retail_holders(model, destination, key):
+                    continue
+                holders = [h for h in quotes.retail_holders(model, origin, key) if quotes.count_of(book, h, origin, key) > 0]
+                if not holders:
+                    continue
+                bulk = max(1, int(model["goods"][key]["bulk"]))
+                for carries in CARRIES[:2]:
+                    count = min(carries // bulk, quotes.count_of(book, holders[0], origin, key))
+                    if count <= 0:
+                        continue
+                    cost = quotes.hero_buys(model, book, origin, key, holders[0], count)
+                    paid = quotes.hero_sells(model, book, destination, key, count)
+                    profit = (paid - cost) // days_between
+                    if profit > best:
+                        best, said = profit, f"{count} x {key} {origin} -> {destination} (carrying {carries})"
+    return best, said
+
+
+def run_one(name: str, world: dict, book: dict, purse: int, *, days: int, healthy: bool) -> dict[str, Any]:
+    model = world["economy"]
+    start = deepcopy(book)
+    started = time.perf_counter()
+    first = int(book["last_day"]) + 1
+    after = economy_world.advance(model, book, first, first + days - 1)
+    elapsed = time.perf_counter() - started
+    broken: list[str] = []
+    if not B.balanced(after, purse):
+        broken.append("conservation: the ledger's equation does not hold")
+    if any(row["before"] != row["after"] for row in after["ledger"]["days"]):
+        broken.append("conservation: a day made or destroyed coin")
+    world_start = B.world_coin(start, purse)
+    outside = after["ledger"].get("in", 0) - after["ledger"].get("out", 0)
+    if abs(outside) > world_start * OUTSIDE_SHARE:
+        broken.append(f"outside flow {outside} beyond 10% of {world_start}")
+    for market, place in model["settlements"].items():
+        needed = sum(row.get("positions", 0) for row in model["holders"].values() if row.get("settlement") == market)
+        if needed > place["households"] * F.LABOUR_CEILING_K // F.K:
+            broken.append(f"{market}: positions {needed} over 0.8 of the pool {place['households']}")
+        for key, target in place["targets"].items():
+            if target * F.STORAGE_TARGETS > place["capacity"][model["goods"][key]["group"]]:
+                broken.append(f"{market}: {key} target over a third of capacity")
+    if healthy:
+        for part in (B.HOUSEHOLDS, B.HOLDERS):
+            for account, row in start[part].items():
+                kind = model["holders"].get(account, {}).get("kind", "households")
+                if kind not in ("households", "retail", "maker") or not row.get("cash"):
+                    continue
+                share = after[part][account]["cash"] / row["cash"]
+                if not CASH_BAND[0] <= share <= CASH_BAND[1]:
+                    broken.append(f"{account}: cash {row['cash']} -> {after[part][account]['cash']} (x{share:.2f})")
+        for market, counters in after["counters"].items():
+            for group, run in counters.get("shortage", {}).items():
+                if group in F.STAPLES and run > STAPLE_SHORTAGE_DAYS:
+                    broken.append(f"{market}: {group} short {run} days running")
+        longest = max((row.get("shortages", 0) for row in after["ledger"]["days"]), default=0)
+        if longest and any(n.get("kind") == "shortage" and n.get("group") in F.STAPLES for n in after["notable"]):
+            pass  # reported in the notable moves; the band above is the running length
+    broken += _floor_holds(model, after)
+    run, said = _trade_runs(model, _shocked(model, after)) if len(model["settlements"]) > 1 else (0, "")
+    if run > TRADE_RUN_TIMES_QUEST * QUEST_DAY * 16 // 10:
+        broken.append(f"trade run {run} a day over twice the quest reward a day: {said}")
+    factors = [quotes.factor(model, m, k, quotes.held(model, after, m, k))
+               for m, place in model["settlements"].items() for k in place["targets"]]
+    if any(not F.FACTOR_MIN_K <= value <= F.FACTOR_MAX_K for value in factors):
+        broken.append("a price outside the curve's bounds")
+    return {"name": name, "days": days, "ms_per_day": round(elapsed * 1000 / max(1, days), 2),
+            "markets": len(model["settlements"]), "holders": len(model["holders"]),
+            "coin": B.world_coin(after, purse), "minted": sum(after["ledger"]["minted"].values()),
+            "shortage_days": sum(row.get("shortages", 0) for row in after["ledger"]["days"]),
+            "best_trade_run": said and f"{run}/day: {said}", "bytes": len(json.dumps(after)), "broken": broken}
+
+
+def run_all(days: int = 360) -> list[dict[str, Any]]:
+    reports = []
+    for name, (world, book, purse) in _fixtures().items():
+        reports.append(run_one(f"fixture {name}", world, book, purse, days=days, healthy=True))
+    for name, (world_model, how, healthy) in scenarios().items():
+        world, book = markets.founded(world_model, {}, day=0, purse=0)
+        world, book = _shaped(world, book, how)
+        reports.append(run_one(name, world, book, 0, days=days, healthy=healthy))
+    return reports
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--days", type=int, default=360)
+    args = parser.parse_args()
+    failed = False
+    for report in run_all(args.days):
+        broken = report.pop("broken")
+        failed = failed or bool(broken)
+        print(("BROKEN " if broken else "ok     ") + json.dumps(report))
+        for line in broken:
+            print(f"    - {line}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

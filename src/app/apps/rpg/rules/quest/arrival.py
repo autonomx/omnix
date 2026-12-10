@@ -36,6 +36,16 @@ def _reward_coins(simulation_state: Mapping[str, Any], quest: Mapping[str, Any])
     return named + (stored.total_copper if stored is not None else 0)
 
 
+def _reward_paid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], copper: int, title: str
+                 ) -> list[StateChange]:
+    """A quest's coin reward, from its giver's account for a game-written quest, the rest minted (world-economy.md,
+    section 4)."""
+    from app.apps.rpg.rules.economy.market_trade import reward_paid
+
+    return [PurseChanged(delta_copper=amount, reason=f"quest reward: {title}", counterparty=account)
+            for account, amount in reward_paid(simulation_state, quest, copper)]
+
+
 def _reward_xp(quest: Mapping[str, Any]) -> int:
     """The experience a quest names: in its ``rewards`` lines ("100 xp") and its stored ``reward``'s ``xp``; 0 when it
     names none, and the caller pays for its stages instead (progression.md)."""
@@ -79,8 +89,7 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
     copper = _reward_coins(simulation_state, quest)
     changes: list[StateChange] = []
-    if copper:
-        changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {_s(quest.get('title'))}"))
+    changes += _reward_paid(simulation_state, quest, copper, _s(quest.get("title")))
     items = _reward_items(simulation_state, quest, rewards, given)
     changes.extend(items)
     named = _reward_xp(quest)
@@ -119,8 +128,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
 
             changes.extend(giver_thanks(simulation_state, quest))
             copper = _reward_coins(simulation_state, quest)
-            if copper:
-                changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {title}"))
+            changes += _reward_paid(simulation_state, quest, copper, title)
             items = _reward_items(simulation_state, quest, rewards, given)
             changes.extend(items)
             received = [*([_said(simulation_state, copper)] if copper > 0 else []),

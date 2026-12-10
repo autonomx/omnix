@@ -385,7 +385,33 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
                 profiled.append(PersonProfiled(npc_id=_s(person.get("id")), profile=profile, provenance="generated"))
     return Folded([PopulationFolded(unit_id=unit_id, anchor=_s(unit.get("anchor")), places=places, digest=digest,  # type: ignore[list-item]
                                     slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped),
-                   *profiled])
+                   *profiled, *_sellers_opened(document, rows)])
+
+
+def _sellers_opened(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> list[Any]:
+    """Each made trader's account (world-economy.md, section 5): a non-market holder, its starting cash moved from its
+    market's households, at most 2% of theirs, so exploring brings no money in from outside."""
+    from app.apps.rpg.foundation.state import coin_book
+    from app.apps.rpg.foundation.state.changes import HolderOpened
+    from app.apps.rpg.rules.economy.markets import open_seller, opening_for
+
+    simulation = _d(_sections.simulation_state_of(document))
+    book = _d(_sections.world_economy_of(simulation))
+    if not book:
+        return []
+    world = dict(_d(_sections.world_model_of(simulation)))
+    opened = []
+    for row in rows:
+        provider = _d(row.get("provider"))
+        holder = _s(provider.get("provider_id"))
+        if not holder or coin_book.part_of(book, holder):
+            continue
+        world = {**world, "providers": {**_d(world.get("providers")), holder: provider},
+                 "offers": {**_d(world.get("offers")), holder: _l(row.get("offers"))}}
+        profile, funder, amount = opening_for(world, book, holder, provider)
+        opened.append(HolderOpened(holder_id=holder, holder={"profile": profile}, funded_by=funder, amount=amount))
+        book = open_seller(world, book, holder, provider)
+    return opened
 
 
 # --- light until engaged (§6) --------------------------------------------------------------------------------------

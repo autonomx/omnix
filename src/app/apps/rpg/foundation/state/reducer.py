@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
+from . import coin_book as _book
 from .sections import Purse, copper_in
 
 from .changes import (
@@ -58,6 +59,9 @@ from .changes import (
     ThreatAnswered,
     ConversationEnded,
     PopulationFolded,
+    MarketGoodsMoved,
+    EconomyAdvanced,
+    HolderOpened,
     WaysideCardAdded,
     EncounterOpened,
     EncounterAdvanced,
@@ -420,6 +424,60 @@ def _move_hero(writer: _Writer, change: LocationChanged) -> None:
             "region_id": str(place.get("region_id") or context.get("region_id") or "")})
 
 
+_ECONOMY = ("simulation_state", "world_economy")
+
+
+def _book_moved(writer: _Writer, step) -> None:
+    """The world economy's section after ``step`` (``coin_book``); nothing in a campaign that keeps none."""
+    book = writer.get(_ECONOMY)
+    if not isinstance(book, dict):
+        return
+    try:
+        writer.set(_ECONOMY, step(book))
+    except _book.BookRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+def _goods_moved(book: dict[str, Any], change: MarketGoodsMoved) -> dict[str, Any]:
+    for row in change.transfers:
+        book = _book.transfer(book, str(row.get("from") or ""), str(row.get("to") or ""), int(row.get("amount") or 0))
+    for row in change.moves:
+        book = _book.move_goods(book, str(row.get("holder") or ""), str(row.get("market") or ""),
+                                str(row.get("definition") or ""), int(row.get("delta") or 0))
+    for holder, keeps in change.keeps.items():
+        row = _book.record(book, holder)
+        if _book.part_of(book, holder) != _book.HOLDERS:
+            raise ChangeRejected(f"no holder {holder}")
+        book = _book.with_record(book, _book.HOLDERS, holder, {**row, _book.KEEPS: dict(sorted(keeps.items()))})
+    return book
+
+
+def _holder_opened(book: dict[str, Any], change: HolderOpened) -> dict[str, Any]:
+    if _book.part_of(book, change.holder_id):
+        raise ChangeRejected(f"{change.holder_id} already has an account")
+    book = _book.with_record(book, _book.HOLDERS, change.holder_id, {**change.holder, _book.CASH: 0})
+    return _book.transfer(book, change.funded_by, change.holder_id, change.amount) if change.amount else book
+
+
+def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
+    book = writer.get(_ECONOMY)
+    if not isinstance(book, dict):
+        raise ChangeRejected("this campaign keeps no world economy")
+    last = book.get(_book.LAST_DAY)
+    if not isinstance(last, int) or change.from_day != last + 1:
+        raise ChangeRejected(f"the economy stands at day {last}: day {change.from_day} is not the next")
+    out = dict(book)
+    for part, rows in ((_book.HOLDERS, change.holders), (_book.HOUSEHOLDS, change.households),
+                       (_book.TREASURIES, change.treasuries)):
+        if rows:
+            out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
+    out[_book.COUNTERS] = copy_state(change.counters)
+    out[_book.LEDGER] = copy_state(change.ledger)
+    out[_book.NOTABLE] = copy_state(change.notable)
+    out[_book.LAST_DAY] = change.to_day
+    writer.set(_ECONOMY, out)
+
+
 def _world_places(writer: _Writer) -> dict[str, Any]:
     places = writer.get(("simulation_state", "world_model", "locations"))
     return places if isinstance(places, dict) else {}
@@ -437,6 +495,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             raise ChangeRejected(f"the purse cannot pay {-change.delta_copper} copper")
         for path in (_PLAYER + ("currency",), _STORE + ("currency",), ("state", "player", "currency")):
             writer.set(path, _purse(total))
+        if change.counterparty and change.counterparty != _book.DIFF:
+            _book_moved(writer, lambda book: _book.transfer(book, change.counterparty, _book.HERO, change.delta_copper))
     elif isinstance(change, ItemAdded):
         items = _items(writer)
         _put(items, {**change.fields, "item_id": change.item_id, "name": change.name, "qty": change.quantity,
@@ -649,6 +709,12 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, StockTaken):
         writer.set(("simulation_state", "trade", "stock", change.offer_id), {"remaining": change.remaining,
                                                                             "day": change.day})
+    elif isinstance(change, MarketGoodsMoved):
+        _book_moved(writer, lambda book: _goods_moved(book, change))
+    elif isinstance(change, EconomyAdvanced):
+        _economy_advanced(writer, change)
+    elif isinstance(change, HolderOpened):
+        _book_moved(writer, lambda book: _holder_opened(book, change))
     elif isinstance(change, TradeRemembered):
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,

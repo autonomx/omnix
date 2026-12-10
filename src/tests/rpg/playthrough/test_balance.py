@@ -22,7 +22,7 @@ pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 PENDING: dict[str, dict[str, str]] = {
     # Aurelia's win rate after 100 turns (five fights, one deciding the rate) came back inside its band on 2026-12-10,
-    # with gear made by level (gear-and-items.md).
+    # with gear made by level and the hero buying from the world's markets.
 }
 
 

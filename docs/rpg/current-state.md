@@ -575,6 +575,17 @@ Raised in review on 2026-10-26; none is a work package yet.
   narration gate (a 120-turn pilot on Haiku low passed: no failed
   turn, no material-claim repair; `rpg-narration-gear-pilot-2026-12-10.json`), the grid's reach and
   armour caps (party step D), loot (enemies' loot step).
+- **World economy.** Planned on 2026-12-10 (`design/world-economy.md`; Q-224 to Q-247 decided, agent-reviewed):
+  the world's coin held in accounts and moved only by transfer, item-level stock in markets, households, wages and
+  demand, prices from stock, then roads, law, livelihoods, events, credit and crime in eight phases. Building on
+  branch `rpg-economy` (worktree `omnix-economy`, from `rpg-gear`). Phase 1 built 2026-12-10: each world names its
+  money (`economy.currency`; Vesper-9 counts in credits), said and read in its words, lint AL022. Phase 2 built
+  2026-12-10 (document version 33): the book (`simulation_state.world_economy`) with conserved coin, every
+  `PurseChanged` naming its counterparty, markets derived at launch and by the upgrade, the day's making, wages,
+  demand and spoiling, integer prices from stock, carrying limits with pack animals and carts to buy or hire, the
+  purse's load on the play screen; the balance simulation (`scripts/rpg_economy_sim.py`) passes every band.
+  Golden re-recorded: the document carries the book and market providers, and the two turns that cross a day patch
+  `world_economy`; narration and outcomes unchanged.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

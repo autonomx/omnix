@@ -819,14 +819,19 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     elif not ended and action == "pay":  # the band's toll paid: it lets the hero pass (Q-90)
         toll = int(combat.get("toll") or 0)
         if combat.get("fine") is True:  # the watch's fine (Q-137)
-            paid.append(PurseChanged(delta_copper=-toll, reason="fine"))
+            from app.apps.rpg.foundation.state.coin_book import treasury_of
+            from app.apps.rpg.rules.economy.market_trade import market_here, payee
+
+            here = market_here(simulation)  # the watch's town keeps the fine (world-economy.md, 4)
+            paid.append(PurseChanged(delta_copper=-toll, reason="fine",
+                                     counterparty=payee(simulation, treasury_of(here) if here else "", "sink:fine")))
             from app.apps.rpg.rules.economy.trade import coins
 
             tried_lines.append(f"You pay the fine of {coins(toll, simulation)}, and the watch lets you go.")
         else:
             from app.apps.rpg.rules.economy.trade import coins
 
-            paid.append(PurseChanged(delta_copper=-toll, reason="toll"))
+            paid.append(PurseChanged(delta_copper=-toll, reason="toll", counterparty="sink:toll"))  # no treasury yet
             tried_lines.append(f"You pay the toll of {coins(toll, simulation)}, and they let you pass.")
         combat.update(active=False, ended_reason="paid_toll")
         report["reason"] = "combat_paid_toll"

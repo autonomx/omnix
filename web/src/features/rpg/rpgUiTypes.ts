@@ -8,6 +8,8 @@ export interface RpgHeroSummaryPreview {
   xpLabel: string;
   xpPercent: number;
   gold: string;
+  // Trade goods carried and how much the hero can carry, in bulk (world-economy.md, 20); absent without an economy.
+  load?: string;
   source: 'live' | 'preview';
   /** The six attributes, as the character sheet shows them; empty when the sheet has none. */
   attributes: RpgAttributePreview[];

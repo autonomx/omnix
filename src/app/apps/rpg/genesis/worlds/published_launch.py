@@ -477,6 +477,14 @@ def _apply_published_opening_state(
     causal_runtime = published_causal_runtime(_record(getattr(revision, "canon", None)))
     if causal_runtime:
         simulation["causal_world_runtime"] = causal_runtime
+    # The world's economy, founded from its world model (world-economy.md, phase 2): its markets, their stalls and
+    # stock, every account's starting coin; the hero's purse the ledger's base. The upgrade founds it the same way.
+    from app.apps.rpg.foundation.state.sections import copper_in
+    from app.apps.rpg.rules.economy.markets import founded
+
+    simulation["world_model"], simulation["world_economy"] = founded(
+        world_model, simulation, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
+        purse=copper_in(kit["currency"]))
     session["simulation_state"] = simulation
 
 

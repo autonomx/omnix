@@ -255,10 +255,14 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const gold = firstString(recordValue(session?.purse)?.said) ?? formatCurrency(player.currency, player.gold, player.money, resources?.gold, resources?.currency);
   const pointsWaiting = firstNumber(player.unspent_points) ?? 0;
   const gearSheet = buildGearSheet(session);
+  const carried = recordValue(recordValue(session?.purse)?.load);
+  const bulk = firstNumber(carried?.bulk);
+  const capacity = firstNumber(carried?.capacity);
+  const load = bulk !== undefined && capacity !== undefined ? `${bulk} / ${capacity}` : undefined;
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(gearSheet ? { gearSheet } : {}),
+    ...(gearSheet ? { gearSheet } : {}), ...(load ? { load } : {}),
   };
 }
 

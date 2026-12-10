@@ -439,7 +439,8 @@ class WorldSection(Section):
 
 class EconomySection(Section):
     PATHS = (("simulation_state", "merchant_state"), ("simulation_state", "economy_state"),
-             ("simulation_state", "trade"), ("simulation_state", "active_services"))
+             ("simulation_state", "trade"), ("simulation_state", "active_services"),
+             ("simulation_state", "world_economy"))
 
     offers: dict[str, Any] = Field(default_factory=dict)
 

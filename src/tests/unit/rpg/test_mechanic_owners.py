@@ -52,7 +52,9 @@ MECHANIC_OWNERS = {
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
-               "app.apps.rpg.rules.arc.clock")  # the story threads' clocks, dormancy and fading (main-story.md)
+               "app.apps.rpg.rules.arc.clock",  # the story threads' clocks, dormancy and fading (main-story.md)
+               "app.apps.rpg.rules.economy.world",  # every market's day (world-economy.md, 8)
+               "app.apps.rpg.rules.economy.carrying")  # the hero's animals' upkeep, hired ones going back (20)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -90,6 +92,7 @@ FOLD_IN_OWNERS = {
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
 CHANGE_WRITES = {
     **{kind: {CHANGE_SECTIONS[kind]} for kind in CHANGE_TYPES},
+    "purse_changed": {"inventory", "economy"},  # the coin's other side, an account of the world economy's
     "turn_counted": {"time"},  # the turn is counted on the campaign clock's section
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
     "journal_written": {"narrative", "time"},  # the journal entry, and the calendar it is dated by
@@ -214,8 +217,17 @@ def _examples(doc: dict) -> list:
     combat = {"active": True, "participants": {"player": {"actor_id": "player", "side": "party", "hp": 10, "max_hp": 10},
                                                "enemy:a": {"actor_id": "enemy:a", "side": "enemy", "hp": 5, "max_hp": 5}}}
     fighting, _ = reduce(doc, [c.CombatAdvanced(combat_state=combat)])
+    economy = sim["world_economy"]  # the world's markets (world-economy.md): a stall of the hero's town, its grain
+    first_day = economy["last_day"] + 1
+    market = next(key for key in sorted(economy["holders"]) if key.startswith("holder:") and key.endswith(":food"))
+    town, grain = market[len("holder:"):-len(":food")], "goods:food"
     return [
         (c.PurseChanged(delta_copper=5), doc), (c.ItemAdded(item_id="item:x", name="X"), doc),
+        (c.PurseChanged(delta_copper=-1, counterparty="stall:location:aurelia:starfall-village"), doc),
+        (c.MarketGoodsMoved(moves=[{"holder": market, "market": town, "definition": grain, "delta": -1}],
+                            transfers=[{"from": "mint:stall_guarantee", "to": market, "amount": 1}]), doc),
+        (c.EconomyAdvanced(from_day=first_day, to_day=first_day), doc),
+        (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
         (c.ItemRemoved(item_id=bread), doc), (c.ItemDropped(item_id=bread, location_id=here), doc),
         (c.ItemPickedUp(item_id=bread, location_id=here), dropped),
         (c.ItemEquipped(slot="tool", item_id=compass), doc), (c.ItemUnequipped(slot="tool"),

@@ -119,6 +119,13 @@ def _augment(tree: Mapping[str, Any], ref: str) -> dict[str, Any]:
     return next((row for row in rows.values() if _s(row.get("name")).casefold() == _s(ref).casefold()), {})
 
 
+def _paid(simulation: Mapping[str, Any], provider_id: str) -> str:
+    """The provider's holder, else the sink (world-economy.md, section 4)."""
+    from app.apps.rpg.rules.economy.market_trade import payee
+
+    return payee(simulation, provider_id, "sink:service")
+
+
 def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     """An augment installed by someone here of the world's installer kind."""
     tree, simulation, player = _parts(document)
@@ -145,7 +152,8 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
         supplied = "" if item_id else f" ({who} would supply it too)"
         return _refused(f"{who} asks {coins(price, simulation)} to install {name}{supplied}; you have {coins(purse, simulation)}.",
                         choice="install", augment_id=augment_id, needs="money")
-    changes: list[StateChange] = [PurseChanged(delta_copper=-price, reason=f"{who} installed {name}")]
+    changes: list[StateChange] = [PurseChanged(delta_copper=-price, reason=f"{who} installed {name}",
+                                                  counterparty=_paid(simulation, who_id))]
     if item_id:
         changes.append(ItemRemoved(item_id=item_id, definition_id=_definition_of(player, item_id)))
     changes.append(AugmentInstalled(augment_id=augment_id))
@@ -173,7 +181,7 @@ def remove(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
                         augment_id=augment_id, needs="money")
     kind = _s(_d(tree.get("augment_rules")).get("item_kind")) or "augment"
     changes: list[StateChange] = [
-        PurseChanged(delta_copper=-price, reason=f"{who} took out {name}"), AugmentRemoved(augment_id=augment_id),
+        PurseChanged(delta_copper=-price, reason=f"{who} took out {name}", counterparty=_paid(simulation, who_id)), AugmentRemoved(augment_id=augment_id),
         # Back in the pack as a thing with no mechanics of its own (gear-and-items.md: implants are not a kind).
         ItemAdded(item_id=augment_id, name=name, category=kind, definition_id=augment_id,
                   gear={"definition_id": augment_id, "kind": "curio"},
@@ -231,7 +239,8 @@ def respec(document: Mapping[str, Any]) -> ServiceOutcome:
         return _refused(f"{who} asks {coins(price, simulation)} to retrain you; you have {coins(purse, simulation)}.", choice="respec",
                         needs="money")
     return ServiceOutcome(
-        [PurseChanged(delta_copper=-price, reason=f"{who} retrained you"), refunded],
+        [PurseChanged(delta_copper=-price, reason=f"{who} retrained you", counterparty=_paid(simulation, who_id)),
+         refunded],
         [f"You pay {who} {coins(price, simulation)} and spend the evening unlearning old habits: {refunded.points} points are "
          "yours to spend again, and the practice you earned stays."],
         minutes=RESPEC_MINUTES, detail={"choice": "respec", "points": refunded.points, "provider_id": who_id})

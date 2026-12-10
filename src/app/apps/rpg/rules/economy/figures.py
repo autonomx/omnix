@@ -1,0 +1,107 @@
+"""The world economy's first values and its integer arithmetic (docs/rpg/design/world-economy.md, sections 4 to 9, 16
+and 20). Every figure here is a first value, to be tuned by the economy simulation (``scripts/rpg_economy_sim.py``).
+
+Money is whole units of the world's smallest coin; a share is computed in exact integers and rounded once, half up,
+where it is paid. Rates are kept in thousandths (``_K``): 150 is 0.15. No floating point runs on the turn path.
+"""
+from __future__ import annotations
+
+from math import isqrt
+
+K = 1000  # thousandths
+
+GROUPS = ("food", "drink", "fuel", "cloth", "metal", "timber", "stone", "tools", "arms", "armour", "medicine",
+          "luxury", "livestock", "materials")
+CLASSES = ("poor", "common", "prosperous", "rich")
+DEFAULT_CLASS = "common"
+SIZES = ("hamlet", "village", "town", "city", "district")
+
+# Section 6: households by size, and a household's daily demand by group, in thousandths of a unit.
+HOUSEHOLDS = {"hamlet": 20, "village": 60, "town": 300, "city": 1500, "district": 400}
+DEMAND_K = {"food": 1000, "drink": 1000, "fuel": 500, "cloth": 50, "tools": 10, "medicine": 10}
+LUXURY_K = {"poor": 0, "common": 10, "prosperous": 50, "rich": 200}
+STAPLES = ("food", "drink", "fuel")
+TOWN_WARES = ("cloth", "tools", "medicine", "luxury")  # what towns and cities also make in phase 2
+TOWNS = ("town", "city", "district")
+SELF_SUFFICIENCY_K = 1100  # phase 2: every settlement makes 1.1 times its own staples' demand
+STAPLE_FLOOR_K = 1000  # and never less than its own demand, since nothing can bring them in
+NORMAL_MEASURE = 50  # the causal runtime's region measures (0-100): 50 is a size's normal
+# What a settlement with a mine, or a forest, nearby draws from it a day, by size (units; first values of this build).
+EXTRACTED = {"hamlet": 1, "village": 2, "town": 4, "city": 8, "district": 4}
+FOREST_SITES = ("forest", "grove")
+MINE_SITES = ("mine",)
+
+# Section 6's figures.
+WAGE_K = {"poor": 1300, "common": 1500, "prosperous": 2000, "rich": 3000}  # a position's wage, in baskets
+WAGE_SHARE_K = 850  # of the value a holder adds
+MARGIN_K = 150  # a holder's margin over the reference price
+WHOLESALE_K = 750  # of the reference price: makers to retailers, the hero's bid
+WORKING_DAYS = 14  # a holder's working capital: this many days of its wage bill, plus its share of the target's worth
+HOUSEHOLD_START_DAYS = 10  # households start with this many days of their market's wages
+TREASURY_START_DAYS = 30
+LABOUR_CEILING_K = 800  # the positions derived holders need, at most this share of the labour pool
+SELLER_FUNDING_K = 20  # a made or invented seller is funded from its households, at most this share of their cash
+REWARD_HOUSEHOLD_K = 50  # a person's quest reward, at most this share of their household's cash (the rest minted)
+
+# Section 9: prices.
+BUFFER_DAYS = 7
+FACTOR_MIN_K, FACTOR_MAX_K = 600, 3000
+STALL_FACTOR_CAP_K = 2000  # the provisions stall's price never more than twice its own (Q-247)
+FLOOR_OVER_BID_K = 1050  # the hero's ask for a market good is never below 1.05 times the best bid here
+
+# Section 16: the price level of lodging and meals, by class.
+SERVICE_LEVEL_K = {"poor": 600, "common": 1000, "prosperous": 1500, "rich": 2500}
+
+# Base prices of derived goods, per unit, in the smallest unit (section 6), and their bulk (section 20).
+BASE = {"food": 2, "drink": 1, "fuel": 2, "cloth": 20, "metal": 15, "timber": 5, "stone": 3, "tools": 30, "arms": 40,
+        "armour": 60, "medicine": 25, "luxury": 80, "livestock": 100, "materials": 10}
+BULK = {"food": 1, "drink": 1, "cloth": 1, "tools": 1, "arms": 1, "medicine": 1, "luxury": 1, "materials": 1,
+        "fuel": 2, "metal": 2, "armour": 2, "timber": 3, "stone": 4, "livestock": 0}
+SPOILS_K = {"food": 2}  # a derived good's daily spoilage, in thousandths of its stock (grain)
+# Section 7: a settlement's storage, at least this many units per group, by size.
+STORAGE_FLOOR = {"hamlet": 50, "village": 150, "town": 600, "city": 3000, "district": 600}
+STORAGE_TARGETS = 3  # and at least three times the group's targets
+SHORTAGE_MET_K = 900  # a day a group's demand is less than 90% met is a shortage day
+
+# Section 5: what the provisions stall draws from its market for each staple, in thousandths of a unit.
+STALL_DRAWS_K = {"ration": ("food", 2000), "snack": ("food", 500), "meal": ("food", 1000),
+                 "hearty_meal": ("food", 1500), "drink": ("drink", 1000)}
+
+# Section 20: carrying.
+HAND_BULK = 10
+PACK_ANIMAL = {"carries": 40, "price": 150, "hire": 5, "upkeep": 2, "slows_k": 100}
+CART = {"carries": 150, "price": 300, "hire": 8, "upkeep": 1, "slows_k": 250}
+MOST_GOODS_AT_ONCE = 200  # trade goods bought or sold in one go (bulk limits it first)
+
+LEDGER_DAYS = 30
+NOTABLE_DAYS = 60
+WEEK = 7
+
+
+def half_up(numerator: int, denominator: int) -> int:
+    """``numerator / denominator`` rounded once, half up (both whole, the denominator positive)."""
+    return (2 * numerator + denominator) // (2 * denominator)
+
+
+def share(amount: int, rate_k: int) -> int:
+    """``rate_k`` thousandths of ``amount``, rounded half up."""
+    return half_up(amount * rate_k, K)
+
+
+def factor_k(target: int, held: int) -> int:
+    """The supply factor in thousandths: ``clamp(sqrt(target / held), 0.6, 3.0)`` in integers (section 9)."""
+    return max(FACTOR_MIN_K, min(FACTOR_MAX_K, isqrt(max(1, target) * K * K // max(held, 1))))
+
+
+def week_of(day: int) -> int:
+    return day // WEEK
+
+
+__all__ = ["BASE", "BUFFER_DAYS", "BULK", "CART", "CLASSES", "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K",
+           "FACTOR_MIN_K", "FLOOR_OVER_BID_K", "FOREST_SITES", "GROUPS", "HAND_BULK", "HOUSEHOLDS",
+           "HOUSEHOLD_START_DAYS", "K", "LABOUR_CEILING_K", "LEDGER_DAYS", "LUXURY_K", "MARGIN_K", "MINE_SITES",
+           "MOST_GOODS_AT_ONCE", "NORMAL_MEASURE", "NOTABLE_DAYS", "PACK_ANIMAL", "REWARD_HOUSEHOLD_K",
+           "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SIZES", "SPOILS_K",
+           "STALL_DRAWS_K", "STALL_FACTOR_CAP_K", "STAPLES", "STAPLE_FLOOR_K", "STORAGE_FLOOR", "STORAGE_TARGETS",
+           "TOWNS", "TOWN_WARES", "TREASURY_START_DAYS", "WAGE_K", "WAGE_SHARE_K", "WEEK", "WHOLESALE_K",
+           "WORKING_DAYS", "factor_k", "half_up", "share", "week_of"]

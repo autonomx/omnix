@@ -17,11 +17,16 @@ class _Change(BaseModel):
 
 
 class PurseChanged(_Change):
-    """Coin gained (positive) or spent (negative), in copper."""
+    """Coin gained (positive) or spent (negative), in the smallest unit, and the other side of it
+    (docs/rpg/design/world-economy.md, section 4): an account of the world's economy (a holder, a market's households,
+    a treasury), whose cash moves the other way; or a named source (``mint:<source>``) or sink (``sink:<name>``), or
+    ``outside``. ``diff`` marks a change read from a document's difference for display, never reduced into the
+    ledger. Every rule that makes one names it."""
 
     type: Literal["purse_changed"] = "purse_changed"
     delta_copper: int
     reason: str = ""
+    counterparty: str = ""
 
 
 class ItemAdded(_Change):
@@ -841,6 +846,51 @@ class StockTaken(_Change):
     day: int = Field(default=0, ge=0)
 
 
+class MarketGoodsMoved(_Change):
+    """Trade goods moved by the hero's trade (world-economy.md, sections 5 and 9): each ``moves`` row a holder's count
+    of a definition in a market (``holder``, ``market``, ``definition``, ``delta``); each ``transfers`` row coin from
+    one account (or a named source) to another (or a sink, or ``outside``), in order (``from``, ``to``, ``amount``,
+    ``why``); ``keeps`` the provisions stall's remainders in thousandths, by holder and group, as they are left."""
+
+    type: Literal["market_goods_moved"] = "market_goods_moved"
+    moves: list[dict[str, Any]] = Field(default_factory=list)
+    transfers: list[dict[str, Any]] = Field(default_factory=list)
+    keeps: dict[str, dict[str, int]] = Field(default_factory=dict)
+
+
+class EconomyAdvanced(_Change):
+    """The world's economy moved on by the days ``from_day`` to ``to_day`` (world-economy.md, sections 8 and 21): the
+    records that changed, whole (holders, households, treasuries), the counters, the ledger and the notable moves as
+    they are left. Refused unless ``from_day`` is the day after the last one advanced."""
+
+    type: Literal["economy_advanced"] = "economy_advanced"
+    from_day: int = Field(ge=0)
+    to_day: int = Field(ge=0)
+    holders: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    households: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    treasuries: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    counters: dict[str, Any] = Field(default_factory=dict)
+    ledger: dict[str, Any] = Field(default_factory=dict)
+    notable: list[dict[str, Any]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "EconomyAdvanced":
+        if self.to_day < self.from_day:
+            raise ValueError("an economy advances forward")
+        return self
+
+
+class HolderOpened(_Change):
+    """A made or invented seller's account opened (world-economy.md, section 5): its holder record, and its starting
+    cash moved from its market's households (``funded_by``), never made."""
+
+    type: Literal["holder_opened"] = "holder_opened"
+    holder_id: str = Field(min_length=1)
+    holder: dict[str, Any] = Field(default_factory=dict)
+    funded_by: str = ""
+    amount: int = Field(default=0, ge=0)
+
+
 class TradeRemembered(_Change):
     """A trade in the campaign's ledger, which the trader's later dialogue can recall."""
 
@@ -1387,7 +1437,8 @@ StateChange = Annotated[
     | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
-    | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered,
+    | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
+    | MarketGoodsMoved | EconomyAdvanced | HolderOpened,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -476,6 +476,9 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         start_end = spot.ends[1] if target == spot.ends[0] else spot.ends[0]
         start = spot.along if start_end == spot.ends[0] else 1 - spot.along
     road = paced_minutes(simulation, _road_minutes(world, start_end, target))  # at the time pace (settings.md)
+    from app.apps.rpg.rules.economy.carrying import slowed
+
+    road = slowed(simulation, road)  # a pack animal or a cart slows the way (world-economy.md, 20)
     now = clock_minute(document) + gone  # who is there when the hero arrives, the day gone on by the road's time
     filled = _fill_here(document, current)
     # a spot's share of the road is its share of the road's march (``along`` is measured so, where the hero stops)

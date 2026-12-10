@@ -254,7 +254,8 @@ def test_an_augment_is_installed_by_the_worlds_installer_for_money_and_an_hour()
     assert services.install(poor, "smartlink").lines == ["Doc asks 2 gold to install Smartlink; you have 1 silver."]
     document = _document(tree, path="gunslinger", copper=1000, items=[implant], present=(("doc", "street ripperdoc"),))
     done = services.install(document, "smartlink")
-    assert done.changes == [PurseChanged(delta_copper=-200, reason="Doc installed Smartlink"),
+    assert done.changes == [PurseChanged(delta_copper=-200, reason="Doc installed Smartlink",
+                                         counterparty="sink:service"),
                             ItemRemoved(item_id="item:smartlink", definition_id="item:smartlink"),
                             AugmentInstalled(augment_id="smartlink")]
     assert done.minutes == services.INSTALL_MINUTES
@@ -274,8 +275,8 @@ def test_an_augment_is_installed_by_the_worlds_installer_for_money_and_an_hour()
 def test_an_installer_supplies_an_augment_the_hero_does_not_carry_and_room_is_limited() -> None:
     tree = _cyber_tree()
     document = _document(tree, path="gunslinger", copper=1000, present=(("doc", "Ripperdoc"),))
-    assert services.install(document, "smartlink").changes[0] == PurseChanged(delta_copper=-600,
-                                                                               reason="Doc installed Smartlink")
+    assert services.install(document, "smartlink").changes[0] == PurseChanged(
+        delta_copper=-600, reason="Doc installed Smartlink", counterparty="sink:service")
     full = _document(tree, path="gunslinger", copper=1000, present=(("doc", "Ripperdoc"),))
     _hero(full)["growth"]["augments"] = ["a", "b", "c", "d", "e"]  # 3 + constitution +2
     assert services.install(full, "smartlink").lines == ["You have no room for another augment (5 of 5)."]
@@ -296,7 +297,8 @@ def test_a_respec_gives_every_point_back_keeps_practice_and_costs_by_points_and_
     assert refunded == PointsRefunded(points=5, skills={"pistols": 1, "reflexes": 0}, abilities=("ricochet",),
                                       max_stamina_loss=5)
     done = services.respec(document)
-    assert done.changes[0] == PurseChanged(delta_copper=-300, reason="Vex retrained you")  # 20 x 5 points x level 3
+    assert done.changes[0] == PurseChanged(delta_copper=-300, reason="Vex retrained you",
+                                           counterparty="sink:service")  # 20 x 5 points x level 3
     assert done.minutes == services.RESPEC_MINUTES
     document, _ = reduce(document, done.changes)
     hero = _hero(document)

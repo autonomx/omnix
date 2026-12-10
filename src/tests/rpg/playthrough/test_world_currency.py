@@ -17,7 +17,8 @@ def test_a_credit_world_says_every_amount_in_credits(launch) -> None:
     assert not any(word in said for word in (" gold", " silver", " copper")), said
     assert play.purse() == purse - 10  # stored as internal units, as before
 
-    assert _purse(play) == {"total": purse - 10, "said": f"{purse - 10} credits"}
+    shown = _purse(play)
+    assert {key: shown[key] for key in ("total", "said")} == {"total": purse - 10, "said": f"{purse - 10} credits"}
 
 
 def test_a_world_that_names_no_money_keeps_gold_silver_and_copper(launch) -> None:

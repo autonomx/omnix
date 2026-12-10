@@ -1173,6 +1173,31 @@ Q-46 to Q-48).
    This is the first complete milestone; of sections 10 to 20 it adds only section 16's basic classes and section
    20's carrying limits, with pack animals and carts to buy or hire. It waits for gear-and-items' definitions
    (that plan's phase 1).
+
+   **As built (phase 2, 2026-12-10):**
+   - The book is `simulation_state.world_economy` (document v33, `session/upgrades/world_economy.py`; a published
+     launch founds it at launch). `foundation/state/coin_book.py` owns its accounts and the one `transfer`: copy on
+     write, a negative balance refused, named sources (`mint:<why>`) and sinks (`sink:<why>`) counted, and
+     `balanced` checks that the world's coin equals the base plus minted less sunk, the hero's purse included.
+   - New changes: `MarketGoodsMoved`, `EconomyAdvanced` (refused unless it starts the day after the book's last),
+     `HolderOpened`. `PurseChanged` names its counterparty; a test reads every rule and fails on one that doesn't.
+   - `rules/economy/markets.py` derives the profile (settlements, households, demand, holders, positions) and the
+     market providers; `quotes.py` prices in integer thousandths; `world.py` is the day in section 8's order;
+     `carrying.py` holds load, carriers, hires and upkeep; `market_trade.py` the hero's side (stall draws, rewards
+     paid by their giver, payees). `scripts/rpg_economy_sim.py` runs the bundles and six scenario worlds through
+     every band of section 26 (about 1 ms a day).
+   - Where it differs from the text above:
+     - the trade dealings the hero remembers stay in `trade.ledger`; the book keeps balances and moves;
+     - extraction output per size is a first value (`figures.EXTRACTED`), and "nearby" a forest or mine means the
+       same region;
+     - a maker with no funded position still makes what the retail stalls lack (up to its share), so a market with
+       no labour pool left doesn't empty;
+     - the weekly recompute of positions comes with phase 3 (with no trade flow yet they don't move);
+     - a toll is sunk (the road's owners come with phase 4) and a fine paid to the settlement's treasury;
+     - a made or invented seller's working capital is the worth of its shelf;
+     - a hire lasts through the next day; upkeep the purse can't pay is waived, not owed (credit is phase 7);
+     - a pack animal slows travel by a tenth, a cart by a quarter;
+     - wealth classes set luxury demand, wages and the service price level; holdings by class wait for phase 8.
 3. **Roads and trade:** routes, caravans and their life (capacity, travel purse, scheduled losses including waiting
    and the return), owners' will, blocked routes, the caravan encounter; the trade-dependent self-sufficiency table
    (section 6); trade runs.

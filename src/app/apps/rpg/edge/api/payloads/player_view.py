@@ -54,8 +54,14 @@ def _purse(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The hero's coin as the play screen says it, in the world's money (world-economy.md, 3)."""
     from app.apps.rpg.rules.economy.trade import coins, purse
 
+    from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules.economy.market_trade import active, today
+
     total = purse(simulation)
-    return {"total": total, "said": coins(total, simulation)}
+    said: dict[str, Any] = {"total": total, "said": coins(total, simulation)}
+    if active(simulation):  # the trade goods carried, and how much the hero can carry (world-economy.md, 20)
+        said["load"] = {"bulk": carrying.load(simulation), "capacity": carrying.capacity(simulation, today(simulation))}
+    return said
 
 
 def _redact_quests(view: dict[str, Any]) -> None:

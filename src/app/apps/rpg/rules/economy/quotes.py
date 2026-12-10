@@ -1,0 +1,124 @@
+"""Prices of market goods (docs/rpg/design/world-economy.md, section 9), in integers.
+
+The reference price of a definition in a market is its base price times the supply factor, read from the market's
+retail sum (``held``): ``clamp(isqrt(target / held), 0.6, 3.0)``, kept in thousandths, so the reference is in
+thousandths of the smallest unit. An ask adds the holder's margin and is rounded once; a bid is the wholesale share.
+The hero trades at the margin: each unit bought is priced with that unit already gone, each unit sold with it already
+added, so buying and selling straight back always loses the spread; and after every discount the hero's ask is never
+below 1.05 times the best bid here for the same unit.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import coin_book as _book
+from app.apps.rpg.rules.economy import figures as F
+
+RETAILERS = ("retail",)  # holders whose counts make a market's supply (caravan owners' unsold loads join in phase 3)
+
+
+def profile(model: Mapping[str, Any], book: Mapping[str, Any], holder: str) -> dict[str, Any]:
+    """A holder's profile: the world model's, else the one its record keeps (a made seller, opened later)."""
+    return _d(_d(model.get("holders")).get(holder)) or _d(_book.record(book, holder).get("profile"))
+
+
+def count_of(book: Mapping[str, Any], holder: str, market: str, definition: str) -> int:
+    value = _d(_d(_book.record(book, holder).get(_book.COUNTS)).get(market)).get(definition)
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def retail_holders(model: Mapping[str, Any], market: str, definition: str) -> list[str]:
+    """The retail holders of a market dealing in ``definition``, by id (bytewise)."""
+    return sorted(holder for holder, row in _d(model.get("holders")).items()
+                  if _s(_d(row).get("kind")) in RETAILERS and _s(_d(row).get("settlement")) == market
+                  and definition in (_d(row).get("deals") or ()))
+
+
+def held(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> int:
+    """The market's supply of ``definition``: its retail holders' counts."""
+    return sum(count_of(book, holder, market, definition) for holder in retail_holders(model, market, definition))
+
+
+def target(model: Mapping[str, Any], market: str, definition: str) -> int:
+    return max(1, int(_d(_d(_d(model.get("settlements")).get(market)).get("targets")).get(definition) or 1))
+
+
+def base(model: Mapping[str, Any], definition: str) -> int:
+    return max(1, int(_d(_d(model.get("goods")).get(definition)).get("base") or 1))
+
+
+def factor(model: Mapping[str, Any], market: str, definition: str, supply: int) -> int:
+    """The supply factor, in thousandths, at ``supply`` units held."""
+    return F.factor_k(target(model, market, definition), supply)
+
+
+def reference(model: Mapping[str, Any], market: str, definition: str, supply: int) -> int:
+    """The reference price of one unit at ``supply`` held, in thousandths of the smallest unit."""
+    return base(model, definition) * factor(model, market, definition, supply)
+
+
+def margin(model: Mapping[str, Any], book: Mapping[str, Any], holder: str) -> int:
+    value = profile(model, book, holder).get("margin_k")
+    return value if isinstance(value, int) and not isinstance(value, bool) else F.MARGIN_K
+
+
+def ask(reference_k: int, margin_k: int, quantity: int) -> int:
+    """What ``quantity`` units cost at one reference price (a holder's effective ask, pre-tax = gross in phase 2)."""
+    return F.half_up(reference_k * (F.K + margin_k) * quantity, F.K * F.K)
+
+
+def bid(reference_k: int, quantity: int) -> int:
+    """What a holder pays for ``quantity`` units at one reference price: the wholesale share."""
+    return F.half_up(reference_k * F.WHOLESALE_K * quantity, F.K * F.K)
+
+
+def hero_buys(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str, holder: str,
+              quantity: int, discount_k: int = F.K) -> int:
+    """What the hero pays ``holder`` for ``quantity`` units, unit by unit at the margin, after ``discount_k`` (trust,
+    a haggle, the Prices setting, a consequence: thousandths of the price), floored at 1.05 times the best bid here
+    for each unit."""
+    supply = held(model, book, market, definition)
+    rate = margin(model, book, holder)
+    asked = floor = 0
+    for unit in range(1, quantity + 1):
+        asked += reference(model, market, definition, supply - unit) * (F.K + rate)
+        floor += reference(model, market, definition, supply - unit + 1) * F.WHOLESALE_K * F.FLOOR_OVER_BID_K // F.K
+    priced = F.half_up(asked * max(0, discount_k), F.K * F.K * F.K)
+    return max(priced, -(-floor // (F.K * F.K)))
+
+
+def hero_sells(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str, quantity: int) -> int:
+    """What a holder here pays the hero for ``quantity`` units, unit by unit at the margin (the bid)."""
+    supply = held(model, book, market, definition)
+    paid = sum(reference(model, market, definition, supply + unit) * F.WHOLESALE_K for unit in range(1, quantity + 1))
+    return F.half_up(paid, F.K * F.K)
+
+
+def best_bid(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> int:
+    """The best price any holder here would pay the hero for one unit, within its cash."""
+    one = hero_sells(model, book, market, definition, 1)
+    return one if any(_book.cash_of(book, holder) >= one for holder in retail_holders(model, market, definition)) else 0
+
+
+def cheapest(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definitions: list[str] | tuple[str, ...],
+             *, supply: Mapping[str, int] | None = None, exclude: str = "") -> tuple[str, str, int] | None:
+    """The lowest effective ask for one unit among ``definitions`` here, from holders with stock: (definition, holder,
+    reference in thousandths); equal asks by the definitions' order, then by holder id. ``supply`` holds the step's
+    references (section 8); ``exclude`` a holder that is buying."""
+    best: tuple[int, int, str, str, int] | None = None
+    for index, definition in enumerate(definitions):
+        at = (supply or {}).get(definition)
+        reference_k = reference(model, market, definition, held(model, book, market, definition) if at is None else at)
+        for holder in retail_holders(model, market, definition):
+            if holder == exclude or count_of(book, holder, market, definition) <= 0:
+                continue
+            key = (ask(reference_k, margin(model, book, holder), F.K), index, holder, definition, reference_k)
+            if best is None or key[:3] < best[:3]:
+                best = key
+    return (best[3], best[2], best[4]) if best else None
+
+
+__all__ = ["RETAILERS", "ask", "base", "best_bid", "bid", "cheapest", "count_of", "factor", "held", "hero_buys",
+           "hero_sells", "margin", "profile", "reference", "retail_holders", "target"]
