@@ -206,7 +206,7 @@ def market_words(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 # bread" claim nothing of the market.
 _SCARCE = re.compile(r"\b(scarce|shortage|hard to (?:find|come by)|sold out|none to be had|in short supply)\b", re.I)
 _PLENTY = re.compile(r"\b(a glut|cheap)\b", re.I)
-_BEFORE = r"(?:[\w']+\s+){0,2}"  # a word or two between ("short of good dry timber")
+_BEFORE = r"(?:[\w']+,?\s+){0,4}"  # a few words between ("short of good dry timber", "of salt, cloth and wine")
 _SCARCE_THERE = (r"\b(?:short of|want of|running (?:low|out|short) (?:on|of))\s+" + _BEFORE + "{good}\\b",
                  r"\b{good}\s+(?:is|are|was|were)\s+running (?:low|out|short)\b")
 _PLENTY_THERE = (r"\b(?:plenty of|abundance of|overflowing with|piled high with)\s+" + _BEFORE + "{good}\\b",
@@ -215,15 +215,22 @@ _MARKET = re.compile(r"\b(markets?|stalls?|prices?|sellers?|merchants?|traders?|
                      r"to be had)\b", re.I)
 _OWNED = r"\b(?:your|my|his|her|their|our|its)\s+(?:[\w']+\s+)?"
 _CLAUSE = re.compile(r";|,?\s+\b(?:but|while|whereas|though|although|yet)\b", re.I)  # where one claim gives way
+_NEGATED = re.compile(r"\b(?:no longer|not|never|hardly|nor)\b|n't\b", re.I)  # "no longer scarce" is no claim of it
+_CLAIMS = re.compile(r"\b(?:is|are|was|were|seems?|looks?)\b", re.I)  # a piece that says something of its own
 
 
 def _says(patterns: tuple[str, str], good: str, text: str) -> bool:
     return any(re.search(pattern.replace("{good}", re.escape(good)), text) for pattern in patterns)
 
 
+def _says_something(piece: str) -> bool:
+    return bool(_CLAIMS.search(piece) or _SCARCE.search(piece) or _PLENTY.search(piece))
+
+
 def _clauses(sentence: str, known: set[str]) -> list[str]:
-    """``sentence``'s clauses: split where one claim gives way, and at a comma that a good not yet named follows
-    ("timber is cheap, cloth scarce")."""
+    """``sentence``'s clauses: split where one claim gives way, and at a comma that a good not yet named follows when
+    both sides say something of their own ("timber is cheap, cloth scarce"; not "short of salt, cloth and wine" or
+    "bread, cloth and timber are scarce")."""
     out: list[str] = []
     for part in _CLAUSE.split(sentence):
         pieces = part.split(",")
@@ -231,7 +238,7 @@ def _clauses(sentence: str, known: set[str]) -> list[str]:
         for piece in pieces[1:]:
             names = {word for word in known if word and re.search(rf"\b{re.escape(word)}\b", piece)}
             said = {word for word in known if word and re.search(rf"\b{re.escape(word)}\b", current)}
-            if names - said and said:
+            if names - said and said and _says_something(current) and _says_something(piece):
                 out.append(current)
                 current = piece
             else:
@@ -249,6 +256,8 @@ def wrong_claims(text: str, words: Mapping[str, Any]) -> list[str]:
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         market = bool(_MARKET.search(sentence.casefold()))  # the sentence sets the scene for each of its clauses
         for lowered in _clauses(sentence.casefold(), known):  # "timber is cheap, but cloth is scarce": two claims
+            if _NEGATED.search(lowered):  # a claim denied or ended says nothing sure of the market
+                continue
             scarce_any, plenty_any = bool(_SCARCE.search(lowered)), bool(_PLENTY.search(lowered))
             # a good named only as someone's own ("your food", "your pack's food") is not the market's
             for word in sorted(known):

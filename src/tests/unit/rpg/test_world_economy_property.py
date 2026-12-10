@@ -500,6 +500,8 @@ def test_an_amount_not_read_asks_and_two_lenders_ask_whom() -> None:
     doc = _on_day(_lender(_at()), 2)
     unread = credit.act(doc["simulation_state"], "borrow", target_id="npc:lender", money="some coins")
     assert unread.refused and "How much" in unread.lines[0] and not unread.changes
+    # never more than was asked: part of a debt is not the whole of it
+    assert credit._WHOLE.fullmatch("in full") and not credit._WHOLE.fullmatch("half of what i owe")
     loan = {"lender_id": "", "borrower": B.HERO, "borrower_id": "", "principal": 10, "owed": 10, "remainder_k": 0,
             "rate_k": 0, "start": 1, "due": 29, "weeks": 0, "state": "open", "told": "", "market": _market(doc)}
     households = B.households_of(_market(doc))
@@ -509,6 +511,8 @@ def test_an_amount_not_read_asks_and_two_lenders_ask_whom() -> None:
     here = credit.act(doc["simulation_state"], "repay", money="in full")  # the lender here, the whole debt
     assert not here.refused and {ch.loan_id for ch in here.changes if ch.type == "loan_changed"} == {"loan:a"}
     assert next(ch for ch in here.changes if ch.type == "loan_changed").record["state"] == "repaid"
+    half = credit.act(doc["simulation_state"], "repay", target_id="npc:lender", money="half of what I owe")
+    assert half.refused and "How much" in half.lines[0]
     doc = _with_person(doc, "npc:other", "Bertil", "moneylender")
     asked = credit.act(doc["simulation_state"], "repay")  # both here: whom?
     assert asked.refused and asked.lines[0].startswith("Repay whom")

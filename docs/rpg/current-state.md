@@ -632,7 +632,7 @@ Raised in review on 2026-10-26; none is a work package yet.
   settlement. Fences (by role) buy contraband and stolen goods at 40% of their worth; honest sellers refuse a
   known theft. A person's class sets the coin they ask. New Settings rows Trade margins and Law. New change
   `LawRecorded`. No theft mechanic and no black-market sellers yet.
-  Code review, four agent rounds (2026-12-10), each fixed with tests: coin conservation and the book's
+  Code review, five agent rounds (2026-12-10), each fixed with tests: coin conservation and the book's
   counterparties, a stall's hand and upkeep owed past its coin (covered by its owner, settled at sale, four weeks
   uncovered and the council takes it), stakes' marks net of capital, borrowing, repaying and selling that ask
   rather than assume (intent prompt v15), spoken amounts ("twenty five hundred gold"), and market claims read by
