@@ -35,6 +35,25 @@ def test_three_wolves_each_drop_their_pelt() -> None:
     assert len([line for line in lines if line.startswith("You take Wolf Pelt")]) == 3
 
 
+def test_a_plain_unique_drops_once_in_a_fight() -> None:
+    from app.apps.rpg.rules.combat import fight
+
+    simulation = _aurelia()["simulation_state"]
+    row = {"id": "item:fang", "name": "Alpha Fang", "type": "trophy", "rarity": "unique"}
+    simulation["world_model"]["items"].append({**row, "gear": derived(simulation["world_model"], row)})
+    definition = {"definition_id": "wolf", "loot": [{"item_id": "item:fang", "chance": 1.0}]}
+    original = fight.campaign_creature_definition
+    fight.campaign_creature_definition = lambda simulation, definition_id: definition
+    try:
+        combat = {"encounter_id": "e", "participants": {
+            f"wolf-{index}": {"actor_id": f"wolf-{index}", "side": "enemy", "kind": "beast", "hp": 0,
+                              "name": f"wolf {index}", "level": 1, "definition_id": "wolf"} for index in range(2)}}
+        changes, _ = fight._spoils(simulation, combat)
+    finally:
+        fight.campaign_creature_definition = original
+    assert len([change for change in changes if isinstance(change, c.ItemAdded)]) == 1
+
+
 def test_a_unique_made_already_is_no_sites_reward() -> None:
     from app.apps.rpg.rules.exploration import build_site
 

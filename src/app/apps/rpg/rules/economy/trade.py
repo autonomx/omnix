@@ -391,10 +391,14 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     # A tier is an eighth of the band, so in a narrow band one eighth may change no number: the work goes on to the
     # next place where one changes, as one tier (gear-and-items.md section 4). Nothing changes anywhere (the top of
     # its band, or numbers a running campaign's piece kept above it): refused, and nothing is paid.
-    while (after.get("table") == before.get("table") and after.get("position") is not None
-           and float(after["position"]) < 1.0):
+    def read(piece: Mapping[str, Any]) -> list[tuple[dict[str, int], dict[str, int]]]:
+        """What the hero reads of a piece now and as they grow to its own level: rows below them are past."""
+        return [(gear.row_for(piece, wearer), gear.bonuses_for(piece, wearer))
+                for wearer in range(level, max(level, int(piece.get("level") or 1)) + 1)]
+
+    while read(after) == read(before) and after.get("position") is not None and float(after["position"]) < 1.0:
         after = gear.improved(after, band_of(simulation), wearer_level=level)
-    if after.get("table") == before.get("table"):
+    if read(after) == read(before):
         return TradeOutcome(lines=[f"The {item_name} is as good as that work can make it."],
                             refused=True, kind="refused")
     if int(after.get("tiers") or 0) != tier + 1:

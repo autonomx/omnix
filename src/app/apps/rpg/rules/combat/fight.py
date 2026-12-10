@@ -61,7 +61,7 @@ from app.apps.rpg.rules.combat.stakes import (
     setback,
 )
 from app.apps.rpg.rules.interactions.gear_cards import named
-from app.apps.rpg.rules.interactions.gear_items import make, unmade
+from app.apps.rpg.rules.interactions.gear_items import definition as item_definition, make, unmade
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.survival import attribute_modifier, boost, fatigue_penalty
 from app.apps.rpg.foundation.state import access as _sections
@@ -621,8 +621,8 @@ def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[l
                          fallback={"name": name, "type": _s(item.get("type")) or "misc"}, fields={"source": "loot"})
             if added is None:
                 continue
-            if added.gear.get("unique") is True:
-                dropped.add(item_id)
+            if _d(item_definition(simulation, item_id).get("gear")).get("unique") is True:  # a plain one's snapshot
+                dropped.add(item_id)                                                 # says nothing of it
             changes.append(added)
             # Its rarity when uncommon or better, and what it gives (gear-and-items.md section 9).
             lines.append(f"You take {named(name, added.gear)}{f' x{quantity}' if quantity > 1 else ''} from "

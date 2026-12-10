@@ -146,7 +146,13 @@ def test_a_rarity_claim_is_checked_by_subject() -> None:
     worn_common = ("common knife; iron",)  # what the hero wears, given the check every turn
     assert _unsupported_material("Your legendary knife gleams.", "you strike.", gear_facts=worn_common) == [
         "legendary knife"]
-    assert _unsupported_material("The legendary knife gleams.", "you strike.", gear_facts=worn_common) == [
+    assert _unsupported_material("Your legendary knife's edge gleams.", "you strike.", gear_facts=worn_common) == [
+        "legendary knife"]
+    # What is worn answers for the hero's own: another's knife, or a deed done with one, is not a claim about it.
+    assert _unsupported_material("A keen knife glints on the butcher's block.", "you look.", gear_facts=worn_common) == []
+    assert _unsupported_material("You land a swift dagger strike.", "you strike.", gear_facts=worn_common) == []
+    # A piece the turn's lines speak of answers for any phrase of its kind.
+    assert _unsupported_material("The legendary knife is yours.", "you take iron knife (common knife).") == [
         "legendary knife"]
     told_rare = "you take iron knife (rare knife; quiet: sneak checks +2) from the wolf."
     assert _unsupported_material("Your rare knife, quiet in your hand.", told_rare) == []

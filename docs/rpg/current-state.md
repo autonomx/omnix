@@ -569,7 +569,8 @@ Raised in review on 2026-10-26; none is a work package yet.
   properties, and a narrator claim check for gear's rarity and properties. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
   at least what it fought with. Golden re-recorded (the dagger sells for 4 silver, not 5 copper; the bare
   `iron_dagger` id is no longer grounded as a person). Open: the playthrough suite (not run: too little free memory
-  beside the live speech services), the narration gate on phase 4's lines and claim check, the grid's reach and
+  beside the live speech services), the full narration gate (a 120-turn pilot on Haiku low passed: no failed
+  turn, no material-claim repair; `rpg-narration-gear-pilot-2026-12-10.json`), the grid's reach and
   armour caps (party step D), loot (enemies' loot step).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.

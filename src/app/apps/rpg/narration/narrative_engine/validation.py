@@ -152,6 +152,9 @@ _WORDS = re.compile(r"[a-z][a-z'-]*")
 # A claim qualifies the noun in its own phrase: punctuation between them ("you stay quiet, dagger drawn") or a word
 # that starts another phrase ("a rare sight for your sword") ends it.
 _PHRASE_BREAK = re.compile(r"[,;:.!?()\[\]\"\u2014\u2013]|\s-\s")
+# A gear word before one of these names a deed, not the piece: "a swift dagger strike", "a quiet blade stroke".
+_DEEDS = frozenset({"strike", "strikes", "thrust", "thrusts", "stroke", "strokes", "blow", "blows", "cut", "cuts",
+                    "slash", "slashes", "swing", "swings", "attack", "attacks", "work", "play", "fighter", "fighting"})
 _BETWEEN = frozenset({"a", "an", "the", "your", "his", "her", "their", "its", "my", "of", "and", "but", "or", "is",
                       "was", "are", "were", "to", "in", "on", "at", "with", "from", "for", "as", "you", "it"})
 
@@ -170,23 +173,30 @@ def _gear_facts(evidence_text: str) -> set[tuple[str, str]]:
     return held
 
 
-def _unsupported_gear(text: str, facts_text: str) -> list[str]:
+def _unsupported_gear(text: str, line_facts: str, worn_facts: str = "") -> list[str]:
+    """Gear claims the facts do not hold. What the hero wears answers only for the hero's own ("your keen knife"); a
+    piece the turn's lines speak of answers for any phrase of its kind ("the legendary knife you took")."""
     said: list[str] = []
-    held = _gear_facts(facts_text)
-    known = {kind for _, kind in held}
+    held = _gear_facts(line_facts) | _gear_facts(worn_facts)
+    gained = {kind for _, kind in _gear_facts(line_facts)}
+    worn = {kind for _, kind in _gear_facts(worn_facts)}
     for phrase in _PHRASE_BREAK.split(text.casefold()):
-        words = _WORDS.findall(phrase)
+        words = [word.removesuffix("'s").removesuffix("\u2019s") for word in _WORDS.findall(phrase)]
         for index, word in enumerate(words):
             if word not in _GEAR_CLAIMS:
                 continue
-            noun = ""
-            for later in words[index + 1:index + 4]:  # the word it qualifies: "a rare steel sword"
+            noun, at = "", 0
+            for at, later in enumerate(words[index + 1:index + 4], start=index + 1):  # "a rare steel sword"
                 if later in _GEAR_NOUNS:
                     noun = later
                     break
                 if later in _BETWEEN:
                     break
-            if noun and _GEAR_NOUNS[noun] in known and (word, _GEAR_NOUNS[noun]) not in held:
+            if not noun or (at + 1 < len(words) and words[at + 1] in _DEEDS):  # "a swift dagger strike"
+                continue
+            kind = _GEAR_NOUNS[noun]
+            yours = "your" in words[max(0, index - 3):index]
+            if (kind in gained or yours and kind in worn) and (word, kind) not in held:
                 said.append(f"{word} {noun}")
     return said
 
@@ -194,7 +204,7 @@ def _unsupported_gear(text: str, facts_text: str) -> list[str]:
 def _unsupported_material(text: str, evidence_text: str, *, gear_facts: Sequence[str] = ()) -> list[str]:
     """The rules' facts the prose states and the evidence does not hold; ``gear_facts``, what the hero wears."""
     said: list[str] = _unsupported_gear(
-        text, " ".join([evidence_text, *(f"({' '.join(str(fact).casefold().split())})" for fact in gear_facts)]))
+        text, evidence_text, " ".join(f"({' '.join(str(fact).casefold().split())})" for fact in gear_facts))
     for sentence in _SENTENCE.split(text):
         for clause in _CLAUSE.split(sentence):
             said += _unsupported_amounts(clause, evidence_text, foes=_of_a_foe(clause, sentence, evidence_text))

@@ -134,3 +134,15 @@ def test_a_tier_always_changes_a_number_or_is_not_sold() -> None:
         for row in document["simulation_state"]["player_state"]["inventory_state"]["items"]]
     refused = buy(document["simulation_state"], dagger.item_id, SMITH)
     assert refused.refused and not refused.changes
+
+
+def test_a_tier_changes_what_the_hero_reads_not_only_rows_below_them() -> None:
+    # A level 5 hero's dagger made at level 5: an eighth changes only the rows for levels 3 and 4, which they have
+    # passed; the work goes on until the row they read changes (the second review).
+    document = _document(level=5)
+    dagger = make(document["simulation_state"], "kit:iron-dagger")
+    document, _ = reduce(document, [dagger, c.ItemEquipped(slot="main_hand", item_id=dagger.item_id)])
+    before = _rows(document, "kit:iron-dagger")[0]["gear"]
+    after, lines = _improve(document)
+    (improved,) = [row for row in _rows(after, "kit:iron-dagger") if row["gear"].get("tiers")]
+    assert row_for(improved["gear"], 5) != row_for(before, 5) and "the gain shows" not in lines[0]

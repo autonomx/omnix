@@ -892,8 +892,9 @@ All from code, with no model call:
   weapon, armour, shield, helm, cloak or jewel in its own phrase ("your legendary knife", "a keen blade"; not "you
   stay quiet, dagger drawn"), holds only when the facts give that word to that kind. The facts are the turn's lines
   and, on every turn, those of what the hero wears (the request's `gear_facts`, common pieces too; the writer is not
-  sent them). A claim is checked when the facts speak of that kind: another's sword, when the hero has no blade, is
-  the world's colour. Words of a kind that often mean something else ("band", "plate", "staff") are not read.
+  sent them). What the hero wears answers only for "your" (the hero's own); a piece the turn's lines speak of answers
+  for any phrase of its kind. Another's keen knife, or "a swift dagger strike" (a deed), is not a claim. Words of a
+  kind that often mean something else ("band", "plate", "staff") are not read.
 - **Use** is offered for food and drink, the waterskin, and a used-up thing whose effect works now (not a thrown
   one, before combat's step D).
 - **From the first review:** drops of one kind from several creatures of a fight each drop (only a unique drops
@@ -901,7 +902,12 @@ All from code, with no model call:
   that can change nothing is refused unpaid; a made unique is no site's reward again; the ask card's Give button
   finds a favour held as an instance; a worn piece sold, or a reserve worn with its pool's factor unset (a campaign
   upgraded wearing it), moves the pools (`survival.stale_factors`: the next hour, or the next change to what is
-  worn, sets it); a legacy row keeps its rarity and what it says it does.
+  worn, sets it); a legacy row keeps its rarity and what it says it does. From the second: a tier is weighed by
+  the rows the hero reads now and as they grow, not rows below their level; a plain unique (a trophy) drops once a
+  fight, read from its definition.
+- **The narration pilot** (Haiku low, 120 turns over three worlds, `docs/measurements/rpg-narration-gear-pilot-
+  2026-12-10.json`): no turn failed, no writer answer repaired or refused for a material claim, contradictions 1 of
+  120 (a person asking a price, not gear), correct speaker 96 of 98, near-duplicates 1 of 120.
 
 ## 10. What is stored, and existing campaigns
 
