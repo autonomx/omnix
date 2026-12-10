@@ -260,6 +260,16 @@ else `leader`, else the highest level. Until distance is built, `nearest` is the
 | none down, at least one yielded (the rest fled or yielded) | victory | none |
 | all fled | `enemy_fled` | none |
 
+**Part 2 built (2026-12-10, `rules/combat/nerve.py`):** as above. The triggers are checked right after each blow, the
+hero's included, and after a broken creature's flight, in initiative order; foes tested later in the same cascade
+count those who broke before them (a bandit whose fellow just yielded may test `leader` and `half` at once). A
+person's threshold comes from their fighting rank's tag, a creature's from `morale_threshold` (35 when unset). A
+creature definition's `tactics`, `rank`, `creature_kind`, `leader` and `traits` now come into the fight. A nerve
+test is told from the log ("Pell throws down their weapon and yields.", "The Echo Wolf loses its nerve.", "...turns
+at bay") and shown as a die. A person who surrendered is one of Q-182's yielded, as one beaten to 0 is. The fight
+ends the moment no foe is still fighting: a victory if one fell or yielded, `foe_fled` if all fled. Tests that read a
+fight's experience now make their creatures fearless or switch nerve off, since a lone foe may now flee.
+
 ### 3. Distance: engagement, foe by party member
 
 - **Engagement is pair by pair.** Distance is between one foe and one party member, not between a foe and the whole

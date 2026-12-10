@@ -89,7 +89,7 @@ def one_fight(level: int, members: int, foe: str, seed: int, *, grown: bool) -> 
         document, _ = reduce(document, turn.changes)
         if turn.ended:
             after = _health(document)
-            return {"rounds": count + 1, "won": turn.ended == "victory",
+            return {"rounds": count + 1, "won": turn.ended in {"victory", "foe_fled"}, "ended": turn.ended,
                     "lost": {who: max(0, before[who] - after.get(who, before[who])) for who in before}}
     return {"rounds": MOST_ROUNDS, "won": False, "lost": {}}
 

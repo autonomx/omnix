@@ -42,7 +42,8 @@ def yielded(simulation: Mapping[str, Any]) -> list[str]:
     found = []
     for row in map(_d, _d(combat.get("participants")).values()):
         npc_id = _s(row.get("npc_id"))
-        if (_s(row.get("side")) == "enemy" and _s(row.get("kind")) == "person" and int(row.get("hp") or 0) <= 0
+        if (_s(row.get("side")) == "enemy" and _s(row.get("kind")) == "person"
+                and (int(row.get("hp") or 0) <= 0 or _s(row.get("status")) == "yielded")  # beaten, or surrendered
                 and npc_id and npc_id not in settled and npc_id in people
                 and _d(people.get(npc_id)).get("dead") is not True):
             found.append(npc_id)

@@ -44,7 +44,14 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     kind = safe_str(entry.get("kind"))
     who = _name(combat_state, safe_str(entry.get("actor_id")), subject=True)
     if kind == "foe_flee":
-        return f"{who} breaks away and flees." if entry.get("escaped") else f"{who} tries to flee, but cannot get clear."
+        if entry.get("escaped"):
+            return f"{who} breaks away and flees."
+        return f"{who} tries to flee, but cannot get clear{', and turns at bay' if entry.get('cornered') else ''}."
+    if kind == "nerve":  # a nerve test, as the log has it (combat.md, part 2): never the narrator's own
+        person = safe_str(participant(combat_state, safe_str(entry.get("actor_id"))).get("kind")) == "person"
+        if entry.get("held"):
+            return f"{who} holds {'firm' if person else 'its ground'}."
+        return f"{who} throws down their weapon and yields." if person else f"{who} loses its nerve."
     if kind == "target":  # a foe's tactics turn it on someone new (combat.md, part 1)
         return f"{who} turns on {_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "foe_call":
@@ -115,6 +122,7 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
             lines.append(f"{_name(combat_state, safe_str(combat_result.get('hindered_id')), subject=True)} is hindered.")
     if combat_result.get("hit") is not None:
         lines.append(_blow(combat_state, combat_result))
+    lines.extend(_act(combat_state, safe_dict(entry)) for entry in safe_list(combat_result.get("hero_after")))
     lines.extend(_act(combat_state, safe_dict(attack)) for attack in safe_list(combat_result.get("other_turns")))
     attacks = [
         *safe_list(combat_result.get("earlier_turns")),

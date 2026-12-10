@@ -572,6 +572,8 @@ Raised in review on 2026-10-26; none is a work package yet.
   at 3 rounds or more; it shows foes strike only the hero, which step D (combat depth) is to change.
   Step D, part 1: foes choose whom to strike by their tactics each turn, members act by their role, and one
   guard rule serves both sides (`rules/combat/tactics.py`). Support waits for heals on the companion path.
+  Part 2: foes test their nerve when hurt, when their leader falls or half their side is out; people surrender
+  and creatures flee or are cornered (`rules/combat/nerve.py`).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

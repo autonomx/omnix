@@ -66,6 +66,7 @@ from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_
 from app.apps.rpg.rules.survival import attribute_modifier
 from app.apps.rpg.rules.party.paths import hit_bonus
 from app.apps.rpg.rules.combat.tactics import foe_target, guard_of, member_role, member_target
+from app.apps.rpg.rules.combat import nerve
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -509,7 +510,8 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: st
     behaviour = _s(actor.get("behaviour"))
     hp, most = int(actor.get("hp") or 0), max(1, int(actor.get("max_hp") or 1))
     entry: dict[str, Any] | None = None
-    if behaviour == "flees_when_hurt" and hp < most * FLEE_SHARE and not actor.get("tried_to_flee"):
+    if (behaviour == "flees_when_hurt" and hp < most * nerve.flee_share(actor, FLEE_SHARE)
+            and not actor.get("tried_to_flee")):  # by its rank, else 30% (enemies.md section 8)
         actor["tried_to_flee"] = True
         roll = deterministic_roll(combat_seed(combat, "flee", actor_id), 1, 20)
         bar = 10 + 2 * max([int(participant(combat, ally).get("initiative_bonus") or 0)
@@ -539,10 +541,11 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: st
 
 
 def _settle(combat: dict[str, Any]) -> str:
-    """Whether the fight is over: '' while both sides stand; the foes gone without one falling is no victory."""
+    """Whether the fight is over: '' while both sides stand. No foe still fighting: a victory if one fell or
+    yielded (combat.md, 2: experience only for the creatures down), else the foes fled."""
     if not living_enemy_ids(combat):
-        if not any(_s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) <= 0
-                   for row in _d(combat.get("participants")).values()):
+        foes = [_d(row) for row in _d(combat.get("participants")).values() if _s(_d(row).get("side")) == "enemy"]
+        if not any(int(row.get("hp") or 0) <= 0 or _s(row.get("status")) == "yielded" for row in foes):
             combat.update(active=False, ended_reason="enemy_fled")
             return "foe_fled"
         combat.update(active=False, ended_reason="enemy_side_defeated")
@@ -576,9 +579,16 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
                     if not stunned:
                         blows.append(turned)
                 actor["aim"] = target_id
-        if standing and not stunned and target_id:
+        if standing and not stunned and actor.get("breaking"):  # its nerve broke: it tries to flee (combat.md, 2)
+            blows.append(nerve.flee(combat, actor_id))
+            blows.extend(nerve.tested(combat))
+            ended = _settle(combat)
+            if ended:
+                return blows, ended
+        elif standing and not stunned and target_id:
             acted = _behaves(simulation, combat, actor_id) if _s(actor.get("side")) == "enemy" else None
             blows.append(acted or _strike(simulation, combat, conditions, actor_id, target_id))
+            blows.extend(nerve.tested(combat))  # right after the blow, before the next one acts
             ended = _settle(combat)
             if ended:
                 return blows, ended
@@ -948,6 +958,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                                   sharper=effect.accuracy_bonus, harder=effect.damage_bonus))
             rolls.extend(report.pop("dice", ()))
         report["reason"] = "combat_ability"
+        report["hero_after"] = nerve.tested(combat)
         ended = _settle(combat)
         if not ended:
             _advance(combat)
@@ -971,6 +982,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         report.update(blow, reason=report.get("reason") or ("combat_defeat_resolved" if blow["defeated"]
                                                             else "combat_attack_resolved"))
         rolls.extend(report.pop("dice", ()))
+        report["hero_after"] = nerve.tested(combat)  # the blow may have tested the foes' nerve (combat.md, 2)
         ended = _settle(combat)
         if not ended:
             _advance(combat)
@@ -1056,6 +1068,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     practised, practice_lines = _practice(simulation, action, report)
     changes.extend(practised)
     report["combat_state"] = combat
+    for entry in map(_d, _l(combat.get("combat_log"))[log_start:]):  # each nerve test, as its die shows it (dice.md)
+        if entry.get("kind") == "nerve":
+            rolls.append(die(f"Nerve · {_s(participant(combat, _s(entry.get('actor_id'))).get('name')) or 'a foe'}",
+                             int(entry.get("roll") or 0), bonus=int(entry.get("bonus") or 0),
+                             against=int(entry.get("needed") or 0), against_label="Needed",
+                             result="success" if entry.get("held") else "failure"))
     report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
