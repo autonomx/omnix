@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.interactions import gear, gear_items
+from app.apps.rpg.rules.interactions import gear, gear_items, gear_properties
 
 BARE_HANDS = {"damage_min": 1, "damage_max": 1, "accuracy_bonus": 0, "range": 1}
 _SUMMED = ("armor", "accuracy_bonus", "defense_bonus", "initiative_bonus", "stealth_penalty")
@@ -57,9 +57,13 @@ def gear_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str,
                          gear_items.band_of(simulation))
 
 
-def worn_pieces(simulation: Mapping[str, Any], actor_id: str = "player") -> list[dict[str, Any]]:
-    """Each worn piece: its slot, id, definition, name, kind, handling and the numbers it gives the wearer now."""
+def worn_pieces(simulation: Mapping[str, Any], actor_id: str = "player", *,
+                worn: Mapping[str, str] | None = None) -> list[dict[str, Any]]:
+    """Each worn piece: its slot, id, definition, name, kind, handling and the numbers it gives the wearer now;
+    ``worn``, the slots as a change would leave them, in place of what is worn."""
     items, equipment, level = _store(simulation, actor_id)
+    if worn is not None:
+        equipment = {_s(slot): _s(item) for slot, item in worn.items() if _s(item)}
     by_id = {_key(item): item for item in items}
     pieces = []
     for slot, item_id in equipment.items():
@@ -70,25 +74,50 @@ def worn_pieces(simulation: Mapping[str, Any], actor_id: str = "player") -> list
         pieces.append({"slot": slot, "item_id": item_id, "definition_id": _s(snap.get("definition_id")),
                        "name": _s(item.get("name")), "kind": _s(snap.get("kind")),
                        "handling": [_s(word) for word in _l(snap.get("handling"))],
-                       "stats": gear.row_for(snap, level)})
+                       "stats": gear.row_for(snap, level), "bonuses": gear.bonuses_for(snap, level),
+                       "material": _s(snap.get("material"))})
     return pieces
 
 
-def project_equipment_stats(simulation: Mapping[str, Any], *, actor_id: str = "player") -> dict[str, Any]:
+def project_equipment_stats(simulation: Mapping[str, Any], *, actor_id: str = "player",
+                            worn: Mapping[str, str] | None = None) -> dict[str, Any]:
     """What a wearer's gear adds up to: the weapon's damage, reach and armour piercing (bare hands without one), and
     the sum of every piece's armour, accuracy, defence, initiative and stealth penalty."""
-    pieces = worn_pieces(simulation, actor_id)
+    pieces = worn_pieces(simulation, actor_id, worn=worn)
     weapon = next((piece for piece in pieces if gear.kind_of(piece["kind"]).family == gear.WEAPON), None)
     stats: dict[str, int] = {key: 0 for key in _SUMMED}
     stats.update(BARE_HANDS)
     stats["armor_pierce"] = 0
     if weapon is not None:
         stats.update({key: int(weapon["stats"].get(key, stats[key])) for key in _WEAPON_ONLY})
-    for piece in pieces:
+    checks: dict[str, int] = {}
+    reserve: dict[str, int] = {}
+    for piece in pieces:  # every worn slot adds (section 5's stacking: one piece a slot)
         for key in _SUMMED:
             stats[key] += int(piece["stats"].get(key, 0))
+        for key, value in gear_properties.combat_of(piece["bonuses"]).items():
+            stats[key] = stats.get(key, 0) + value
+        for key, value in gear_properties.checks_of(piece["bonuses"]).items():
+            checks[key] = checks.get(key, 0) + value
+        for key, value in gear_properties.reserve_of(piece["bonuses"]).items():
+            reserve[key] = reserve.get(key, 0) + value
     return {"projected": True, "actor_id": actor_id, "stats": stats, "equipped_items": pieces,
-            "handling": list(weapon["handling"]) if weapon else []}
+            "handling": list(weapon["handling"]) if weapon else [], "checks": checks, "reserve": reserve,
+            "material": weapon["material"] if weapon else ""}
 
 
-__all__ = ["BARE_HANDS", "gear_of", "project_equipment_stats", "worn_pieces"]
+def check_bonus(simulation: Mapping[str, Any], kind: str, actor_id: str = "player") -> tuple[int, list[str]]:
+    """What worn gear adds to a check of ``kind`` (section 5: the sum of the worn slots), and the pieces that add."""
+    pieces = [piece for piece in worn_pieces(simulation, actor_id)
+              if gear_properties.checks_of(piece["bonuses"]).get(kind)]
+    return (sum(gear_properties.checks_of(piece["bonuses"])[kind] for piece in pieces),
+            [piece["name"] for piece in pieces])
+
+
+def reserve(simulation: Mapping[str, Any], actor_id: str = "player", *,
+            worn: Mapping[str, str] | None = None) -> dict[str, int]:
+    """What worn gear adds to each pool's factor, in hundredths (``reserve``, section 5); ``worn`` as above."""
+    return dict(project_equipment_stats(simulation, actor_id=actor_id, worn=worn)["reserve"])
+
+
+__all__ = ["BARE_HANDS", "check_bonus", "gear_of", "project_equipment_stats", "reserve", "worn_pieces"]

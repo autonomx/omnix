@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemPickedUp,
     ItemRemoved,
     ItemUnequipped,
+    MaximumsChanged,
     RegardChanged,
     StateChange,
     WaterskinChanged,
@@ -120,6 +121,23 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "")
     return ItemOutcome(lines=[f"The {name} is not something you can use like that."], refused=True)
 
 
+def _maximums(simulation: Mapping[str, Any], worn_after: Mapping[str, str]) -> list[StateChange]:
+    """``MaximumsChanged`` when what is worn after a change moves a pool's factor (gear-and-items.md section 5: a
+    ``reserve`` put on or taken off); nothing otherwise."""
+    body = survival.body_of(simulation)
+    now, then = survival.factors(body, simulation), survival.factors(body, simulation, worn=worn_after)
+    return [MaximumsChanged(**then)] if then != now else []
+
+
+def _gone(simulation: Mapping[str, Any], item: Mapping[str, Any], quantity: int) -> list[StateChange]:
+    """A worn stack that leaves whole leaves its slot; the pools follow."""
+    if quantity < _count(item):
+        return []
+    worn = _worn(simulation)
+    after = {slot: worn_id for slot, worn_id in worn.items() if worn_id != _id(item)}
+    return _maximums(simulation, after) if after != worn else []
+
+
 def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
               everything: bool = False) -> ItemOutcome:
     item = _find(_pack(simulation), item_id)
@@ -128,7 +146,8 @@ def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | No
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location)],
+    return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location),
+                        *_gone(simulation, item, quantity)],
                        [f"You put down {quantity} {name}; it lies here now." if quantity > 1
                         else f"You put down the {name}; it lies here now."])
 
@@ -159,6 +178,7 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
                                                 definition_id=definition_id_of(item))]
     if warmed:
         changes.append(RegardChanged(npc_id=recipient_id, name=person, delta=warmed, reason=f"gift:{_id(item)}"))
+    changes += _gone(simulation, item, quantity)
     return ItemOutcome(changes, [f"You give {given} to {person}."])
 
 
@@ -209,8 +229,11 @@ def equip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
         put_away = _s(held.get("name")) or _id(held)
         line = (f"You sling your {put_away} to take up the {name}." if slot == "main_hand"
                 else f"You put away the {put_away} to take up the {name}.")
-        return ItemOutcome([ItemUnequipped(slot=other), ItemEquipped(slot=slot, item_id=_id(item))], [line])
-    return ItemOutcome([ItemEquipped(slot=slot, item_id=_id(item))], [f"You {verb} the {name}."])
+        after = {**{key: value for key, value in worn.items() if key != other}, slot: _id(item)}
+        return ItemOutcome([ItemUnequipped(slot=other), ItemEquipped(slot=slot, item_id=_id(item)),
+                            *_maximums(simulation, after)], [line])
+    return ItemOutcome([ItemEquipped(slot=slot, item_id=_id(item)), *_maximums(simulation, {**worn, slot: _id(item)})],
+                       [f"You {verb} the {name}."])
 
 
 def unequip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
@@ -221,7 +244,9 @@ def unequip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
     if not wanted:
         return ItemOutcome(lines=["You are not wearing or wielding anything like that."], refused=True)
     slot = next(slot for slot, worn_id in worn.items() if worn_id == _id(wanted))
-    return ItemOutcome([ItemUnequipped(slot=slot)], [f"You put away the {_s(wanted.get('name')) or _id(wanted)}."])
+    after = {key: value for key, value in worn.items() if key != slot}
+    return ItemOutcome([ItemUnequipped(slot=slot), *_maximums(simulation, after)],
+                       [f"You put away the {_s(wanted.get('name')) or _id(wanted)}."])
 
 
 def is_worn(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:

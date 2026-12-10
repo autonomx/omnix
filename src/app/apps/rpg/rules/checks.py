@@ -96,6 +96,17 @@ def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
     return rank + modifier + situation, skill
 
 
+def _worn(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]]:
+    """What worn gear adds to the check (gear-and-items.md section 5: the sum of the worn slots' properties) and the
+    pieces that help; a sneak loses what heavier armour costs it (its kind's stealth penalty)."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, project_equipment_stats
+
+    worn, pieces = check_bonus(simulation, kind)
+    if kind == "sneak":
+        worn -= int(project_equipment_stats(simulation)["stats"].get("stealth_penalty") or 0)
+    return worn, pieces
+
+
 def _retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str) -> bool:
     tick = int(simulation.get("tick") or 0)
     return any(_s(_d(row).get("kind")) == kind and _s(_d(row).get("target_id")) == target_id
@@ -188,6 +199,8 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     difficulty = (worth + (RETRY_PENALTY if _retried(simulation, kind, target_id, here) else 0)
                   + check_shift(simulation))  # the campaign's check difficulty (settings.md)
     bonus, skill = _bonus(simulation, kind, target_kind, target_id)
+    worn, pieces = _worn(simulation, kind)
+    bonus += worn
     natural = deterministic_roll(f"check.{kind}.{target_id or here}.{turn_key}", 1, 20)
     total = natural + bonus
     margin = total - difficulty
@@ -196,6 +209,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     roll_line = (f"You try to {kind.replace('_', ' ')}"
                  + (f" ({_name(record, target_id)})" if target_id else "")
+                 + (f", with your {' and '.join(pieces)}" if pieces else "")
                  + f": d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
                    f"{words[band]}.")
     if band in {"strong", "success"}:  # a success is practice, and earns the hero experience (ability-trees.md)

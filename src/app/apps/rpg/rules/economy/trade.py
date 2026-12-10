@@ -446,7 +446,8 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "") -
     own = next((offer for offer in _offers(simulation, shop) if _s(offer.get("label")).casefold() == name.casefold()), {})
     fraction = float(_d(shop.get("buys")).get("price_fraction") or 0.5)
     paid = max(1, int((copper(_d(own.get("price"))) if own else value_of(simulation, item)) * fraction))
-    cheapest = cheapest_offer(simulation, definition_id)
+    # Trade goods (kind ``goods``, world-economy.md) are priced by their market, not by this cap.
+    cheapest = None if _s(_d(item.get("gear")).get("kind")) == "goods" else cheapest_offer(simulation, definition_id)
     if cheapest is not None:
         paid = max(1, min(paid, int(cheapest * fraction)))
     return TradeOutcome(changes=[

@@ -99,6 +99,9 @@ _KINDS: tuple[Kind, ...] = (
     Kind("bomb", USED_UP, words=("bomb", "grenade", "flask of oil")),
     # No mechanics.
     Kind("quest", PLAIN), Kind("material", PLAIN), Kind("trophy", PLAIN), Kind("curio", PLAIN),
+    # Trade goods (world-economy.md): reserved, only by an authored kind; no numbers. A made seller's plain goods (the
+    # type ``goods``) stay curios (Q-29). A definition may carry ``goods_group``, kept as written.
+    Kind("goods", PLAIN),
 )
 KINDS: dict[str, Kind] = {kind.name: kind for kind in _KINDS}
 
@@ -337,11 +340,11 @@ def round_half_up(value: float) -> int:
 # --- Numbers ---------------------------------------------------------------------------------------------------------
 
 BandOf = Callable[[int, str], Any]  # (level, slot) -> the slot's ItemBudget at that level
-COMBAT_BONUS_BASE = 1  # a combat bonus is at most 1 + level // 4 (``inventions._item``'s cap)
-
-
 def combat_bonus_most(level: int) -> int:
-    return COMBAT_BONUS_BASE + max(1, int(level)) // 4
+    """The combat bonus band's top at ``level`` (``rules/budgets.bonus_most``; ``inventions._item``'s cap too)."""
+    from app.apps.rpg.rules.budgets import bonus_most
+
+    return bonus_most(level, "combat")
 
 
 def numbers(kind_name: str, level: int, place: float, band_of: BandOf) -> dict[str, int]:
@@ -420,13 +423,17 @@ def _greater(row: Mapping[str, int], floor: Mapping[str, int]) -> dict[str, int]
 
 
 def progression(kind_name: str, level: int, place: float, band_of: BandOf, *,
-                authored: Mapping[str, int] | None = None, floor: Mapping[str, int] | None = None
-                ) -> list[dict[str, Any]]:
+                authored: Mapping[str, int] | None = None, floor: Mapping[str, int] | None = None,
+                properties: Iterable[str] = ()) -> list[dict[str, Any]]:
     """The progression table (section 4, Q-213): for each wearer level from 1 to the item's, its numbers at that
     level, at the same place; equal rows kept as one band of levels. An authored item's rows are the lesser of these
     and its own numbers, the last its own; ``floor`` raises every row to at least it (the upgrade: no piece is
-    weaker than it was)."""
+    weaker than it was). A row holds its properties' strengths for that level (``bonuses``, section 5)."""
+    from app.apps.rpg.rules.interactions import gear_properties
+
     level = max(1, int(level))
+    props = tuple(properties)
+    steps = gear_properties.steps_of(place)
     rows: list[dict[str, Any]] = []
     for wearer in range(1, level + 1):
         stats = numbers(kind_name, wearer, place, band_of)
@@ -434,25 +441,34 @@ def progression(kind_name: str, level: int, place: float, band_of: BandOf, *,
             stats = {**stats, **authored} if wearer == level else _lesser(stats, authored)
         if floor:
             stats = _greater(stats, floor)
-        if rows and rows[-1]["stats"] == stats:
+        bonuses = gear_properties.strengths(props, kind_name, wearer, steps) if props else {}
+        if rows and rows[-1]["stats"] == stats and rows[-1].get("bonuses", {}) == bonuses:
             rows[-1]["to"] = wearer
         else:
-            rows.append({"from": wearer, "to": wearer, "stats": stats})
+            rows.append({"from": wearer, "to": wearer, "stats": stats, **({"bonuses": bonuses} if bonuses else {})})
     return rows
 
 
 def row_for(gear: Mapping[str, Any], wearer_level: int) -> dict[str, int]:
     """The numbers a piece fights with for a wearer of ``wearer_level``: its table's row for that level (the last row
     above the item's own level). Nothing else is read."""
+    return {str(key): int(value) for key, value in dict(_row(gear, wearer_level).get("stats") or {}).items()}
+
+
+def bonuses_for(gear: Mapping[str, Any], wearer_level: int) -> dict[str, int]:
+    """Its properties' strengths for a wearer of ``wearer_level``, from the same row (section 5)."""
+    return {str(key): int(value) for key, value in dict(_row(gear, wearer_level).get("bonuses") or {}).items()}
+
+
+def _row(gear: Mapping[str, Any], wearer_level: int) -> Mapping[str, Any]:
     rows = [row for row in gear.get("table") or () if isinstance(row, Mapping)]
     if not rows:
         return {}
     level = max(1, int(wearer_level))
     for row in rows:
         if int(row.get("from") or 1) <= level <= int(row.get("to") or 1):
-            return {str(key): int(value) for key, value in dict(row.get("stats") or {}).items()}
-    last = rows[-1] if level > int(rows[-1].get("to") or 1) else rows[0]
-    return {str(key): int(value) for key, value in dict(last.get("stats") or {}).items()}
+            return row
+    return rows[-1] if level > int(rows[-1].get("to") or 1) else rows[0]
 
 
 # --- Value -----------------------------------------------------------------------------------------------------------
@@ -502,6 +518,8 @@ class Made:
     floor: Mapping[str, int] = field(default_factory=dict)
     refillable: bool = False
     table: tuple[Mapping[str, Any], ...] = ()  # a legacy row's one-row table, kept as it is
+    properties: tuple[str, ...] = ()  # its definition's (section 5), ``unique`` among them for a unique piece
+    material: str = ""  # a weapon's, for what resists it
 
 
 def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
@@ -521,7 +539,8 @@ def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
             table = [dict(row) for row in made.table]
         else:
             authored, _ = clamp_authored(kind.name, level, made.authored, band_of)
-            table = progression(kind.name, level, place, band_of, authored=authored, floor=made.floor)
+            table = progression(kind.name, level, place, band_of, authored=authored, floor=made.floor,
+                                properties=made.properties)
         out.update(level=level, slot=kind.slot, handling=list(kind.handling), table=table, position=place,
                    offset=kind.offset, tiers=int(made.tiers),
                    value=made.paid or made.price or value_at(kind.slot, level, place, band_of))
@@ -531,6 +550,10 @@ def snapshot(made: Made, band_of: BandOf) -> dict[str, Any]:
             out["floor"] = dict(made.floor)
         if made.plus:
             out["plus"] = int(made.plus)
+        if made.properties:
+            out["properties"] = list(made.properties)
+        if made.material:
+            out["material"] = made.material
     if made.unique:
         out["unique"] = True
     out["fingerprint"] = fingerprint(out)
@@ -557,7 +580,8 @@ def improved(gear: Mapping[str, Any], band_of: BandOf, *, wearer_level: int) -> 
             out["authored"] = authored
         out.update(position=place, tiers=tiers,
                    table=progression(kind.name, level, place, band_of, authored=authored or None,
-                                     floor=dict(gear.get("floor") or {})))
+                                     floor=dict(gear.get("floor") or {}),
+                                     properties=[str(prop) for prop in gear.get("properties") or ()]))
     else:
         budget = band_of(wearer_level, kind.slot)
         damage, armour = getattr(budget, "damage_max", None), getattr(budget, "armor", None)
@@ -582,7 +606,7 @@ def is_gear(row: Mapping[str, Any]) -> bool:
 
 
 __all__ = ["BODY", "CLOAK", "Classified", "HANDLING", "HELM", "JEWEL", "KINDS", "Kind", "MAX_TIERS", "Made", "PLAIN",
-           "RARITIES", "RARITY_LEVEL", "SHIELD", "SLOT_NAMES", "TOOL", "USED_UP", "WEAPON", "classify",
+           "RARITIES", "RARITY_LEVEL", "SHIELD", "SLOT_NAMES", "TOOL", "USED_UP", "WEAPON", "bonuses_for", "classify",
            "clamp_authored", "combat_bonus_most", "fingerprint", "improved", "instance_id", "is_gear", "kind_of",
            "numbers", "own_level", "plain", "plus_of", "position", "progression", "rarity_of", "round_half_up",
            "row_for", "slot_of", "snapshot", "tokens", "used_up", "value_at"]

@@ -701,6 +701,28 @@ One rule for every bonus, in fights and in checks. A bonus has three kinds of so
 The sources add. Within a kind of source, only the best counts. Lockpicks (+2), a rare set of lockpicks (+3) and a
 ring with `check:pick_lock` (+2) give +3 from tools and +2 worn, so +5.
 
+### As built (phase 2, 2026-12-10)
+
+Where the text above left a choice, the build made it this way (`rules/interactions/gear_properties.py`):
+
+- **A material is not counted** against the rarity's count: it is what a weapon is, like `unique`. A weapon takes
+  the first material its words name (the world's `item_materials` first), or the author's (`equipment.material` or a
+  `material:<name>` property), at any rarity.
+- **A legendary that is not unique** takes two bonus properties. Only a unique one spends one of its two on `unique`.
+- **A world's own words** (`item_types`, `item_words`, `item_rarities`, `property_words`, `item_materials`) are read
+  from the canon's `gear_words` and kept in the world model. Aurelia's bundle writes none yet: its materials come
+  from its gear's authored `equipment.material`.
+- **Heavier armour's stealth** (medium −1, heavy −2) is taken from a `sneak` check, beside the worn bonuses. The
+  check's line names the pieces that help ("with your Cloak of the Owl").
+- **World Forge findings:** `item_property_refused:<item>:<property>` for an authored property the kind may not carry,
+  and `play_section_unique_offered:economy:<item>` for a unique in an offer. Either keeps a world from publishing.
+- **`MaximumsChanged`** follows an equip, an unequip, or a worn stack dropped or given away whole, when the worn
+  `reserve` changes. An upgrade tier never moves `reserve`, so it emits none.
+- **Deferred:** the grid's melee reach and the armour caps wait for combat's step D.
+- **The kind `goods` is reserved** for world-economy.md's trade goods. It is reached only by an authored kind, has no
+  numbers, and is exempt from the cheapest-offer cap on selling, since its market prices it. A definition may carry
+  `goods_group`. The type `goods` (a made seller's plain goods) still reads as a curio (Q-29).
+
 ### Unique, per campaign
 
 - **One per campaign.** A `unique` definition has at most one instance per campaign, of quantity 1. A second campaign

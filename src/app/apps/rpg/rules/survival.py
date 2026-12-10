@@ -275,10 +275,18 @@ def rest_relief(simulation: Mapping[str, Any], fatigue: int) -> int:
     return fatigue // 2 if deprived(simulation) else fatigue
 
 
-def factors(survival: Mapping[str, Any]) -> dict[str, int]:
-    """Each pool's factor in hundredths: worn Constitution takes a share, effects add (needs.md)."""
+def factors(survival: Mapping[str, Any], simulation: Mapping[str, Any], *,
+            worn: Mapping[str, str] | None = None) -> dict[str, int]:
+    """Each pool's factor in hundredths: worn Constitution takes a share, effects add (needs.md), and so does the worn
+    gear's ``reserve`` (gear-and-items.md section 5), read from ``simulation``, which every caller passes (``worn``:
+    the slots as an equip or a removal would leave them)."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import reserve
+
     lost = worn_points(survival).get("constitution", 0)
     added: dict[str, int] = {"hp": 0, "stamina": 0, "mana": 0}
+    for pool, share in reserve(simulation, worn=worn).items():
+        if pool in added:
+            added[pool] += int(share)
     for row in survival.get("effects") or ():
         for pool, share in EFFECTS.get(_safe_dict(row).get("kind"), {}).get("maximums", {}).items():
             added[pool] += int(share)
@@ -469,8 +477,8 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     ended = [row["kind"] for row in effects if row["expires_at"] <= now + ran]
     changes.extend(EffectEnded(kind=kind) for kind in ended)
     kept = [row for row in effects if row["kind"] not in ended]
-    was_factors = factors(survival)
-    now_factors = factors({"worn": worn, "effects": kept})
+    was_factors = factors(survival, simulation)
+    now_factors = factors({"worn": worn, "effects": kept}, simulation)
     if now_factors != was_factors:
         changes.append(MaximumsChanged(**now_factors))
     return Elapsed(changes, ran, stopped, died)
@@ -496,8 +504,8 @@ def effect_gained(simulation: Mapping[str, Any], kind: str, *, now: int) -> list
     effects = [row for row in effects if row["kind"] != kind]
     row = {"kind": kind, "expires_at": now + int(EFFECTS[kind]["minutes"])}
     changes.append(EffectGained(**row))
-    new = factors({"worn": survival["worn"], "effects": [*effects, row]})
-    if new != factors(survival):
+    new = factors({"worn": survival["worn"], "effects": [*effects, row]}, simulation)
+    if new != factors(survival, simulation):
         changes.append(MaximumsChanged(**new))
     return changes
 

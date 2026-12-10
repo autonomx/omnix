@@ -451,6 +451,11 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             for item in lore_rows(canon, "items")  # as authored, else the lore's (a world written as lore)
             if clean_text(item.get("id"))
         ],
+        # The world's own words for its items (gear-and-items.md section 2 and 5): type words, name words, rarity
+        # words, property words and materials, as its bundle writes them.
+        **({"gear_words": {key: value for key, value in _mapping(canon.get("gear_words")).items()
+                           if key in {"item_types", "item_words", "item_rarities", "property_words", "item_materials"}}}
+           if _mapping(canon.get("gear_words")) else {}),
         # The world's groups (its factions, unions, networks), by what the world says of them, for a question about
         # one ("what is the union?": the intent gate found none named in a world written as lore).
         # A group's leader (a person's id) is the story threads' to guard and to judge: naming them before the force

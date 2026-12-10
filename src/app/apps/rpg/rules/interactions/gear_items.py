@@ -37,15 +37,20 @@ def _world(holder: Mapping[str, Any]) -> dict[str, Any]:
     return _d(world) if isinstance(world, Mapping) else _d(holder)
 
 
-def words_of(world: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    """A world's own type, name and rarity words (``item_types``, ``item_words``, ``item_rarities``)."""
+def words_of(world: Mapping[str, Any]) -> dict[str, Any]:
+    """A world's own type, name, rarity and property words and its materials (``item_types``, ``item_words``,
+    ``item_rarities``, ``property_words``, ``item_materials``), as its world model's ``gear_words`` holds them."""
     words = _d(world.get("gear_words"))
     return {"types": _d(words.get("item_types")), "words": _d(words.get("item_words")),
-            "rarities": _d(words.get("item_rarities"))}
+            "rarities": _d(words.get("item_rarities")), "properties": _d(words.get("property_words")),
+            "materials": [_s(name) for name in _l(words.get("item_materials")) if _s(name)]}
 
 
 def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
-    """A definition's kind, rarity, whether it is unique, its own level and its slot, read once (section 10)."""
+    """A definition's kind, rarity, whether it is unique, its own level, its properties (each with where it came
+    from) and its material, read once (sections 5 and 10)."""
+    from app.apps.rpg.rules.interactions import gear_properties
+
     words = words_of(world)
     equipment = _d(row.get("equipment"))
     found = gear.classify(_s(row.get("name")), type_word=_s(row.get("type") or row.get("category")),
@@ -54,12 +59,31 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     rarity, unique, _ = gear.rarity_of(_s(row.get("rarity")), words["rarities"])
     unique = unique or "unique" in {_s(word).casefold() for word in _l(row.get("properties"))}
     authored_level = row.get("level")
-    out = {"kind": found.kind, "rarity": rarity, "level": gear.own_level(rarity, authored_level)}
+    out: dict[str, Any] = {"kind": found.kind, "rarity": rarity, "level": gear.own_level(rarity, authored_level)}
     if unique:
         out["unique"] = True
     if isinstance(authored_level, int) and not isinstance(authored_level, bool) and authored_level >= 1:
         out["authored_level"] = min(30, authored_level)
+    authored = [_s(word) for word in _l(row.get("properties")) if _s(word)]
+    if _s(equipment.get("material")):
+        authored.append(f"material:{_s(equipment.get('material')).casefold()}")
+    props = gear_properties.derive(
+        kind=found.kind, rarity=rarity, unique=unique, name=_s(row.get("name")),
+        effect=_s(row.get("effect") or row.get("description")), authored=authored, span=found.span,
+        world_words=words["properties"], materials=words["materials"],
+        seed=f"{_s(row.get('id'))}:{_s(row.get('name')).casefold()}")
+    if props.properties:
+        out["properties"] = [{"name": name, "from": source} for name, source in props.properties]
+    if props.material:
+        out["material"] = props.material
+    if props.dropped:
+        out["dropped"] = list(props.dropped)
     return out
+
+
+def properties_of(derived_row: Mapping[str, Any]) -> tuple[str, ...]:
+    """A definition's property names, as derived."""
+    return tuple(_s(_d(prop).get("name")) for prop in _l(derived_row.get("properties")) if _s(_d(prop).get("name")))
 
 
 def with_gear(world: Mapping[str, Any], engine_definitions: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, Any]:
@@ -122,7 +146,8 @@ def made_from(row: Mapping[str, Any], *, level: int = 0, paid: int = 0, tiers: i
         unique=derived_row.get("unique") is True, level=max(1, at), plus=gear.plus_of(_s(row.get("name"))),
         tiers=tiers, authored=_d(_d(row.get("equipment")).get("stats")),
         price=copper_of(row.get("price") or row.get("price_copper")), paid=max(0, int(paid)),
-        floor=dict(floor or {}), refillable=row.get("refillable") is True, table=tuple(table))
+        floor=dict(floor or {}), refillable=row.get("refillable") is True, table=tuple(table),
+        properties=properties_of(derived_row), material=_s(derived_row.get("material")))
 
 
 def instance_row(holder: Mapping[str, Any], row: Mapping[str, Any], *, quantity: int = 1, level: int = 0,

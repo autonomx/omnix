@@ -386,12 +386,14 @@ def _guard_of(combat: Mapping[str, Any], target_id: str) -> str:
 
 
 def _weapon_material(simulation: Mapping[str, Any]) -> str:
-    """What the hero's weapon is made of, as its author says (``equipment.material``), for what resists it."""
+    """What the hero's weapon is made of (its snapshot's ``material``, gear-and-items.md section 5; else as its author
+    wrote it, ``equipment.material``), for what resists it."""
     player = _player(simulation)
     store = _d(_sections.inventory_state_of(player))
     worn = _s(_d(store.get("equipment")).get("main_hand"))
     item = next((_d(row) for row in _l(store.get("items")) if _s(_d(row).get("item_id")) == worn and worn), {})
-    return _s(_d(item.get("equipment")).get("material") or _d(item.get("fields")).get("material")).casefold()
+    return _s(_d(item.get("gear")).get("material") or _d(item.get("equipment")).get("material")
+              or _d(item.get("fields")).get("material")).casefold()
 
 
 def _phase(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str) -> None:
