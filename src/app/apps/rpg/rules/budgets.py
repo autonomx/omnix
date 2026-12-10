@@ -99,9 +99,10 @@ def derived(level: int) -> LevelBudget:
                        danger=Band(low=0, high=round(35 * level + 40)))
 
 
-# The bonus band (gear-and-items.md section 4): the most any one bonus from gear, a property or a boost adds at a
-# level, to a combat stat (accuracy, defence, initiative) or to a check. Fixed, not authored: a world's table does
-# not move it.
+# The bonus band (gear-and-items.md section 4): the most any one bonus from a property or an authored block adds at
+# a level, to a combat stat (accuracy, defence, initiative) or to a check. A kind's own numbers (a shield's defence,
+# section 2) and a boost's amount (section 8's table) are their own. Fixed, not authored: a world's table does not
+# move it.
 BONUS_BASE = {"combat": 1, "checks": 2}
 
 

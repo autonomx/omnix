@@ -614,14 +614,15 @@ def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[l
             item = _d(items.get(item_id))
             name = _s(item.get("name")) or item_id
             quantity = max(1, int(drop.get("quantity") or 1))
-            if not unmade(simulation, item_id) or item_id in dropped:  # a unique drops once (gear-and-items.md)
-                continue
+            if not unmade(simulation, item_id) or item_id in dropped:  # a unique drops once (gear-and-items.md);
+                continue                                                # other drops stack, one a creature
             # Made at the creature's level, else the hero's (gear-and-items.md section 3).
             added = make(simulation, item_id, quantity=quantity, level=int(row.get("level") or 0),
                          fallback={"name": name, "type": _s(item.get("type")) or "misc"}, fields={"source": "loot"})
             if added is None:
                 continue
-            dropped.add(item_id)
+            if added.gear.get("unique") is True:
+                dropped.add(item_id)
             changes.append(added)
             # Its rarity when uncommon or better, and what it gives (gear-and-items.md section 9).
             lines.append(f"You take {named(name, added.gear)}{f' x{quantity}' if quantity > 1 else ''} from "

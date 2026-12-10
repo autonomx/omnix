@@ -113,13 +113,15 @@ def _properties(snap: Mapping[str, Any], level: int, full_level: int) -> list[di
     return rows
 
 
-def told(snap: Mapping[str, Any]) -> str:
+def told(snap: Mapping[str, Any], *, always: bool = False) -> str:
     """The facts a line gives the narrator about an item (section 9): its rarity and kind, each property and what it
-    gives, its material, its use. Empty for a common thing with nothing more to say, and for plain things."""
+    gives, its material, its use. Empty for plain things, and for a common thing with nothing more to say unless
+    ``always`` (the facts the narrator's claims are checked against)."""
     kind_name = _s(snap.get("kind"))
     kind = gear.kind_of(kind_name)
-    rarity = _s(snap.get("rarity"))
-    if not kind_name or kind.family == gear.PLAIN or rarity not in TOLD_RARITIES and not _l(snap.get("properties")):
+    rarity = _s(snap.get("rarity")) or "common"
+    if not kind_name or kind.family == gear.PLAIN or (
+            not always and rarity not in TOLD_RARITIES and not _l(snap.get("properties"))):
         return ""
     level = int(snap.get("level") or 1)
     parts = [f"{rarity} {kind_name.replace('_', ' ')}".strip()]
@@ -137,6 +139,15 @@ def named(name: str, snap: Mapping[str, Any]) -> str:
     """An item's name with its facts in brackets when it has any: "Steel Sword (rare sword; keen: accuracy +1)"."""
     facts = told(snap)
     return f"{name} ({facts})" if facts else name
+
+
+def worn_facts(simulation: Mapping[str, Any]) -> list[str]:
+    """The facts of each piece the hero wears, common ones too: what the narrator's claims about the hero's gear are
+    checked against on any turn (Q-14, by subject), not only one that loots, buys or puts on a piece."""
+    store = {_s(row.get("item_id") or row.get("id")): row for row in _l(_d(_sections.inventory_state_of(
+        _d(_sections.player_state_of(simulation)))).get("items")) if isinstance(row, Mapping)}
+    return [facts for piece in worn_pieces(simulation)
+            if (facts := told(gear_of(simulation, store.get(piece["item_id"], {})), always=True))]
 
 
 # --- Comparison ------------------------------------------------------------------------------------------------------
@@ -330,4 +341,4 @@ def _clock(simulation: Mapping[str, Any]) -> int:
 
 
 __all__ = ["HANDLING_WORDS", "STAT_WORDS", "TOLD_RARITIES", "card", "compare", "named", "numbers_text", "property_text",
-           "sheet", "signed", "told", "use_text"]
+           "sheet", "signed", "told", "use_text", "worn_facts"]

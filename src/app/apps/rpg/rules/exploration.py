@@ -130,7 +130,7 @@ def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapp
         hazard = rng.choice(_HAZARDS) if not last and rng.random() < HAZARD_SHARE else None
         built.append({"id": room_id, "name": _s(room.get("name"))[:120] or _ROOM_NAMES[index],
                       "description": _s(room.get("description"))[:600], "from": built[-1]["id"] if built else site_id,
-                      "creature_id": creature, **({"loot_item_id": reward_item_id} if last and reward_item_id else {}),
+                      "creature_id": creature, **({"loot_item_id": reward_item_id} if last and reward else {}),  # a made unique: none
                       **({"loot": reward} if last and reward else {}),
                       **({"hazard": {"check": hazard[0], "difficulty": 10 + level, "told": hazard[1], "passed": hazard[2],
                                      "failed": hazard[3], "damage": 2 + level}} if hazard else {}),

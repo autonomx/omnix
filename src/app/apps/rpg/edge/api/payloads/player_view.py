@@ -98,6 +98,7 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     from app.apps.rpg.rules.dialogue import asks as asking
     from app.apps.rpg.rules.dialogue.disposition import conversation_ended
     from app.apps.rpg.rules.economy.trade import carried, coins, purse
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
     closed = conversation_ended(simulation, npc_id)
     rows = []
@@ -119,10 +120,15 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
             favour = ways.get("favour") if isinstance(ways.get("favour"), Mapping) else {}
             if favour.get("name"):  # a favour (version 2): the Give button when the hero carries it
                 ask["bring"] = str(favour["name"])
-                if str(favour.get("item") or "") in carried(simulation):
+                # Held by its definition: a piece of gear or a used-up thing is an instance (``item:x@2~fp``), and the
+                # button gives that row (gear-and-items.md section 3).
+                held = next((row_id for row_id, held_row in carried(simulation).items()
+                             if row_id == str(favour.get("item") or "")
+                             or definition_id_of(held_row) == str(favour.get("item") or "")), "")
+                if held:
                     ask["give_command"] = (f"I give the {favour['name']} to "
                                            f"{asking.person_name(simulation, npc_id) or 'them'}")
-                    ask["give_card"] = {"family": "give", "target_id": str(favour["item"]), "second_target_id": npc_id}
+                    ask["give_card"] = {"family": "give", "target_id": held, "second_target_id": npc_id}
             checks = ways.get("checks") if isinstance(ways.get("checks"), Mapping) else {}
             if closed:  # a failed threat: no check on them today, though paying, buying and giving still work
                 ask["no_talk"] = "They won't hear another word from you today."

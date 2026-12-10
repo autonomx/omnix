@@ -188,7 +188,7 @@ def _maximums(simulation: Mapping[str, Any], worn_after: Mapping[str, str]) -> l
     ``reserve`` put on or taken off); nothing otherwise."""
     body = survival.body_of(simulation)
     now, then = survival.factors(body, simulation), survival.factors(body, simulation, worn=worn_after)
-    return [MaximumsChanged(**then)] if then != now else []
+    return [MaximumsChanged(**then)] if then != now or survival.stale_factors(then, simulation) else []
 
 
 def _gone(simulation: Mapping[str, Any], item: Mapping[str, Any], quantity: int) -> list[StateChange]:
@@ -198,6 +198,9 @@ def _gone(simulation: Mapping[str, Any], item: Mapping[str, Any], quantity: int)
     worn = _worn(simulation)
     after = {slot: worn_id for slot, worn_id in worn.items() if worn_id != _id(item)}
     return _maximums(simulation, after) if after != worn else []
+
+
+pools_after_leaving = _gone  # a worn piece sold (the trade rule): its slot empties and the pools follow
 
 
 def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
@@ -335,5 +338,5 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     return (*usable, *wearable, "drop", "sell")
 
 
-__all__ = ["ItemOutcome", "drop_item", "equip_item", "is_worn", "pack_actions", "pick_up", "unequip_item", "use_item",
-           "use_of"]
+__all__ = ["ItemOutcome", "drop_item", "equip_item", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
+           "unequip_item", "use_item", "use_of"]

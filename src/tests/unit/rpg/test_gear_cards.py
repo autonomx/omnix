@@ -143,16 +143,33 @@ def test_equipping_tells_the_narrator_what_a_piece_gives() -> None:
 
 
 def test_a_rarity_claim_is_checked_by_subject() -> None:
-    told_common = "you take iron knife from the wolf."
-    assert _unsupported_material("Your legendary knife gleams.", told_common) == ["legendary knife"]
-    assert _unsupported_material("The legendary knife gleams.", told_common) == ["legendary knife"]  # a knife spoken of
+    worn_common = ("common knife; iron",)  # what the hero wears, given the check every turn
+    assert _unsupported_material("Your legendary knife gleams.", "you strike.", gear_facts=worn_common) == [
+        "legendary knife"]
+    assert _unsupported_material("The legendary knife gleams.", "you strike.", gear_facts=worn_common) == [
+        "legendary knife"]
     told_rare = "you take iron knife (rare knife; quiet: sneak checks +2) from the wolf."
     assert _unsupported_material("Your rare knife, quiet in your hand.", told_rare) == []
     assert _unsupported_material("A quiet knife, rare and fine.", told_rare) == []
     assert _unsupported_material("Your keen knife.", told_rare) == ["keen knife"]  # a property it lacks
-    # Another's gear in a scene that speaks of none of that kind is the world's colour; "rare sight" claims nothing.
-    assert _unsupported_material("The captain wears a rare sword.", told_common) == []
+    # Another's gear, when nothing the hero has or gained is of that kind, is the world's colour; "rare sight" and
+    # "quiet, dagger drawn" claim nothing of a piece.
+    assert _unsupported_material("The captain wears a rare sword.", "you strike.", gear_facts=worn_common) == []
     assert _unsupported_material("A rare sight: your sword gleams.", "the sword (common blade).") == []
+    assert _unsupported_material("You stay quiet, dagger drawn.", "you strike.", gear_facts=worn_common) == []
+
+
+def test_true_claims_about_what_the_hero_wears_pass_on_any_turn() -> None:
+    worn = ("legendary blade; unique; keen: accuracy +2", "rare cloak; quiet: sneak checks +3")
+    said = "You raise your legendary blade. Wrapped in your quiet cloak, you slip by."
+    assert _unsupported_material(said, "you strike the wolf with your ashen oathblade.", gear_facts=worn) == []
+    assert _unsupported_material("Your swift blade flashes.", "you strike.", gear_facts=worn) == ["swift blade"]
+
+
+def test_the_check_is_given_the_facts_of_what_is_worn() -> None:
+    from app.apps.rpg.rules.interactions.gear_cards import worn_facts
+
+    assert worn_facts(_aurelia()["simulation_state"]) == ["common cloak", "common knife; iron"]
 
 
 def test_the_player_view_carries_cards_and_the_sheet() -> None:

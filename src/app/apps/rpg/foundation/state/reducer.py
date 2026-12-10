@@ -1326,7 +1326,10 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
             item = next((dict(row) for row in writer.get(_WORLD + ("items",)) or ()
                          if isinstance(row, dict) and row.get("id") == loot), None)
             instance = room.get("loot") if isinstance(room.get("loot"), dict) else None
-            if item is not None or instance:  # the site's reward, where its last room is: the instance the rule made
+            unique = item is not None and isinstance(item.get("gear"), dict) and item["gear"].get("unique") is True
+            # The site's reward, where its last room is: the instance the rule made; a bare row only for an older
+            # rule's room, never for a unique (made once, gear-and-items.md section 5).
+            if instance or item is not None and not unique:
                 ground = _ground(writer, str(room["id"]))
                 _put(ground, dict(instance) if instance else {
                     "item_id": loot, "name": str(item.get("name") or loot), "quantity": 1,

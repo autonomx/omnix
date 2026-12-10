@@ -318,6 +318,16 @@ def rest_relief(simulation: Mapping[str, Any], fatigue: int) -> int:
     return fatigue // 2 if deprived(simulation) else fatigue
 
 
+def stale_factors(target: Mapping[str, int], simulation: Mapping[str, Any]) -> bool:
+    """Whether a stored pool's factor differs from ``target``: worn gear's ``reserve`` that no change has yet set (a
+    piece sold while worn, a campaign upgraded wearing a ring of reserve) is set by the next change that looks."""
+    from app.apps.rpg.foundation.state import access as _sections
+
+    resources = _safe_dict(_safe_dict(_sections.player_state_of(simulation)).get("resources"))
+    return any(int(_safe_dict(resources[pool]).get("factor") or 100) != int(target.get(pool, 100))
+               for pool in ("hp", "stamina", "mana") if isinstance(resources.get(pool), Mapping))
+
+
 def factors(survival: Mapping[str, Any], simulation: Mapping[str, Any], *,
             worn: Mapping[str, str] | None = None) -> dict[str, int]:
     """Each pool's factor in hundredths: worn Constitution takes a share, effects add (needs.md), and so does the worn
@@ -522,7 +532,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     kept = [row for row in effects if row["kind"] not in ended]
     was_factors = factors(survival, simulation)
     now_factors = factors({"worn": worn, "effects": kept}, simulation)
-    if now_factors != was_factors:
+    if now_factors != was_factors or stale_factors(now_factors, simulation):
         changes.append(MaximumsChanged(**now_factors))
     return Elapsed(changes, ran, stopped, died)
 

@@ -388,12 +388,19 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     level = hero_level(simulation)
     before = _gear(simulation, item)
     after = gear.improved(before, band_of(simulation), wearer_level=level)
-    old_row, new_row = gear.row_for(before, level), gear.row_for(after, level)
-    # Nothing to gain: the piece is at the top of its band (a tier is an eighth of it, so a narrow band may show its
-    # gain only at the next one, gear-and-items.md section 4).
-    if after.get("table") == before.get("table") and after.get("position", 1.0) == before.get("position", 1.0):
-        return TradeOutcome(lines=[f"The {item_name} is as good as a hero of your level can make use of."],
+    # A tier is an eighth of the band, so in a narrow band one eighth may change no number: the work goes on to the
+    # next place where one changes, as one tier (gear-and-items.md section 4). Nothing changes anywhere (the top of
+    # its band, or numbers a running campaign's piece kept above it): refused, and nothing is paid.
+    while (after.get("table") == before.get("table") and after.get("position") is not None
+           and float(after["position"]) < 1.0):
+        after = gear.improved(after, band_of(simulation), wearer_level=level)
+    if after.get("table") == before.get("table"):
+        return TradeOutcome(lines=[f"The {item_name} is as good as that work can make it."],
                             refused=True, kind="refused")
+    if int(after.get("tiers") or 0) != tier + 1:
+        after = {**{key: value for key, value in after.items() if key != "fingerprint"}, "tiers": tier + 1}
+        after["fingerprint"] = gear.fingerprint(after)
+    old_row, new_row = gear.row_for(before, level), gear.row_for(after, level)
     needed = [_d(row) for row in _l(recipe.get("materials"))]
     by_definition = {definition_id_of(row): row_id for row_id, row in carried.items()}
     needed = [{**row, "item_id": by_definition.get(_s(row.get("item_id")), _s(row.get("item_id")))} for row in needed]
@@ -414,7 +421,7 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
                                    what=f"{label}: {item_name}", copper=price))
     gains = ", ".join(f"{key.replace('_', ' ')} {old_row.get(key, 0)} to {value}" for key, value in new_row.items()
-                      if value != old_row.get(key)) or "the gain shows with the next tier"
+                      if value != old_row.get(key)) or "the gain shows as you grow into it"
     return TradeOutcome(changes=changes, kind="bought", lines=[
         f"{name} works on your {item_name} for {coins(price)}: it is tier {tier + 1} now ({gains})."])
 
@@ -472,8 +479,11 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "") -
     cheapest = None if _s(_d(item.get("gear")).get("kind")) == "goods" else cheapest_offer(simulation, definition_id)
     if cheapest is not None:
         paid = max(1, min(paid, int(cheapest * fraction)))
+    from app.apps.rpg.rules.interactions.items import pools_after_leaving
+
     return TradeOutcome(changes=[
         ItemRemoved(item_id=item_id, quantity=1, definition_id=definition_id),
+        *pools_after_leaving(simulation, item, 1),  # a worn ring of reserve sold: the pools follow
         PurseChanged(delta_copper=paid, reason=f"sold {name} to {buyer}"),
         TradeRemembered(provider_id=_s(shop.get("provider_id")), provider_name=buyer, deal="sold", what=name, copper=paid),
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid)}."], kind="sold")

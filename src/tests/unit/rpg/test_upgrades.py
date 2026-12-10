@@ -78,7 +78,8 @@ def test_no_tier_beyond_the_recipe_or_the_levels_budget() -> None:
     # At the top of its band already (a legendary "+3": gear-and-items.md section 4), nothing a tier could add.
     top_of_band = _document(blade={**BLADE, "rarity": "legendary", "name": "Test Blade +3"})
     low = buy(top_of_band["simulation_state"], OFFER, SMITH)
-    assert low.refused and low.lines == ["The Test Blade +3 is as good as a hero of your level can make use of."]
+    assert low.refused and low.lines == ["The Test Blade +3 is as good as that work can make it."]
+    assert not low.changes  # refused, and nothing paid
     document = _document()
     document["simulation_state"]["player_state"]["inventory_state"]["items"].append(
         {"item_id": "item:aether-shard-2", "definition_id": "item:aether-shard", "name": "Aether Shard", "qty": 4,
@@ -112,3 +113,24 @@ def test_one_of_a_stack_is_improved_and_the_rest_left_as_they_were() -> None:
     assert rows[before["item_id"]]["qty"] == 1 and rows[before["item_id"]]["gear"] == before["gear"]
     (new,) = [row for item_id, row in rows.items() if item_id != before["item_id"]]
     assert new["qty"] == 1 and new["gear"]["tiers"] == 1 and _worn(after)["main_hand"] == new["item_id"]
+
+
+def test_a_tier_always_changes_a_number_or_is_not_sold() -> None:
+    # A new hero's kit dagger at level 1: an eighth of the knife's narrow band changes nothing, so the work goes on to
+    # the next place where a number changes, as one tier (the review: three tiers paid for nothing).
+    document = _document(level=1)
+    dagger = make(document["simulation_state"], "kit:iron-dagger")
+    document, _ = reduce(document, [dagger, c.ItemEquipped(slot="main_hand", item_id=dagger.item_id)])
+    before = _rows(document, "kit:iron-dagger")[0]["gear"]
+    after, lines = _improve(document)
+    (improved,) = [row for row in _rows(after, "kit:iron-dagger") if row["gear"].get("tiers")]
+    assert improved["gear"]["tiers"] == 1 and improved["gear"]["table"] != before["table"]
+    assert "the gain shows" not in lines[0]
+    # A running campaign's dagger kept above its band (1-5 where the knife's most is 4): no tier changes it.
+    floored = {**before, "floor": {"damage_min": 1, "damage_max": 5}}
+    floored = {**floored, "table": [{**row, "stats": {**row["stats"], "damage_max": 5}} for row in floored["table"]]}
+    document["simulation_state"]["player_state"]["inventory_state"]["items"] = [
+        {**row, "gear": floored} if row["item_id"] == dagger.item_id else row
+        for row in document["simulation_state"]["player_state"]["inventory_state"]["items"]]
+    refused = buy(document["simulation_state"], dagger.item_id, SMITH)
+    assert refused.refused and not refused.changes

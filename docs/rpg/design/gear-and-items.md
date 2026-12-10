@@ -889,12 +889,19 @@ All from code, with no model call:
   or has a property. A shop's listing gives an offer's facts and its comparison beside the price. The narrator's
   prompt is unchanged: the facts come in the turn's evidence.
 - **The claim check** (`validation._unsupported_gear`): a rarity or one of keen, swift, warding and quiet, said of a
-  weapon, armour, shield, helm, cloak or jewel ("your legendary knife", "a keen blade"), holds only when the
-  evidence's facts give that word to that kind. It is checked when the prose says "your" or when the evidence speaks
-  of that kind; another's sword in a scene with no sword is not. Words of a kind that often mean something else
-  ("band", "plate", "staff") are not read.
+  weapon, armour, shield, helm, cloak or jewel in its own phrase ("your legendary knife", "a keen blade"; not "you
+  stay quiet, dagger drawn"), holds only when the facts give that word to that kind. The facts are the turn's lines
+  and, on every turn, those of what the hero wears (the request's `gear_facts`, common pieces too; the writer is not
+  sent them). A claim is checked when the facts speak of that kind: another's sword, when the hero has no blade, is
+  the world's colour. Words of a kind that often mean something else ("band", "plate", "staff") are not read.
 - **Use** is offered for food and drink, the waterskin, and a used-up thing whose effect works now (not a thrown
   one, before combat's step D).
+- **From the first review:** drops of one kind from several creatures of a fight each drop (only a unique drops
+  once); an upgrade tier always changes a number, going on to the next place in the band where one changes, and one
+  that can change nothing is refused unpaid; a made unique is no site's reward again; the ask card's Give button
+  finds a favour held as an instance; a worn piece sold, or a reserve worn with its pool's factor unset (a campaign
+  upgraded wearing it), moves the pools (`survival.stale_factors`: the next hour, or the next change to what is
+  worn, sets it); a legacy row keeps its rarity and what it says it does.
 
 ## 10. What is stored, and existing campaigns
 

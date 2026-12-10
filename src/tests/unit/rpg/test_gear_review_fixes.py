@@ -1,0 +1,90 @@
+"""What the gear lane's first review found (docs/rpg/design/gear-and-items.md): drops of one kind from several
+creatures stack, a made unique is never a site's reward again, a worn piece sold or a reserve worn through the upgrade
+moves the pools, and a legacy row keeps what it said of itself."""
+from __future__ import annotations
+
+import gzip
+import json
+from copy import deepcopy
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.interactions.gear_items import derived
+from app.apps.rpg.session.campaign_state import upcast_campaign_document
+from tests.unit.rpg.test_gear import FIXTURES, _aurelia, _pack
+from tests.unit.rpg.test_gear_properties import _wearing
+
+
+def test_three_wolves_each_drop_their_pelt() -> None:
+    from app.apps.rpg.rules.combat import fight
+
+    simulation = _aurelia()["simulation_state"]
+    row = {"id": "item:pelt", "name": "Wolf Pelt", "type": "material"}
+    simulation["world_model"]["items"].append({**row, "gear": derived(simulation["world_model"], row)})
+    definition = {"definition_id": "wolf", "loot": [{"item_id": "item:pelt", "chance": 1.0}]}
+    original = fight.campaign_creature_definition
+    fight.campaign_creature_definition = lambda simulation, definition_id: definition
+    try:
+        combat = {"encounter_id": "e", "participants": {
+            f"wolf-{index}": {"actor_id": f"wolf-{index}", "side": "enemy", "kind": "beast", "hp": 0,
+                              "name": f"wolf {index}", "level": 1, "definition_id": "wolf"} for index in range(3)}}
+        changes, lines = fight._spoils(simulation, combat)
+    finally:
+        fight.campaign_creature_definition = original
+    assert len([change for change in changes if isinstance(change, c.ItemAdded)]) == 3
+    assert len([line for line in lines if line.startswith("You take Wolf Pelt")]) == 3
+
+
+def test_a_unique_made_already_is_no_sites_reward() -> None:
+    from app.apps.rpg.rules.exploration import build_site
+
+    simulation = _aurelia()["simulation_state"]
+    row = {"id": "item:crown", "name": "Crown of Ash", "type": "ring", "rarity": "unique"}
+    simulation["world_model"]["items"].append({**row, "gear": derived(simulation["world_model"], row)})
+    rooms = build_site(simulation, "site:x", [], reward_item_id="item:crown")
+    assert rooms[-1]["loot"]["definition_id"] == "item:crown" and rooms[-1]["loot_item_id"] == "item:crown"
+    simulation["player_state"]["inventory_state"]["uniques_made"] = ["item:crown"]
+    rooms = build_site(simulation, "site:x", [], reward_item_id="item:crown")
+    assert "loot" not in rooms[-1] and "loot_item_id" not in rooms[-1]
+
+
+def test_selling_a_worn_ring_of_reserve_lowers_mana() -> None:
+    from app.apps.rpg.rules.economy.trade import sell
+    from app.apps.rpg.rules.interactions.gear_items import make
+    from app.apps.rpg.rules.interactions.items import equip_item
+    from tests.unit.rpg.test_trade_rule import _campaign, _with_armoury
+
+    campaign = _with_armoury(_campaign(purse=0))
+    simulation = campaign["simulation_state"]
+    row = {"id": "item:well", "name": "Wellspring Ring", "type": "ring", "rarity": "uncommon",
+           "properties": ["reserve:mana"]}
+    simulation["world_model"].setdefault("items", []).append({**row, "gear": derived(simulation["world_model"], row)})
+    added = make(simulation, "item:well")
+    campaign, _ = reduce(campaign, [added])
+    campaign, _ = reduce(campaign, equip_item(campaign["simulation_state"], added.item_id).changes)
+    sold = sell(campaign["simulation_state"], added.item_id, "npc:rhea")
+    assert c.MaximumsChanged(hp=100, stamina=100, mana=100) in sold.changes
+
+
+def test_a_reserve_worn_with_no_factor_set_is_set_by_the_next_hour() -> None:
+    from app.apps.rpg.rules import survival
+
+    document, _ = _wearing(_aurelia(), {"id": "item:well", "name": "Wellspring Ring", "type": "ring",
+                                        "rarity": "uncommon", "properties": ["reserve:mana"]})
+    document, _ = reduce(document, [c.MaximumsChanged(hp=100, stamina=100, mana=100)])  # as an upgrade leaves it
+    simulation = document["simulation_state"]
+    passed = survival.elapse(simulation, now=0, minutes=60, activity="rest", turn_key="t")
+    assert c.MaximumsChanged(hp=100, stamina=100, mana=110) in passed.changes
+    document, _ = reduce(document, passed.changes)
+    again = survival.elapse(document["simulation_state"], now=60, minutes=60, activity="rest", turn_key="t2")
+    assert not [change for change in again.changes if isinstance(change, c.MaximumsChanged)]  # set once
+
+
+def test_a_legacy_potion_keeps_what_it_said_it_does() -> None:
+    v5 = json.loads(gzip.decompress((FIXTURES / "starter.json.gz").read_bytes()))
+    v5["simulation_state"]["player_state"]["inventory_state"]["items"].append(
+        {"item_id": "item:blue-draught", "name": "Blue Draught", "qty": 1, "category": "potion",
+         "description": "Restores mana to the weary.", "rarity": "rare"})
+    upgraded = upcast_campaign_document(deepcopy(v5))
+    potion = next(row for row in _pack(upgraded) if row["name"] == "Blue Draught")
+    assert potion["gear"]["use"]["effect"] == "restore:mana" and potion["gear"]["rarity"] == "rare"

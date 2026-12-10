@@ -136,25 +136,28 @@ def _unsupported_amounts(clause: str, evidence_text: str, *, foes: bool) -> list
 
 
 # A rarity or property said of a piece of gear (gear-and-items.md section 9, Q-14: by subject): "your legendary knife",
-# "a keen blade". The rules' lines give an item's facts in brackets, its rarity and kind first ("Iron Knife (rare
-# knife; keen: accuracy +1)"); a claim holds when the evidence gives the same word to the same kind. A claim is
-# checked when it is of the hero's own gear ("your ...") or of a kind the evidence speaks of: the captain's rare
-# sword in a scene with no sword in it is the world's colour, not a claim about what the hero holds.
+# "a keen blade". An item's facts come in brackets, its rarity and kind first ("Iron Knife (rare knife; keen: accuracy
+# +1)"): in the turn's lines when it loots, buys or puts on a piece, and for what the hero wears on every turn (the
+# request's ``gear_facts``). A claim is checked when the facts speak of that kind, and holds when they give that word
+# to that kind; the captain's rare sword, when nothing the hero has or gained is a blade, is the world's colour.
 _GEAR_CLAIMS = frozenset({"uncommon", "rare", "epic", "legendary", "keen", "swift", "warding", "quiet"})
 _RARITY_FACT = re.compile(r"^(common|uncommon|rare|epic|legendary) ([a-z][a-z ]*)$")
 # Words of a kind that name other things as often ("a rare band of travellers", "a plate of stew") are not read.
 _NOT_GEAR = frozenset({"band", "charm", "scale", "plate", "mail", "cap", "coat", "staff", "club", "hood", "vest",
-                       "jacket", "baton", "sling", "lance", "signet", "leather", "leathers", "padded", "full plate"})
+                       "jacket", "baton", "sling", "lance", "signet", "leather", "leathers", "padded"})
 _GEAR_NOUNS = {word: kind.name for kind in _gear.KINDS.values()
                if kind.family in {_gear.WEAPON, _gear.BODY, _gear.SHIELD, _gear.HELM, _gear.CLOAK, _gear.JEWEL}
                for word in kind.words if " " not in word and word not in _NOT_GEAR}
 _WORDS = re.compile(r"[a-z][a-z'-]*")
+# A claim qualifies the noun in its own phrase: punctuation between them ("you stay quiet, dagger drawn") or a word
+# that starts another phrase ("a rare sight for your sword") ends it.
+_PHRASE_BREAK = re.compile(r"[,;:.!?()\[\]\"\u2014\u2013]|\s-\s")
 _BETWEEN = frozenset({"a", "an", "the", "your", "his", "her", "their", "its", "my", "of", "and", "but", "or", "is",
                       "was", "are", "were", "to", "in", "on", "at", "with", "from", "for", "as", "you", "it"})
 
 
-def _gear_facts(evidence_text: str) -> tuple[set[tuple[str, str]], set[str]]:
-    """The (word, kind) pairs the evidence's item facts hold, and the kinds the evidence speaks of."""
+def _gear_facts(evidence_text: str) -> set[tuple[str, str]]:
+    """The (word, kind) pairs the item facts in ``evidence_text`` hold: each fact's rarity and each property."""
     held: set[tuple[str, str]] = set()
     for group in re.findall(r"\(([^()]*)\)", evidence_text):
         segments = [segment.strip() for segment in group.split(";")]
@@ -164,38 +167,34 @@ def _gear_facts(evidence_text: str) -> tuple[set[tuple[str, str]], set[str]]:
         rarity, kind_name = kind[0], kind[1].strip().replace(" ", "_")
         held.add((rarity, kind_name))
         held.update((segment.partition(":")[0].strip(), kind_name) for segment in segments)
-    spoken = {kind for _, kind in held} | {_GEAR_NOUNS[word] for word in _WORDS.findall(evidence_text)
-                                           if word in _GEAR_NOUNS}
-    return held, spoken
+    return held
 
 
-def _unsupported_gear(text: str, evidence_text: str) -> list[str]:
+def _unsupported_gear(text: str, facts_text: str) -> list[str]:
     said: list[str] = []
-    held, spoken = _gear_facts(evidence_text)
-    for sentence in _SENTENCE.split(text):
-        words = _WORDS.findall(sentence.casefold())
+    held = _gear_facts(facts_text)
+    known = {kind for _, kind in held}
+    for phrase in _PHRASE_BREAK.split(text.casefold()):
+        words = _WORDS.findall(phrase)
         for index, word in enumerate(words):
             if word not in _GEAR_CLAIMS:
                 continue
             noun = ""
-            for later in words[index + 1:index + 4]:  # the word it qualifies: "a rare steel sword", not "rare sight;
-                if later in _GEAR_NOUNS:              # your sword"
+            for later in words[index + 1:index + 4]:  # the word it qualifies: "a rare steel sword"
+                if later in _GEAR_NOUNS:
                     noun = later
                     break
                 if later in _BETWEEN:
                     break
-            if not noun:
-                continue
-            kind = _GEAR_NOUNS[noun]
-            yours = "your" in words[max(0, index - 3):index]
-            if (yours or kind in spoken) and (word, kind) not in held:
+            if noun and _GEAR_NOUNS[noun] in known and (word, _GEAR_NOUNS[noun]) not in held:
                 said.append(f"{word} {noun}")
     return said
 
 
-def _unsupported_material(text: str, evidence_text: str) -> list[str]:
-    """The rules' facts the prose states and the evidence does not hold."""
-    said: list[str] = _unsupported_gear(text, evidence_text)
+def _unsupported_material(text: str, evidence_text: str, *, gear_facts: Sequence[str] = ()) -> list[str]:
+    """The rules' facts the prose states and the evidence does not hold; ``gear_facts``, what the hero wears."""
+    said: list[str] = _unsupported_gear(
+        text, " ".join([evidence_text, *(f"({' '.join(str(fact).casefold().split())})" for fact in gear_facts)]))
     for sentence in _SENTENCE.split(text):
         for clause in _CLAUSE.split(sentence):
             said += _unsupported_amounts(clause, evidence_text, foes=_of_a_foe(clause, sentence, evidence_text))
@@ -288,7 +287,8 @@ class NarrativeValidator:
 
         evidence_text = " ".join(" ".join(record.content.casefold().split()) for record in evidence)
         for block in blocks:
-            invented = _unsupported_material(block.text, evidence_text)
+            invented = _unsupported_material(block.text, evidence_text,
+                                             gear_facts=tuple(request.metadata.get("gear_facts") or ()))
             if invented:
                 issues.append(ValidationIssue(
                     "unsupported_material_claim",

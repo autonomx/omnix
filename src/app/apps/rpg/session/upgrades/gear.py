@@ -87,7 +87,10 @@ class _Upgrade:
             own = {"name": _s(row.get("name")) or row_id or legacy,
                    "type": _s(row.get("category") or row.get("type") or row.get("kind")), "origin": "legacy",
                    **({"equipment": _d(row.get("equipment"))} if _d(row.get("equipment")) else {}),
-                   **{key: row[key] for key in ("kcal", "ml", "quality") if row.get(key)}}
+                   # what the row said of itself: its rarity, and what using it does (a legacy "Restores mana"
+                   # potion restores mana, not health)
+                   **{key: row[key] for key in ("kcal", "ml", "quality", "rarity", "effect", "description", "use")
+                      if row.get(key)}}
             definitions[legacy] = {**own, "gear": gear_items.derived(self.world, own)}
             self.world["item_definitions"] = definitions
         return legacy
