@@ -201,19 +201,27 @@ def _gear(session: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {slot: items[item_id] for slot, item_id in worn.items() if item_id in items}
 
 
-def _equipment(row: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+def _equipment(row: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """Where a piece is worn and what it fights with now: its snapshot, else as its definition is made at the hero's
+    level (gear-and-items.md), its row for the hero's level."""
+    from app.apps.rpg.rules.interactions import gear
+    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
+    from app.apps.rpg.rules.interactions.gear_items import hero_level
 
-    return _d(item_equipment(dict(row)))  # as it fights: its own block, else its kind's ("Iron Dagger": a dagger)
+    made = gear_of(simulation, row) if row else {}
+    if not _s(made.get("slot")):
+        return {}
+    return {"slot": _s(made.get("slot")), "stats": gear.row_for(made, hero_level(simulation))}
 
 
-def _score(row: Mapping[str, Any], slot: str) -> int:
-    return int(_d(_equipment(row).get("stats")).get(_GEAR_SLOTS[slot]) or 0)
+def _score(row: Mapping[str, Any], slot: str, simulation: Mapping[str, Any]) -> int:
+    return int(_d(_equipment(row, simulation).get("stats")).get(_GEAR_SLOTS[slot]) or 0)
 
 
 def gear_score(session: Mapping[str, Any]) -> int:
     """How well the hero is armed and armoured: the worn weapon's most damage and the worn armour's."""
-    return sum(_score(row, slot) for slot, row in _gear(session).items() if slot in _GEAR_SLOTS)
+    simulation = _d(session.get("simulation_state"))
+    return sum(_score(row, slot, simulation) for slot, row in _gear(session).items() if slot in _GEAR_SLOTS)
 
 
 def _gear_step(session: Mapping[str, Any]) -> str:
@@ -224,21 +232,22 @@ def _gear_step(session: Mapping[str, Any]) -> str:
 
     store = _d(_player(session).get("inventory_state"))
     worn = _gear(session)
+    simulation = _d(session.get("simulation_state"))
     for item in map(_d, _l(store.get("items"))):
-        slot = _s(_equipment(item).get("slot"))
+        slot = _s(_equipment(item, simulation).get("slot"))
         if slot in _GEAR_SLOTS and _s(item.get("item_id")) not in _d(store.get("equipment")).values() \
-                and _score(item, slot) > _score(worn.get(slot, {}), slot):
+                and _score(item, slot, simulation) > _score(worn.get(slot, {}), slot, simulation):
             return f"I equip the {_s(item.get('name'))}."
     here = _here(session)
     world = _world(session)
-    simulation = _d(session.get("simulation_state"))
     for provider_id, provider in sorted(_d(world.get("providers")).items()):
         if _s(_d(provider).get("location_id")) != here:
             continue
         for offer in map(_d, _l(_d(world.get("offers")).get(provider_id))):
             added = [_d(row) for row in _l(_d(offer.get("effects")).get("items_added"))]
-            slot = _s(_equipment(added[0]).get("slot")) if added else ""
-            better = slot in _GEAR_SLOTS and _score(added[0], slot) > _score(worn.get(slot, {}), slot)
+            slot = _s(_equipment(added[0], simulation).get("slot")) if added else ""
+            better = slot in _GEAR_SLOTS and _score(added[0], slot, simulation) > _score(worn.get(slot, {}), slot,
+                                                                                         simulation)
             if not better and _s(offer.get("service_kind")) != "upgrade":
                 continue
             outcome = buy(simulation, _s(offer.get("offer_id")), provider_id)
