@@ -1010,7 +1010,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
     unoffered); an offer untaken for a day expired; a story whose next chapter has not come in a day ended as its
     facts select; a lead whose story never came lapsed."""
     from app.apps.rpg.rules.consequences import world_facts
-    from app.apps.rpg.rules.quest.arrival import quest_rewards
+    from app.apps.rpg.rules.quest.arrival import rewarder
     from app.apps.rpg.rules.quest.progress import QuestNotice, giver_thanks
     from app.apps.rpg.rules.routines import clock, present_now
 
@@ -1020,6 +1020,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
     _, present = present_now(simulation)
     facts = world_facts(simulation)
     ended = {change.quest_id for change in applied if isinstance(change, QuestStatusChanged)}
+    reward = rewarder(simulation)  # quests ending together give one unique once (gear-and-items.md section 5)
     for quest in story_quests(simulation):
         quest_id, status = _s(quest.get("quest_id")), _s(quest.get("status"))
         if quest_id in ended:
@@ -1063,7 +1064,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange]) ->
         elif status == "awaiting_chapter" and quest.get("awaiting_since_minute") is not None \
                 and now >= int(quest["awaiting_since_minute"]) + CHAPTER_DAYS * MINUTES_PER_DAY:
             ending, said = ending_changes(quest, facts)
-            paid, reward_line = quest_rewards(simulation, quest)
+            paid, reward_line = reward(quest)
             changes += [*ending, QuestStatusChanged(quest_id=quest_id, status="completed"), *paid,
                         *giver_thanks(simulation, quest)]
             lines += [*said, QuestNotice(f"Quest complete: {_s(quest.get('title'))}." + (f" {reward_line}" if reward_line else ""))]

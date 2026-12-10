@@ -568,8 +568,11 @@ Raised in review on 2026-10-26; none is a work package yet.
   the sheet's fighting totals and gear's help with checks with their sources, lines that name an item's rarity and
   properties, and a narrator claim check for gear's rarity and properties. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
   at least what it fought with. Golden re-recorded (the dagger sells for 4 silver, not 5 copper; the bare
-  `iron_dagger` id is no longer grounded as a person). Open: the playthrough suite (not run: too little free memory
-  beside the live speech services), the full narration gate (a 120-turn pilot on Haiku low passed: no failed
+  `iron_dagger` id is no longer grounded as a person). Code review: five agent rounds, the fifth SATISFIED
+  (fixes 75583eccc7, fa2d464002, 44aa8daee8, 41d1adcd4e: uniques made once on every path, upgrade tiers weighed by
+  the rows the hero reads, the claim check narrowed to "your"); the balance and fixed-bugs playthrough tests pass
+  (dfb186b8f7: Aurelia's 100-turn win rate back in its band). Open: the rest of the playthrough suite, the full
+  narration gate (a 120-turn pilot on Haiku low passed: no failed
   turn, no material-claim repair; `rpg-narration-gear-pilot-2026-12-10.json`), the grid's reach and
   armour caps (party step D), loot (enemies' loot step).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
