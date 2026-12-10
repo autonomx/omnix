@@ -192,9 +192,11 @@ def gather(simulation: Mapping[str, Any], *, turn_key: str, now: int) -> Outcome
 
 
 def bounty_payer(simulation: Mapping[str, Any], giver: str, amount: int) -> tuple[str, bool]:
-    """Who pays a pressure's bounty offered by ``giver``: the treasury of their settlement, and whether it holds the
-    reward (no cash, no bounty). ("", True) where the campaign keeps no economy or the giver is in no settlement:
-    the reward is the world's, as before."""
+    """Who pays a pressure's bounty offered by ``giver``, and whether it holds the reward (no cash, no bounty): the
+    treasury of their settlement, else the richest that can pay of the settlements in its region or a road away (a
+    village keeps no tax: its market town's council pays for the creatures on its roads), else, for a settlement that
+    levies no tax and so is never broke, the world's. ("", True) where the campaign keeps no
+    economy or the giver is in no settlement: the reward is the world's, as before."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.survival import land_of
 
@@ -208,7 +210,24 @@ def bounty_payer(simulation: Mapping[str, Any], giver: str, amount: int) -> tupl
     book = market_trade.book_of(simulation)
     if not treasury or not _book.part_of(book, treasury):
         return "", True
-    return treasury, _book.cash_of(book, treasury) >= amount
+    if _book.cash_of(book, treasury) >= amount:
+        return treasury, True
+    from app.apps.rpg.rules.economy.routes import neighbours
+
+    model = market_trade.model_of(simulation)
+    places = _d(model.get("settlements"))
+    region = _s(_d(places.get(settlement)).get("region"))
+    near = {sid for sid, row in places.items() if region and _s(_d(row).get("region")) == region}
+    near |= set(neighbours(_d(model.get("routes")), settlement))
+    nearby = sorted((_book.treasury_of(sid) for sid in near - {settlement}
+                     if _book.part_of(book, _book.treasury_of(sid))),
+                    key=lambda account: (-_book.cash_of(book, account), account))
+    for account in nearby:
+        if _book.cash_of(book, account) >= amount:
+            return account, True
+    if not _int(_d(places.get(settlement)).get("tax_k")):  # a council that raises nothing is never broke: the world's
+        return "", True
+    return treasury, False
 
 
 __all__ = ["GATHERED_GROUP", "GATHER_SITES", "Outcome", "WORKPLACES", "bounty_payer", "gather", "hourly_k",

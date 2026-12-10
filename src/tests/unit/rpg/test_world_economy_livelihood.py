@@ -259,6 +259,15 @@ def test_a_bounty_is_paid_by_its_settlements_treasury_within_its_cash() -> None:
     assert livelihood.bounty_payer(simulation, "npc:nobody", cash + 1) == (treasury, False)
     quest = {"payer": treasury, "giver_id": "npc:x"}
     assert market_trade.reward_paid(simulation, quest, cash + 5) == [(treasury, cash), ("mint:quest_reward", 5)]
+    # A village keeps no tax: its market town a road away pays for the creatures on its roads, within its cash; with
+    # none that can, the bounty is the world's (a council that raises nothing is never broke).
+    village = _at(VILLAGE)
+    simulation = village["simulation_state"]
+    assert B.cash_of(simulation["world_economy"], B.treasury_of(VILLAGE)) == 0
+    assert livelihood.bounty_payer(simulation, "npc:nobody", cash) == ("", True)  # no road links them here
+    simulation["world_model"]["economy"]["routes"] = {"route:x": {"a": VILLAGE, "b": CITY, "days": 1}}
+    assert livelihood.bounty_payer(simulation, "npc:nobody", cash) == (treasury, True)
+    assert livelihood.bounty_payer(simulation, "npc:nobody", cash + 1) == ("", True)
 
 
 # -- the turn ---------------------------------------------------------------------------------------------------------
