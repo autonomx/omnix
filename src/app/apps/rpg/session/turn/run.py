@@ -205,7 +205,7 @@ def turn_consequences(document: dict[str, Any],
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
                  # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
-                 lambda simulation: romance_consequences(simulation, [*applied, *changes])):
+                 lambda simulation: romance_consequences(simulation, [*applied, *changes], revision=revision)):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)

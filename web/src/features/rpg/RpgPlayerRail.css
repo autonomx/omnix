@@ -256,6 +256,12 @@
     font-style: italic;
   }
 
+  .rpg-party-romance {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    font-style: italic;
+  }
+
   .rpg-party-waiting {
     flex-basis: 100%;
     font-size: 0.75rem;

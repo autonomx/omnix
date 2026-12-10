@@ -103,6 +103,7 @@ export function RpgPlayerRail({
                 <strong>{member.name}</strong>
                 <span>{member.hp}</span>
                 {member.bond ? <span className="rpg-party-bond">{member.bond}</span> : null}
+                {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
                 {member.waiting ? <span className="rpg-party-waiting">Waiting at {member.waiting}</span> : null}

@@ -374,7 +374,7 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     person's answer is written by the dialogue call, never by the writer, so it gets neither."""
     if mode == "dialogue":
         return {}
-    from app.apps.rpg.narration.lore_links import member_reaction, quiet_members, quote_speakers
+    from app.apps.rpg.narration.lore_links import member_reaction, member_romances, quiet_members, quote_speakers
     from app.apps.rpg.session.scene_telling import moment, scene_so_far
 
     session = _mapping(result.get("session"))
@@ -387,6 +387,9 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     reaction = member_reaction(simulation)
     if reaction:
         told["member_reaction"] = reaction
+    romances = member_romances(simulation)  # party.md, 10: where each stands, never more
+    if romances:
+        told["member_romances"] = romances
     so_far = scene_so_far(session, interaction_id)
     if so_far:
         told["scene_so_far"] = so_far

@@ -93,6 +93,7 @@ class DialoguePlan:
     came_across: str = ""  # that, in words, for the writer: "flattering, and it pleased them"
     right_now: str = ""  # how they are right now: busy, at ease or worried (version 2)
     sent_by: tuple[str, ...] = ()  # who sent the hero to them (a way's sent_by that holds): they expect the hero
+    romance: str = ""  # where a romance with the hero stands, in words (party.md, 10): never a number
 
     def context(self) -> dict[str, Any]:
         """The plan as the line's writer is told it. The speaker's secrets are not in it: the model cannot say what it
@@ -106,6 +107,7 @@ class DialoguePlan:
             **({"right_now": self.right_now} if self.right_now else {}),
             **({"how_the_hero_came_across": self.came_across} if self.came_across else {}),
             **({"expects_the_hero_sent_by": list(self.sent_by)} if self.sent_by else {}),
+            **({"between_them_and_the_hero": self.romance} if self.romance else {}),
             "wants_first": [dict(row) for row in self.asking], "will_not_tell": list(self.refusing),
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
@@ -541,7 +543,14 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         came_across=f"{landed.manner}, and it {'pleased' if landed.points > 0 else 'put off'} them" if landed else "",
         right_now="" if terms.brushed else _disposition.state_of_mind(simulation, speaker_id),
         sent_by=_senders(simulation, speaker_id),
+        romance=_romance_told(simulation, speaker_id),
     )
+
+
+def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:
+    from app.apps.rpg.rules.party.romance import told
+
+    return told(simulation, speaker_id)
 
 
 def _senders(simulation: Mapping[str, Any], speaker_id: str) -> tuple[str, ...]:

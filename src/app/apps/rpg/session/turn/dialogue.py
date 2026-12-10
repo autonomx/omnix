@@ -34,7 +34,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "25",
+    "rpg.ai_compact_dialogue.plan", "26",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -77,7 +77,9 @@ _LINE_PROMPT = prompt_template(
     "gladly or grudgingly, as they are, in this line, and ask nothing more for it: it is paid. "
     "When brushes_the_hero_off is set, they will not talk to the hero today: "
     "a short brush-off, nothing more. right_now is how they are at the moment (busy, at ease, worried): let it show. "
-    "how_the_hero_came_across is how the hero's manner just landed with them: let them answer it. When "
+    "how_the_hero_came_across is how the hero's manner just landed with them: let them answer it. "
+    "between_them_and_the_hero is where a romance with the hero stands: let it show in how they are with the hero, "
+    "and go no further than it says (no new feelings declared, no vow, no ending it does not name). When "
     "expects_the_hero_sent_by names someone, that person sent the hero: they expect the hero and don't ask who they "
     "are, though what wants_first holds still stands. Share what "
     "may_reveal holds, offer what offers_quest holds, and name each of wares with its price as written, only "

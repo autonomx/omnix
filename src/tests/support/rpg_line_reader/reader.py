@@ -42,7 +42,7 @@ _GATED = frozenset({"look", "inspect", "decline", "ask", "move", "use_item", "dr
 _FAMILY = {"travel": "move", "talk": "talk", "look": "look", "grow": "grow", "check": "check", "ability": "ability",
            "quest": "quest", "practice": "practice", "status": "status", "party": "party", "order": "order",
            "rest": "rest", "wait": "wait", "give": "give", "use_item": "use_item", "drop": "drop", "take": "take",
-           "equip": "equip", "unequip": "unequip"}
+           "equip": "equip", "unequip": "unequip", "romance": "party"}
 _FIGHT = {"attack": "attack", "flee": "flee", "defend": "defend"}
 
 
@@ -122,6 +122,8 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     slots = slotted.slots.model_dump(mode="json", exclude_defaults=True) if slotted.slots != NO_SLOTS else {}
     if family == "party" and planned.reason == "party_leave":
         slots["parting"] = True
+    if planned.mechanic == "romance":  # party.md, 10
+        slots["romance"] = planned.reason.removeprefix("romance_")
     return {"readings": [{"family": family, "target_id": target, "second_target_id": second,
                           **({"check": check} if check else {}), "confidence": 0.95, "slots": slots}]}
 

@@ -1101,7 +1101,16 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    `rpg.turn_intent.readings` v17, planned as the `romance` mechanic), "not yet" with its reason, the hero's `part`,
    their ending by affection or a breaking deed, heartbreak leaving and the 30 days' wait. `interested` with no
    ending is not a romance: falling below 20 returns it to `none` without a cooldown. A vow's "no story can exist"
-   reads the game master's stories switch and the person's `personal_story`. **Part c:** the camp call's choice and the scene, learning of another romance, the card's line.
+   reads the game master's stories switch and the person's `personal_story`. **Part c, built:** the camp call's choice (a pending scene, or `together` with its own scene, at a rest or
+   a journey's end, before banter; `RomanceScene`, and the scene told to the narrator as the turn's one party
+   speaker, `member_romance`), learning of another romance by witnessing (a flirt, a stage moved, a scene, seen by
+   an exclusive partner there; a `saw_romance` memory, paid once per thing), the card's line from `interested` on,
+   and what the line writer (`between_them_and_the_hero`, dialogue prompt v26) and the narrator (`member_romances`)
+   are told, in words. Two departures from the text above: jealousy's bond move is emitted by `romance_consequences`
+   (under the turn's cap, as `party_deeds` caps), because a witnessed scene is chosen after `party_deeds`; and the
+   narrator's claim check for a stage, vow or break has no rule of its own yet (the writer is told not to claim
+   one; a wording check would misread). Interjections that carry a flirt back (section 8, kind 3) are left to the
+   line writer, who is told the stage.
 
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.

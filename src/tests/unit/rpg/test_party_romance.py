@@ -341,3 +341,130 @@ def test_asking_in_a_turn_commits_the_stage_and_tells_the_answer() -> None:
                               planned=planned, reading=reading, resolution=resolve_turn(planned, campaign, text))
     assert "romance_stage_changed" in [change["type"] for change in result["turn_pipeline"]["changes"]]
     assert romance.stage_of(result["session"]["simulation_state"], wren) == "courting"
+
+
+# -- scenes, jealousy and what is told (part c) --------------------------------------------------------------------
+
+REST = c.RestTaken(location_id="loc:camp")
+
+
+def _with_orik(document: dict, **romance_row) -> dict:
+    simulation = _sim(document)
+    simulation["player_state"]["party_state"]["companions"].append(
+        {"npc_id": ORIK, "name": "Orik Stonewake", "role": "smith", "hp": 100, "max_hp": 100, "status": "active",
+         "kind": "companion", "wage": 0, "joined_for": "", "joined_at": 1, "warned_at": 0, "offer_made": False})
+    simulation["relationship_state"][ORIK] = {"trust": 45, "history": [], "affection": 0,
+                                              "romance": {"stage": "none", "since": 0, "until": 0, "history": []},
+                                              **romance_row}
+    return document
+
+
+def _types(made: list) -> list[str]:
+    return [change.type for change in made]
+
+
+def test_a_rest_holds_the_pending_scene_and_together_comes_only_with_it() -> None:
+    document = _romance(_party(_document()), stage="courting", affection=60)
+    assert _types(romance.romance_consequences(_sim(document), [])[0]) == []  # no occasion: no scene
+    made, lines = romance.romance_consequences(_sim(document), [REST])
+    assert _types(made) == ["romance_stage_changed", "romance_scene", "party_reacted"]
+    assert made[0].stage == "together" and made[2].scene == "together" and lines == [
+        "You and Liora Fen have a quiet moment together."]
+    document = _apply(document, made)
+    assert _stage(document) == "together" and romance.scene_due(_sim(document), [REST]) is None
+    reaction = _sim(document)["player_state"]["party_state"]["reaction"]
+    assert reaction["scene"] == "together" and "quiet moment alone" in reaction["about"]
+    from app.apps.rpg.narration.lore_links import member_reaction
+
+    assert member_reaction(_sim(document))["scene"] == "together"
+    # A stage reached by asking has its own scene at the next rest; a member who already spoke this turn holds it.
+    document = _romance(_party(_document()), stage="courting", affection=45)
+    assert romance.scene_due(_sim(document), [REST]) == (LIORA, "courting")
+    spoke = c.PartyReacted(npc_id=LIORA, about="hungry")
+    assert _types(romance.romance_consequences(_sim(document), [REST, spoke])[0]) == []
+
+
+def test_a_pending_scene_takes_the_rests_one_call_from_banter() -> None:
+    from app.apps.rpg.rules.party.deeds import party_deeds
+
+    def banter(document: dict, revision: int) -> bool:
+        made, _ = party_deeds(_sim(document), [REST], revision=revision)
+        return any(isinstance(change, c.PartyReacted) and change.with_id for change in made)
+
+    def party(stage: str) -> dict:
+        document = _with_orik(_romance(_party(_document()), stage=stage, affection=45))
+        _sim(document)["campaign_rules"] = {"settings": {"banter": "more"}}
+        return document
+
+    revision = next(turn for turn in range(1, 40) if banter(party("none"), turn))  # a rest that brings talk
+    document = party("courting")
+    assert not banter(document, revision)
+    made, _ = party_deeds(_sim(document), [REST], revision=revision)
+    scened, _ = romance.romance_consequences(_sim(_apply(document, made)), [REST, *made])
+    assert [change.scene for change in scened if isinstance(change, c.PartyReacted)] == ["courting"]
+
+
+def test_a_partner_waiting_elsewhere_keeps_the_stage_and_has_no_scene_until_they_rejoin() -> None:
+    document = _romance(_party(_document(), waiting_at="loc:mill"), stage="together", affection=70)
+    _sim(document)["relationship_state"][LIORA]["romance"]["scene"] = "courting"
+    assert _stage(document) == "together" and romance.scene_due(_sim(document), [REST]) is None
+    _sim(document)["player_state"]["party_state"]["companions"][0].pop("waiting_at")
+    assert romance.scene_due(_sim(document), [REST]) == (LIORA, "together")
+
+
+def test_an_exclusive_partner_who_sees_a_flirt_pays_once_for_it() -> None:
+    document = _with_orik(_romance(_party(_document()), stage="together", affection=70))
+    flirt = _flirt(1, npc_id=ORIK, day=_day(document))
+    made, lines = romance.romance_consequences(_sim(document), [flirt])
+    hurt = [change for change in made if getattr(change, "npc_id", "") == LIORA or isinstance(change, c.PairRegardChanged)]
+    assert _types(hurt) == ["memory_noted", "affection_changed", "regard_changed", "pair_regard_changed"]
+    assert hurt[1].delta == -15 and (hurt[2].delta, hurt[2].deed, hurt[2].leaning) == (-4, "romance_seen", "loyalty")
+    assert hurt[3].delta == -10 and lines[-1] == "Liora Fen saw that, and it hurts them."
+    assert ("deed", -2) not in _moved(document, [hurt[2]])  # jealousy's bond move adds no affection of its own
+    document = _apply(document, made)
+    again = romance.romance_consequences(_sim(document), [_flirt(1, npc_id=ORIK, day=_day(document))])[0]
+    assert not [change for change in again if getattr(change, "npc_id", "") == LIORA]  # seen already
+    # Not exclusive, or not there: nothing learned.
+    relaxed = _profile(_with_orik(_romance(_party(_document()), stage="together", affection=70)), exclusive=False)
+    assert not [change for change in romance.romance_consequences(_sim(relaxed), [flirt])[0]
+                if getattr(change, "npc_id", "") == LIORA]
+    away = _with_orik(_romance(_party(_document(), waiting_at="loc:mill"), stage="together", affection=70))
+    _sim(away)["present_npc_state"] = {"present_npc_ids": [ORIK]}
+    assert not [change for change in romance.romance_consequences(_sim(away), [flirt])[0]
+                if getattr(change, "npc_id", "") == LIORA]
+
+
+def test_with_both_partners_exclusive_each_pays_for_what_they_see() -> None:
+    document = _with_orik(_romance(_party(_document()), stage="together", affection=70),
+                          affection=50, romance={"stage": "interested", "since": 1, "until": 0, "history": []})
+    asked = romance.ask(_sim(document), ORIK)  # Orik is courted in front of Liora
+    made, _ = romance.romance_consequences(_sim(_apply(document, asked.changes)), asked.changes)
+    assert [change.npc_id for change in made if isinstance(change, c.MemoryNoted)] == [LIORA]
+    document = _apply(_apply(document, asked.changes), made)
+    _sim(document)["relationship_state"][LIORA]["romance"]["scene"] = "courting"  # Liora's together scene is owed
+    made, _ = romance.romance_consequences(_sim(document), [REST])
+    assert [change.npc_id for change in made if isinstance(change, c.MemoryNoted)] == [ORIK]
+
+
+def test_a_members_card_says_where_a_romance_stands_and_whether_they_want_to_be_the_only_one() -> None:
+    document = _party(_document())
+    document = _apply(document, [c.RomanceStageChanged(npc_id=LIORA, name="Liora Fen", stage="interested", day=1)])
+    assert document["state"]["party"][0]["romance"] == "Drawn to you. They'd want to be the only one."
+    document = _apply(_profile(document, exclusive=False),
+                      [c.RomanceStageChanged(npc_id=LIORA, name="Liora Fen", stage="courting", day=1)])
+    assert document["state"]["party"][0]["romance"] == "Courting you. They don't ask to be the only one."
+
+
+def test_the_writers_are_told_the_stage_in_words_never_a_number() -> None:
+    from app.apps.rpg.rules.dialogue.plan import build_plan
+
+    document = _romance(_party(_document()), stage="courting", affection=55, since=_day(_document()) - 3)
+    document = _apply(document, [c.AffectionChanged(npc_id=LIORA, delta=2, reason="talk", day=_day(document))])
+    words = romance.told(_sim(document), LIORA)
+    assert words == ("courting the hero, for 3 days; last moved by time talking together; "
+                     "they'd want to be the only one")
+    assert not any(ch.isdigit() for ch in words.replace("3 days", ""))
+    plan = build_plan(_sim(document), LIORA, "Hello again.")
+    assert plan is not None and plan.context()["between_them_and_the_hero"] == words
+    _sim(document)["campaign_rules"] = {"settings": {"romance": "off"}}
+    assert romance.told(_sim(document), LIORA) == ""

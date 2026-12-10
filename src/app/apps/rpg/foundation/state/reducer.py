@@ -17,7 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import copy_state
 
 from .bond import HISTORY_KEPT, tier
-from .affection import AFFECTION_MOST, ROMANCE_KEPT, affection_held, romance_default, romance_held
+from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
     CombatantHpChanged,
@@ -179,6 +179,7 @@ from .changes import (
     RegardChanged,
     AffectionChanged,
     RomanceEnded,
+    RomanceScene,
     RomanceStageChanged,
     RevisionRestored,
     ResourcesChanged,
@@ -641,7 +642,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _show_regard(writer, change.name or change.npc_id, trust, member=member)
         if member:
             _show_party(writer)  # a member's tier, as the card words it
-    elif isinstance(change, (AffectionChanged, RomanceStageChanged, RomanceEnded)):
+    elif isinstance(change, (AffectionChanged, RomanceStageChanged, RomanceScene, RomanceEnded)):
         _romance(writer, change)
     elif isinstance(change, WhereaboutsChanged):
         for person in change.people:  # the npcs section's index: where each is, doing what
@@ -1041,7 +1042,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, PartyReacted):  # the turn's one reaction, or none (party.md, 2 and 8)
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         party.pop("reaction", None)
-        if change.npc_id and change.with_id:  # two members talking among themselves (party.md, 8)
+        if change.npc_id and change.scene:  # a romance scene with the hero (party.md, 10)
+            party["reaction"] = {"npc_id": change.npc_id, "scene": change.scene, "about": change.about}
+        elif change.npc_id and change.with_id:  # two members talking among themselves (party.md, 8)
             party["reaction"] = {"npc_id": change.npc_id, "with_id": change.with_id, "about": change.about}
         elif change.npc_id and change.about:  # an interjection (party.md, 8)
             party["reaction"] = {"npc_id": change.npc_id, "about": change.about}
@@ -1873,7 +1876,24 @@ def _show_party(writer: _Writer) -> None:
          **({"path": [pick["pick"] for pick in taken]} if (taken := picks_taken(row)) else {}),
          **({"learn": len(waiting)} if (waiting := picks_waiting(row)) else {}),
          **({"choose_own": True} if row.get("choose_own") is True else {}),
-         **({"gear": gear} if (gear := _gear_shown(row)) else {})} for row in companions])
+         **({"gear": gear} if (gear := _gear_shown(row)) else {}),
+         **({"romance": words} if (words := _romance_shown(writer, relations, str(row.get("npc_id") or ""))) else {})}
+        for row in companions])
+
+
+def _romance_shown(writer: _Writer, relations: dict[str, Any], npc_id: str) -> str:
+    """A member's romance with the hero, for their card (party.md, 10): its stage in words, and from ``interested``
+    on, whether they'd want to be the only one (the author's or the profile's ``exclusive``; no value is yes), so the
+    hero knows before courting. Nothing at no stage."""
+    stage = romance_held(relations.get(npc_id)).get("stage")
+    if stage not in STAGE_WORDS:
+        return ""
+    authored = writer.get(_WORLD + ("npcs", npc_id, "profile"))
+    held = writer.get(("simulation_state", "npc_profiles", npc_id))
+    exclusive = next((row.get("exclusive") for row in (authored, held)
+                      if isinstance(row, dict) and isinstance(row.get("exclusive"), bool)), True)
+    return f"{STAGE_WORDS[stage]}. " + ("They'd want to be the only one." if exclusive
+                                       else "They don't ask to be the only one.")
 
 
 def _gear_shown(row: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1936,11 +1956,17 @@ def _romance(writer: _Writer, change: Any) -> None:
     elif isinstance(change, RomanceStageChanged):
         romance.update(stage=change.stage, since=change.day)
         moved = {"stage": change.stage, "day": change.day}
+    elif isinstance(change, RomanceScene):  # the stage's scene is had: none is pending until the next stage
+        romance["scene"] = change.stage
+        moved = {"scene": change.stage, "day": change.day}
     else:
         romance.update(stage="none", since=change.day, until=change.until)
         moved = {"ended": change.by, "reason": change.reason, "day": change.day}
     romance["history"] = [*romance["history"], moved][-ROMANCE_KEPT:]
     writer.set(path, {**kept, "affection": affection, "romance": romance})
+    if any(isinstance(row, dict) and row.get("npc_id") == change.npc_id
+           for row in writer.get(_PLAYER + ("party_state", "companions")) or ()):
+        _show_party(writer)  # a member's card says where a romance stands (party.md, 10)
 
 
 def _show_dead(writer: _Writer, name: str) -> None:

@@ -246,6 +246,9 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     elif (spoke := _interjection(simulation, [*changes, *made])) is not None:  # one speaker a turn (party.md, 8)
         made.append(spoke[0])
         lines.insert(0, spoke[1])
+    elif _scene_waits(simulation, [*changes, *made]):  # the camp's one call is a romance scene (party.md, 10)
+        if _d(_party(simulation)).get("reaction"):
+            made.append(PartyReacted())  # last turn's is over; the scene is told by rules/party/romance.py
     elif (talk := _banter(simulation, [*changes, *made], turn=turn)) is not None:  # at a rest or a journey's end
         made.append(talk[0])
         lines.insert(0, talk[1])
@@ -260,6 +263,12 @@ def _interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange])
     leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
     spoke = interjection(simulation, changes)
     return None if spoke is None or spoke[0].npc_id in leaving else spoke
+
+
+def _scene_waits(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
+    from app.apps.rpg.rules.party.romance import scene_due
+
+    return scene_due(simulation, changes) is not None
 
 
 def _banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, turn: int) -> tuple[PartyReacted, str] | None:

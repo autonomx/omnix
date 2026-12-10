@@ -63,7 +63,10 @@ THREATENED, SAW_THREAT = "threatened", "saw_threat"  # a threat that went wrong 
 DEED = "deed"  # a deed a member saw (party.md, 2): its subject carries the turn and the kind
 SAW_KILLING = "saw_killing"  # a person who had yielded, finished in their sight (Q-182): its subject is the victim
 SAW_DEATH = "saw_death"  # a companion who died of a fight's wounds (Q-183): its subject is the dead
-IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+# Another romance of the hero's, seen by a partner who'd want to be the only one (party.md, 10); noted by
+# ``rules/party/romance``: its subject is the thing seen.
+SAW_ROMANCE = "saw_romance"
+IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
               SAW_THREAT: 2, DEED: 2}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
@@ -329,5 +332,5 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEATH", "SAW_KILLING", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEATH", "SAW_KILLING", "SAW_ROMANCE", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

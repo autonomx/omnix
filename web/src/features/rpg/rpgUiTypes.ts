@@ -71,6 +71,7 @@ export interface RpgPartyMemberPreview {
   wage?: string;
   /** Their bond with the hero in words ("Friend"), never the number (party.md, 2). */
   bond?: string;
+  romance?: string;  // where a romance with the hero stands, in words (party.md, 10)
   /** A hireling's offer to stay without pay, waiting for the hero's word (party.md, 2). */
   offer?: boolean;
   /** Where a member told to wait is waiting, by name (party.md, 3); none for one travelling with the hero. */

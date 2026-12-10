@@ -363,6 +363,7 @@ class PartyReacted(_Change):
     about: str = ""
     remarked: str = ""
     with_id: str = ""  # banter: the second member talking, with ``npc_id`` (party.md, 8)
+    scene: str = ""  # a romance scene between the hero and ``npc_id``, at this stage (party.md, 10)
 
 
 class PersonFinished(_Change):
@@ -697,6 +698,16 @@ class RomanceStageChanged(_Change):
     """A romance with the hero moved to a stage (party.md, 10), only ever by code."""
 
     type: Literal["romance_stage_changed"] = "romance_stage_changed"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    stage: RomanceStage
+    day: int = Field(ge=0)
+
+
+class RomanceScene(_Change):
+    """A romance scene between the hero and ``npc_id`` at camp, for ``stage`` (party.md, 10): had once a stage."""
+
+    type: Literal["romance_scene"] = "romance_scene"
     npc_id: str = Field(min_length=1)
     name: str = ""
     stage: RomanceStage
@@ -1636,7 +1647,7 @@ StateChange = Annotated[
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
-    | RomanceEnded | ResourcesChanged | AbilityUsed | HotbarChanged
+    | RomanceScene | RomanceEnded | ResourcesChanged | AbilityUsed | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked

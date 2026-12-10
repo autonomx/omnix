@@ -30,7 +30,7 @@ def _metadata(value: Any) -> dict[str, Any]:
 
 
 _PRESENTATION_CONTEXT = frozenset({"scene_so_far", "moment", "quote_speakers", "quiet_members",
-                                   "member_reaction"})
+                                   "member_reaction", "member_romances"})
 
 
 def _request_identity_hash(request: TurnPresentationRequest) -> str:

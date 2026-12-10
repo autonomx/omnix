@@ -105,6 +105,7 @@ CHANGE_WRITES = {
     "regard_changed": {"npcs"},
     # romance (party.md, 10): kept on the relation row beside trust
     "affection_changed": {"npcs"}, "romance_stage_changed": {"npcs"}, "romance_ended": {"npcs"},
+    "romance_scene": {"npcs"},
     # a wayside encounter's strangers leave the world with what was kept of them: regard, memories, the index
     "encounter_ended": {"world", "npcs"},
     "resources_changed": {"player"},
@@ -284,6 +285,7 @@ def _examples(doc: dict) -> list:
         (c.AffectionChanged(npc_id=npc, delta=3, reason="flirt", day=1), doc),
         (c.RomanceStageChanged(npc_id=npc, stage="interested", day=1), doc),
         (c.RomanceEnded(npc_id=npc, by="them", reason="affection", day=1, until=31), doc),
+        (c.RomanceScene(npc_id=npc, stage="courting", day=1), doc),
         (c.AbilityUsed(ability_id="a:x", ready_at_turn=3), doc), (c.HotbarChanged(slot="2", ability_id="a:x"), doc),
         (c.InteractionRecorded(event={"interaction_id": "interaction:900", "sequence": 900, "state_revision": 900}), doc),
         (c.LifecycleRecorded(interaction_id="interaction:900", turn_id="turn:900", lifecycle={"status": "runtime_resolved"}),

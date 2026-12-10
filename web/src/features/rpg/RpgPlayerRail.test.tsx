@@ -67,7 +67,7 @@ describe('RpgPlayerRail', () => {
   it("shows a member's bond in words and a hireling's offer to stay unpaid, taken up by the join line (party.md, 2)", () => {
     const onSelectCommand = vi.fn();
     const members = [
-      { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day', bond: 'Friend', offer: true },
+      { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day', bond: 'Friend', offer: true, romance: 'Drawn to you. They\'d want to be the only one.' },
       { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, bond: 'Strained', waiting: 'Mill' },
       { avatar: 'K', name: 'Kit', role: 'scout', hp: 'HP 0 / 12', percent: 0, down: true, body: 'Starving' },
     ];
@@ -77,6 +77,7 @@ describe('RpgPlayerRail', () => {
     expect(screen.getByText('Starving')).toBeInTheDocument();  // their needs in words
     expect(screen.getByText('Friend')).toBeInTheDocument();
     expect(screen.getByText('Strained')).toBeInTheDocument();
+    expect(screen.getByText("Drawn to you. They'd want to be the only one.")).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /unpaid/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Keep Dov Hale on, unpaid' }));
     expect(onSelectCommand).toHaveBeenCalledWith('I ask Dov Hale to join my party.');

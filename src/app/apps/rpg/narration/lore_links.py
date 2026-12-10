@@ -98,11 +98,23 @@ def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
     speaker = _s(reaction.get("npc_id"))
     if not speaker:
         return {}
+    if _s(reaction.get("scene")):  # a romance scene with the hero (party.md, 10): the stage, never a number
+        return {"speaker_id": speaker, "scene": _s(reaction.get("scene")), "about": _s(reaction.get("about"))}
     if _s(reaction.get("with_id")):  # banter: the two talking, and how
         return {"speaker_id": speaker, "with_id": _s(reaction.get("with_id")), "about": _s(reaction.get("about"))}
     if _s(reaction.get("about")):  # an interjection: what gives them cause, never the trigger's rule
         return {"speaker_id": speaker, "about": _s(reaction.get("about"))}
     return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}
+
+
+def member_romances(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Where each member's romance with the hero stands, in words (party.md, 10), for the narrator: no number, and no
+    stage, vow or break beyond it."""
+    from app.apps.rpg.rules.party.romance import told
+
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    rows = [(_s(_d(row).get("npc_id")), told(simulation, _s(_d(row).get("npc_id")))) for row in _l(party.get("companions"))]
+    return [{"npc_id": npc_id, "between_them": words} for npc_id, words in rows if npc_id and words]
 
 
 def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
@@ -332,5 +344,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "member_reaction", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

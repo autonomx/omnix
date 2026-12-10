@@ -44563,6 +44563,11 @@
             "title": "Remarked",
             "type": "string"
           },
+          "scene": {
+            "default": "",
+            "title": "Scene",
+            "type": "string"
+          },
           "type": {
             "const": "party_reacted",
             "default": "party_reacted",
@@ -44582,7 +44587,8 @@
           "approves",
           "about",
           "remarked",
-          "with_id"
+          "with_id",
+          "scene"
         ],
         "title": "PartyReacted",
         "type": "object"
@@ -53376,6 +53382,53 @@
           "name"
         ],
         "title": "RomanceEnded",
+        "type": "object"
+      },
+      "RomanceScene": {
+        "additionalProperties": false,
+        "description": "A romance scene between the hero and ``npc_id`` at camp, for ``stage`` (party.md, 10): had once a stage.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "none",
+              "interested",
+              "courting",
+              "together",
+              "committed"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "type": {
+            "const": "romance_scene",
+            "default": "romance_scene",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "stage",
+          "day",
+          "type",
+          "name"
+        ],
+        "title": "RomanceScene",
         "type": "object"
       },
       "RomanceStageChanged": {
@@ -80701,6 +80754,7 @@
                   "rest_taken": "#/components/schemas/RestTaken",
                   "revision_restored": "#/components/schemas/RevisionRestored",
                   "romance_ended": "#/components/schemas/RomanceEnded",
+                  "romance_scene": "#/components/schemas/RomanceScene",
                   "romance_stage_changed": "#/components/schemas/RomanceStageChanged",
                   "room_cleared": "#/components/schemas/RoomCleared",
                   "rumour_heard": "#/components/schemas/RumourHeard",
@@ -80941,6 +80995,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/RomanceStageChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/RomanceScene"
                 },
                 {
                   "$ref": "#/components/schemas/RomanceEnded"
