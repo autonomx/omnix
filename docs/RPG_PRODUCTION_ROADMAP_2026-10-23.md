@@ -1017,6 +1017,20 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-150 | May the narrator invent ordinary props the world does not list? | Yes, as set dressing (furniture, tools, containers, decorations, background equipment) for incidental business; never handed to the hero, a clue, reward, weapon, obstacle, exit or way to do something; acting on one is a turn the rules resolve. Widens Q-148 (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
 | Q-151 | What does the return recap say when the hero comes back during a conversation? | The open moment it interrupts ("<name> has gone back to <activity>, still waiting on your answer"), not "You return to <place>…"; only when the last turn was talk and that person is still here (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
 | Q-152 | Who chooses how a person's answer ends? | The model, for now; a seeded ending kind per turn plus a per-campaign situation was offered and may be asked for later (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
+| Q-210 | Which item kinds? | Section 2's closed list of kinds and handling (`docs/rpg/design/gear-and-items.md`), base numbers as first values; a kind is added only for different mechanics, not different words. | Owner, 2026-12-10. |
+| Q-211 | How is an item's kind found? | Code, in a fixed order: authored kind, authored equipment block, the type's family, then the world's words before the engine's inside that family; nothing matched gives the family's plain kind or a `trinket`, with a World Forge warning. No model. | Owner, 2026-12-10. |
+| Q-212 | Rarity? | Five tiers, common to legendary; steps = rarity steps + floor(level / 4) + "+N" + upgrade tiers (rarity counts twice through the default level); generated properties 0, 0, 1, 1, 2. The step formula's level term and +1 steps were replaced by Q-222. | Owner, 2026-12-10. |
+| Q-213 | Gear above the hero's level? | Worn; its steps unlock by hero level from a progression table made with the instance. | Owner, 2026-12-10. |
+| Q-214 | Tools? | Help checks while carried; tools for the same check don't stack (the best counts); tools with no rule to help (compass, healer's kit, instrument) get none until their own notes. | Owner, 2026-12-10. |
+| Q-215 | Materials? | One closed material list shared with creatures' `resists`, `warded` and weaknesses; a world may add its own. | Owner, 2026-12-10. |
+| Q-216 | A carrying limit? | None; the dead weight, capacity and encumbrance fields are removed. | Owner, 2026-12-10. |
+| Q-217 | Durability? | None; the field is removed. | Owner, 2026-12-10. |
+| Q-218 | Do carried items change when the tables are tuned? | No: an instance keeps its snapshot (progression table, generated price) from when it was made. | Owner, 2026-12-10. |
+| Q-219 | The game master's invented items? | The model gives words, a kind, a rarity and at most one property from the closed lists; code makes every number. | Owner, 2026-12-10. |
+| Q-220 | Thrown weapons and bombs? | Wait for combat depth's step D; until then they are refused without cost. | Owner, 2026-12-10. |
+| Q-221 | What do item cards show? | Exact numbers, now and at full strength, and comparisons with every gain and loss. | Owner, 2026-12-10. |
+| Q-222 | How are an item's numbers set, given that fixed +1 steps can't stay inside the level budgets? | Read from its slot's budget band at its level: rarity, a "+N" and upgrade tiers set its position in the band (`p = min(1, 0.5 + s / 8)`), its kind an offset; Q-212's level term is dropped. Q-212's tiers and property counts and Q-213's growing into gear stand (`docs/rpg/design/gear-and-items.md` section 4). | Owner, 2026-12-10. |
+| Q-223 | Do cloaks, rings and amulets that would do nothing get a property? | Yes: one of uncommon or better always has at least one property; a common one is plain clothing or jewellery. | Owner, 2026-12-10. |
 
 ## 8. Risks
 

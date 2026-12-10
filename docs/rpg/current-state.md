@@ -532,15 +532,27 @@ Docker Desktop ran out of memory. Not run: the intent and narration benchmarks.
 
 Raised in review on 2026-10-26; none is a work package yet.
 
-- **A shared rules core.** Attribute modifiers, rolls and condition penalties are computed separately in
-  `rules/checks.py`, `rules/combat/fight.py` and `rules/player/progression.py`, and they disagree (a weak hero is
-  penalized on a check but not on an attack). Also: party and quests have no rule module of their own
+- **A shared rules core.** Planned on 2026-12-10 as step C of the party plan (`design/party.md`). Since needs.md,
+  checks and fights read the same attribute modifier and fatigue (`survival`), so the old example (a weak hero
+  penalized on a check but not on an attack) no longer holds. What still differs is Q-185: encumbrance counts against
+  attacks only, armour's stealth penalty is never read, and `check_penalty` is never read. Combat depth (morale, foes
+  that choose, distance) is planned as the party plan's step D (`design/combat.md`). Also: party and quests have no
+  rule module of their own
   (`rules/player/requests.py` holds both).
 - **Enemies.** Planned on 2026-12-10 (`design/enemies.md`, seventh draft, agent-reviewed in 5 rounds, satisfied): creatures live
   where their habitats say (terrains and site kinds) and are met as often as their weight says, never pulled from
   another habitat; site kinds and endings; level ranges and regions' danger bands; ranks that change behaviour;
   bosses and region masters; loot types; creature types the game master designs in words, with code's numbers; larger
   bestiaries, Vesper-9's included. Q-186 to Q-193, Q-199 to Q-201 and Q-204 decided; Q-194 to Q-198, Q-202 and Q-203 open. Groups wait for combat depth (party step D).
+- **Gear and items.** Planned on 2026-12-10 (`design/gear-and-items.md`, sixth draft; two forwarded reviews taken; agent-reviewed against the code in 4 rounds, SATISFIED): a world's items
+  carry no numbers, so gear fights by the last word of its name against the engine's 19-item catalog (an epic
+  longbow or any "Longsword" fights as bare hands), rarity changes nothing, every potion heals health, and weight,
+  durability and encumbrance are stored but never read. The plan: a closed list of item kinds whose numbers come
+  from kind, rarity and level inside the slot budget; properties; use effects (mana, cures, timed boosts, thrown
+  items, after combat's step D); tools that help checks; world definitions apart from campaign instances, whose
+  snapshots keep their numbers through later tuning; comparison on the cards; the engine catalog removed (document
+  versions numbered when they ship). Q-210 to Q-223 decided by the owner on 2026-12-10, every recommended answer (Q-222: numbers read from the
+  level's budget band; Q-223: cloaks, rings and amulets of uncommon or better get a property). Ready to build.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

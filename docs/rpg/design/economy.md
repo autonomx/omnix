@@ -64,3 +64,24 @@ hero's level's budget for the slot (`rules/budgets.py`). Gear is improved as it 
 wears comes first, and a world's own weapon with no equipment of its own ("Iron Dagger") is improved as its kind, its
 block then written on the carried row. Aurelia: Hollis improves a blade or armour with two Aether
 Shards a tier, up to three; Brindle tunes a weapon with one, up to two. Scenario: `test_upgrades.py`.
+
+## Planned: selling by value, upgrades by position (gear-and-items.md)
+
+Not built. These are part of [gear-and-items.md](gear-and-items.md), sections 4 and 14 (owner decisions Q-210 to
+Q-221; Q-222 open).
+
+- **Selling by value.** With a same-label offer here, a sale pays `price_fraction` of the offer's price, as today.
+  Otherwise it pays `price_fraction` of the item's value, in place of the 5-copper token (`UNTRADED_GOODS_COPPER`).
+  - The value is the snapshot's for gear, tools and things used up, and the definition's for an item with no snapshot.
+  - A bought item's value is the offer's own price, before any modifier.
+  - A sale never pays more than `price_fraction` of the cheapest offer for that definition anywhere in the campaign's
+    world model, so buying in one place and selling in another never makes money.
+  - The balance simulation's purse band is this change's gate.
+- **A bound on `price_fraction`.** World Forge refuses a shop's `buys.price_fraction` above 0.6, below the deepest
+  buying discount (the Low prices setting with trust and a haggle won).
+- **Upgrades by position.** An upgrade recipe's `per_tier` is no longer read for items made under gear-and-items.md:
+  a tier moves the item's position in its level's band up by 1/8, and its numbers are computed again. Its materials,
+  price, slots and last tier stay the recipe's. An item from before the change, with a one-row table, gains +1 at both
+  ends of its damage a tier (armour +1 every second tier), within the band at the hero's level.
+- **An upgraded piece is its own item.** Today `ItemImproved` improves the whole stack it names. An upgrade then takes
+  one piece from the stack.
