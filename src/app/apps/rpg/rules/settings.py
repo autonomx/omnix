@@ -128,6 +128,10 @@ SETTINGS: tuple[Setting, ...] = (
             tuple(Option(str(count), str(count), count) for count in (10, 20, 50, 100, 200)), default="50", harder=0),
     # party.md, 3 (Q-171): active members besides the hero. Smaller is harder. Lowered below the members travelling,
     # those who joined last wait where they stand (rules/party/waiting.py); nobody is dismissed.
+    # party.md, 8: two companions talking among themselves, at a rest or at a journey's end.
+    Setting("banter", "party", "Companion talk",
+            "How often your companions talk among themselves when you rest or reach the end of a journey.",
+            _FREQUENCY, harder=0),
     Setting("party_size", "party", "Party size",
             "How many companions travel with you, besides you. Lowering it leaves those who joined last waiting "
             "where you are; members told to wait don't count.",

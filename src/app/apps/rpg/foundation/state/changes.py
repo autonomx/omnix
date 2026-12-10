@@ -327,7 +327,7 @@ class PairRegardChanged(_Change):
     second: str = Field(min_length=1)
     regard: int = Field(ge=-50, le=50)
     delta: int = 0
-    deed: str = ""
+    deed: str = ""  # a deed that moved them apart is kept as the pair's last split, for their banter
 
 
 class UltimatumOpened(_Change):
@@ -362,6 +362,7 @@ class PartyReacted(_Change):
     approves: bool = False
     about: str = ""
     remarked: str = ""
+    with_id: str = ""  # banter: the second member talking, with ``npc_id`` (party.md, 8)
 
 
 class PersonFinished(_Change):

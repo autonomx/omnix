@@ -1024,6 +1024,30 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
 
    Step D has its own document version.
 5. **Voice:** interjections, camp confidences, banter, pair regard and "Her or me".
+   **Part a built (document version 36):** `rules/party/pairs.py`. Each pair's regard lives in
+   `party_state.pair_regard` (keyed by their ids in order); until a deed moves it, it is their leanings'. The deeds
+   rule hands it each member's judgement of each deed they saw: +2 judged alike, -2 one approving and the other
+   objecting (a member who judged nothing moves nothing). A pair already below -40 that the next deed splits opens
+   "Her or me" (`UltimatumOpened`): three story cards (keep one, keep the other, refuse), answered as a party reading
+   with the slot `ultimatum` (`keep` or `refuse`, intent prompt version 16); the rule decides who leaves
+   (`UltimatumAnswered` and `CompanionLeft(reason="rival")`). A rest unanswered is a refusal; an ultimatum whose two
+   are no longer both in the party closes. The upgrade gives existing pairs their leanings' regard.
+   **Part b built:** `rules/party/voice.py`. With no deed's reaction, a member may interject: a pair's regard falling
+   below -20 (kind 3), arriving at their home or a place they shield, someone they shield here, a need reaching its
+   worst (kind 4); by kind, then whoever joined earliest. Each cause once (`remarked` on their row: a place once, a
+   person or need once a day, the last 20 kept). The narrator gets `member_interjection` (one speaker, one reason);
+   `PartyReacted` gains `about` and `remarked`. Kind 2 (a story decision their leanings judge) is not built.
+   **Not built: the talk turn's `MEMBER:` field.** The line writer is called before the deeds rule judges the turn,
+   so no code can know the member's reaction when the line is written. On a talk turn the reaction is committed and
+   told as the game's line ("Ines objects to what you just did.") and the member stays quiet in the answer.
+   **Part d built (banter):** a setting, `banter` ("Companion talk", off/fewer/normal/more, default normal). At a full
+   rest, or a move of an hour or more (a journey's end), with no reaction or interjection that turn, a seeded roll at
+   50% of the setting chooses the pair whose regard is furthest from even, and the narrator is told
+   `member_banter`: the two, their tone (snipe below -20, easy above 20) and the deed that last split them
+   (`party_state.pair_split`). **It rides the narration call**, as reactions do, rather than a separate camp call:
+   no added latency, and the narration's checks (quiet members, quotes by those here, claims) already hold it. Both
+   may be quoted; the hero is never quoted. A romance scene taking the occasion first waits for step 8.
+   Camp confidences need nothing new (section 7).
 6. **Their own story:** personal stories, written and authored, and the arc writer's view of them (Q-146).
 7. **Stakes:** death by the `mortal_wound` roll (the setting, off by default and locked on in hardcore). World Forge editor fields (`recruitable`, `leanings`,
    `personal_story`, `joins` on ways). Bundle content for Aurelia (Liora), Vesper-9 (Ines Okoro) and the starter town,

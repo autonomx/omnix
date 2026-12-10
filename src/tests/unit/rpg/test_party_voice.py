@@ -66,3 +66,26 @@ def test_someone_they_shield_and_a_need_at_its_worst_are_causes_and_a_quiet_turn
     row = next(row for row in document["simulation_state"]["player_state"]["party_state"]["companions"]
                if row["npc_id"] == INES)
     assert row["remarked"] == [made[-1].remarked]
+
+
+def test_two_members_talk_among_themselves_only_at_a_rest_or_a_journeys_end() -> None:
+    from app.apps.rpg.foundation.state.changes import RestTaken, TimeAdvanced
+    from app.apps.rpg.rules.party import voice
+
+    simulation = _party()
+    simulation["player_state"]["party_state"].update(pair_regard={f"{DACE}|{INES}": -30},
+                                                     pair_split={f"{DACE}|{INES}": "toll"})
+    simulation["campaign_rules"] = {"settings": {"banter": "more"}}
+    rest = [RestTaken(location_id="loc:square")]
+    talk = next(found for key in range(20) if (found := voice.banter(simulation, rest, turn_key=str(key))))
+    reaction, told = talk
+    assert (reaction.npc_id, reaction.with_id) == (DACE, INES) and told == "Dace and Ines talk among themselves."
+    assert "snipe" in reaction.about and "toll still sits between them" in reaction.about
+    assert all(voice.banter(simulation, [], turn_key=str(key)) is None for key in range(20))  # no occasion
+    journey = [LocationChanged(location_id="loc:square-north", location_name="North Gate"), TimeAdvanced(minutes=90)]
+    assert any(voice.banter(simulation, journey, turn_key=str(key)) for key in range(20))
+    simulation["campaign_rules"] = {"settings": {"banter": "off"}}
+    assert all(voice.banter(simulation, rest, turn_key=str(key)) is None for key in range(20))
+    document, _ = reduce(_document(_party()), [reaction])
+    after = document["simulation_state"]
+    assert quiet_members(after) == [] and member_reaction(after)["with_id"] == INES

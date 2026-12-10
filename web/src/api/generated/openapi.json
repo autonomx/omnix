@@ -39485,6 +39485,54 @@
         "title": "PackVerdict",
         "type": "object"
       },
+      "PairRegardChanged": {
+        "additionalProperties": false,
+        "description": "What two members now make of each other (party.md, 8): their pair's regard, -50 to 50, after a deed they\njudged alike or apart; ``first`` and ``second`` in order.",
+        "properties": {
+          "deed": {
+            "default": "",
+            "title": "Deed",
+            "type": "string"
+          },
+          "delta": {
+            "default": 0,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "first": {
+            "minLength": 1,
+            "title": "First",
+            "type": "string"
+          },
+          "regard": {
+            "maximum": 50,
+            "minimum": -50,
+            "title": "Regard",
+            "type": "integer"
+          },
+          "second": {
+            "minLength": 1,
+            "title": "Second",
+            "type": "string"
+          },
+          "type": {
+            "const": "pair_regard_changed",
+            "default": "pair_regard_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "regard",
+          "type",
+          "delta",
+          "deed"
+        ],
+        "title": "PairRegardChanged",
+        "type": "object"
+      },
       "PairedForecastMetrics": {
         "additionalProperties": false,
         "properties": {
@@ -44403,8 +44451,13 @@
       },
       "PartyReacted": {
         "additionalProperties": false,
-        "description": "The turn's one member reaction to a deed (party.md, 2 and 8): who, to what, approving or not; ``npc_id`` empty\nclears the last turn's. The narration may quote only this member of the party this turn.",
+        "description": "The turn's one member who speaks (party.md, 2 and 8): a reaction to a deed (who, to what, approving or not), or\nan interjection (``about``: what gives them cause, as the narrator is told it; ``remarked``: the cause's key, kept\non their row so it is spoken of once); ``npc_id`` empty clears the last turn's. The narration may quote only this\nmember of the party this turn.",
         "properties": {
+          "about": {
+            "default": "",
+            "title": "About",
+            "type": "string"
+          },
           "approves": {
             "default": false,
             "title": "Approves",
@@ -44420,10 +44473,20 @@
             "title": "Npc Id",
             "type": "string"
           },
+          "remarked": {
+            "default": "",
+            "title": "Remarked",
+            "type": "string"
+          },
           "type": {
             "const": "party_reacted",
             "default": "party_reacted",
             "title": "Type",
+            "type": "string"
+          },
+          "with_id": {
+            "default": "",
+            "title": "With Id",
             "type": "string"
           }
         },
@@ -44431,7 +44494,10 @@
           "type",
           "npc_id",
           "deed",
-          "approves"
+          "approves",
+          "about",
+          "remarked",
+          "with_id"
         ],
         "title": "PartyReacted",
         "type": "object"
@@ -80417,6 +80483,7 @@
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
+                  "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
                   "person_deepened": "#/components/schemas/PersonDeepened",
                   "person_finished": "#/components/schemas/PersonFinished",
@@ -80458,6 +80525,8 @@
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "turn_counted": "#/components/schemas/TurnCounted",
+                  "ultimatum_answered": "#/components/schemas/UltimatumAnswered",
+                  "ultimatum_opened": "#/components/schemas/UltimatumOpened",
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
@@ -80562,6 +80631,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/PartyReacted"
+                },
+                {
+                  "$ref": "#/components/schemas/PairRegardChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/UltimatumOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/UltimatumAnswered"
                 },
                 {
                   "$ref": "#/components/schemas/PersonFinished"
@@ -81032,6 +81110,76 @@
           "world_events"
         ],
         "title": "TurnOutcome",
+        "type": "object"
+      },
+      "UltimatumAnswered": {
+        "additionalProperties": false,
+        "description": "The ultimatum closed: who the hero kept (\"\" for none: refused, or it lapsed) and who leaves (\"\" when it closed\nbecause one of them had already gone). The leaving itself is its own ``CompanionLeft``.",
+        "properties": {
+          "kept": {
+            "default": "",
+            "title": "Kept",
+            "type": "string"
+          },
+          "leaving": {
+            "default": "",
+            "title": "Leaving",
+            "type": "string"
+          },
+          "type": {
+            "const": "ultimatum_answered",
+            "default": "ultimatum_answered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "kept",
+          "leaving"
+        ],
+        "title": "UltimatumAnswered",
+        "type": "object"
+      },
+      "UltimatumOpened": {
+        "additionalProperties": false,
+        "description": "\"Her or me\" (party.md, 8): ``npc_id`` tells the hero to choose between them and ``rival_id``, until the next\nrest.",
+        "properties": {
+          "deed": {
+            "default": "",
+            "title": "Deed",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "default": 0,
+            "title": "Opened At",
+            "type": "integer"
+          },
+          "rival_id": {
+            "minLength": 1,
+            "title": "Rival Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ultimatum_opened",
+            "default": "ultimatum_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "rival_id",
+          "type",
+          "deed",
+          "opened_at"
+        ],
+        "title": "UltimatumOpened",
         "type": "object"
       },
       "UnderstandingChanged": {

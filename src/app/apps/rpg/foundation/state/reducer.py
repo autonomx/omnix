@@ -1021,6 +1021,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if change.first >= change.second:
             raise ChangeRejected("a pair is named in order")
         party["pair_regard"] = {**dict(party.get("pair_regard") or {}), f"{change.first}|{change.second}": change.regard}
+        if change.delta < 0 and change.deed:  # the last deed that split them, for their banter
+            party["pair_split"] = {**dict(party.get("pair_split") or {}), f"{change.first}|{change.second}": change.deed}
         writer.set(_PLAYER + ("party_state",), party)
     elif isinstance(change, UltimatumOpened):  # "Her or me" (party.md, 8)
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
@@ -1037,7 +1039,9 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, PartyReacted):  # the turn's one reaction, or none (party.md, 2 and 8)
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         party.pop("reaction", None)
-        if change.npc_id and change.about:  # an interjection (party.md, 8)
+        if change.npc_id and change.with_id:  # two members talking among themselves (party.md, 8)
+            party["reaction"] = {"npc_id": change.npc_id, "with_id": change.with_id, "about": change.about}
+        elif change.npc_id and change.about:  # an interjection (party.md, 8)
             party["reaction"] = {"npc_id": change.npc_id, "about": change.about}
         elif change.npc_id:
             party["reaction"] = {"npc_id": change.npc_id, "deed": change.deed, "approves": change.approves}

@@ -85,8 +85,9 @@ def quiet_members(simulation: Mapping[str, Any]) -> list[str]:
     """The party's members who may not be quoted this turn (party.md, 8): every one but the member whose reaction the
     turn committed. They may still be described, by what the turn committed."""
     party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
-    speaking = _s(_d(party.get("reaction")).get("npc_id"))
-    return sorted({_s(_d(row).get("npc_id")) for row in _l(party.get("companions"))} - {speaking, ""})
+    reaction = _d(party.get("reaction"))
+    speaking = {_s(reaction.get("npc_id")), _s(reaction.get("with_id"))}  # banter: the two talking
+    return sorted({_s(_d(row).get("npc_id")) for row in _l(party.get("companions"))} - speaking - {""})
 
 
 def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
@@ -97,6 +98,8 @@ def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
     speaker = _s(reaction.get("npc_id"))
     if not speaker:
         return {}
+    if _s(reaction.get("with_id")):  # banter: the two talking, and how
+        return {"speaker_id": speaker, "with_id": _s(reaction.get("with_id")), "about": _s(reaction.get("about"))}
     if _s(reaction.get("about")):  # an interjection: what gives them cause, never the trigger's rule
         return {"speaker_id": speaker, "about": _s(reaction.get("about"))}
     return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}

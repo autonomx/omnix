@@ -21,6 +21,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     LocationChanged,
+    RestTaken,
+    TimeAdvanced,
     MemberNeedsChanged,
     PairRegardChanged,
     PartyReacted,
@@ -108,4 +110,49 @@ def interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange]) 
     return (best[2], best[3]) if best else None
 
 
-__all__ = ["REMEMBERED", "interjection"]
+BANTER_CHANCE = 50  # percent, at the "normal" setting, of a rest or a journey's end bringing talk
+JOURNEY_MINUTES = 60  # a move that took this long is a journey; its end is an occasion for talk
+WARM = 20  # a pair above this is easy together; below pairs.SNIPING they snipe
+
+
+def _occasion(changes: Sequence[StateChange]) -> str:
+    """A rest, or the end of a journey: the only times members talk among themselves; "" otherwise."""
+    if any(isinstance(change, RestTaken) for change in changes):
+        return "as you rest"
+    moved = any(isinstance(change, LocationChanged) for change in changes)
+    if moved and sum(change.minutes for change in changes if isinstance(change, TimeAdvanced)) >= JOURNEY_MINUTES:
+        return "at the end of the journey"
+    return ""
+
+
+def banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
+           turn_key: str) -> tuple[PartyReacted, str] | None:
+    """Two members talking among themselves (party.md, 8): at a rest or a journey's end, at the ``banter`` setting's
+    chance (seeded), the pair whose regard is furthest from even (ties by their key); the narrator is told their
+    tone and the deed that last split them. None when there is no occasion, no pair, or the roll says no."""
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.party.pairs import SNIPING, key, regard
+    from app.apps.rpg.rules.settings import amount
+
+    occasion = _occasion(changes)
+    members = sorted(_s(row.get("npc_id")) for row in active_members(simulation))
+    if not occasion or len(members) < 2:
+        return None
+    chance = BANTER_CHANCE * amount(simulation, "banter") // 100
+    if deterministic_roll(f"banter|{turn_key}", 1, 100) > chance:
+        return None
+    pairs = [(first, second) for index, first in enumerate(members) for second in members[index + 1:]]
+    first, second = min(pairs, key=lambda pair: (-abs(regard(simulation, *pair)), key(*pair)))
+    held = regard(simulation, first, second)
+    split = _s(_d(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("pair_split")).get(
+        key(first, second)))
+    tone = ("they snipe at each other" if held < SNIPING else "they are easy together" if held > WARM
+            else "they talk as travellers do")
+    about = f"talking among themselves {occasion}: {tone}" + (f", and the {split.replace('_', ' ')} still sits "
+                                                               "between them" if split and held < 0 else "")
+    names = [_name(simulation, first), _name(simulation, second)]
+    return (PartyReacted(npc_id=first, with_id=second, about=about),
+            f"{names[0]} and {names[1]} talk among themselves.")
+
+
+__all__ = ["BANTER_CHANCE", "JOURNEY_MINUTES", "REMEMBERED", "WARM", "banter", "interjection"]

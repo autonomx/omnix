@@ -246,6 +246,9 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     elif (spoke := _interjection(simulation, [*changes, *made])) is not None:  # one speaker a turn (party.md, 8)
         made.append(spoke[0])
         lines.insert(0, spoke[1])
+    elif (talk := _banter(simulation, [*changes, *made], turn=turn)) is not None:  # at a rest or a journey's end
+        made.append(talk[0])
+        lines.insert(0, talk[1])
     elif _d(_party(simulation)).get("reaction"):
         made.append(PartyReacted())  # last turn's reaction is over
     return made, lines
@@ -257,6 +260,14 @@ def _interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange])
     leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
     spoke = interjection(simulation, changes)
     return None if spoke is None or spoke[0].npc_id in leaving else spoke
+
+
+def _banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, turn: int) -> tuple[PartyReacted, str] | None:
+    from app.apps.rpg.rules.party.voice import banter
+
+    leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
+    talk = banter(simulation, changes, turn_key=str(turn))
+    return None if talk is None or {talk[0].npc_id, talk[0].with_id} & leaving else talk
 
 
 def _tiered(row: Mapping[str, Any], *, before: int, after: int, turn: int,

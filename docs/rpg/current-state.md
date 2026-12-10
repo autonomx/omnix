@@ -582,6 +582,11 @@ Raised in review on 2026-10-26; none is a work package yet.
   (60-81% of its blows), so the plan's gate "no single member takes most of the blows" holds for no make-up; the
   simulation's test holds the measured spread as a ratchet until the owner says whether the gate is for bands only,
   or lone foes should spread their blows. The support comparison waits for heal picks on the companion path.
+  Step 5 (voice, document version 36): pair regard between members and "Her or me" (three cards; a rest
+  unanswered refuses), interjections (one member speaks a turn, by fixed triggers), and banter at a rest or a
+  journey's end (a new "Companion talk" setting), carried by the narration call rather than a separate one. Not
+  built: the talk turn's `MEMBER:` field (the line is written before the deeds are judged) and story-decision
+  interjections. Intent prompt version 16 (model gate to run).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 
