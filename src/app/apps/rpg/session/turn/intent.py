@@ -51,7 +51,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "wait": ("let time pass", frozenset({""})),
     "quest": ("take on a quest offered", frozenset({"quest"})),
     "practice": ("practise a skill", frozenset({"skill"})),
-    "party": ("invite someone into the party, or part ways (parting)", frozenset({"person"})),
+    "party": ("invite someone into the party, or part ways (parting); a romance with them (romance)",
+              frozenset({"person"})),
     "order": ("give a companion a standing order", frozenset({"person"})),
     "status": ("ask how the hero stands: their health, level, what they carry, quests or skills",
                frozenset({""})),
@@ -73,7 +74,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "16",
+    "rpg.turn_intent.readings", "17",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -93,7 +94,10 @@ _PROMPT = prompt_template(
     "and fight_move (for an attack in a fight: close_in to step up to a foe without a blow, charge to rush it and "
     "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing; leave it "
     "out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "
-    "hero's answer when two companions ask them to choose between them), "
+    "hero's answer when two companions ask them to choose between them), and romance (ask or part, for a party "
+    "reading aimed at a person: ask is the hero asking them for more between them, to court them or to make a vow "
+    "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "
+    "manner, never romance), "
     "and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out). A check to "

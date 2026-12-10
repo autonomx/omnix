@@ -37,6 +37,7 @@ MECHANIC_OWNERS = {
     "rest": "app.apps.rpg.rules.rest", "quest": "app.apps.rpg.rules.player.requests",
     "practice": "app.apps.rpg.rules.player.requests", "status": "app.apps.rpg.rules.player.requests",
     "party": "app.apps.rpg.rules.party.join", "order": "app.apps.rpg.rules.party.orders",
+    "romance": "app.apps.rpg.rules.party.romance",  # asking for more, or ending it (party.md, 10)
     "talk": "app.apps.rpg.rules.dialogue.plan", "fight": "app.apps.rpg.rules.combat.fight",
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "check": "app.apps.rpg.rules.checks",

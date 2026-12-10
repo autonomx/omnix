@@ -404,8 +404,13 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
                                   rolls=tuple(turn.report.get("rolls") or ()))
         return Resolution(timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
                           refused=outcome.refused, told=not outcome.refused)
-    if mechanic in {"quest", "practice", "status", "party", "order"}:
-        if mechanic == "quest":
+    if mechanic in {"quest", "practice", "status", "party", "order", "romance"}:
+        if mechanic == "romance":  # party.md, 10: asking for more, or ending it
+            from app.apps.rpg.rules.party.romance import ask, part
+
+            asked = part(simulation, planned.target_id) if planned.reason == "romance_part" else ask(
+                simulation, planned.target_id)
+        elif mechanic == "quest":
             asked = (manage_quest(simulation, planned.target_id, slots.quest_action) if slots.quest_action
                      else accept_quest(simulation, planned.target_id))
         elif mechanic == "practice":

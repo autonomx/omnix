@@ -1096,8 +1096,12 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    affection and romance (`foundation/state/affection.py`, version 37 and its upgrade), and affection's sources and
    caps (`rules/party/romance.py`, a consequence step after `party_deeds`). A camp conversation is read as any
    conversation with a member at `friend`, and a flirt that lands neither way from the exchange's `manner`. Someone
-   whose profile has no `romance` yet is read as open. **Part b:** the stages, the `romance` reading and its ask,
-   endings. **Part c:** the camp call's choice and the scene, learning of another romance, the card's line.
+   whose profile has no `romance` yet is read as open. **Part b, built:** the stages (`interested` by itself at 20
+   and gone below it; `courting` and `committed` by the `romance` reading's `ask`, a slot of the party reading, prompt
+   `rpg.turn_intent.readings` v17, planned as the `romance` mechanic), "not yet" with its reason, the hero's `part`,
+   their ending by affection or a breaking deed, heartbreak leaving and the 30 days' wait. `interested` with no
+   ending is not a romance: falling below 20 returns it to `none` without a cooldown. A vow's "no story can exist"
+   reads the game master's stories switch and the person's `personal_story`. **Part c:** the camp call's choice and the scene, learning of another romance, the card's line.
 
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.

@@ -15,7 +15,7 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
-                           "settings", "provision", "wayside", "story_arc"]
+                           "settings", "provision", "wayside", "story_arc", "romance"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -130,6 +130,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="practice", target_id=reading.target_id or "", ticks=0, reason=reading.reason)
     if reading.family == "status":
         return PlannedAction(mechanic="status", ticks=0, reason=reading.reason)
+    if reading.family == "party" and reading.target_kind == "person" and reading.target_id and reading.slots.romance:
+        return PlannedAction(mechanic="romance", target_id=reading.target_id, ticks=0,
+                             reason=f"romance_{reading.slots.romance}")  # party.md, 10
     if reading.family in {"party", "order"} and reading.target_kind == "person" and reading.target_id:
         reason = ("party_leave" if reading.family == "party" and reading.slots.parting
                   else f"ultimatum_{reading.slots.ultimatum}" if reading.family == "party" and reading.slots.ultimatum

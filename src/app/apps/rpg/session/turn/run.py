@@ -38,7 +38,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "check": "skill_check",
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
-                "wayside": "wayside_encounter"}
+                "wayside": "wayside_encounter", "romance": "romance"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -47,7 +47,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "hotbar": "loadout",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
-           "wayside": "encounter"}
+           "wayside": "encounter", "romance": "social"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a

@@ -200,3 +200,144 @@ def test_an_older_campaign_upgrades_every_relation_row_and_keeps_what_a_row_has(
     assert relations[LIORA]["affection"] == 0 and relations[LIORA]["romance"]["stage"] == "none"
     assert relations[LIORA]["trust"] == 45
     assert relations[ORIK]["affection"] == 12 and relations[ORIK]["romance"]["stage"] == "interested"
+
+
+# -- stages, the ask and endings (part b) --------------------------------------------------------------------------
+
+def _romance(document: dict, *, stage: str = "none", affection: int = 0, trust: int = 45, since: int = 0,
+             until: int = 0) -> dict:
+    _sim(document)["relationship_state"][LIORA] = {
+        "trust": trust, "history": [], "affection": affection,
+        "romance": {"stage": stage, "since": since, "until": until, "history": []}}
+    return document
+
+
+def _stage(document: dict) -> str:
+    return romance.stage_of(_sim(document), LIORA)
+
+
+def test_interest_comes_by_itself_at_twenty_goes_below_it_and_waits_out_an_ending() -> None:
+    document = _romance(_party(_document()), affection=18)
+    made, lines = romance.romance_consequences(_sim(document), [_flirt(1)])
+    assert [change.type for change in made] == ["affection_changed", "romance_stage_changed"]
+    assert made[1].stage == "interested" and lines == ["Liora Fen has grown fond of you."]
+    document = _romance(_party(_document()), affection=18, until=_day(document) + 5)
+    assert [change.type for change in romance.romance_consequences(_sim(document), [_flirt(1)])[0]] == [
+        "affection_changed"]  # too soon after an ending
+    document = _romance(_party(_document()), stage="interested", affection=21)
+    made, _ = romance.romance_consequences(_sim(document), [_flirt(-1)])
+    assert made[-1] == c.RomanceStageChanged(npc_id=LIORA, name="Liora Fen", stage="none", day=_day(document))
+
+
+def test_asking_to_court_wants_friend_and_forty_and_is_decided_by_code() -> None:
+    document = _romance(_party(_document()), stage="interested", affection=40)
+    outcome = romance.ask(_sim(document), LIORA)
+    assert [change.stage for change in outcome.changes] == ["courting"] and not outcome.refused
+    assert romance.ask(_sim(_romance(_party(_document()), stage="interested", affection=40, trust=30)), LIORA).lines == [
+        "Liora Fen is not ready for that: they don't know you well enough yet."]
+    held = romance.ask(_sim(_romance(_party(_document()), stage="interested", affection=39)), LIORA)
+    assert held.changes == [] and held.lines == ["Liora Fen is not ready for that: they aren't sure of their feelings yet."]
+    assert romance.ask(_sim(_romance(_party(_document()), affection=10)), LIORA).lines == [
+        "Liora Fen is not ready for that: they don't feel that way about you."]
+    closed = _profile(_romance(_party(_document()), stage="interested", affection=60), romance="taken")
+    assert romance.ask(_sim(closed), LIORA).changes == []
+    off = _romance(_party(_document()), stage="interested", affection=40)
+    _sim(off)["campaign_rules"] = {"settings": {"romance": "off"}}
+    assert romance.ask(_sim(off), LIORA).refused
+
+
+def test_courting_goes_no_further_by_asking_and_a_partner_away_goes_no_further_at_all() -> None:
+    document = _romance(_party(_document()), stage="courting", affection=90, trust=90)
+    assert romance.ask(_sim(document), LIORA).lines == [
+        "Liora Fen is not ready for that: it will grow in its own time, in quiet moments together."]
+    away = _romance(_party(_document(), waiting_at="loc:somewhere"), stage="together", affection=90, trust=90)
+    _sim(away)["present_npc_state"] = {"present_npc_ids": [LIORA]}
+    assert romance.ask(_sim(away), LIORA).lines == [
+        "Liora Fen is not ready for that: it can go no further while they are not travelling with you."]
+
+
+def test_a_vow_wants_eighty_devoted_and_their_story_behind_them() -> None:
+    def asked(document: dict) -> list[str]:
+        return romance.ask(_sim(document), LIORA).lines
+
+    together = {"stage": "together", "affection": 80, "trust": 75}
+    assert asked(_romance(_party(_document()), **{**together, "affection": 79})) == [
+        "Liora Fen is not ready for that: they don't feel that sure yet."]
+    assert asked(_romance(_party(_document()), **{**together, "trust": 60})) == [
+        "Liora Fen is not ready for that: their trust in you is not that deep yet."]
+    assert asked(_romance(_party(_document()), **together)) == [  # the game master's stories are on: one will come
+        "Liora Fen is not ready for that: what they carry of their own is not behind them yet."]
+    document = _romance(_party(_document()), **together)
+    _personal_row(document, status="abandoned")
+    assert asked(document) == ["Liora Fen is not ready for that: you abandoned what they asked of you."]
+    document = _romance(_party(_document()), **together)
+    _personal_row(document, status="completed")
+    outcome = romance.ask(_sim(document), LIORA)
+    assert [change.stage for change in outcome.changes] == ["committed"]
+    # No story can exist for her (none authored, the stories off): thirty days together stand in for it.
+    document = _romance(_party(_document(story_quests=False)), **together)
+    day = _day(document)
+    _romance(document, **together, since=day - 29)
+    assert asked(document) == ["Liora Fen is not ready for that: you have not been together long enough."]
+    _romance(document, **together, since=day - 30)
+    assert [change.stage for change in romance.ask(_sim(document), LIORA).changes] == ["committed"]
+
+
+def test_parting_ends_it_for_thirty_days_and_a_member_below_friend_leaves_heartbroken() -> None:
+    document = _romance(_party(_document()), stage="courting", affection=50)
+    outcome = romance.part(_sim(document), LIORA)
+    day = _day(document)
+    assert outcome.changes == [c.RomanceEnded(npc_id=LIORA, name="Liora Fen", by="hero", reason="parted", day=day,
+                                              until=day + 30)]
+    assert outcome.lines[-1] == "Liora Fen stays with you, but it hurts, and they don't hide it."
+    hurt = romance.part(_sim(_romance(_party(_document()), stage="together", affection=50, trust=30)), LIORA)
+    assert [change.type for change in hurt.changes] == ["romance_ended", "companion_left"]
+    assert hurt.changes[1].reason == "heartbreak"
+    assert romance.part(_sim(_romance(_party(_document()))), LIORA).refused
+    document = _apply(document, outcome.changes)
+    assert _stage(document) == "none"
+    assert romance.ask(_sim(document), LIORA).lines == ["Liora Fen is not ready for that: it is too soon after it ended."]
+
+
+def test_they_end_it_when_affection_falls_below_twenty_or_after_a_breaking_deed() -> None:
+    document = _romance(_party(_document()), stage="courting", affection=21)
+    loss = c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=-4, reason=DEED, deed="lie")
+    made, lines = romance.romance_consequences(_sim(document), [loss])
+    assert [(change.type, getattr(change, "reason", "")) for change in made] == [
+        ("affection_changed", "deed"), ("romance_ended", "affection")]
+    assert lines[0] == "Liora Fen ends what was between you."
+    document = _romance(_party(_document()), stage="together", affection=70)
+    broken = [c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=-30, reason="breaking_deed", deed="attack"),
+              c.CompanionLeft(npc_id=LIORA, reason="breaking_deed")]
+    made, _ = romance.romance_consequences(_sim(document), broken)
+    assert [(change.type, change.reason) for change in made] == [("romance_ended", "breaking_deed")]  # gone already
+
+
+def test_a_party_reading_with_romance_plans_the_romance_mechanic() -> None:
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+    from app.apps.rpg.session.turn.planning import plan_action
+
+    reading = IntentCandidate(family="party", target_id=LIORA, target_kind="person", confidence=0.9,
+                              slots=ReadingSlots(romance="ask"))
+    planned = plan_action(reading)
+    assert (planned.mechanic, planned.target_id, planned.reason) == ("romance", LIORA, "romance_ask")
+
+
+def test_asking_in_a_turn_commits_the_stage_and_tells_the_answer() -> None:
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+    from app.apps.rpg.session.turn import TurnRequest, plan_action, run_planned_turn
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    from tests.unit.rpg.test_turn_pipeline_steps import _campaign
+
+    wren = "npc:wren"
+    campaign = _campaign(relationship_state={wren: {"trust": 45, "history": [], "affection": 45, "romance": {
+        "stage": "interested", "since": 1, "until": 0, "history": []}}})
+    reading = IntentCandidate(family="party", target_id=wren, target_kind="person", confidence=0.9,
+                              slots=ReadingSlots(romance="ask"))
+    planned = plan_action(reading)
+    text = "Wren, will you let me court you?"
+    result = run_planned_turn(campaign, request=TurnRequest(kind="player_text", session_id="rpg_test", text=text),
+                              planned=planned, reading=reading, resolution=resolve_turn(planned, campaign, text))
+    assert "romance_stage_changed" in [change["type"] for change in result["turn_pipeline"]["changes"]]
+    assert romance.stage_of(result["session"]["simulation_state"], wren) == "courting"

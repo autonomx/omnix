@@ -599,8 +599,9 @@ Raised in review on 2026-10-26; none is a work package yet.
   `rpg.worlds_person_profile.system` v4, `..._extension.system` v2; World Forge fields); flirting with someone closed
   or taken lands as a sore spot; affection (0 to 100) on the relation row, moved by flirts, talk at `friend`, fights
   won together, gifts, half of a seen deed's bond move and their own story, each under its cap and +8 a day
-  (`rules/party/romance.py`). Stages, the ask, scenes, jealousy and endings are parts b and c. Model gate for the
-  profile writer's romance answers to run.
+  (`rules/party/romance.py`). Part b: the stages, the hero's ask and parting (the party reading's `romance` slot,
+  intent prompt v17), endings by affection or a breaking deed, heartbreak leaving. Scenes, jealousy and the card are
+  part c. Model gates to run: the profile writer's romance answers, the intent reading of an ask or a parting.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 
