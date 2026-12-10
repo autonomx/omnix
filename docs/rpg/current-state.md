@@ -587,6 +587,10 @@ Raised in review on 2026-10-26; none is a work package yet.
   journey's end (a new "Companion talk" setting), carried by the narration call rather than a separate one. Not
   built: the talk turn's `MEMBER:` field (the line is written before the deeds are judged) and story-decision
   interjections. Intent prompt version 16 (model gate to run).
+  Step 6 (personal stories, no new document version): at `friend` a member's own story opens, the author's
+  `personal_story` first, else written by the story job from their public profile (where the author left stories
+  on); it counts toward no story limit, its steps and end raise the bond, and its ending may leave them behind
+  (`their_story`). The arc writer is told the open one. Model gate for a written personal story to run.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

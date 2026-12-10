@@ -149,6 +149,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
     from app.apps.rpg.rules.party.scouting import moved_on
+    from app.apps.rpg.rules.party.stories import personal_stories
     from app.apps.rpg.rules.party.waiting import overflow
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
@@ -196,6 +197,8 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision),
                  # the party (party.md, 1): a story recruit, a story recruit's quest ended
                  lambda simulation: join_consequences(simulation, [*applied, *changes]),
+                 # a member's own story (party.md, 7): its steps and ending for their bond, or opened at friend
+                 lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision)):

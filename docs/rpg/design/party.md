@@ -1049,6 +1049,24 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    may be quoted; the hero is never quoted. A romance scene taking the occasion first waits for step 8.
    Camp confidences need nothing new (section 7).
 6. **Their own story:** personal stories, written and authored, and the arc writer's view of them (Q-146).
+   **Built** (`rules/party/stories.py`, a step of the turn's end before witnessing). The first active member at
+   `friend` without a story gets one, one at a time across the party, never in a fight and never on a turn that noted
+   a lead or made an offer of its own. An author's comes first: a person's `personal_story` names one of the world's
+   quests, offered as theirs (`QuestOffered` with `personal_of`) even where stories are off, and never offered in
+   ordinary talk before then. Otherwise the rule notes a lead of kind `personal`, and the story job writes it from the
+   member's public profile (description, bio, wants, values, interests, unhidden goals, those they shield, through
+   `for_the_model`; never a leaning or a secret), with the ask in the data, so the story prompt's text and version are
+   unchanged. `fold_story` makes it theirs (`personal_of`), one chapter, and keeps an ending's `member:
+   "stays_behind"`. A lead whose job failed is tried again on a later day. Under way, it counts toward no limit
+   (`director.under_way`, and `accept_quest` takes one with two stories under way). Each step seen through is +5
+   (`personal_step`, inside the turn's cap); completion is +10 (`personal_story`, outside it), then they stay, a
+   hireling offers to stay without pay, or an ending's `stays_behind` sends them home with `their_story`. An author's
+   quest may say `member: "stays_behind"` on itself. The arc writer's act call is told the open story's public row
+   (`PERSONAL`) and may weave it in. **Differences from section 7:** a written story has the story package's 3 to 5
+   stages, not 2 to 4; no `PersonalStoryOpened` change was needed (the lead's kind and the quest's `personal_of`
+   carry it); the ending's Q-109 change is the package's own effects (whereabouts, standing, a quest opened), not
+   checked for presence. The relationship and past-event facts (EV-1) need nothing new: the package's facts and
+   knowledge are those.
 7. **Stakes:** death by the `mortal_wound` roll (the setting, off by default and locked on in hardcore). World Forge editor fields (`recruitable`, `leanings`,
    `personal_story`, `joins` on ways). Bundle content for Aurelia (Liora), Vesper-9 (Ines Okoro) and the starter town,
    for owner review.

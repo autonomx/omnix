@@ -192,6 +192,8 @@ def _lead_view(simulation: Mapping[str, Any], lead: Mapping[str, Any]) -> dict[s
     world = _d(_sections.world_model_of(simulation))
     npc_id, topic = _s(lead.get("npc_id")), _s(lead.get("topic"))
     person = _d(_d(world.get("npcs")).get(npc_id))
+    if _s(lead.get("kind")) == "personal":
+        return _d(for_the_model(_member_view(simulation, npc_id, person), _secrets(simulation)))
     about = ""
     for routine in map(_d, _l(world.get("routines"))):
         if _s(routine.get("npc_id")) == npc_id:
@@ -203,6 +205,32 @@ def _lead_view(simulation: Mapping[str, Any], lead: Mapping[str, Any]) -> dict[s
                           if _s(_d(fact).get("fact_id")) == topic and _s(_d(fact).get("shares")) != "never"), about)
     return _d(for_the_model({"npc_id": npc_id, "name": _s(person.get("name")), "role": _s(person.get("role")),
                              "kind": _s(lead.get("kind")), "about": about}, _secrets(simulation)))
+
+
+PERSONAL_ASK = (
+    "This is the companion's own story (party.md, 7): they travel with the hero and are its giver. Build it only on "
+    "what member holds (their bio, wants, values, interests, goals and the people they shield) and on the world's "
+    "public data; assert no past it does not hold (no relative, debt, former employer or old wound it does not "
+    "name): a person or place the story needs is a new entry of the package. One chapter. An ending that gives them "
+    "reason to stay where it leaves them carries \"member\": \"stays_behind\" (they part on good terms); otherwise "
+    "they stay with the hero.")
+
+
+def _member_view(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str, Any]) -> dict[str, Any]:
+    """A member's public profile, for their own story (party.md, 7): never a leaning, a secret, or a hidden goal."""
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
+
+    world = _d(_sections.world_model_of(simulation))
+    profile = profile_of(simulation, npc_id)
+    people = _d(world.get("npcs"))
+    goals = [_s(_d(goal).get("summary")) for routine in map(_d, _l(world.get("routines")))
+             if _s(routine.get("npc_id")) == npc_id for goal in _l(routine.get("goals"))
+             if _d(goal).get("hidden") is not True and _s(_d(goal).get("summary"))]
+    return {"npc_id": npc_id, "name": _s(person.get("name")), "role": _s(person.get("role")), "kind": "personal",
+            "ask": PERSONAL_ASK,
+            "member": {"description": _s(person.get("description")), "bio": profile.bio, "wants": profile.wants,
+                       "values": list(profile.values), "interests": list(profile.interests), "goals": goals,
+                       "shields": [_s(_d(people.get(shield)).get("name")) or shield for shield in profile.shields]}}
 
 
 def _context(document: Mapping[str, Any]) -> dict[str, Any]:

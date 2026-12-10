@@ -1110,13 +1110,14 @@ class JournalWritten(_Change):
 
 # -- the game master's stories (docs/rpg/design/dynamic-quests.md) ---------------------------------------------------
 
-LeadKind = Literal["pledge", "reveal"]
+LeadKind = Literal["pledge", "reveal", "personal"]  # personal: a member's own story (party.md, 7)
 LeadOutcome = Literal["story", "failed", "lapsed"]
 
 
 class LeadNoted(_Change):
     """A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or
-    heard a hook. Kept in the direction section until a story job's package uses it, or it lapses."""
+    heard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction
+    section until a story job's package uses it, or it lapses."""
 
     type: Literal["lead_noted"] = "lead_noted"
     lead_id: str = Field(min_length=1, max_length=200)

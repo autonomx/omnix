@@ -65,7 +65,7 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
                               refused=True, minutes=0)
     if status != "available":
         return RequestOutcome(lines=[f"{title} is already under way."], refused=True, minutes=0)
-    if quest.get("story") and not isinstance(quest.get("arc"), Mapping) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
+    if _limited(quest) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
         return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
     objective = _s(quest.get("objective"))
     return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active")],
@@ -83,6 +83,11 @@ _LOG_ACTIONS: dict[str, frozenset[str]] = {
     "restore": QUEST_ENDED,
     "decline": frozenset({"available"}),  # a story offered: an author's offer never lapses (director-quests.md)
 }
+
+
+def _limited(quest: Mapping[str, Any]) -> bool:
+    """A story the limit holds back: not a story thread's act (main-story.md, 3), not a member's own (party.md, 7)."""
+    return bool(quest.get("story")) and not isinstance(quest.get("arc"), Mapping) and not quest.get("personal_of")
 
 
 def _active_stories(quests: list[dict[str, Any]]) -> int:
@@ -137,7 +142,7 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="inactive", by_log=True)],
                               [f"You set {title} aside."], minutes=0)
     if action == "active":
-        if quest.get("story") and not isinstance(quest.get("arc"), Mapping) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
+        if _limited(quest) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
             return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="active", by_log=True)],
                               [f"You take up {title} again."], minutes=0)

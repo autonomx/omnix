@@ -363,8 +363,11 @@ def _offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Map
     hands_out_work = bool(_GIVES_WORK.search(_s(npc.get("role")).casefold()))
     logged = [_d(quest) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
     in_log = {_s(quest.get("quest_id") or quest.get("id")) for quest in logged}
+    from app.apps.rpg.rules.party.stories import reserved
+
+    owned = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
     unlogged = [{**_d(row), "status": "available"} for quest_id, row in _d(world.get("quests")).items()
-                if quest_id not in in_log]
+                if quest_id not in in_log and quest_id not in owned]
     offerable = []
     for quest in [*logged, *unlogged]:
         if not quest_open(simulation, quest):  # its facts close it to the hero (rules/consequences.py)
