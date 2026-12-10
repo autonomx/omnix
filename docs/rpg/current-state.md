@@ -570,6 +570,8 @@ Raised in review on 2026-10-26; none is a work package yet.
   which stays the hero's and comes back when taken back or when they leave; the fight reads their armour.
   Part four completes step 4: a party balance simulation (no database) holds a grown party's level-matched fight
   at 3 rounds or more; it shows foes strike only the hero, which step D (combat depth) is to change.
+  Step D, part 1: foes choose whom to strike by their tactics each turn, members act by their role, and one
+  guard rule serves both sides (`rules/combat/tactics.py`). Support waits for heals on the companion path.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

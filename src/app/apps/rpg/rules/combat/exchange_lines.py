@@ -45,6 +45,8 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     who = _name(combat_state, safe_str(entry.get("actor_id")), subject=True)
     if kind == "foe_flee":
         return f"{who} breaks away and flees." if entry.get("escaped") else f"{who} tries to flee, but cannot get clear."
+    if kind == "target":  # a foe's tactics turn it on someone new (combat.md, part 1)
+        return f"{who} turns on {_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "foe_call":
         if safe_str(entry.get("ally_id")):
             return f"{who} calls for help, and {_name(combat_state, safe_str(entry.get('ally_id')), subject=False)} joins the fight."

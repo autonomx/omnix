@@ -65,6 +65,7 @@ from app.apps.rpg.rules.combat.stakes import (
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
 from app.apps.rpg.rules.survival import attribute_modifier
 from app.apps.rpg.rules.party.paths import hit_bonus
+from app.apps.rpg.rules.combat.tactics import foe_target, guard_of, member_role, member_target
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -295,10 +296,12 @@ def _stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, An
         if not row:
             continue
         stance = _s(companion.get("stance"))
-        row.pop("guards", None)
         if stance == "guard":
             ward = _s(companion.get("guards"))
             row["guards"] = ward if ward and ward in participants and ward != _s(companion.get("npc_id")) else "player"
+            row["ordered_guard"] = True  # the order names the ward; their role does not move it (combat.md, part 1)
+        elif row.pop("ordered_guard", None):
+            row.pop("guards", None)
         row["flanking"] = stance == "flank"
         aimed = _s(companion.get("strike_at"))
         if aimed and _s(_d(participants.get(aimed)).get("side")) == "enemy" and int(_d(participants.get(aimed)).get("hp") or 0) > 0:
@@ -363,7 +366,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
             cover: int = 0, sharper: int = 0, harder: int = 0) -> dict[str, Any]:
     """One blow, applied to the combat section (and a heavy one's wound to ``conditions``); an ability's blow is
     ``sharper`` (to hit) and ``harder`` (its damage)."""
-    guard = _guard_of(combat, target_id)
+    guard = guard_of(combat, target_id)  # the one guard rule, either side (combat.md, part 1)
     if guard and kind in {"attack", "parting_blow"}:
         target_id = guard  # the guard takes the blow aimed at the one guarded
     numbers = _numbers(simulation, combat, actor_id)
@@ -434,12 +437,6 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
 
 FLANK_BONUS = 2  # a companion ordered to flank strikes truer (EV-2)
 WEAKNESS_DAMAGE = 4  # a weakness that hurts more: what it adds to the blow
-
-
-def _guard_of(combat: Mapping[str, Any], target_id: str) -> str:
-    """The party member standing guard over ``target_id``, when one stands (EV-2)."""
-    return next((actor for actor in living_party_ids(dict(combat)) if actor != target_id
-                 and _s(participant(dict(combat), actor).get("guards")) == target_id), "")
 
 
 def _weapon_material(simulation: Mapping[str, Any]) -> str:
@@ -566,7 +563,19 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
         actor = participant(combat, actor_id)
         stunned = _s(combat.pop("pending_skip_turn_actor_id", "")) == actor_id
         standing = _s(actor.get("status") or "active") == "active" and int(actor.get("hp") or 0) > 0
-        target_id = _target_of(combat, actor_id)
+        if _s(actor.get("side")) == "party":  # a member by their role, after their orders (combat.md, part 1)
+            actor.pop("guarding", None)
+            target_id = member_target(combat, actor_id, _role(simulation, actor_id)) if standing else ""
+        else:
+            target_id = _target_of(combat, actor_id)
+            if standing and target_id and _s(actor.get("aim")) != target_id:
+                if _s(actor.get("side")) == "enemy" and (actor.get("aim") or target_id != "player"):
+                    turned = {"kind": "target", "round": int(combat.get("round") or 1), "actor_id": actor_id,
+                              "target_id": target_id}  # "the wolves turn on Ines" (combat.md, the narrator)
+                    combat.setdefault("combat_log", []).append(turned)
+                    if not stunned:
+                        blows.append(turned)
+                actor["aim"] = target_id
         if standing and not stunned and target_id:
             acted = _behaves(simulation, combat, actor_id) if _s(actor.get("side")) == "enemy" else None
             blows.append(acted or _strike(simulation, combat, conditions, actor_id, target_id))
@@ -592,10 +601,28 @@ def _target_of(combat: dict[str, Any], actor_id: str) -> str:
         foes = living_actor_ids(combat, "enemy")
         if allies and actor_id in foes and foes.index(actor_id) % 2 == 1:
             return allies[0]
+        return foe_target(combat, actor_id)  # by its tactics, chosen at each of its turns (combat.md, part 1)
     aimed = _s(participant(combat, actor_id).get("strike_at"))
     if aimed and aimed in living_enemy_ids(combat):  # the foe the hero named for this one's blow (party.md, 3)
         return aimed
     return default_target_for_actor(combat, actor_id)
+
+
+def _role(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """A member's role this turn (combat.md, part 1): from their calling and the weapon they hold. Holding a heal
+    (support) waits for abilities on the companion path."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+    from app.apps.rpg.rules.party.members import member
+
+    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
+    numbers = _calling_numbers(person)
+    rank = next(name for name, row in _PERSON_NUMBERS.items() if row is numbers)
+    inventory = _d(_d(member(simulation, npc_id)).get("inventory"))
+    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
+    weapon = held.get(_s(_d(inventory.get("equipment")).get("weapon")), {})
+    tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()
+    ranged = "ranged" in tags or bool(set(_s(weapon.get("name")).casefold().split()) & {"bow", "crossbow", "sling"})
+    return member_role({**person, "role": person.get("role") or ""}, ranged=ranged, heals=False, numbers_rank=rank)
 
 
 def _party_as_it_stands(simulation: Mapping[str, Any], combat: dict[str, Any]) -> dict[str, Any]:
@@ -906,6 +933,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         effect = ability or FightEffect()
         target_id = _named(combat, target_ref) or default_target_for_actor(combat, "player")
         report.update(ability=ability_name, opening=report.get("reason") == "combat_started")
+        combat.setdefault("combat_log", []).append({"kind": "ability", "round": int(combat.get("round") or 1),
+                                                    "actor_id": "player", "ability": ability_name})
         if effect.heal:
             hero = participant(combat, "player")
             before = int(hero.get("hp") or 0)

@@ -158,7 +158,8 @@ fighters of the same levels and health.
 - `weakest`: the party member with the lowest share of health left;
 - `caster`: whoever used an ability or a heal since the foe's last turn, otherwise `nearest`;
 - `protect`: it guards its side's leader (the guard rule below), and strikes whoever last struck the leader;
-- `pack`: it strikes the same target as the first of its kind standing, as that one chooses this turn.
+- `pack`: it strikes the same target as the first of its kind standing, as that one chooses this turn;
+- `avenge`: it strikes whoever last struck one of its side, otherwise `nearest` (an alpha's, enemies.md section 8).
 
 How the choice is made:
 - **Chosen every turn.** A foe chooses at the start of each of its turns, from the fight as it stands. Nothing is
@@ -197,20 +198,35 @@ After that comes **at most one** redirect:
 
 Today's `_guard_of` is this rule for the party, and `protect` uses the same rule for foes.
 
+**Part 1 built (2026-12-10, `rules/combat/tactics.py`):** a foe chooses at each of its turns by its tactics
+(`foe_target`): its author's `tactics`, else a person's by calling (a fighter `weakest`, anyone else `nearest`), else
+words in its name and traits (`pack` for wolves and hounds, `caster`, `protect`, `weakest`), else `nearest`; derived
+when read, so no definition needs rewriting. A foe that turns on someone new is logged and told ("The Echo Wolf
+turns on Ines."). A `caster` foe looks for the hero's ability (now logged as `ability`) or a `heal` entry. Members act
+by their role (`member_role`, `member_target`), derived each turn from their calling and the weapon they hold, with a
+one-turn target and a guard order first: `front`, `ranged`, `protector` (guards the most hurt below half, else the
+hero, and strikes whoever attacks the ward) and `keeps_back` (guarding, +2 defence; strikes only what came for
+them). `support` waits for a heal on the companion path (party.md section 5's ability picks). One guard rule
+(`guard_of`) serves both sides in initiative order, once a blow. The leader (`leader`) is the one marked `leads`,
+else `leader`, else the highest level. Until distance is built, `nearest` is the first of the party standing.
+
 ### 2. Morale: foes break, people surrender
 
 - **The threshold.** Every foe has a nerve threshold: the share of its health at which its nerve is tested. A creature
   takes it from its definition's `morale_threshold`, which is now read. A person takes it from their calling: a
   fighter 25, the hardy 35, anyone else 50.
-- **The leader.** A definition marked `leader: true`, otherwise the side's highest level (ties by id). A side of one
-  has no leader.
+- **The leader.** The participant its encounter marked `leads` (enemies.md section 12), otherwise a definition marked
+  `leader: true`, otherwise the side's highest level (ties by id). A side of one has no leader.
 - **Three triggers, each one-time for each foe:**
   - `hurt`: the first time the foe drops below its threshold;
   - `leader`: its side's leader is out (down, fled or yielded);
   - `half`: half of its side, rounded up, is out.
 
+  A young creature (enemies.md section 8) has a fourth, `kin`: the first time one of its own group falls.
+
   Each trigger tests a given foe at most once in the fight. The triggers already used are kept on the participant
-  (`nerve_tests`). A `flees_when_hurt` creature has no `hurt` test: below 30% it tries to flee anyway, as today. Its
+  (`nerve_tests`). A `flees_when_hurt` creature has no `hurt` test: below its threshold it tries to flee anyway, as today (30%, or by its rank: young 50%, elder 15%,
+  alpha and champion never; enemies.md section 8). Its
   `leader` and `half` tests still apply.
 - **When.** Right after the blow or event that fires a trigger, before the next actor's turn. When one event fires
   triggers for several foes, they are tested in initiative order. When one event fires several triggers for the same
@@ -231,8 +247,9 @@ Today's `_guard_of` is this rule for the party, and `protect` uses the same rule
     (`_behaves`): a seeded d20 plus its initiative bonus, against 10 plus twice the best initiative bonus among the
     party still standing. It gets +5 when it is engaged with no one (section 3). If it gets away, it is `fled`. If
     not, it is **cornered**: it fights on, and is never tested and never tries to flee again.
-- **Who never breaks.** Bosses (as with the `morale` weakness), the foes of no-escape finales, and a definition with
-  `behaviour: fearless` (the undead or constructs of a world that has them).
+- **Who never breaks.** Bosses (as with the `morale` weakness), the foes of no-escape finales, a definition with
+  `behaviour: fearless`, champions, and creatures of a kind that never breaks (undead, constructs, elementals, plants
+  and dragons: enemies.md section 6).
 - **The end, for every mix.** The fight ends the moment no foe is still fighting, so the last foe to surrender ends it
   at once. Loot comes only from creatures brought down, as today.
 
@@ -258,14 +275,28 @@ Today's `_guard_of` is this rule for the party, and `protect` uses the same rule
   - A party that saw the foe first (scout ahead, or a ready watch): no one starts engaged.
   - A definition with a `ranged` attack never starts engaged.
 - **Blows.**
-  - A **melee** blow (a weapon of range 1, or a `melee_attack` ability) needs the attacker and the target to be
-    engaged with each other.
+  - A **melee** blow (a weapon not tagged `ranged`, of range 1 or 2, or a `melee_attack` ability) needs the attacker
+    and the target to be engaged with each other.
+  - **A melee weapon of range 2** (gear-and-items.md's `polearm`) strikes an engaged foe, like any melee blow. In a
+    text fight its range adds nothing more. On the local map's grid it reaches 2 squares: `session/turn/tactical.py`
+    takes a melee blow's reach from the weapon's `range` when the weapon isn't `ranged`. Today it reads `range` only
+    for a `ranged_attack`, and a melee blow reaches 1.
   - A **ranged** blow (a weapon tagged `ranged`, or a `ranged_attack` ability) reaches anyone, at −2 to hit while the
     attacker is engaged with anyone. The −2 is one of the core's named terms.
   - **An ability's range** comes from its own data. An author's `range` wins. Otherwise `melee_attack` means melee and
     `ranged_attack` means ranged. Otherwise (a plain `attack`, or a spell that names none) it uses the range of the
     weapon in hand. No ability reaches beyond its range.
+  - **Thrown weapons and bombs** (gear-and-items.md, Q-220) are built here, once a ranged blow means something:
+    - a `thrown` weapon's blow is a ranged blow that uses up one of its stack;
+    - a `bomb` is a ranged blow at one foe, with no weapon needed and no accuracy bonus, at the bomb's own damage
+      (2-6 at level 1 and up by its rarity; gear-and-items.md section 8). It is used up whether it hits or not.
+
+    Until this step is built, both are refused without cost, as gear-and-items.md says.
   - A blow the hero can't land is refused in the game's words, and no turn is taken.
+  - **Cures for fight conditions.** When this step, or an enemies.md affix, makes a foe inflict `poisoned`,
+    `bleeding` or `burning`, an item's cure for it (gear-and-items.md section 8, `cure:<condition>`) is applied here.
+    The item rule proposes the cure, and combat applies it in `CombatAdvanced`, since the fight's participants are
+    combat's own state. Nothing inflicts those conditions today.
 - **The hero's moves,** each taking the hero's turn:
   - **close in**: the hero engages a foe of their choice, with no blow;
   - **charge**: the hero engages and strikes in one turn, for +1 damage, and their defence is −2 until their next
@@ -323,6 +354,8 @@ nerve test failed or the log's health is low, and it never adds a blow, a surren
   - a companion guarding the hero takes the wolf's blow, and a bandit protecting its leader takes the hero's. Neither
     blow is redirected twice;
   - a party that scouted first starts unengaged, and the archer shoots twice before the melee foes engage;
+  - a hero with a spear on the grid strikes a foe 2 squares away; in a text fight the spear needs the foe engaged;
+  - a thrown javelin uses up one of the stack; a flask of oil thrown at an engaged foe hits or misses and is used up;
   - falling back moves the whole party and draws parting blows from the engaged foes only;
   - a sword, or a `melee_attack` ability, can't reach an unengaged foe, and the refusal takes no turn;
   - a scholar member keeps back and defends, and a support member heals the most hurt member below half health.
