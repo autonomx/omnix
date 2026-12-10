@@ -184,6 +184,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
     "companion_left": "party", "companion_paid": "party", "companion_wage_missed": "party",
     "companion_flagged": "party", "companion_kind_changed": "party", "party_reacted": "party",
+    "pair_regard_changed": "party", "ultimatum_opened": "party", "ultimatum_answered": "party",
     "person_finished": "world", "yielded_settled": "combat", "companion_returned": "party",
     "member_needs_changed": "party", "encounter_spotted": "party", "companion_levelled": "party", "companion_picked": "party",
     "companion_equipped": "party", "companion_gear_returned": "party",

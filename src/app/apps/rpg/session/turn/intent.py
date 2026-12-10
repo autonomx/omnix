@@ -73,7 +73,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "15",
+    "rpg.turn_intent.readings", "16",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -92,7 +92,8 @@ _PROMPT = prompt_template(
     "the provision family), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside family), "
     "and fight_move (for an attack in a fight: close_in to step up to a foe without a blow, charge to rush it and "
     "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing; leave it "
-    "out for a plain blow or a shot), "
+    "out for a plain blow or a shot), and ultimatum (keep or refuse, for a party reading aimed at a companion: the "
+    "hero's answer when two companions ask them to choose between them), "
     "and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out). A check to "

@@ -30,6 +30,9 @@ from .changes import (
     CompanionWageMissed,
     CompanionOrdered,
     PartyReacted,
+    PairRegardChanged,
+    UltimatumAnswered,
+    UltimatumOpened,
     PersonFinished,
     YieldedSettled,
     CompanionReturned,
@@ -1013,6 +1016,24 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         party["companions"] = [{**row, **flags} if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)
         _show_party(writer)
+    elif isinstance(change, PairRegardChanged):  # two members' regard for each other (party.md, 8)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if change.first >= change.second:
+            raise ChangeRejected("a pair is named in order")
+        party["pair_regard"] = {**dict(party.get("pair_regard") or {}), f"{change.first}|{change.second}": change.regard}
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, UltimatumOpened):  # "Her or me" (party.md, 8)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if party.get("ultimatum"):
+            raise ChangeRejected("an ultimatum is already open")
+        party["ultimatum"] = {"npc_id": change.npc_id, "rival_id": change.rival_id, "deed": change.deed,
+                              "opened_at": change.opened_at}
+        writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, UltimatumAnswered):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if not party.pop("ultimatum", None):
+            raise ChangeRejected("no ultimatum is open")
+        writer.set(_PLAYER + ("party_state",), party)
     elif isinstance(change, PartyReacted):  # the turn's one reaction, or none (party.md, 2 and 8)
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         party.pop("reaction", None)

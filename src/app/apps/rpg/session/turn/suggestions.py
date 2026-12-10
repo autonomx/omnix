@@ -187,6 +187,21 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
     return offered[:2] + _member_growth(document)
 
 
+def _ultimatum(simulation: Mapping[str, Any]) -> list[Suggestion]:
+    """The open "Her or me" (party.md, 8): keep one, keep the other, or refuse to choose."""
+    from app.apps.rpg.rules.party.members import active_members
+    from app.apps.rpg.rules.party.pairs import ultimatum
+
+    open_ = ultimatum(simulation)
+    names = {_s(row.get("npc_id")): _s(row.get("name")) or _s(row.get("npc_id")) for row in active_members(simulation)}
+    maker, rival = _s(open_.get("npc_id")), _s(open_.get("rival_id"))
+    if maker not in names or rival not in names:
+        return []
+    return [card(f"Keep {names[maker]}", f"I keep {names[maker]}.", "party", maker, ultimatum="keep", group="story"),
+            card(f"Keep {names[rival]}", f"I keep {names[rival]}.", "party", rival, ultimatum="keep", group="story"),
+            card("Refuse to choose", "I won't choose between you.", "party", maker, ultimatum="refuse", group="story")]
+
+
 def _member_growth(document: Mapping[str, Any]) -> list[Suggestion]:
     """A member's waiting pick (party.md, 5): the first such member's own choice by their leanings, and letting them
     choose from now on."""
@@ -317,7 +332,8 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return [*_fight(simulation)[:MAX_SUGGESTIONS], *_ready_abilities(document), *standing_cards(True)]
     people = _people_here(simulation)
-    offered = _wayside(simulation)  # the road's encounter first: it is what stands before the hero
+    offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
+    offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     offered += _growth(document)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).

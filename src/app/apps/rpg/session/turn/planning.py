@@ -131,7 +131,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family == "status":
         return PlannedAction(mechanic="status", ticks=0, reason=reading.reason)
     if reading.family in {"party", "order"} and reading.target_kind == "person" and reading.target_id:
-        reason = "party_leave" if reading.family == "party" and reading.slots.parting else reading.reason
+        reason = ("party_leave" if reading.family == "party" and reading.slots.parting
+                  else f"ultimatum_{reading.slots.ultimatum}" if reading.family == "party" and reading.slots.ultimatum
+                  else reading.reason)
         return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reason,
                              second_target_id=(reading.second_target_id or "") if reading.family == "order" else "")
     if reading.family == "ask" and reading.reason == "asks_hypothetical":

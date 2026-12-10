@@ -413,7 +413,11 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         elif mechanic == "status":
             asked = status(simulation, slots.status)
         elif mechanic == "party":
+            from app.apps.rpg.rules.party.pairs import answer
+
             asked = (leave(simulation, planned.target_id) if planned.reason == "party_leave"
+                     else answer(simulation, planned.target_id, refuse=planned.reason == "ultimatum_refuse")
+                     if planned.reason.startswith("ultimatum_")
                      else join(simulation, planned.target_id,
                                revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)))
         else:

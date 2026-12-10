@@ -318,6 +318,38 @@ class CompanionFlagged(_Change):
     offer_made: bool | None = None
 
 
+class PairRegardChanged(_Change):
+    """What two members now make of each other (party.md, 8): their pair's regard, -50 to 50, after a deed they
+    judged alike or apart; ``first`` and ``second`` in order."""
+
+    type: Literal["pair_regard_changed"] = "pair_regard_changed"
+    first: str = Field(min_length=1)
+    second: str = Field(min_length=1)
+    regard: int = Field(ge=-50, le=50)
+    delta: int = 0
+    deed: str = ""
+
+
+class UltimatumOpened(_Change):
+    """ "Her or me" (party.md, 8): ``npc_id`` tells the hero to choose between them and ``rival_id``, until the next
+    rest."""
+
+    type: Literal["ultimatum_opened"] = "ultimatum_opened"
+    npc_id: str = Field(min_length=1)
+    rival_id: str = Field(min_length=1)
+    deed: str = ""
+    opened_at: int = 0
+
+
+class UltimatumAnswered(_Change):
+    """The ultimatum closed: who the hero kept ("" for none: refused, or it lapsed) and who leaves ("" when it closed
+    because one of them had already gone). The leaving itself is its own ``CompanionLeft``."""
+
+    type: Literal["ultimatum_answered"] = "ultimatum_answered"
+    kept: str = ""
+    leaving: str = ""
+
+
 class PartyReacted(_Change):
     """The turn's one member reaction to a deed (party.md, 2 and 8): who, to what, approving or not; ``npc_id`` empty
     clears the last turn's. The narration may quote only this member of the party this turn."""
@@ -1542,6 +1574,7 @@ StateChange = Annotated[
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
+    | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
     | CompanionLevelled | CompanionPicked | CompanionEquipped | CompanionGearReturned
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved

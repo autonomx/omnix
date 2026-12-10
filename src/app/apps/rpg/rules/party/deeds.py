@@ -186,6 +186,8 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     made: list[StateChange] = []
     lines: list[str] = []
     reaction: tuple[int, str, str, str] = (0, "", "", "")  # the strongest move: its size, who, their id, the deed
+    judgements: dict[tuple[str, str], int] = {}  # (member, deed) -> how they judged it, for the pairs (party.md, 8)
+    bonds: dict[str, int] = {}
     for row in active_members(simulation):
         npc_id = _s(row.get("npc_id"))
         name = _s(row.get("name")) or npc_id
@@ -210,6 +212,8 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
                 if (npc_id, deed.kind) not in seen:
                     continue
                 move, leaning = judged(profile.leanings, deed.kind)
+                if move:
+                    judgements[(npc_id, deed.kind)] = move
                 move = max(CAP_DOWN - counted, min(CAP_UP - counted, move))
                 if move:
                     moves.append(RegardChanged(npc_id=npc_id, name=name, delta=move, reason=DEED, deed=deed.kind,
@@ -219,12 +223,21 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
                         reaction = (move, name, npc_id, deed.kind)
         made += moves
         after = max(-100, min(100, now + sum(change.delta for change in moves)))
+        bonds[npc_id] = after
         flags, gone, said = _tiered(row, before=before, after=after, turn=turn, name=name)
         if flags is not None:
             made.append(CompanionFlagged(npc_id=npc_id, **flags))
         if gone:
             made.append(CompanionLeft(npc_id=npc_id, reason="bond", home_id=_home(simulation, npc_id)))
         lines += said
+    from app.apps.rpg.rules.party.pairs import lapsed, pair_deeds
+
+    leaving = {change.npc_id for change in made if isinstance(change, CompanionLeft)}
+    staying = {key: move for key, move in judgements.items() if key[0] not in leaving}
+    paired, paired_lines = pair_deeds(simulation, staying, bonds=bonds, turn=turn)
+    closed, closed_lines = lapsed(simulation, changes)  # an open ultimatum at a rest is refused
+    made += [*paired, *closed]
+    lines += [*paired_lines, *closed_lines]
     if reaction[0] and not any(isinstance(change, CompanionLeft) and change.npc_id == reaction[2] for change in made):
         # One reaction a turn, the larger move (party.md, 8): the narrator may quote this member, and only them.
         made.append(PartyReacted(npc_id=reaction[2], deed=reaction[3], approves=reaction[0] > 0))
