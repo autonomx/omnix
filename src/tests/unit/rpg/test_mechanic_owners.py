@@ -49,6 +49,8 @@ MECHANIC_OWNERS = {
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
     "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
+    "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
+    "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -61,7 +63,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
-                      "app.apps.rpg.rules.dialogue.asks")  # what people asked of the hero (real-people.md, 2)
+                      "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
+                      "app.apps.rpg.rules.economy.hauling")  # hauling contracts offered (world-economy.md, 13)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -232,6 +235,10 @@ def _examples(doc: dict) -> list:
         (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),
+        (c.WorkDone(employer_id=market, hours=2, day=first_day), doc),
+        (c.ContractTaken(contract_id="contract:x", record={"owner": market}), doc),
+        (c.ContractSettled(contract_id="contract:x", outcome="delivered"),
+         reduce(doc, [c.ContractTaken(contract_id="contract:x", record={"owner": market})])[0]),
         (c.ItemRemoved(item_id=bread), doc), (c.ItemDropped(item_id=bread, location_id=here), doc),
         (c.ItemPickedUp(item_id=bread, location_id=here), dropped),
         (c.ItemEquipped(slot="tool", item_id=compass), doc), (c.ItemUnequipped(slot="tool"),

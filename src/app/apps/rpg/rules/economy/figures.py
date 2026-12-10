@@ -102,6 +102,22 @@ LAW_RATE_MOST_K = 500  # a tax's or customs' rate, at most half
 GUARDS_K = 10  # a treasury's positions (its watch and clerks): this share of its households, where it levies a tax
 TREASURY_RESERVE_DAYS = 60  # a treasury keeps this many days of its wages; over that, it pays for repairs
 
+# Section 13: the hero's livelihood; section 14: crafting.
+WORK_DAY_HOURS = 8  # a position's day: its daily wage over these hours is the hourly wage
+QUEST_HOURS = 10  # the hourly wage is at most the level's quest reward band over this many hours
+OPENING_HOURS = 4  # each employer takes on a hand for up to this many hours a day
+WORK_HOURS_A_DAY = 10  # paid work a day, at most
+WORK_WELL_K = 1500  # the work went well: the wage times this
+WORK_POORLY_K = 750  # the work went badly
+GATHER_UNITS = 3  # materials a successful search at a site finds (one more on a strong one)
+GATHER_MINUTES = 120
+STATION_RENT_K = 2000  # a crafting station's rent an hour: the hourly wage times this
+RECIPE_INPUT_K = 800  # a recipe's inputs are worth this share of its output at base prices: the output never beats
+# them by more than a quarter (section 14's band)
+HAUL_FEE_K = 100  # a hauling contract pays this share of the load's worth at the destination, a day of road
+HAUL_COOLDOWN_DAYS = 7  # a market and group raise no second contract within this
+HAUL_SPARE_HOURS = 24  # a contract's deadline: its days of road and this
+
 LEDGER_DAYS = 30
 NOTABLE_DAYS = 60
 WEEK = 7
@@ -127,14 +143,16 @@ def week_of(day: int) -> int:
 
 
 __all__ = ["BASE", "BUFFER_DAYS", "BULK", "CARAVAN_BULK", "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS",
-           "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FLOOR_OVER_BID_K", "FOREST_SITES", "GROUPS",
-           "GUARDS_K", "GUARD_FROM_DANGER", "GUARD_PER_DAY", "HAND_BULK", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
+           "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FLOOR_OVER_BID_K", "FOREST_SITES",
+           "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER", "GUARD_PER_DAY", "HAND_BULK",
+           "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
            "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LAW_RATE_MOST_K", "LEDGER_DAYS", "LOAD_WORTH_DOUBLES",
            "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_K", "MARKET_TAX_K", "MINE_SITES", "MOST_GOODS_AT_ONCE",
-           "NORMAL_MEASURE", "NOTABLE_DAYS", "PACK_ANIMAL", "RECEIVED_LEAST_K", "RECEIVED_MOST_K", "RESCUE_REWARD_K",
-           "REWARD_HOUSEHOLD_K", "SELF_SUFFICIENCY_BY_SIZE_K", "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K",
-           "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SHORT_K", "SIZES", "SPOILS_K", "STALL_DRAWS_K", "STALL_FACTOR_CAP_K",
-           "STAPLES", "STAPLE_FLOOR_K", "STORAGE_FLOOR", "STORAGE_TARGETS", "SURPLUS_K", "TOWNS", "TOWN_WARES",
-           "TRADE_BALANCE_K", "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS", "WAGE_K", "WAGE_SHARE_K", "WAIT_DAYS",
-           "WEEK", "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS", "WORKING_DAYS", "factor_k", "half_up",
-           "share", "week_of"]
+           "NORMAL_MEASURE", "NOTABLE_DAYS", "OPENING_HOURS", "PACK_ANIMAL", "QUEST_HOURS", "RECEIVED_LEAST_K",
+           "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RESCUE_REWARD_K", "REWARD_HOUSEHOLD_K", "SELF_SUFFICIENCY_BY_SIZE_K",
+           "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SHORT_K", "SIZES",
+           "SPOILS_K", "STALL_DRAWS_K", "STALL_FACTOR_CAP_K", "STAPLES", "STAPLE_FLOOR_K", "STATION_RENT_K",
+           "STORAGE_FLOOR", "STORAGE_TARGETS", "SURPLUS_K", "TOWNS", "TOWN_WARES", "TRADE_BALANCE_K",
+           "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS", "WAGE_K", "WAGE_SHARE_K", "WAIT_DAYS", "WEEK",
+           "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS", "WORKING_DAYS", "WORK_DAY_HOURS",
+           "WORK_HOURS_A_DAY", "WORK_POORLY_K", "WORK_WELL_K", "factor_k", "half_up", "share", "week_of"]

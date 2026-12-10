@@ -599,6 +599,14 @@ Raised in review on 2026-10-26; none is a work package yet.
   derived drink and medicine goods are named as wares ("Cask of drink", "Crate of medicine"). Published golden
   re-recorded (document hashes only); the production-turn golden, stale on the base branch from the scene-prose
   speech marking, re-recorded as rpg-gear did (d514ec946f).
+  Phase 5 built 2026-12-10: work for a market's makers and its treasury at the market's wage (`work`, 10 paid hours
+  a day), gathering materials at a mine or forest (`provision` `gather`), bounties paid by the settlement's treasury
+  (none offered when it can't pay), hauling contracts offered by a market's merchant for a neighbour's shortage
+  (surety at the ceiling bid, kept by a contract account; fee and surety on delivery, forfeit to the seller), and
+  crafting from carried goods at a rented forge, workbench, apothecary's table or hearth (`craft`; a recipe needing
+  a group no market trades is refused). New changes `WorkDone`, `ContractTaken`, `ContractSettled`; intent prompt
+  v13. Gates: RPG unit suite, the non-database goldens, ruff, lint, the economy simulation (new livelihood bands).
+  Not yet run: the PostgreSQL-backed playthrough and goldens (Docker's engine was down) and the intent model gate.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

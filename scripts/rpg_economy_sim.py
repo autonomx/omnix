@@ -11,7 +11,9 @@ each built to test one situation, and checks the plan's bands:
 - no staple group short more than 14 days running (healthy worlds only);
 - prices within the curve's bounds;
 - the hero's lowest reachable ask at least 1.05 times the best bid, for every market good;
-- the trade-run band: a run's profit per day of travel at most twice the level's quest reward per day.
+- the trade-run band: a run's profit per day of travel at most twice the level's quest reward per day;
+- livelihoods (section 13 and 14): a day's paid work at most the level's quest reward per day in every market, and
+  no recipe's output worth more than its inputs at base prices by more than a quarter, at levels 1, 5 and 10.
 
 Run: ``python scripts/rpg_economy_sim.py`` (from the repository root, ``src`` on the path), ``--days N`` to shorten.
 Exit 1 when a band is broken. ``run_all`` is what the unit test calls.
@@ -256,6 +258,43 @@ def losses_by_danger(samples: int = 4000) -> dict[str, Any]:
     return {"name": "caravan losses by danger", "broken": broken}
 
 
+def livelihoods() -> dict[str, Any]:
+    """The livelihood bands on every fixture campaign: work's day against the quest reward's, recipes against their
+    inputs (sections 13 and 14)."""
+    from app.apps.rpg.rules.budgets import budget
+    from app.apps.rpg.rules.economy import crafting, livelihood
+    from app.apps.rpg.rules.interactions.gear_items import definition
+    from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+    broken: list[str] = []
+    recipes = 0
+    for path in sorted(FIXTURES.glob("*.json.gz")):
+        document = upcast_campaign_document(json.loads(gzip.decompress(path.read_bytes())))
+        simulation = document.get("simulation_state") or {}
+        model = (simulation.get("world_model") or {}).get("economy") or {}
+        if not model.get("settlements"):
+            continue
+        name = path.name.split(".")[0]
+        for level in (1, 5, 10):
+            simulation["player_state"]["level"] = level
+            quest_day = budget(simulation, level).quest_reward.copper.high
+            for market in sorted(model["settlements"]):
+                day = F.half_up(livelihood.hourly_k(simulation, market) * F.WORK_HOURS_A_DAY * F.WORK_WELL_K,
+                                F.K * F.K)
+                if day > quest_day:
+                    broken.append(f"{name} level {level}: a day's work in {market} pays {day} > {quest_day}")
+            ids = sorted({str(row.get("id")) for row in simulation["world_model"].get("items") or () if row.get("id")})
+            for item in ids:
+                made = crafting.recipe(simulation, item)
+                if made.get("refused") or not definition(simulation, item):
+                    continue
+                recipes += 1
+                inputs = sum(units * made["bases"][group] for group, units in made["units"].items())
+                if made["worth"] * F.K > inputs * 1250:
+                    broken.append(f"{name} level {level}: {item} is worth {made['worth']} from {inputs} of inputs")
+    return {"name": "livelihoods", "recipes": recipes, "broken": broken}
+
+
 def run_all(days: int = 360) -> list[dict[str, Any]]:
     reports = []
     for name, (world, book, purse) in _fixtures().items():
@@ -266,6 +305,7 @@ def run_all(days: int = 360) -> list[dict[str, Any]]:
         reports.append(run_one(name, world, book, 0, days=days, healthy=healthy, conditions=how.get("conditions"),
                                every_route=bool(how.get("every_route"))))
     reports.append(losses_by_danger())
+    reports.append(livelihoods())
     return reports
 
 

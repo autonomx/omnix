@@ -90,6 +90,12 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     copper = _reward_coins(simulation_state, quest)
     changes: list[StateChange] = []
     changes += _reward_paid(simulation_state, quest, copper, _s(quest.get("title")))
+    hauled = ""
+    if isinstance(quest.get("haul"), Mapping):  # a hauling contract delivered (world-economy.md, 13)
+        from app.apps.rpg.rules.economy.hauling import delivered
+
+        settled, hauled = delivered(simulation_state, quest)
+        changes += settled
     items = _reward_items(simulation_state, quest, rewards, given)
     changes.extend(items)
     named = _reward_xp(quest)
@@ -97,7 +103,8 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     gained, xp_lines = progression.gain(simulation_state, named or progression.QUEST_STEP_XP * max(1, stages))
     received = [*([_said(simulation_state, copper)] if copper > 0 else []),
                 *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
-    said = " ".join([*([f"You receive {', '.join(received)}."] if received else []), *xp_lines])
+    said = " ".join([*([hauled] if hauled else []), *([f"You receive {', '.join(received)}."] if received else []),
+                     *xp_lines])
     return [*changes, *gained], said
 
 

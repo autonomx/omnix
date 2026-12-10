@@ -491,6 +491,12 @@ def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
     return providers, offers
 
 
+def good_name(world_model: Mapping[str, Any], model: Mapping[str, Any], key: str) -> str:
+    """A trade good's name: the world's definition's, else its group's plain one."""
+    return (_s(_d(_d(world_model.get("item_definitions")).get(key)).get("name"))
+            or GOODS_NAMES.get(_s(_d(_d(model.get("goods")).get(key)).get("group")), key))
+
+
 def _market_offer(holder: str, key: str, definitions: Mapping[str, Any], model: Mapping[str, Any]) -> dict[str, Any]:
     good = _d(_d(model.get("goods")).get(key))
     name = _s(_d(definitions.get(key)).get("name")) or GOODS_NAMES.get(_s(good.get("group")), key)
@@ -631,6 +637,7 @@ def open_seller(world_model: Mapping[str, Any], book: Mapping[str, Any], holder:
 
 
 __all__ = ["ANIMALS_PREFIX", "CARRIERS", "HIRED", "ECONOMY", "GOODS_NAMES", "GOODS_PREFIX", "HIRE_KIND", "HOLDER_PREFIX",
+           "good_name",
            "MAKER", "MAKER_PREFIX", "MARKET_KIND", "RETAIL", "SELLER", "STALL", "VERSION", "authored_goods",
            "carrier_definitions", "derive", "derived_good", "economy_of", "founded", "goods_definitions",
            "is_made_seller", "market_providers", "open_seller",

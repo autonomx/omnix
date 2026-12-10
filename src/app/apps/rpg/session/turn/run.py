@@ -38,7 +38,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "check": "skill_check",
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
-                "wayside": "wayside_encounter"}
+                "wayside": "wayside_encounter", "work": "work", "craft": "craft"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -47,7 +47,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "hotbar": "loadout",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
-           "wayside": "encounter"}
+           "wayside": "encounter", "work": "commerce", "craft": "commerce"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -141,6 +141,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.people_memory import witnessed
+    from app.apps.rpg.rules.economy.hauling import offers as haul_offers
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
@@ -170,6 +171,8 @@ def turn_consequences(document: dict[str, Any],
                                                                                                      cause=cause),
                                                       held_before=held_before),
                  pressure_offers,
+                 # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
+                 haul_offers,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the

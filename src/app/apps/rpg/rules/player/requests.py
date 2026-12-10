@@ -77,8 +77,17 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
     if quest.get("story") and not isinstance(quest.get("arc"), Mapping) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
         return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
     objective = _s(quest.get("objective"))
-    return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active")],
-                          [f"You take on the quest {title}" + (f": {objective}." if objective else ".")])
+    taken: list[StateChange] = []
+    said: list[str] = []
+    if isinstance(quest.get("haul"), Mapping):  # a hauling contract: its surety and load (world-economy.md, 13)
+        from app.apps.rpg.rules.economy.hauling import taken as haul_taken
+
+        taken, why = haul_taken(simulation, quest)
+        if not taken:
+            return RequestOutcome(lines=[why], refused=True, minutes=0)
+        said = [why]
+    return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active"), *taken],
+                          [f"You take on the quest {title}" + (f": {objective}." if objective else "."), *said])
 
 
 MAX_ACTIVE_STORIES = 2  # story quests under way at once (dynamic-quests.md, 6); inactive ones do not count

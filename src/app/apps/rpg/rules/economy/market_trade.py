@@ -84,15 +84,21 @@ def household_of_person(simulation: Mapping[str, Any], npc_id: str, fallback: st
 
 
 def reward_paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], amount: int) -> list[tuple[str, int]]:
-    """Who pays a quest's coin reward, and how much each (section 4, Q-243): a game-written quest (a director's, a
-    story's, an act's) from its giver's account, a holder within its cash, a person through their household at most
-    5% of its cash; the rest, and an authored quest's whole reward, minted."""
+    """Who pays a quest's coin reward, and how much each (section 4, Q-243): a bounty from its ``payer`` (a treasury,
+    section 13) within its cash; a game-written quest (a director's, a story's, an act's) from its giver's account, a
+    holder within its cash, a person through their household at most 5% of its cash; the rest, and an authored
+    quest's whole reward, minted."""
     if amount <= 0:
         return []
     giver = _s(quest.get("giver_id"))
     book = book_of(simulation)
     paid: list[tuple[str, int]] = []
-    if quest.get("story") is True and giver and active(simulation):
+    payer = _s(quest.get("payer"))  # a bounty: its treasury, within its cash (section 13)
+    if payer and active(simulation) and _book.part_of(book, payer):
+        share = min(amount, _book.cash_of(book, payer))
+        if share > 0:
+            paid.append((payer, share))
+    elif quest.get("story") is True and giver and active(simulation):
         if _book.part_of(book, giver) == _book.HOLDERS:
             account, most = giver, _book.cash_of(book, giver)
         else:

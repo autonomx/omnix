@@ -1279,6 +1279,58 @@ Q-46 to Q-48).
    - The simulation reports what each world levied and holds a new band: in a healthy world every taxing market's
      treasury ends able to pay a day of its watch. All bands held.
 5. **Livelihoods:** work, hauling contracts, bounties from treasuries, gathering; crafting.
+
+   **As built (phase 5, 2026-12-10):**
+   - **Work** (`work` mechanic, `rules/economy/livelihood.py`): the openings are the market's makers with positions
+     and, where it keeps a watch, its treasury (repairs), each for up to 4 hours a day while its cash covers the
+     wage. The wage is the market's daily wage over an 8-hour day, at most the level's quest reward over 10 hours.
+     A d20 and the better of Strength and Dexterity against a moderate difficulty pays half again on a strong result
+     and a quarter less on a failure. At most 10 paid hours a day (`WorkDone`, new, keeps the day's hours by
+     employer in the book's `work`). The hours pass on the clock.
+   - **Gathering** (a `provision` kind, `gather`): at a mine or in a forest or grove, a Wisdom check finds 3 units
+     of the `materials` group (4 on a strong result), once a day a site (`Foraged`, kind `materials`).
+   - **Bounties:** a pressure's quest names its settlement's treasury as `payer`. The reward comes from it within
+     its cash, the rest minted. A treasury that can't pay the whole reward offers no bounty.
+   - **Hauling** (`rules/economy/hauling.py`, a consequence step after the pressures' offers):
+     - **Offered** where the hero stands in a market with a merchant, trader or clerk present. The good must be
+       held above 1.5 times its target here and below half its target in a neighbour along an open, unembargoed
+       road. One haul is open at a time, and at most one a week for each market and group.
+     - **The load** is the least of the surplus, the shortfall, what the seller holds, the hero's carrying room and
+       what their purse can stand surety for.
+     - **The surety** is the load at the curve's ceiling bid, so no market pays more for it. It is kept by a contract
+       account (`contracts`, a new part of the book; `ContractTaken`, `ContractSettled`, new).
+     - **The deadline** is the road's days plus a spare day.
+     - **On delivery** (at the destination, holding the load: a `hold` step now takes a `count`), the destination's
+       retail holder buys the load from its seller at its bid. It pays the hero the fee, the larger of 10% of the
+       load's worth there a day and a day's wage a day, and the surety comes back. A buyer short of cash pays what
+       it has.
+     - **A haul failed, run out or given up** forfeits the surety to the seller. An offer no one takes lapses after a
+       day.
+   - **Crafting** (`craft` mechanic, `rules/economy/crafting.py`):
+     - **What can be made:** any definition the world knows (sold, carried or authored) that isn't unique, by a
+       recipe shape for its gear family: weapons, armour, shields, helms and jewels at a forge; cloaks and tools at a
+       workbench; potions, herbs and bombs at an apothecary's table; food and drink at a kitchen hearth.
+     - **The inputs** are groups of goods worth 80% of the output at base prices (at the hero's level), so the
+       output never beats its inputs by more than a quarter. A recipe needing a group no market of the world trades
+       can't be made; gathered materials always can.
+     - **The station** is a provider here who repairs or upgrades (forge, workbench), or whose role fits (a smith, a
+       tailor, an apothecary, a cook or innkeeper). It is rented at twice the hourly wage for the recipe's hours.
+     - **The check:** a d20 and the better of Intelligence and Dexterity against a moderate difficulty. A strong
+       result makes it a rarity better, a result 5 short a rarity worse, never below common.
+     - "Make something" with no thing named asks what.
+   - Where it differs from the text above:
+     - recipes are the code's shapes only: the world's named recipes and recipes taught by people (Q-235) come with
+       World Forge's recipe editor; inputs are groups, never exact definitions;
+     - checks are attribute rolls; work and craft kinds have no skills of their own yet;
+     - openings are makers and the treasury: no harvests or caravan loadings as their own openings;
+     - a site yields the one `materials` group (no ore against herbs);
+     - a haul ends at the destination holding the load, not with a `give` to a person (the buyer is a stall);
+     - no station of the hero's own until holdings (phase 7).
+   - The intent prompt names the two new families and the `gather` provision (version 13); the prompt golden is
+     re-recorded. The intent model gate has not been run for this change.
+   - The simulation adds the livelihood bands on every fixture: a day's paid work at most the level's quest reward a
+     day, and every makeable recipe within its inputs' band at levels 1, 5 and 10. All bands held (12 recipes are
+     makeable in the fixtures' worlds).
 6. **The living economy:** seasons, market days, fairs, events; the economic story (writers told, shortage quests
    with limits, the game master's events, aged price rumours).
 7. **Credit and property:** loans, notices, collectors, seizure, people's debts; renting, holdings, businesses,

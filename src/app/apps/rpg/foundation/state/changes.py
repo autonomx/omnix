@@ -218,7 +218,7 @@ class Foraged(_Change):
     type: Literal["foraged"] = "foraged"
     location_id: str = Field(min_length=1)
     day: int = Field(ge=0)
-    kind: Literal["food", "water"]
+    kind: Literal["food", "water", "materials"]  # materials: gathered at a site (world-economy.md, 13)
 
 
 class WaterskinChanged(_Change):
@@ -908,6 +908,34 @@ class LicenceBought(_Change):
     settlement_id: str = Field(min_length=1)
 
 
+class WorkDone(_Change):
+    """Hours of paid work for an employer (world-economy.md, section 13), counted for the day; the wage is the
+    ``PurseChanged`` beside it, paid from the employer's account."""
+
+    type: Literal["work_done"] = "work_done"
+    employer_id: str = Field(min_length=1)
+    hours: int = Field(ge=1, le=24)
+    day: int = Field(ge=0)
+
+
+class ContractTaken(_Change):
+    """A hauling contract taken (section 13): its account opened to hold the hero's deposit (the ``PurseChanged``
+    after it), its terms kept with it (``record``: owner, buyer, markets, definition, units, deposit, fee, quest)."""
+
+    type: Literal["contract_taken"] = "contract_taken"
+    contract_id: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+
+
+class ContractSettled(_Change):
+    """A hauling contract ended: ``delivered`` (its deposit back to the hero, the ``PurseChanged`` beside it) or
+    ``forfeit`` (its deposit to the goods' owner). Refused for one already ended."""
+
+    type: Literal["contract_settled"] = "contract_settled"
+    contract_id: str = Field(min_length=1)
+    outcome: Literal["delivered", "forfeit"]
+
+
 class TradeRemembered(_Change):
     """A trade in the campaign's ledger, which the trader's later dialogue can recall."""
 
@@ -1455,7 +1483,7 @@ StateChange = Annotated[
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
-    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought,
+    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

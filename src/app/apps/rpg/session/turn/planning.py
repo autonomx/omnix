@@ -15,12 +15,12 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
-                           "settings", "provision", "wayside", "story_arc"]
+                           "settings", "provision", "wayside", "story_arc", "work", "craft"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
-                             "explore", "provision", "pay",
+                             "explore", "provision", "pay", "work", "craft",
                              "party", "talk", "ask", "look", "inspect"})
 
 
@@ -149,6 +149,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)
         return PlannedAction(mechanic="clarify", ticks=0, reason="provision_without_kind",
                              question="Do you look for food, look for water, fill your waterskin or boil its water?")
+    if reading.family == "work":  # paid work here (world-economy.md, 13): the hours, when the line says
+        return PlannedAction(mechanic="work", ticks=0, reason=reading.reason)
+    if reading.family == "craft":  # an item made from trade goods carried (world-economy.md, 14)
+        if not reading.target_id:
+            return PlannedAction(mechanic="clarify", ticks=0, reason="craft_without_target",
+                                 question="What do you want to make?")
+        return PlannedAction(mechanic="craft", target_id=reading.target_id, ticks=0, reason=reading.reason)
     if reading.family == "explore":  # a search of the area for what is hidden (EV-10)
         return PlannedAction(mechanic="explore", ticks=0, reason=reading.reason)
     return None

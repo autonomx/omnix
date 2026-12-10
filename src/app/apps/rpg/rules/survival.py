@@ -118,7 +118,10 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
                               **({"amount": _whole(row.get("amount"))} if _whole(row.get("amount")) else {})}
                              for row in raw.get("effects") or () if isinstance(row, Mapping) and row.get("kind")]
     normalized["foraged"] = {str(place): {"day": _whole(row.get("day")), "food": _whole(row.get("food")),
-                                          "water": _whole(row.get("water"))}
+                                          "water": _whole(row.get("water")),
+                                          # gathered raw materials (world-economy.md, 13): kept when there were some
+                                          **({"materials": _whole(row.get("materials"))}
+                                             if _whole(row.get("materials")) else {})}
                              for place, row in _safe_dict(raw.get("foraged")).items() if isinstance(row, Mapping)}
     skin = _safe_dict(raw.get("waterskin"))
     normalized["waterskin"] = {"draughts": _whole(skin.get("draughts")),
@@ -829,6 +832,11 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.settings import check_shift
 
+    if how == "gather":  # materials at a mine or in a forest (world-economy.md, 13)
+        from app.apps.rpg.rules.economy.livelihood import gather
+
+        got = gather(simulation, turn_key=turn_key, now=now)
+        return Provisioned(got.changes, got.lines, minutes=got.minutes, refused=got.refused, rolls=got.rolls)
     here = routines.hero_location(simulation)
     water_how, water, food_how = forage_table(_place(simulation, here))
     skin = body_of(simulation)["waterskin"]
