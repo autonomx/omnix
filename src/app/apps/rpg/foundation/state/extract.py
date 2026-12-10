@@ -183,7 +183,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
     "companion_left": "party", "companion_paid": "party", "companion_wage_missed": "party",
-    "companion_flagged": "party", "companion_kind_changed": "party",
+    "companion_flagged": "party", "companion_kind_changed": "party", "party_reacted": "party",
     "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "conditions_changed": "player",

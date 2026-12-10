@@ -28,6 +28,7 @@ from .changes import (
     CompanionPaid,
     CompanionWageMissed,
     CompanionOrdered,
+    PartyReacted,
     ExperienceGained,
     HpChanged,
     ItemAdded,
@@ -859,6 +860,12 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         party["companions"] = [{**row, **flags} if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)
         _show_party(writer)
+    elif isinstance(change, PartyReacted):  # the turn's one reaction, or none (party.md, 2 and 8)
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        party.pop("reaction", None)
+        if change.npc_id:
+            party["reaction"] = {"npc_id": change.npc_id, "deed": change.deed, "approves": change.approves}
+        writer.set(_PLAYER + ("party_state",), party)
     elif isinstance(change, CompanionOrdered):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]

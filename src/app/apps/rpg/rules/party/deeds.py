@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionLeft,
     ItemRemoved,
     MemoryNoted,
+    PartyReacted,
     PurseChanged,
     QuestStatusChanged,
     RegardChanged,
@@ -65,6 +66,10 @@ _WON = frozenset({"strong", "success"})
 class Deed:
     kind: str
     target: str = ""  # the person it was done to, or the quest given up on
+
+
+def _party(simulation: Mapping[str, Any]) -> Mapping[str, Any]:
+    return _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
 
 
 def deed_subject(revision: int, kind: str) -> str:
@@ -173,7 +178,7 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     turn = max(1, int(revision))
     made: list[StateChange] = []
     lines: list[str] = []
-    reaction: tuple[int, str] = (0, "")
+    reaction: tuple[int, str, str, str] = (0, "", "", "")  # the strongest move: its size, who, their id, the deed
     for row in active_members(simulation):
         npc_id = _s(row.get("npc_id"))
         name = _s(row.get("name")) or npc_id
@@ -204,7 +209,7 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
                                                leaning=leaning))
                     counted += move
                     if abs(move) > abs(reaction[0]):
-                        reaction = (move, name)
+                        reaction = (move, name, npc_id, deed.kind)
         made += moves
         after = max(-100, min(100, now + sum(change.delta for change in moves)))
         flags, gone, said = _tiered(row, before=before, after=after, turn=turn, name=name)
@@ -213,8 +218,13 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
         if gone:
             made.append(CompanionLeft(npc_id=npc_id, reason="bond", home_id=_home(simulation, npc_id)))
         lines += said
-    if reaction[0]:
-        lines.insert(0, f"{reaction[1]} approves." if reaction[0] > 0 else f"{reaction[1]} doesn't like that.")
+    if reaction[0] and not any(isinstance(change, CompanionLeft) and change.npc_id == reaction[2] for change in made):
+        # One reaction a turn, the larger move (party.md, 8): the narrator may quote this member, and only them.
+        made.append(PartyReacted(npc_id=reaction[2], deed=reaction[3], approves=reaction[0] > 0))
+        lines.insert(0, f"{reaction[1]} approves of what you just did." if reaction[0] > 0
+                     else f"{reaction[1]} objects to what you just did.")
+    elif _d(_party(simulation)).get("reaction"):
+        made.append(PartyReacted())  # last turn's reaction is over
     return made, lines
 
 

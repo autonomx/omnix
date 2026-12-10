@@ -198,6 +198,22 @@ def writer_payload(
         moment = request.metadata.get("moment")
         if isinstance(moment, Mapping) and moment:
             payload["moment"] = {str(key): value for key, value in moment.items()}
+        # The party's members who did not react this turn (party.md, 8): described, never quoted; the validator
+        # checks it (``quiet_member_quoted``).
+        quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
+        if quiet:
+            payload["quiet_members"] = quiet
+            payload["forbidden_rules"].append(
+                "quiet_members are the hero's companions who did not react this turn: describe them only by what the "
+                "evidence holds, and never quote them or give them words.")
+        reaction = request.metadata.get("member_reaction")
+        if isinstance(reaction, Mapping) and reaction.get("speaker_id"):
+            payload["member_reaction"] = {"speaker_id": str(reaction["speaker_id"]),
+                                          "reaction": str(reaction.get("reaction") or "")}
+            payload["forbidden_rules"].append(
+                "member_reaction is a companion's reaction to what the hero just did, as the outcome tells it: give "
+                "them one short marked quote that approves or objects as it says, in their own manner, and nothing "
+                "more than the outcome holds.")
     revision = request.metadata.get("narrative_revision_feedback")
     if isinstance(revision, Mapping) and revision:
         payload["revision_feedback"] = dict(revision)

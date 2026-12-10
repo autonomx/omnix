@@ -897,8 +897,16 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    asking for 30 days. **`profile_extension` built:** a person whose profile has no `leanings` (an older profile, or an
    author's that set none) is asked for them alone in the profile job (prompt `rpg.worlds_person_profile_extension`),
    kept for the world in `omnix_rpg_world_person_profile_extensions` (migration 0224) and folded as
-   `ProfileExtended` beside the profile; an author's own values win. Not yet: reactions as the member's own line and
-   the claim check, Q-182.
+   `ProfileExtended` beside the profile; an author's own values win. **Reactions built:** the turn's one reaction
+   (the larger move) is committed as `PartyReacted` on the party (`reaction`, cleared on the next turn without one)
+   and told as an outcome line ("Ines objects to what you just did."), which the narration's claim check holds the
+   narrator to. The narrator is told the reacting member (`member_reaction`: who, approves or objects, never the
+   leaning) to phrase as their marked quote; every other member is `quiet_members`, kept out of `quote_speakers` and
+   refused by the validator (`quiet_member_quoted`) if quoted, so the block is asked for again. Deferred: on a talk
+   turn the line writer writes before the consequence steps choose the reaction, so the `MEMBER:` field waits for a
+   turn order that judges deeds first; the reaction reaches a talk turn as its committed line. Keeping an authored
+   profile's leanings and temperament out of the narrator's lore context moves to step 7, with the bundles'
+   re-authoring. Not yet: Q-182.
 3. **On the road:** wait here and waiting members, the party size setting and a launch's extra members waiting, scout, help on checks, guard with a target, one-turn fight targets,
    needs as survival's bodies, real health, wounded and healing at rest, unconscious when down. Watch and camp encounters (Q-184).
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.

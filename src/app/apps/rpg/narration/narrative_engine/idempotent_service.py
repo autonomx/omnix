@@ -29,7 +29,8 @@ def _metadata(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
 
-_PRESENTATION_CONTEXT = frozenset({"scene_so_far", "moment", "quote_speakers"})
+_PRESENTATION_CONTEXT = frozenset({"scene_so_far", "moment", "quote_speakers", "quiet_members",
+                                   "member_reaction"})
 
 
 def _request_identity_hash(request: TurnPresentationRequest) -> str:

@@ -305,6 +305,16 @@ class CompanionFlagged(_Change):
     offer_made: bool | None = None
 
 
+class PartyReacted(_Change):
+    """The turn's one member reaction to a deed (party.md, 2 and 8): who, to what, approving or not; ``npc_id`` empty
+    clears the last turn's. The narration may quote only this member of the party this turn."""
+
+    type: Literal["party_reacted"] = "party_reacted"
+    npc_id: str = ""
+    deed: str = ""
+    approves: bool = False
+
+
 class CompanionKindChanged(_Change):
     """A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted)."""
 
@@ -1430,7 +1440,7 @@ StateChange = Annotated[
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
-    | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged
+    | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

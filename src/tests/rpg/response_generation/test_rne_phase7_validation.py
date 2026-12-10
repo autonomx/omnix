@@ -95,6 +95,36 @@ def test_a_quote_marked_to_someone_not_in_the_scene_fails_validation() -> None:
     assert "invalid_quote_speaker" in codes
 
 
+def test_a_party_member_who_did_not_react_is_never_quoted() -> None:
+    """party.md, 8: a member who did not react this turn is described, never quoted."""
+    from dataclasses import replace
+
+    request, evidence, plan = _setup()
+    told = [_block_from_beat(beat, "Bran pauses.") for beat in plan.beats]
+    told[0] = replace(told[0], text='She says "Wait."',
+                      metadata={"quotes": [{"speaker_id": "npc:ines", "start": 9, "end": 16}]})
+    member_here = replace(request, metadata={**request.metadata, "quote_speakers": ["npc:ines"]})
+    codes = {issue.code for issue in NarrativeValidator().validate(member_here, plan, evidence, tuple(told)).issues}
+    assert "quiet_member_quoted" not in codes and "invalid_quote_speaker" not in codes
+    quiet = replace(member_here, metadata={**member_here.metadata, "quiet_members": ["npc:ines"]})
+    codes = {issue.code for issue in NarrativeValidator().validate(quiet, plan, evidence, tuple(told)).issues}
+    assert "quiet_member_quoted" in codes
+    # The writer is told, outside a person's answer; and the quote filter keeps the mark for the validator to see.
+    from app.apps.rpg.narration.narrative_engine.writer import writer_payload
+    from app.apps.rpg.narration.narrative_provider import _quotes_by_those_here
+
+    payload = writer_payload(replace(quiet, metadata={**quiet.metadata, "response_mode": "narration"}), plan, evidence)
+    assert payload["quiet_members"] == ["npc:ines"]
+    assert any("quiet_members" in rule for rule in payload["forbidden_rules"])
+    reacting = replace(quiet, metadata={**quiet.metadata, "member_reaction": {"speaker_id": "npc:dace",
+                                                                             "reaction": "objects"}})
+    assert writer_payload(reacting, plan, evidence)["member_reaction"] == {"speaker_id": "npc:dace",
+                                                                          "reaction": "objects"}
+    unlisted = replace(quiet, metadata={"quiet_members": ["npc:ines"]})
+    kept = _quotes_by_those_here(tuple(told), unlisted, evidence)
+    assert kept[0].metadata["quotes"][0]["speaker_id"] == "npc:ines"
+
+
 def test_mechanical_label_repair_can_be_revalidated() -> None:
     request, evidence, plan = _setup()
 

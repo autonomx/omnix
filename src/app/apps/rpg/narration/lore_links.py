@@ -81,12 +81,31 @@ def taken_quotes() -> tuple[tuple[str, str], ...]:
     return quotes
 
 
+def quiet_members(simulation: Mapping[str, Any]) -> list[str]:
+    """The party's members who may not be quoted this turn (party.md, 8): every one but the member whose reaction the
+    turn committed. They may still be described, by what the turn committed."""
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    speaking = _s(_d(party.get("reaction")).get("npc_id"))
+    return sorted({_s(_d(row).get("npc_id")) for row in _l(party.get("companions"))} - {speaking, ""})
+
+
+def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """The member whose reaction the turn committed, for the narrator to phrase as their marked quote (party.md, 8):
+    who, and whether they approve or object; never the leaning or the number behind it. Empty on a quiet turn."""
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    reaction = _d(party.get("reaction"))
+    speaker = _s(reaction.get("npc_id"))
+    if not speaker:
+        return {}
+    return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}
+
+
 def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
-    """Who may be quoted in the narration: those in the scene and those the hero has spoken with; a quote marked to
-    anyone else is read in the narrator's voice."""
+    """Who may be quoted in the narration: those in the scene and those the hero has spoken with, but the party's
+    quiet members; a quote marked to anyone else is read in the narrator's voice."""
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     spoken = _d(_d(simulation.get("dialogue")).get("exchanges"))
-    return sorted({str(npc_id) for npc_id in [*present, *spoken] if npc_id})
+    return sorted({str(npc_id) for npc_id in [*present, *spoken] if npc_id} - set(quiet_members(simulation)))
 
 
 def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
@@ -308,5 +327,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "member_reaction", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

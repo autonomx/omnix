@@ -43,6 +43,9 @@ def test_who_may_be_quoted_is_who_is_here_and_who_has_spoken() -> None:
                   "dialogue": {"exchanges": {"npc:mira": {}, "npc:oren": {}}}}
     assert quote_speakers(simulation) == ["npc:mira", "npc:oren"]
     assert quote_speakers({}) == []
+    # A party member is quoted only on a turn they reacted (party.md, 8).
+    party = {"companions": [{"npc_id": "npc:oren"}, {"npc_id": "npc:mira"}], "reaction": {"npc_id": "npc:mira"}}
+    assert quote_speakers({**simulation, "player_state": {"party_state": party}}) == ["npc:mira"]
 
 
 def test_a_turn_narrated_after_its_commit_that_cannot_be_read_is_left_out() -> None:

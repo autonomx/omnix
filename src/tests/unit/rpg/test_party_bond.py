@@ -11,10 +11,12 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionLeft,
     ItemRemoved,
     MemoryNoted,
+    PartyReacted,
     PurseChanged,
     RegardChanged,
 )
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.narration.lore_links import member_reaction, quiet_members
 from app.apps.rpg.rules import checks
 from app.apps.rpg.rules.dialogue.profiles import checked_profile, leanings_from, profile_of
 from app.apps.rpg.rules.interactions.items import give_item
@@ -114,11 +116,30 @@ def test_paying_a_toll_moves_a_law_member_up_and_a_daring_one_down_and_one_react
     document, made, lines = _turn(simulation, [PurseChanged(delta_copper=-12, reason="toll")])
     assert _moves(made, DACE) == [(3, "deed", "toll", "law")]
     assert _moves(made, INES) == [(-4, "deed", "toll", "daring")]
-    assert lines == ["Ines doesn't like that."]
+    assert lines[0] == "Ines objects to what you just did."
+    assert PartyReacted(npc_id=INES, deed="toll", approves=False) in made
     memories = document["simulation_state"]["people_memory"]
     assert [row["subject"] for row in memories[DACE]] == [deeds.deed_subject(REVISION, "toll")]
     history = document["simulation_state"]["relationship_state"][INES]["history"]
     assert history[-1] | {"tick": 0} == {"delta": -4, "reason": "deed", "deed": "toll", "leaning": "daring", "tick": 0}
+    party = document["simulation_state"]["player_state"]["party_state"]
+    assert party["reaction"] == {"npc_id": INES, "deed": "toll", "approves": False}
+    # The one who reacted may speak this turn; the other member is only described.
+    assert quiet_members(document["simulation_state"]) == [DACE]
+    assert member_reaction(document["simulation_state"]) == {"speaker_id": INES, "reaction": "objects"}
+
+
+def test_a_quiet_turn_clears_the_last_reaction_and_every_member_is_quiet() -> None:
+    simulation = _simulation(members=[_member(DACE), _member(INES)], trust={DACE: 20, INES: 20},
+                             profiles={DACE: _profile({"law": "for"}), INES: _profile({"daring": "for"})})
+    document, _, _ = _turn(simulation, [PurseChanged(delta_copper=-12, reason="toll")])
+    document, made, lines = _turn(document["simulation_state"], [], revision=REVISION + 1)
+    assert made == [PartyReacted()] and lines == []
+    assert "reaction" not in document["simulation_state"]["player_state"]["party_state"]
+    assert quiet_members(document["simulation_state"]) == [DACE, INES]
+    assert member_reaction(document["simulation_state"]) == {}
+    _, made, _ = _turn(document["simulation_state"], [], revision=REVISION + 2)
+    assert made == []  # nothing to clear twice
 
 
 def test_a_member_judges_an_attack_they_saw_and_gains_no_witness_regard_for_it() -> None:
@@ -163,7 +184,7 @@ def test_a_drop_into_strained_warns_once_and_back_at_ease_clears_it() -> None:
     eased = document["simulation_state"]
     eased["relationship_state"][DACE]["trust"] = 15
     _, made, _ = _turn(eased, [], revision=REVISION + 1)
-    assert made == [CompanionFlagged(npc_id=DACE, unwarned=True)]
+    assert made == [CompanionFlagged(npc_id=DACE, unwarned=True), PartyReacted()]  # and the last reaction cleared
 
 
 def test_leaving_comes_after_a_warning_on_an_earlier_turn() -> None:

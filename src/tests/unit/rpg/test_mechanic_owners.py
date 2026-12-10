@@ -238,6 +238,7 @@ def _examples(doc: dict) -> list:
         (c.CompanionPaid(npc_id=npc, copper=6, day=2), joined), (c.CompanionWageMissed(npc_id=npc, day=2), joined),
         (c.CompanionFlagged(npc_id=npc, warned_at=3, offer_made=True), joined),
         (c.CompanionKindChanged(npc_id=npc), joined),
+        (c.PartyReacted(npc_id=npc, deed="toll", approves=True), joined),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),
         (c.CombatEnded(), fighting), (c.WorldTicked(simulation={"environment": {"absolute_minutes": 600}}), doc),
         (c.JournalWritten(calendar={"day": 1}, journal={"entries": []}), doc), (c.ServiceReserved(offer_id="offer:room", service_kind="lodging"), doc),

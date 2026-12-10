@@ -548,7 +548,11 @@ Raised in review on 2026-10-26; none is a work package yet.
   consequence step after witnessing), the turn's +6 / −10 cap, a warning before leaving, the breaking deed, the
   hireling's offer to stay unpaid, the trust history on the relation row, and leanings on profiles (the profile
   writer, prompt version 3), with `profile_extension` asking an older or authored profile for its leanings alone
-  (migration 0224). Still to build in step 2: reactions in the members' own words with the narrator's claims checked, and finishing a beaten person (Q-182).
+  (migration 0224). The turn's one reaction is committed (`PartyReacted`) and told as an outcome line; the narrator
+  phrases it as the reacting member's marked quote, and the other members may be described but never quoted (the
+  validator refuses it). Deferred: the talk turn's `MEMBER:` field (the line is written before the deeds are judged),
+  and keeping authored profiles out of the lore context (step 7). Still to build in step 2: finishing a beaten person
+  (Q-182).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 
