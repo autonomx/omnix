@@ -275,6 +275,7 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     left = purse(simulation)
     goods = [list(row) for row in carrying.goods_carried(simulation)]  # [item, definition, count left, worth]
     spent: dict[str, int] = {}  # what this turn's sales took from each buyer
+    sold: dict[str, int] = {}  # and how many of each good they sold
     changes: list[Any] = []
     taken_coin, taken_goods = 0, []
     law = law_of(simulation)
@@ -300,13 +301,15 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             if count <= 0:
                 continue
             need = next((units for units in range(1, count + 1)
-                         if quotes.hero_sells(model, book, market, definition, units) >= rest), count)
-            sold, worth, moved = credit._sell_to_market(simulation, market, definition, need, payee, spent=spent)
-            if not sold:
+                         if quotes.hero_sells(model, book, market, definition, units, sold.get(definition, 0)) >= rest),
+                        count)
+            units, worth, moved = credit._sell_to_market(simulation, market, definition, need, payee, spent=spent,
+                                                         sold=sold)
+            if not units:
                 continue
-            good[2] = count - sold
-            changes += [ItemRemoved(item_id=item_id, quantity=sold, definition_id=definition), moved]
-            taken_goods.append(f"{sold} × {good_name(_world(simulation), model, definition)}")
+            good[2] = count - units
+            changes += [ItemRemoved(item_id=item_id, quantity=units, definition_id=definition), moved]
+            taken_goods.append(f"{units} × {good_name(_world(simulation), model, definition)}")
             rest = max(0, rest - worth)
         if "#" in key:
             scope, index = key.split("#")

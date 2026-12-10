@@ -9,7 +9,7 @@ below 1.05 times the best bid here for the same unit.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -37,14 +37,19 @@ def retail_holders(model: Mapping[str, Any], market: str, definition: str) -> li
 
 
 def sellers(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> list[str]:
-    """Who sells ``definition`` here: the market's retail holders, and any holder from elsewhere keeping stock of it
-    here (a caravan's unsold load, section 5), by id."""
+    """Who sells ``definition`` here: the market's retail holders (a business the hero owns here among them, its
+    profile in the book), and any holder from elsewhere keeping stock of it here (a caravan's unsold load, section 5),
+    by id."""
     own = retail_holders(model, market, definition)
-    away = [holder for holder in _d(book.get(_book.HOLDERS))
-            if holder not in own and _s(profile(model, book, holder).get("kind")) in RETAILERS
-            and _s(profile(model, book, holder).get("settlement")) != market
-            and count_of(book, holder, market, definition) > 0]
-    return sorted([*own, *away])
+    others = []
+    for holder in _d(book.get(_book.HOLDERS)):
+        row = profile(model, book, holder)
+        if holder in own or _s(row.get("kind")) not in RETAILERS:
+            continue
+        if (definition in (row.get("deals") or ()) if _s(row.get("settlement")) == market
+                else count_of(book, holder, market, definition) > 0):
+            others.append(holder)
+    return sorted([*own, *others])
 
 
 def held(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> int:
@@ -104,11 +109,26 @@ def hero_buys(model: Mapping[str, Any], book: Mapping[str, Any], market: str, de
     return max(priced, floor)
 
 
-def hero_sells(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str, quantity: int) -> int:
-    """What a holder here pays the hero for ``quantity`` units, unit by unit at the margin (the bid)."""
-    supply = held(model, book, market, definition)
+def hero_sells(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str, quantity: int,
+               already: int = 0) -> int:
+    """What a holder here pays the hero for ``quantity`` units, unit by unit at the margin (the bid); ``already``,
+    units of it the same turn sold here before (the book not yet showing them)."""
+    supply = held(model, book, market, definition) + max(0, already)
     paid = sum(reference(model, market, definition, supply + unit) * F.WHOLESALE_K for unit in range(1, quantity + 1))
     return F.half_up(paid, F.K * F.K)
+
+
+def most_within(cost: Callable[[int], int], upper: int, budget: int) -> int:
+    """The most units, at most ``upper``, whose ``cost`` (rising with the units) is within ``budget``: by halving, so
+    a long load is priced a few times, not once for each unit it drops."""
+    low, high = 0, max(0, upper)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if cost(middle) <= budget:
+            low = middle
+        else:
+            high = middle - 1
+    return low
 
 
 def best_bid(model: Mapping[str, Any], book: Mapping[str, Any], market: str, definition: str) -> int:
@@ -136,4 +156,4 @@ def cheapest(model: Mapping[str, Any], book: Mapping[str, Any], market: str, def
 
 
 __all__ = ["RETAILERS", "ask", "base", "best_bid", "bid", "cheapest", "count_of", "factor", "held", "hero_buys",
-           "hero_sells", "margin", "profile", "reference", "retail_holders", "sellers", "target"]
+           "hero_sells", "margin", "most_within", "profile", "reference", "retail_holders", "sellers", "target"]

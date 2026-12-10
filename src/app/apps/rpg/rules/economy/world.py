@@ -414,15 +414,33 @@ class _Day:
     def payroll(self, market: str, staffed: Mapping[str, tuple[int, int]]) -> None:
         for holder in sorted(staffed):
             self.pay(holder, _book.households_of(market), staffed[holder][1])
-        for holder in self.by_market.get(market, []):  # a business's hand and upkeep, from its takings (section 19)
+
+    def stocked(self, market: str) -> set[str]:
+        """The businesses here with stock as the day opens: they keep a hand that day."""
+        return {holder for holder in self.by_market.get(market, []) if _s(self.profiles[holder].get("business"))
+                and any(_int(count) > 0 for count in self.counts(holder, market).values())}
+
+    def business_costs(self, market: str, stocked: set[str]) -> None:
+        """A business's hand (on a day it opened with stock) and upkeep, from the day's takings: after the demand step,
+        so a stall drawn every day still pays them. What its coin can't cover is carried (``wage_owed``,
+        ``upkeep_owed`` on its record) and paid first from later takings (section 19)."""
+        for holder in self.by_market.get(market, []):
             row = self.profiles[holder]
-            if not _s(row.get("business")):
+            if not _s(row.get("business")) or row.get("closed"):
                 continue
-            if any(_int(count) > 0 for count in self.counts(holder, market).values()):  # a hand while it has stock
-                self.pay(holder, _book.households_of(market), min(self.cash(holder), _int(row.get("wage"))))
+            record = self._row(holder)
             treasury = _book.treasury_of(market)
-            payee = treasury if self._row(treasury) else _book.households_of(market)
-            self.pay(holder, payee, min(self.cash(holder), _int(row.get("upkeep_day"))))
+            payees = (("wage_owed", _book.households_of(market), _int(row.get("wage")) if holder in stocked else 0),
+                      ("upkeep_owed", treasury if self._row(treasury) else _book.households_of(market),
+                       _int(row.get("upkeep_day"))))
+            for field, payee, today in payees:
+                due = _int(record.get(field)) + today
+                paid = min(self.cash(holder), due)
+                self.pay(holder, payee, paid)
+                if due - paid > 0:
+                    record[field] = due - paid
+                else:
+                    record.pop(field, None)
 
     def demand(self, market: str) -> dict[str, tuple[int, int]]:
         """Households buy what they use (section 7): each group's units wanted and bought."""
@@ -457,10 +475,11 @@ class _Day:
         return self.cash(holder) + sum(_int(count) * refs.get(definition, 0) // F.K
                                        for definition, count in sorted(self.counts(holder, market).items()))
 
-    def dividends(self, holder: str, market: str, refs: Mapping[str, int], kept: int) -> None:
+    def dividends(self, holder: str, market: str, refs: Mapping[str, int], kept: int, held_for: int = 0) -> None:
         """The stakes in ``holder`` paid their share of its worth above the best it stood at (a high-water mark), from
-        its cash over what it keeps (section 19). A stake's first day sets its mark."""
-        worth = self.worth(holder, market, refs)
+        its cash over what it keeps (section 19). A stake's first day sets its mark. Its worth here is net of
+        ``held_for`` (what it owes the hero and its stakes' capital), so coin lent to it or staked in it is no gain."""
+        worth = self.worth(holder, market, refs) - held_for
         for contract in self.stakes.get(holder, []):
             row = self._row(contract)
             if "mark" not in row:
@@ -470,7 +489,7 @@ class _Day:
             if gain > 0:
                 self.pay(holder, contract, min(gain * _int(row.get("share_m")) // (F.K * F.K),
                                                max(0, self.cash(holder) - kept)))
-        worth = self.worth(holder, market, refs)
+        worth = self.worth(holder, market, refs) - held_for
         for contract in self.stakes.get(holder, []):
             row = self._row(contract)
             row["mark"] = max(_int(row.get("mark")), worth)
@@ -483,10 +502,10 @@ class _Day:
             row = self.profiles[holder]
             owner = _s(row.get("owner"))
             stakes = self.stakes.get(holder, [])
-            kept = (_int(row.get("working")) + sum(_int(self._row(contract).get("capital")) for contract in stakes)
-                    + self.owes.get(holder, 0))
+            held_for = sum(_int(self._row(contract).get("capital")) for contract in stakes) + self.owes.get(holder, 0)
+            kept = _int(row.get("working")) + held_for
             if stakes:
-                self.dividends(holder, market, refs, kept)
+                self.dividends(holder, market, refs, kept, held_for)
             excess = self.cash(holder) - kept
             if owner and excess > 0 and _book.part_of(self.book, owner):
                 self.pay(holder, owner, excess)
@@ -646,7 +665,10 @@ class _Day:
             self.wholesale(market, {holder: wages for holder, (_, wages) in staffed[market].items()})
         for market in markets:
             self.payroll(market, staffed[market])
+        stocked = {market: self.stocked(market) for market in markets}
         met = {market: self.demand(market) for market in markets}
+        for market in markets:
+            self.business_costs(market, stocked[market])
         caravans.depart(self, day, notable)
         for market in markets:
             self.draws(market)

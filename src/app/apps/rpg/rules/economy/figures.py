@@ -149,7 +149,6 @@ LEND_TRUSTED = 50  # a lender who trusts the hero this much lends cheaper, and a
 LEND_TRUSTED_LESS_K = 5
 LEND_DISTRUSTED_MORE_K = 10  # a lender who distrusts the hero charges more
 LEND_TRUST_LEAST = -25  # and below this lends nothing
-LEND_NEED_TIMES = 2  # a holder borrows from the hero when its coin is under this many times the loan
 HERO_LEND_RATE_K = 25  # the hero lends at the guilds' rate a week
 HERO_LEND_DAYS_LEAST, HERO_LEND_DAYS_MOST = 7, 90
 LEND_PERSON_DAYS = 10  # the most a person borrows from the hero, in days of their market's wage
@@ -204,7 +203,7 @@ __all__ = ["ARREARS_WEEKS", "BASE", "BOUNTY_AFTER_OFFENCES", "BOUNTY_K", "BUFFER
            "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS",
            "HERO_LEND_DAYS_LEAST", "HERO_LEND_DAYS_MOST", "HERO_LEND_RATE_K", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
            "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LATE_REGARD", "LATE_REGARD_SEIZED", "LAW_RATE_MOST_K",
-           "LAW_WATCH", "LEDGER_DAYS", "LEND_DISTRUSTED_MORE_K", "LEND_NEED_TIMES", "LEND_TRUSTED",
+           "LAW_WATCH", "LEDGER_DAYS", "LEND_DISTRUSTED_MORE_K", "LEND_TRUSTED",
            "LEND_TRUSTED_LESS_K", "LEND_TRUST_LEAST", "LOAD_WORTH_DOUBLES", "LOAN_DAYS", "LOAN_MOST_REWARDS",
            "LOAN_SHARE_K", "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_BOUNDS_K", "MARGIN_K", "MARGIN_MOST_K",
            "MARKET_TAX_K", "MINE_SITES", "MONTH_DAYS", "MOST_GOODS_AT_ONCE", "NEWS_CHEAP_K", "NEWS_DEAR_K",

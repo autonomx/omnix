@@ -146,10 +146,8 @@ def _arrive(run: "_Day", caravan_id: str, row: dict[str, Any], market: str, day:
                     continue
                 room = _int(_d(run.profiles[buyer].get("share")).get(definition)) - _int(run.counts(buyer, market).get(definition))
                 cash = run.cash(buyer)
-                most = min(units, room)
                 # A load is priced unit by unit as it fills the market (section 9), not all at its shortage price.
-                while most > 0 and _landed(run, market, definition, most) > cash:
-                    most -= 1
+                most = quotes.most_within(lambda n: _landed(run, market, definition, n), min(units, room), cash)
                 if most <= 0:
                     continue
                 run.pay(buyer, owner, _landed(run, market, definition, most))

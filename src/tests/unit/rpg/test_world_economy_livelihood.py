@@ -260,6 +260,12 @@ def test_a_bounty_is_paid_by_its_settlements_treasury_within_its_cash() -> None:
     quest = {"payer": treasury, "giver_id": "npc:x"}
     # no one else pays a faction's bounty: what its treasury lacks is not minted
     assert market_trade.reward_paid(simulation, quest, cash + 5) == [(treasury, cash)]
+    # two bounties of one treasury ending in one step share its cash
+    spent: dict[str, int] = {}
+    first = market_trade.reward_paid(simulation, quest, cash - 3, spent)
+    second = market_trade.reward_paid(simulation, quest, cash - 3, spent)
+    assert first == [(treasury, cash - 3)] and second == [(treasury, 3)]
+    assert market_trade.reward_paid(simulation, quest, 10, spent) == []
     # A village keeps no tax: its market town a road away pays for the creatures on its roads, within its cash; with
     # none that can, the bounty is the world's (a council that raises nothing is never broke).
     village = _at(VILLAGE)

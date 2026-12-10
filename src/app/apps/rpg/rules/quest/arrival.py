@@ -36,14 +36,23 @@ def _reward_coins(simulation_state: Mapping[str, Any], quest: Mapping[str, Any])
     return named + (stored.total_copper if stored is not None else 0)
 
 
-def _reward_paid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], copper: int, title: str
-                 ) -> list[PurseChanged]:
+def _reward_paid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], copper: int, title: str,
+                 spent: dict[str, int] | None = None) -> list[PurseChanged]:
     """A quest's coin reward, from its giver's account for a game-written quest, the rest minted (world-economy.md,
-    section 4)."""
+    section 4); ``spent``, what the step's other rewards took from each account."""
     from app.apps.rpg.rules.economy.market_trade import reward_paid
 
     return [PurseChanged(delta_copper=amount, reason=f"quest reward: {title}", counterparty=account)
-            for account, amount in reward_paid(simulation_state, quest, copper)]
+            for account, amount in reward_paid(simulation_state, quest, copper, spent)]
+
+
+def _unpaid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], asked: int, paid: int) -> str:
+    """What to say of a bounty its treasury could not pay in full ("" when it paid, or it is no bounty)."""
+    if not _s(quest.get("payer")) or paid >= asked:
+        return ""
+    if paid <= 0:
+        return " The treasury that posted the bounty has no coin to pay it."
+    return f" The treasury that posted the bounty can pay only {_said(simulation_state, paid)} of it."
 
 
 def _reward_xp(quest: Mapping[str, Any]) -> int:
@@ -80,7 +89,7 @@ def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewar
 
 
 def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], *,
-                  given: set[str] | None = None) -> tuple[list[StateChange], str]:
+                  given: set[str] | None = None, spent: dict[str, int] | None = None) -> tuple[list[StateChange], str]:
     """A completed quest's rewards (its coin, items and experience: what it names, else 50 for each of its steps or
     places, progression.md), and how to say what the hero receives; ``given``, the uniques other quests gave in the
     same step (a unique is made once)."""
@@ -89,9 +98,11 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
     copper = _reward_coins(simulation_state, quest)
     changes: list[StateChange] = []
-    paid = _reward_paid(simulation_state, quest, copper, _s(quest.get("title")))
+    asked = copper
+    paid = _reward_paid(simulation_state, quest, copper, _s(quest.get("title")), spent)
     changes += paid
     copper = sum(change.delta_copper for change in paid)  # a bounty pays what its treasury holds
+    unpaid = _unpaid(simulation_state, quest, asked, copper)
     hauled = ""
     if isinstance(quest.get("haul"), Mapping):  # a hauling contract delivered (world-economy.md, 13)
         from app.apps.rpg.rules.economy.hauling import delivered
@@ -111,7 +122,7 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     received = [*([_said(simulation_state, copper)] if copper > 0 else []),
                 *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
     said = " ".join([*([hauled] if hauled else []), *([f"You receive {', '.join(received)}."] if received else []),
-                     *xp_lines])
+                     *([unpaid.strip()] if unpaid else []), *xp_lines])
     return [*changes, *gained], said
 
 
@@ -123,6 +134,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
 
     earned = discovery_xp
     given: set[str] = set()  # the uniques the quests ending here give: two naming one, the first gives it
+    spent: dict[str, int] = {}  # what the rewards paid here took from each account
     changes: list[StateChange] = []
     lines: list[str] = []
     for quest in _l(_d(_sections.quest_state_of(simulation_state)).get("quests")):
@@ -142,14 +154,16 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
 
             changes.extend(giver_thanks(simulation_state, quest))
             copper = _reward_coins(simulation_state, quest)
-            paid = _reward_paid(simulation_state, quest, copper, title)
+            asked = copper
+            paid = _reward_paid(simulation_state, quest, copper, title, spent)
             changes += paid
             copper = sum(change.delta_copper for change in paid)  # a bounty pays what its treasury holds
             items = _reward_items(simulation_state, quest, rewards, given)
             changes.extend(items)
             received = [*([_said(simulation_state, copper)] if copper > 0 else []),
                         *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
-            lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else ""))
+            lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else "")
+                         + _unpaid(simulation_state, quest, asked, copper))
             # The experience the quest names, else QUEST_STEP_XP (50) for each of its places (progression.md).
             named = _reward_xp(quest)
             earned += named or progression.QUEST_STEP_XP * max(1, len(places))
@@ -162,7 +176,8 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
 def rewarder(simulation_state: Mapping[str, Any]):
     """``quest_rewards`` for one step's quests: a unique two of them name is given by the first."""
     given: set[str] = set()
-    return lambda quest: quest_rewards(simulation_state, quest, given=given)
+    spent: dict[str, int] = {}  # what the step's rewards took from each account (two bounties of one treasury)
+    return lambda quest: quest_rewards(simulation_state, quest, given=given, spent=spent)
 
 
 __all__ = ["arrival_changes", "quest_rewards", "rewarder"]

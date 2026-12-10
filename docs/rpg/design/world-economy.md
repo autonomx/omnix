@@ -237,7 +237,8 @@ assumed built first (section 24).
 - **One reader** (`rules/economy/currency.py`, today only `normalize_currency`, grown):
   - `say(world, total)` for the screen and the narrator ("1 gold, 5 silver"; "150 credits");
   - `read(world, text)` for amounts in the player's and the model's words, converted to internal units: digits,
-    grouped or not ("1,000"), and number words, compound ones included ("twenty-five", "two hundred and fifty");
+    grouped or not ("1,000"), and number words read as a number's grammar ("twenty-five", "two hundred and fifty",
+    "a thousand"), so neighbouring words never add up ("a five gold fee" is five gold);
   - `words(world)` for prompts.
 - **What moves behind it.** Every place that writes or reads the coin words or splits a total for display:
   - `trade.coins`, `staples._coins`;
@@ -668,6 +669,8 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
   buying from one holder to sell to another never pays. Each unit is floored on its own bid as a sale of that unit
   alone would be rounded, so buying in bulk and selling back one at a time never pays either. A consequence that
   waives a price (a gift) gives one unit, once, as a story gift: no floor and no tax, and the waiver is used.
+  The hero's asks and bids read the market's supply as the world does, the hero's own stall's stock included, and
+  the hero pays an event's added tax (a levy) as the households do.
 - **A test holds the floor:** for every definition and market state in the scenario worlds, the lowest ask the hero
   can reach here is at least 1.05 × the best bid here.
 - **This replaces two of economy.md's modifiers for market goods:** the +25% scarcity and the +20% choked trade. A
@@ -1299,7 +1302,7 @@ Q-46 to Q-48).
      levies no tax and so is never broke, the world's (minted). Otherwise there is no bounty. A campaign without an
      economy, or a giver in no settlement, pays from the world, as before. A treasury pays a bounty only as far as
      its cash goes: no one else pays a faction's bounty, so the rest is not minted, and the hero is told what was
-     paid.
+     paid. Rewards ending in one step share their payers' cash.
    - **Hauling** (`rules/economy/hauling.py`, a consequence step after the pressures' offers):
      - **Offered** where the hero stands in a market with a merchant, trader or clerk present. The good must be
        held above 1.5 times its target here and below half its target in a neighbour along an open, unembargoed
@@ -1419,9 +1422,9 @@ Q-46 to Q-48).
    - **Seizure** takes, in order: coin; trade goods carried, sold to the lender's market at its bid; owned holdings,
      at 80% of their price. A stake is not taken. What is still owed leaves the loan defaulted (regard falls by
      20).
-   - **The hero lends** to someone present who trusts them (50 or more), or to a holder whose coin is under twice the
-     loan: a person at most 10 days of the market's wage, a holder 30, and an account no more than 3 times that in
-     all its open loans from the hero. One loan moves coin in a turn. The rate is 2.5% a week, for the days named
+   - **The hero lends** to someone present who trusts them (50 or more), or to a holder short of its own working
+     coin: a person at most 10 days of the market's wage, a holder 30, and an account no more than 3 times that in
+     all its open loans from the hero. One loan moves coin in a turn, the one that last moved longest ago first. The rate is 2.5% a week, for the days named
      (7 to 90, else 28). Once due, it is repaid from the borrower's
      account as far as it holds. Unrepaid at 28 days late, a holder's goods are taken at its market's bid, and what
      is left is lost.
@@ -1439,23 +1442,26 @@ Q-46 to Q-48).
      no restocking share:
      - the hero stocks it with trade goods carried and sets its margin, 0 to 40%;
      - it sells in the day's demand step at its ask and tallies what it sold;
-     - from its takings it pays a hand's day wage to the households while it has stock, and its upkeep to the
-       treasury each day;
+     - from the day's takings, after the demand step, it pays a hand's day wage to the households on a day it
+       opened with stock, and its upkeep to the treasury; what its coin can't cover is carried and paid first from
+       later takings, and settled from its takings when it is sold;
      - the hero draws its takings and is told what it sold since the last draw (Q-234);
      - sold, its stock goes to the market's best-funded seller of each good at the bid, as far as that seller's coin
        goes after the stall's other goods; what no one here can pay for comes back to the pack, and the holder
        stops.
    - **A stake** is coin put into a seller here (a person present, or a provider whose keeper is present), in a
      market, for its share of the seller's worth (cash, and stock at the market's reference price, as the day's rule
-     counts it) after the stake. Each day the seller pays the stake that share of any rise in its worth above
-     the best it has stood at (a high-water mark, less what its owner drew). The payment goes into the stake's
+     counts it, less what the seller owes the hero) after the stake. Each day the seller pays the stake that share of any rise in its worth above
+     the best it has stood at (a high-water mark, less what its owner drew). For this its worth leaves out what it
+     owes the hero and the stakes' capital, so coin lent to it or staked in it is no gain. A stake is cashed by
+     naming its seller, wherever they are. The payment goes into the stake's
      contract, from the seller's cash over its working coin and the stakes' capital, which it keeps. Cashing a stake
      pays the dividends, and the principal as the share of the seller's worth stands, at most what was put in, as
      far as the seller's cash goes.
    - **The status card** tells debts and holdings with what the hero carries.
    - The simulation adds a business scenario: in every fixture market a stall stocked with 30 of a wanted good at no
      margin and a stake of 100 in a seller, run 60 days. Coin is conserved, every stall sells out, and in a village
-     the hand's wages outrun the stall's sales (Valecourt's stall keeps 524 copper; the villages' keep nothing).
+     the hand's wages outrun the stall's sales (Valecourt's stall keeps 514 copper; the villages' keep nothing).
    - **New readings:** the `lend` and `own` families, with the slots `finance`, `holding` and `money`. The
      intent prompt is now version 14.
    - Where it differs from the text above:

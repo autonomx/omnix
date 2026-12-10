@@ -133,6 +133,14 @@ _NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "fi
 _THINGS = (r"rings?|chains?|lockets?|bracelets?|necklaces?|earrings?|brooch(?:es)?|cups?|goblets?|spoons?|plates?|"
            r"buttons?|bells?|threads?|mirrors?|wires?|pins?|teeth|tooth|bars?|ingots?|nuggets?|pots?|kettles?|"
            r"statues?|stars?|leaf|lining|plating|tongues?|thimbles?|candlesticks?")
+# A number in words, as a grammar, so neighbouring words never add up ("a five gold fee" is 5, "five and ten" is 10):
+# units, teens, tens with a unit; a hundred or N hundred, then "and" and the rest; the same with thousand.
+_UNITS = "one|two|three|four|five|six|seven|eight|nine"
+_TEENS = "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen"
+_TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+_BELOW_100 = rf"(?:(?:{_TENS})(?:[\s-]+(?:{_UNITS}))?|{_TEENS}|{_UNITS})"
+_BELOW_1000 = rf"(?:(?:an?|{_TEENS}|{_UNITS})\s+hundred(?:\s+(?:and\s+)?{_BELOW_100})?|{_BELOW_100})"
+_SPOKEN = rf"(?:(?:an?|{_BELOW_1000})\s+thousand(?:\s+(?:and\s+)?{_BELOW_1000})?|{_BELOW_1000}|an?)"
 # What joins the coins of one amount: "1 silver, 8 copper", "one silver and eight copper".
 JOINED = re.compile(r"\s*[,;]?\s*(?:(?:and|plus|&)\s+)?$", re.IGNORECASE)
 
@@ -141,9 +149,7 @@ JOINED = re.compile(r"\s*[,;]?\s*(?:(?:and|plus|&)\s+)?$", re.IGNORECASE)
 def _amount_pattern(coins: tuple[Unit, ...]) -> tuple[re.Pattern[str], dict[str, int]]:
     worth = {word: unit.worth for unit in coins for word in (unit.name, unit.plural)}
     alternation = "|".join(re.escape(word) for word in sorted(worth, key=lambda word: (-len(word), word)))
-    numbers = "|".join(sorted(_NUMBER_WORDS, key=lambda word: (-len(word), word)))
-    # "1,000", "1200"; "twenty-five", "two hundred and fifty", "a thousand"
-    spoken = rf"(?:{numbers})(?:(?:\s+and\s+|[\s-]+)(?:{numbers}))*"
+    spoken = _SPOKEN  # "1,000", "1200"; "twenty-five", "two hundred and fifty", "a thousand"
     pattern = re.compile(rf"\b(\d{{1,3}}(?:,\d{{3}})+|\d+|{spoken})\s+({alternation})s?\b(?!\s+(?:{_THINGS}))",
                          re.IGNORECASE)
     return pattern, worth

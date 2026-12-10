@@ -366,8 +366,9 @@ def test_a_sellers_worth_counts_its_stock_at_the_reference_price() -> None:
                   if quotes.profile(model, book, holder).get("settlement") == _market(doc)
                   and quotes.profile(model, book, holder).get("kind") == "retail")
     counts = book[B.HOLDERS][seller].get("counts", {}).get(_market(doc), {})
+    accepted = {good for goods in model["settlements"][_market(doc)]["accept"].values() for good in goods}
     stock = sum(count * quotes.reference(model, _market(doc), good, quotes.held(model, book, _market(doc), good)) // F.K
-                for good, count in sorted(counts.items()) if count > 0)
+                for good, count in sorted(counts.items()) if count > 0 and good in accepted)
     assert holdings.worth_of(simulation, seller) == B.cash_of(book, seller) + stock
 
 
@@ -388,7 +389,110 @@ def test_a_stall_sold_gives_back_the_stock_no_one_here_can_pay_for() -> None:
     assert not any(change.type == "purse_changed" and change.reason == "a stall's stock sold" for change in sold.changes)
     back = [change for change in sold.changes if change.type == "item_added"]
     assert back and sum(change.quantity for change in back) == 30
+    assert back[0].category == "goods" and back[0].name != good  # a trade good by its name, not its key
 
+
+
+def test_cashing_a_stake_named_elsewhere_cashes_that_one_or_none() -> None:
+    doc = _on_day(_at(), 1)
+    book = market_trade.book_of(doc["simulation_state"])
+    model = market_trade.model_of(doc["simulation_state"])
+    seller = next(holder for holder in sorted(book[B.HOLDERS])
+                  if quotes.profile(model, book, holder).get("settlement") == _market(doc)
+                  and quotes.profile(model, book, holder).get("kind") == "retail")
+    doc = _given(doc, 200)
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "stake", target_id=seller, money="200 copper").changes)
+    refused = holdings.act(doc["simulation_state"], "cash_stake", target_id="npc:nobody")
+    assert refused.refused and "no stake in that seller" in refused.lines[0]
+    cashed = holdings.act(doc["simulation_state"], "cash_stake", target_id=seller)
+    assert not cashed.refused
+
+
+def test_the_loan_that_moved_longest_ago_goes_first() -> None:
+    doc = _on_day(_at(), 40)
+    market = _market(doc)
+    simulation = doc["simulation_state"]
+    holder = next(h for h in sorted(simulation["world_economy"][B.HOLDERS])
+                  if B.cash_of(simulation["world_economy"], h) > 50)
+    lent = {"lender": B.HERO, "lender_id": "", "borrower_id": "", "principal": 10_000, "owed": 10_000,
+            "remainder_k": 0, "rate_k": 0, "start": 1, "due": 30, "weeks": 0, "state": "open", "told": "",
+            "market": market}
+    doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:a", record={**lent, "borrower": B.households_of(market)}),
+                          c.LoanChanged(loan_id="loan:b", record={**lent, "borrower": holder})])
+    made, _ = credit.credit_turn(doc["simulation_state"])
+    assert {ch.counterparty for ch in made if ch.type == "purse_changed"} == {B.households_of(market)}
+    doc, _ = reduce(doc, made)
+    assert credit.loans(doc["simulation_state"])["loan:a"]["moved_at"] > 0
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=-min(_purse(doc), 5), reason="spent",
+                                         counterparty=B.households_of(market))])  # the households have coin again
+    made, _ = credit.credit_turn(doc["simulation_state"])
+    assert {ch.counterparty for ch in made if ch.type == "purse_changed"} == {holder}
+
+
+def _stocked_stall(doc: dict) -> tuple[dict, str, str]:
+    doc = _given(doc, holdings.price_of(doc["simulation_state"], "stall", _market(doc)))
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_stall").changes)
+    (key, row), = holdings.holdings(doc["simulation_state"]).items()
+    good = _a_good_sold_here(doc)
+    doc = _goods_carried(doc, good, 40)
+    item = next(item for item in _items(doc) if good in (item.get("definition_id"), item.get("item_id")))
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "stock", target_id=item.get("item_id") or item.get("id"),
+                                      everything=True).changes)
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "margin", quantity=0).changes)
+    return doc, row["business"], good
+
+
+def test_a_stall_drawn_every_day_still_pays_its_hand_and_upkeep(monkeypatch) -> None:
+    doc, business, _ = _stocked_stall(_on_day(_at(), 1))
+    paid: list[tuple[str, str, int]] = []
+    original = economy_world._Day.pay
+
+    def pay(self, payer: str, payee: str, amount: int) -> None:
+        paid.append((payer, payee, amount))
+        original(self, payer, payee, amount)
+
+    monkeypatch.setattr(economy_world._Day, "pay", pay)
+    payees = (B.treasury_of(_market(doc)), B.households_of(_market(doc)))
+    drawn = holdings.act(doc["simulation_state"], "draw")
+    if not drawn.refused:
+        doc, _ = reduce(doc, drawn.changes)
+    assert B.cash_of(market_trade.book_of(doc["simulation_state"]), business) == 0  # the day opens with no coin
+    doc = _days_pass(doc, 1)
+    assert sum(amount for payer, payee, amount in paid if payer == business and payee in payees) > 0  # from takings
+    # sold out and drawn, its upkeep is carried, then settled from the takings when it is sold
+    doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "draw").changes)
+    doc = _days_pass(doc, 2)
+    record = market_trade.book_of(doc["simulation_state"])[B.HOLDERS][business]
+    assert record.get("upkeep_owed", 0) > 0
+    assert _balanced(doc)
+
+
+def test_the_heros_prices_count_their_stalls_stock_as_the_worlds_do() -> None:
+    doc = _on_day(_at(), 1)
+    good = _a_good_sold_here(doc)
+    simulation = doc["simulation_state"]
+    before = quotes.held(market_trade.model_of(simulation), market_trade.book_of(simulation), _market(doc), good)
+    doc, business, good = _stocked_stall(doc)
+    simulation = doc["simulation_state"]
+    assert business in quotes.sellers(market_trade.model_of(simulation), market_trade.book_of(simulation),
+                                      _market(doc), good)
+    assert quotes.held(market_trade.model_of(simulation), market_trade.book_of(simulation), _market(doc), good) \
+        == before + 40
+
+
+def test_a_sellers_worth_leaves_out_what_it_owes_the_hero() -> None:
+    doc = _on_day(_at(), 1)
+    simulation = doc["simulation_state"]
+    book, model = market_trade.book_of(simulation), market_trade.model_of(simulation)
+    seller = next(holder for holder in sorted(book[B.HOLDERS])
+                  if quotes.profile(model, book, holder).get("settlement") == _market(doc)
+                  and quotes.profile(model, book, holder).get("kind") == "retail")
+    worth = holdings.worth_of(simulation, seller)
+    loan = {"lender": B.HERO, "lender_id": "", "borrower": seller, "borrower_id": "", "principal": 100, "owed": 100,
+            "remainder_k": 0, "rate_k": 25, "start": 1, "due": 29, "weeks": 0, "state": "open", "told": "",
+            "market": _market(doc)}
+    doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:x", record=loan)])
+    assert holdings.worth_of(doc["simulation_state"], seller) == worth - 100
 
 # -- the pipeline -----------------------------------------------------------------------------------------------------
 

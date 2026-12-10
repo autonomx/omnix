@@ -40,6 +40,13 @@ def test_amounts_read_in_grouped_digits_and_compound_number_words() -> None:
     assert currency.read({}, "two hundred and fifty copper") == [250]
     assert currency.read({}, "a thousand copper and a hundred copper") == [1100]
     assert currency.read(CREDITS, "twelve hundred credits") == [1200]
+    # neighbouring words never add up
+    assert currency.read({}, "the guard wants a five gold fee") == [500]
+    assert currency.read({}, "a ten silver purse") == [100]
+    assert currency.read({}, "apples, ten a silver") == [10]
+    assert currency.read({}, "give each one a copper") == [1]
+    assert currency.read({}, "between five and ten gold") == [1000]
+    assert currency.read({}, "a hundred and one copper") == [101]
 
 @pytest.mark.parametrize("units", [
     [],

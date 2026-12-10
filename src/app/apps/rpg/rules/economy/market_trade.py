@@ -109,28 +109,38 @@ def household_of_person(simulation: Mapping[str, Any], npc_id: str, fallback: st
     return payee(simulation, _book.households_of(here), fallback) if here else fallback
 
 
-def reward_paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], amount: int) -> list[tuple[str, int]]:
+def reward_paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], amount: int,
+                spent: dict[str, int] | None = None) -> list[tuple[str, int]]:
     """Who pays a quest's coin reward, and how much each (section 4, Q-243): a bounty from its ``payer`` (a treasury,
     section 13) within its cash; a game-written quest (a director's, a story's, an act's) from its giver's account, a
     holder within its cash, a person through their household at most 5% of its cash; the rest, and an authored
-    quest's whole reward, minted. A bounty pays only what its treasury holds: no one else pays a faction's bounty."""
+    quest's whole reward, minted. A bounty pays only what its treasury holds: no one else pays a faction's bounty.
+    ``spent`` keeps what this step's earlier rewards took from each account (several quests ending at once), and
+    grows by what this one takes."""
     if amount <= 0:
         return []
     giver = _s(quest.get("giver_id"))
     book = book_of(simulation)
+    spent = {} if spent is None else spent
+
+    def cash(account: str) -> int:
+        return max(0, _book.cash_of(book, account) - spent.get(account, 0))
+
     paid: list[tuple[str, int]] = []
     payer = _s(quest.get("payer"))  # a bounty: its treasury, within its cash (section 13)
     if payer and active(simulation) and _book.part_of(book, payer):
-        share = min(amount, _book.cash_of(book, payer))
+        share = min(amount, cash(payer))
+        spent[payer] = spent.get(payer, 0) + share
         return [(payer, share)] if share > 0 else []
     elif quest.get("story") is True and giver and active(simulation):
         if _book.part_of(book, giver) == _book.HOLDERS:
-            account, most = giver, _book.cash_of(book, giver)
+            account, most = giver, cash(giver)
         else:
             account = household_of_person(simulation, giver, "")
-            most = _book.cash_of(book, account) * F.REWARD_HOUSEHOLD_K // F.K if account else 0
+            most = cash(account) * F.REWARD_HOUSEHOLD_K // F.K if account else 0
         share = min(amount, most)
         if share > 0:
+            spent[account] = spent.get(account, 0) + share
             paid.append((account, share))
     rest = amount - sum(part for _, part in paid)
     return [*paid, *([(f"{_book.MINT}quest_reward", rest)] if rest else [])]
@@ -149,9 +159,13 @@ def ask_split(simulation: Mapping[str, Any], holder: str, definition: str, quant
     """What the hero pays ``holder`` for ``quantity`` units here: (its price, the market's tax on it)."""
     from app.apps.rpg.rules.economy import laws
 
-    model, market = model_of(simulation), market_here(simulation)
-    price = quotes.hero_buys(model, book_of(simulation), market, definition, holder, quantity, discount_k)
-    return price, laws.tax_on(price, _int(_d(_d(model.get("settlements")).get(market)).get("tax_k")))
+    from app.apps.rpg.rules.economy import events
+
+    model, market, book = model_of(simulation), market_here(simulation), book_of(simulation)
+    price = quotes.hero_buys(model, book, market, definition, holder, quantity, discount_k)
+    tax_k = _int(_d(_d(model.get("settlements")).get(market)).get("tax_k")) + events.tax_add_k(
+        model, _d(book.get(_book.EVENTS)), market, today(simulation))  # a levy's share on top (section 11)
+    return price, laws.tax_on(price, tax_k)
 
 
 def ask_for(simulation: Mapping[str, Any], holder: str, definition: str, quantity: int, discount_k: int) -> int:

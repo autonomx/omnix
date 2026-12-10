@@ -235,7 +235,8 @@ def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int 
     book = market_trade.book_of(simulation)
     holder = _book.part_of(book, account) == _book.HOLDERS
     trust = _trust(simulation, target_id)
-    short = holder and _book.cash_of(book, account) < amount * F.LEND_NEED_TIMES
+    working = _int(quotes.profile(market_trade.model_of(simulation), book, account).get("working"))
+    short = holder and _book.cash_of(book, account) < working  # short of its own working coin, not of the loan
     if not account or trust < 0 or not (short or trust >= F.LEND_TRUSTED):
         return Outcome(lines=[f"{name} thanks you but will not borrow from you."], refused=True)
     from app.apps.rpg.rules.economy.property import day_wage
@@ -286,9 +287,11 @@ def _goods_carried(simulation: Mapping[str, Any]) -> list[tuple[str, str, int]]:
 
 
 def _sell_to_market(simulation: Mapping[str, Any], market: str, definition: str, units: int, payee: str,
-                    holder_from: str = "", spent: dict[str, int] | None = None) -> tuple[int, int, Any]:
+                    holder_from: str = "", spent: dict[str, int] | None = None,
+                    sold: dict[str, int] | None = None) -> tuple[int, int, Any]:
     """``units`` of a good sold at ``market``'s bid to its richest retail holder, paid to ``payee``: (units sold, coin,
-    the change moving them); none when no holder there can pay."""
+    the change moving them); none when no holder there can pay. ``spent`` and ``sold`` carry what the turn's earlier
+    sales took from each buyer and how many of each good they sold, so later ones read the market as it will be."""
     from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
 
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
@@ -296,14 +299,16 @@ def _sell_to_market(simulation: Mapping[str, Any], market: str, definition: str,
     if not buyers:
         return 0, 0, None
     spent = {} if spent is None else spent  # what earlier sales of the same turn took from each buyer
+    sold = {} if sold is None else sold
+    before = sold.get(definition, 0)
     buyer = max(buyers, key=lambda holder: (_book.cash_of(book, holder) - spent.get(holder, 0), holder))
     cash = _book.cash_of(book, buyer) - spent.get(buyer, 0)
-    while units > 0 and quotes.hero_sells(model, book, market, definition, units) > cash:
-        units -= 1
+    units = quotes.most_within(lambda n: quotes.hero_sells(model, book, market, definition, n, before), units, cash)
     if units <= 0:
         return 0, 0, None
-    worth = quotes.hero_sells(model, book, market, definition, units)
+    worth = quotes.hero_sells(model, book, market, definition, units, before)
     spent[buyer] = spent.get(buyer, 0) + worth
+    sold[definition] = before + units
     moves = [{"holder": buyer, "market": market, "definition": definition, "delta": units}]
     if holder_from:
         moves.append({"holder": holder_from, "market": market, "definition": definition, "delta": -units})
@@ -327,14 +332,15 @@ def _seize(simulation: Mapping[str, Any], key: str, row: dict[str, Any], owed: i
         owed -= coin
         taken.append(coins(coin, simulation))
     spent: dict[str, int] = {}
+    sold: dict[str, int] = {}
     for item_id, definition, count in _goods_carried(simulation):
         if owed <= 0 or not market:
             break
         model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
         needed = next((units for units in range(1, count + 1)
-                       if quotes.hero_sells(model, book, market, definition, units) >= owed), count)
-        units, worth, moved = _sell_to_market(simulation, market, definition, needed, lender,
-                                              spent=spent)
+                       if quotes.hero_sells(model, book, market, definition, units, sold.get(definition, 0)) >= owed),
+                      count)
+        units, worth, moved = _sell_to_market(simulation, market, definition, needed, lender, spent=spent, sold=sold)
         if moved is None:
             continue
         changes += [ItemRemoved(item_id=item_id, quantity=units, definition_id=definition), moved]
@@ -461,6 +467,7 @@ def credit_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """Loans' interest added, late steps told, seizures made, and loans the hero made repaid (the turn's
     consequences)."""
     from app.apps.rpg.foundation.state.changes import RegardChanged
+    from app.apps.rpg.rules import routines
 
     if not market_trade.active(simulation):
         return [], []
@@ -468,7 +475,9 @@ def credit_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     changes: list[Any] = []
     lines: list[str] = []
     moved = False
-    for key, row in sorted(loans(simulation).items()):
+    now = routines.clock(simulation)
+    # the loan that moved coin or goods longest ago goes first, so one paying a little each turn starves no other
+    for key, row in sorted(loans(simulation).items(), key=lambda pair: (_int(pair[1].get("moved_at")), pair[0])):
         if _s(row.get("state")) != OPEN:
             continue
         made, said = (_hero_owes(simulation, key, row, today) if _s(row.get("borrower")) == HERO
@@ -476,7 +485,13 @@ def credit_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
         moving = any(not isinstance(change, (LoanChanged, RegardChanged)) for change in made)
         if moving and moved:  # each loan reads the turn's start: a second that moves coin or goods waits a turn
             continue
-        moved = moved or moving
+        if moving:
+            moved = True
+            mine = [isinstance(change, LoanChanged) and change.loan_id == key for change in made]
+            made = [LoanChanged(loan_id=key, record={**change.record, "moved_at": now}) if own else change
+                    for change, own in zip(made, mine)]
+            if not any(mine):
+                made.append(LoanChanged(loan_id=key, record={**row, "moved_at": now}))
         changes += made
         lines += said
     return changes, lines
