@@ -96,6 +96,17 @@ describe('RpgPlayerRail', () => {
     expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'member:npc:dace:let', ability_name: 'I let Dace choose what to learn' });
   });
 
+  it("shows what a member wears, and takes back what the hero lent them (party.md, 5)", () => {
+    const onApplyLoadoutAction = vi.fn();
+    const members = [{ avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace',
+      gear: [{ slot: 'armour', name: 'Old Coat', lent: false }, { slot: 'weapon', name: 'Iron Sword', lent: true }] }];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction} partyMembers={members} />);
+    expect(screen.getByText('Old Coat')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Take back' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Take back' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'take_back', item_name: 'Iron Sword', target: 'npc:dace' });
+  });
+
   it('opens a goal in place to show the quest whole, then the quest log from it; no party card without a party', () => {
     const onOpenQuests = vi.fn();
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenQuests={onOpenQuests} partyMembers={[]} />);

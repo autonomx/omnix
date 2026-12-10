@@ -527,23 +527,30 @@ def _load(ctx: Any, *, fold: bool = True) -> dict[str, Any]:
     return fold_at_load(ctx.session_id, session) if fold else session
 
 
-_LOADOUT = {"use": "use_item", "equip": "equip", "drop": "drop", "unequip": "unequip"}
+_LOADOUT = {"use": "use_item", "equip": "equip", "drop": "drop", "unequip": "unequip",
+            "hand": "equip", "take_back": "unequip"}  # a member's gear: the item rule's (party.md, 5)
 
 
 def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A pack action from the play screen's loadout (use, equip, take off, drop) as a turn: the item rule's, its
     lines the game's own (no model call); what the rule refuses refuses the request, with no turn taken."""
-    from app.apps.rpg.rules.interactions.items import drop_item, equip_item, item_by_name, unequip_item, use_item
+    from app.apps.rpg.rules.interactions.items import (
+        drop_item, equip_item, hand_to_member, item_by_name, take_back, unequip_item, use_item,
+    )
     from app.apps.rpg.session.turn.resolution import Resolution
 
-    mechanic = _LOADOUT[_s(action.get("action"))]
-    rule = {"use_item": use_item, "equip": equip_item, "drop": drop_item, "unequip": unequip_item}[mechanic]
+    verb, member = _s(action.get("action")), _s(action.get("target"))
+    mechanic = _LOADOUT[verb]
+    rule = {"use": use_item, "equip": equip_item, "drop": drop_item, "unequip": unequip_item,
+            "hand": lambda simulation, item_id: hand_to_member(simulation, item_id, member),
+            "take_back": lambda simulation, item_id: take_back(simulation, item_id, member)}[verb]
     simulation = _d(_sections.simulation_state_of(session))
     if mechanic == "use_item" and _d(_sections.combat_state_of(simulation)).get("active") is True:
         return {"ok": False, "error": "loadout_in_a_fight", "status_code": 409,
                 "detail": "In a fight, say what you use: the others act after it."}
     # The panel names the stack it shows (its id, or its name as shown), never a line to read.
-    item_id = _s(action.get("item_id")) or item_by_name(simulation, _s(action.get("item_name")))
+    item_id = _s(action.get("item_id")) or (_s(action.get("item_name")) if verb == "take_back"  # the member's
+                                             else item_by_name(simulation, _s(action.get("item_name"))))
     outcome = rule(simulation, item_id)
     if outcome.refused:
         return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": " ".join(outcome.lines)}

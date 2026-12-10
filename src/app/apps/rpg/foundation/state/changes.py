@@ -391,6 +391,25 @@ class CompanionPicked(_Change):
     by: Literal["player", "them"] = "player"
 
 
+class CompanionEquipped(_Change):
+    """One of a carried thing handed to a member to wear or wield (party.md, 5): it leaves the pack for their
+    ``slot``, marked the hero's (``owner``). What the slot held goes back to the pack if it was the hero's, else
+    stays with them, put away. Not a gift: no gift memory and no bond."""
+
+    type: Literal["companion_equipped"] = "companion_equipped"
+    npc_id: str = Field(min_length=1)
+    item_id: str = Field(min_length=1)
+    slot: Literal["weapon", "armour", "trinket"]
+
+
+class CompanionGearReturned(_Change):
+    """What a member wears in ``slot`` taken back: the hero's goes back into the pack (party.md, 5)."""
+
+    type: Literal["companion_gear_returned"] = "companion_gear_returned"
+    npc_id: str = Field(min_length=1)
+    slot: Literal["weapon", "armour", "trinket"]
+
+
 class EncounterSpotted(_Change):
     """What a member scouting ahead spotted waiting where the hero has come (party.md, 3), before it started: a road
     creature (``foe``) or a wayside card (``card_id``), named ``what``, seen at the campaign minute ``at`` after a road
@@ -1524,7 +1543,7 @@ StateChange = Annotated[
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
-    | CompanionLevelled | CompanionPicked
+    | CompanionLevelled | CompanionPicked | CompanionEquipped | CompanionGearReturned
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

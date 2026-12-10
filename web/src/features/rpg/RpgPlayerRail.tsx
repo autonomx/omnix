@@ -106,6 +106,20 @@ export function RpgPlayerRail({
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
                 {member.waiting ? <span className="rpg-party-waiting">Waiting at {member.waiting}</span> : null}
+                {member.gear?.map((worn) => (
+                  <span className="rpg-party-gear" key={worn.slot}>
+                    {worn.name}{worn.lent ? ' (yours)' : ''}
+                    {worn.lent && member.npcId && onApplyLoadoutAction ? (
+                      <button
+                        className="rpg-secondary-button"
+                        onClick={() => onApplyLoadoutAction({ action: 'take_back', item_name: worn.name, target: member.npcId })}
+                        type="button"
+                      >
+                        Take back
+                      </button>
+                    ) : null}
+                  </span>
+                ))}
                 {member.learn && member.npcId && onApplyLoadoutAction ? (
                   <PathPicks member={member} npcId={member.npcId} onApply={onApplyLoadoutAction} />
                 ) : null}

@@ -172,6 +172,16 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
     return numbers
 
 
+def _worn_armor(companion: Mapping[str, Any]) -> int:
+    """The armour a member wears (party.md, 5), from their own things; reading it writes nothing."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+
+    inventory = _d(companion.get("inventory"))
+    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
+    return sum(int(_d(item_equipment(held[_s(item_id)]).get("stats")).get("armor") or 0)
+               for item_id in _d(inventory.get("equipment")).values() if _s(item_id) in held)
+
+
 def _hero_accuracy_terms(simulation: Mapping[str, Any], stats: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The hero's accuracy, term by term (``rules/rolls.py``): their gear, their level, the better of strength and
     dexterity (never below 0), and their weapon skill's ranks."""
@@ -318,7 +328,8 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         participants[npc_id] = {
             "actor_id": npc_id, "side": "party", "name": _s(companion.get("name")) or npc_id,
             "hp": int(raw_hp if (raw_hp := companion.get("hp")) is not None else maximum), "max_hp": maximum,
-            "armor": calling["armor"], "defense": calling["defense"], "initiative_bonus": calling["initiative_bonus"],
+            "armor": max(calling["armor"], _worn_armor(companion)),  # party.md, 5: what the hero handed them
+            "defense": calling["defense"], "initiative_bonus": calling["initiative_bonus"],
             "status": "active", "status_effects": []}
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out

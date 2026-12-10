@@ -83,6 +83,8 @@ export interface RpgPartyMemberPreview {
   npcId?: string;
   /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
   learn?: number;
+  /** What they wear or wield, and whether it is the hero's, lent (party.md, 5). */
+  gear?: Array<{ slot: string; name: string; lent: boolean }>;
 }
 
 export interface RpgQuestPreview {

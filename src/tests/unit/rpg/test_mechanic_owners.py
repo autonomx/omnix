@@ -104,6 +104,9 @@ CHANGE_WRITES = {
     # a wayside encounter's strangers leave the world with what was kept of them: regard, memories, the index
     "encounter_ended": {"world", "npcs"},
     "resources_changed": {"player"},
+    # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
+    "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
+    "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
     "ability_used": {"player"},
     "hotbar_changed": {"player"},
     "check_resolved": {"player"},
@@ -215,6 +218,7 @@ def _examples(doc: dict) -> list:
     npc = "npc:elyra-moonroot"
     joined, _ = reduce(doc, [c.CompanionJoined(npc_id=npc, name="Elyra")])
     seasoned, _ = reduce(doc, [c.CompanionJoined(npc_id=npc, name="Elyra", level=3)])  # a path pick waits
+    lent, _ = reduce(joined, [c.CompanionEquipped(npc_id=npc, item_id="item:gateborn-compass", slot="trinket")])
     dropped, _ = reduce(doc, [c.ItemDropped(item_id="item:lantern-bread", location_id=here)])
     reserved, _ = reduce(doc, [c.ServiceReserved(offer_id="offer:room", service_kind="lodging", label="A room")])
     combat = {"active": True, "participants": {"player": {"actor_id": "player", "side": "party", "hp": 10, "max_hp": 10},
@@ -248,6 +252,8 @@ def _examples(doc: dict) -> list:
         (c.EncounterSpotted(place="loc:road", foe="creature:wolf", what="Grey Wolf", minutes=60, at=600), doc),
         (c.CompanionLevelled(npc_id=npc, level=2, max_hp=24), joined),
         (c.CompanionPicked(npc_id=npc, level=3, pick="hit"), seasoned),
+        (c.CompanionEquipped(npc_id=npc, item_id="item:gateborn-compass", slot="trinket"), joined),
+        (c.CompanionGearReturned(npc_id=npc, slot="trinket"), lent),
         (c.CompanionReturned(npc_id=npc, limit=3),
          reduce(joined, [c.CompanionOrdered(npc_id=npc, order="wait here", stance="stay", waiting_at=here)])[0]),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),

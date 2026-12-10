@@ -566,7 +566,8 @@ Raised in review on 2026-10-26; none is a work package yet.
   so the hero can go on, go around or wait (intent prompt version 14; model gate to run).
   Step 4, part one: members level with the hero, one behind, and grow in health and aim (document version 34).
   Part two: a companion path, a pick at levels 3, 5, 7 and 9 (aim, health or a check they help on), chosen on
-  their card or left to them by their leanings.
+  their card or left to them by their leanings. Part three: the hero hands members a weapon, armour or trinket,
+  which stays the hero's and comes back when taken back or when they leave; the fight reads their armour.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

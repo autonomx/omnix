@@ -19,6 +19,7 @@ const actionIcons: Record<string, string> = {
   unequip: '🎒',
   drop: '⬇️',
   sell: '🪙',
+  hand: '🤝',
 };
 
 /** The selected item: what the world says of it, and what the hero can do with it. */

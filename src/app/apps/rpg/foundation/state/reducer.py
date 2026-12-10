@@ -48,6 +48,8 @@ from .changes import (
     EffectGained,
     Foraged,
     MaximumsChanged,
+    CompanionEquipped,
+    CompanionGearReturned,
     CompanionLevelled,
     CompanionPicked,
     EncounterSpotted,
@@ -332,6 +334,34 @@ def _put(items: list[dict[str, Any]], stack: dict[str, Any]) -> None:
             items[index] = _counted(item, _quantity(item) + _quantity(stack))
             return
     items.append(stack)
+
+
+def _member_row(writer: _Writer, npc_id: str) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+    """The party, its rows (copies) and the member's own row among them; refused when they are not in it."""
+    party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+    companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+    row = next((row for row in companions if row.get("npc_id") == npc_id), None)
+    if row is None:
+        raise ChangeRejected(f"{npc_id} is not in the party")
+    return party, companions, row
+
+
+def _d_inventory(row: dict[str, Any]) -> dict[str, Any]:
+    inventory = row.get("inventory")
+    return dict(inventory) if isinstance(inventory, dict) else {}
+
+
+def _member_gear(row: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """A member's things (copies) and what they wear, slot to item id (party.md, 5)."""
+    inventory = _d_inventory(row)
+    held = [dict(item) for item in inventory.get("items") or () if isinstance(item, dict)]
+    worn = {str(slot): str(item_id) for slot, item_id in (inventory.get("equipment") or {}).items() if item_id} \
+        if isinstance(inventory.get("equipment"), dict) else {}
+    return held, worn
+
+
+def _unowned(item: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in item.items() if key != "owner"}
 
 
 def _ground(writer: _Writer, location_id: str) -> list[dict[str, Any]]:
@@ -693,6 +723,47 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         party["companions"] = [grown(row) if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)
         _show_party(writer)
+    elif isinstance(change, CompanionEquipped):
+        party, companions, row = _member_row(writer, change.npc_id)
+        held, worn = _member_gear(row)
+        if any(_key(item) == change.item_id for item in held):
+            raise ChangeRejected(f"{change.npc_id} already holds {change.item_id}")
+        pack = _items(writer)
+        taken = _take(pack, change.item_id, 1)
+        before = worn.pop(change.slot, None)
+        old = next((item for item in held if _key(item) == before), None) if before else None
+        if old is not None and old.get("owner") == "hero":  # the hero's goes back; their own stays, put away
+            held.remove(old)
+            _put(pack, _unowned(old))
+        held.append({**taken, "owner": "hero"})
+        worn[change.slot] = change.item_id
+        row["inventory"] = {**_d_inventory(row), "items": held, "equipment": worn}
+        if not any(_key(item) == change.item_id for item in pack):  # the hero no longer wears what left the pack
+            hero_worn = dict(writer.get(_STORE + ("equipment",)) or {})
+            for slot in [slot for slot, item_id in hero_worn.items() if item_id == change.item_id]:
+                hero_worn.pop(slot)
+                _show_worn(writer, slot, "")
+            writer.set(_STORE + ("equipment",), hero_worn)
+        _write_items(writer, pack)
+        party["companions"] = companions
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
+    elif isinstance(change, CompanionGearReturned):
+        party, companions, row = _member_row(writer, change.npc_id)
+        held, worn = _member_gear(row)
+        item_id = worn.pop(change.slot, None)
+        if not item_id:
+            raise ChangeRejected(f"{change.npc_id} wears nothing as {change.slot}")
+        item = next((item for item in held if _key(item) == item_id), None)
+        if item is not None and item.get("owner") == "hero":
+            held.remove(item)
+            pack = _items(writer)
+            _put(pack, _unowned(item))
+            _write_items(writer, pack)
+        row["inventory"] = {**_d_inventory(row), "items": held, "equipment": worn}
+        party["companions"] = companions
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, CompanionPicked):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -905,6 +976,12 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, CompanionLeft):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         gone = next((dict(row) for row in party.get("companions") or () if row.get("npc_id") == change.npc_id), {})
+        lent = [item for item in _member_gear(gone)[0] if item.get("owner") == "hero"] if gone else []
+        if lent:  # what the hero lent goes back into the pack; their own goes with them (party.md, 5)
+            pack = _items(writer)
+            for item in lent:
+                _put(pack, _unowned(item))
+            _write_items(writer, pack)
         companions = [dict(row) for row in party.get("companions") or () if row.get("npc_id") != change.npc_id]
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
         _show_party(writer)
@@ -1760,7 +1837,16 @@ def _show_party(writer: _Writer) -> None:
          **({"body": words} if (words := member_need_words(row)) else {}),
          **({"path": [pick["pick"] for pick in taken]} if (taken := picks_taken(row)) else {}),
          **({"learn": len(waiting)} if (waiting := picks_waiting(row)) else {}),
-         **({"choose_own": True} if row.get("choose_own") is True else {})} for row in companions])
+         **({"choose_own": True} if row.get("choose_own") is True else {}),
+         **({"gear": gear} if (gear := _gear_shown(row)) else {})} for row in companions])
+
+
+def _gear_shown(row: dict[str, Any]) -> list[dict[str, Any]]:
+    """What a member wears, for their card: the slot, the name, and whether it is the hero's (party.md, 5)."""
+    held, worn = _member_gear(row)
+    names = {_key(item): item for item in held}
+    return [{"slot": slot, "name": str(names.get(item_id, {}).get("name") or item_id),
+             "lent": names.get(item_id, {}).get("owner") == "hero"} for slot, item_id in sorted(worn.items())]
 
 
 def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False) -> None:

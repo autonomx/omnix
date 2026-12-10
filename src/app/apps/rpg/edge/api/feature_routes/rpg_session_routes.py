@@ -246,7 +246,8 @@ def _loadout_as_turn(session_id: str, *, command: str, action: dict[str, Any], p
     }
 
 
-_PACK_VERBS = {"use": "use", "equip": "equip", "drop": "drop", "unequip": "take off"}
+_PACK_VERBS = {"use": "use", "equip": "equip", "drop": "drop", "unequip": "take off",
+               "hand": "hand over", "take_back": "take back"}  # a member's gear (party.md, 5)
 # The growth tree's choice in the player's words, and the event's title (ability-trees.md).
 _GROWTH_WORDS = {"skill": ("I put a point in {}.", "Rank up {}"), "ability": ("I learn {}.", "Learn {}"),
                  "attribute": ("I raise my {}.", "Raise {}"), "install": ("I have the {} installed.", "Install {}"),
@@ -263,7 +264,8 @@ def _loadout_turn(session_id: str, request: Any) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail={"ok": False, "error": "item_name_required"})
         return _loadout_as_turn(
             session_id, command=f"I {_PACK_VERBS[action]} the {request.item_name}.", prefix="loadout",
-            action={"type": "loadout", "action": action, "item_name": request.item_name},
+            action={"type": "loadout", "action": action, "item_name": request.item_name,
+                    **({"target": str(request.target)} if request.target and action in {"hand", "take_back"} else {})},
             title=f"{action.title()} {request.item_name}", kind="inventory")
     ability = str(request.ability_id or request.ability_name or "")
     if action in {"use_ability", "hotbar"}:

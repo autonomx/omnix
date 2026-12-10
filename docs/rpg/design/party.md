@@ -993,6 +993,19 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    that names an open pick (`LEANS_TO`), else their calling's, now and at each path level after (`choose_own`,
    picked as they level). The fight adds the hit picks; help on a check adds the check picks. The path is a numbers
    table in code for now; picks from the world's ability tree come with combat depth (step D).
+   **Part three built (gear handed over):** the item rule (`hand_to_member`, `take_back`, `member_slot`) hands one of
+   a carried thing to a member with the hero, as their `weapon`, `armour` or `trinket` (the hero's main hand, body
+   and ring slots, and amulets and the like): `CompanionEquipped` moves it from the pack into the member's
+   `inventory` (items and equipment, where `equipment_runtime` reads it) marked `owner: "hero"`, and the hero stops
+   wearing it if none is left in the pack. Not a gift: no memory, no bond. What the slot held goes back to the pack
+   if it was the hero's, else stays with them, put away. `CompanionGearReturned` takes the hero's back
+   ("The Club is Dace's own." refuses theirs), and a member leaving gives back everything the hero lent
+   (`CompanionLeft`; dying, in step 7, will too, and drop their own where they fall). A row with no `owner` is the
+   member's own, so no upgrade marks old rows. The fight gives a member the better of their calling's armour and
+   what they wear. On screen: "Hand to Dace" on a wearable thing in the pack, and the party card lists what each
+   wears, with "Take back" on the hero's (the loadout actions `hand` and `take_back`, with the member as `target`).
+   Not yet: gear read at the member's level and the fingerprint checks of gear-and-items.md's instances (the gear
+   lane brings both when it merges after this one), and handing over by typed words (a reading change).
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:
    - targets: foe tactics chosen every turn, companion roles by calling, and one guard rule for both sides;
