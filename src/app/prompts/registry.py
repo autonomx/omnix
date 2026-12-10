@@ -45,6 +45,7 @@ PROMPT_MODULES: tuple[str, ...] = (
     "app.platform.chat.session_defaults",
     "app.platform.chat.session_identity",
     "app.platform.live_voice.prompt.sound_tags",
+    "app.platform.voice.character_voices",
     "app.apps.desktop_companion.commentary",
     "app.apps.desktop_companion.movie",
     "app.apps.desktop_companion.observation",

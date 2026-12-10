@@ -77,7 +77,7 @@ class _RacingCast:
     stale row named by ``replace`` while it is still stored), where the player's choice for Orik commits just after
     the cast was first read."""
 
-    RANK = {"player": 3, "author": 2, "auto": 1}
+    RANK = {"player": 4, "world": 3, "author": 2, "auto": 1}
 
     CHOICE = {"voice_id": "my-clone", "voice_revision": "c1", "chosen_by": "player"}
 

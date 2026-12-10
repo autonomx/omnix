@@ -63,6 +63,8 @@ needs a row here, with a turn kind or an exemption.
 | `POST /api/rpg/sessions/{session_id}/speech-plan` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/voice_cast.py` | The campaign's voice cast, kept outside the document, when a speaker is first cast | None: the cast is deterministic | Exemption, narration transport (EV-13) |
 | `POST /api/rpg/sessions/{session_id}/speech-audio` | `edge/api/feature_routes/rpg_voice_routes.py` | The campaign's spoken-audio cache, once a sentence is whole | None: keyed by what was rendered | Exemption, narration transport (EV-13) |
 | `PUT /api/rpg/sessions/{session_id}/voices/{speaker_id:path}` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/voice_cast.py` | The player's voice choice in the cast, kept outside the document | None: the last choice stands | Exemption, narration transport (EV-13) |
+| `POST /api/rpg/sessions/{session_id}/voice-designs` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/world_voices.py` | Queued rows in `omnix_rpg_world_voices` for the world's speakers, this campaign's own choices for them dropped, then the describe job; never the document | The rows' status (one already on its way is left) | Exemption, narration transport (EV-13): voices are presentation (designed-voices.md) |
+| `PUT /api/rpg/sessions/{session_id}/voice-designs/automatic` | `edge/api/feature_routes/rpg_voice_routes.py`, `session/world_voices.py` | The world's automatic setting (`omnix_rpg_world_voice_settings`); switched on, the speakers met are queued | None: the last setting stands | Exemption, narration transport (EV-13): voices are presentation (designed-voices.md) |
 
 ## Campaign creation and binding
 
@@ -229,6 +231,8 @@ All of these write world tables or the world library and sharing state, never a 
 | `rpg.world.map.materialize` | `genesis/worlds/progressive_materialization_worker.py` | New world revision with a materialized location map | Source world revision | Exemption, world authoring |
 | `rpg.game_master` | `session/jobs/game_master_job.py` | Proposals in the proposal record, for the next turn to fold in through each kind's owning rule; never the campaign document | One job a committed revision | Exemption, off the turn: a proposal, not a change (EV-0, EV-11) |
 | `rpg.director` | `session/jobs/director_job.py`, `session/director_drafts.py` (`write`), `narration/game_master/director_call.py` | A director's draft row: one structured model call writes the quest, deterministic code checks it, and it is stored ready or failed; never the campaign document | The draft's claim (a finish lands only on its own claim) | Exemption, off the turn: a draft of a proposal (director-quests.md) |
+| `rpg.world_voices.describe` | `session/jobs/world_voices_job.py`, `session/world_voices.py` (`describe`) | One structured model call describes the world's queued speakers; their rows become described or failed; never the campaign document | The rows' claim (the job id) | Exemption, off the turn: presentation (designed-voices.md) |
+| `rpg.world_voices.design` | `session/jobs/world_voices_job.py`, `session/world_voices.py` (`design`) | Voice Studio's design engine makes each described voice into the library and the castable list; the row is ready (the old voice unlisted) or failed | The rows' claim (the job id); waits for the engine swap | Exemption, off the turn: presentation (designed-voices.md) |
 
 `rpg.new_game.create` is the type of a creation progress envelope (`genesis/creation_progress.py`), not a durable job.
 
@@ -248,8 +252,8 @@ All of these write world tables or the world library and sharing state, never a 
 
 ## Counts
 
-- 147 mutating routes: 30 play actions and campaign tools, 7 creation and binding, 71 world authoring, library and
-  sharing, 5 tools, 20 compatibility, 14 Hermes; and 11 job kinds.
+- 149 mutating routes: 32 play actions and campaign tools, 7 creation and binding, 71 world authoring, library and
+  sharing, 5 tools, 20 compatibility, 14 Hermes; and 13 job kinds.
 - Proposed turn kinds: `player_text` 1 route (+ `rpg.turn`); `structured_action` 9 routes (loadout, map actions,
   tactical move and attack, geometry patches, observe, lore discovery, Hermes approved flow and execute-step) plus the
   item and loadout actions of `/api/rpg/session/get`; `world_tick` 2 (`resume`, `spatial-ticks`; `continue` only loads); `system` none

@@ -1953,6 +1953,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/voice-designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rpg Design Voices
+         * @description Design voices for the world's people (Q-154): one speaker, or everyone the Voices panel lists. Each is
+         *     made once, kept for the world and heard in every campaign of it; this campaign hears them once ready.
+         */
+        post: operations["rpg_design_voices_api_rpg_sessions__session_id__voice_designs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{session_id}/voice-designs/automatic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rpg Voice Designs Automatic
+         * @description Whether the world's people are given voices as they are met (Q-159); switching it on asks for everyone met
+         *     in this campaign who has none.
+         */
+        put: operations["rpg_voice_designs_automatic_api_rpg_sessions__session_id__voice_designs_automatic_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/voices": {
         parameters: {
             query?: never;
@@ -11841,6 +11883,11 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgVoiceAutomaticBody */
+        RpgVoiceAutomaticBody: {
+            /** Automatic */
+            automatic: boolean;
+        };
         /**
          * RpgVoiceCastEntry
          * @description The narrator or a person who speaks, and their voice (EV-13).
@@ -11861,6 +11908,7 @@ export interface components {
         RpgVoiceCastResponse: {
             /** Cast */
             cast: components["schemas"]["RpgVoiceCastEntry"][];
+            designs: components["schemas"]["RpgVoiceDesigns"];
             /** Ok */
             ok: boolean;
             /** Session Id */
@@ -11872,6 +11920,48 @@ export interface components {
         RpgVoiceChoiceBody: {
             /** Voice Id */
             voice_id: string;
+        };
+        /**
+         * RpgVoiceDesignBody
+         * @description Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists.
+         */
+        RpgVoiceDesignBody: {
+            /** Speaker Ids */
+            speaker_ids?: string[] | null;
+        };
+        /**
+         * RpgVoiceDesignEntry
+         * @description Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,
+         *     designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.
+         */
+        RpgVoiceDesignEntry: {
+            /** Description */
+            description: string;
+            /** Error */
+            error: string;
+            /** Has Voice */
+            has_voice: boolean;
+            /** Inferred */
+            inferred: boolean;
+            /** Speaker Id */
+            speaker_id: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * RpgVoiceDesigns
+         * @description The world's designed voices: whether the campaign has a world to keep them for, whether its people are given
+         *     them as they are met (Q-159), and whether this player may ask for them (``voice:clone``).
+         */
+        RpgVoiceDesigns: {
+            /** Automatic */
+            automatic: boolean;
+            /** Available */
+            available: boolean;
+            /** Designs */
+            designs: components["schemas"]["RpgVoiceDesignEntry"][];
+            /** May Design */
+            may_design: boolean;
         };
         /** RpgWorldAdoptRequestBody */
         RpgWorldAdoptRequestBody: {
@@ -17991,6 +18081,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgTurnDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_design_voices_api_rpg_sessions__session_id__voice_designs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgVoiceDesignBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_voice_designs_automatic_api_rpg_sessions__session_id__voice_designs_automatic_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgVoiceAutomaticBody"];
+            };
+        };
+        responses: {
+            /** @description The fields the RPG web client reads; the response is not filtered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgVoiceCastResponse"];
                 };
             };
             /** @description Validation Error */

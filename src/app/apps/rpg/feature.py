@@ -22,7 +22,7 @@ from app.apps.rpg.session.jobs.handlers import (
     RpgReportJobInput,
     RpgTurnJobInput,
 )
-from app.apps.rpg.session.jobs import director_job, game_master_job, narration_job
+from app.apps.rpg.session.jobs import director_job, game_master_job, narration_job, world_voices_job
 from app.apps.rpg.session.jobs.last10_report import run_rpg_last10_report_job
 from app.apps.rpg.session.jobs.debug_observer import rpg_debug_job_observer
 from app.apps.rpg.genesis.forge import scene_lore_job
@@ -139,6 +139,26 @@ FEATURE = FeatureModule(
             resource_class=ResourceClass.GPU_LLM,
             timeout_seconds=director_job.TIMEOUT_SECONDS,
             max_attempts=director_job.MAX_ATTEMPTS,
+        ),
+        JobHandlerSpec(
+            # A world's designed voices: described by the chat model (designed-voices.md) ...
+            type=world_voices_job.DESCRIBE_JOB,
+            run=world_voices_job.run_describe_job,
+            failure_code="rpg_world_voices_describe_failed",
+            input_model=world_voices_job.RpgWorldVoicesJobInput,
+            resource_class=ResourceClass.GPU_LLM,
+            timeout_seconds=world_voices_job.DESCRIBE_TIMEOUT_SECONDS,
+            max_attempts=world_voices_job.MAX_ATTEMPTS,
+        ),
+        JobHandlerSpec(
+            # ... then made by Voice Studio's design engine, the job waiting for it to be swapped in.
+            type=world_voices_job.DESIGN_JOB,
+            run=world_voices_job.run_design_job,
+            failure_code="rpg_world_voices_design_failed",
+            input_model=world_voices_job.RpgWorldVoicesJobInput,
+            resource_class=ResourceClass.GPU_TTS,
+            timeout_seconds=world_voices_job.DESIGN_TIMEOUT_SECONDS,
+            max_attempts=world_voices_job.MAX_ATTEMPTS,
         ),
         JobHandlerSpec(
             type="rpg.report.last10",

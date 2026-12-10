@@ -23,11 +23,34 @@ class RpgCastableVoice(TypedDict, total=False):
     castable: NotRequired[bool]
 
 
+class RpgVoiceDesignEntry(TypedDict):
+    """Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,
+    designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed."""
+
+    speaker_id: str
+    status: str
+    description: str
+    inferred: bool
+    error: str
+    has_voice: bool
+
+
+class RpgVoiceDesigns(TypedDict):
+    """The world's designed voices: whether the campaign has a world to keep them for, whether its people are given
+    them as they are met (Q-159), and whether this player may ask for them (``voice:clone``)."""
+
+    available: bool
+    automatic: bool
+    may_design: bool
+    designs: list[RpgVoiceDesignEntry]
+
+
 class RpgVoiceCastResponse(TypedDict, total=False):
     ok: Required[bool]
     session_id: Required[str]
     cast: Required[list[RpgVoiceCastEntry]]
     voices: Required[list[RpgCastableVoice]]
+    designs: Required[RpgVoiceDesigns]
 
 
 class RpgSpeechSegment(TypedDict):

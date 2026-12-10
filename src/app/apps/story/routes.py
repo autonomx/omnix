@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from app.persistence.database import default_database
 from app.runtime.tenant_context import current_tenant
 
-from . import export, service, voices
+from . import designed_voices, export, service, voices
 from .contracts import (
     StoryCharactersReplace,
     StoryDeleted,
@@ -31,7 +31,9 @@ from .contracts import (
     StoryVersion,
     StoryVersionCreate,
     StoryVoiceCast,
+    StoryVoiceAutomatic,
     StoryVoiceChoice,
+    StoryVoiceDesignRequest,
 )
 
 router = APIRouter()
@@ -47,6 +49,8 @@ def _call(operation: Callable[..., _T], *args: Any, **kwargs: Any) -> _T:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except voices.VoiceNotCastable as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except designed_voices.VoiceDesignNotAllowed as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 @router.get("/api/story/projects", response_model=StoryProjectList)
@@ -168,7 +172,11 @@ def reject_story_selection(project_id: str, version_id: str) -> StoryProject:
 
 @router.put("/api/story/projects/{project_id}/characters", response_model=StoryProject)
 def replace_story_characters(project_id: str, request: StoryCharactersReplace) -> StoryProject:
-    return _call(service.replace_characters, project_id, [character.model_dump() for character in request.characters])
+    project = _call(service.replace_characters, project_id,
+                    [character.model_dump() for character in request.characters])
+    # A character the writer added is given a voice of their own when the automatic setting is on (Q-159).
+    _call(designed_voices.queue_automatic, project_id)
+    return project
 
 
 @router.post("/api/story/projects/{project_id}/state", response_model=StoryProject)
@@ -202,6 +210,20 @@ def get_story_voices(project_id: str) -> StoryVoiceCast:
 def choose_story_voice(project_id: str, speaker_id: str, request: StoryVoiceChoice) -> StoryVoiceCast:
     """The writer's choice of any library voice for the narrator or a character."""
     return _call(voices.choose_voice, project_id, speaker_id, request.voice_id)
+
+
+@router.post("/api/story/projects/{project_id}/voice-designs", response_model=StoryVoiceCast)
+def design_story_voices(project_id: str, request: StoryVoiceDesignRequest) -> StoryVoiceCast:
+    """Voices of their own for these speakers, or everyone the Voices panel lists (docs/rpg/design/designed-voices.md):
+    the chat model describes them and Voice Studio's design engine makes them, in the background. 403 for a writer
+    who may not make voices (``voice:clone``)."""
+    return _call(voices.design_voices, project_id, request.speaker_ids)
+
+
+@router.put("/api/story/projects/{project_id}/voice-designs/automatic", response_model=StoryVoiceCast)
+def set_story_voice_designs_automatic(project_id: str, request: StoryVoiceAutomatic) -> StoryVoiceCast:
+    """Whether the project's characters are given voices of their own as they join the cast (on by default)."""
+    return _call(voices.automatic_designs, project_id, request.automatic)
 
 
 @router.post("/api/story/projects/{project_id}/speech-plan", response_model=StorySpeechPlan)

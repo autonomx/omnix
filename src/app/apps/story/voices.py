@@ -6,7 +6,9 @@ casts the same every time. A writer who may clone voices may choose any voice in
 not (a guest chooses among the castable ones: ``offered_voices``), and their choice wins while its recording is
 unchanged. A voice given automatically that is no longer castable, or any voice whose recording changed, is cast
 again. A reader who may not use a stored voice (the install's private clones, for a guest or a viewer) hears a
-castable one in its place, and the stored choice stays (``heard_cast``).
+castable one in its place, and the stored choice stays (``heard_cast``). A character (or the narrator) with a voice
+designed for the project (``designed_voices``, docs/rpg/design/designed-voices.md) is heard in it, over an automatic
+voice and under the writer's choice.
 
 A page is spoken block by block in its speakers' voices through the shared speech service. A line whose speaker is
 not in the cast is spoken in a neutral voice (a castable voice other than the narrator's) and flagged in the plan.
@@ -29,13 +31,24 @@ from app.platform.voice.contracts import (
     match_voices,
     neutral_voice,
     offered_voices,
+    owned_voices,
     sentence_key,
     speak_sentence,
 )
 from app.platform.voice.contracts import speech_plan as plan
 
-from .contracts import StoryCastVoice, StorySpeechPlan, StorySpeechSegment, StoryVoiceCast, StoryVoiceOption
-from .repository import PostgresStoryRepository
+from .contracts import (
+    StoryCastVoice,
+    StorySpeechPlan,
+    StorySpeechSegment,
+    StoryVoiceCast,
+    StoryVoiceDesigns,
+    StoryVoiceOption,
+)
+from .designed_voices import ask as ask_designs
+from .designed_voices import panel
+from .designed_voices import set_automatic as set_design_automatic
+from .repository import PostgresStoryDesignedVoiceRepository, PostgresStoryRepository
 from .service import StoryNotFound, _require
 
 NARRATOR = "narrator"
@@ -76,7 +89,21 @@ def _cast(repository: PostgresStoryRepository, context: TenantContext, project_i
     cast = {speaker: row for speaker, row in stored.items()
             if revisions.get(row["voice_id"]) == row["voice_revision"]
             and (row["chosen_by"] == "writer" or any(voice["voice_id"] == row["voice_id"] for voice in castable))}
-    fresh = match_voices(people, castable, cast, _tie_break(project_id))
+    # The project's designed voices (designed-voices.md): each character's own, over an automatic voice and under
+    # the writer's choice (Q-158). No one else is given another's designed voice automatically.
+    designed = owned_voices(PostgresStoryDesignedVoiceRepository(repository.connection).voices(context, project_id),
+                            voices)
+    fresh: dict[str, dict[str, str]] = {}
+    for person in people:
+        speaker, own = person["speaker_id"], designed.get(person["speaker_id"])
+        held = cast.get(speaker)
+        if own is None or (held is not None and (held["chosen_by"] == "writer" or (
+                held["voice_id"], held["voice_revision"]) == (own["voice_id"], own["voice_revision"]))):
+            continue
+        fresh[speaker] = {**own, "chosen_by": "designed"}
+    taken = {row["voice_id"] for row in designed.values()}
+    fresh.update(match_voices(people, [voice for voice in castable if voice["voice_id"] not in taken],
+                              {**cast, **fresh}, _tie_break(project_id)))
     for speaker, row in fresh.items():
         # Only the stale row read is replaced over the writer's choice; a speaker with no row yet takes the match
         # unless the writer chose a voice for them meanwhile. What is stored after is what is returned.
@@ -90,13 +117,14 @@ def _cast(repository: PostgresStoryRepository, context: TenantContext, project_i
 
 
 def _response(project_id: str, people: list[dict[str, str]], cast: dict[str, dict[str, str]],
-              voices: list[dict[str, Any]]) -> StoryVoiceCast:
+              voices: list[dict[str, Any]], designs: dict[str, Any]) -> StoryVoiceCast:
     return StoryVoiceCast(
         project_id=project_id,
         cast=[StoryCastVoice(speaker_id=person["speaker_id"], name=person["name"], **cast.get(person["speaker_id"], {}))
               for person in people],
         voices=[StoryVoiceOption(voice_id=row["voice_id"], name=row["name"], description=row["description"],
                                  castable=row["castable"]) for row in voices],
+        designs=StoryVoiceDesigns.model_validate(designs),
     )
 
 
@@ -106,8 +134,9 @@ def voice_cast(database: Any, context: TenantContext, project_id: str) -> StoryV
         repository = PostgresStoryRepository(work.connection)
         _require(repository, context, project_id, live=False)
         people, cast = _cast(repository, context, project_id, voices)
+        designs = panel(work.connection, context, project_id)
         work.commit()
-    return _response(project_id, people, cast, offered_voices(context.roles))
+    return _response(project_id, people, cast, offered_voices(context.roles), designs)
 
 
 class VoiceNotCastable(ValueError):
@@ -130,8 +159,9 @@ def choose_voice(database: Any, context: TenantContext, project_id: str, speaker
         repository.put_voice(context, project_id, speaker_id, voice_id=voice_id, voice_revision=voice["revision"],
                              chosen_by="writer")
         people, cast = _cast(repository, context, project_id, library_voices())
+        designs = panel(work.connection, context, project_id)
         work.commit()
-    return _response(project_id, people, cast, offered)
+    return _response(project_id, people, cast, offered, designs)
 
 
 def _voices_of(people: list[dict[str, str]], cast: dict[str, dict[str, str]],
@@ -206,4 +236,19 @@ def speak(database: Any, context: TenantContext, project_id: str, *, page_id: st
                           label=f"story project={project_id}")
 
 
-__all__ = ["NARRATOR", "VoiceNotCastable", "choose_voice", "speak", "speech_plan", "voice_cast"]
+def design_voices(database: Any, context: TenantContext, project_id: str,
+                  speaker_ids: list[str] | None) -> StoryVoiceCast:
+    """A button: voices of their own for these speakers (None: everyone listed), made by the design engine; the
+    writer's own choices for them are dropped so the new voices are heard once ready."""
+    ask_designs(database, context, project_id, speaker_ids)
+    return voice_cast(database, context, project_id)
+
+
+def automatic_designs(database: Any, context: TenantContext, project_id: str, automatic: bool) -> StoryVoiceCast:
+    """Whether the project's characters are given voices of their own as they join the cast (Q-159)."""
+    set_design_automatic(database, context, project_id, automatic)
+    return voice_cast(database, context, project_id)
+
+
+__all__ = ["NARRATOR", "VoiceNotCastable", "automatic_designs", "choose_voice", "design_voices", "speak", "speech_plan",
+           "voice_cast"]

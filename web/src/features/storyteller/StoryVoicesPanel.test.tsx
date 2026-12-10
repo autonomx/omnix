@@ -2,13 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { storyApiClient, type StoryProject, type StoryVoiceCast } from './api/storyClient';
+import { storyApiClient, type StoryProject, type StoryVoiceCast, type StoryVoiceDesigns } from './api/storyClient';
 import { StoryVoicesPanel } from './StoryVoicesPanel';
 
 const project = { id: 'story-1', characters: [{ id: 'mara', name: 'Mara' }] } as unknown as StoryProject;
 
-function castWith(maraVoice: string, chosenBy: string): StoryVoiceCast {
+const NO_DESIGNS: StoryVoiceDesigns = { available: true, automatic: true, may_design: false, designs: [] };
+
+function castWith(maraVoice: string, chosenBy: string, designs: StoryVoiceDesigns = NO_DESIGNS): StoryVoiceCast {
   return {
+    designs,
     project_id: 'story-1',
     cast: [
       { speaker_id: 'narrator', name: 'The narrator', voice_id: 'default', voice_revision: 'service', chosen_by: 'auto' },
@@ -60,5 +63,50 @@ describe('StoryVoicesPanel', () => {
 
     fireEvent.change(select, { target: { value: 'default' } });
     await waitFor(() => expect(choose).toHaveBeenCalledWith('story-1', 'mara', 'default'));
+  });
+
+  it('lets a writer who may make voices generate one for a character or everyone, and switch the automatic mode', async () => {
+    const mine: StoryVoiceDesigns = { available: true, automatic: true, may_design: true, designs: [] };
+    vi.spyOn(storyApiClient, 'voiceCast').mockResolvedValue(castWith('asian-male', 'auto', mine));
+    const generating: StoryVoiceDesigns = { ...mine, designs: [
+      { speaker_id: 'mara', status: 'queued', description: '', inferred: false, error: '', has_voice: false }] };
+    const design = vi.spyOn(storyApiClient, 'designVoices').mockResolvedValue(castWith('asian-male', 'auto', generating));
+    const automatic = vi.spyOn(storyApiClient, 'setVoiceDesignsAutomatic')
+      .mockResolvedValue(castWith('asian-male', 'auto', { ...mine, automatic: false }));
+    renderPanel();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Generate a voice for Mara' }));
+    await waitFor(() => expect(design).toHaveBeenCalledWith('story-1', ['mara']));
+    expect(await screen.findByRole('status')).toHaveTextContent('Generating a voice…');
+    expect(screen.getByRole('button', { name: 'Generate a voice for Mara' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate for everyone' }));
+    await waitFor(() => expect(design).toHaveBeenCalledWith('story-1', null));
+
+    const toggle = screen.getByRole('button', { name: 'As characters join' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(automatic).toHaveBeenCalledWith('story-1', false));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'As characters join' })).toHaveAttribute('aria-pressed', 'false'));
+  });
+
+  it('shows a voice of their own with how it was described, a failure with why, and nothing to a writer who may not', async () => {
+    const designs: StoryVoiceDesigns = { available: true, automatic: true, may_design: true, designs: [
+      { speaker_id: 'mara', status: 'ready', description: 'an old sailor, gravelly', inferred: true, error: '', has_voice: true },
+      { speaker_id: 'narrator', status: 'failed', description: '', inferred: false, error: 'no model', has_voice: false }] };
+    vi.spyOn(storyApiClient, 'voiceCast').mockResolvedValue(castWith('asian-male', 'designed', designs));
+    const { unmount } = renderPanel();
+
+    expect(await screen.findByText('Their own voice')).toBeInTheDocument();
+    expect(screen.getByText(/Their own voice: an old sailor, gravelly \(age or gender guessed/)).toBeInTheDocument();
+    expect(screen.getByText('Could not generate a voice: no model')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate again a voice for Mara' })).toBeEnabled();
+    unmount();
+
+    vi.spyOn(storyApiClient, 'voiceCast').mockResolvedValue(castWith('asian-male', 'designed', { ...designs, may_design: false }));
+    renderPanel();
+    await screen.findByLabelText("Mara's voice");
+    expect(screen.queryByRole('button', { name: /Generate/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Voices of their own')).not.toBeInTheDocument();
   });
 });

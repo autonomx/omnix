@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.persistence.tenant import TenantContext
+from app.platform.voice.contracts import DesignedVoiceStore
 
 _PROJECT_COLUMNS = ("id", "title", "premise", "mode", "tone", "writing_style", "read_settings", "origin_kind",
                     "origin_ref", "outline", "outline_source_job_id", "preset_id", "dismissed_characters", "deleted_at",
@@ -425,9 +426,10 @@ class PostgresStoryRepository:
 
     def put_voice(self, context: TenantContext, project_id: str, speaker_id: str, *, voice_id: str,
                   voice_revision: str, chosen_by: str, replace: Mapping[str, str] | None = None) -> None:
-        """A speaker's voice. An automatic cast never replaces the writer's choice, unless ``replace`` is the stale
-        row it was read as (its voice no longer castable, or its recording changed) and that row is still the one
-        stored: a choice the writer makes meanwhile is kept."""
+        """A speaker's voice. A choice replaces one of its rank or below (the writer's over the character's designed
+        voice over an automatic cast, Q-158); ``replace`` is the stale row it was read as (its voice no longer
+        castable, or its recording changed), replaced whatever its rank while it is still the one stored: a choice the
+        writer makes meanwhile is kept."""
         stale = replace or {}
         self.connection.execute(
             """INSERT INTO omnix_story_voice_cast (workspace_id, project_id, speaker_id, voice_id, voice_revision,
@@ -438,10 +440,21 @@ class PostgresStoryRepository:
                       chosen_by = EXCLUDED.chosen_by, updated_at = clock_timestamp()
                 WHERE (%s AND omnix_story_voice_cast.voice_id = %s AND omnix_story_voice_cast.voice_revision = %s
                        AND omnix_story_voice_cast.chosen_by = %s)
-                   OR EXCLUDED.chosen_by = 'writer' OR omnix_story_voice_cast.chosen_by = 'auto'""",
+                   OR (CASE EXCLUDED.chosen_by WHEN 'writer' THEN 3 WHEN 'designed' THEN 2 ELSE 1 END)
+                      >= (CASE omnix_story_voice_cast.chosen_by WHEN 'writer' THEN 3 WHEN 'designed' THEN 2 ELSE 1 END)""",
             (context.workspace_id, project_id, speaker_id, voice_id, voice_revision, chosen_by, bool(replace),
              stale.get("voice_id", ""), stale.get("voice_revision", ""), stale.get("chosen_by", "")),
         )
+
+    def forget_choices(self, context: TenantContext, project_id: str, speaker_ids: list[str]) -> None:
+        """Drop the writer's own choices for ``speaker_ids``: they asked for designed voices, which are heard once
+        ready (until then, an automatic one)."""
+        if speaker_ids:
+            self.connection.execute(
+                "DELETE FROM omnix_story_voice_cast WHERE workspace_id = %s AND project_id = %s"
+                " AND speaker_id = ANY(%s) AND chosen_by = 'writer'",
+                (context.workspace_id, project_id, list(speaker_ids)),
+            )
 
     def speech_audio(self, context: TenantContext, project_id: str, render_key: str) -> bytes | None:
         row = self.connection.execute(
@@ -458,6 +471,17 @@ class PostgresStoryRepository:
                ON CONFLICT (workspace_id, project_id, render_key) DO NOTHING""",
             (context.workspace_id, project_id, render_key, page_id, voice_id, audio),
         )
+
+
+class PostgresStoryDesignedVoiceRepository(DesignedVoiceStore):
+    """A project's designed voices (docs/rpg/design/designed-voices.md, migration 0223): one per project and speaker,
+    and whether its characters are given voices as they join the cast. The claims and steps are the voice platform's
+    (``DesignedVoiceStore``); the project plays the part the world plays in the RPG (Q-155)."""
+
+    TABLE = "omnix_story_designed_voices"
+    OWNER = "project_id"
+    SOURCE = "source_id"
+    SETTINGS = "omnix_story_voice_design_settings"
 
 
 def delete_trashed_projects(connection: Any, retention_days: int, batch_size: int) -> int:

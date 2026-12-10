@@ -1,6 +1,7 @@
 # Designed voices: a character's own voice, made from their description
 
-Status: **plan, owner decisions Q-153 to Q-160 taken 2026-12-09; not built.**
+Status: **built 2026-12-09 on branch `designed-voices` (RPG and Storyteller); the real-model check is left.** Owner
+decisions Q-153 to Q-160 taken 2026-12-09. What was built, and where it departs from the plan below, is under Built.
 It covers the RPG and the Storyteller, which cast voices the same way (`platform/voice/voice_casting.py`). It changes
 no turn: a voice is presentation, kept outside the campaign document, like the cast it joins (EV-13, migration 0190).
 
@@ -135,6 +136,48 @@ from them. A world that was never switched keeps the default, so existing worlds
   before.
 - How long one voice takes on this PC (description, render and save) is measured in the first real check, and the
   panel's progress estimate is set from it.
+
+## Built (2026-12-09)
+
+- **Shared steps** (`platform/voice/designed_voices.py`). Both apps use one store base (`DesignedVoiceStore`) and the
+  same two steps, so each keeps only its tables, jobs and model route. A row goes `queued` → `describing` →
+  `described` → `designing` → `ready`, or `failed`, instead of the plan's pending/ready/failed. Rows are claimed by the
+  job's id, and a stopped process's claims are taken back after 10 minutes (describing) or 50 minutes (designing,
+  which may wait for the engine swap). `voice_id` is the voice heard now: a voice made again keeps the old one until
+  the new one is ready, and then the old one is taken off the castable list.
+- **Two jobs per app, not one `voice.design.cast` job.** A describe job (`rpg.world_voices.describe`,
+  `story.voices.describe`, on the LLM pool) has the model describe up to ten queued speakers. If a description is
+  refused, the model is asked once more and told why. The describe job then queues a design job
+  (`rpg.world_voices.design`, `story.voices.design`, on the TTS pool), which makes up to six voices, one render each.
+  The design job waits for the design engine to be swapped in, as Voice Studio's jobs do (`wait_for_engine`).
+- **Failed, not skipped.** If the swap controller refuses the engine (memory, a call in progress), the rows the job
+  held fail with the reason, and the panel shows it. Automatic mode asks again up to three times, 15 minutes apart. A
+  button asks again at any time. There is no commit-floor check beyond the swap controller's own. The real check
+  decides whether one is needed.
+- **Routes.** The plan named one route per person and one for all. Both apps instead have one route that takes the
+  speaker ids, or none for everyone:
+  - RPG: `POST /api/rpg/sessions/{session_id}/voice-designs` (body `speaker_ids`, null for everyone) and
+    `PUT .../voice-designs/automatic`.
+  - Storyteller: the same two under `/api/story/projects/{project_id}/`.
+
+  Each returns the cast with a `designs` block (where each voice stands, the setting, and whether the caller may make
+  voices). While anything is generating, the panel refreshes every 5 seconds.
+- **The Storyteller keeps its own table.** It uses `omnix_story_designed_voices` and
+  `omnix_story_voice_design_settings` (migration 0223), not the writer's choice the plan named. The cast stores a
+  designed voice with `chosen_by` `designed`, ranked writer > designed > auto. In the RPG the ranks are
+  player > world > author > auto. Clicking a button drops the writer's (or, in the RPG, this campaign's player's) own
+  choice for those speakers, so the new voice is heard once it is ready (Q-158).
+- **Model.** The RPG describes with the World Forge route. The Storyteller describes with its own effective route
+  (`effective_llm_route(profile, "storyteller", …)`).
+- **Who may make voices.** Only people who hold `voice:clone`. A job runs as its workspace's system context, which
+  holds no permission, so inside a job the workspace's own person decides (`may_design`). A guest's turns and pages
+  therefore never make voices. The panels show no buttons to a guest, and the routes answer 403.
+- **When automatic mode queues.**
+  - RPG: after every turn's game-master job commits, and when the setting is switched on.
+  - Storyteller: after a page is recorded, after the writer saves the cast, and when the setting is switched on.
+- **Not done from the checking list below.** The playthrough injection test (`test_untrusted_world_text.py`) was not
+  extended. The unit tests check that no secret is sent and that the digest is data under a prompt that says so.
+  Speech is not held back while a batch runs, apart from what the swap controller already does.
 
 ## Checking
 

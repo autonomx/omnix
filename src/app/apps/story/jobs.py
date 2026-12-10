@@ -360,6 +360,10 @@ def _render_page(job_id: str, payload: dict[str, Any], *, provider_id: str | Non
         beat_id=planned[1]["id"] if planned is not None else None,
         selection=changed,
     )
+    # Characters who joined the cast are given voices of their own when the project's automatic setting is on (Q-159).
+    from .designed_voices import queue_automatic
+
+    queue_automatic(database, context, project_id)
     content = service.blocks_text(changed["proposed"]) if changed is not None \
         else "\n\n".join(service.blocks_text(page["blocks"]) for page in pages)
     heading = None if is_version else pages[0].get("title")

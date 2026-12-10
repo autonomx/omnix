@@ -6,7 +6,8 @@ record) or meets now. How (``auto_cast``): deterministically, seeded by the camp
 castable voices only (``platform/voice/voice_casting.py``, ``match_voices``), the voice whose description shares most words with the
 person's lore (their role, their description), and where the castable list has enough, never one already given to
 someone in the same scene. The world's author may name voices for its people (a person's ``voice``); a castable one
-is kept. A player who may clone voices (``voice:clone``: the library's own people, not a guest) may choose any voice
+is kept. A person (or the narrator) with a voice designed for the world (``world_voices``, designed-voices.md) is heard
+in it over the author's or an automatic one, and that voice is never given to anyone else of the world automatically. A player who may clone voices (``voice:clone``: the library's own people, not a guest) may choose any voice
 in the library for anyone in their campaign (``choose``), as a writer may for a story's parts; anyone else chooses
 among the castable voices. The choice wins and is kept while that voice's recording stays the same; a player
 who may not use it hears a castable voice in its place, and the choice stays. A voice that is not castable is never cast automatically, and never offered to a guest:
@@ -79,7 +80,20 @@ def cast_for(work: Any, context: Any, campaign_id: str, document: Mapping[str, A
     cast = {speaker: row for speaker, row in stored.items()
             if revisions.get(row.get("voice_id", "")) == row.get("voice_revision")
             and (row.get("chosen_by") == "player" or row.get("voice_id") in castable_ids)}
-    fresh = auto_cast(campaign_id, people, castable, cast)
+    # The world's designed voices (designed-voices.md): each person's own, over an automatic or the author's voice and
+    # under the player's choice (Q-158). No one else of the world is given another's designed voice automatically.
+    designed = _world_voices(work, context, document, library)
+    fresh = {}
+    for person in people:
+        speaker, own = person["speaker_id"], designed.get(person["speaker_id"])
+        held = cast.get(speaker)
+        if own is None or (held is not None and (held.get("chosen_by") == "player" or (
+                held.get("voice_id"), held.get("voice_revision")) == (own["voice_id"], own["voice_revision"]))):
+            continue
+        fresh[speaker] = {**own, "chosen_by": "world"}
+    taken = {row["voice_id"] for row in designed.values()}
+    fresh.update(auto_cast(campaign_id, people, [row for row in castable if row["voice_id"] not in taken],
+                           {**cast, **fresh}))
     for speaker, row in fresh.items():
         # A stale row is replaced only while it is still the one stored, and a speaker with no row yet takes the
         # automatic voice unless the player chose one meanwhile (every spoken sentence reads the cast, so a choice
@@ -92,6 +106,16 @@ def cast_for(work: Any, context: Any, campaign_id: str, document: Mapping[str, A
     cast = heard_cast(people, cast, offered_voices(context), _tie_break(campaign_id))
     return [{"speaker_id": person["speaker_id"], "name": person["name"], **cast.get(person["speaker_id"], {})}
             for person in people]
+
+
+def _world_voices(work: Any, context: Any, document: Mapping[str, Any],
+                  library: list[dict[str, Any]]) -> dict[str, dict[str, str]]:
+    """The world's designed voices still in the library as made and still castable, by speaker."""
+    from app.apps.rpg.session.world_voices import world_of
+    from app.platform.voice.contracts import owned_voices
+
+    world_id = world_of(document)
+    return owned_voices(work.rpg_world_voices.voices(context, world_id), library) if world_id else {}
 
 
 def choose(work: Any, context: Any, campaign_id: str, speaker_id: str, voice_id: str,

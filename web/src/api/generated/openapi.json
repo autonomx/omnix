@@ -60738,6 +60738,20 @@
         "title": "RpgUpdateWorldTopicRequestBody",
         "type": "object"
       },
+      "RpgVoiceAutomaticBody": {
+        "additionalProperties": false,
+        "properties": {
+          "automatic": {
+            "title": "Automatic",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "automatic"
+        ],
+        "title": "RpgVoiceAutomaticBody",
+        "type": "object"
+      },
       "RpgVoiceCastEntry": {
         "description": "The narrator or a person who speaks, and their voice (EV-13).",
         "properties": {
@@ -60778,6 +60792,9 @@
             "title": "Cast",
             "type": "array"
           },
+          "designs": {
+            "$ref": "#/components/schemas/RpgVoiceDesigns"
+          },
           "ok": {
             "title": "Ok",
             "type": "boolean"
@@ -60798,7 +60815,8 @@
           "ok",
           "session_id",
           "cast",
-          "voices"
+          "voices",
+          "designs"
         ],
         "title": "RpgVoiceCastResponse",
         "type": "object"
@@ -60817,6 +60835,100 @@
           "voice_id"
         ],
         "title": "RpgVoiceChoiceBody",
+        "type": "object"
+      },
+      "RpgVoiceDesignBody": {
+        "additionalProperties": false,
+        "description": "Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists.",
+        "properties": {
+          "speaker_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Ids"
+          }
+        },
+        "title": "RpgVoiceDesignBody",
+        "type": "object"
+      },
+      "RpgVoiceDesignEntry": {
+        "description": "Where a speaker's voice designed for the world stands (designed-voices.md): queued, describing, described,\ndesigning, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "has_voice": {
+            "title": "Has Voice",
+            "type": "boolean"
+          },
+          "inferred": {
+            "title": "Inferred",
+            "type": "boolean"
+          },
+          "speaker_id": {
+            "title": "Speaker Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id",
+          "status",
+          "description",
+          "inferred",
+          "error",
+          "has_voice"
+        ],
+        "title": "RpgVoiceDesignEntry",
+        "type": "object"
+      },
+      "RpgVoiceDesigns": {
+        "description": "The world's designed voices: whether the campaign has a world to keep them for, whether its people are given\nthem as they are met (Q-159), and whether this player may ask for them (``voice:clone``).",
+        "properties": {
+          "automatic": {
+            "title": "Automatic",
+            "type": "boolean"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "designs": {
+            "items": {
+              "$ref": "#/components/schemas/RpgVoiceDesignEntry"
+            },
+            "title": "Designs",
+            "type": "array"
+          },
+          "may_design": {
+            "title": "May Design",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "automatic",
+          "may_design",
+          "designs"
+        ],
+        "title": "RpgVoiceDesigns",
         "type": "object"
       },
       "RpgWorldAdoptRequestBody": {
@@ -72292,6 +72404,20 @@
         "title": "StoryVersionSummary",
         "type": "object"
       },
+      "StoryVoiceAutomatic": {
+        "additionalProperties": false,
+        "properties": {
+          "automatic": {
+            "title": "Automatic",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "automatic"
+        ],
+        "title": "StoryVoiceAutomatic",
+        "type": "object"
+      },
       "StoryVoiceCast": {
         "properties": {
           "cast": {
@@ -72300,6 +72426,9 @@
             },
             "title": "Cast",
             "type": "array"
+          },
+          "designs": {
+            "$ref": "#/components/schemas/StoryVoiceDesigns"
           },
           "project_id": {
             "title": "Project Id",
@@ -72316,7 +72445,8 @@
         "required": [
           "project_id",
           "cast",
-          "voices"
+          "voices",
+          "designs"
         ],
         "title": "StoryVoiceCast",
         "type": "object"
@@ -72335,6 +72465,107 @@
           "voice_id"
         ],
         "title": "StoryVoiceChoice",
+        "type": "object"
+      },
+      "StoryVoiceDesign": {
+        "description": "Where a speaker's designed voice stands (docs/rpg/design/designed-voices.md): queued, describing, described,\ndesigning, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.",
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "has_voice": {
+            "default": false,
+            "title": "Has Voice",
+            "type": "boolean"
+          },
+          "inferred": {
+            "default": false,
+            "title": "Inferred",
+            "type": "boolean"
+          },
+          "speaker_id": {
+            "title": "Speaker Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker_id",
+          "status",
+          "description",
+          "inferred",
+          "error",
+          "has_voice"
+        ],
+        "title": "StoryVoiceDesign",
+        "type": "object"
+      },
+      "StoryVoiceDesignRequest": {
+        "additionalProperties": false,
+        "description": "Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists.",
+        "properties": {
+          "speaker_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Ids"
+          }
+        },
+        "title": "StoryVoiceDesignRequest",
+        "type": "object"
+      },
+      "StoryVoiceDesigns": {
+        "description": "The project's designed voices: whether its characters are given them as they join the cast (Q-159), and\nwhether this writer may ask for them (``voice:clone``).",
+        "properties": {
+          "automatic": {
+            "default": true,
+            "title": "Automatic",
+            "type": "boolean"
+          },
+          "available": {
+            "default": true,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "designs": {
+            "items": {
+              "$ref": "#/components/schemas/StoryVoiceDesign"
+            },
+            "title": "Designs",
+            "type": "array"
+          },
+          "may_design": {
+            "default": false,
+            "title": "May Design",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "automatic",
+          "may_design",
+          "designs"
+        ],
+        "title": "StoryVoiceDesigns",
         "type": "object"
       },
       "StoryVoiceOption": {
@@ -106276,6 +106507,118 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/voice-designs": {
+      "post": {
+        "description": "Design voices for the world's people (Q-154): one speaker, or everyone the Voices panel lists. Each is\nmade once, kept for the world and heard in every campaign of it; this campaign hears them once ready.",
+        "operationId": "rpg_design_voices_api_rpg_sessions__session_id__voice_designs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgVoiceDesignBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgVoiceCastResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Design Voices Api Rpg Sessions  Session Id  Voice Designs Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Design Voices",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/voice-designs/automatic": {
+      "put": {
+        "description": "Whether the world's people are given voices as they are met (Q-159); switching it on asks for everyone met\nin this campaign who has none.",
+        "operationId": "rpg_voice_designs_automatic_api_rpg_sessions__session_id__voice_designs_automatic_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgVoiceAutomaticBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgVoiceCastResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Voice Designs Automatic Api Rpg Sessions  Session Id  Voice Designs Automatic Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Voice Designs Automatic",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/voices": {
       "get": {
         "operationId": "rpg_voice_cast_api_rpg_sessions__session_id__voices_get",
@@ -113271,6 +113614,106 @@
           }
         },
         "summary": "Restore Story Version"
+      }
+    },
+    "/api/story/projects/{project_id}/voice-designs": {
+      "post": {
+        "description": "Voices of their own for these speakers, or everyone the Voices panel lists (docs/rpg/design/designed-voices.md):\nthe chat model describes them and Voice Studio's design engine makes them, in the background. 403 for a writer\nwho may not make voices (``voice:clone``).",
+        "operationId": "design_story_voices_api_story_projects__project_id__voice_designs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryVoiceDesignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryVoiceCast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Design Story Voices"
+      }
+    },
+    "/api/story/projects/{project_id}/voice-designs/automatic": {
+      "put": {
+        "description": "Whether the project's characters are given voices of their own as they join the cast (on by default).",
+        "operationId": "set_story_voice_designs_automatic_api_story_projects__project_id__voice_designs_automatic_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryVoiceAutomatic"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryVoiceCast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Story Voice Designs Automatic"
       }
     },
     "/api/story/projects/{project_id}/voices": {

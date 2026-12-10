@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.persistence.rpg_proposal_repository import Postgres
 from app.apps.rpg.foundation.persistence.rpg_game_master_panel_repository import PostgresRpgGameMasterPanelRepository
 from app.apps.rpg.foundation.persistence.rpg_lore_review_repository import PostgresRpgLoreReviewRepository
 from app.apps.rpg.foundation.persistence.rpg_voice_cast_repository import PostgresRpgVoiceCastRepository
+from app.apps.rpg.foundation.persistence.rpg_world_voice_repository import PostgresRpgWorldVoiceRepository
 from app.apps.rpg.foundation.persistence.rpg_speech_audio_repository import PostgresRpgSpeechAudioRepository
 from app.apps.rpg.narration.persistence.rpg_narrative_delivery_repository import PostgresRpgNarrativeDeliveryRepository
 from app.apps.rpg.narration.persistence.rpg_narrative_response_repository import PostgresRpgNarrativeResponseRepository
@@ -50,6 +51,7 @@ RPG_REPOSITORY_SPECS = (
     RepositorySpec(PostgresRpgGameMasterPanelRepository, PostgresRpgGameMasterPanelRepository, "rpg_game_master_panel"),
     RepositorySpec(PostgresRpgLoreReviewRepository, PostgresRpgLoreReviewRepository, "rpg_lore_review"),
     RepositorySpec(PostgresRpgVoiceCastRepository, PostgresRpgVoiceCastRepository, "rpg_voice_cast"),
+    RepositorySpec(PostgresRpgWorldVoiceRepository, PostgresRpgWorldVoiceRepository, "rpg_world_voices"),
     RepositorySpec(PostgresRpgMapInteriorDesignRepository, PostgresRpgMapInteriorDesignRepository, "rpg_map_interior_designs"),
     RepositorySpec(PostgresRpgWorldPopulationRepository, PostgresRpgWorldPopulationRepository, "rpg_world_population"),
     RepositorySpec(PostgresRpgItemDescriptionRepository, PostgresRpgItemDescriptionRepository, "rpg_item_descriptions"),

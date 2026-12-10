@@ -54,6 +54,69 @@ describe('RpgVoicesPanel', () => {
     expect(voiceAutoplay()).toBe(true);
   });
 
+  it('generates a voice of their own for one person or everyone, and switches generating as people are met', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    const designs = {
+      available: true, automatic: true, may_design: true,
+      designs: [{ speaker_id: 'narrator', status: 'ready', description: 'a warm, unhurried storyteller', inferred: false,
+        error: '', has_voice: true }],
+    };
+    const withDesigns = {
+      ...CAST, designs,
+      cast: [{ ...CAST.cast[0], voice_id: 'narrator-own', chosen_by: 'world' }, CAST.cast[1]],
+      voices: [...CAST.voices, { voice_id: 'narrator-own', name: 'The narrator (Saltmarsh)', description: 'warm', castable: true }],
+    };
+    const sent: Array<{ method: string; url: string; body: unknown }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const isRequest = typeof input === 'object' && 'method' in input;
+      const method = (isRequest ? (input as Request).method : init?.method) ?? 'GET';
+      if (method === 'GET') return new Response(JSON.stringify(withDesigns), { status: 200 });
+      const url = decodeURIComponent((isRequest ? (input as Request).url : String(input)).replace(/^https?:\/\/[^/]+/, ''));
+      const text = isRequest ? await (input as Request).clone().text() : String(init?.body ?? '');
+      sent.push({ method, url, body: JSON.parse(text) });
+      if (url.endsWith('/automatic')) {
+        return new Response(JSON.stringify({ ...withDesigns, designs: { ...designs, automatic: false } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ...withDesigns, designs: { ...designs, designs: [...designs.designs,
+        { speaker_id: 'npc:liora-fen', status: 'queued', description: '', inferred: false, error: '', has_voice: false }] } }),
+      { status: 200 });
+    }));
+
+    render(<RpgVoicesPanel />);
+    expect(await screen.findByText('Voices of their own')).toBeInTheDocument();
+    expect(screen.getByText('Their own voice')).toBeInTheDocument();
+    expect(screen.getByText('Their own voice: a warm, unhurried storyteller')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'As people are met' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Generate a voice for Liora Fen' }));
+    await waitFor(() => expect(screen.getByText('Generating a voice…', { selector: '.rpg-voices-tag' })).toBeInTheDocument());
+    expect(sent).toEqual([{ method: 'POST', url: '/api/rpg/sessions/campaign:test/voice-designs',
+      body: { speaker_ids: ['npc:liora-fen'] } }]);
+    expect(screen.getByText('Generating a voice…', { selector: '.rpg-voice-designs-progress' })).toBeInTheDocument();
+    expect(screen.getByText(/Generating Liora Fen's voice\. It is kept for this world/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate a voice for Liora Fen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Generate again a voice for The narrator' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Generate for everyone' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1].body).toEqual({ speaker_ids: null });
+    fireEvent.click(screen.getByRole('button', { name: 'As people are met' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'As people are met' })).toHaveAttribute('aria-pressed', 'false'));
+    expect(sent[2]).toEqual({ method: 'PUT', url: '/api/rpg/sessions/campaign:test/voice-designs/automatic',
+      body: { automatic: false } });
+  });
+
+  it('says why a voice could not be generated, and offers no button to one who may not make voices', async () => {
+    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
+    const failed = { ...CAST, designs: { available: true, automatic: true, may_design: false, designs: [
+      { speaker_id: 'npc:liora-fen', status: 'failed', description: '', inferred: false, error: 'no model to describe voices',
+        has_voice: false }] } };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(failed), { status: 200 })));
+
+    render(<RpgVoicesPanel />);
+    expect(await screen.findByText('Could not generate a voice: no model to describe voices')).toBeInTheDocument();
+    expect(screen.queryByText('Voices of their own')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Generate/ })).not.toBeInTheDocument();
+  });
+
   it('says when a choice could not be saved, and does not stay saving', async () => {
     window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

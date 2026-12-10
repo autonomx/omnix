@@ -126,7 +126,12 @@ NODES = [
          "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name). "
          "The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; "
          "speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, "
-         "caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take.",
+         "caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take. "
+         "A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes "
+         "(the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, "
+         "saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). "
+         "designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), "
+         "the describe and design steps their jobs run, and may_design (voice:clone; in a job, the workspace's own person).",
          [A + "platform/voice/"], feature="voice",
          key_files=[A + "platform/voice/stt_proxy_routes.py", A + "platform/voice/tts_engines.py", A + "platform/voice/swap_controller.py", A + "platform/voice/tts_pcm_websocket.py",
                     A + "platform/voice/speech_service.py", A + "platform/voice/voice_casting.py"],
@@ -249,8 +254,9 @@ NODES = [
          "of beats kept in the project's outline; an outline job plans it, the writer edits it, and a beat is drafted "
          "into its chapter as a page tied to the beat) and presets (preset notes with a tone and writing style; the one "
          "in use gives the story its tone and style, and its instructions go with every page). A page is read aloud in cast voices through platform voice "
-         "(story/voices.py: the writer's or an automatic cast in omnix_story_voice_cast, sentences cached in "
-         "omnix_story_speech_audio). The writer edits a page's blocks in place, keeping each spoken line's speaker; "
+         "(story/voices.py: the writer's choice, the character's designed voice or an automatic cast in omnix_story_voice_cast, sentences cached in "
+         "omnix_story_speech_audio; story/designed_voices.py asks for a character's own voice by button or automatically after a page, "
+         "kept in omnix_story_designed_voices and made by the story.voices.describe and story.voices.design jobs). The writer edits a page's blocks in place, keeping each spoken line's speaker; "
          "a rewrite, expansion or dialogue polish of a selected block range on one page is kept as a version with a "
          "pending selection (the range, its original and proposed blocks), which the writer accepts into that range "
          "only while the range is unchanged (the manuscript before it kept as a version) or rejects. A story exports "
@@ -450,8 +456,8 @@ EDGE_ROWS += [
     ("story", "jobs", "calls", "story jobs"),
     ("story", "persistence", "sql", "story projects, pages, versions"),
     ("story", "providers", "calls", "one story page per call (structured gateway)"),
-    ("story", "voice", "calls", "cast matcher and shared speech service (story pages read aloud)"),
-    ("rpg", "voice", "calls", "cast matcher and shared speech service (rpg_voice_routes)"),
+    ("story", "voice", "calls", "cast matcher and shared speech service (story pages read aloud); designed voices (story/designed_voices.py)"),
+    ("rpg", "voice", "calls", "cast matcher and shared speech service (rpg_voice_routes); designed world voices (session/world_voices.py)"),
     ("dubbing", "jobs", "calls", "dubbing jobs"),
     ("jobs", "persistence", "sql", "job rows"),
     ("jobs", "events", "calls", "job events (omnix_job_events + pg_notify)"),

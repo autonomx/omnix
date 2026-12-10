@@ -79,6 +79,11 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         queue_stories(session_id, rows, document, revision)
         queue_deepening(session_id, rows, document, revision)
         queue_arcs(session_id, document, revision)
+        # The world's voices for the people met (designed-voices.md, Q-159), when its automatic setting is on: every
+        # turn, so a campaign from before the setting existed gives its people theirs on its next turn.
+        from app.apps.rpg.session.world_voices import queue_automatic
+
+        queue_automatic(session_id, document)
     except Exception:
         logger.warning("rpg_game_master_enqueue_failed session=%s", session_id, exc_info=True)
 

@@ -443,6 +443,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/story/projects/{project_id}/voice-designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Design Story Voices
+         * @description Voices of their own for these speakers, or everyone the Voices panel lists (docs/rpg/design/designed-voices.md):
+         *     the chat model describes them and Voice Studio's design engine makes them, in the background. 403 for a writer
+         *     who may not make voices (``voice:clone``).
+         */
+        post: operations["design_story_voices_api_story_projects__project_id__voice_designs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/story/projects/{project_id}/voice-designs/automatic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Story Voice Designs Automatic
+         * @description Whether the project's characters are given voices of their own as they join the cast (on by default).
+         */
+        put: operations["set_story_voice_designs_automatic_api_story_projects__project_id__voice_designs_automatic_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/story/projects/{project_id}/voices": {
         parameters: {
             query?: never;
@@ -1699,10 +1741,16 @@ export interface components {
             /** Version Number */
             version_number: number;
         };
+        /** StoryVoiceAutomatic */
+        StoryVoiceAutomatic: {
+            /** Automatic */
+            automatic: boolean;
+        };
         /** StoryVoiceCast */
         StoryVoiceCast: {
             /** Cast */
             cast: components["schemas"]["StoryCastVoice"][];
+            designs: components["schemas"]["StoryVoiceDesigns"];
             /** Project Id */
             project_id: string;
             /** Voices */
@@ -1712,6 +1760,69 @@ export interface components {
         StoryVoiceChoice: {
             /** Voice Id */
             voice_id: string;
+        };
+        /**
+         * StoryVoiceDesign
+         * @description Where a speaker's designed voice stands (docs/rpg/design/designed-voices.md): queued, describing, described,
+         *     designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed.
+         */
+        StoryVoiceDesign: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Has Voice
+             * @default false
+             */
+            has_voice: boolean;
+            /**
+             * Inferred
+             * @default false
+             */
+            inferred: boolean;
+            /** Speaker Id */
+            speaker_id: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * StoryVoiceDesignRequest
+         * @description Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists.
+         */
+        StoryVoiceDesignRequest: {
+            /** Speaker Ids */
+            speaker_ids?: string[] | null;
+        };
+        /**
+         * StoryVoiceDesigns
+         * @description The project's designed voices: whether its characters are given them as they join the cast (Q-159), and
+         *     whether this writer may ask for them (``voice:clone``).
+         */
+        StoryVoiceDesigns: {
+            /**
+             * Automatic
+             * @default true
+             */
+            automatic: boolean;
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            /** Designs */
+            designs: components["schemas"]["StoryVoiceDesign"][];
+            /**
+             * May Design
+             * @default false
+             */
+            may_design: boolean;
         };
         /**
          * StoryVoiceOption
@@ -2601,6 +2712,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryProject"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    design_story_voices_api_story_projects__project_id__voice_designs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryVoiceDesignRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryVoiceCast"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_story_voice_designs_automatic_api_story_projects__project_id__voice_designs_automatic_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryVoiceAutomatic"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryVoiceCast"];
                 };
             };
             /** @description Validation Error */

@@ -127,6 +127,16 @@
     color: var(--fg-violet-810);
   }
 
+  .rpg-voices-tag-world {
+    background: color-mix(in srgb, var(--accent-violet-660) 40%, transparent);
+    color: var(--fg-slate-970-2);
+  }
+
+  .rpg-voices-tag-generating {
+    background: color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+    color: var(--fg-violet-810);
+  }
+
   .rpg-voices-tag-none {
     background: color-mix(in srgb, var(--fg-yellow-770) 20%, transparent);
     color: var(--fg-yellow-770);
@@ -173,14 +183,55 @@
     width: 2rem;
   }
 
+  .rpg-voices-generate {
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 32%, transparent);
+    border-radius: 0.55rem;
+    color: var(--fg-slate-870);
+    cursor: pointer;
+    flex: none;
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0.35rem 0.55rem;
+    white-space: nowrap;
+  }
+
+  .rpg-voices-generate:hover:not(:disabled),
+  .rpg-voices-generate:focus-visible {
+    border-color: var(--accent-violet-660);
+    color: var(--fg-slate-970-2);
+  }
+
+  .rpg-voices-generate:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  /* What was generated for the person (or why not), under their row. */
+  .rpg-voices-design {
+    color: var(--fg-slate-730);
+    font-size: 0.78rem;
+    grid-column: 2 / -1;
+    margin: 0;
+  }
+
+  .rpg-voices-design-failed {
+    color: var(--fg-red-720);
+  }
+
   /* A narrow screen: the voice goes under the name. */
   @media (max-width: 720px) {
     .rpg-voices-member {
       grid-template-columns: auto minmax(0, 1fr);
     }
 
-    .rpg-voices-choice {
+    .rpg-voices-choice,
+    .rpg-voices-design {
       grid-column: 1 / -1;
+    }
+
+    .rpg-voices-choice {
+      flex-wrap: wrap;
     }
   }
 }

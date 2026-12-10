@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import threading
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -99,6 +101,54 @@ def _catalog_at(root: str, state: tuple[tuple[str, int, int], ...]) -> tuple[dic
             voices.append({"voice_id": voice_id, "name": voice_id, "description": "", "castable": False,
                            "revision": revision})
     return tuple(voices)
+
+
+_CASTING_WRITE = threading.Lock()
+
+
+def _write_casting(root: Path, change: Callable[[dict[str, dict[str, Any]]], bool]) -> None:
+    """Change ``casting.json`` in place: read it as it stands, ``change`` its voices, and replace the file whole (a
+    reader never sees half a file). Entries the change does not touch are kept as written, the note included. Only
+    the job worker writes it (designed voices), one change at a time in the process."""
+    with _CASTING_WRITE:
+        path = root / "casting.json"
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            payload = {}
+        payload = payload if isinstance(payload, dict) else {}
+        voices = {str(key): dict(value) for key, value in (payload.get("voices") or {}).items()
+                  if isinstance(value, dict)}
+        if not change(voices):
+            return
+        payload = {"schema_version": payload.get("schema_version", 1), **payload, "voices": voices}
+        root.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".casting.{os.getpid()}.{threading.get_ident()}.tmp")
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+
+
+def list_castable(voice_id: str, *, name: str, description: str, root: Path | None = None) -> None:
+    """List a library voice as castable (a character's designed voice, Q-153), with the description it is matched by."""
+    entry = {"castable": True, "name": name, "description": description, "source": "designed"}
+
+    def change(voices: dict[str, dict[str, Any]]) -> bool:
+        voices[voice_id] = entry
+        return True
+
+    _write_casting(Path(root or canonical_voice_clone_root()), change)
+
+
+def unlist_castable(voice_id: str, *, root: Path | None = None) -> None:
+    """Take a designed voice off the castable list (its character was given a new one); it stays in the library.
+    Only an entry listed for a designed voice is removed: a voice listed by hand is never touched."""
+    def change(voices: dict[str, dict[str, Any]]) -> bool:
+        if voices.get(voice_id, {}).get("source") != "designed":
+            return False
+        del voices[voice_id]
+        return True
+
+    _write_casting(Path(root or canonical_voice_clone_root()), change)
 
 
 def castable_voices(root: Path | None = None) -> list[dict[str, Any]]:
@@ -224,6 +274,7 @@ def pcm_of(audio: bytes) -> tuple[bytes, int]:
 
 
 __all__ = [
-    "DEFAULT_VOICE", "as_wav", "castable_voices", "heard_cast", "library_voices", "match_voices", "offered_voices",
+    "DEFAULT_VOICE", "as_wav", "castable_voices", "heard_cast", "library_voices", "list_castable", "match_voices",
+    "offered_voices", "unlist_castable",
     "pcm_of", "render_key", "split_sentences",
 ]

@@ -778,5 +778,9 @@
   "trading.screener_from_words": {
     "sha256": "fdff6211b860d9d67a443ae1607910b44542bec866ee4d2b94139787623f5d6e",
     "version": "2"
+  },
+  "voice.character_voice_description.system": {
+    "sha256": "f1960a4170d4b1f8d6f948e21f017b4299c958e94b519dce411d0f235f70c965",
+    "version": "1"
   }
 }

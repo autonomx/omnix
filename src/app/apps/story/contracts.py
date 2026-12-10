@@ -387,7 +387,8 @@ class StoryCastVoice(BaseModel):
     name: str
     voice_id: str = ""
     voice_revision: str = ""
-    # auto (matched to the character's description) or writer (the writer's choice, which wins).
+    # auto (matched to the character's description), designed (the character's own designed voice) or writer (the
+    # writer's choice, which wins).
     chosen_by: str = ""
 
 
@@ -400,16 +401,53 @@ class StoryVoiceOption(BaseModel):
     castable: bool = False
 
 
+class StoryVoiceDesign(BaseModel):
+    """Where a speaker's designed voice stands (docs/rpg/design/designed-voices.md): queued, describing, described,
+    designing, ready or failed; the line it is cast by, whether the model judged age or gender, and why it failed."""
+
+    speaker_id: str
+    status: str
+    description: str = ""
+    inferred: bool = False
+    error: str = ""
+    has_voice: bool = False
+
+
+class StoryVoiceDesigns(BaseModel):
+    """The project's designed voices: whether its characters are given them as they join the cast (Q-159), and
+    whether this writer may ask for them (``voice:clone``)."""
+
+    available: bool = True
+    automatic: bool = True
+    may_design: bool = False
+    designs: list[StoryVoiceDesign] = Field(default_factory=list)
+
+
 class StoryVoiceCast(BaseModel):
     project_id: str
     cast: list[StoryCastVoice]
     voices: list[StoryVoiceOption]
+    designs: StoryVoiceDesigns = Field(default_factory=StoryVoiceDesigns)
 
 
 class StoryVoiceChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     voice_id: str = Field(min_length=1, max_length=200)
+
+
+class StoryVoiceDesignRequest(BaseModel):
+    """Who is given a voice of their own: these speakers, or (none given) everyone the Voices panel lists."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    speaker_ids: list[str] | None = Field(default=None, max_length=200)
+
+
+class StoryVoiceAutomatic(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    automatic: bool
 
 
 class StorySpeechPlanRequest(BaseModel):

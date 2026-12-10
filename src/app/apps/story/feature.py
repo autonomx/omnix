@@ -9,6 +9,7 @@ from app.settings.effective_defaults import apply_job_defaults
 from app.runtime.features import FeatureContext, FeatureModule
 from app.security.permissions import requires
 
+from . import voice_jobs
 from .jobs import PodcastGenerateInput, StoryGenerateInput, run_story_job
 from .prompts import PREMISE_MAX_CHARS
 from .routes import router as _project_router
@@ -79,6 +80,26 @@ FEATURE = FeatureModule(
             # A long episode is a plan and up to eight parts, one model reply each (story/podcast_script.py).
             timeout_seconds=1800,
             submission_policy=_submission_defaults,
+        ),
+        JobHandlerSpec(
+            # A character's own voice (docs/rpg/design/designed-voices.md): described by the Storyteller's model ...
+            type=voice_jobs.DESCRIBE_JOB,
+            run=voice_jobs.run_describe_job,
+            failure_code="story_voices_describe_failed",
+            input_model=voice_jobs.StoryVoicesJobInput,
+            resource_class=ResourceClass.GPU_LLM,
+            timeout_seconds=voice_jobs.DESCRIBE_TIMEOUT_SECONDS,
+            max_attempts=voice_jobs.MAX_ATTEMPTS,
+        ),
+        JobHandlerSpec(
+            # ... then made by Voice Studio's design engine, the job waiting for it to be swapped in.
+            type=voice_jobs.DESIGN_JOB,
+            run=voice_jobs.run_design_job,
+            failure_code="story_voices_design_failed",
+            input_model=voice_jobs.StoryVoicesJobInput,
+            resource_class=ResourceClass.GPU_TTS,
+            timeout_seconds=voice_jobs.DESIGN_TIMEOUT_SECONDS,
+            max_attempts=voice_jobs.MAX_ATTEMPTS,
         ),
     ),
 )

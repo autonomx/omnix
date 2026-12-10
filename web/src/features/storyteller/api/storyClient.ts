@@ -21,6 +21,8 @@ export type StoryImportResult = components['schemas']['StoryImportResult'];
 export type StoryVoiceCast = components['schemas']['StoryVoiceCast'];
 export type StoryVoiceOption = components['schemas']['StoryVoiceOption'];
 export type StoryCastVoice = components['schemas']['StoryCastVoice'];
+export type StoryVoiceDesigns = components['schemas']['StoryVoiceDesigns'];
+export type StoryVoiceDesign = components['schemas']['StoryVoiceDesign'];
 export type StoryOutlineChapter = components['schemas']['StoryOutlineChapter'];
 export type StoryOutlineChapterInput = components['schemas']['StoryOutlineChapterInput'];
 export type StoryChange = components['schemas']['StoryChange'];
@@ -148,6 +150,19 @@ export const storyApiClient = {
     return sendGatewayCall(() => api.PUT('/api/story/projects/{project_id}/voices/{speaker_id}', {
       params: { path: { project_id: projectId, speaker_id: speakerId } },
       body: { voice_id: voiceId },
+    }));
+  },
+  /** Voices of their own for these speakers, or (null) everyone the Voices panel lists, made in the background. */
+  async designVoices(projectId: string, speakerIds: string[] | null): Promise<StoryVoiceCast> {
+    return sendGatewayCall(() => api.POST('/api/story/projects/{project_id}/voice-designs', {
+      ...project(projectId),
+      body: { speaker_ids: speakerIds },
+    }));
+  },
+  async setVoiceDesignsAutomatic(projectId: string, automatic: boolean): Promise<StoryVoiceCast> {
+    return sendGatewayCall(() => api.PUT('/api/story/projects/{project_id}/voice-designs/automatic', {
+      ...project(projectId),
+      body: { automatic },
     }));
   },
 };

@@ -1,4 +1,6 @@
-"""A campaign's voices (evolution roadmap EV-13): its cast, and the player's choice of a voice for a speaker.
+"""A campaign's voices (evolution roadmap EV-13): its cast, the player's choice of a voice for a speaker, and voices
+designed for the world's people (designed-voices.md): asked for by a button, or as people are met when the world's
+automatic setting is on.
 
 Reading the cast casts anyone first heard or met since, in the campaign's voice cast (outside its document): no turn,
 no model call. Only castable voices are cast automatically; a player who may clone voices may choose any voice in the
@@ -59,12 +61,37 @@ class RpgVoiceChoiceBody(BaseModel):
     voice_id: str = Field(min_length=1, max_length=200)
 
 
+class RpgVoiceDesignBody(BaseModel):
+    """Whose voices to design: the speakers named, or (none named) everyone the Voices panel lists."""
+    model_config = ConfigDict(extra="forbid")
+    speaker_ids: list[str] | None = Field(default=None, max_length=200)
+
+
+class RpgVoiceAutomaticBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    automatic: bool
+
+
 def _response(work: Any, context: Any, session_id: str, document: Any) -> dict[str, Any]:
     from app.apps.rpg.session.voice_cast import cast_for, offered_voices
+    from app.apps.rpg.session.world_voices import panel
 
     return {"ok": True, "session_id": session_id, "cast": cast_for(work, context, session_id, document),
             "voices": [{key: row[key] for key in ("voice_id", "name", "description", "castable")}
-                       for row in offered_voices(context)]}
+                       for row in offered_voices(context)],
+            "designs": panel(work, context, document)}
+
+
+def _designable(document: Any, context: Any) -> str:
+    """The campaign's world, when this player may design voices for it; else the request is refused."""
+    from app.apps.rpg.session.world_voices import may_design, world_of
+
+    if not may_design(context):
+        raise HTTPException(status_code=403, detail={"ok": False, "error": "voice_design_not_allowed"})
+    world_id = world_of(document)
+    if not world_id:
+        raise HTTPException(status_code=409, detail={"ok": False, "error": "campaign_has_no_world"})
+    return world_id
 
 
 def register_rpg_voice_routes(router: APIRouter, state) -> None:
@@ -143,6 +170,56 @@ def register_rpg_voice_routes(router: APIRouter, state) -> None:
                 work.rollback()
                 raise HTTPException(status_code=422, detail={"ok": False, "error": "voice_not_castable"})
             payload = _response(work, context, session_id, document)
+            work.commit()
+        return payload
+
+
+    @router.post("/api/rpg/sessions/{session_id}/voice-designs", tags=["rpg-session"],
+                 responses=documented(RpgVoiceCastResponse))
+    def rpg_design_voices(session_id: str, request_body: RpgVoiceDesignBody) -> dict[str, Any]:
+        """Design voices for the world's people (Q-154): one speaker, or everyone the Voices panel lists. Each is
+        made once, kept for the world and heard in every campaign of it; this campaign hears them once ready."""
+        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
+        from app.apps.rpg.session.world_voices import ask, enqueue_describe
+        from app.persistence.unit_of_work import unit_of_work
+
+        document = load_session_from_postgres(session_id)
+        if document is None:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found"})
+        database = _database()
+        with unit_of_work(database) as work:
+            context = _context(database)
+            world_id = _designable(document, context)
+            queued = ask(work, context, session_id, document, request_body.speaker_ids)
+            key = work.rpg_world_voices.asked_at(context, world_id) if queued else ""
+            payload = _response(work, context, session_id, document)
+            work.commit()
+        if queued:
+            enqueue_describe(world_id, key)
+        return payload
+
+    @router.put("/api/rpg/sessions/{session_id}/voice-designs/automatic", tags=["rpg-session"],
+                responses=documented(RpgVoiceCastResponse))
+    def rpg_voice_designs_automatic(session_id: str, request_body: RpgVoiceAutomaticBody) -> dict[str, Any]:
+        """Whether the world's people are given voices as they are met (Q-159); switching it on asks for everyone met
+        in this campaign who has none."""
+        from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
+        from app.apps.rpg.session.world_voices import queue_automatic
+        from app.persistence.unit_of_work import unit_of_work
+
+        document = load_session_from_postgres(session_id)
+        if document is None:
+            raise HTTPException(status_code=404, detail={"ok": False, "error": "session_not_found"})
+        database = _database()
+        with unit_of_work(database) as work:
+            context = _context(database)
+            world_id = _designable(document, context)
+            work.rpg_world_voices.set_automatic(context, world_id, request_body.automatic)
+            work.commit()
+        if request_body.automatic:
+            queue_automatic(session_id, document, database=database, context=context)
+        with unit_of_work(database) as work:
+            payload = _response(work, _context(database), session_id, document)
             work.commit()
         return payload
 

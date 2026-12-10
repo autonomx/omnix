@@ -347,6 +347,7 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- Designed voices (Q-153 to Q-160, branch `designed-voices`): the real-model check is left. Make voices for three Vesper-9 people and the narrator, listen to each, and record the time per voice and its memory. That check decides whether automatic mode needs its own commit floor (design/designed-voices.md, "Built").
 - Rerun F2 after `9f5c9e3b46` (one campaign read a turn) on a quiet machine; 1 MB p95 and statements are over.
 - Rerun N1 after the eval fix; near-duplicates (35%) and the correct speaker are the gaps.
 - Rerun M2 once the labels are checked (and for the lore-world reading in `46fb76145c`, not yet measured).

@@ -35,9 +35,19 @@ if TYPE_CHECKING:
     from .loudness import integrated_loudness, normalize_loudness
     from .output_settings import NEUTRAL, sampling_overrides, time_stretch
     from .voice_casting import (
-        DEFAULT_VOICE, as_wav, castable_voices, heard_cast, library_voices, match_voices, offered_voices, pcm_of,
-        render_key, split_sentences,
+        DEFAULT_VOICE, as_wav, castable_voices, heard_cast, library_voices, list_castable, match_voices,
+        offered_voices, pcm_of, render_key, split_sentences, unlist_castable,
     )
+    from .character_voices import VoiceDescriptionAnswer, checked_voice_descriptions, voice_description_messages
+    from .design import design_castable_voice
+    from .designed_voices import DesignedVoiceStore, owned_voices
+    from .designed_voices import VoicesUnavailable as DesignedVoicesUnavailable
+    from .designed_voices import describe_claimed as describe_claimed_voices
+    from .designed_voices import describe_with_model as describe_voices_with_model
+    from .designed_voices import design_claimed as design_claimed_voices
+    from .designed_voices import fail_held as fail_held_voices
+    from .designed_voices import may_design as may_design_voices
+    from .designed_voices import panel_designs as designed_voice_panel
     from .speech_service import SpeechCache, neutral_voice, sentence_key, speak_sentence, speech_plan
     from .transcription import running_service_timed_transcript, transcribe_timed_audio
     from .transcripts import TranscriptDocument, export_transcript, speaker_sample_spans
@@ -130,6 +140,20 @@ _TOOLS = {
     "normalize_loudness": ("loudness", "normalize_loudness"),
     "clone_voice": ("jobs", "clone_voice"),
     "wait_for_engine": ("jobs", "wait_for_engine"),
+    # A character's own voice (designed-voices.md): its description written and checked, then designed and listed.
+    "design_castable_voice": ("design", "design_castable_voice"),
+    "VoiceDescriptionAnswer": ("character_voices", "VoiceDescriptionAnswer"),
+    "checked_voice_descriptions": ("character_voices", "checked_voice_descriptions"),
+    "voice_description_messages": ("character_voices", "voice_description_messages"),
+    "DesignedVoiceStore": ("designed_voices", "DesignedVoiceStore"),
+    "DesignedVoicesUnavailable": ("designed_voices", "VoicesUnavailable"),
+    "describe_claimed_voices": ("designed_voices", "describe_claimed"),
+    "describe_voices_with_model": ("designed_voices", "describe_with_model"),
+    "design_claimed_voices": ("designed_voices", "design_claimed"),
+    "fail_held_voices": ("designed_voices", "fail_held"),
+    "may_design_voices": ("designed_voices", "may_design"),
+    "owned_voices": ("designed_voices", "owned_voices"),
+    "designed_voice_panel": ("designed_voices", "panel_designs"),
     "watermark_render": ("watermarking", "mark"),
     # The tool port API clients and MCP call (Phase 7); apps register their tools through it.
     "VOICE_CLIENT_TOOLS": ("client_tools", "VOICE_CLIENT_TOOLS"),
@@ -145,8 +169,8 @@ _ASSEMBLY = frozenset({
 })
 # Who may be cast, who gets which voice, and how a sentence is identified and spoken (the RPG's and Storyteller's voices).
 _CASTING = frozenset({
-    "DEFAULT_VOICE", "as_wav", "castable_voices", "heard_cast", "library_voices", "match_voices", "offered_voices",
-    "pcm_of", "render_key", "split_sentences",
+    "DEFAULT_VOICE", "as_wav", "castable_voices", "heard_cast", "library_voices", "list_castable", "match_voices",
+    "offered_voices", "pcm_of", "render_key", "split_sentences", "unlist_castable",
 })
 
 # Speaking tagged lines with a cast, sentence by sentence (ST-4.1: the RPG's and Storyteller's speech routes).
@@ -184,6 +208,8 @@ __all__ = [
     "castable_voices",
     "heard_cast",
     "library_voices",
+    "list_castable",
+    "unlist_castable",
     "match_voices",
     "offered_voices",
     "neutral_voice",
@@ -229,4 +255,17 @@ __all__ = [
     "transcribe_timed_audio",
     "wait_for_engine",
     "watermark_render",
+    "design_castable_voice",
+    "VoiceDescriptionAnswer",
+    "checked_voice_descriptions",
+    "voice_description_messages",
+    "DesignedVoiceStore",
+    "DesignedVoicesUnavailable",
+    "describe_claimed_voices",
+    "describe_voices_with_model",
+    "design_claimed_voices",
+    "fail_held_voices",
+    "owned_voices",
+    "designed_voice_panel",
+    "may_design_voices",
 ]
