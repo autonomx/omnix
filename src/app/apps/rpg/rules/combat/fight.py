@@ -161,8 +161,10 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
         from app.apps.rpg.rules.survival import at_worst
 
         calling = _calling_numbers(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(actor_id)))
-        worst = MEMBER_AT_WORST if at_worst(member(simulation, actor_id) or {}) else 0  # party.md, 4
-        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"] - worst,
+        row_of = member(simulation, actor_id) or {}
+        worst = MEMBER_AT_WORST if at_worst(row_of) else 0  # party.md, 4
+        levels = (max(1, int(row_of.get("level") or 1)) - 1) // MEMBER_HIT_EVERY  # party.md, 5: as the hero's
+        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"] - worst + levels,
                        damage_min=max(numbers["damage_min"], calling["damage_min"]),
                        damage_max=max(numbers["damage_max"], calling["damage_max"]))
     return numbers
@@ -206,6 +208,7 @@ def _calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
 
 MEMBER_HP_PER_LEVEL = 2  # a member's health for each level past their calling's own (party.md, 5)
 MEMBER_AT_WORST = 1  # a member with a need at its worst strikes this much less true (party.md, 4)
+MEMBER_HIT_EVERY = 3  # a member strikes 1 truer for each this many levels above the first (party.md, 5)
 
 
 def member_level(hero_level: int) -> int:

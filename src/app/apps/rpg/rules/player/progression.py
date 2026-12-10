@@ -105,6 +105,11 @@ def gain(simulation: Mapping[str, Any], amount: int) -> tuple[list[StateChange],
             max_hp_gain=risen * growth["hp"], max_stamina_gain=risen * growth["stamina"],
             max_mana_gain=risen * growth["mana"]))
         lines += [f"You reach level {level}, and gain {points} points to spend ({waiting} waiting).", GROWTH_HINT]
+        from app.apps.rpg.rules.party.growth import levelled
+
+        grown, said = levelled(simulation, level)  # the members follow, one level behind (party.md, 5)
+        changes += grown
+        lines += said
     return changes, lines
 
 

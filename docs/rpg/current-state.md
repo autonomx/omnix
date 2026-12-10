@@ -564,6 +564,7 @@ Raised in review on 2026-10-26; none is a work package yet.
   Part five completes step 3: a camp in the wild may be come upon at night (a new camp encounters setting), where a
   member on watch decides whether the party is ready or caught asleep, and a scout may spot what waits on the road
   so the hero can go on, go around or wait (intent prompt version 14; model gate to run).
+  Step 4, part one: members level with the hero, one behind, and grow in health and aim (document version 34).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

@@ -47,6 +47,7 @@ from .changes import (
     EffectGained,
     Foraged,
     MaximumsChanged,
+    CompanionLevelled,
     EncounterSpotted,
     MemberNeedsChanged,
     NeedsChanged,
@@ -676,6 +677,20 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         for need in ("hunger", "thirst", "fatigue"):
             survival[need] = max(0, min(NEED_MOST, int(survival.get(need) or 0) + getattr(change, need)))
         writer.set(("simulation_state", "survival"), survival)
+    elif isinstance(change, CompanionLevelled):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+
+        def grown(row: dict) -> dict:
+            rise = change.max_hp - int(row.get("max_hp") or change.max_hp)
+            return {**row, "level": change.level, "max_hp": change.max_hp,
+                    "hp": max(0, min(change.max_hp, int(row.get("hp") or 0) + max(0, rise)))}
+
+        party["companions"] = [grown(row) if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, EncounterSpotted):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         if change.place:
@@ -861,7 +876,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if sum(1 for row in companions if not row.get("waiting_at")) >= change.limit:  # active only (party.md, 3)
             raise ChangeRejected("the party is full")
         companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": change.max_hp,
-                           "max_hp": change.max_hp, "status": "active", "follow_mode": "following_player",
+                           "max_hp": change.max_hp, "level": change.level, "status": "active", "follow_mode": "following_player",
                            "kind": change.kind, "wage": change.wage if change.kind == "hireling" else 0,
                            "joined_for": change.joined_for, "joined_at": change.joined_at,
                            "warned_at": 0, "offer_made": False})
@@ -1718,6 +1733,7 @@ def _show_party(writer: _Writer) -> None:
         {"npc_id": str(row.get("npc_id") or ""), "name": str(row.get("name") or row.get("npc_id") or ""),
          "class": str(row.get("role") or "companion"), "role": str(row.get("role") or "companion"),
          "hp": row.get("hp"), "max_hp": row.get("max_hp"), "kind": str(row.get("kind") or "companion"),
+         **({"level": int(row["level"])} if row.get("level") else {}),
          "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
          "offer": row.get("offer_made") is True,
          **({"waiting": place(str(row["waiting_at"]))} if row.get("waiting_at") else {}),

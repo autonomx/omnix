@@ -207,7 +207,7 @@ def joined(simulation: Mapping[str, Any], npc_id: str, *, kind: str = "companion
     return CompanionJoined(npc_id=npc_id, name=_name(simulation, npc_id), role=_s(found.get("role")) or "companion",
                            kind="hireling" if hired else "companion", wage=pay if hired else 0,
                            joined_for=joined_for, joined_at=routines.clock(simulation), limit=limit(simulation),
-                           max_hp=member_health(found, level))
+                           max_hp=member_health(found, level), level=level)
 
 
 def _greedy(simulation: Mapping[str, Any], npc_id: str) -> bool:

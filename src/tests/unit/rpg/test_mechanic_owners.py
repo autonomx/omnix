@@ -245,6 +245,7 @@ def _examples(doc: dict) -> list:
         (c.PersonFinished(npc_id=npc, name="Elyra"), doc), (c.YieldedSettled(npc_id=npc, finished=True), doc),
         (c.MemberNeedsChanged(npc_id=npc, hunger=5, fatigue=-3), joined),
         (c.EncounterSpotted(place="loc:road", foe="creature:wolf", what="Grey Wolf", minutes=60, at=600), doc),
+        (c.CompanionLevelled(npc_id=npc, level=2, max_hp=24), joined),
         (c.CompanionReturned(npc_id=npc, limit=3),
          reduce(joined, [c.CompanionOrdered(npc_id=npc, order="wait here", stance="stay", waiting_at=here)])[0]),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),

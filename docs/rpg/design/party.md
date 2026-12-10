@@ -976,6 +976,12 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    of the road's time more, at least 10 minutes); or wait, and after an hour there it moves on (`scouting.moved_on`,
    a consequence step). The suggestions offer the three.
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.
+   **Part one built (levels, document version 34):** each member row has a `level`, the hero's less one
+   (`member_level`), set on joining, at a launch and by the version 34 upgrade (a row with one keeps it). When the
+   hero rises, `rules/party/growth.levelled` brings every member up to the new mark (`CompanionLevelled`): their
+   most health grows by the calling's table (+2 a level past the calling's own, so a level-3 fighter rises in
+   health only from level 4) and what they have rises by as much; "Dace grows with you, to level 5." In the fight a
+   member strikes 1 truer for each 3 levels above the first (`MEMBER_HIT_EVERY`). The party card shows "Lv. N".
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:
    - targets: foe tactics chosen every turn, companion roles by calling, and one guard rule for both sides;

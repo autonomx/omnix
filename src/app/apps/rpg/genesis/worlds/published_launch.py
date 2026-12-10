@@ -221,7 +221,7 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
             **{key: value for key, value in _record(player_state.get("party_state")).items() if key != "max_size"},
             "companions": [{"npc_id": npc_id, "name": str(_record(npcs[npc_id]).get("name") or npc_id),
                             "role": str(_record(npcs[npc_id]).get("role") or "companion"), "hp": health[npc_id],
-                            "max_hp": health[npc_id],
+                            "max_hp": health[npc_id], "level": member_level(int(player_state.get("level") or 1)),
                             "status": "active", "follow_mode": "following_player", "location_id": location_id,
                             "kind": "companion", "wage": 0, "joined_for": "", "joined_at": 0, "warned_at": 0,
                             "offer_made": False, **waits.get(npc_id, {})} for npc_id in party],

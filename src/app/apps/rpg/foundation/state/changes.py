@@ -274,6 +274,7 @@ class CompanionJoined(_Change):
     joined_at: int = Field(default=0, ge=0)
     limit: int = Field(default=3, ge=1)
     max_hp: int = Field(default=100, ge=1)  # their health, from their calling and level (party.md, 4), full
+    level: int = Field(default=1, ge=1)  # the hero's less one (party.md, 5)
 
 
 class CompanionLeft(_Change):
@@ -366,6 +367,16 @@ class CompanionOrdered(_Change):
     waiting_at: str = ""
     since: int = Field(default=0, ge=0)
     target: str = ""
+
+
+class CompanionLevelled(_Change):
+    """A member's level follows the hero's (party.md, 5): their new ``level`` and most health; what they have of it
+    rises by as much as the most did."""
+
+    type: Literal["companion_levelled"] = "companion_levelled"
+    npc_id: str = Field(min_length=1)
+    level: int = Field(ge=1)
+    max_hp: int = Field(ge=1)
 
 
 class EncounterSpotted(_Change):
@@ -1501,6 +1512,7 @@ StateChange = Annotated[
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
+    | CompanionLevelled
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
