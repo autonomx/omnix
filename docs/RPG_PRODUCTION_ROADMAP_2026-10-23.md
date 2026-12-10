@@ -1012,6 +1012,14 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-145 | Does the starter world's demo, a campaign already under way, begin a main story? | Not for now: the demo is set aside. | Owner, 2026-12-09 ("we can ignore the demo for now"). |
 | Q-146 | Does a companion who travels with the hero need a Q-109 change each act they return in? | Yes, the rule stays. | Owner, 2026-12-09. |
 | Q-147 | A new person's shield names no one the world or the package has: refuse the act or drop the shield? | Drop the shield; the act stands. | Owner, 2026-12-09. |
+| Q-153 | Does a voice designed for a character stay tied to them, or join the castable list? | It joins the castable list with its description; generating it for a character assigns it to them at once (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
+| Q-154 | How is a character's voice generated? | A button per character and one for all; a one-time task that makes and assigns the voice, as cloning from a reference does, with no candidates to choose (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
+| Q-155 | At what level is a generated voice kept? | The whole world: every campaign of the world hears it (Storyteller: the project) (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
+| Q-156 | Who writes a generated voice's description? | The chat model, from the character; generated characters are to be described in more detail (appearance, how they sound), later serving image generation (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
+| Q-157 | Does generating voices for all include the narrator? | Yes: a world's narrator gets a voice designed from its tone and setting, kept for the world (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
+| Q-158 | A world voice is made while another campaign of the world has the player's own choice for that character: which wins? | The player's choice; the world voice replaces only automatic and author voices there (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
+| Q-159 | Whom does generating for all cover, and is there an automatic mode? | All = everyone the Voices panel lists (narrator, people heard or met). An automatic mode in the first build, per world (Storyteller: per project), on by default: a person is given a voice once met, everyone already met when it is on (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
+| Q-160 | Do designed voices travel with a shared world (bundle export, community catalog)? | No: kept per install (`docs/rpg/design/designed-voices.md`). | Owner, 2026-12-09. |
 
 ## 8. Risks
 

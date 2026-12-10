@@ -24,6 +24,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [maps.md](maps.md) | Maps: world, region, town and interior, drawn in code from a world's atlas (plan, 2026-12-05) | no |
 | [dynamic-quests.md](dynamic-quests.md) | Dynamic quests: a conversation becomes a story quest; quest log management (built 2026-12-06, `80733a77a4`) | no |
 | [director-quests.md](director-quests.md) | Director quests: a player's or author's premise or story becomes a full story quest (plan, 2026-12-06) | no |
+| [designed-voices.md](designed-voices.md) | Designed voices: a character's own voice made from their description by Voice Studio's design engine, castable, kept for the whole world; RPG and Storyteller (plan, 2026-12-09; Q-153 to Q-160 decided, automatic mode on by default; not built) | no |
 | [population.md](population.md) | Population: a town's people made when the hero first arrives, the world's and copied per campaign (plan, 2026-12-06) | no |
 | [ability-trees.md](ability-trees.md) | Ability trees: the world's paths, points for skill ranks, abilities and attributes, augments, respec (built 2026-12-06, uncommitted) | no |
 | [settings.md](settings.md) | Settings: the player tunes needs, time pace, danger, prices, experience, checks and world activity; the wizard's choices are presets (built 2026-12-07, uncommitted) | no |
