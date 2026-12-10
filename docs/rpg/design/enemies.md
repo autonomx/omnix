@@ -1000,6 +1000,7 @@ the later drafts ask, so the rest is open as Q-202 and Q-203.
 | Q-200 | Built alongside the party and combat work. Habitats don't wait for the party. Groups wait for step D. The danger budget's and the creature numbers' interfaces are settled, with the party's step C core, before ranks. |
 | Q-201 | A designed creature gets a portrait, designed by the model as a shape description and drawn by code, as interior designs are (Q-16), made lazily off the turn path (section 13). |
 | Q-204 | A creature type the game master designed for a region counts as that region's bestiary for its wayside cards (it lives there, `lives_at` checks it, and its numbers are code's). Story acts keep to the world's own creatures. This refines Q-87 for wayside cards. |
+| Q-252 | (2026-12-10) The starter world's early win rate: fewer elders before level 3. A hero below level 3 meets an elder on 5 in 100 of the rank roll, not 20 (the rest normal), so the first hundred turns' fights stay forgiving (`ranks.EARLY_RANK_ODDS`). |
 
 ## Open questions for the owner
 

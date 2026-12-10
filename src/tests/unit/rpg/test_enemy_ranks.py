@@ -158,3 +158,10 @@ def test_the_upgrade_makes_an_open_fights_creatures_normal_and_starts_the_record
     assert "rank" not in participants["keeper"] and "rank" not in participants["player"]
     assert _sim(upgraded)["ecology"] == {}
     assert upgrade_ranks(copy.deepcopy(upgraded)) == upgraded
+
+
+def test_a_hero_below_level_three_meets_fewer_elders() -> None:
+    early = Counter(ranks.rolled_rank(random.Random(seed), hero_level=1) for seed in range(1000))
+    later = Counter(ranks.rolled_rank(random.Random(seed), hero_level=3) for seed in range(1000))
+    assert early["elder"] < 100 < later["elder"]  # 5 in 100 against 20 (owner, 2026-12-10)
+    assert early["young"] == later["young"]  # the same one roll: only elder's share goes to normal

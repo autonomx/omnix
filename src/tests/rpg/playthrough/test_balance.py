@@ -27,10 +27,8 @@ PENDING: dict[str, dict[str, str]] = {
     # (enemies-world-drafts.md, Q-248 to Q-251) give its deeper regions creatures. Its early win rate, pending before,
     # is inside its band now.
     "aurelia": {"after 500 turns, purse": "the pass alone holds creatures: the drafts wait on the owner"},
-    # enemies.md (2026-12-10): ranks put elders and the odd champion among the first hundred turns' ten or so fights,
-    # and the player breaks away below a quarter of their health; a fight left is not won (0.50 against 0.55). After
-    # 500 turns the rate is inside the band. Owner to decide: the early band, or fewer elders before level 3.
-    "starter": {"after 100 turns, win_rate": "elders and a champion early: the player breaks away"},
+    # The starter world's early win rate (0.50 against 0.55 when ranks came) left the list with Q-252: a hero below
+    # level 3 meets fewer elders.
 }
 
 

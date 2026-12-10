@@ -55,7 +55,7 @@ def composed_group(simulation: Mapping[str, Any], first: Mapping[str, Any], defi
     member goes, never below one. A champion leads members that fit the normal budget beside it. A unique creature
     and a boss come alone."""
     from app.apps.rpg.rules import ranks
-    from app.apps.rpg.rules.ecology import (danger_high, definitions, encounter_cost, group_of, is_unique,
+    from app.apps.rpg.rules.ecology import (danger_high, definitions, encounter_cost, group_of, hero_level, is_unique,
                                             level_for, member_met)
 
     leader = dict(first)
@@ -68,7 +68,7 @@ def composed_group(simulation: Mapping[str, Any], first: Mapping[str, Any], defi
         key = kin[rng.randint(0, len(kin) - 1)]
         row = rows.get(key, {})
         written = _s(row.get("rank"))
-        rank = written if written in ranks.RANKS else ranks.rolled_rank(rng, group_of(row))
+        rank = written if written in ranks.RANKS else ranks.rolled_rank(rng, group_of(row), hero_level(simulation))
         members.append(member_met(simulation, key, row, place, rng, rank))
     budget = danger_high(simulation)
     champion = _s(leader.get("rank")) == "champion"

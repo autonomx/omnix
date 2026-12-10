@@ -29,6 +29,10 @@ RANK_TABLE: dict[str, dict[str, float]] = {
     "boss": {"hp": 2.0, "accuracy": 1, "damage": 1, "armor": 0, "xp": 6.0},
 }
 RANK_ODDS = (("young", 25), ("normal", 55), ("elder", 20))  # an encounter's creatures, seeded (out of 100)
+# A hero below level 3 meets fewer elders (owner, 2026-12-10: the starter world's early win rate): 5 in 100, the rest
+# normal, on the same one roll.
+EARLY_LEVEL = 3
+EARLY_RANK_ODDS = (("young", 25), ("normal", 70), ("elder", 5))
 LOWERED = {"elder": "normal", "normal": "young"}  # a rank lowered to fit the budget, highest first
 # Below what share of its health a creature that flees when hurt tries to (section 8); the others never do.
 FLEE_SHARES = {"young": 0.5, "normal": 0.3, "elder": 0.15}
@@ -74,10 +78,11 @@ def rank_levels(rank: str, low: int, high: int) -> tuple[int, int]:
     return low, high
 
 
-def rolled_rank(rng: Any, group: str = "") -> str:
-    """An encounter's creature's rank: young 25, normal 55, elder 20 in a hundred; a swarm's has no elder."""
+def rolled_rank(rng: Any, group: str = "", hero_level: int = EARLY_LEVEL) -> str:
+    """An encounter's creature's rank: young 25, normal 55, elder 20 in a hundred (for a hero below ``EARLY_LEVEL``,
+    elder 5 and normal 70); a swarm's has no elder."""
     roll, total = rng.randint(1, 100), 0
-    for rank, odds in RANK_ODDS:
+    for rank, odds in (EARLY_RANK_ODDS if hero_level < EARLY_LEVEL else RANK_ODDS):
         total += odds
         if roll <= total:
             return "normal" if rank == "elder" and group == "swarm" else rank
@@ -168,7 +173,7 @@ def affix_line(affixes: Iterable[str]) -> str:
 
 
 __all__ = ["AFFIXES", "AFFIX_NUMBERS", "AFFIX_SAID", "Affix", "CHAMPION_ABOVE", "CHAMPION_ALLOWANCE",
-           "CHAMPION_ODDS", "ELDER_AFFIX_ODDS", "FLEE_SHARES", "GROUP_FACTOR", "LOWERED", "RANKS", "RANK_ODDS",
+           "CHAMPION_ODDS", "EARLY_LEVEL", "EARLY_RANK_ODDS", "ELDER_AFFIX_ODDS", "FLEE_SHARES", "GROUP_FACTOR", "LOWERED", "RANKS", "RANK_ODDS",
            "RANK_TABLE", "Rank", "XP_CAP_PER_LEVEL", "affix_line", "champion_name", "encounter_experience",
            "flee_share", "rank_levels", "rank_name", "rank_of", "ranked", "rolled_affixes", "rolled_rank"]
 

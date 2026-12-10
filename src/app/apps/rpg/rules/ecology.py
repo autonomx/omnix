@@ -611,7 +611,8 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
     definition = rows[chosen]
     unique = is_unique(definition)
     written = _s(definition.get("rank"))  # an authored family member stands for the rank it is written as
-    rank = "normal" if unique else written if written in ranks.RANKS else ranks.rolled_rank(rng, group_of(definition))
+    rank = "normal" if unique else written if written in ranks.RANKS else ranks.rolled_rank(
+        rng, group_of(definition), hero_level(simulation))
     member = member_met(simulation, chosen, definition, place, rng, rank)
     if not named:  # one drawn as fitting is lowered to the budget itself; the nearest, to one rank's step over it
         budget = danger_high(simulation)
