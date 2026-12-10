@@ -111,7 +111,7 @@ def test_only_the_rooms_own_encounter_clears_it_not_a_hunt_or_another_fight_won_
     assert exploration.rooms_cleared(simulation, [its_own]) == [
         c.RoomCleared(site_id=made[0].entry_id, room_id=rooms[0]["id"], how="beaten")]
     hunted = exploration.hunt(simulation, turn=1)
-    assert hunted.refused and hunted.lines == ["Something already waits here: deal with it first."]
+    assert hunted.refused and hunted.lines == ["What holds this place is still here: there is no hunting while it stands."]
 
 
 def test_a_turn_folds_in_a_capped_share_places_first() -> None:

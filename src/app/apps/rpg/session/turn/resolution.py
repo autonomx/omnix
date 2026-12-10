@@ -163,9 +163,9 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
         arrived, _ = reduce(arrived, hazard)
         arrived_at = _d(_sections.simulation_state_of(arrived))
     changes, lines = [*travel.changes, *hazard], [*travel.lines, *hazard_lines]
-    # On a dangerous road, the pressure's encounter; in a site's room, the encounter that stands in it (EV-10,
-    # enemies.md 15).
-    encounter = road_encounter(arrived_at, turn_key=turn_key) or room_encounter(arrived_at)
+    # In a site's room, the encounter that stands in it first (EV-10, enemies.md 15: only it clears the room); else,
+    # on a dangerous road, the pressure's encounter.
+    encounter = room_encounter(arrived_at) or road_encounter(arrived_at, turn_key=turn_key)
     met = fight(arrived_at, action="confront", encounter=encounter, turn_key=turn_key) if encounter else None
     if met is None:
         # Else, where no one lives, the region's wayside encounter the roll draws (encounters.md, Q-86 to Q-90).

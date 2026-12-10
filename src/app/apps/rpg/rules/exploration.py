@@ -155,7 +155,8 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return Hunted(lines=["You are already in a fight."], minutes=0, refused=True)
     if room_encounter(simulation):  # the room's own encounter is met first (section 4)
-        return Hunted(lines=["Something already waits here: deal with it first."], minutes=0, refused=True)
+        return Hunted(lines=["What holds this place is still here: there is no hunting while it stands."],
+                      minutes=0, refused=True)
     named = _d(campaign_creature_definition(simulation, creature_ref)) if creature_ref else {}
     kind = _s(named.get("definition_id"))
     if creature_ref and not kind:
@@ -495,7 +496,8 @@ def _won(change: StateChange) -> bool:
 def _the_rooms(simulation: Mapping[str, Any], applied: list[StateChange], room_id: str) -> bool:
     """Whether the fight the turn won was the room's own encounter: its state marked with the room. Another fight
     won there (a hunt, a creature named) leaves the room's encounter standing; a fight with no state kept at all (an
-    older turn's end) is read as the room's, as it was."""
+    older turn's end) is read as the room's, as it was. A fight already under way when rooms began marking theirs
+    carries no mark: won, it leaves the room standing, met again on coming back."""
     states = [change.combat_state for change in applied if isinstance(change, CombatAdvanced)]
     state = _d(states[-1]) if states else _d(_sections.combat_state_of(simulation))
     return not state or _s(state.get("room")) == room_id
