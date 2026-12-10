@@ -86,7 +86,7 @@
             "purpose": "direct_answer",
             "sequence": 0,
             "speaker_id": "npc:bran",
-            "text": "The moment passes quietly in the room."
+            "text": "\"The moment passes quietly in the room.\""
           }
         ],
         "validation": {
@@ -139,21 +139,28 @@
         },
         "messages": [
           {
+            "in_scene": true,
             "kind": "npc_dialogue",
             "speaker": "Bran",
             "speaker_id": "npc:bran",
             "text": "The moment passes quietly in the room."
           }
         ],
-        "narration": "",
+        "narration": "\"The moment passes quietly in the room.\"",
         "npc": {
           "line": "The moment passes quietly in the room.",
           "speaker": "Bran",
           "speaker_id": "npc:bran"
         },
-        "plain_text": "Bran: \"The moment passes quietly in the room.\"",
+        "plain_text": "\"The moment passes quietly in the room.\"",
         "voices": {
-          "narration": []
+          "narration": [
+            {
+              "end": 40,
+              "speaker_id": "npc:bran",
+              "start": 0
+            }
+          ]
         }
       }
     },
