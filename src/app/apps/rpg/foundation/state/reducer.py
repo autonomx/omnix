@@ -1324,6 +1324,9 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
             writer.set(_WORLD + ("offers", seller), [*offers, dict(play["offer"])])
     elif change.family == "creature":
         writer.set(("simulation_state", "campaign_mechanics", "creatures", entry_id), dict(play.get("combat") or {}))
+        if isinstance(play.get("item_definitions"), dict) and play["item_definitions"]:  # its drops (enemies.md, 11)
+            held = dict(writer.get(_WORLD + ("item_definitions",)) or {})
+            writer.set(_WORLD + ("item_definitions",), {**held, **play["item_definitions"]})
     else:
         writer.set(_WORLD + ("quests", entry_id), dict(change.row))
 
@@ -1379,6 +1382,29 @@ def _advance_ecology(writer: Any, change: EcologyAdvanced) -> None:
         used = [str(name) for name in used] if isinstance(used, list) else []
         if change.name_used not in used:
             writer.set(_ECOLOGY + ("names_used", change.definition_id), [*used, change.name_used])
+    region = str(change.calm.get("region") or "")
+    if region:
+        writer.set(_ECOLOGY + ("calm", region), dict(change.calm))
+    for definition_id, note in sorted(change.bestiary.items()):
+        held = writer.get(_ECOLOGY + ("bestiary", definition_id))
+        writer.set(_ECOLOGY + ("bestiary", definition_id), _noted(held if isinstance(held, dict) else {}, note))
+
+
+def _noted(entry: dict[str, Any], note: dict[str, Any]) -> dict[str, Any]:
+    """A bestiary entry with a note added (enemies.md, 13b): counts summed, places, ranks, drops and resistances
+    gathered once each, a learned weakness kept."""
+    out = {"met": int(entry.get("met") or 0) + int(note.get("met") or 0),
+           "beaten": int(entry.get("beaten") or 0) + int(note.get("beaten") or 0)}
+    for key, single in (("ranks", "rank"), ("regions", "region"), ("terrains", "terrain"), ("drops", "drops"),
+                        ("resisted", "resisted")):
+        kept = [str(value) for value in entry.get(key) or () if str(value)]
+        added = note.get(single)
+        for value in (added if isinstance(added, list) else [added] if added else []):
+            if str(value) and str(value) not in kept:
+                kept.append(str(value))
+        out[key] = kept
+    out["learned"] = str(note.get("learned") or entry.get("learned") or "")
+    return out
 WAYSIDE_MET_KEPT = 20  # the last encounters ended, kept for the record
 
 

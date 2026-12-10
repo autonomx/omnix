@@ -179,7 +179,11 @@ def _creature(simulation: Mapping[str, Any], entry_id: str, name: str, text: str
         found.append("its least damage is more than its most")
     if found:
         return {}, {}, found[0]
-    return {"name": name, "description": text}, {"combat": combat}, ""
+    from app.apps.rpg.rules.loot import drop_definitions
+
+    # What it leaves when it falls, defined as it enters the campaign (enemies.md, 11).
+    drops = drop_definitions(entry_id, combat)
+    return {"name": name, "description": text}, {"combat": combat, **({"item_definitions": drops} if drops else {})}, ""
 
 
 def _quest(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,

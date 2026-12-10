@@ -92,6 +92,8 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
     if safe_str(combat_result.get("reason")) in {"combat_confronted", "combat_started"} or combat_result.get("opening"):
         # What each creature met is doing (enemies.md, 3): the narrator is told it, and adds none.
         for actor_id, row in safe_dict(combat_state.get("participants")).items():
+            if safe_str(safe_dict(row).get("entrance")) and safe_str(safe_dict(row).get("side")) == "enemy":
+                lines.append(safe_str(safe_dict(row)["entrance"]))  # a boss's entrance (enemies.md, 10)
             doing = _DOING.get(safe_str(safe_dict(row).get("context")), "")
             if doing and safe_str(safe_dict(row).get("side")) == "enemy":
                 lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is {doing}.")

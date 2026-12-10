@@ -1137,13 +1137,18 @@ class EncounterAdvanced(_Change):
 
 
 class EcologyAdvanced(_Change):
-    """The record of the world's creatures (enemies.md, 8): the last champion met (``last_champion``: its
-    definition, name and the turn), and a champion's name now used (``name_used``, of ``definition_id``)."""
+    """The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its
+    definition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made
+    calm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind
+    (``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a
+    count), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept)."""
 
     type: Literal["ecology_advanced"] = "ecology_advanced"
     last_champion: dict[str, Any] = Field(default_factory=dict)
     definition_id: str = ""
     name_used: str = ""
+    calm: dict[str, Any] = Field(default_factory=dict)
+    bestiary: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
 class EncounterEnded(_Change):

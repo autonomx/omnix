@@ -478,6 +478,13 @@ def _apply_published_opening_state(
         creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
         simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {
             key: {**_record(row), "habitats": placed[key]} if key in placed else row for key, row in creatures.items()}}
+    # What its creatures leave when they fall, defined as they enter the campaign (enemies.md, 11).
+    from app.apps.rpg.rules.loot import all_drop_definitions
+
+    drops = all_drop_definitions(_record(_record(simulation.get("campaign_mechanics")).get("creatures")))
+    if drops:
+        model = _record(simulation.get("world_model"))
+        simulation["world_model"] = {**model, "item_definitions": {**_record(model.get("item_definitions")), **drops}}
     session["simulation_state"] = simulation
 
 

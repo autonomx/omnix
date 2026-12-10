@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 34
+CURRENT_SCHEMA_VERSION = 35
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -531,6 +531,14 @@ def _to_v34_ranks(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_ranks(document)
 
 
+def _to_v35_loot(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 35 (docs/rpg/design/enemies.md, step 5): each creature's drop definitions beside the world's items, an
+    empty bestiary and no calm region (``session/upgrades/loot.py``)."""
+    from app.apps.rpg.session.upgrades.loot import upgrade_loot
+
+    return upgrade_loot(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -564,6 +572,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (32, _to_v32_site_ecology),
     (33, _to_v33_levels),
     (34, _to_v34_ranks),
+    (35, _to_v35_loot),
 )
 
 

@@ -331,6 +331,9 @@ class BestiaryPlay(BaseModel):
     family: str = Field(default="", max_length=80)
     rank: Literal["young", "normal", "elder", "alpha"] | None = None
     champion_names: tuple[str, ...] = Field(default=(), max_length=12)
+    # A boss's own: its signature item (one of the world's items) and what it says as its fight starts (section 10).
+    signature: str = Field(default="", max_length=120)
+    entrance: str = Field(default="", max_length=300)
 
 
 ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard"]
@@ -534,7 +537,8 @@ def _error_code(error: ValidationError) -> str:
 
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
-                  "archetype", "levels", "family", "rank", "champion_names")
+                  "archetype", "levels", "family", "rank", "champion_names",
+                  "signature", "entrance")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -870,6 +874,8 @@ class CreaturePlay(_Section):
     family: str = Field(default="", max_length=80)  # its family, its rank in it, its champions' names (8)
     rank: Literal["young", "normal", "elder", "alpha"] | None = None
     champion_names: tuple[str, ...] = Field(default=(), max_length=12)
+    signature: str = Field(default="", max_length=120)  # a boss's signature item and entrance line (section 10)
+    entrance: str = Field(default="", max_length=300)
 
 
 class PlaySectionsDraft(_Section):

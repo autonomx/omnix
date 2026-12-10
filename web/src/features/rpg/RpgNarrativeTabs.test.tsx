@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RpgNarrativeTabs } from './RpgNarrativeTabs';
+import { buildBestiary } from './rpgBestiary';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview } from './rpgUiTypes';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
@@ -185,5 +186,39 @@ describe('RpgNarrativeTabs quests and history', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'What you did' }));
     expect(panel).toHaveTextContent('Command: look around');
     expect(panel).not.toHaveTextContent('Helix says');
+  });
+});
+
+describe('RpgNarrativeTabs bestiary', () => {
+  it('shows each kind met as the hero knows it, and a weakness only once learned', () => {
+    const bestiary = buildBestiary({ bestiary: [
+      { id: 'creature:wolf', name: 'Wolf', kind: 'beast', regions: ['Vale'], terrains: ['forest'], ranks: ['young', 'elder'],
+        met: 3, beaten: 2, weakness: '', resisted: ['silver'], drops: ['Wolf Pelt'] },
+      { id: 'creature:wight', name: 'Glass Wight', kind: 'undead', regions: [], terrains: [], ranks: ['normal'],
+        met: 1, beaten: 0, weakness: 'fire', resisted: [], drops: [] },
+      { name: 'No id' },
+    ] });
+    renderWithProviders(
+      <RpgNarrativeTabs bestiary={bestiary} initialTab="bestiary" journalDetail={journalDetail} journalEntries={[]}
+        logEntries={[]} recentEvents={[]} />,
+    );
+    const panel = screen.getByRole('tabpanel');
+    const wolf = within(panel).getByRole('heading', { name: 'Wolf' }).closest('article') as HTMLElement;
+    expect(within(wolf).getByText('3 times, beaten 2 times')).toBeInTheDocument();
+    expect(within(wolf).getByText('Vale, forest')).toBeInTheDocument();
+    expect(within(wolf).getByText('young, elder')).toBeInTheDocument();
+    expect(within(wolf).getByText('Not yet learned')).toBeInTheDocument();
+    expect(within(wolf).getByText('Wolf Pelt')).toBeInTheDocument();
+    const wight = within(panel).getByRole('heading', { name: 'Glass Wight' }).closest('article') as HTMLElement;
+    expect(within(wight).getByText('fire')).toBeInTheDocument();
+    expect(within(panel).getAllByRole('article')).toHaveLength(2);
+  });
+
+  it('says so when no creature was met', () => {
+    renderWithProviders(
+      <RpgNarrativeTabs initialTab="bestiary" journalDetail={journalDetail} journalEntries={[]} logEntries={[]}
+        recentEvents={[]} />,
+    );
+    expect(screen.getByText(/No creature met yet/)).toBeInTheDocument();
   });
 });

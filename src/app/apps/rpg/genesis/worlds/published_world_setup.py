@@ -657,6 +657,10 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["rank"] = play.rank
         if play is not None and play.champion_names:
             creature["champion_names"] = list(play.champion_names)
+        if play is not None and play.signature:  # a boss's own (enemies.md, 10)
+            creature["signature"] = play.signature
+        if play is not None and play.entrance:
+            creature["entrance"] = play.entrance
         lore_speaks = derived_speaks(row)
         creature["speaks"] = (row["speaks"] is True if "speaks" in row
                               else speaks_by_kind(creature["kind"], lore_speaks) if named else lore_speaks)

@@ -14568,6 +14568,25 @@
         "additionalProperties": false,
         "description": "How one of the world's creatures fights; a field left out is taken from its lore.",
         "properties": {
+          "archetype": {
+            "anyOf": [
+              {
+                "enum": [
+                  "brute",
+                  "skirmisher",
+                  "striker",
+                  "guardian",
+                  "ranged",
+                  "swarm"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archetype"
+          },
           "behaviour": {
             "anyOf": [
               {
@@ -14586,10 +14605,107 @@
             ],
             "title": "Behaviour"
           },
+          "champion_names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Champion Names",
+            "type": "array"
+          },
+          "companions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Companions",
+            "type": "array"
+          },
+          "encounter_weight": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  3,
+                  6,
+                  10
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encounter Weight"
+          },
+          "entrance": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Entrance",
+            "type": "string"
+          },
+          "family": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Family",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solitary",
+                  "pair",
+                  "pack",
+                  "swarm",
+                  "band"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
           "id": {
             "minLength": 1,
             "title": "Id",
             "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "beast",
+                  "vermin",
+                  "humanoid",
+                  "undead",
+                  "construct",
+                  "spirit",
+                  "elemental",
+                  "aberration",
+                  "plant",
+                  "dragon"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "levels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "loot": {
             "default": [],
@@ -14613,6 +14729,23 @@
             "title": "Phases",
             "type": "array"
           },
+          "rank": {
+            "anyOf": [
+              {
+                "enum": [
+                  "young",
+                  "normal",
+                  "elder",
+                  "alpha"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
           "recovers": {
             "anyOf": [
               {
@@ -14626,12 +14759,46 @@
             ],
             "title": "Recovers"
           },
+          "regions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
           "resists": {
             "default": [],
             "items": {
               "type": "string"
             },
             "title": "Resists",
+            "type": "array"
+          },
+          "signature": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Signature",
+            "type": "string"
+          },
+          "site_kinds": {
+            "default": [],
+            "items": {
+              "enum": [
+                "cave",
+                "mine",
+                "crypt",
+                "ruin",
+                "camp",
+                "lair",
+                "tower",
+                "cellar",
+                "sewer",
+                "grove"
+              ],
+              "type": "string"
+            },
+            "title": "Site Kinds",
             "type": "array"
           },
           "stats": {
@@ -14643,6 +14810,35 @@
                 "type": "null"
               }
             ]
+          },
+          "terrains": {
+            "default": [],
+            "items": {
+              "enum": [
+                "road",
+                "fields",
+                "forest",
+                "jungle",
+                "hills",
+                "mountain",
+                "snow",
+                "volcanic",
+                "swamp",
+                "desert",
+                "coast",
+                "water",
+                "underground",
+                "ruin"
+              ],
+              "type": "string"
+            },
+            "title": "Terrains",
+            "type": "array"
+          },
+          "unique": {
+            "default": false,
+            "title": "Unique",
+            "type": "boolean"
           },
           "weakness_effect": {
             "anyOf": [
@@ -14666,7 +14862,16 @@
           "resists",
           "phases",
           "no_escape",
-          "loot"
+          "loot",
+          "terrains",
+          "site_kinds",
+          "regions",
+          "unique",
+          "companions",
+          "family",
+          "champion_names",
+          "signature",
+          "entrance"
         ],
         "title": "CreaturePlay",
         "type": "object"
@@ -18354,6 +18559,53 @@
           "approved"
         ],
         "title": "DubSegment",
+        "type": "object"
+      },
+      "EcologyAdvanced": {
+        "additionalProperties": false,
+        "description": "The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its\ndefinition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made\ncalm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind\n(``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a\ncount), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept).",
+        "properties": {
+          "bestiary": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Bestiary",
+            "type": "object"
+          },
+          "calm": {
+            "additionalProperties": true,
+            "title": "Calm",
+            "type": "object"
+          },
+          "definition_id": {
+            "default": "",
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "last_champion": {
+            "additionalProperties": true,
+            "title": "Last Champion",
+            "type": "object"
+          },
+          "name_used": {
+            "default": "",
+            "title": "Name Used",
+            "type": "string"
+          },
+          "type": {
+            "const": "ecology_advanced",
+            "default": "ecology_advanced",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "definition_id",
+          "name_used"
+        ],
+        "title": "EcologyAdvanced",
         "type": "object"
       },
       "EconomicCalendar": {
@@ -31083,6 +31335,30 @@
           "danger"
         ],
         "title": "LevelBudget",
+        "type": "object"
+      },
+      "LevelRange": {
+        "additionalProperties": false,
+        "description": "A creature type's lowest and highest level (enemies.md, 7).",
+        "properties": {
+          "high": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "High",
+            "type": "integer"
+          },
+          "low": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Low",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "LevelRange",
         "type": "object"
       },
       "LevelReached": {
@@ -79726,6 +80002,7 @@
                   "direction_given": "#/components/schemas/DirectionGiven",
                   "direction_tracked": "#/components/schemas/DirectionTracked",
                   "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
+                  "ecology_advanced": "#/components/schemas/EcologyAdvanced",
                   "effect_ended": "#/components/schemas/EffectEnded",
                   "effect_gained": "#/components/schemas/EffectGained",
                   "encounter_advanced": "#/components/schemas/EncounterAdvanced",
@@ -80152,6 +80429,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/EncounterEnded"
+                },
+                {
+                  "$ref": "#/components/schemas/EcologyAdvanced"
                 },
                 {
                   "$ref": "#/components/schemas/ArcStarted"

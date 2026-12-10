@@ -427,7 +427,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "") -
                             kind="refused")
     own = next((offer for offer in _offers(simulation, shop) if _s(offer.get("label")).casefold() == name.casefold()), {})
     fraction = float(_d(shop.get("buys")).get("price_fraction") or 0.5)
-    paid = max(1, int(copper(_d(own.get("price"))) * fraction)) if own else UNTRADED_GOODS_COPPER
+    # A creature's drop is worth what its definition says (enemies.md, 11), else a token for goods it doesn't sell.
+    defined = _d(_d(world.get("item_definitions")).get(item_id)).get("price")
+    paid = (max(1, int(copper(_d(own.get("price"))) * fraction)) if own
+            else max(1, int(copper(_d(defined)) * fraction)) if _d(defined) else UNTRADED_GOODS_COPPER)
     return TradeOutcome(changes=[
         ItemRemoved(item_id=item_id, quantity=1),
         PurseChanged(delta_copper=paid, reason=f"sold {name} to {buyer}"),

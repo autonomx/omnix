@@ -113,7 +113,7 @@ def test_a_wild_encounter_may_be_a_champions_named_from_its_list_then_by_code(mo
                  encounter={"members": [met], "context": "hunting"})
     assert "Greyfang is a champion of its kind." in turn.lines  # its own name, no "the"
     assert f"Greyfang is {met['affixes'][0]} and {met['affixes'][1]}." in turn.lines
-    record = next(change for change in turn.changes if isinstance(change, EcologyAdvanced))
+    record = next(change for change in turn.changes if isinstance(change, EcologyAdvanced) and change.last_champion)
     assert record.name_used == "Greyfang" and record.last_champion["name"] == "Greyfang"
     document, _ = reduce(document, turn.changes)
     assert _sim(document)["ecology"]["names_used"] == {"creature:wolf": ["Greyfang"]}

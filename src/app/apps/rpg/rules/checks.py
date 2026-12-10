@@ -14,6 +14,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    EcologyAdvanced,
     CheckResolved,
     HpChanged,
     RegardChanged,
@@ -162,11 +163,15 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         known = [_s(row) for row in _l(record.get("tags"))[:2]]
         weak = [", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))) for row in _l(record.get("vulnerabilities"))]
         lines = [f"You recall what is told of {name}" + (f": {'; '.join(known)}." if known else ".")]
+        learned: list[StateChange] = []
         if weak and band in {"strong", "success"}:
             lines.append(f"Its weakness: {weak[0]}.")
+            definition_id = _s(record.get("definition_id")) or target_id
+            if target_kind == "creature" and definition_id:  # the bestiary learns it (enemies.md, 13b)
+                learned.append(EcologyAdvanced(bestiary={definition_id: {"learned": weak[0]}}))
         if target_kind == "person" and _s(record.get("role")):
             lines.append(f"{name} is known as {_s(record.get('role'))}.")
-        return [], lines, 0
+        return learned, lines, 0
     # search, notice: what is here to be found
     here = routines.hero_location(simulation)
     if not won:

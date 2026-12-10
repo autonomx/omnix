@@ -34,6 +34,7 @@ class FightEffect:
     heal: int = 0
     hinder: int = 0  # taken from the target's blows
     hinder_turns: int = 0
+    reveals: str = ""  # a clue it lays bare of the target ("weakness": the bestiary learns it, enemies.md 13b)
 
 
 def known(document: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -134,9 +135,11 @@ def spend(document: Mapping[str, Any], ability: Mapping[str, Any]) -> list[State
 
 def in_fight(ability: Mapping[str, Any]) -> FightEffect:
     """What the ability's effect operations do in a fight."""
-    strikes, damage, accuracy, heal, hinder, turns = False, 0, 0, 0, 0, 0
+    strikes, damage, accuracy, heal, hinder, turns, reveals = False, 0, 0, 0, 0, 0, ""
     for op in map(_d, _l(ability.get("effect_ops"))):
         kind, amount, check = _s(op.get("op")), int(op.get("amount") or 0), _s(op.get("check"))
+        if kind == "reveal_clue":
+            reveals = reveals or _s(op.get("clue_tag"))
         if kind == "resource_delta" and _s(op.get("resource")) == "hp":
             if _s(op.get("target")) in {"target", "enemy"} and amount < 0:
                 strikes, damage = True, damage + math.ceil(-amount / DAMAGE_PER_BONUS)
@@ -147,7 +150,7 @@ def in_fight(ability: Mapping[str, Any]) -> FightEffect:
         elif kind == "modify_next_check" and check.startswith("enemy") and amount < 0:
             hinder, turns = hinder - amount, max(turns, int(op.get("duration_turns") or 1))
     return FightEffect(strikes=strikes, damage_bonus=damage, accuracy_bonus=accuracy, heal=heal, hinder=hinder,
-                       hinder_turns=turns)
+                       hinder_turns=turns, reveals=reveals)
 
 
 @dataclass(frozen=True)

@@ -270,7 +270,8 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
     from app.apps.rpg.rules.wayside import band_rank
 
     rows = ecology.definitions(simulation)
-    if boss_id in rows and _master_of(simulation, site_id, boss_id):
+    if (boss_id in rows and _master_of(simulation, site_id, boss_id)
+            and not ecology.master_beaten(simulation, boss_id)):  # a fallen master is gone (enemies.md, 10)
         return {"encounter": {"members": [{"definition_id": boss_id, "level": max(1, int(rows[boss_id].get("level") or 1)),
                                            "rank": "boss",
                                            "affixes": _boss_affixes(simulation, rows[boss_id], site_id)}],
@@ -445,7 +446,12 @@ def room_encounter(simulation: Mapping[str, Any]) -> dict[str, Any]:
     if not room or _cleared(simulation, site_id, _s(room.get("id"))) == "beaten":
         return {}
     if _d(room.get("encounter")):
-        return dict(_d(room["encounter"]))
+        from app.apps.rpg.rules.ecology import master_beaten
+
+        encounter = dict(_d(room["encounter"]))
+        if any(master_beaten(simulation, _s(_d(member).get("definition_id"))) for member in _l(encounter.get("members"))):
+            return {}  # its master fell elsewhere: gone for the campaign (enemies.md, 10)
+        return encounter
     creature = _s(room.get("creature_id"))
     if not creature:
         return {}

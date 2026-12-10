@@ -431,6 +431,31 @@ def band_of(simulation: Mapping[str, Any], location_id: str) -> tuple[int, int] 
     return (low, high) if isinstance(low, int) and isinstance(high, int) and 1 <= low <= high else None
 
 
+CALM_DAYS = 20  # a region whose master fell meets its creatures at the bottom of its band (section 10)
+
+
+def master_region(simulation: Mapping[str, Any], definition_id: str) -> str:
+    """The region a creature is the master of (``region_play``), or ``""``."""
+    rows = _d(_d(_sections.world_model_of(simulation)).get("region_play"))
+    return next((str(region) for region, row in sorted(rows.items())
+                 if _s(_d(_d(row).get("master")).get("creature")) == definition_id), "")
+
+
+def master_beaten(simulation: Mapping[str, Any], definition_id: str) -> bool:
+    """Whether a region's master has fallen: gone for the campaign (section 10)."""
+    return any(_s(_d(row).get("master")) == definition_id
+               for row in _d(_d(_sections.ecology_of(simulation)).get("calm")).values())
+
+
+def calm_here(simulation: Mapping[str, Any], location_id: str) -> bool:
+    """Whether the region of a place is calm now, its master fallen less than ``CALM_DAYS`` ago."""
+    from app.apps.rpg.rules.routines import clock
+
+    region = region_of_place(simulation, site_of(simulation, location_id)) or region_of_place(simulation, location_id)
+    row = _d(_d(_d(_sections.ecology_of(simulation)).get("calm")).get(region))
+    return bool(row) and clock(simulation) < int(row.get("until") or 0)
+
+
 def level_for(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str, rng: Any, *,
               start: int | None = None, rank: str = "normal") -> int:
     """The level a creature is met at (section 7): the hero's (or ``start``), clamped into its region's band, nudged
@@ -441,7 +466,9 @@ def level_for(simulation: Mapping[str, Any], definition: Mapping[str, Any], loca
 
     level = start if start is not None else hero_level(simulation)
     band = band_of(simulation, location_id)
-    if band:
+    if band and calm_here(simulation, location_id):  # its master fallen: met at the bottom of the band
+        level = band[0]
+    elif band:
         clamped = max(band[0], min(band[1], level))
         if clamped != level:
             clamped += rng.choice((0, 1)) * (1 if level > clamped else -1)
@@ -622,11 +649,12 @@ def _champion_last(simulation: Mapping[str, Any]) -> bool:
     return bool(last) and bool(fought) and _s(_d(last).get("encounter_id")) == fought
 
 
-__all__ = ["ATLAS_SITE_OF", "CHAMPION_PURPOSES", "CONTEXTS", "COST_PER_LEVEL", "Context", "DEFAULT_WEIGHT", "ENCOUNTER_WEIGHTS", "GROUPS",
-           "GROUP_COST", "Group", "HUNTING_ODDS", "RANK_COST", "RANK_STEP", "ROAD_WORDS", "SITE_BOSS_ALLOWANCE",
-           "SITE_KINDS", "SiteKind", "TERRAINS", "Terrain", "band_of", "checked_habitats", "compose_encounter",
-           "danger_high", "definitions", "derived_bands", "derived_group", "derived_habitats", "derived_site_kind",
-           "encounter_context", "encounter_cost", "group_of", "habitats_of", "hero_level", "invented_land",
-           "is_unique", "keeps_to", "kind_habitats", "level_for", "lives_at", "lives_in_region", "member_cost",
-           "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of", "terrain_of", "toughness",
-           "weight_of", "with_bands"]
+__all__ = ["ATLAS_SITE_OF", "CALM_DAYS", "CHAMPION_PURPOSES", "CONTEXTS", "COST_PER_LEVEL", "Context",
+           "DEFAULT_WEIGHT", "ENCOUNTER_WEIGHTS", "GROUPS", "GROUP_COST", "Group", "HUNTING_ODDS", "RANK_COST",
+           "RANK_STEP", "ROAD_WORDS", "SITE_BOSS_ALLOWANCE", "SITE_KINDS", "SiteKind", "TERRAINS", "Terrain",
+           "band_of", "calm_here", "checked_habitats", "compose_encounter", "danger_high", "definitions",
+           "derived_bands", "derived_group", "derived_habitats", "derived_site_kind", "encounter_context",
+           "encounter_cost", "group_of", "habitats_of", "hero_level", "invented_land", "is_unique", "keeps_to",
+           "kind_habitats", "level_for", "lives_at", "lives_in_region", "master_beaten", "master_region",
+           "member_cost", "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of", "terrain_of",
+           "toughness", "weight_of", "with_bands"]
