@@ -462,6 +462,16 @@ class EncounterSpotted(_Change):
     came_from: str = ""  # where the journey set out: going back there leaves it behind
 
 
+class CompanionDied(_Change):
+    """A member down when a fight ended, dead of it (party.md, 4, Q-183): the ``mortal_wound`` roll, only where
+    companions can die. They leave the party as one who leaves does (what the hero lent comes back to the pack) and
+    are dead in the world, nowhere from now on."""
+
+    type: Literal["companion_died"] = "companion_died"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+
+
 class CompanionReturned(_Change):
     """A member who was waiting comes with the hero again (party.md, 3), within the active ``limit`` the rule read."""
 
@@ -1578,7 +1588,7 @@ StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
-    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
+    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted

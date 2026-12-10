@@ -204,11 +204,11 @@ def test_a_member_down_when_the_fight_ends_comes_round_at_one_wounded_or_battere
     assert _blow(combat, {"actor_id": "creature:wight", "target_id": "npc:liora", "hit": True, "defeated": True,
                           "damage_applied": 5}).endswith("Liora Fen falls unconscious.")
     conditions: dict = {}
-    assert _come_round(simulation, combat, conditions, "victory") == ["Liora Fen comes round, wounded."]
+    assert _come_round(simulation, combat, conditions, "victory", []) == (["Liora Fen comes round, wounded."], [])
     assert combat["participants"]["npc:liora"]["hp"] == 1
     assert [row["kind"] for row in conditions["npc:liora"]] == ["wounded"]
     combat["participants"]["npc:liora"]["hp"] = 0
-    assert _come_round(simulation, combat, {}, "defeat") == ["Liora Fen comes round, battered."]
+    assert _come_round(simulation, combat, {}, "defeat", []) == (["Liora Fen comes round, battered."], [])
     combat["participants"]["npc:liora"]["hp"] = 0
     combat["defeat"] = {"hardcore": True}  # the campaign ends: nobody comes round
-    assert _come_round(simulation, combat, {}, "defeat") == []
+    assert _come_round(simulation, combat, {}, "defeat", []) == ([], [])

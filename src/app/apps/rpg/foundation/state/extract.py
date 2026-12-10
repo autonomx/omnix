@@ -182,7 +182,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "needs_set": "survival", "body_clocked": "survival", "attributes_worn": "survival", "effect_gained": "survival",
     "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
-    "companion_left": "party", "companion_paid": "party", "companion_wage_missed": "party",
+    "companion_left": "party", "companion_died": "party", "companion_paid": "party", "companion_wage_missed": "party",
     "companion_flagged": "party", "companion_kind_changed": "party", "party_reacted": "party",
     "pair_regard_changed": "party", "ultimatum_opened": "party", "ultimatum_answered": "party",
     "person_finished": "world", "yielded_settled": "combat", "companion_returned": "party",

@@ -1070,6 +1070,15 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
 7. **Stakes:** death by the `mortal_wound` roll (the setting, off by default and locked on in hardcore). World Forge editor fields (`recruitable`, `leanings`,
    `personal_story`, `joins` on ways). Bundle content for Aurelia (Liora), Vesper-9 (Ines Okoro) and the starter town,
    for owner review.
+   **Part 1 built (death):** the setting `companion_deaths` ("Companions can die", off/on, default off, in the party
+   group). In hardcore it reads on whatever is kept, and turning it off is refused (`_NEVER_SPARED`). Where it is on,
+   `fight._come_round` rolls a seeded d10 named `mortal_wound` for each member down when a fight ends, shown as a die
+   ("Mortal wound · name", lives on 3+ after a win, 6+ after a flight or a loss). One who fails it dies
+   (`CompanionDied`: they leave the party as a leaver does, so what the hero lent comes back to the pack and their
+   own goes with them, and they are dead in the world). One who lives through a flight waits at the fight's place
+   (`CompanionOrdered` stay); the rest come round as before. Those with the hero and those there remember it
+   (`saw_death`, importance 5), and the dead member's open personal story closes as failed. A hardcore loss rolls
+   nothing: the campaign ends.
 8. **Romance**, a separate milestone, started only once steps 0 to 7 are built and played: romance depends on bond,
    deeds, memory, the camp call and personal stories, and building it on moving ground would make it hard to debug.
    Profile fields (`romance`, `exclusive`), affection and its caps, stages, the `romance` reading, the camp call's

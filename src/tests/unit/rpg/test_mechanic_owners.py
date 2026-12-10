@@ -107,6 +107,7 @@ CHANGE_WRITES = {
     # a member's gear (party.md, 5): the thing moves between the pack and the member, and the hero's slots let go of it
     "companion_equipped": {"party", "inventory"}, "companion_gear_returned": {"party", "inventory"},
     "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
+    "companion_died": {"party", "inventory", "world"},  # as one who leaves, and dead in the world (Q-183)
     "ability_used": {"player"},
     "hotbar_changed": {"player"},
     "check_resolved": {"player"},
@@ -243,6 +244,7 @@ def _examples(doc: dict) -> list:
         (c.QuestStatusChanged(quest_id="quest:voices-in-the-phone", status="active"), doc),
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),
         (c.CompanionJoined(npc_id=npc, name="Elyra"), doc), (c.CompanionLeft(npc_id=npc), joined),
+        (c.CompanionDied(npc_id=npc, name="Elyra"), joined),
         (c.CompanionPaid(npc_id=npc, copper=6, day=2), joined), (c.CompanionWageMissed(npc_id=npc, day=2), joined),
         (c.CompanionFlagged(npc_id=npc, warned_at=3, offer_made=True), joined),
         (c.CompanionKindChanged(npc_id=npc), joined),

@@ -591,6 +591,9 @@ Raised in review on 2026-10-26; none is a work package yet.
   `personal_story` first, else written by the story job from their public profile (where the author left stories
   on); it counts toward no story limit, its steps and end raise the bond, and its ending may leave them behind
   (`their_story`). The arc writer is told the open one. Model gate for a written personal story to run.
+  Step 7 part 1: "Companions can die", a setting off by default and locked on in hardcore; where on, a seeded
+  `mortal_wound` d10 for each member down at a fight's end (a win kills 1 in 5, a flight or a loss 1 in 2), shown as
+  a die; a death leaves the party and the world (`CompanionDied`), witnesses remember it, and their story closes.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

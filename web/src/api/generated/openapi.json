@@ -12604,6 +12604,35 @@
         "title": "CompanionAttentionDecision",
         "type": "object"
       },
+      "CompanionDied": {
+        "additionalProperties": false,
+        "description": "A member down when a fight ended, dead of it (party.md, 4, Q-183): the ``mortal_wound`` roll, only where\ncompanions can die. They leave the party as one who leaves does (what the hero lent comes back to the pack) and\nare dead in the world, nowhere from now on.",
+        "properties": {
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_died",
+            "default": "companion_died",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "name"
+        ],
+        "title": "CompanionDied",
+        "type": "object"
+      },
       "CompanionEquipped": {
         "additionalProperties": false,
         "description": "One of a carried thing handed to a member to wear or wield (party.md, 5): it leaves the pack for their\n``slot``, marked the hero's (``owner``). What the slot held goes back to the pack if it was the hero's, else\nstays with them, put away. Not a gift: no gift memory and no bond.",
@@ -31205,13 +31234,14 @@
       },
       "LeadNoted": {
         "additionalProperties": false,
-        "description": "A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or\nheard a hook. Kept in the direction section until a story job's package uses it, or it lapses.",
+        "description": "A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or\nheard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction\nsection until a story job's package uses it, or it lapses.",
         "properties": {
           "kind": {
             "default": "pledge",
             "enum": [
               "pledge",
-              "reveal"
+              "reveal",
+              "personal"
             ],
             "title": "Kind",
             "type": "string"
@@ -80418,6 +80448,7 @@
                   "combat_ended": "#/components/schemas/CombatEnded",
                   "combat_started": "#/components/schemas/CombatStarted",
                   "combatant_hp_changed": "#/components/schemas/CombatantHpChanged",
+                  "companion_died": "#/components/schemas/CompanionDied",
                   "companion_equipped": "#/components/schemas/CompanionEquipped",
                   "companion_flagged": "#/components/schemas/CompanionFlagged",
                   "companion_gear_returned": "#/components/schemas/CompanionGearReturned",
@@ -80616,6 +80647,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/CompanionLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionDied"
                 },
                 {
                   "$ref": "#/components/schemas/CompanionPaid"

@@ -25,6 +25,7 @@ from .changes import (
     CompanionFlagged,
     CompanionJoined,
     CompanionKindChanged,
+    CompanionDied,
     CompanionLeft,
     CompanionPaid,
     CompanionWageMissed,
@@ -976,21 +977,15 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                            "warned_at": 0, "offer_made": False})
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
         _show_party(writer)
+    elif isinstance(change, CompanionDied):
+        person = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(person, dict) or person.get("dead") is True:
+            raise ChangeRejected(f"{change.npc_id} is no living person of the world")
+        _leave_party(writer, change.npc_id)
+        writer.set(_WORLD + ("npcs", change.npc_id), {**person, "dead": True})
+        _show_dead(writer, str(person.get("name") or change.name))
     elif isinstance(change, CompanionLeft):
-        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
-        gone = next((dict(row) for row in party.get("companions") or () if row.get("npc_id") == change.npc_id), {})
-        lent = [item for item in _member_gear(gone)[0] if item.get("owner") == "hero"] if gone else []
-        if lent:  # what the hero lent goes back into the pack; their own goes with them (party.md, 5)
-            pack = _items(writer)
-            for item in lent:
-                _put(pack, _unowned(item))
-            _write_items(writer, pack)
-        companions = [dict(row) for row in party.get("companions") or () if row.get("npc_id") != change.npc_id]
-        writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
-        _show_party(writer)
-        kept = writer.get(("simulation_state", "relationship_state", change.npc_id))
-        if gone and isinstance(kept, dict):  # no longer a member: their standing as anyone's, with its number
-            _show_regard(writer, str(gone.get("name") or change.npc_id), int(kept.get("trust") or kept.get("score") or 0))
+        _leave_party(writer, change.npc_id)
     elif isinstance(change, (CompanionPaid, CompanionWageMissed)):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -1894,6 +1889,25 @@ def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False
              else {"name": name, "stance": stance, "score": trust})
     rows = [entry if row.get("name") == name else row for row in rows]
     writer.set(("state", "relationships"), rows if entry in rows else [*rows, entry])
+
+
+def _leave_party(writer: _Writer, npc_id: str) -> None:
+    """A member gone from the party (``CompanionLeft``, ``CompanionDied``): what the hero lent goes back into the pack,
+    their own goes with them (party.md, 5), and their standing is shown as anyone's, with its number."""
+    party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+    gone = next((dict(row) for row in party.get("companions") or () if row.get("npc_id") == npc_id), {})
+    lent = [item for item in _member_gear(gone)[0] if item.get("owner") == "hero"] if gone else []
+    if lent:
+        pack = _items(writer)
+        for item in lent:
+            _put(pack, _unowned(item))
+        _write_items(writer, pack)
+    companions = [dict(row) for row in party.get("companions") or () if row.get("npc_id") != npc_id]
+    writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
+    _show_party(writer)
+    kept = writer.get(("simulation_state", "relationship_state", npc_id))
+    if gone and isinstance(kept, dict):
+        _show_regard(writer, str(gone.get("name") or npc_id), int(kept.get("trust") or kept.get("score") or 0))
 
 
 def _show_dead(writer: _Writer, name: str) -> None:

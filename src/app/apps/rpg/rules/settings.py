@@ -132,6 +132,11 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("banter", "party", "Companion talk",
             "How often your companions talk among themselves when you rest or reach the end of a journey.",
             _FREQUENCY, harder=0),
+    # party.md, 4 (Q-183): off by default; on, a member down when a fight ends may die of it. Locked on in hardcore.
+    Setting("companion_deaths", "party", "Companions can die",
+            "Whether a companion brought down in a fight may die of it. Off: they fall unconscious and come round "
+            "when the fight is over. A hardcore campaign always has it on.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=1),
     Setting("party_size", "party", "Party size",
             "How many companions travel with you, besides you. Lowering it leaves those who joined last waiting "
             "where you are; members told to wait don't count.",
@@ -168,8 +173,14 @@ def _hardcore(simulation: Mapping[str, Any]) -> bool:
 def settings(simulation: Mapping[str, Any]) -> dict[str, str]:
     """Every setting's value for the campaign: its own, or the default for one it does not keep (or keeps wrong)."""
     kept = _d(_d(_sections.campaign_rules_of(simulation)).get("settings"))
-    return {setting.key: (value if setting.option(value := _s(kept.get(setting.key))) else setting.default)
+    held = {setting.key: (value if setting.option(value := _s(kept.get(setting.key))) else setting.default)
             for setting in SETTINGS}
+    return {**held, **_HARDCORE_LOCKED} if _hardcore(simulation) else held
+
+
+def companions_can_die(simulation: Mapping[str, Any]) -> bool:
+    """Whether a member down when a fight ends may die of it (party.md, 4, Q-183)."""
+    return settings(simulation)["companion_deaths"] == "on"
 
 
 def amount(simulation: Mapping[str, Any], key: str) -> int:
@@ -287,7 +298,8 @@ def _held_short(simulation: Mapping[str, Any], changed: list[StateChange]) -> li
     return [BodyClocked(deprived=held, recovering=dict(body["recovering"]), awake_minutes=int(body["awake_minutes"]))]
 
 
-_NEVER_SPARED = frozenset({"going_without", "food_days", "water_days", "camp_encounters"})
+_NEVER_SPARED = frozenset({"going_without", "food_days", "water_days", "camp_encounters", "companion_deaths"})
+_HARDCORE_LOCKED = {"companion_deaths": "on"}  # what a hardcore campaign holds, whatever it keeps (Q-183)
 
 
 def _amount(setting: Setting, value: str) -> int:
@@ -309,5 +321,5 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount", "story_pace_days",
-           "catalog", "change", "check_shift", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "scaled",
+           "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "scaled",
            "settings"]

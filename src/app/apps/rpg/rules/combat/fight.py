@@ -22,6 +22,7 @@ from typing import Any, Literal, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced,
+    CompanionDied,
     CompanionHpChanged,
     CompanionOrdered,
     ConditionsChanged,
@@ -753,28 +754,55 @@ def _copper(purse: Any) -> int:
     return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
 
 
+MORTAL_DIE = 10
+SURVIVES_ON = {"win": 3, "flee": 6, "loss": 6}  # on a d10: a win kills 1 in 5, a flight or a loss 1 in 2 (Q-183)
+
+
 def _come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
-                ended: str) -> list[str]:
-    """The members down when a fight ends (party.md, 4): unconscious, never dead (deaths are a later setting). They
-    come round at 1 health, ``wounded`` after a win or a flight (carried off with the party) and battered after a
-    loss (the defeat's own condition). None after a hardcore loss, which ends the campaign."""
+                ended: str, rolls: list[dict[str, Any]]) -> tuple[list[str], list[StateChange]]:
+    """The members down when a fight ends (party.md, 4). Where companions can die (Q-183), each first gets the seeded
+    ``mortal_wound`` roll, shown as a die: one who fails it dies (``CompanionDied``), and one who lives through a
+    flight was left behind and waits at the fight's place. The rest come round at 1 health, ``wounded`` after a win or
+    a flight (carried off with the party) and battered after a loss (the defeat's own condition). None after a
+    hardcore loss, which ends the campaign. Returns what is told and the deaths and waits, which go after the
+    fight's own changes."""
+    from app.apps.rpg.rules.party.orders import ORDERS
+    from app.apps.rpg.rules.settings import companions_can_die
+
     if _d(combat.get("defeat")).get("hardcore"):
-        return []
-    lines = []
+        return [], []
+    lines: list[str] = []
+    after: list[StateChange] = []
+    mortal = companions_can_die(simulation)
+    outcome = "loss" if ended == "defeat" else "flee" if ended == "fled" else "win"
     for companion in _companions(simulation):
         npc_id = _s(companion.get("npc_id"))
         row = participant(combat, npc_id)
         if not row or int(row.get("hp") or 0) > 0:
             continue
+        name = _s(companion.get("name")) or npc_id
+        if mortal:
+            roll = deterministic_roll(combat_seed(combat, "mortal_wound", npc_id), 1, MORTAL_DIE)
+            lives = roll >= SURVIVES_ON[outcome]
+            rolls.append(die(f"Mortal wound · {name}", roll, against=SURVIVES_ON[outcome], against_label="Lives on",
+                             result="success" if lives else "failure", high=MORTAL_DIE))
+            if not lives:
+                after.append(CompanionDied(npc_id=npc_id, name=name))
+                lines.append(f"{name} does not get up again.")
+                continue
+            if outcome == "flee":
+                after.append(CompanionOrdered(npc_id=npc_id, order=ORDERS["stay"], stance="stay",
+                                              waiting_at=routines.hero_location(simulation),
+                                              since=routines.clock(simulation)))
+                lines.append(f"{name} was left behind, alive, and waits here to be found.")
         row.update(hp=1)
         if ended != "defeat":
             rows = conditions.setdefault(npc_id, [])
             if not any(held.get("kind") == WOUNDED for held in rows):
                 rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
                              "rests_left": WOUND_RESTS, "until": "healed", "source": "down", "actor_id": npc_id})
-        name = _s(companion.get("name")) or npc_id
         lines.append(f"{name} comes round, {'battered' if ended == 'defeat' else 'wounded'}.")
-    return lines
+    return lines, after
 
 
 def _defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
@@ -1138,7 +1166,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     elif ended == "defeat":
         after, minutes = _defeat(simulation, combat, conditions)
         minutes = minutes or MINUTES_PER_TURN
-    came_round = _come_round(simulation, combat, conditions, ended) if ended else []
+    came_round, mortal = _come_round(simulation, combat, conditions, ended, rolls) if ended else ([], [])
     changes.append(CombatAdvanced(combat_state=combat))
     changes.extend(guards)
     changes.extend(PhaseEntered(actor_id=_s(row.get("actor_id")), phase=int(row.get("phase") or 1),
@@ -1160,6 +1188,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     changes.extend(ConditionsChanged(actor_id=actor_id, conditions=tuple(rows))
                    for actor_id, rows in conditions.items() if rows != conditions_before.get(actor_id, []))
     changes.extend(after)
+    changes.extend(mortal)  # after the members' health: one who died leaves the party last
     changes.extend(regard)
     changes.extend(paid)
     changes.extend(tried)

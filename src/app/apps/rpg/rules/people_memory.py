@@ -38,6 +38,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemRemoved,
     MemoryNoted,
     PersonFinished,
+    CompanionDied,
     QuestStatusChanged,
     RegardChanged,
     StateChange,
@@ -61,7 +62,8 @@ ATTACKED, SAW_ATTACK, WON_A_FIGHT, FORCED_A_LOCK, GIFT, QUEST_DONE = (
 THREATENED, SAW_THREAT = "threatened", "saw_threat"  # a threat that went wrong (real-people.md, 4, Q-137)
 DEED = "deed"  # a deed a member saw (party.md, 2): its subject carries the turn and the kind
 SAW_KILLING = "saw_killing"  # a person who had yielded, finished in their sight (Q-182): its subject is the victim
-IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+SAW_DEATH = "saw_death"  # a companion who died of a fight's wounds (Q-183): its subject is the dead
+IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
               SAW_THREAT: 2, DEED: 2}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
@@ -262,6 +264,10 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             for other in routines.present_now(simulation)[1]:
                 if other != change.npc_id and other not in party:
                     note(other, SAW_THREAT, change.npc_id, f"I saw the hero threaten {threatened}.")
+        elif isinstance(change, CompanionDied):  # the party and those there saw a companion fall for good (Q-183)
+            for other in dict.fromkeys([*routines.with_hero(simulation), *routines.present_now(simulation)[1]]):
+                if other != change.npc_id:
+                    note(other, SAW_DEATH, change.npc_id, f"I saw {change.name or 'a companion'} die beside the hero.")
         elif isinstance(change, PersonFinished):  # everyone there saw it, the party too (Q-182)
             victim = change.name or _s(people.get(change.npc_id, {}).get("name")) or "someone"
             for other in dict.fromkeys([*routines.with_hero(simulation), *routines.present_now(simulation)[1]]):
@@ -323,5 +329,5 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_KILLING", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_DEATH", "SAW_KILLING", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

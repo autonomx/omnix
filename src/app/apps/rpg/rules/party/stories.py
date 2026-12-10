@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.bond import FRIEND, at_least
 from app.apps.rpg.foundation.state.changes import (
     QUEST_ENDED,
+    CompanionDied,
     CompanionFlagged,
     CompanionLeft,
     LeadNoted,
@@ -168,9 +169,14 @@ def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
 def personal_stories(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                      revision: int) -> tuple[list[StateChange], list[str]]:
     """The turn's step for personal stories (``simulation`` as the turn leaves it): bond for what the hero saw
-    through, a story's ending for its member, and a story opened for the first member at ``friend`` without one."""
-    if not all_members(simulation):
-        return [], []
+    through, a story's ending for its member, and a story opened for the first member at ``friend`` without one. A
+    member who died has their open story closed (``failed``, party.md, 4)."""
+    died = {change.npc_id for change in changes if isinstance(change, CompanionDied)}
+    closed: list[StateChange] = [QuestStatusChanged(quest_id=_s(row.get("quest_id") or row.get("id")), status="failed")
+                                 for row in _logged(simulation) if personal_of(row) in died
+                                 and _s(row.get("status")) not in QUEST_ENDED]  # a member who died: theirs closes
+    if closed or not all_members(simulation):
+        return closed, []
     made, lines = _moves(simulation, changes)
     if made:
         return made, lines
