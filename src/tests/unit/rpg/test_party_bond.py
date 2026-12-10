@@ -253,3 +253,33 @@ def test_deed_memories_are_left_out_of_a_quiet_turn() -> None:
     document, made, lines = _turn(simulation, [])
     assert made == [] and lines == []
     assert not any(isinstance(change, MemoryNoted) for change in made)
+
+
+# -- profile_extension ----------------------------------------------------------------------------------------------
+
+
+def test_a_profile_written_without_leanings_is_extended_once_and_an_authors_own_win() -> None:
+    from app.apps.rpg.rules.dialogue.profiles import as_record, fold_profile_extension, wants_extension
+
+    older = {key: value for key, value in _profile().items() if key != "leanings"}  # written before leanings
+    simulation = _simulation(members=[], profiles={}, trust={})
+    simulation["npc_profiles"] = {INES: older}
+    document = _document(simulation)
+    assert wants_extension(simulation, INES) and not wants_extension(simulation, MARA)  # Mara has no profile
+    folded = fold_profile_extension(document, {"npc_id": INES, "fields": {"leanings": {"daring": "for",
+                                                                                       "luck": "for"}}})
+    assert not folded.refused
+    extended, _ = reduce(document, folded.changes)
+    assert profile_of(extended["simulation_state"], INES).leanings == (("daring", "for"),)
+    assert not wants_extension(extended["simulation_state"], INES)
+    assert fold_profile_extension(extended, {"npc_id": INES, "fields": {"leanings": {}}}).refused
+    # An author's profile with none set: the extension fills them; one that set them (even none) is never extended.
+    authored = _simulation(members=[], profiles={DACE: older, MARA: _profile({})})
+    assert wants_extension(authored, DACE) and not wants_extension(authored, MARA)
+    folded = fold_profile_extension(_document(authored), {"npc_id": DACE, "fields": {"leanings": {"law": "for"}}})
+    extended, _ = reduce(_document(authored), folded.changes)
+    assert profile_of(extended["simulation_state"], DACE).leanings == (("law", "for"),)
+    assert "leanings" not in extended["simulation_state"]["world_model"]["npcs"][DACE]["profile"]
+    # A record keeps "none" once asked, and nothing when never asked.
+    assert as_record(profile_of(authored, MARA))["leanings"] == {}
+    assert "leanings" not in as_record(profile_of(authored, DACE))

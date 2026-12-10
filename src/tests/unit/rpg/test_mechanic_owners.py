@@ -88,6 +88,7 @@ FOLD_IN_OWNERS = {
     "gm_arc_start": "app.apps.rpg.rules.arc.acts:fold_start",
     "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
     "person_profile": "app.apps.rpg.rules.dialogue.profiles:fold_person_profile",  # real-people.md, 1
+    "profile_extension": "app.apps.rpg.rules.dialogue.profiles:fold_profile_extension",  # party.md, State
 }
 
 # The sections each change writes besides the play screen's sheet (its projection, ``state``).
@@ -338,6 +339,7 @@ def _people_examples(doc: dict, npc: str) -> list:
     met, _ = reduce(opened, [c.AskMet(ask_id="ask:1:x", way="coin", met_at=610)])
     return [
         (c.PersonProfiled(npc_id=npc, profile={"bio": "A herbalist.", "temperament": {"warmth": 3}}), doc),
+        (c.ProfileExtended(npc_id=npc, fields={"leanings": {"mercy": "for"}}), doc),
         (made, doc), (c.AskMet(ask_id="ask:1:x", way="coin", met_at=610), opened),
         (c.AskGranted(ask_id="ask:1:x"), met), (c.AskClosed(ask_id="ask:1:x", reason="moot"), opened),
         (c.MannerLanded(npc_id=npc, manner="polite", points=1, day=1), doc),

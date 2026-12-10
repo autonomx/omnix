@@ -209,7 +209,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "fact_effects_added": "world",
     # A town's made people (population.md): the world's rows, and a light person made full.
     "population_folded": "world", "person_deepened": "world",
-    "person_profiled": "npcs", "ask_made": "npcs", "ask_met": "npcs", "ask_granted": "npcs", "ask_closed": "npcs",
+    "person_profiled": "npcs", "profile_extended": "npcs", "ask_made": "npcs", "ask_met": "npcs", "ask_granted": "npcs", "ask_closed": "npcs",
     "manner_landed": "npcs", "threat_answered": "npcs", "conversation_ended": "npcs",
     # Wayside encounters (encounters.md, Q-86 to Q-90): the region's deck and the encounter are the world's.
     "wayside_card_added": "world", "encounter_opened": "world", "encounter_advanced": "world",

@@ -894,7 +894,11 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    history, `CompanionFlagged` and `CompanionKindChanged` (the offer taken up by asking the hireling to join, from the
    party card), the `joined` move, −3 for an unpaid day, no trust for persuading a member, a member's gift by their
    interests, and `leanings` on profiles (the profile writer, version 3). A seen attack on someone shielded closes
-   asking for 30 days. Not yet: `profile_extension`, reactions as the member's own line and the claim check, Q-182.
+   asking for 30 days. **`profile_extension` built:** a person whose profile has no `leanings` (an older profile, or an
+   author's that set none) is asked for them alone in the profile job (prompt `rpg.worlds_person_profile_extension`),
+   kept for the world in `omnix_rpg_world_person_profile_extensions` (migration 0224) and folded as
+   `ProfileExtended` beside the profile; an author's own values win. Not yet: reactions as the member's own line and
+   the claim check, Q-182.
 3. **On the road:** wait here and waiting members, the party size setting and a launch's extra members waiting, scout, help on checks, guard with a target, one-turn fight targets,
    needs as survival's bodies, real health, wounded and healing at rest, unconscious when down. Watch and camp encounters (Q-184).
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.

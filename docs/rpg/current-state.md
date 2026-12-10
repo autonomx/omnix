@@ -547,8 +547,8 @@ Raised in review on 2026-10-26; none is a work package yet.
   (shown in words, never the number), deeds the members saw judged by their leanings (`rules/party/deeds.py`, a
   consequence step after witnessing), the turn's +6 / −10 cap, a warning before leaving, the breaking deed, the
   hireling's offer to stay unpaid, the trust history on the relation row, and leanings on profiles (the profile
-  writer, prompt version 3). Still to build in step 2: `profile_extension` for people who already have a profile,
-  reactions in the members' own words with the narrator's claims checked, and finishing a beaten person (Q-182).
+  writer, prompt version 3), with `profile_extension` asking an older or authored profile for its leanings alone
+  (migration 0224). Still to build in step 2: reactions in the members' own words with the narrator's claims checked, and finishing a beaten person (Q-182).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

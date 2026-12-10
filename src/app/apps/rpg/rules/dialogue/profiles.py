@@ -52,6 +52,7 @@ class Profile:
     sore_spots: tuple[str, ...] = ()
     favour_item: str = ""
     leanings: tuple[tuple[str, str], ...] = ()  # (leaning, "for" or "against"), at most three
+    leanings_known: bool = False  # written (even as none), so no extension asks for them (party.md, State)
     known: bool = False
 
     def trait(self, name: str) -> int:
@@ -79,7 +80,8 @@ def _profile_from(raw: Mapping[str, Any]) -> Profile:
         soft_spots=tuple(spot for spot in _texts(raw.get("soft_spots")) if spot in SPOTS),
         sore_spots=tuple(spot for spot in _texts(raw.get("sore_spots")) if spot in SPOTS
                          and spot not in _texts(raw.get("soft_spots"))),  # a spot is soft or sore, never both
-        favour_item=_s(raw.get("favour_item")), leanings=leanings_from(raw.get("leanings")), known=True)
+        favour_item=_s(raw.get("favour_item")), leanings=leanings_from(raw.get("leanings")),
+        leanings_known=isinstance(raw.get("leanings"), Mapping), known=True)
 
 
 def _first_goal(world: Mapping[str, Any], npc_id: str) -> str:
@@ -100,8 +102,13 @@ def authored_profile(simulation: Mapping[str, Any], npc_id: str) -> Mapping[str,
 
 def profile_of(simulation: Mapping[str, Any], npc_id: str) -> Profile:
     """Who ``npc_id`` is, as the rules read them: the world's own profile, else the one come into the campaign, else
-    every trait at 3 (``known`` false). A made person's want comes with their goals when it has none."""
-    raw = authored_profile(simulation, npc_id) or _d(_d(_sections.npc_profiles_of(simulation)).get(npc_id))
+    every trait at 3 (``known`` false). A made person's want comes with their goals when it has none. Fields a
+    profile was written without come from its extension in the campaign (``ProfileExtended``); the author's own
+    values always win."""
+    held = _d(_d(_sections.npc_profiles_of(simulation)).get(npc_id))
+    raw = authored_profile(simulation, npc_id) or held
+    if _d(raw.get("temperament")) and "leanings" not in raw and isinstance(held.get("leanings"), Mapping):
+        raw = {**raw, "leanings": held["leanings"]}
     profile = _profile_from(raw) if _d(raw.get("temperament")) else Profile()
     if not profile.wants:
         wanted = _first_goal(_d(_sections.world_model_of(simulation)), npc_id)
@@ -143,13 +150,54 @@ def checked_profile(raw: Mapping[str, Any], world: Mapping[str, Any], secrets: l
     return as_record(profile), ""
 
 
+EXTENDED = ("leanings",)  # the fields a profile may be extended by once it is written (party.md, State)
+
+
+def wants_extension(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether a person with a profile was written without a field the rules now read (their leanings): an older
+    profile, or an author's who set none. Asked of the writer once, as a ``profile_extension``."""
+    profile = profile_of(simulation, npc_id)
+    return profile.known and not profile.leanings_known
+
+
+def checked_extension(raw: Mapping[str, Any]) -> tuple[dict[str, Any], str]:
+    """An extension's answer as the world may keep it: leanings from the closed list, each for or against, at most
+    three (none is an answer too), or the reason it may not."""
+    if not isinstance(raw.get("leanings"), Mapping):
+        return {}, "no leanings"
+    return {"leanings": dict(leanings_from(raw.get("leanings")))}, ""
+
+
+def fold_profile_extension(document: Mapping[str, Any], payload: Mapping[str, Any]):
+    """The fields a person's profile was written without, from the world's store, into the campaign once
+    (``profile_extension``): refused for one not of the world, with no profile, or whose profile has them already
+    (an author's values always win)."""
+    from app.apps.rpg.foundation.state.changes import ProfileExtended
+    from app.apps.rpg.foundation.state.proposals import Folded, refused
+
+    simulation = _d(_sections.simulation_state_of(document))
+    npc_id = _s(payload.get("npc_id"))
+    if npc_id not in _d(_d(_sections.world_model_of(simulation)).get("npcs")) \
+            and npc_id not in _d(_sections.npc_index_of(simulation)):
+        return refused(f"no person {npc_id}")
+    if not has_profile(simulation, npc_id):
+        return refused(f"{npc_id} has no profile to extend")
+    if not wants_extension(simulation, npc_id):
+        return refused(f"{npc_id}'s profile has its leanings")
+    fields, reason = checked_extension(_d(payload.get("fields")))
+    if reason:
+        return refused(reason)
+    return Folded([ProfileExtended(npc_id=npc_id, fields=fields)])
+
+
 def as_record(profile: Profile) -> dict[str, Any]:
     """A profile as a campaign or the world's store keeps it."""
     return {key: value for key, value in {
         "bio": profile.bio, "temperament": dict(profile.temperament), "interests": list(profile.interests),
         "values": list(profile.values), "shields": list(profile.shields), "manner": profile.manner,
         "wants": profile.wants, "soft_spots": list(profile.soft_spots), "sore_spots": list(profile.sore_spots),
-        "favour_item": profile.favour_item, "leanings": dict(profile.leanings)}.items() if value}
+        "favour_item": profile.favour_item}.items() if value} | (
+            {"leanings": dict(profile.leanings)} if profile.leanings_known else {})  # none, once asked, is kept
 
 
 def in_words(profile: Profile) -> str:
@@ -199,5 +247,6 @@ def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any])
     return Folded([PersonProfiled(npc_id=npc_id, profile=profile, provenance="generated")])
 
 
-__all__ = ["LEANINGS", "LISTED_MOST", "PLAIN", "SPOTS", "STANCES", "TRAITS", "Profile", "as_record", "authored_profile",
-           "checked_profile", "fold_person_profile", "has_profile", "in_words", "leanings_from", "profile_of", "told"]
+__all__ = ["EXTENDED", "LEANINGS", "LISTED_MOST", "PLAIN", "SPOTS", "STANCES", "TRAITS", "Profile", "as_record",
+           "authored_profile", "checked_extension", "checked_profile", "fold_person_profile", "fold_profile_extension",
+           "has_profile", "in_words", "leanings_from", "profile_of", "told", "wants_extension"]

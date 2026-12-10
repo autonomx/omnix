@@ -1076,6 +1076,15 @@ class PersonProfiled(_Change):
     provenance: Literal["authored", "generated"] = "generated"
 
 
+class ProfileExtended(_Change):
+    """Fields a person's profile was written without (their leanings), from the world's store, once (party.md, State:
+    ``profile_extension``). Kept beside the profile in the campaign; an author's values always win."""
+
+    type: Literal["profile_extended"] = "profile_extended"
+    npc_id: str = Field(min_length=1)
+    fields: dict[str, Any] = Field(default_factory=dict)
+
+
 AskReason = Literal["lapsed", "void", "moot", "not_needed"]
 
 
@@ -1432,7 +1441,7 @@ StateChange = Annotated[
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | InventionAdded | AreaDetailed | SiteFound
     | RoomCleared | ItemImproved | QuestArchived | LeadNoted | LeadUsed | QuestAdded | QuestChapterAdded
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
-    | PersonProfiled | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
+    | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
     | ConversationEnded | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
     | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged

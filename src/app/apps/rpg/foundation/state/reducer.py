@@ -54,6 +54,7 @@ from .changes import (
     FactEffectsAdded,
     PersonDeepened,
     PersonProfiled,
+    ProfileExtended,
     AskMade,
     AskMet,
     AskGranted,
@@ -778,7 +779,7 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if not isinstance(person, dict) or person.get("light") is not True:
             raise ChangeRejected(f"{change.npc_id} is no light person")
         writer.set(_WORLD + ("npcs", change.npc_id), {key: value for key, value in person.items() if key != "light"})
-    elif isinstance(change, (PersonProfiled, AskMade, AskMet, AskGranted, AskClosed)):
+    elif isinstance(change, (PersonProfiled, ProfileExtended, AskMade, AskMet, AskGranted, AskClosed)):
         _people_terms(writer, change)
     elif isinstance(change, (MannerLanded, ThreatAnswered, ConversationEnded)):
         _people_mood(writer, change)
@@ -1465,6 +1466,13 @@ def _people_terms(writer: _Writer, change: Any) -> None:
         if isinstance(writer.get(_PROFILES + (change.npc_id,)), dict):
             raise ChangeRejected(f"{change.npc_id} already has a profile")
         writer.set(_PROFILES + (change.npc_id,), {**dict(change.profile), "provenance": change.provenance})
+        return
+    if isinstance(change, ProfileExtended):  # beside the profile: the author's profile stays the world's own
+        held = writer.get(_PROFILES + (change.npc_id,))
+        held = dict(held) if isinstance(held, dict) else {}
+        if set(change.fields) & set(held):
+            raise ChangeRejected(f"{change.npc_id}'s profile has {sorted(set(change.fields) & set(held))} already")
+        writer.set(_PROFILES + (change.npc_id,), {**held, **dict(change.fields)})
         return
     if isinstance(change, AskMade):
         if isinstance(writer.get(_ASKS + (change.ask_id,)), dict):

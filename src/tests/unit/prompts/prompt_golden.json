@@ -655,6 +655,10 @@
     "sha256": "a05c0e1765124a6b1feab86668def7afbf60a475bdedaf20eca695c837854b75",
     "version": "3"
   },
+  "rpg.worlds_person_profile_extension.system": {
+    "sha256": "98ab1d3107e752e3bcc385dc83141b19a75cecf69c352efcd20f75e6a2cbeefa",
+    "version": "1"
+  },
   "rpg.worlds_population.system": {
     "sha256": "aedbd405b4d79c855068e46215e3b43b6ce2b1ffb526200cf401c0b9ae919dcf",
     "version": "2"

@@ -166,9 +166,10 @@ def queue_profiles(session_id: str, document: Mapping[str, Any], revision: int) 
     keyed by who wants one, so the same wait is not asked twice a revision."""
     try:
         from app.apps.rpg.foundation.state import access as sections
-        from app.apps.rpg.genesis.worlds.person_profile_authoring import wanting
+        from app.apps.rpg.genesis.worlds.person_profile_authoring import extension_wanting, wanting
 
-        people = wanting(sections.simulation_state_of(document) or {})
+        simulation = sections.simulation_state_of(document) or {}
+        people = wanting(simulation) or extension_wanting(simulation)  # or a profile's leanings (party.md, State)
         if people:
             enqueue_game_master(session_id, revision, "profiles", key=f"{JOB_TYPE}:profiles:{session_id}:{revision}",
                                 priority=PEOPLE_PRIORITY)
@@ -268,9 +269,10 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
 
             report = people_for_arrival(request.session_id, document, request.revision)
         elif document and request.why == "profiles":
-            from app.apps.rpg.genesis.worlds.person_profile_authoring import profiles_for_present
+            from app.apps.rpg.genesis.worlds.person_profile_authoring import extensions_for_present, profiles_for_present
 
             report = profiles_for_present(request.session_id, document, request.revision)
+            report = {**report, "extensions": extensions_for_present(request.session_id, document, request.revision)}
         elif document and request.why.startswith("deepen:"):
             from app.apps.rpg.narration.game_master.deepen_call import deepen
 
