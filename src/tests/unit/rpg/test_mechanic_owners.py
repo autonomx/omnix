@@ -36,7 +36,7 @@ MECHANIC_OWNERS = {
     "equip": "app.apps.rpg.rules.interactions.items", "unequip": "app.apps.rpg.rules.interactions.items",
     "rest": "app.apps.rpg.rules.rest", "quest": "app.apps.rpg.rules.player.requests",
     "practice": "app.apps.rpg.rules.player.requests", "status": "app.apps.rpg.rules.player.requests",
-    "party": "app.apps.rpg.rules.player.requests", "order": "app.apps.rpg.rules.player.requests",
+    "party": "app.apps.rpg.rules.party.join", "order": "app.apps.rpg.rules.party.orders",
     "talk": "app.apps.rpg.rules.dialogue.plan", "fight": "app.apps.rpg.rules.combat.fight",
     "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
     "check": "app.apps.rpg.rules.checks",

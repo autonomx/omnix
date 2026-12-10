@@ -184,7 +184,7 @@ def _parse(raw: str) -> tuple[list[dict[str, Any]], str, str]:
 
 def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: list[str] | None) -> ReadingSlots:
     """The slots a reading names that the scene and the rules can take; each other one is dropped."""
-    from app.apps.rpg.rules.player.requests import ORDERS
+    from app.apps.rpg.rules.party.orders import ORDERS
 
     kept: dict[str, Any] = {}
     raw = {**raw, **({"status": [topic for topic in _l(raw.get("status")) if topic in STATUS_TOPICS]}
@@ -290,7 +290,7 @@ def decide(readings: list[IntentCandidate]) -> ModelReading:
 def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) -> ModelReading:
     """The intent call's reading of ``text`` in ``scene``; no reading without a model, or past its time."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.rules.player.requests import ORDERS
+    from app.apps.rpg.rules.party.orders import ORDERS
 
     gateway = build_app_llm_gateway()
     if gateway is None:

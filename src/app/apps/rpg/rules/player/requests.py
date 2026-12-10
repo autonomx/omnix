@@ -1,5 +1,5 @@
-"""What the hero asks of themselves and their party (RQ-2.5): taking on a quest, practising a skill, asking where
-they stand, and who travels with them.
+"""What the hero asks of themselves (RQ-2.5): taking on a quest, practising a skill and asking where they stand. Who
+travels with them is the party's (``rules/party/``).
 
 Pure rules: they read the campaign and say what happens as changes, and the facts to tell.
 """
@@ -10,9 +10,6 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    CompanionJoined,
-    CompanionLeft,
-    CompanionOrdered,
     QUEST_ENDED,
     QuestArchived,
     QuestStatusChanged,
@@ -22,10 +19,6 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
-PARTY_SIZE = 3
-# A companion's standing orders (EV-9: the reading names one), and how the hero's line says it.
-ORDERS = {"watch": "keep watch", "guard": "stand guard", "stay": "wait here", "follow": "follow", "scout": "scout ahead",
-          "flank": "flank the foe"}
 
 
 @dataclass(frozen=True)
@@ -235,50 +228,4 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
     return RequestOutcome(lines=lines, minutes=0)
 
 
-def _companions(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(row) for row in _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))]
-
-
-def _person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
-    world = _d(_sections.world_model_of(simulation))
-    return {**_d(_d(world.get("npcs")).get(npc_id)), **_d(_d(_sections.npc_index_of(simulation)).get(npc_id))}
-
-
-def join(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    person = _person(simulation, npc_id)
-    name = _s(person.get("name")) or npc_id
-    present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
-    companions = _companions(simulation)
-    if any(row.get("npc_id") == npc_id for row in companions):
-        return RequestOutcome(lines=[f"{name} already travels with you."], refused=True, minutes=0)
-    if npc_id not in present:
-        return RequestOutcome(lines=[f"{name} is not here to ask."], refused=True, minutes=0)
-    if len(companions) >= PARTY_SIZE:
-        return RequestOutcome(lines=[f"Your party is full; {name} cannot join it."], refused=True, minutes=0)
-    return RequestOutcome([CompanionJoined(npc_id=npc_id, name=name, role=_s(person.get("role")) or "companion")],
-                          [f"{name} joins your party."])
-
-
-def leave(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    companion = next((row for row in _companions(simulation) if row.get("npc_id") == npc_id), None)
-    name = _s(_person(simulation, npc_id).get("name")) or npc_id
-    if companion is None:
-        return RequestOutcome(lines=[f"{name} is not in your party."], refused=True, minutes=0)
-    return RequestOutcome([CompanionLeft(npc_id=npc_id)], [f"{_s(companion.get('name')) or name} leaves your party."])
-
-
-def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "") -> RequestOutcome | None:
-    """A standing order to a companion, one of ``ORDERS`` (unnamed or unknown: follow); ``None`` when the person
-    spoken to is not one (then it is talk)."""
-    companion = next((row for row in _companions(simulation) if row.get("npc_id") == npc_id), None)
-    if companion is None:
-        return None
-    stance = stance if stance in ORDERS else "follow"
-    words = ORDERS[stance]
-    name = _s(companion.get("name")) or npc_id
-    return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=words, stance=stance)],
-                          [f"{name} will {words}." if stance != "follow" else f"{name} follows your lead."], minutes=0)
-
-
-__all__ = ["MAX_ACTIVE_STORIES", "ORDERS", "RequestOutcome", "accept_quest", "join", "leave", "manage_quest", "order",
-           "practise", "status"]
+__all__ = ["MAX_ACTIVE_STORIES", "RequestOutcome", "accept_quest", "manage_quest", "practise", "status"]

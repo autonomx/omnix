@@ -71,7 +71,7 @@ class ReadingSlots(BaseModel):
     tomorrow: bool = False  # that hour tomorrow, whatever the hour now
     rest: RestKind | None = None
     status: tuple[StatusTopic, ...] = ()
-    order: str = ""  # a companion's order, one of ``rules/player/requests.ORDERS``
+    order: str = ""  # a companion's order, one of ``rules/party/orders.ORDERS``
     parting: bool = False  # a party reading that parts ways with the companion
     choice: str = ""  # growth (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>", "install:<augment>",
     # "remove:<augment>" or "respec"
