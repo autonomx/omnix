@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 BUNDLE_FILENAME = "aurelia-echoes-beyond-the-gate.omnix-world.zip"
-SOURCE_BUNDLE_SHA256 = "bbac6a0d6fc3a0eb8b989b0ae33f06c511d4e5933dccbc4f98082be672d084b8"
+SOURCE_BUNDLE_SHA256 = "c0ef43ca25546155d24963ad6987c6df0645922ad245a2dd7d8a475a9a09eab0"
 WORLD_ID = "world:aurelia-echoes-beyond-the-gate"
 FIXED_ZIP_TIME = (2026, 7, 17, 9, 30, 0)
 ARTWORK: dict[str, tuple[str, dict[str, str]]] = {

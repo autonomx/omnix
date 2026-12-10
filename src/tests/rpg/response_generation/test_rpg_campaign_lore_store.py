@@ -202,6 +202,20 @@ def test_structured_published_canon_becomes_player_safe_lore_pages() -> None:
     ).casefold()
 
 
+def test_a_persons_page_leaves_out_who_they_are_inside_and_the_partys_bookkeeping() -> None:
+    """party.md, 2 and 7: leanings are never told by name, temperament never by number (Q-134)."""
+    bible = project_published_canon(
+        {"characters": [{"id": "npc:guide", "name": "The Guide", "role": "guide", "biography": "Walks the grove.",
+                         "profile": {"bio": "Raised by wardens.", "temperament": {"warmth": 5},
+                                     "leanings": {"mercy": "for"}},
+                         "recruitable": "story", "personal_story": "quest:the-wardens-last-patrol"}]},
+        campaign_id="campaign:published", canon_revision=1)
+    [page] = [row for row in bible["documents"] if row["topic_id"] == "characters"]
+    assert "Walks the grove." in page["full_text"]
+    for hidden in ("Leanings", "Mercy", "Warmth", "Temperament", "Recruitable", "Personal Story", "wardens-last-patrol"):
+        assert hidden not in page["full_text"]
+
+
 def test_page_regeneration_uses_direction_and_commits_a_new_revision(monkeypatch) -> None:
     document = {
         "document_id": "lore:cosmology",
