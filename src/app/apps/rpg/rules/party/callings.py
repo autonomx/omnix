@@ -30,6 +30,12 @@ HELPS: dict[str, frozenset[str]] = {
     "scholar": frozenset({"recall_lore"}),
 }
 SCOUT_SEARCH = 1  # a member scouting ahead adds this to the hero's search (party.md, 3)
+# percent: a member on watch sees what comes at the camp (Q-184), by calling, else ``WATCH_ELSE``
+WATCH_NOTICE = {"scout": 80, "guard": 80}
+WATCH_ELSE = 50
+# percent: a member scouting ahead spots what waits on the road before it starts, by calling, else ``SCOUT_ELSE``
+SCOUT_AHEAD = {"scout": 70, "guide": 70}
+SCOUT_ELSE = 40
 
 
 def calling(row: Mapping[str, Any]) -> str:
@@ -58,4 +64,39 @@ def help_terms(simulation: Mapping[str, Any], kind: str, target_id: str = "") ->
     return terms
 
 
-__all__ = ["CALLINGS", "HELPS", "SCOUT_SEARCH", "calling", "help_terms"]
+def _on(simulation: Mapping[str, Any], stance: str) -> dict[str, Any] | None:
+    from app.apps.rpg.rules.party.members import active_members
+
+    return next((row for row in active_members(simulation) if _s(row.get("stance")) == stance
+                 and int(row.get("hp") or 0) > 0), None)
+
+
+def watch_notices(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[str, bool]:
+    """Whether the member keeping watch sees what comes at the camp (Q-184): a seeded roll named ``watch_notice``
+    against their calling. Their name and the outcome; ("", False) with no one on watch (the party is asleep)."""
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+
+    watcher = _on(simulation, "watch")
+    if watcher is None:
+        return "", False
+    chance = WATCH_NOTICE.get(calling(watcher), WATCH_ELSE)
+    return (_s(watcher.get("name")) or _s(watcher.get("npc_id")),
+            deterministic_roll(f"watch_notice|{_s(watcher.get('npc_id'))}|{turn_key}", 1, 100) <= chance)
+
+
+def scout_spots(simulation: Mapping[str, Any], *, turn_key: str) -> str:
+    """The name of the member scouting ahead who spots what waits on the road before it starts (party.md, 3): a
+    seeded roll named ``scout_ahead`` against their calling; "" when none is scouting, or they miss it."""
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+
+    scout = _on(simulation, "scout")
+    if scout is None:
+        return ""
+    chance = SCOUT_AHEAD.get(calling(scout), SCOUT_ELSE)
+    if deterministic_roll(f"scout_ahead|{_s(scout.get('npc_id'))}|{turn_key}", 1, 100) > chance:
+        return ""
+    return _s(scout.get("name")) or _s(scout.get("npc_id"))
+
+
+__all__ = ["CALLINGS", "HELPS", "SCOUT_AHEAD", "SCOUT_ELSE", "SCOUT_SEARCH", "WATCH_ELSE", "WATCH_NOTICE", "calling",
+           "help_terms", "scout_spots", "watch_notices"]

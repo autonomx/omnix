@@ -294,7 +294,7 @@ def _stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, An
 
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
            left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
-           allies: tuple[dict[str, Any], ...] = (), toll: int = 0) -> dict[str, Any]:
+           allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
     left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
@@ -323,7 +323,9 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     _stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
     order = build_initiative_order(encounter_id=encounter_id, participants=participants)
-    if _s(enemy.get("behaviour")) == "ambushes":  # it strikes first in the first round
+    if surprised:  # the party caught asleep (Q-184): the foes strike first in the first round
+        order.sort(key=lambda row: _s(participants.get(_s(_d(row).get("actor_id")), {}).get("side")) != "enemy")
+    elif _s(enemy.get("behaviour")) == "ambushes":  # it strikes first in the first round
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
     elif confronted:  # it has not struck: the hero chooses first (fight, break away, slip past, talk)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != "player")
@@ -757,7 +759,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           cover: int = 0, ability: FightEffect | None = None, ability_name: str = "",
           parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
-          toll: int = 0, started_by_them: bool = False, fine: bool = False) -> FightTurn | None:
+          toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False
+          ) -> FightTurn | None:
     """One turn of a fight; ``None`` when the target is neither a creature the world knows nor a person present
     (the older path's).
 
@@ -789,9 +792,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if not fighting and action == "pay":
         return FightTurn([], ["No one here asks a toll."], refused=True, minutes=0)
     if not fighting and band:  # a wayside encounter's band, with those beside the hero (encounters.md)
-        combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront",
+        combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront" and not surprised,
                         others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
-                        toll=toll, left=_d(existing.get("left")))
+                        toll=toll, left=_d(existing.get("left")), surprised=surprised)
         if fine and toll > 0:
             combat["fine"] = True  # the watch's fine, not a band's toll
         report["reason"] = "combat_started"

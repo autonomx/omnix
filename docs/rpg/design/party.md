@@ -449,10 +449,16 @@ two or more. It shows on the dice (dice.md) as a named bonus ("+1 Ines").
 - **Joining late:** a member joins at the hero's level less one and gets **every pick they've already earned** at
   once. Someone joining a level-9 hero joins at 8 with the picks for levels 3, 5 and 7. The recruit card offers the
   choices, with Let them choose. A member is never weaker for joining late, and never left with a half-built path.
-- **Gear** (Q-167): the hero can hand a member a weapon, armour and one trinket. The store already exists: a member's
+- **Gear** (Q-167): the hero can hand a member a weapon, armour and one trinket (a ring or an amulet, in
+  gear-and-items.md's kinds; its `curio` is something else). The store already exists: a member's
   `inventory.{items,equipment}` on their row, which `equipment_runtime` reads. There is no new `equipment` field.
   - **Handing over** is `CompanionEquipped` (the pack item moves to the member's equipment), not `ItemRemoved(to_npc)`.
     It is not a gift: no gift memory, and no gift bond.
+  - **The items are gear-and-items.md's instances.** A handed-over item keeps its id and snapshot. Where
+    `CompanionEquipped` merges it into a member's rows by id, the reducer checks the fingerprints, as every placement
+    does (gear-and-items.md section 3).
+  - **Read at the member's level.** A member's gear grows into its strength by the member's own level, not the hero's,
+    from the item's progression table.
   - **The fight reads it.** Today the weapon's numbers come through, but armour comes from the calling (`fight.py`).
     The fight reads a member's equipped armour, as it does the hero's. This is new work for the fight's owner.
   - **Each item keeps an owner** (new: an `owner` mark on the member's item rows, `hero` or the member's id). An item
@@ -954,6 +960,21 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    −1 and loses 1 bond each day (`party_upkeep`, `going_without`); a member waiting elsewhere is fed and rested
    where they wait at each day's start. They say so when it changes ("Dace is hungry and weary.", `members_said`),
    and the party card shows the words, never numbers.
+   **Part five built** (step 3 complete): **keep watch** with camp encounters (Q-184). A camp turn in the wild
+   (never in a settlement or a site's rooms) may be come upon after half the night (`resolution._camp_attacked`):
+   one of the region's hostile wayside cards (`wayside.camp_due`), at half the road's hostile chance by the new
+   `camp_encounters` setting (a danger row, on `_NEVER_SPARED`, fewer and more in the story and harsh presets).
+   The half night gives its share of the rest. A member on watch rolls `watch_notice` (`callings.watch_notices`: a
+   scout or a guard 80%, anyone else 50%): seen, the party is up and ready and the hero chooses first; else the band
+   falls on them asleep and strikes first (`fight(surprised=True)`). A camp's band asks no toll. Only camps turned
+   into rest turns are rolled; a journey's own camps on the road are not (a later step). With no order menu yet,
+   "keep watch" is still taken when camp encounters are off. **Scouting ahead** (`rules/party/scouting.py`): where a
+   journey would meet a road's creature or a wayside card, a member scouting ahead rolls `scout_ahead` (a scout or a
+   guide 70%, anyone else 40%). Spotted, it waits there (`EncounterSpotted` on the party: what, where, the road's
+   minutes, where the journey set out). The hero may go on (the `wayside` reading `go_on`, or any journey on except
+   back where they set out) and it starts as it would have; go around it (`go_around`, prompt version 14: a quarter
+   of the road's time more, at least 10 minutes); or wait, and after an hour there it moves on (`scouting.moved_on`,
+   a consequence step). The suggestions offer the three.
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:

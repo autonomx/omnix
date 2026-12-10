@@ -47,6 +47,7 @@ from .changes import (
     EffectGained,
     Foraged,
     MaximumsChanged,
+    EncounterSpotted,
     MemberNeedsChanged,
     NeedsChanged,
     NeedsSet,
@@ -675,6 +676,15 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         for need in ("hunger", "thirst", "fatigue"):
             survival[need] = max(0, min(NEED_MOST, int(survival.get(need) or 0) + getattr(change, need)))
         writer.set(("simulation_state", "survival"), survival)
+    elif isinstance(change, EncounterSpotted):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        if change.place:
+            party["spotted"] = {"place": change.place, "foe": change.foe, "card_id": change.card_id,
+                                "what": change.what, "minutes": change.minutes, "at": change.at,
+                                "came_from": change.came_from}
+        else:
+            party.pop("spotted", None)
+        writer.set(_PLAYER + ("party_state",), party)
     elif isinstance(change, MemberNeedsChanged):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]

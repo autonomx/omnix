@@ -368,6 +368,21 @@ class CompanionOrdered(_Change):
     target: str = ""
 
 
+class EncounterSpotted(_Change):
+    """What a member scouting ahead spotted waiting where the hero has come (party.md, 3), before it started: a road
+    creature (``foe``) or a wayside card (``card_id``), named ``what``, seen at the campaign minute ``at`` after a road
+    of ``minutes``. An empty ``place`` clears it (met, gone around, or moved on)."""
+
+    type: Literal["encounter_spotted"] = "encounter_spotted"
+    place: str = ""
+    foe: str = ""
+    card_id: str = ""
+    what: str = ""
+    minutes: int = Field(default=0, ge=0)
+    at: int = Field(default=0, ge=0)
+    came_from: str = ""  # where the journey set out: going back there leaves it behind
+
+
 class CompanionReturned(_Change):
     """A member who was waiting comes with the hero again (party.md, 3), within the active ``limit`` the rule read."""
 
@@ -1485,7 +1500,7 @@ StateChange = Annotated[
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
-    | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged
+    | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

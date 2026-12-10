@@ -157,6 +157,8 @@ def test_each_slot_is_kept_only_when_the_scene_and_the_rules_can_take_it() -> No
     [handed] = valid_readings([{"family": "give", "target_id": "item:rope", "second_target_id": "creature:archer",
                                 "confidence": 0.9}], fighting)
     assert handed.second_target_id is None  # a thing is given to a person, never a foe
+    [around] = valid_readings([{"family": "wayside", "confidence": 0.9, "slots": {"wayside": "go_around"}}], scene)
+    assert around.slots.wayside == "go_around"  # around what a scout spotted ahead (party.md, 3)
     [choice] = valid_readings([{"family": "grow", "confidence": 0.9, "slots": {"choice": "attribute:luck"}}], scene,
                               choices=["attribute:strength"])
     assert choice.slots.choice == ""

@@ -109,6 +109,14 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     to try or leave, or travellers to leave to their road."""
     from app.apps.rpg.rules import wayside
 
+    from app.apps.rpg.rules.party.scouting import spotted
+
+    seen = spotted(simulation)
+    if seen:  # what a scout spotted ahead (party.md, 3): meet it, go around it, or wait for it to move on
+        what = _s(seen.get("what")) or "it"
+        return [card("Go on", f"I go on and meet {what}.", "wayside", wayside="go_on"),
+                card("Go around", f"I go around {what} by a longer way.", "wayside", wayside="go_around"),
+                card("Wait for it to move on", "I wait an hour for it to move on.", "wait", wait_minutes=60)]
     encounter = wayside.encounter_of(simulation)
     if not encounter or _s(encounter.get("place")) != routines.hero_location(simulation):
         return []

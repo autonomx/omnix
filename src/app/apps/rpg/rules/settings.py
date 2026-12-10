@@ -84,6 +84,10 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("road_encounters", "danger", "Hostile encounters",
             "How often a dangerous region's creatures, or a hostile band, bar your way in the wild.",
             _FREQUENCY),
+    # Q-184 (party.md, 3): a camp in the wild come upon in the night; a companion on watch may see it coming.
+    Setting("camp_encounters", "danger", "Camp encounters",
+            "How often something comes at your camp in the wild at night. A companion keeping watch may see it "
+            "coming.", _FREQUENCY),
     Setting("others_fights", "danger", "Others' fights",
             "How often you come on others fighting in the wild (a caravan set upon), to join or to stand aside.",
             _FREQUENCY),
@@ -136,8 +140,10 @@ EVENTS_PER_DAY = {"quiet": 1, "standard": 3, "busy": 5}
 
 # The New Game wizard's choices as the settings they start a campaign with (Q-48); a choice not named keeps Normal.
 _DIFFICULTY = {"story": {"hunger": "slow", "thirst": "slow", "fatigue": "slow", "road_encounters": "fewer",
+                         "camp_encounters": "fewer",
                          "others_fights": "fewer", "checks": "easy"},
                "harsh": {"hunger": "fast", "thirst": "fast", "fatigue": "fast", "road_encounters": "more",
+                         "camp_encounters": "more",
                          "others_fights": "more", "checks": "hard", "going_without": "harsh"}}  # Q-81: the rest start at Mild
 _ECONOMY = {"relaxed": {"prices": "low"}, "strict": {"prices": "high"}}
 _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "deadly"}}
@@ -277,7 +283,7 @@ def _held_short(simulation: Mapping[str, Any], changed: list[StateChange]) -> li
     return [BodyClocked(deprived=held, recovering=dict(body["recovering"]), awake_minutes=int(body["awake_minutes"]))]
 
 
-_NEVER_SPARED = frozenset({"going_without", "food_days", "water_days"})
+_NEVER_SPARED = frozenset({"going_without", "food_days", "water_days", "camp_encounters"})
 
 
 def _amount(setting: Setting, value: str) -> int:

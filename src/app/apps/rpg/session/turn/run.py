@@ -148,6 +148,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
+    from app.apps.rpg.rules.party.scouting import moved_on
     from app.apps.rpg.rules.party.waiting import overflow
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
@@ -170,6 +171,8 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: let_go(simulation, applied),
                  # a party size lowered below those travelling: the last to join wait here (party.md, 3)
                  lambda simulation: overflow(simulation, applied),
+                 # what a scout spotted on the road moves on while the hero waits, or is left behind (party.md, 3)
+                 lambda simulation: moved_on(simulation, applied),
                  # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
                  # so a step that wants a companion sees them (party.md, 1)
                  lambda simulation: recruits_met(simulation, applied),

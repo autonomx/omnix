@@ -86,8 +86,9 @@ class ReadingSlots(BaseModel):
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil"] = ""
     # What the hero does about an encounter on the road (encounters.md): pays a band's toll, helps a side or someone in
-    # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way.
-    wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on"] = ""
+    # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way; or goes around what
+    # a scout spotted ahead (party.md, 3).
+    wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on", "go_around"] = ""
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

@@ -64,7 +64,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
                       "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
                       "app.apps.rpg.rules.combat.yielded",  # those who yielded, let go (party.md, 2, Q-182)
-                      "app.apps.rpg.rules.party.waiting")  # a lowered party size: the last to join wait (party.md, 3)
+                      "app.apps.rpg.rules.party.waiting",  # a lowered party size: the last to join wait (party.md, 3)
+                      "app.apps.rpg.rules.party.scouting")  # what a scout spotted moves on (party.md, 3)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -243,6 +244,7 @@ def _examples(doc: dict) -> list:
         (c.PartyReacted(npc_id=npc, deed="toll", approves=True), joined),
         (c.PersonFinished(npc_id=npc, name="Elyra"), doc), (c.YieldedSettled(npc_id=npc, finished=True), doc),
         (c.MemberNeedsChanged(npc_id=npc, hunger=5, fatigue=-3), joined),
+        (c.EncounterSpotted(place="loc:road", foe="creature:wolf", what="Grey Wolf", minutes=60, at=600), doc),
         (c.CompanionReturned(npc_id=npc, limit=3),
          reduce(joined, [c.CompanionOrdered(npc_id=npc, order="wait here", stance="stay", waiting_at=here)])[0]),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),
