@@ -1388,9 +1388,10 @@ Q-46 to Q-48).
      there (3 copper)").
    - **The narrator's market claims** (Q-14): outside a person's lines, a sentence naming a good the market trades
      and calling it scarce when it is not short, or plentiful when it is, fails the narration check
-     (`unsupported_market_claim`). Each clause is read on its own ("timber is cheap, but cloth is scarce"). Words
-     that could mean the hero's own needs ("running low", "plenty") count only in a sentence about the market (its
-     stalls, prices, sellers, the town), and a good named as someone's own ("your food") is not the market's.
+     (`unsupported_market_claim`). Each clause is read on its own ("timber is cheap, but cloth is scarce", "timber
+     is cheap, cloth scarce"). Words that could mean the hero's own needs ("running low", "plenty") count only next
+     to the good ("short of cloth", "grain is running low") in a sentence about the market (its stalls, prices,
+     sellers), and a good named as someone's own ("your food", "your pack's food") is not the market's.
    - Where it differs from the text above:
      - seasons swing gently (above), and no stores or granaries carry a harvest over;
      - a shortage quest is offered only in the short market itself, not on the hero's known roads;
@@ -1414,8 +1415,9 @@ Q-46 to Q-48).
      (`household_of_person`), at most a quarter of its coin and five quest rewards at the hero's level, one loan at
      a time, never again after a debt left unpaid. A borrowed amount is due in 28 days.
    - **Asking, not assuming:** the hero names what they borrow (the lender says how much they would lend), and whom
-     they borrow from or repay when more than one could be meant. An amount named but not read as coin ("some
-     coins") is asked again, never read as nothing or everything. Repaying with no amount repays the whole debt.
+     they borrow from or repay when more than one could be meant: repaying, the lender here when one is, else the
+     debt due soonest. An amount named but not read as coin ("some coins") is asked again, never read as nothing or
+     everything. Repaying with no amount, or "in full", repays the whole debt.
    - **Interest** is added each whole week exactly: its thousandths are kept as the loan's remainder and its whole
      coins added to what is owed (section 4).
    - **Late** (`credit_turn`, a consequence step), each step told once:
@@ -1440,7 +1442,8 @@ Q-46 to Q-48).
        0.5% of its price a week, paid from the purse to the treasury by `property_turn`. Four weeks unpaid and the
        council takes it. Sold back, it fetches 80% of its price, as far as the households can pay.
      - Selling names the holding (`sell_room`, `sell_house`, `sell_stall`, `sell_workshop`); a plain `sell` with
-       more than one holding here asks which. A night's bed is still bought from the innkeeper (`buy`), not rented.
+       more than one holding here asks which. A target that is a person ("sell my stall to Bren") does not narrow
+       it. A night's bed is still bought from the innkeeper (`buy`), not rented.
      - A room or house is where the hero sleeps without paying (`rest.py`) and keeps things (`store` and `fetch`:
        items lie at the holding, as on a floor of its own). Things left there are fetched even after the rent runs
        out or the house is sold or taken. A place given up and taken again, even the same day, is a new holding.
@@ -1453,7 +1456,8 @@ Q-46 to Q-48).
        opened with stock, and its upkeep to the treasury; what its coin can't cover is carried (`wage_owed`,
        `upkeep_owed` on its record) and paid first from later takings;
      - what it owes past its coin, its owner covers from the purse each turn (`property_turn`); four weeks of its
-       upkeep left uncovered and the council takes it, as a house;
+       upkeep left uncovered (a hand's wage owed never loses it) and the council takes it, with its stock and
+       takings: its coin pays what it owes, and the treasury owns it from then on, selling off its stock;
      - its takings are drawn only past what it owes;
      - the hero draws its takings and is told what it sold since the last draw (Q-234);
      - sold, what it owes is settled from its takings, then from the purse; its stock goes to the market's
@@ -1486,7 +1490,7 @@ Q-46 to Q-48).
      - prices scale with the market's wage, not its size and class, and the only charges are upkeep and the sales
        tax;
      - stakes are in sellers only, not caravans.
-   - Known limits, after three rounds of code review:
+   - Known limits, after four rounds of code review:
      - cashing one of two stakes in the same seller at a loss leaves the other's high-water mark where it was, so
        the other reads the drop's recovery as gain (a change type that moves another stake's mark would fix it);
      - marks recorded before review round 2 counted the stakes' capital (only campaigns made on this branch);

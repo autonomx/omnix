@@ -503,11 +503,24 @@ def test_an_amount_not_read_asks_and_two_lenders_ask_whom() -> None:
     loan = {"lender_id": "", "borrower": B.HERO, "borrower_id": "", "principal": 10, "owed": 10, "remainder_k": 0,
             "rate_k": 0, "start": 1, "due": 29, "weeks": 0, "state": "open", "told": "", "market": _market(doc)}
     households = B.households_of(_market(doc))
+    doc = _given(doc, 50)
     doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:a", record={**loan, "lender": households, "lender_id": "npc:lender"}),
                           c.LoanChanged(loan_id="loan:b", record={**loan, "lender": households, "lender_id": "npc:other"})])
-    asked = credit.act(doc["simulation_state"], "repay")
+    here = credit.act(doc["simulation_state"], "repay", money="in full")  # the lender here, the whole debt
+    assert not here.refused and {ch.loan_id for ch in here.changes if ch.type == "loan_changed"} == {"loan:a"}
+    assert next(ch for ch in here.changes if ch.type == "loan_changed").record["state"] == "repaid"
+    doc = _with_person(doc, "npc:other", "Bertil", "moneylender")
+    asked = credit.act(doc["simulation_state"], "repay")  # both here: whom?
     assert asked.refused and asked.lines[0].startswith("Repay whom")
     assert not credit.act(doc["simulation_state"], "repay", target_id="npc:lender").refused
+    doc["simulation_state"]["present_npc_state"]["present_npc_ids"] = []  # neither here: the debt due soonest
+    for npc in ("npc:lender", "npc:other"):
+        doc["simulation_state"]["world_model"]["npcs"][npc]["location_id"] = "location:aurelia:elsewhere"
+    assert credit.lenders_here(doc["simulation_state"]) == []
+    doc, _ = reduce(doc, [c.LoanChanged(loan_id="loan:b", record={**loan, "lender": households, "lender_id": "npc:other",
+                                                                  "due": 20})])
+    away = credit.act(doc["simulation_state"], "repay")
+    assert not away.refused and {ch.loan_id for ch in away.changes if ch.type == "loan_changed"} == {"loan:b"}
 
 
 def test_selling_with_a_house_and_a_stall_asks_which_and_sell_stall_sells_the_stall() -> None:
@@ -519,7 +532,8 @@ def test_selling_with_a_house_and_a_stall_asks_which_and_sell_stall_sells_the_st
     doc, _ = reduce(doc, holdings.act(doc["simulation_state"], "buy_stall").changes)
     asked = holdings.act(doc["simulation_state"], "sell")
     assert asked.refused and asked.lines[0].startswith("Which") and not asked.changes
-    sold = holdings.act(doc["simulation_state"], "sell_stall")
+    assert holdings.act(doc["simulation_state"], "sell", target_id="workshop").refused  # none held: not another
+    sold = holdings.act(doc["simulation_state"], "sell_stall", target_id="npc:lender")  # "sell my stall to Orsolya"
     assert not sold.refused
     doc, _ = reduce(doc, sold.changes)
     states = {row["kind"]: row["state"] for row in holdings.holdings(doc["simulation_state"]).values()}
@@ -547,11 +561,24 @@ def test_the_owner_covers_what_a_stall_owes_and_four_weeks_uncovered_the_council
     assert _balanced(doc)
     upkeep_day = quotes.profile(market_trade.model_of(doc["simulation_state"]),
                                 market_trade.book_of(doc["simulation_state"]), business)["upkeep_day"]
-    doc, key, business = _owing_stall(_on_day(_at(), 1), 0, F.ARREARS_WEEKS * F.WEEK * max(1, upkeep_day))
-    doc = _spend_all(doc)
+    threshold = F.ARREARS_WEEKS * F.WEEK * max(1, upkeep_day)
+    # a hand's wage owed, however much, loses nothing: only upkeep four weeks unpaid does
+    doc, key, business = _owing_stall(_on_day(_at(), 1), 10 * threshold, threshold - 1)
+    made, said = holdings.property_turn(_spend_all(doc)["simulation_state"])
+    assert not any(change.type == "holding_changed" for change in made)
+    doc, key, business = _owing_stall(_on_day(_at(), 1), 2, threshold + 1)
+    doc = _given(_spend_all(doc), 3)
+    doc = reduce(doc, [c.PurseChanged(delta_copper=-3, reason="spent", counterparty=business)])[0]  # 3 in its till
     made, said = holdings.property_turn(doc["simulation_state"])
+    assert not any(change.type == "purse_changed" for change in made)  # nothing put into a stall being taken
+    transfers = [t for change in made if change.type == "market_goods_moved" for t in change.transfers]
+    assert [(t["to"], t["amount"]) for t in transfers] == [(B.households_of(_market(doc)), 2),
+                                                          (B.treasury_of(_market(doc)), 1)]
     doc, _ = reduce(doc, made)
     assert "council takes" in said[-1] and holdings.holdings(doc["simulation_state"])[key]["state"] == "seized"
+    profile = quotes.profile(market_trade.model_of(doc["simulation_state"]), market_trade.book_of(doc["simulation_state"]),
+                             business)
+    assert profile["owner"] == B.treasury_of(_market(doc)) and profile["closed"] and _balanced(doc)
 
 
 def test_a_stall_sold_settles_what_it_owes_from_its_takings_then_the_purse() -> None:

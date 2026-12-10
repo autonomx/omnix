@@ -201,16 +201,43 @@ def market_words(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
             "steady": sorted({word for group in traded - short - over for word in words(group)})}
 
 
-# Words that speak of a market wherever they stand, and words that do so only in a sentence about the market (its
-# stalls, prices, sellers, the place): "your food is running low" and "in want of sleep" claim nothing of the market.
+# Words that speak of a market wherever they stand, and words that do so only of the good they stand next to, in a
+# sentence about the market (its stalls, prices, sellers): "you are running low on food" and "plenty to say about the
+# bread" claim nothing of the market.
 _SCARCE = re.compile(r"\b(scarce|shortage|hard to (?:find|come by)|sold out|none to be had|in short supply)\b", re.I)
-_SCARCE_THERE = re.compile(r"\b(short of|running (?:low|out|short)|want of)\b", re.I)
 _PLENTY = re.compile(r"\b(a glut|cheap)\b", re.I)
-_PLENTY_THERE = re.compile(r"\b(plenty|plentiful|abundant|abundance|piled high|overflowing)\b", re.I)
+_BEFORE = r"(?:[\w']+\s+){0,2}"  # a word or two between ("short of good dry timber")
+_SCARCE_THERE = (r"\b(?:short of|want of|running (?:low|out|short) (?:on|of))\s+" + _BEFORE + "{good}\\b",
+                 r"\b{good}\s+(?:is|are|was|were)\s+running (?:low|out|short)\b")
+_PLENTY_THERE = (r"\b(?:plenty of|abundance of|overflowing with|piled high with)\s+" + _BEFORE + "{good}\\b",
+                 r"\b{good}\s+(?:is|are|was|were)\s+(?:plentiful|abundant|piled high|overflowing)\b")
 _MARKET = re.compile(r"\b(markets?|stalls?|prices?|sellers?|merchants?|traders?|shops?|shopkeepers?|for sale|to buy|"
-                     r"to be had|in town|the town|this town|the city|the village|here)\b", re.I)
-_OWNED = r"\b(?:your|my|his|her|their|our|its)\s+(?:\w+\s+)?"
+                     r"to be had)\b", re.I)
+_OWNED = r"\b(?:your|my|his|her|their|our|its)\s+(?:[\w']+\s+)?"
 _CLAUSE = re.compile(r";|,?\s+\b(?:but|while|whereas|though|although|yet)\b", re.I)  # where one claim gives way
+
+
+def _says(patterns: tuple[str, str], good: str, text: str) -> bool:
+    return any(re.search(pattern.replace("{good}", re.escape(good)), text) for pattern in patterns)
+
+
+def _clauses(sentence: str, known: set[str]) -> list[str]:
+    """``sentence``'s clauses: split where one claim gives way, and at a comma that a good not yet named follows
+    ("timber is cheap, cloth scarce")."""
+    out: list[str] = []
+    for part in _CLAUSE.split(sentence):
+        pieces = part.split(",")
+        current = pieces[0]
+        for piece in pieces[1:]:
+            names = {word for word in known if word and re.search(rf"\b{re.escape(word)}\b", piece)}
+            said = {word for word in known if word and re.search(rf"\b{re.escape(word)}\b", current)}
+            if names - said and said:
+                out.append(current)
+                current = piece
+            else:
+                current += "," + piece
+        out.append(current)
+    return out
 
 
 def wrong_claims(text: str, words: Mapping[str, Any]) -> list[str]:
@@ -221,15 +248,17 @@ def wrong_claims(text: str, words: Mapping[str, Any]) -> list[str]:
     wrong = []
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         market = bool(_MARKET.search(sentence.casefold()))  # the sentence sets the scene for each of its clauses
-        for lowered in _CLAUSE.split(sentence.casefold()):  # "timber is cheap, but cloth is scarce": two claims
-            scarce = bool(_SCARCE.search(lowered) or market and _SCARCE_THERE.search(lowered))
-            plenty = bool(_PLENTY.search(lowered) or market and _PLENTY_THERE.search(lowered))
-            if not scarce and not plenty:
-                continue
-            # a good named only as someone's own ("your food") is not the market's
-            named = sorted(word for word in known if word and re.search(
-                rf"\b{re.escape(word)}\b", re.sub(rf"{_OWNED}{re.escape(word)}\b", "", lowered)))
-            for word in named:
+        for lowered in _clauses(sentence.casefold(), known):  # "timber is cheap, but cloth is scarce": two claims
+            scarce_any, plenty_any = bool(_SCARCE.search(lowered)), bool(_PLENTY.search(lowered))
+            # a good named only as someone's own ("your food", "your pack's food") is not the market's
+            for word in sorted(known):
+                if not word:
+                    continue
+                rest = re.sub(rf"{_OWNED}{re.escape(word)}\b", "", lowered)
+                if not re.search(rf"\b{re.escape(word)}\b", rest):
+                    continue
+                scarce = scarce_any or market and _says(_SCARCE_THERE, word, rest)
+                plenty = plenty_any or market and _says(_PLENTY_THERE, word, rest)
                 if scarce and word not in short:
                     wrong.append(f"{word} is not short here")
                 elif plenty and not scarce and word in short:

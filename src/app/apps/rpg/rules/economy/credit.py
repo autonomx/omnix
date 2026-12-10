@@ -116,6 +116,9 @@ def owed_now(row: Mapping[str, Any], today: int) -> tuple[int, int, int]:
     return owed, remainder, max(weeks, due_weeks)
 
 
+_WHOLE = re.compile(r"\b(all|everything|in full|the whole|the lot|the debt|what i owe|every coin)\b", re.I)
+
+
 def _money(simulation: Mapping[str, Any], text: str) -> int:
     from app.apps.rpg.rules.economy.currency import read
 
@@ -150,7 +153,8 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     if not market_trade.active(simulation):
         return Outcome(lines=["Nobody lends or borrows coin here."], refused=True)
     amount = _money(simulation, money)
-    if money.strip() and amount <= 0:  # an amount named but not read: never move what was not asked
+    whole = action == "repay" and bool(_WHOLE.search(money))  # "all of it", "in full": the whole debt
+    if money.strip() and amount <= 0 and not whole:  # an amount named but not read: never move what was not asked
         from app.apps.rpg.rules.economy.currency import say
 
         return Outcome(lines=[f"How much? Name it in coin, as in \"{say(_world(simulation), 25)}\"."], refused=True)
@@ -212,7 +216,12 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
         return Outcome(lines=["You owe no one here." if target_id else "You owe no one."], refused=True)
     lenders = sorted({_s(row.get("lender_id")) or _s(row.get("lender")) for _, row in owing})
     if not target_id and len(lenders) > 1:
-        return Outcome(lines=[f"Repay whom: {', '.join(_name(simulation, who) for who in lenders)}?"], refused=True)
+        # the one here, when one is; with none here, the debt due soonest (the line says whom it was)
+        here = [(key, row) for key, row in owing if _s(row.get("lender_id")) in set(_present(simulation))]
+        if len({_s(row.get("lender_id")) for _, row in here}) > 1:
+            return Outcome(lines=[f"Repay whom: {', '.join(_name(simulation, who) for who in lenders)}?"],
+                           refused=True)
+        owing = here or sorted(owing, key=lambda item: (_int(item[1].get("due")), item[0]))
     key, row = owing[0]
     today = market_trade.today(simulation)
     owed, remainder, weeks = owed_now(row, today)

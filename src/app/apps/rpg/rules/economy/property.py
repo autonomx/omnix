@@ -327,6 +327,28 @@ def business_owes(book: Mapping[str, Any], business: str) -> int:
     return _int(record.get("wage_owed")) + _int(record.get("upkeep_owed"))
 
 
+def _seize_business(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any]) -> list[Any]:
+    """A business the council takes for its upkeep: its coin pays what it owes (its hand's wage to the households,
+    then the upkeep to the treasury), and the treasury owns it from then on, its stock sold off and drawn to it."""
+    from app.apps.rpg.foundation.state.changes import HoldingChanged, MarketGoodsMoved
+
+    book = market_trade.book_of(simulation)
+    business, settlement = _s(row.get("business")), _s(row.get("settlement"))
+    treasury = _book.treasury_of(settlement)
+    payee = treasury if _book.part_of(book, treasury) else _book.households_of(settlement)
+    record = _book.record(book, business)
+    cash, settled = _book.cash_of(book, business), []
+    for field, to in (("wage_owed", _book.households_of(settlement)), ("upkeep_owed", payee)):
+        paid = min(cash, _int(record.get(field)))
+        if paid > 0:
+            settled.append({"from": business, "to": to, "amount": paid,
+                            "why": f"a stall's {field.removesuffix('_owed')} owed"})
+            cash -= paid
+    return ([MarketGoodsMoved(transfers=settled)] if settled else []) + [
+        HoldingChanged(holding_id=key, record={**row, "state": SEIZED, "seized_by": payee},
+                       profile=closed_profile(simulation, row, owner=payee))]
+
+
 def _draw(simulation: Mapping[str, Any], key: str, row: dict[str, Any]) -> Outcome:
     from app.apps.rpg.foundation.state.changes import HoldingChanged, PurseChanged
     from app.apps.rpg.rules.economy.markets import good_name
@@ -405,8 +427,10 @@ def _sell(simulation: Mapping[str, Any], market: str, target_id: str, kind: str 
 
     held = [(key, row) for key, row in sorted(holdings(simulation).items())
             if _s(row.get("state")) == HELD and _s(row.get("settlement")) == market and _s(row.get("kind")) != STAKE
-            and (not kind or _s(row.get("kind")) == kind)
-            and (not target_id or target_id in (key, _s(row.get("kind"))))]
+            and (not kind or _s(row.get("kind")) == kind)]
+    # a target names the holding only when it is one (its key or kind); "sell my stall to Bren" aims at a person
+    if target_id in {ROOM, HOUSE, STALL, WORKSHOP, *holdings(simulation)}:
+        held = [(key, row) for key, row in held if target_id in (key, _s(row.get("kind")))]
     if not held:
         return Outcome(lines=[f"You hold no {kind} here." if kind else "You hold nothing here to sell."], refused=True)
     if len(held) > 1:  # never the first by id: a house is not sold for a stall
@@ -583,8 +607,15 @@ def _cash_stake(simulation: Mapping[str, Any], target_id: str) -> Outcome:
     if not stakes:
         return Outcome(lines=["You hold no stake in that seller." if target_id else "You hold no stake to cash."],
                        refused=True)
+    if not target_id and len({_s(row.get("seller")) for _, row in stakes}) > 1:  # the one whose seller is here
+        from app.apps.rpg.rules.economy.credit import _present
+
+        here = {_seller_here(simulation, who)[0] for who in
+                [*_present(simulation), *sorted(_d(_world(simulation).get("providers")))]} - {""}
+        stakes = [(key, row) for key, row in stakes if _s(row.get("seller")) in here] or stakes
     if len({_s(row.get("seller")) for _, row in stakes}) > 1:  # never the first by id
-        return Outcome(lines=[f"Cash which: {', '.join(title(simulation, row) for _, row in stakes)}?"], refused=True)
+        return Outcome(lines=[f"Cash which: {', '.join(title(simulation, row) for _, row in stakes)}? Name its "
+                              "seller, or ask where they are."], refused=True)
     key, row = stakes[0]
     seller, contract = _s(row.get("seller")), _s(row.get("contract"))
     dividends, principal = stake_value(simulation, row)
@@ -626,23 +657,26 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             continue
         business = _s(row.get("business"))
         if business:  # a business pays its own costs each day (world.py); what it can't, its owner covers
-            short = business_owes(book, business) - _book.cash_of(book, business)
+            cash = _book.cash_of(book, business)
+            short = business_owes(book, business) - cash
             if short <= 0:
                 continue
             pay = min(short, money)
+            # its coin goes to its hand's wage first (world.business_costs): the upkeep is what is left uncovered,
+            # and only upkeep unpaid four weeks loses it (a wage owed is settled when it is sold)
+            record = _book.record(book, business)
+            upkeep_left = _int(record.get("upkeep_owed")) - max(0, cash + pay - _int(record.get("wage_owed")))
+            upkeep_day = _int(quotes.profile(market_trade.model_of(simulation), book, business).get("upkeep_day"))
+            if upkeep_left >= F.ARREARS_WEEKS * F.WEEK * max(1, upkeep_day):
+                changes += _seize_business(simulation, key, row)
+                lines.append(f"The council takes {title(simulation, row)}, with its stock and takings: its upkeep is "
+                             f"{F.ARREARS_WEEKS} weeks unpaid.")
+                continue
             money -= pay
             if pay:
                 changes.append(PurseChanged(delta_copper=-pay, reason=f"covering {title(simulation, row)}'s costs",
                                             counterparty=business))
                 lines.append(f"You put {coins(pay, simulation)} into {title(simulation, row)} for its hand and upkeep.")
-            upkeep_day = _int(quotes.profile(market_trade.model_of(simulation), book, business).get("upkeep_day"))
-            if short - pay >= F.ARREARS_WEEKS * F.WEEK * max(1, upkeep_day):
-                changes.append(HoldingChanged(holding_id=key, record={**row, "state": SEIZED,
-                                                                      "seized_by": _book.treasury_of(
-                                                                          _s(row.get("settlement")))},
-                                              profile=closed_profile(simulation, row)))
-                lines.append(f"The council takes {title(simulation, row)}: its upkeep is {F.ARREARS_WEEKS} weeks "
-                             "unpaid.")
             continue
         weeks = (today - _int(row.get("upkeep_to"))) // F.WEEK
         if weeks <= 0:

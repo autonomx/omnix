@@ -284,6 +284,12 @@ def test_the_narrators_market_claims_are_checked_by_the_good_named() -> None:
     assert story.wrong_claims("Your food is running low; you should eat soon.", words) == []  # the hero's own
     assert story.wrong_claims("Cloth is running low at the stalls.", words) == ["cloth is not short here"]
     assert story.wrong_claims("Timber is cheap in town, but cloth is scarce.", words) == ["cloth is not short here"]
+    assert story.wrong_claims("Timber is cheap, cloth scarce at the market.", words) == ["cloth is not short here"]
+    assert story.wrong_claims("The stalls are short of cloth.", words) == ["cloth is not short here"]
+    for ordinary in ("You are running low on food here.", "You are in want of water; the well here is dry.",
+                     "Your pack's food is running low, and the stalls are closing.",
+                     "Here, the townsfolk have plenty to say about the grain."):
+        assert story.wrong_claims(ordinary, words) == [], ordinary
     doc = _short_of_grain(_at(CITY))
     told = story.market_words(doc["simulation_state"])
     assert "grain" in told["short"] and "grain" not in told["steady"]
