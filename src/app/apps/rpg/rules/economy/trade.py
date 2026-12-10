@@ -596,6 +596,12 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     if item is None:
         return TradeOutcome(lines=["You carry nothing by that name to sell."], refused=True, kind="refused")
     name = _s(item.get("name"))
+    if market_trade.active(simulation):  # a fence, or a stolen item refused (world-economy.md, 15)
+        from app.apps.rpg.rules.economy.crime import fence_sale
+
+        fenced = fence_sale(simulation, item, buyer_id, quantity)
+        if fenced is not None:
+            return fenced
     if market_trade.active(simulation) and (goods := _sell_goods(simulation, item, buyer_id, quantity)) is not None:
         return goods
     shops = [provider for provider in _providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]

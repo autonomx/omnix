@@ -171,35 +171,14 @@ def faction_treasuries(model: Mapping[str, Any]) -> list[str]:
                    if _s(_d(row).get("kind")) == "customs" and _s(_d(row).get("faction"))})
 
 
-def hero_customs(simulation: Mapping[str, Any], leaving: str, entering: str) -> tuple[list[Any], list[str]]:
-    """What the hero pays entering ``entering``'s region from ``leaving``'s, on the trade goods carried (section 12):
-    each customs law there, its share of their worth, from the purse (what the purse can't cover is waved through
-    until smuggling, section 15, comes). Nothing between places of one region, or with no goods."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.foundation.state.coin_book import part_of
-    from app.apps.rpg.rules.economy import carrying
-    from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.economy.trade import coins, purse
+def hero_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, turn_key: str = ""
+                 ) -> tuple[list[Any], list[str]]:
+    """What the hero pays entering ``entering``'s region from ``leaving``'s (section 12): customs on the goods
+    declared; contraband and what the purse can't declare are smuggled, or seized (section 15, ``crime.at_customs``).
+    Nothing between places of one region, or with no goods."""
+    from app.apps.rpg.rules.economy.crime import at_customs
 
-    world = _d(_sections.world_model_of(simulation))
-    locations = _d(world.get("locations"))
-    region = _s(_d(locations.get(entering)).get("region_id"))
-    if not region or region == _s(_d(locations.get(leaving)).get("region_id")):
-        return [], []
-    model, book = economy_of(world), _d(_sections.world_economy_of(simulation))
-    worth, left = carrying.worth(simulation), purse(simulation)
-    changes: list[Any] = []
-    lines: list[str] = []
-    for row in customs_on(model, [region], ""):
-        treasury = treasury_of_faction(_s(row.get("faction")))
-        due = min(left, F.share(worth, _int(row.get("rate_k"))))
-        if due <= 0 or not part_of(book, treasury):
-            continue
-        left -= due
-        changes.append(PurseChanged(delta_copper=-due, reason="customs", counterparty=treasury))
-        lines.append(f"At the border the customs men count your goods and take {coins(due, simulation)}.")
-    return changes, lines
+    return at_customs(simulation, leaving, entering, turn_key=turn_key)
 
 
 __all__ = ["FACTION_TREASURY", "KINDS", "WORLD_LAWS", "checked", "customs_on", "derive", "embargoed",

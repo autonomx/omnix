@@ -220,9 +220,10 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
         carried = ", ".join(f"{_count(item)} {item['name']}" if _count(item) > 1 else _s(item["name"]) for item in items)
         lines.append(f"You carry {carried or 'nothing'}; your purse holds "
                      f"{_coins(_d(store.get('currency') or player.get('currency')), simulation)}.")
-        from app.apps.rpg.rules.economy import credit, property as holdings
+        from app.apps.rpg.rules.economy import credit, crime, property as holdings
 
-        lines += [*credit.debts_told(simulation), *holdings.holdings_told(simulation)]  # world-economy.md, 18 and 19
+        lines += [*credit.debts_told(simulation), *holdings.holdings_told(simulation),  # world-economy.md, 18, 19
+                  *crime.law_told(simulation)]  # and 15
     if "quests" in topics:
         quests = _quests(simulation)
         active = [f"{_s(quest.get('title'))} ({_s(quest.get('objective'))})" if quest.get("objective") else _s(quest.get("title"))

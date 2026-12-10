@@ -69,6 +69,7 @@ from .changes import (
     ContractSettled,
     EconomicEventStarted,
     HoldingChanged,
+    LawRecorded,
     LoanChanged,
     WaysideCardAdded,
     EncounterOpened,
@@ -540,6 +541,12 @@ def _holding_changed(book: dict[str, Any], change: HoldingChanged) -> dict[str, 
     return out
 
 
+def _law_recorded(book: dict[str, Any], change: LawRecorded) -> dict[str, Any]:
+    law = dict(book.get(_book.LAW) or {})
+    law[change.scope] = copy_state(change.record)
+    return {**book, _book.LAW: dict(sorted(law.items()))}
+
+
 def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
     book = writer.get(_ECONOMY)
     if not isinstance(book, dict):
@@ -816,6 +823,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _book_moved(writer, lambda book: _loan_changed(book, change))
     elif isinstance(change, HoldingChanged):
         _book_moved(writer, lambda book: _holding_changed(book, change))
+    elif isinstance(change, LawRecorded):
+        _book_moved(writer, lambda book: _law_recorded(book, change))
     elif isinstance(change, TradeRemembered):
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,

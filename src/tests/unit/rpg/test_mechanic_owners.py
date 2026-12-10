@@ -69,7 +69,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.economy.hauling",  # hauling contracts offered (world-economy.md, 13)
                       "app.apps.rpg.rules.economy.story",  # shortage quests offered (world-economy.md, 17)
                       "app.apps.rpg.rules.economy.credit",  # loans' notices and seizures (world-economy.md, 18)
-                      "app.apps.rpg.rules.economy.property")  # rent and upkeep (world-economy.md, 19)
+                      "app.apps.rpg.rules.economy.property",  # rent and upkeep (world-economy.md, 19)
+                      "app.apps.rpg.rules.economy.crime")  # the watch collects what is owed (world-economy.md, 15)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -244,6 +245,7 @@ def _examples(doc: dict) -> list:
         (c.LoanChanged(loan_id="loan:x", record={"lender": market, "borrower": "hero", "owed": 5, "state": "open"}),
          doc),
         (c.HoldingChanged(holding_id="holding:room:x", record={"kind": "room", "state": "held"}), doc),
+        (c.LawRecorded(scope="faction:x", record={"offences": 1}), doc),
         (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),

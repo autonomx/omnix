@@ -38,7 +38,33 @@ def book_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def model_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return economy_of(_d(_sections.world_model_of(simulation)))
+    return with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
+
+
+def with_margins(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
+    """The economy's model with the Trade margins setting's curve bounds (section 22): unchanged at normal."""
+    from app.apps.rpg.rules.settings import amount
+
+    bounds = F.MARGIN_BOUNDS_K.get(amount(simulation, "trade_margins"))
+    if not model or not bounds or bounds == (F.FACTOR_MIN_K, F.FACTOR_MAX_K):
+        return model
+    return {**model, "margins": list(bounds)}
+
+
+def class_of_person(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """A person's wealth class (section 16): their settlement's (where they live, else where they are), else
+    ``common``."""
+    from app.apps.rpg.rules.survival import land_of
+
+    world = _d(_sections.world_model_of(simulation))
+    npc = _d(_d(world.get("npcs")).get(npc_id))
+    places = _d(model_of(simulation).get("settlements"))
+    for place in (_s(npc.get("home_location_id")), _s(npc.get("location_id"))):
+        settlement = _s(land_of(_d(_d(world.get("locations")).get(place))).get("settlement"))
+        wealth = _s(_d(places.get(settlement)).get("class"))
+        if wealth:
+            return wealth
+    return F.DEFAULT_CLASS
 
 
 def active(simulation: Mapping[str, Any]) -> bool:
@@ -237,6 +263,7 @@ def stall_draw(simulation: Mapping[str, Any], stall: str, key: str, count: int, 
                                                                               group: left_over}})
 
 
-__all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "book_of", "holder_count", "household_of_person",
+__all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "book_of", "class_of_person", "holder_count",
+           "household_of_person", "with_margins",
            "is_market_offer", "licence_bought", "licence_due", "market_here", "model_of", "payee", "reward_paid",
            "service_level", "stall_draw", "stall_price", "taxed", "today"]

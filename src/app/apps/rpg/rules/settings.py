@@ -109,6 +109,16 @@ SETTINGS: tuple[Setting, ...] = (
             "their own limit.",
             (Option("quiet", "Quiet", 50), Option("standard", "Standard", 100), Option("busy", "Busy", 150)),
             default="standard", harder=0),
+    # World-economy.md, section 22: how far prices swing with supply, and how hard the law looks.
+    Setting("trade_margins", "economy", "Trade margins",
+            "How far a market's prices swing with what it holds: narrow keeps them near their base, wide lets a glut "
+            "or a shortage move them far.",
+            (Option("narrow", "Narrow", 80), Option("normal", "Normal", 100), Option("wide", "Wide", 150)),
+            harder=0),
+    Setting("law", "economy", "Law",
+            "How hard customs men and the watch look: how hard it is to slip contraband or undeclared goods past a "
+            "customs post.",
+            (Option("lax", "Lax", 50), Option("normal", "Normal", 100), Option("strict", "Strict", 150))),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("traveller_encounters", "world", "Travellers",

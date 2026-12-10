@@ -36,6 +36,7 @@ EVENTS = "events"  # the economic events under way, scheduled and lately ended (
 LICENCES = "licences"  # the markets whose licence the hero holds (section 12)
 LOANS = "loans"  # the debts the hero owes or is owed, by loan (section 18): records, not accounts
 HOLDINGS = "holdings"  # the hero's rented and owned property and stakes (section 19): records, not accounts
+LAW = "law"  # the hero's offences and the bounties on them, by the law's scope (section 15): records, not accounts
 ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS)
 HOUSEHOLDS_PREFIX = "households:"
 TREASURY_PREFIX = "treasury:"
@@ -179,7 +180,7 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
 
 
 __all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF",
-           "EVENTS", "HERO", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY",
+           "EVENTS", "HERO", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
            "LEDGER", "LICENCES", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
            "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "BookRefused", "balanced", "cash_of",
            "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record", "transfer", "treasury_of",

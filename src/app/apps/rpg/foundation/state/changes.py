@@ -969,6 +969,15 @@ class HoldingChanged(_Change):
     profile: dict[str, Any] | None = None
 
 
+class LawRecorded(_Change):
+    """The hero's standing with a law (world-economy.md, section 15), by its scope (``faction:<id>``), its record
+    whole: the offences counted and the bounties posted, as they now stand."""
+
+    type: Literal["law_recorded"] = "law_recorded"
+    scope: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+
+
 class TradeRemembered(_Change):
     """A trade in the campaign's ledger, which the trader's later dialogue can recall."""
 
@@ -1517,7 +1526,7 @@ StateChange = Annotated[
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
-    | EconomicEventStarted | LoanChanged | HoldingChanged,
+    | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

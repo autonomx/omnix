@@ -1452,12 +1452,48 @@ Q-46 to Q-48).
      - the hero lends at a fixed rate, not terms they propose;
      - collectors are a notice, not an encounter;
      - seizure takes goods carried but not goods stored;
-     - an unpaid remainder posts no bounty yet: bounties by a group come with phase 8's crime economy (Q-232);
+     - an unpaid remainder is collected by the watch where it was lent (phase 8), not posted as a group's bounty;
      - prices scale with the market's wage, not its size and class, and the only charges are upkeep and the sales
        tax;
      - stakes are in sellers only, not caravans.
 8. **Crime and class:** contraband, black markets, fences, smuggling; wealth classes' full behaviour (section 16,
    phase 8's part).
+
+   **As built (phase 8, 2026-12-10):**
+   - **Customs and smuggling** (`rules/economy/crime.py`'s `at_customs`, from the journey's region crossing):
+     - the hero declares their legal goods and pays each customs law's share of their worth;
+     - contraband (banned in the market arrived at, or by a ban on the region for a place that is no market) rides
+       hidden, and so does everything when the purse can't pay the customs;
+     - hidden goods face a d20 and Dexterity, less heavy armour's stealth penalty, against the post's watch: 10, 13
+       or 16 by the Law setting.
+     Caught (Q-232), the hidden goods are seized (they leave the trade), a fine of half their worth is paid from the
+     purse to the faction's treasury, and the offence is recorded (`LawRecorded`, new; the book's `law`). At the
+     second offence the faction posts a bounty of the goods' worth.
+   - **The watch** (`law_turn`, a consequence step) collects, where the hero stands, the bounties of the faction
+     that keeps the peace there (`world_model.watch`) and the debts left unpaid to a lender of that settlement (the
+     lender's bounty of section 18). It takes coin first, then trade goods carried at their base worth; what is left
+     stays owed. A debt collected in full is repaid. The status card tells the bounties.
+   - **Fences** are the people present whose role trades outside the law (a fence, smuggler, thief, receiver,
+     black marketeer, fixer). Through the `trade` mechanic they buy contraband and stolen goods (an item with
+     `stolen_from`) at 40% of their base worth, from their household's coin; they refuse anything else. Honest
+     sellers refuse a stolen item where its theft is known: in the settlement it was taken from, and in its region.
+   - **Class** (section 16, phase 8's part): the coin a person asks for a favour or a way (real-people.md) is at
+     their settlement's level, the services' 0.6, 1.0, 1.5 and 2.5 for poor to rich. Lodging and meals already
+     read it (phase 2).
+   - **Settings** (section 22), in the economy group:
+     - **Trade margins** (narrow, normal, wide) sets the price curve's bounds to 0.8 to 2.0, 0.6 to 3.0, or 0.5 to
+       4.0. It is not a difficulty. A hauling surety is priced at the widest bound, so no setting makes keeping a
+       load pay.
+     - **Law** (lax, normal, strict) sets the posts' watch. Strict is harder.
+   - Where it differs from the text above:
+     - there is no theft mechanic, so stolen goods come only from what sets `stolen_from` (an author, a quest);
+     - there are no black-market holders that sell contraband, only fences who buy it;
+     - smuggling is chosen by what is carried, not by the hero (no "sneak past" reading), and posts don't stand on
+       the road as their own wayside;
+     - there is no guard whose regard falls, a debt collected keeps no bounty record of its own, and no crime rings
+       hold treasuries or caravans;
+     - holders don't stock by class and districts keep no class of their own;
+     - the settings are not bounded by the world's authored values.
 
 The catch-up shortcut (section 21) comes when the equality test exists and the plain loop misses its budget. World
 generation (section 25) then builds on these shapes.

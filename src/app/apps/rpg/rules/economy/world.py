@@ -703,7 +703,9 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     """The economy's days from the day after its last one up to the clock's (``after``), as one change; nothing for a
     campaign without an economy or a day already run (idempotent: the reducer refuses a day out of turn)."""
     book = _d(_sections.world_economy_of(simulation))
-    model = economy_of(_d(_sections.world_model_of(simulation)))
+    from app.apps.rpg.rules.economy.market_trade import with_margins
+
+    model = with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
     last = book.get(_book.LAST_DAY)
     today = after // MINUTES_PER_DAY
     if not book or not model or not isinstance(last, int) or today <= last:

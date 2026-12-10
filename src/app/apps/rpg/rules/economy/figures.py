@@ -46,6 +46,9 @@ REWARD_HOUSEHOLD_K = 50  # a person's quest reward, at most this share of their 
 # Section 9: prices.
 BUFFER_DAYS = 7
 FACTOR_MIN_K, FACTOR_MAX_K = 600, 3000
+# The Trade margins setting (section 22): the curve's bounds by its amount; the widest is what a deposit is safe at.
+MARGIN_BOUNDS_K = {80: (800, 2000), 100: (FACTOR_MIN_K, FACTOR_MAX_K), 150: (500, 4000)}
+FACTOR_WIDEST_K = 4000
 STALL_FACTOR_CAP_K = 2000  # the provisions stall's price never more than twice its own (Q-247)
 FLOOR_OVER_BID_K = 1050  # the hero's ask for a market good is never below 1.05 times the best bid here
 
@@ -160,6 +163,13 @@ ARREARS_WEEKS = 4  # weeks of upkeep unpaid before the council takes a place
 SELL_BACK_K = 800  # a place sells back to the households at this share of its price
 MARGIN_MOST_K = 400  # a business's margin, at most
 
+# The crime economy (section 15).
+FENCE_K = 400  # a fence pays this share of what it buys is worth at base
+FINE_K = 500  # a smuggler's fine: this share of the hidden goods' worth
+BOUNTY_K = 1000  # a bounty posted: the goods' worth again
+BOUNTY_AFTER_OFFENCES = 2  # the offence a faction posts a bounty at
+LAW_WATCH = {50: 10, 100: 13, 150: 16}  # a customs post's watch against smuggling, by the Law setting
+
 LEDGER_DAYS = 30
 NOTABLE_DAYS = 60
 WEEK = 7
@@ -175,29 +185,31 @@ def share(amount: int, rate_k: int) -> int:
     return half_up(amount * rate_k, K)
 
 
-def factor_k(target: int, held: int) -> int:
-    """The supply factor in thousandths: ``clamp(sqrt(target / held), 0.6, 3.0)`` in integers (section 9)."""
-    return max(FACTOR_MIN_K, min(FACTOR_MAX_K, isqrt(max(1, target) * K * K // max(held, 1))))
+def factor_k(target: int, held: int, least: int = FACTOR_MIN_K, most: int = FACTOR_MAX_K) -> int:
+    """The supply factor in thousandths: ``clamp(sqrt(target / held), 0.6, 3.0)`` in integers (section 9), within
+    the Trade margins setting's bounds (section 22)."""
+    return max(least, min(most, isqrt(max(1, target) * K * K // max(held, 1))))
 
 
 def week_of(day: int) -> int:
     return day // WEEK
 
-__all__ = ["ARREARS_WEEKS", "BASE", "BUFFER_DAYS", "BULK", "CARAVAN_BULK", "CARAVAN_KEPT_DAYS", "CART", "CLASSES",
-           "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FAIR_DAYS", "FAIR_DAYS_MOST",
-           "FLOOR_OVER_BID_K", "FOREST_SITES", "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K",
-           "GUARD_FROM_DANGER", "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS",
+__all__ = ["ARREARS_WEEKS", "BASE", "BOUNTY_AFTER_OFFENCES", "BOUNTY_K", "BUFFER_DAYS", "BULK", "CARAVAN_BULK",
+           "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K",
+           "FACTOR_MIN_K", "FACTOR_WIDEST_K", "FAIR_DAYS", "FAIR_DAYS_MOST", "FENCE_K", "FINE_K", "FLOOR_OVER_BID_K",
+           "FOREST_SITES", "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER",
+           "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS",
            "HERO_LEND_DAYS_LEAST", "HERO_LEND_DAYS_MOST", "HERO_LEND_RATE_K", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
            "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LATE_REGARD", "LATE_REGARD_SEIZED", "LAW_RATE_MOST_K",
-           "LEDGER_DAYS", "LEND_DISTRUSTED_MORE_K", "LEND_NEED_TIMES", "LEND_TRUSTED", "LEND_TRUSTED_LESS_K",
-           "LEND_TRUST_LEAST", "LOAD_WORTH_DOUBLES", "LOAN_DAYS", "LOAN_MOST_REWARDS", "LOAN_SHARE_K",
-           "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_K", "MARGIN_MOST_K", "MARKET_TAX_K", "MINE_SITES", "MONTH_DAYS",
-           "MOST_GOODS_AT_ONCE", "NEWS_CHEAP_K", "NEWS_DEAR_K", "NEWS_KEPT_DAYS", "NEWS_MOST", "NEWS_TOLD",
-           "NORMAL_MEASURE", "NOTABLE_DAYS", "OPENING_HOURS", "PACK_ANIMAL", "PRICE_DAYS", "QUEST_HOURS",
-           "RECEIVED_LEAST_K", "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RENT_DAYS", "RESCUE_REWARD_K",
-           "REWARD_HOUSEHOLD_K", "SEASONAL_K", "SELF_SUFFICIENCY_BY_SIZE_K", "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K",
-           "SELL_BACK_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SHORT_K", "SHORT_QUEST_ALL",
-           "SHORT_QUEST_COOLDOWN_DAYS", "SHORT_QUEST_DAYS", "SHORT_QUEST_HOURS", "SHORT_QUEST_MOST",
+           "LAW_WATCH", "LEDGER_DAYS", "LEND_DISTRUSTED_MORE_K", "LEND_NEED_TIMES", "LEND_TRUSTED",
+           "LEND_TRUSTED_LESS_K", "LEND_TRUST_LEAST", "LOAD_WORTH_DOUBLES", "LOAN_DAYS", "LOAN_MOST_REWARDS",
+           "LOAN_SHARE_K", "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_BOUNDS_K", "MARGIN_K", "MARGIN_MOST_K",
+           "MARKET_TAX_K", "MINE_SITES", "MONTH_DAYS", "MOST_GOODS_AT_ONCE", "NEWS_CHEAP_K", "NEWS_DEAR_K",
+           "NEWS_KEPT_DAYS", "NEWS_MOST", "NEWS_TOLD", "NORMAL_MEASURE", "NOTABLE_DAYS", "OPENING_HOURS",
+           "PACK_ANIMAL", "PRICE_DAYS", "QUEST_HOURS", "RECEIVED_LEAST_K", "RECEIVED_MOST_K", "RECIPE_INPUT_K",
+           "RENT_DAYS", "RESCUE_REWARD_K", "REWARD_HOUSEHOLD_K", "SEASONAL_K", "SELF_SUFFICIENCY_BY_SIZE_K",
+           "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K", "SELL_BACK_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SHORT_K",
+           "SHORT_QUEST_ALL", "SHORT_QUEST_COOLDOWN_DAYS", "SHORT_QUEST_DAYS", "SHORT_QUEST_HOURS", "SHORT_QUEST_MOST",
            "SHORT_QUEST_PREMIUM_K", "SHORT_QUEST_REGION", "SIZES", "SPOILS_K", "STALL_DRAWS_K", "STALL_FACTOR_CAP_K",
            "STAPLES", "STAPLE_FLOOR_K", "STATION_RENT_K", "STORAGE_FLOOR", "STORAGE_TARGETS", "SURPLUS_K", "TOWNS",
            "TOWN_WARES", "TRADE_BALANCE_K", "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS", "UPKEEP_WEEK_K", "WAGE_K",

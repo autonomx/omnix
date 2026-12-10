@@ -626,6 +626,12 @@ Raised in review on 2026-10-26; none is a work package yet.
   demand, pays its hand and upkeep, and reports its sales when drawn; stakes in sellers pay dividends above a
   high-water mark (`own`). New changes `LoanChanged`, `HoldingChanged`; intent prompt v14. Gates: RPG unit suite,
   the non-database goldens, ruff, lint, the economy simulation (a business scenario).
+  Phase 8 built 2026-12-10: crime and class. Contraband and goods the purse can't declare ride hidden past a
+  customs post (a Dexterity check against the Law setting's watch); caught, they are seized with a fine, and a
+  second offence posts the faction's bounty. The watch collects bounties and debts left unpaid to a lender of the
+  settlement. Fences (by role) buy contraband and stolen goods at 40% of their worth; honest sellers refuse a
+  known theft. A person's class sets the coin they ask. New Settings rows Trade margins and Law. New change
+  `LawRecorded`. No theft mechanic and no black-market sellers yet.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

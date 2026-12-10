@@ -59,7 +59,7 @@ def _stored(book: Mapping[str, Any], market: str, definition: str) -> int:
 def surety(model: Mapping[str, Any], definition: str, units: int) -> int:
     """The deposit for a load: its worth at the curve's ceiling bid (the wholesale share at the highest supply factor),
     which no market can outbid, so keeping the load and selling it never pays (section 13)."""
-    return -(-quotes.base(model, definition) * F.WHOLESALE_K * F.FACTOR_MAX_K * units // (F.K * F.K))
+    return -(-quotes.base(model, definition) * F.WHOLESALE_K * F.FACTOR_WIDEST_K * units // (F.K * F.K))
 
 
 def _load(simulation: Mapping[str, Any], market: str) -> dict[str, Any]:

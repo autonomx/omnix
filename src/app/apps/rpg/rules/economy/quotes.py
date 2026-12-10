@@ -61,8 +61,11 @@ def base(model: Mapping[str, Any], definition: str) -> int:
 
 
 def factor(model: Mapping[str, Any], market: str, definition: str, supply: int) -> int:
-    """The supply factor, in thousandths, at ``supply`` units held."""
-    return F.factor_k(target(model, market, definition), supply)
+    """The supply factor, in thousandths, at ``supply`` units held, within the Trade margins setting's bounds."""
+    bounds = model.get("margins")
+    least, most = (bounds[0], bounds[1]) if isinstance(bounds, (list, tuple)) and len(bounds) == 2 else (
+        F.FACTOR_MIN_K, F.FACTOR_MAX_K)
+    return F.factor_k(target(model, market, definition), supply, least, most)
 
 
 def reference(model: Mapping[str, Any], market: str, definition: str, supply: int) -> int:

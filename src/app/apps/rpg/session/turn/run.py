@@ -145,6 +145,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.economy.hauling import offers as haul_offers
     from app.apps.rpg.rules.economy.credit import credit_turn
+    from app.apps.rpg.rules.economy.crime import law_turn
     from app.apps.rpg.rules.economy.property import property_turn
     from app.apps.rpg.rules.economy.story import shortage_offers
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
@@ -184,6 +185,8 @@ def turn_consequences(document: dict[str, Any],
                  credit_turn,
                  # rent run out, upkeep paid or owed (world-economy.md, 19)
                  property_turn,
+                 # the watch collects bounties and unpaid debts where the hero stands (world-economy.md, 15)
+                 law_turn,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the

@@ -67,6 +67,19 @@ def load(simulation: Mapping[str, Any]) -> int:
                for row in _items(simulation) if _s(_d(row.get("gear")).get("kind")) == "goods")
 
 
+def goods_carried(simulation: Mapping[str, Any]) -> list[tuple[str, str, int, int]]:
+    """The trade goods the hero carries, as (item id, definition, count, worth at base): not quest items."""
+    goods = _d(economy_of(_d(_sections.world_model_of(simulation))).get("goods"))
+    out = []
+    for row in _items(simulation):
+        definition = _definition(row)
+        if definition in goods and not row.get("quest_item"):
+            count = max(1, _int(row.get("qty") or row.get("quantity")))
+            out.append((_s(row.get("item_id") or row.get("id")), definition, count,
+                        _int(_d(goods[definition]).get("base")) * count))
+    return out
+
+
 def worth(simulation: Mapping[str, Any]) -> int:
     """What the trade goods the hero carries are worth at their base prices (a loaded hero is a target, section 20)."""
     goods = _d(economy_of(_d(_sections.world_model_of(simulation))).get("goods"))
@@ -134,5 +147,5 @@ def _payee(simulation: Mapping[str, Any]) -> str:
     return holder if settlement and _book.part_of(book, holder) else UPKEEP_ON_THE_ROAD
 
 
-__all__ = ["HIRED", "HIRED_UNTIL", "UPKEEP_ON_THE_ROAD", "bulk_of", "capacity", "carrier_of", "daily", "is_hired",
+__all__ = ["goods_carried", "HIRED", "HIRED_UNTIL", "UPKEEP_ON_THE_ROAD", "bulk_of", "capacity", "carrier_of", "daily", "is_hired",
            "load", "room", "slowed", "worth"]
