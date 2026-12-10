@@ -906,7 +906,13 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    turn the line writer writes before the consequence steps choose the reaction, so the `MEMBER:` field waits for a
    turn order that judges deeds first; the reaction reaches a talk turn as its committed line. Keeping an authored
    profile's leanings and temperament out of the narrator's lore context moves to step 7, with the bundles'
-   re-authoring. Not yet: Q-182.
+   re-authoring. **Q-182 built** (`rules/combat/yielded.py`): after a fight won, an attack naming someone who yielded
+   finishes them (`PersonFinished`: dead, nowhere from then on, shown dead in the relationships list), seen as an
+   attack by those present (`saw_killing` memories, bystanders' regard) and, where a watch is on duty, answered by it
+   as a threat gone wrong is (`threats.called_watch`); the next turn that does anything else lets the rest go
+   (`let_go`, before witnessing). Members judge `finished` (against `mercy`, `law`) and `spared` (for `mercy`), and
+   finishing someone a member shields is a breaking deed. Each is settled once (`YieldedSettled`, on the fight's
+   record). Step 2 is complete.
 3. **On the road:** wait here and waiting members, the party size setting and a launch's extra members waiting, scout, help on checks, guard with a target, one-turn fight targets,
    needs as survival's bodies, real health, wounded and healing at rest, unconscious when down. Watch and camp encounters (Q-184).
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.

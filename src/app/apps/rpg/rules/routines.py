@@ -123,6 +123,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         if npc_id in party:
             found[npc_id] = Whereabouts(here)
             continue
+        if _d(person).get("dead") is True:  # finished by the hero (Q-182): nowhere
+            found[npc_id] = Whereabouts("")
+            continue
         if npc_id in moved:  # where the world's facts put them; gone, nowhere
             found[npc_id] = Whereabouts(*moved[npc_id])
             continue

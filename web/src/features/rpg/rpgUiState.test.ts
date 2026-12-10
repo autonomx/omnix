@@ -230,7 +230,7 @@ describe('rpg UI state', () => {
               context: { location_label: 'Rusty Flagon Tavern' },
             },
             player: { name: 'Mira Vale', reputation: { label: 'Trusted', score: 61 } },
-            relationships: [{ name: 'Bran', stance: 'Ally', score: 82 }, { name: 'Dov', stance: 'Friend', member: true }],
+            relationships: [{ name: 'Bran', stance: 'Ally', score: 82 }, { name: 'Dov', stance: 'Friend', member: true }, { name: 'Lio', stance: 'Dead', dead: true }],
             encounter: { status: 'active', title: 'Road encounter', enemies: [{ name: 'Lookout' }] },
           },
         },
@@ -248,6 +248,7 @@ describe('rpg UI state', () => {
     expect(rows.Reputation).toBeUndefined();
     expect(state.npcRelationships[0]).toEqual({ name: 'Bran', stance: 'Ally', score: 82 });
     expect(state.npcRelationships[1]).toMatchObject({ name: 'Dov', stance: 'Friend', member: true });  // a member's number is not shown (party.md, 2)
+    expect(state.npcRelationships[2]).toMatchObject({ name: 'Lio', stance: 'Dead', dead: true });  // finished (Q-182)
   });
 
   it('derives player rail content from live session state when available', () => {

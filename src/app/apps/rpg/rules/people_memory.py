@@ -37,6 +37,7 @@ from app.apps.rpg.foundation.state.changes import (
     CombatEnded,
     ItemRemoved,
     MemoryNoted,
+    PersonFinished,
     QuestStatusChanged,
     RegardChanged,
     StateChange,
@@ -59,7 +60,8 @@ ATTACKED, SAW_ATTACK, WON_A_FIGHT, FORCED_A_LOCK, GIFT, QUEST_DONE = (
     "attacked", "saw_attack", "won_a_fight", "forced_a_lock", "gift", "quest_done")
 THREATENED, SAW_THREAT = "threatened", "saw_threat"  # a threat that went wrong (real-people.md, 4, Q-137)
 DEED = "deed"  # a deed a member saw (party.md, 2): its subject carries the turn and the kind
-IMPORTANCE = {ATTACKED: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+SAW_KILLING = "saw_killing"  # a person who had yielded, finished in their sight (Q-182): its subject is the victim
+IMPORTANCE = {ATTACKED: 5, SAW_KILLING: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
               SAW_THREAT: 2, DEED: 2}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
@@ -260,6 +262,11 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             for other in routines.present_now(simulation)[1]:
                 if other != change.npc_id and other not in party:
                     note(other, SAW_THREAT, change.npc_id, f"I saw the hero threaten {threatened}.")
+        elif isinstance(change, PersonFinished):  # everyone there saw it, the party too (Q-182)
+            victim = change.name or _s(people.get(change.npc_id, {}).get("name")) or "someone"
+            for other in dict.fromkeys([*routines.companions(simulation), *routines.present_now(simulation)[1]]):
+                if other != change.npc_id:
+                    note(other, SAW_KILLING, change.npc_id, f"I saw the hero kill {victim}, who had yielded.")
     fallen = _fallen(changes)
     if fallen:
         names = ", ".join(dict.fromkeys(_s(row.get("name")) for row in fallen if _s(row.get("name"))))
@@ -309,12 +316,12 @@ def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], 
         for npc_id in members:
             note(npc_id, SAW_ATTACK, attacked[0], f"I saw the hero attack {victim}.")
     for deed in deeds_in(simulation, changes):
-        if deed.kind == "attack":
+        if deed.kind in {"attack", "finished"}:  # remembered as their victim's (``SAW_ATTACK``, ``SAW_KILLING``)
             continue
         for npc_id in members:
             note(npc_id, DEED, deed_subject(revision, deed.kind), deed_memory_text(simulation, deed, npc_id),
                  tag=f"{DEED}:{deed.kind}")
 
 
-__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_KILLING", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

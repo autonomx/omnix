@@ -551,8 +551,9 @@ Raised in review on 2026-10-26; none is a work package yet.
   (migration 0224). The turn's one reaction is committed (`PartyReacted`) and told as an outcome line; the narrator
   phrases it as the reacting member's marked quote, and the other members may be described but never quoted (the
   validator refuses it). Deferred: the talk turn's `MEMBER:` field (the line is written before the deeds are judged),
-  and keeping authored profiles out of the lore context (step 7). Still to build in step 2: finishing a beaten person
-  (Q-182).
+  and keeping authored profiles out of the lore context (step 7). Finishing a beaten person (Q-182) is built: after
+  a fight won, an attack naming someone who yielded kills them (seen, remembered, judged by members, answered by a
+  watch on duty); otherwise the next turn lets them go. Step 2 is complete.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

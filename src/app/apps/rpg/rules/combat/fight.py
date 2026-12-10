@@ -742,6 +742,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if action in {"flee", "defend", "sneak", "parley"}:
             return FightTurn([], [f"There is no fight to {'flee from' if action == 'flee' else 'guard against'}."],
                              refused=True, minutes=0)
+        if action == "attack":  # someone who yielded, named after the fight: finished, as asked (Q-182)
+            from app.apps.rpg.rules.combat.yielded import finish, yielded
+
+            beaten = _person(simulation, target_ref)[0]
+            if beaten and beaten in yielded(simulation):
+                changes, lines, minutes = finish(simulation, beaten, turn_key=turn_key)
+                return FightTurn(changes, lines, minutes=minutes, report={"reason": "finished"})
         enemy = instantiate_campaign_creature(simulation, target_ref)
         if enemy is not None and not _met_here(simulation, enemy):  # a wolf is met on the road, not in the guild hall
             return FightTurn([], [f"No {enemy['name']} is here. The world's creatures keep to the wild, where no one "

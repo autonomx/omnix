@@ -233,6 +233,8 @@ export interface RpgNpcRelationshipPreview {
   score: number;
   /** A party member: the stance is their bond's tier, and the number is not shown (party.md, 2). */
   member?: boolean;
+  /** Killed by the hero after yielding (party.md, 2, Q-182): shown dead, with no standing. */
+  dead?: boolean;
 }
 
 export interface RpgJobCardPreview {

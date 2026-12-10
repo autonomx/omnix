@@ -62,7 +62,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
                       "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
                       "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
-                      "app.apps.rpg.rules.party.deeds")  # the members' bond: deeds, warnings, leaving (party.md, 2)
+                      "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
+                      "app.apps.rpg.rules.combat.yielded")  # those who yielded, let go (party.md, 2, Q-182)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -239,6 +240,7 @@ def _examples(doc: dict) -> list:
         (c.CompanionFlagged(npc_id=npc, warned_at=3, offer_made=True), joined),
         (c.CompanionKindChanged(npc_id=npc), joined),
         (c.PartyReacted(npc_id=npc, deed="toll", approves=True), joined),
+        (c.PersonFinished(npc_id=npc, name="Elyra"), doc), (c.YieldedSettled(npc_id=npc, finished=True), doc),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),
         (c.CombatEnded(), fighting), (c.WorldTicked(simulation={"environment": {"absolute_minutes": 600}}), doc),
         (c.JournalWritten(calendar={"day": 1}, journal={"entries": []}), doc), (c.ServiceReserved(offer_id="offer:room", service_kind="lodging"), doc),
@@ -407,7 +409,7 @@ def test_each_section_has_the_writers_declared_and_no_others() -> None:
     assert writers["location"] == {"location_changed", "presence_changed", "revision_restored", "local_map_entered",
                                    "map_state_projected"}
     assert writers["combat"] == {"combat_started", "combatant_hp_changed", "combat_ended", "combat_advanced",
-                                 "phase_entered", "guard_set", "revision_restored"}
+                                 "phase_entered", "guard_set", "revision_restored", "yielded_settled"}
 
 
 def test_every_proposal_kind_has_one_owning_rule() -> None:

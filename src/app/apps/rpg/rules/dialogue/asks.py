@@ -46,11 +46,12 @@ def _rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Whether the person is gone from the world: no longer among its people, or taken nowhere by the latest move of
-    a beat or the game master (``routines.beat_moves``). The engine has no death of a named person."""
+    """Whether the person is gone from the world: no longer among its people, dead (finished by the hero, Q-182), or
+    taken nowhere by the latest move of a beat or the game master (``routines.beat_moves``)."""
     from app.apps.rpg.rules import routines
 
-    if npc_id not in _d(_d(_sections.world_model_of(simulation)).get("npcs")):
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    if npc_id not in people or _d(people.get(npc_id)).get("dead") is True:
         return True
     moved = routines.beat_moves(simulation).get(npc_id)
     return moved is not None and moved == ("", "")

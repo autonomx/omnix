@@ -315,6 +315,24 @@ class PartyReacted(_Change):
     approves: bool = False
 
 
+class PersonFinished(_Change):
+    """A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they
+    are dead, and nowhere from now on (``routines.whereabouts``)."""
+
+    type: Literal["person_finished"] = "person_finished"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+
+
+class YieldedSettled(_Change):
+    """What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a
+    later turn does anything else). Kept on the fight's record, so each is settled once."""
+
+    type: Literal["yielded_settled"] = "yielded_settled"
+    npc_id: str = Field(min_length=1)
+    finished: bool = False
+
+
 class CompanionKindChanged(_Change):
     """A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted)."""
 
@@ -1441,6 +1459,7 @@ StateChange = Annotated[
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
+    | PersonFinished | YieldedSettled
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

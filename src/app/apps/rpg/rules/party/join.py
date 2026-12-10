@@ -125,16 +125,16 @@ def _needed_here(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """The hero attacked or threatened them, as they remember it; or attacked someone they shield in their sight in
-    the last 30 days (a member who left over it can be asked again after that: party.md, 6)."""
+    """The hero attacked or threatened them, as they remember it; or attacked or finished someone they shield in
+    their sight in the last 30 days (a member who left over it can be asked again after that: party.md, 6)."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.party.deeds import shielded
-    from app.apps.rpg.rules.people_memory import ATTACKED, SAW_ATTACK, THREATENED, memories_of, today
+    from app.apps.rpg.rules.people_memory import ATTACKED, SAW_ATTACK, SAW_KILLING, THREATENED, memories_of, today
 
     shields = profile_of(simulation, npc_id).shields
     now = today(simulation)
     return any(_s(row.get("event")) in {ATTACKED, THREATENED}
-               or (_s(row.get("event")) == SAW_ATTACK and shielded(simulation, shields, _s(row.get("subject")))
+               or (_s(row.get("event")) in {SAW_ATTACK, SAW_KILLING} and shielded(simulation, shields, _s(row.get("subject")))
                    and now - int(row.get("day") or 0) < SHIELDED_DAYS)
                for row in memories_of(simulation, npc_id))
 

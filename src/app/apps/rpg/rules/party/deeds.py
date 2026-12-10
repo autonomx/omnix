@@ -10,7 +10,7 @@ deeds they saw by their leanings (+3 for a deed a leaning favours, -4 for one it
 leanings speaks), holds the turn's moves to +6 / -10 in sum (``joined`` and ``breaking_deed`` stand alone; a balancing
 ``turn_cap`` move when other rules went past it), and then reads the bond's tier: a warning when a drop brings them to
 ``strained`` or ``leaving``, leaving when they are in ``leaving`` after a warning on an earlier turn, the warning
-cleared back at ease, a hireling's offer to stay unpaid at ``friend``. An attack on someone a member shields is a
+cleared back at ease, a hireling's offer to stay unpaid at ``friend``. An attack on someone a member shields (or finishing them) is a
 ``breaking_deed``: -30, and they leave at once.
 """
 from __future__ import annotations
@@ -35,12 +35,15 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
     ThreatAnswered,
+    YieldedSettled,
 )
 from app.apps.rpg.rules.party.members import active_members, bond, person
 
 # deed: (the leanings it favours, the leanings it opposes)
 DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "attack": (("daring",), ("mercy", "law")),  # on a person, not a creature
+    "finished": ((), ("mercy", "law")),  # a person who had yielded, killed (Q-182)
+    "spared": (("mercy",), ()),  # a person who had yielded, let go
     "toll": (("law", "caution"), ("daring", "gain")),  # a toll or the watch's fine paid
     "fought_band": (("daring", "freedom"), ("law", "caution")),  # a toll band or the watch fought, not paid
     "fled": (("caution",), ("daring",)),
@@ -60,6 +63,7 @@ DEED, JOINED, BREAKING_DEED, TURN_CAP = "deed", "joined", "breaking_deed", "turn
 STANDALONE = frozenset({JOINED, BREAKING_DEED})  # reasons outside the turn's cap
 JOINED_BOND = {"companion": 5, "story": 3, "hireling": 0}  # joining adds once (party.md, 2)
 _WON = frozenset({"strong", "success"})
+_VIOLENT = frozenset({"attack", "finished"})  # done to someone a member shields: a breaking deed
 
 
 @dataclass(frozen=True)
@@ -120,17 +124,20 @@ def deeds_in(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> l
             add(f"promise_{change.status}", change.npc_id)
         elif isinstance(change, QuestStatusChanged) and change.status == "abandoned":
             add("quest_abandoned", change.quest_id)
+        elif isinstance(change, YieldedSettled):  # finished or let go (Q-182)
+            add("finished" if change.finished else "spared", change.npc_id)
     return list(found.values())
 
 
 def witnesses(changes: Sequence[StateChange]) -> set[tuple[str, str]]:
     """Who saw which deed this turn, as ``witnessed`` noted it: (member, deed kind)."""
-    from app.apps.rpg.rules.people_memory import SAW_ATTACK
+    from app.apps.rpg.rules.people_memory import SAW_ATTACK, SAW_KILLING
 
     seen: set[tuple[str, str]] = set()
     for change in changes:
         if isinstance(change, MemoryNoted) and change.kind == "saw":
-            kind = "attack" if change.event == SAW_ATTACK else deed_of(change.subject) if change.event == DEED else ""
+            kind = ("attack" if change.event == SAW_ATTACK else "finished" if change.event == SAW_KILLING
+                    else deed_of(change.subject) if change.event == DEED else "")
             if kind:
                 seen.add((change.npc_id, kind))
     return seen
@@ -186,10 +193,10 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
         committed = [change for change in changes if isinstance(change, RegardChanged) and change.npc_id == npc_id]
         now = bond(simulation, npc_id)
         before = now - sum(change.delta for change in committed)
-        broken = next((deed for deed in deeds if deed.kind == "attack" and (npc_id, "attack") in seen
+        broken = next((deed for deed in deeds if deed.kind in _VIOLENT and (npc_id, deed.kind) in seen
                        and shielded(simulation, profile.shields, deed.target)), None)
         if broken is not None:
-            made += [RegardChanged(npc_id=npc_id, name=name, delta=BREAKING, reason=BREAKING_DEED, deed="attack"),
+            made += [RegardChanged(npc_id=npc_id, name=name, delta=BREAKING, reason=BREAKING_DEED, deed=broken.kind),
                      CompanionLeft(npc_id=npc_id, reason="breaking_deed", home_id=_home(simulation, npc_id))]
             lines.append(f"{name} will not travel with you after that, and leaves your party.")
             continue
@@ -304,6 +311,8 @@ def deed_memory_text(simulation: Mapping[str, Any], deed: Deed, witness: str) ->
         "gift": f"I saw the hero give {whom} a gift.",
         "promise_kept": f"I saw the hero keep their word to {whom}.",
         "promise_broken": f"I saw the hero break their word to {whom}.",
+        "finished": f"I saw the hero kill {whom} after they had yielded.",
+        "spared": f"I saw the hero let {whom} go after they had yielded.",
     }.get(deed.kind, "I saw what the hero did.")
 
 

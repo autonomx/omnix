@@ -6,14 +6,17 @@ from __future__ import annotations
 from app.apps.rpg.foundation.state.bond import tier
 from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
+    CombatAdvanced,
     CompanionFlagged,
     CompanionKindChanged,
     CompanionLeft,
     ItemRemoved,
     MemoryNoted,
     PartyReacted,
+    PersonFinished,
     PurseChanged,
     RegardChanged,
+    YieldedSettled,
 )
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.narration.lore_links import member_reaction, quiet_members
@@ -304,3 +307,76 @@ def test_a_profile_written_without_leanings_is_extended_once_and_an_authors_own_
     # A record keeps "none" once asked, and nothing when never asked.
     assert as_record(profile_of(authored, MARA))["leanings"] == {}
     assert "leanings" not in as_record(profile_of(authored, DACE))
+
+
+# -- finishing a beaten person (Q-182) -------------------------------------------------------------------------------
+
+
+def _after_a_won_fight(simulation: dict, beaten: str = KIN) -> dict:
+    """``simulation`` the turn after a fight the hero won, in which ``beaten`` (a person) yielded."""
+    simulation["combat_state"] = {
+        "active": False, "ended_reason": "enemy_side_defeated", "encounter_id": "c:1",
+        "participants": {"player": {"actor_id": "player", "side": "player", "hp": 30, "max_hp": 30},
+                         beaten: {"actor_id": beaten, "npc_id": beaten, "kind": "person", "side": "enemy",
+                                  "name": "Lio Venn", "hp": 0, "max_hp": 12}}}
+    return simulation
+
+
+def test_naming_a_yielded_person_after_the_fight_finishes_them_and_a_mercy_member_minds() -> None:
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.yielded import yielded
+    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.people_memory import SAW_KILLING
+
+    simulation = _after_a_won_fight(_simulation(members=[_member(DACE)], trust={DACE: 30},
+                                                profiles={DACE: _profile({"mercy": "for"})}))
+    assert yielded(simulation) == [KIN]
+    turn = fight(simulation, action="attack", target_ref="Lio Venn", turn_key="9")
+    assert turn is not None and not turn.refused and turn.lines == ["You finish Lio Venn, who had yielded."]
+    assert PersonFinished(npc_id=KIN, name="Lio Venn") in turn.changes
+    assert YieldedSettled(npc_id=KIN, finished=True) in turn.changes
+    assert RegardChanged(npc_id=MARA, name="Mara Venn", delta=-15, reason="saw_an_attack") in turn.changes
+    document, made, lines = _turn(simulation, turn.changes)
+    after = document["simulation_state"]
+    assert _moves(made, DACE) == [(-4, "deed", "finished", "mercy")]
+    assert lines[0] == "Dace objects to what you just did."
+    assert after["world_model"]["npcs"][KIN]["dead"] is True and gone(after, KIN)
+    assert KIN not in routines.present_now(after)[1]
+    assert routines.whereabouts(after, 600)[KIN].location_id == ""
+    assert yielded(after) == []
+    saw = {row["subject"] for npc_id in (DACE, MARA) for row in after["people_memory"][npc_id]
+           if row.get("event") == SAW_KILLING}
+    assert saw == {KIN}
+    # The dead are nowhere: naming them again is answered as for anyone not here, and takes no time.
+    again = fight(after, action="attack", target_ref="Lio Venn", turn_key="10")
+    assert again is not None and again.refused and again.lines == ["Lio Venn is not here."]
+
+
+def test_a_yielded_person_is_let_go_by_the_next_turn_that_does_anything_else() -> None:
+    from app.apps.rpg.rules.combat.yielded import let_go, yielded
+
+    simulation = _after_a_won_fight(_simulation(members=[_member(DACE)], trust={DACE: 30},
+                                                profiles={DACE: _profile({"mercy": "for"})}))
+    # Not on the turn the fight ended: the hero has not had a word yet.
+    ended = CombatAdvanced(combat_state=simulation["combat_state"])
+    assert let_go(simulation, [ended]) == ([], [])
+    made, lines = let_go(simulation, [])
+    assert made == [YieldedSettled(npc_id=KIN)] and lines == ["You let Lio Venn go."]
+    document, judged, _ = _turn(simulation, made)
+    assert _moves(judged, DACE) == [(3, "deed", "spared", "mercy")]
+    assert document["simulation_state"]["combat_state"]["settled"] == {KIN: "spared"}
+    assert yielded(document["simulation_state"]) == [] and let_go(document["simulation_state"], []) == ([], [])
+    assert "dead" not in document["simulation_state"]["world_model"]["npcs"][KIN]
+
+
+def test_finishing_someone_a_member_shields_is_a_breaking_deed() -> None:
+    from app.apps.rpg.rules.combat.fight import fight
+
+    simulation = _after_a_won_fight(_simulation(members=[_member(DACE)], trust={DACE: 60},
+                                                profiles={DACE: _profile({"law": "for"}, shields=[KIN])}))
+    turn = fight(simulation, action="attack", target_ref=KIN, turn_key="9")
+    _, made, _ = _turn(simulation, turn.changes)
+    assert RegardChanged(npc_id=DACE, name="Dace", delta=deeds.BREAKING, reason="breaking_deed",
+                         deed="finished") in made
+    assert any(isinstance(change, CompanionLeft) and change.npc_id == DACE for change in made)

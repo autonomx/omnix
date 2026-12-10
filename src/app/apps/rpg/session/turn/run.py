@@ -138,9 +138,11 @@ def turn_consequences(document: dict[str, Any],
     and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md); last, what the deeds the
     members saw did to their bond (rules/party/deeds.py, party.md, 2). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
-    strangers who leave the world are gone before anyone remembers anything; then an ask to join that the turn met
+    strangers who leave the world are gone before anyone remembers anything; then those who yielded in a fight won and
+    were not finished, let go (rules/combat/yielded.py, Q-182); then an ask to join that the turn met
     (rules/party/join.py), so the quests see who joined."""
     from app.apps.rpg.rules.arc.turn import arc_turn
+    from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
@@ -162,6 +164,8 @@ def turn_consequences(document: dict[str, Any],
     held_before = {fact: row for fact, row in world_facts(_d(_sections.simulation_state_of(document))).items()
                    if fact not in written_first}
     for step in (lambda simulation: settle_wayside(simulation, applied),
+                 # those who yielded in the fight won, let go by a turn that did something else (Q-182)
+                 lambda simulation: let_go(simulation, applied),
                  # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
                  # so a step that wants a companion sees them (party.md, 1)
                  lambda simulation: recruits_met(simulation, applied),

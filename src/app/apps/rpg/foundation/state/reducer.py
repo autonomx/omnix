@@ -29,6 +29,8 @@ from .changes import (
     CompanionWageMissed,
     CompanionOrdered,
     PartyReacted,
+    PersonFinished,
+    YieldedSettled,
     ExperienceGained,
     HpChanged,
     ItemAdded,
@@ -866,6 +868,19 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         if change.npc_id:
             party["reaction"] = {"npc_id": change.npc_id, "deed": change.deed, "approves": change.approves}
         writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, PersonFinished):  # a person who yielded, killed (party.md, 2, Q-182)
+        person = writer.get(_WORLD + ("npcs", change.npc_id))
+        if not isinstance(person, dict) or person.get("dead") is True:
+            raise ChangeRejected(f"{change.npc_id} is no living person of the world")
+        writer.set(_WORLD + ("npcs", change.npc_id), {**person, "dead": True})
+        _show_dead(writer, str(person.get("name") or change.name))
+    elif isinstance(change, YieldedSettled):  # finished or let go, once (Q-182)
+        combat = dict(writer.get(("simulation_state", "combat_state")) or {})
+        settled = dict(combat.get("settled") or {})
+        if change.npc_id in settled:
+            raise ChangeRejected(f"{change.npc_id} was already finished or let go")
+        settled[change.npc_id] = "finished" if change.finished else "spared"
+        writer.set(("simulation_state", "combat_state"), {**combat, "settled": settled})
     elif isinstance(change, CompanionOrdered):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -1647,6 +1662,16 @@ def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False
              else {"name": name, "stance": stance, "score": trust})
     rows = [entry if row.get("name") == name else row for row in rows]
     writer.set(("state", "relationships"), rows if entry in rows else [*rows, entry])
+
+
+def _show_dead(writer: _Writer, name: str) -> None:
+    """The relationships list: a person the hero killed is shown dead, without a standing (Q-182)."""
+    rows = writer.get(("state", "relationships"))
+    if not isinstance(rows, list) or not any(isinstance(row, dict) and row.get("name") == name for row in rows):
+        return
+    writer.set(("state", "relationships"), [{"name": name, "stance": "Dead", "dead": True}
+                                            if isinstance(row, dict) and row.get("name") == name else row
+                                            for row in rows])
 
 
 def _show_worn(writer: _Writer, slot: str, name: str) -> None:
