@@ -183,3 +183,32 @@ def test_a_foe_named_for_a_companion_s_blow_is_struck_once_then_the_order_is_spe
     companion = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
     assert "strike_at" not in companion and companion["stance"] == "follow"
     assert "strike_at" not in document["simulation_state"]["combat_state"]["participants"]["npc:liora"]
+
+
+def test_a_member_s_health_is_their_calling_s_and_grows_two_a_level_past_it() -> None:
+    from app.apps.rpg.rules.combat.fight import member_health, member_level
+
+    assert member_level(1) == 1 and member_level(6) == 5
+    assert member_health({"role": "guard"}, 1) == 22 and member_health({"role": "guard"}, 5) == 26
+    assert member_health({"role": "baker"}, 1) == 10 and member_health({"role": "baker"}, 3) == 14
+
+
+def test_a_member_down_when_the_fight_ends_comes_round_at_one_wounded_or_battered_after_a_loss() -> None:
+    from app.apps.rpg.rules.combat.exchange_lines import _blow
+    from app.apps.rpg.rules.combat.fight import _come_round
+
+    liora = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 0, "max_hp": 22}
+    simulation = _document(companion=liora)["simulation_state"]
+    combat = {"participants": {"npc:liora": {"side": "party", "hp": 0, "name": "Liora Fen"},
+                               "creature:wight": {"side": "enemy", "hp": 0, "name": "Glass Wight"}}}
+    assert _blow(combat, {"actor_id": "creature:wight", "target_id": "npc:liora", "hit": True, "defeated": True,
+                          "damage_applied": 5}).endswith("Liora Fen falls unconscious.")
+    conditions: dict = {}
+    assert _come_round(simulation, combat, conditions, "victory") == ["Liora Fen comes round, wounded."]
+    assert combat["participants"]["npc:liora"]["hp"] == 1
+    assert [row["kind"] for row in conditions["npc:liora"]] == ["wounded"]
+    combat["participants"]["npc:liora"]["hp"] = 0
+    assert _come_round(simulation, combat, {}, "defeat") == ["Liora Fen comes round, battered."]
+    combat["participants"]["npc:liora"]["hp"] = 0
+    combat["defeat"] = {"hardcore": True}  # the campaign ends: nobody comes round
+    assert _come_round(simulation, combat, {}, "defeat") == []

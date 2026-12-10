@@ -822,8 +822,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             raise ChangeRejected(f"{change.npc_id} is already in the party")
         if sum(1 for row in companions if not row.get("waiting_at")) >= change.limit:  # active only (party.md, 3)
             raise ChangeRejected("the party is full")
-        companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": 100,
-                           "max_hp": 100, "status": "active", "follow_mode": "following_player",
+        companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": change.max_hp,
+                           "max_hp": change.max_hp, "status": "active", "follow_mode": "following_player",
                            "kind": change.kind, "wage": change.wage if change.kind == "hireling" else 0,
                            "joined_for": change.joined_for, "joined_at": change.joined_at,
                            "warned_at": 0, "offer_made": False})

@@ -162,3 +162,35 @@ def test_an_order_names_whom_to_guard_or_which_foe_to_strike() -> None:
     document, _ = reduce(_document(simulation), striking.changes)
     row = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
     assert row["strike_at"] == "creature:wolf" and row.get("stance", "") != "strike"
+
+
+def test_joining_gives_a_member_their_calling_s_health_and_a_rest_heals_them_half_while_wounded() -> None:
+    from app.apps.rpg.rules import rest
+
+    simulation = _simulation(members=[], profiles={})
+    joined = joining.joined(simulation, DACE)
+    assert joined.max_hp == 22  # a guard fights as a fighter (fight.member_health)
+    document, _ = reduce(_document(simulation), [joined])
+    row = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
+    assert (row["hp"], row["max_hp"]) == (22, 22)
+    wound = {"kind": "wounded", "rests_left": 2, "healing_share": 0.5}
+    simulation = _simulation(members=[_member(DACE, hp=2, max_hp=22, conditions=[wound]), _member(INES, hp=10, max_hp=18)],
+                             profiles={})
+    healed = [change for change in rest.night(simulation, kind="camp").changes if isinstance(change, CompanionHpChanged)]
+    assert healed == [CompanionHpChanged(npc_id=DACE, hp=4), CompanionHpChanged(npc_id=INES, hp=12)]  # a quarter back
+    waiting = _waiting(simulation, INES)
+    healed = [change for change in rest.night(waiting, kind="camp").changes if isinstance(change, CompanionHpChanged)]
+    assert [change.npc_id for change in healed] == [DACE]  # one waiting elsewhere rests at the day's start instead
+
+
+def test_the_upgrade_gives_older_members_their_calling_s_health_at_the_same_share() -> None:
+    simulation = _simulation(members=[_member(DACE, hp=50, max_hp=100), _member(INES, hp=0, max_hp=100),
+                                      _member(MARA, hp=1, max_hp=100)], profiles={})
+    document = _document(simulation)
+    document["state"]["party"] = [{"npc_id": DACE, "hp": 50, "max_hp": 100}]
+    upgrade_party_road(document)
+    rows = {row["npc_id"]: row for row in document["simulation_state"]["player_state"]["party_state"]["companions"]}
+    assert (rows[DACE]["hp"], rows[DACE]["max_hp"]) == (11, 22)
+    assert (rows[INES]["hp"], rows[INES]["max_hp"]) == (0, 22)  # a scout fights as a fighter
+    assert (rows[MARA]["hp"], rows[MARA]["max_hp"]) == (1, 10)  # one who had any keeps 1; a baker is townsfolk
+    assert document["state"]["party"] == [{"npc_id": DACE, "hp": 11, "max_hp": 22}]

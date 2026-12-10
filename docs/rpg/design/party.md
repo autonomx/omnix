@@ -934,6 +934,15 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    turn, read by the fight's `_target_of` and cleared by the fight once struck (`CompanionOrdered` with `stance`
    `strike`, which keeps the standing order). Scouting ahead on a journey (`scout_ahead`) moves to part five, with the
    watch and camp encounters, as both change how a journey's encounter opens.
+   **Part three built:** a member's health is their calling's (`fight.member_health`: the fight's calling numbers,
+   +2 a level past the calling's own, at the hero's level less one, `member_level`), set on joining
+   (`CompanionJoined.max_hp`) and at a launch; the version 33 upgrade gives older members (100 for everyone) the same
+   share of it, one who had any keeping at least 1. A member brought to 0 "falls unconscious" and sits out the rest
+   of the fight; when the fight ends, however it ends, they come round at 1 (`fight._come_round`), `wounded` after a
+   win or a flight and battered after a loss, and not at all after a hardcore loss. A full rest gives the members
+   resting with the hero the rest's share of their missing health (a room half, a camp a quarter), halved while
+   wounded (`stakes.healing`), through `CompanionHpChanged`; a night cut short heals no member. The party card shows
+   "Unconscious" at 0.
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.
 D. **Combat depth**, after step 4, once fights with a levelled party have been played (combat.md, "Planned: combat
    depth"). It comes in this order:

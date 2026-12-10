@@ -69,9 +69,11 @@ describe('RpgPlayerRail', () => {
     const members = [
       { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day', bond: 'Friend', offer: true },
       { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, bond: 'Strained', waiting: 'Mill' },
+      { avatar: 'K', name: 'Kit', role: 'scout', hp: 'HP 0 / 12', percent: 0, down: true },
     ];
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onSelectCommand={onSelectCommand} partyMembers={members} />);
     expect(screen.getByText('Waiting at Mill')).toBeInTheDocument();  // told to wait (party.md, 3)
+    expect(screen.getByText('Unconscious')).toBeInTheDocument();  // brought to 0 (party.md, 4)
     expect(screen.getByText('Friend')).toBeInTheDocument();
     expect(screen.getByText('Strained')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /unpaid/ })).toHaveLength(1);

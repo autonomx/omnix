@@ -30,8 +30,11 @@ def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     left = safe_int(attack.get("target_hp_after"), 0)
     most = safe_int(participant(combat_state, target_id).get("max_hp"), 0)
     if attack.get("defeated"):
-        # A person beaten gives up the fight; a creature falls.
-        end = "yields" if safe_str(participant(combat_state, target_id).get("kind")) == "person" else "falls"
+        # A person beaten gives up the fight; a creature falls; one of the hero's party falls unconscious
+        # (party.md, 4).
+        struck = participant(combat_state, target_id)
+        end = ("falls unconscious" if target_id != "player" and safe_str(struck.get("side")) == "party"
+               else "yields" if safe_str(struck.get("kind")) == "person" else "falls")
         return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)}, and {target} {end}."
     return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)} ({left} of {most} left)."
 

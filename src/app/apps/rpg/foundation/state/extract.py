@@ -165,7 +165,7 @@ def changes_between(before_document: Mapping[str, Any], after_document: Mapping[
     for npc_id, companion in party_after.items():
         if npc_id not in party_before:
             changes.append(CompanionJoined(npc_id=npc_id, name=companion.name or npc_id, role=companion.role or "companion",
-                                           limit=max(3, len(party_after))))
+                                           limit=max(3, len(party_after)), max_hp=max(1, companion.max_hp or 100)))
     for npc_id in sorted(party_before - set(party_after)):
         changes.append(CompanionLeft(npc_id=npc_id))
     changes.extend(_combat_changes(before, after))

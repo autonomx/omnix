@@ -199,11 +199,15 @@ def joined(simulation: Mapping[str, Any], npc_id: str, *, kind: str = "companion
     """The join of ``npc_id``, as a companion or as a hireling at ``pay`` a day."""
     from app.apps.rpg.rules import routines
 
+    from app.apps.rpg.rules.combat.fight import member_health, member_level
+
     found = person(simulation, npc_id)
     hired = kind == "hireling"
+    level = member_level(int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     return CompanionJoined(npc_id=npc_id, name=_name(simulation, npc_id), role=_s(found.get("role")) or "companion",
                            kind="hireling" if hired else "companion", wage=pay if hired else 0,
-                           joined_for=joined_for, joined_at=routines.clock(simulation), limit=limit(simulation))
+                           joined_for=joined_for, joined_at=routines.clock(simulation), limit=limit(simulation),
+                           max_hp=member_health(found, level))
 
 
 def _greedy(simulation: Mapping[str, Any], npc_id: str) -> bool:

@@ -11,6 +11,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    CompanionHpChanged,
     ConditionsChanged,
     HpChanged,
     NeedsChanged,
@@ -19,7 +20,7 @@ from app.apps.rpg.foundation.state.changes import (
     ServiceUsed,
     StateChange,
 )
-from app.apps.rpg.rules.combat.stakes import BATTERED, WOUND_RESTS, WOUNDED, conditions
+from app.apps.rpg.rules.combat.stakes import BATTERED, WOUND_RESTS, WOUNDED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.wording import in_sentence
 
@@ -64,8 +65,9 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> list[str]:
     return lines
 
 
-def _full_rest(simulation: Mapping[str, Any]) -> list[StateChange]:
-    """Each of the party: battered ends, and a wound is a night nearer healing."""
+def _full_rest(simulation: Mapping[str, Any], share: float = 0.0) -> list[StateChange]:
+    """Each of the party: battered ends, and a wound is a night nearer healing; the members get back ``share`` of
+    their missing health, as the hero does, half while wounded (party.md, 4)."""
     player = _d(_sections.player_state_of(simulation))
     from app.apps.rpg.rules.party.members import active_members
 
@@ -86,6 +88,11 @@ def _full_rest(simulation: Mapping[str, Any]) -> list[StateChange]:
             kept.append(condition)
         if kept != held:
             changes.append(ConditionsChanged(actor_id=actor_id, conditions=tuple(kept)))
+        if actor_id != "player" and actor.get("max_hp") is not None:
+            most, now = int(actor.get("max_hp") or 0), int(actor.get("hp") or 0)
+            back = healing(dict(simulation), actor_id, int((most - now) * share))
+            if back > 0:
+                changes.append(CompanionHpChanged(npc_id=actor_id, hp=min(most, now + back)))
     return changes
 
 
@@ -116,7 +123,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
     if full:
         changes.append(RestTaken(location_id=location))
-        changes.extend(_full_rest(simulation))
+        changes.extend(_full_rest(simulation, share))
     hours = round(minutes / 60)
     duration = f"{hours} hour{'s' if hours != 1 else ''}"
     said = {
@@ -164,7 +171,7 @@ def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: 
     effects)."""
     changes, _restored_hp = _restored(simulation, kind, share_of_night)
     if share_of_night >= 100 and RESTS[kind][3]:
-        changes.extend(_full_rest(simulation))
+        changes.extend(_full_rest(simulation, RESTS[kind][2]))
     return RestOutcome(changes, [], kind=kind)
 
 

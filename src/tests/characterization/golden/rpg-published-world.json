@@ -398,7 +398,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:73e70570cf712aa396714556520c34c373428bb511fd288bc60c174b85bc2c83",
+      "document_hash": "sha256:d913fe8cc5cad5e54342004e9d7e13a26822d86f904833673ce759fc5440f2f9",
       "facts": {
         "combat": {
           "active": false,
@@ -550,7 +550,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:ae23451d28a0b518ffd6e950b2ac7814f1818a3d23f6309464d443c1cb3b3dda",
+      "document_hash": "sha256:78c5d78b47d81ac4d248c1ec4881d731045023ab86cedea5bf4b6aaab3bb4b53",
       "facts": {
         "combat": {
           "active": false,
@@ -692,7 +692,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:dc1e0f195dfb7b0578448982b24049713230a3a4f4d0870a2316eeae318f56ba",
+      "document_hash": "sha256:6f3aa5b176c534d5d046edeb475873e511274b8670d749035adfa2f95f8a6f1e",
       "facts": {
         "combat": {
           "active": false,
@@ -872,7 +872,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:b538c9735b3b48dafb7c79f01f5d083f2164e53be9785c919e80f93260588b4a",
+      "document_hash": "sha256:110b75ef1e5d1851dd115280b5f4a27368825598b45b6403fcaa1888111a0ec1",
       "facts": {
         "combat": {
           "active": false,
@@ -1063,7 +1063,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:b79e9f099d3315243edd48cffb41bf5e5202fab463ef570501e5548cd00a37ed",
+      "document_hash": "sha256:27deeb0422c34994398f41bd095da0b8262a5f1f2251e97ef941201d0ce2a83c",
       "facts": {
         "combat": {
           "active": false,
@@ -1226,7 +1226,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:562c4a32391be8349c42e15c815d85102f569e9bd993bd9ff6e271c771c9f898",
+      "document_hash": "sha256:8432220ceda9c24c2197350979f96e6a94925436516e261c1c68615481944975",
       "facts": {
         "combat": {
           "active": false,
@@ -1388,7 +1388,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:9b981d22852147340aba3755133fcd4597094f53bcef99654f144ffa21e82c7f",
+      "document_hash": "sha256:1c2ab8131ae7971d681b94f9570ae51f5965716fd7386e634a4d1f9d01f55993",
       "facts": {
         "combat": {
           "active": false,
@@ -1547,7 +1547,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:87d7e14147e3718611d4925762759d9842d71600d9dcefc3c77b5c4e35bb56d4",
+      "document_hash": "sha256:c172349c30d8a09ca7ac375e717c1bfe4b0da2081c3b3c3f4275c1eddbe15335",
       "facts": {
         "combat": {
           "active": false,
@@ -1716,7 +1716,7 @@
         },
         "purse_copper": 5
       },
-      "document_hash": "sha256:8551e123c968055792bac185d84d8ab09afe70b01e370b2019338ae2c916304e",
+      "document_hash": "sha256:9e1afd839bf744ae3359f278e362bb8b382d8ce6371bbbfc833b15020749693f",
       "facts": {
         "combat": {
           "active": false,
@@ -1870,7 +1870,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:bf7f4bace8129386cb14a4f4060835cb1ed7b245831df08f788b2c1e7311fa2f",
+      "document_hash": "sha256:51e8db4268418b66ce40cfead7fb445830e9ecda8ebb72591f0b05f48f437d51",
       "facts": {
         "combat": {
           "active": false,
@@ -2030,7 +2030,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:28eab763536a809a6017e2104f096a5804c40b5a54f140dce7c1845b9ad4a5cd",
+      "document_hash": "sha256:f6fa681fd5673125c944eb6a169f3594bbafe73f5e7ada445ffeef5c365bbbd5",
       "facts": {
         "combat": {
           "active": false,
@@ -2211,7 +2211,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:7a0233f4b1ff4557e14f47e7d67a3271c73bf09876faf9b259e02bf6eee3d7d1",
+      "document_hash": "sha256:982b608e9627c0d18c3bf5766c83c777164994dfff81cf0f1e50fad8c14a01af",
       "facts": {
         "combat": {
           "active": false,
@@ -2372,7 +2372,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:b4f21860111202253b0adde77409176777e420c1928301610ba392436edae817",
+      "document_hash": "sha256:b42e87c734c008e3c20015e629a8fa26d39880a49aa49d449fdb313721a49d13",
       "facts": {
         "combat": {
           "active": false,
@@ -2547,7 +2547,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:4588b61743c3c2bdc96e00e5c43e476ffaac5fa95a465931908f22c1f77306b4",
+      "document_hash": "sha256:d9785a12c2fd675c0067515f954a0af03cef0e21704cc3e2226b41289aaf2da8",
       "facts": {
         "combat": {
           "active": false,
@@ -2695,7 +2695,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:e953396331bb8c812a56d0a34d122797fde22d1f179d095e6b26c57d898a41c1",
+      "document_hash": "sha256:0001cd726600a6a333bb3cfffe3bc981542fcc72c464ae05f70e0740fb1efd48",
       "facts": {
         "combat": {
           "active": false,
@@ -2857,7 +2857,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:8a67be0645c42865e5a1836509d1c47fd967cd04c70881f4823fab1b189c41de",
+      "document_hash": "sha256:fc96c9953bedce07d9c28f87dfaea05290a967e87659afcb12c7f2b4c7a9426f",
       "facts": {
         "combat": {
           "active": false,
@@ -3026,7 +3026,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:cdb1bd429d543a30bad78ccc30ffef3d4f3e22ef963b7469e6b9f78fea8720b6",
+      "document_hash": "sha256:7aa1812c2624c06a58d7d1e2ffbf82d4aa54fcac12e00c1628cee3b5c7924909",
       "facts": {
         "combat": {
           "active": false,
@@ -3198,7 +3198,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:71f8bd125c7165bbce49f3bad020f436fa56d60da12e25a0731223a9d996b521",
+      "document_hash": "sha256:711df9b502c378bbaa61ded896127d5e472c182dbef68b0b4c73b999f379a54a",
       "facts": {
         "combat": {
           "active": false,
@@ -3345,7 +3345,7 @@
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 10,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 100
           }
         },
@@ -3364,13 +3364,13 @@
           "thirst": 23
         }
       },
-      "document_hash": "sha256:6fb41f7577b5ce6de9a3c690cc3fcb934dc71521cd292547a44d72daa71aa04e",
+      "document_hash": "sha256:09bd3dad3338f900c83d8cda489d101efdb1cdc184d142b53cbe4dfa02742fbf",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 10,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 100
           }
         },
@@ -3564,19 +3564,19 @@
         "combat": {
           "participants": {
             "enemy:creature-echo-wolf:1": 9,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 99
           }
         },
         "hp": -1
       },
-      "document_hash": "sha256:9732fe69f7b2210d02b49d410483147fa9b0b2d5b38f2368d00cfe5418044b44",
+      "document_hash": "sha256:a36790d5ab18acffd0d99b4f37d2089ef30d85dc15aca98fda2b82b2ebd6faa3",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 9,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 99
           }
         },
@@ -3729,13 +3729,13 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:176f90693cdb520c10e3cbb2c9cc8a2a1c9f98183fcd40e7e651059da49cd3c4",
+      "document_hash": "sha256:b9e630740615123ef3e41e1d652d6dbd3021da4e8bd2fd6ebd7291614c784ff5",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 9,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 99
           }
         },
@@ -3855,7 +3855,7 @@
         "combat": {
           "participants": {
             "enemy:creature-echo-wolf:1": 8,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 96
           }
         },
@@ -3867,13 +3867,13 @@
           }
         }
       },
-      "document_hash": "sha256:0b13c14864872285f6797effb85768dbfdb4170da89971160ef058fec5ddbc84",
+      "document_hash": "sha256:dee81a33355a5c8bf8845ff00855c6909ad4c1f0692755680052c5c393613550",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 8,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 96
           }
         },
@@ -4023,7 +4023,7 @@
         "combat": {
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4035,13 +4035,13 @@
           }
         }
       },
-      "document_hash": "sha256:a723117ff621738e49974d4314520295a7318bc71a8d595ba3f6560dc60904e8",
+      "document_hash": "sha256:8a5c0e2b1531749f3a232ff404524032a73fe42119003d550eca2f0e3d80c1c7",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4192,13 +4192,13 @@
           "active": false
         }
       },
-      "document_hash": "sha256:4864b47284099eea6b07ad77fe9bb76a6818402655eb8761484a981236a577ef",
+      "document_hash": "sha256:c7113268715e868c1ea12fc66058af02c8afd689d172b255007a903f48bdff92",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4349,13 +4349,13 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:08224b3fae77f85cea2a3fc2595b306f851a8138c327e6f12794bbc6728a95be",
+      "document_hash": "sha256:270ec0fb73370217d6c0bf0bb67f44cadc94c8ee31a6dacc7a5b04328a2705c4",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4497,13 +4497,13 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:f57fdb68819384603c3077d88dc4c81cd5eb82632908e0cf9dd313ad5442826e",
+      "document_hash": "sha256:0971636bc36644412a5068236d6bd2f8ece9b6522d1c252be8e0b08e6271bb18",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4650,13 +4650,13 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:997ae1b7542ef434ede15763d3cbbc20b6a9b943fed51fa8b53a6d79eb569013",
+      "document_hash": "sha256:4ae97a4486d8ec75cd8d4e04782b80399fe47ef53d7badfc93cfd84e7bcf60d2",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4852,13 +4852,13 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:9ddc8906536846e0d0bc740ce9a34376a2f3535abc9007d6b49d0a00d3c2fea2",
+      "document_hash": "sha256:c0f9cd1f8070ec6717db67052dc84028d4f289032d0e72755dd989419f40e499",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -5042,13 +5042,13 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:e17da897ad6ef2ea2cb43205bbda974253c955c7bfdb577fb11da1d65e8bcdb9",
+      "document_hash": "sha256:ad8a2fc33899d8e0f339d8dbf8ab8bc86e235c72b3d25e09a699b0ee6cd298b6",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
             "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },

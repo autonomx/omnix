@@ -262,6 +262,7 @@ class CompanionJoined(_Change):
     joined_for: str = ""  # a quest id: a story recruit's (party.md, 1)
     joined_at: int = Field(default=0, ge=0)
     limit: int = Field(default=3, ge=1)
+    max_hp: int = Field(default=100, ge=1)  # their health, from their calling and level (party.md, 4), full
 
 
 class CompanionLeft(_Change):

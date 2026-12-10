@@ -262,6 +262,12 @@
     opacity: 0.8;
   }
 
+  .rpg-party-down {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
   .rpg-party-offer {
     flex-basis: 100%;
   }

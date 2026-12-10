@@ -200,6 +200,20 @@ def _calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
     return _PERSON_NUMBERS["fighter" if words & _FIGHTER_WORDS else "hardy" if words & _HARDY_WORDS else "townsfolk"]
 
 
+MEMBER_HP_PER_LEVEL = 2  # a member's health for each level past their calling's own (party.md, 5)
+
+
+def member_level(hero_level: int) -> int:
+    """A member's level: one behind the hero's (party.md, 5), never below the first."""
+    return max(1, int(hero_level or 1) - 1)
+
+
+def member_health(person: Mapping[str, Any], level: int) -> int:
+    """A member's most health (party.md, 4): their calling's, and 2 more for each level past the calling's own."""
+    numbers = _calling_numbers(person)
+    return numbers["hp"] + MEMBER_HP_PER_LEVEL * max(0, int(level or 1) - numbers["level"])
+
+
 def _level(simulation: Mapping[str, Any]) -> int:
     return max(1, int(_player(simulation).get("level") or 1))
 
@@ -626,6 +640,30 @@ def _copper(purse: Any) -> int:
     return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
 
 
+def _come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
+                ended: str) -> list[str]:
+    """The members down when a fight ends (party.md, 4): unconscious, never dead (deaths are a later setting). They
+    come round at 1 health, ``wounded`` after a win or a flight (carried off with the party) and battered after a
+    loss (the defeat's own condition). None after a hardcore loss, which ends the campaign."""
+    if _d(combat.get("defeat")).get("hardcore"):
+        return []
+    lines = []
+    for companion in _companions(simulation):
+        npc_id = _s(companion.get("npc_id"))
+        row = participant(combat, npc_id)
+        if not row or int(row.get("hp") or 0) > 0:
+            continue
+        row.update(hp=1)
+        if ended != "defeat":
+            rows = conditions.setdefault(npc_id, [])
+            if not any(held.get("kind") == WOUNDED for held in rows):
+                rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
+                             "rests_left": WOUND_RESTS, "until": "healed", "source": "down", "actor_id": npc_id})
+        name = _s(companion.get("name")) or npc_id
+        lines.append(f"{name} comes round, {'battered' if ended == 'defeat' else 'wounded'}.")
+    return lines
+
+
 def _defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
             ) -> tuple[list[StateChange], int]:
     """A lost fight (stakes.md): the shared setback (``stakes.setback``) the hero wakes to, or in hardcore the end.
@@ -937,6 +975,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     elif ended == "defeat":
         after, minutes = _defeat(simulation, combat, conditions)
         minutes = minutes or MINUTES_PER_TURN
+    came_round = _come_round(simulation, combat, conditions, ended) if ended else []
     changes.append(CombatAdvanced(combat_state=combat))
     changes.extend(guards)
     changes.extend(PhaseEntered(actor_id=_s(row.get("actor_id")), phase=int(row.get("phase") or 1),
@@ -967,7 +1006,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
-    lines = [*tried_lines, *describe_combat_exchange(report), *spoils, *practice_lines]
+    lines = [*tried_lines, *describe_combat_exchange(report), *came_round, *spoils, *practice_lines]
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         lines.insert(len(tried_lines), f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its "

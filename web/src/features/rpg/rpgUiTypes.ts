@@ -75,6 +75,8 @@ export interface RpgPartyMemberPreview {
   offer?: boolean;
   /** Where a member told to wait is waiting, by name (party.md, 3); none for one travelling with the hero. */
   waiting?: string;
+  /** Brought to 0 health: unconscious until the fight ends (party.md, 4). */
+  down?: boolean;
 }
 
 export interface RpgQuestPreview {
