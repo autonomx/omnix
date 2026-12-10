@@ -537,11 +537,24 @@ Raised in review on 2026-10-26; none is a work package yet.
   dice show; Q-185 is applied (a load on the body's checks, armour on sneaking, `check_penalty` no longer written).
   Combat depth (morale, foes that choose, distance) is planned as the party plan's step D (`design/combat.md`).
   Also: party and quests have no rule module of their own (`rules/player/requests.py` holds both).
-- **Enemies.** Planned on 2026-12-10 (`design/enemies.md`, seventh draft, agent-reviewed in 5 rounds, satisfied): creatures live
-  where their habitats say (terrains and site kinds) and are met as often as their weight says, never pulled from
-  another habitat; site kinds and endings; level ranges and regions' danger bands; ranks that change behaviour;
-  bosses and region masters; loot types; creature types the game master designs in words, with code's numbers; larger
-  bestiaries, Vesper-9's included. Q-186 to Q-193, Q-199 to Q-201 and Q-204 decided; Q-194 to Q-198, Q-202 and Q-203 open. Groups wait for combat depth (party step D).
+- **Enemies.** Planned on 2026-12-10 (`design/enemies.md`, agent-reviewed in 5 rounds, satisfied). Built
+  2026-12-10 on branch `rpg-enemies` (worktree `omnix-enemies`, off `rpg-party`), steps 1 to 8, document versions
+  31 to 35 (they renumber at the merge with the party lane, which goes first):
+  - habitats, and the hunt;
+  - site kinds and endings;
+  - kinds, levels and danger bands;
+  - ranks, champions and the encounter's experience;
+  - loot, bosses, masters and the Bestiary page;
+  - creature types the game master designs, region top-ups, masters with their lairs, and portraits (migration
+    0225);
+  - World Forge's closed-list threats;
+  - groups, composed but switched off until combat depth step D (Q-190).
+
+  Q-194 and Q-195 were taken as recommended (campaign only; the default chat model, and Sonnet 5.5 for portraits).
+  Q-196 to Q-198, Q-202 and Q-203 are open. The world drafts wait on the owner (below).
+- **Enemies' world drafts** (Q-248 to Q-251; [enemies-world-drafts.md](design/enemies-world-drafts.md)): new creatures
+  for the three worlds: 9 for the Market Road, 9 for Aurelia, 7 for Vesper-9. Also the north's band, the Ashen East's
+  master and Vesper-9's bands. Nothing goes into a bundle until the owner approves.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 
