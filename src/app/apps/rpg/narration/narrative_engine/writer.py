@@ -166,8 +166,9 @@ def writer_payload(
         ),
         "beats": beats,
         "forbidden_rules": [
-            "Do not add speakers, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
-            "Use only each beat's approved_evidence for that beat; never move narrator-only or another speaker's private evidence into dialogue.",
+            "Do not add speakers, people, creatures, things, places, exits, dangers, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
+            "Use only each beat's approved_evidence for that beat's facts; never move narrator-only or another speaker's private evidence into dialogue.",
+            "Ambient detail (light, weather, sound, smell, temperature, texture, a comparison) that fits the place and the moment may colour any block; it asserts nothing the game tracks and is never a claim.",
             "Retell approved_evidence in your own words; never copy its sentences or phrases.",
             "List every factual assertion in that block's claims array with supporting evidence IDs and authority.",
             "Do not choose an action for the player.",
@@ -188,6 +189,15 @@ def writer_payload(
         payload["forbidden_rules"].append(
             "known_stories is only what the hero already knows of their stories: let it colour the telling, never "
             "state it as a fact of the scene or in a claim, and never tell more of a story than it says.")
+    # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
+    # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
+    if not dialogue_contract:
+        so_far = [str(text) for text in request.metadata.get("scene_so_far") or () if str(text).strip()]
+        if so_far:
+            payload["scene_so_far"] = so_far
+        moment = request.metadata.get("moment")
+        if isinstance(moment, Mapping) and moment:
+            payload["moment"] = {str(key): value for key, value in moment.items()}
     revision = request.metadata.get("narrative_revision_feedback")
     if isinstance(revision, Mapping) and revision:
         payload["revision_feedback"] = dict(revision)

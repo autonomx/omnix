@@ -1,0 +1,83 @@
+"""What the narrative writer is told of the scene so far and of the moment (docs/rpg/design/scene-prose.md, 1).
+
+Presentation context only: the writer reads it to continue the scene (``scene_so_far``) and to keep its ambient
+detail true to the hour and the place (``moment``). Neither is a claim, neither is stored, and ``scene_so_far`` is
+kept out of the narrative request's identity (``narrative_engine/idempotent_service``): a turn narrated after its
+commit may finish writing after the next turn began, so a re-narration may read it differently.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+
+logger = logging.getLogger(__name__)
+
+SO_FAR = 2  # the interactions before this one the writer is shown
+SO_FAR_CHARS = 1_200  # each one's text, at most
+
+
+def scene_so_far(session: Mapping[str, Any], interaction_id: str = "") -> list[str]:
+    """What the last ``SO_FAR`` interactions before ``interaction_id`` showed, oldest first: each one's narration and
+    what was said in it. A turn narrated after its commit keeps no narration in the document (roadmap §4.1), so its
+    response is read from the response table, as the play screen does (``turn/narration_timing.with_narrations``);
+    one that cannot be read is left out."""
+    rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
+            if isinstance(row, Mapping)]
+    ids = [_s(row.get("interaction_id")) for row in rows]
+    if interaction_id and interaction_id in ids:
+        rows = rows[: ids.index(interaction_id)]
+    told: list[str] = []
+    for row in rows[-SO_FAR:]:
+        text = _shown(_visible(session, row))
+        if text:
+            told.append(text[:SO_FAR_CHARS])
+    return told
+
+
+def _visible(session: Mapping[str, Any], row: Mapping[str, Any]) -> Mapping[str, Any]:
+    visible = _d(row.get("visible_response"))
+    if _s(visible.get("narration")) or _l(visible.get("messages")) or row.get("narrative_response_id"):
+        return visible
+    campaign_id = _s(_d(session.get("manifest")).get("session_id"))
+    if not campaign_id or not _s(row.get("interaction_id")):
+        return visible
+    try:
+        from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
+        from app.apps.rpg.narration.narrative_repository import build_production_narrative_repository
+
+        response = build_production_narrative_repository().get_for_turn(campaign_id, _s(row["interaction_id"]))
+    except Exception:  # presentation context only: a turn without it is still narrated
+        logger.warning("rpg_scene_so_far_unreadable campaign=%s", campaign_id, exc_info=True)
+        return visible
+    return _d(canonical_consumer_bundle(response).get("visible_response")) if response is not None else visible
+
+
+def _shown(visible: Mapping[str, Any]) -> str:
+    """The narration, then each line said, as the player read them."""
+    parts = [_s(visible.get("narration")).strip()]
+    narration = parts[0]
+    for message in _l(visible.get("messages")):
+        text = _s(_d(message).get("text")).strip()
+        if not text or text in narration:  # a line already inside the scene (an in-scene answer) is not repeated
+            continue
+        speaker = _s(_d(message).get("speaker")).strip()
+        parts.append(f"{speaker}: {text}" if speaker else text)
+    return "\n".join(part for part in parts if part)
+
+
+def moment(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The part of the day and whether the hero is indoors, so ambient detail fits them (no sun at midnight, no wind
+    in a cellar)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.dialogue.scene import part_of_day
+    from app.apps.rpg.rules.survival import BUILDINGS, land_of
+
+    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(routines.hero_location(simulation)))
+    return {"part_of_day": part_of_day(routines.clock(simulation)),
+            "indoors": _s(land_of(place).get("kind")) in BUILDINGS}
+
+
+__all__ = ["SO_FAR", "moment", "scene_so_far"]

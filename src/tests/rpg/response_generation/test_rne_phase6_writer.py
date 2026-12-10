@@ -76,6 +76,56 @@ def test_the_writer_is_told_the_stories_the_hero_knows_and_only_when_there_are_a
     assert not any("known_stories" in rule for rule in spoken["forbidden_rules"])
 
 
+def test_the_writer_is_told_the_scene_so_far_and_the_moment_but_a_speakers_line_is_not() -> None:
+    """scene-prose.md, 1: continuity and ambient detail are presentation context, never a claim."""
+    from dataclasses import replace
+
+    request = _request()
+    evidence = bran_fixture_evidence()
+    plan = DeterministicBeatPlanner().plan(request, evidence)
+    plain = writer_payload(request, plan, evidence)
+    assert "scene_so_far" not in plain and "moment" not in plain
+    assert any("Ambient detail" in rule and "never a claim" in rule for rule in plain["forbidden_rules"])
+    assert any("creatures" in rule and "places" in rule and "exits" in rule for rule in plain["forbidden_rules"])
+    context = {"scene_so_far": ["The lamps gutter.", "  "], "moment": {"part_of_day": "night", "indoors": True}}
+    told = writer_payload(replace(request, metadata={**request.metadata, **context}), plan, evidence)
+    assert told["scene_so_far"] == ["The lamps gutter."]
+    assert told["moment"] == {"part_of_day": "night", "indoors": True}
+    speaking = replace(request, metadata={**request.metadata, **context, "dialogue_quality_context": {
+        "llm_prose_required": True, "mode": "dialogue", "speaker_id": "npc:bran"}})
+    spoken = writer_payload(speaking, plan, evidence)
+    assert "dialogue_contract" in spoken and "scene_so_far" not in spoken and "moment" not in spoken
+
+
+def test_the_narrator_prompt_carries_the_craft_and_keeps_its_bounds() -> None:
+    """Prompt v9 (scene-prose.md, 1): continuity, gestures that change nothing, the committed outcome as it is, an
+    open moment from the scene, ambient detail that is never a claim, scene_so_far as material."""
+    from app.apps.rpg.narration.narrative_provider import _PROMPT_1
+
+    text = _PROMPT_1.text
+    assert _PROMPT_1.version == "9"
+    for phrase in ("scene_so_far", "never by naming it", "only when the evidence holds it",
+                   "never softened into another", "already in the scene", "never on a sound, creature or stranger",
+                   "never a claim", "Lore (names, history, what is said of a place) is never ambient",
+                   "treat it the same way, and never as a fact of this turn", "never choose for the player"):
+        assert phrase in text, phrase
+
+
+def test_the_planner_ends_on_a_moment_from_the_scene_not_a_menu() -> None:
+    from app.apps.rpg.narration.narrative_engine import BeatPurpose
+
+    request = TurnPresentationRequest(
+        request_id="request:hook", turn_id="turn:hook", campaign_id="campaign:hook",
+        player_input="I look around.", presentation_profile=PresentationProfile.IMMERSIVE,
+        authoritative_outcome={"response_mode": "action", "mechanic_resolved": True},
+        metadata={"response_mode": "action"},
+    )
+    plan = DeterministicBeatPlanner().plan(request, bran_fixture_evidence())
+    hooks = [beat for beat in plan.beats if beat.purpose is BeatPurpose.OFFERED_CHOICE]
+    assert hooks and "open moment" in hooks[0].instructions and "never something new" in hooks[0].instructions
+    assert "Offer a grounded next option" not in " ".join(beat.instructions for beat in plan.beats)
+
+
 def test_a_claim_citing_a_handle_cites_its_evidence() -> None:
     request = _request()
     evidence = bran_fixture_evidence()

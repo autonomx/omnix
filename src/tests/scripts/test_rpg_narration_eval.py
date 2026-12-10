@@ -97,3 +97,14 @@ def test_metrics_report_each_denominator():
     assert metrics["correct_speaker"]["n"] == 2 and metrics["correct_speaker"]["successes"] == 1
     assert metrics["near_duplicate"]["n"] == 3 and metrics["near_duplicate"]["successes"] == 1
     assert metrics["turn_failures"]["successes"] == 1 and metrics["judge_grounded"]["n"] == 0
+
+
+def test_invented_names_are_capitalised_words_the_world_never_holds():
+    """scene-prose.md, 1: measured, never gating; a sentence's or a quote's first word is no name."""
+    known = {"Static", "Oren", "Pike"}
+    text = ('Static sets down the radio beside the Shrine of Ashes. "Ask Oren Pike," he says. '
+            "Rain needles the tin. You nod to Marrow.")
+    assert narration.invented_names(text, known) == ["Ashes", "Marrow", "Shrine"]
+    assert narration.invented_names(text, None) == []
+    names = narration.world_names("vesper-9")
+    assert names and narration.world_names("starter") is None

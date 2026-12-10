@@ -354,6 +354,7 @@ def _request(
             # Who the player plays (their name, pronouns and own backstory, Q-61), for the writer's voice only.
             "hero": _sections.hero_of(_mapping(result.get("session"))),
             **_known_stories(result),
+            **_scene_telling(result, mode, interaction_token),
             **dict(grounding_metadata),
         },
     )
@@ -366,6 +367,21 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 
     lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"known_stories": lines} if lines else {}
+
+
+def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) -> dict[str, Any]:
+    """The scene so far and the moment, for the writer's continuity and ambient detail (scene-prose.md, 1); a
+    person's answer is written by the dialogue call, never by the writer, so it gets neither."""
+    if mode == "dialogue":
+        return {}
+    from app.apps.rpg.session.scene_telling import moment, scene_so_far
+
+    session = _mapping(result.get("session"))
+    told: dict[str, Any] = {"moment": moment(_mapping(_sections.simulation_state_of(session)))}
+    so_far = scene_so_far(session, interaction_id)
+    if so_far:
+        told["scene_so_far"] = so_far
+    return told
 
 
 def _generate(

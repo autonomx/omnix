@@ -1012,6 +1012,8 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-145 | Does the starter world's demo, a campaign already under way, begin a main story? | Not for now: the demo is set aside. | Owner, 2026-12-09 ("we can ignore the demo for now"). |
 | Q-146 | Does a companion who travels with the hero need a Q-109 change each act they return in? | Yes, the rule stays. | Owner, 2026-12-09. |
 | Q-147 | A new person's shield names no one the world or the package has: refuse the act or drop the shield? | Drop the shield; the act stands. | Owner, 2026-12-09. |
+| Q-148 | May the narrator add ambient detail the world's text does not hold? | Yes: light, weather, sound, smell, temperature and texture that fit the place as described and assert nothing the game tracks (no people, creatures, things, exits, dangers or quest facts); it is never a claim (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
+| Q-149 | A person's answer: prose with their quotes marked, or a narrator action plus a speaker message? | Prose: one block, action and words interleaved as written, each quote marked to its speaker by code; closes storytelling.md 1's open question (`docs/rpg/design/scene-prose.md`). | Owner, 2026-12-09. |
 
 ## 8. Risks
 

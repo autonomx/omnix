@@ -32,6 +32,11 @@ def _metadata(value: Any) -> dict[str, Any]:
 def _request_identity_hash(request: TurnPresentationRequest) -> str:
     payload = request.as_dict()
     payload.pop("delivery_mode", None)
+    # The scene so far is presentation context read from earlier turns, one of which may finish narrating after
+    # this turn began (scene-prose.md, 1): a replay that reads it differently is the same request.
+    metadata = payload.get("metadata")
+    if isinstance(metadata, dict):
+        payload["metadata"] = {key: value for key, value in metadata.items() if key != "scene_so_far"}
     return stable_hash(payload)
 
 

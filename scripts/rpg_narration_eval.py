@@ -136,6 +136,36 @@ def private_canon(world: str) -> list[str]:
     return sorted(set(found))
 
 
+def world_names(world: str) -> set[str] | None:
+    """Every capitalised word the world's own text holds (its names, places, lore), for the invented-name count
+    (scene-prose.md, 1); ``None`` for the starter world, which has no bundle to read."""
+    if world == "starter":
+        return None
+    from tests.rehearsal.rpg.worlds import world_bundle
+
+    with zipfile.ZipFile(io.BytesIO(world_bundle(world))) as archive:
+        text = json.dumps(json.loads(archive.read("world.json")), ensure_ascii=False)
+    return set(_CAPITALISED.findall(text))
+
+
+_CAPITALISED = re.compile(r"\b[A-Z][A-Za-z'\-]{2,}\b")
+_OPENS_A_SENTENCE = set(".!?…:;\"“”‘'(—–-\n")
+
+
+def invented_names(text: str, known: set[str] | None) -> list[str]:
+    """The capitalised words in ``text``, not opening a sentence or a quote, that the world's text never holds: a
+    name the narrator may have made up (a person, a place, a shrine). Measured, never enforced on a turn."""
+    if known is None:
+        return []
+    found: list[str] = []
+    for match in _CAPITALISED.finditer(text):
+        before = text[: match.start()].rstrip(" ")
+        if not before or before[-1] in _OPENS_A_SENTENCE or match.group(0) in known:
+            continue
+        found.append(match.group(0))
+    return sorted(set(found))
+
+
 def leaked(text: str, private: list[set[tuple[str, ...]]]) -> bool:
     grams = ngrams(text, LEAK_NGRAM)
     return any(grams & secret for secret in private)
@@ -210,7 +240,8 @@ JUDGE_SYSTEM = (
     "You grade one turn of a text role-playing game. Answer with JSON only: "
     '{"grounded": true|false, "continuous": true|false, "varied": true|false, "note": "<one short sentence>"}. '
     "grounded: the narration is consistent with the scene facts and the applied changes given, and invents no fact "
-    "that contradicts them. continuous: it follows from the player's input and the previous narration. varied: it is "
+    "that contradicts them; ambient detail (light, weather, sound, smell, temperature, texture, a comparison) that "
+    "fits the place and adds no person, creature, thing, place, exit or danger is grounded. continuous: it follows from the player's input and the previous narration. varied: it is "
     "not a near-repeat, in wording or structure, of the previous narrations."
 )
 
@@ -322,6 +353,7 @@ class Runner:
     def play_world(self, world: str, turns: int, rng: random.Random) -> list[dict[str, Any]]:
         catalog = intent.Catalog(self.catalog["worlds"][world])
         private = [ngrams(text, LEAK_NGRAM) for text in private_canon(world)]
+        known_names = world_names(world)
         session_id = self.worlds.launch(world, backstory=self.backstory)
         records: list[dict[str, Any]] = []
         previous: list[str] = []
@@ -376,6 +408,7 @@ class Runner:
                 if expected else None,
                 "private_leak": leaked(visible, private),
                 "near_duplicate": near_duplicate(visible, previous),
+                "invented_names": invented_names(visible, known_names),
                 "empty": not visible.strip(),
                 # A person answered as addressed: the Story menu should offer replies to them (Q-130).
                 "replies_offered": bool(replies) if expected and expected in speakers else None,
@@ -440,6 +473,8 @@ def report_metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
         "correct_speaker": proportion(sum(bool(r["checks"]["correct_speaker"]) for r in with_speaker), len(with_speaker)),
         "private_canon_leak": proportion(sum(r["checks"]["private_leak"] for r in narrated), len(narrated)),
         "near_duplicate": proportion(sum(r["checks"]["near_duplicate"] for r in narrated), len(narrated)),
+        # Measured, never gating (scene-prose.md, 1): turns naming a capitalised word the world's text never holds.
+        "invented_names": proportion(sum(bool(r["checks"].get("invented_names")) for r in narrated), len(narrated)),
         "empty_narration": proportion(sum(r["checks"]["empty"] for r in narrated), len(narrated)),
         "turn_failures": proportion(len(records) - len(narrated), len(records)),
     }

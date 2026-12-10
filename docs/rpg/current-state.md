@@ -416,7 +416,8 @@ The four strict xfails in the playthrough suite:
   campaign transfer and upgrade tests, prompts, lint, ruff, web RPG rail and state tests, typecheck. Published-world
   golden re-recorded: all 32 document hashes moved, and each matches the old one once version 24, the empty
   `people_memory` and `memory_per_person: "50"` are taken out (no memory is noted in its play). Not yet run: the
-  dialogue model gate for v20 (with v19's trade line).
+  dialogue model gate for v20 (with v19's trade line). (2026-12-09: no harness has that name; a person's lines are
+  measured by N1 and `scripts/rpg_lore_voice_eval.py`, and secrets and plans by the playthrough suite and S1.)
   The engine has no rule to heal another or to rescue, so neither is remembered yet.
 - One layout (Q-63 to Q-66, 2026-12-07, committed on `rpg-wizard-choices`; `docs/rpg/design/maps.md`, "One layout"): a place drawn as an
   interior has its local grid built from the drawing, people on the same squares in both views, and the Local map

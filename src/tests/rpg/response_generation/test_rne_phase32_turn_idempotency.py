@@ -50,6 +50,7 @@ def _request(
     *,
     request_id: str = "request:phase32",
     delivery_mode: DeliveryMode = DeliveryMode.BLOCKING,
+    scene_so_far: tuple[str, ...] = (),
 ) -> TurnPresentationRequest:
     return TurnPresentationRequest(
         request_id=request_id,
@@ -62,7 +63,7 @@ def _request(
             "allowed_claim_refs": [],
         },
         delivery_mode=delivery_mode,
-        metadata={"response_mode": "action"},
+        metadata={"response_mode": "action", **({"scene_so_far": list(scene_so_far)} if scene_so_far else {})},
     )
 
 
@@ -98,6 +99,22 @@ def test_same_turn_with_different_request_identity_fails_closed() -> None:
 
     with pytest.raises(NarrativeTurnIdentityConflict):
         service.generate(_request(request_id="request:different"))
+
+
+def test_a_replay_reading_the_scene_so_far_differently_is_the_same_turn() -> None:
+    """The scene so far is presentation context from earlier turns, one of which may finish narrating after this
+    turn began (scene-prose.md, 1): it is no part of the request's identity."""
+    writer = _CountingWriter()
+    service = NarrativeEngineService(
+        evidence_broker=EvidenceBroker([]),
+        writer=writer,
+        repository=InMemoryNarrativeResponseRepository(),
+    )
+    first = service.generate(_request(scene_so_far=("The lamps gutter.",)))
+    replay = service.generate(_request(scene_so_far=("The lamps gutter.", "Rain starts on the tin roof.")))
+
+    assert writer.calls == 1
+    assert replay.response.response_id == first.response.response_id
 
 
 class _RaceRepository:
