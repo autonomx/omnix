@@ -12,6 +12,7 @@ each built to test one situation, and checks the plan's bands:
 - prices within the curve's bounds;
 - the hero's lowest reachable ask at least 1.05 times the best bid, for every market good;
 - the trade-run band: a run's profit per day of travel at most twice the level's quest reward per day;
+- the calendar (section 11) is reported: the events begun by kind and the fairs held;
 - livelihoods (section 13 and 14): a day's paid work at most the level's quest reward per day in every market, and
   no recipe's output worth more than its inputs at base prices by more than a quarter, at levels 1, 5 and 10.
 
@@ -34,7 +35,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from app.apps.rpg.foundation.state import coin_book as B  # noqa: E402
 from app.apps.rpg.rules.economy import figures as F  # noqa: E402
-from app.apps.rpg.rules.economy import caravans, markets, quotes  # noqa: E402
+from app.apps.rpg.rules.economy import caravans, events, markets, quotes  # noqa: E402
 from app.apps.rpg.rules.economy import world as economy_world  # noqa: E402
 
 FIXTURES = ROOT / "src" / "tests" / "rpg" / "fixtures" / "campaign_documents_v5"
@@ -243,6 +244,7 @@ def run_one(name: str, world: dict, book: dict, purse: int, *, days: int, health
             "shortage_days": sum(row.get("shortages", 0) for row in after["ledger"]["days"]),
             "best_trade_run": said and f"{run}/day: {said}", "bytes": len(json.dumps(after)),
             "caravans": {key: value for key, value in trips.items() if key != "routes"},
+            "calendar": after["ledger"].get(events.TALLY, {}),
             "levied": after["ledger"]["moved"].get("holders>treasuries", 0), "broken": broken}
 
 

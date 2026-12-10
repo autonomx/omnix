@@ -107,7 +107,7 @@ def test_a_caravan_carries_a_surplus_to_a_shortage_and_coin_is_conserved() -> No
     assert later["caravans"][caravan_id]["state"] == "arrived"
     assert quotes.held(model, later, "market", FOOD) > 0
     assert later["ledger"]["caravans"]["caravan_arrived"] >= 1 and B.balanced(later, 0)
-    assert all(row["before"] - row["sunk"] == row["after"] for row in later["ledger"]["days"])
+    assert all(row["before"] - row["sunk"] - row["out"] == row["after"] for row in later["ledger"]["days"])
 
 
 def test_a_lost_caravan_sinks_its_purse_and_its_owner_waits_before_sending_again() -> None:

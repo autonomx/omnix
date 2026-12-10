@@ -23,6 +23,7 @@ minted at the start, the hero's purse counted in as the ledger's base.
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping
 from typing import Any
 
@@ -36,6 +37,8 @@ from app.apps.rpg.rules.economy.staples import STALL_PREFIX, is_stall, settlemen
 
 ECONOMY = "economy"  # the world model's economy profile
 VERSION = 1
+WORLD_SEASONAL = "economy_seasonal"  # the world model's authored seasonal groups (section 11)
+WORLD_FAIRS = "economy_fairs"  # and its fairs
 HOLDER_PREFIX = "holder:"
 MAKER_PREFIX = "maker:"
 ANIMALS_PREFIX = "animals:"
@@ -190,8 +193,9 @@ def _is_derived(provider_id: str) -> bool:
     return provider_id.startswith((HOLDER_PREFIX, MAKER_PREFIX, ANIMALS_PREFIX)) or is_stall(provider_id)
 
 
-def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The world's economy profile (``world_model.economy``), derived from its world model (pure)."""
+def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre: str = "") -> dict[str, Any]:
+    """The world's economy profile (``world_model.economy``), derived from its world model (pure); ``genre``, the
+    campaign's, for its seasons' default (section 11)."""
     prior = economy_of(world_model)
     authored = authored_goods(world_model)
     by_group: dict[str, list[str]] = {}
@@ -323,8 +327,60 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any]) -> dic
             holders[f"{ANIMALS_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
                                                  "owner": _book.households_of(sid), "positions": 0,
                                                  "working": sum(row["price"] for _, row in CARRIERS.values())}
+    per_year = _days_per_year(simulation)
+    for sid in sorted(places):  # a town's weekly market day (section 11): the world's, else from its id
+        if places[sid]["size"] in F.TOWNS:
+            places[sid]["market_day"] = _digest(f"market_day|{sid}") % F.WEEK
     return {"version": VERSION, "goods": dict(sorted(goods.items())), "settlements": places,
-            "holders": dict(sorted(holders.items())), "routes": routes, "laws": laws}
+            "holders": dict(sorted(holders.items())), "routes": routes, "laws": laws,
+            "seasonal": _seasonal(world_model, genre, goods), "days_per_year": per_year,
+            "fairs": _fairs(world_model, places, per_year)}
+
+
+def _digest(seed: str) -> int:
+    return int(hashlib.sha256(seed.encode("utf-8")).hexdigest()[:8], 16)
+
+
+def _days_per_year(simulation: Mapping[str, Any]) -> int:
+    from app.apps.rpg.foundation.core.seasons import DEFAULT_DAYS_PER_YEAR
+
+    calendar = _d(_d(simulation.get("environment")).get("calendar"))
+    value = calendar.get("days_per_year")
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 6 else DEFAULT_DAYS_PER_YEAR
+
+
+def _seasonal(world_model: Mapping[str, Any], genre: str, goods: Mapping[str, Any]) -> list[str]:
+    """The groups whose making follows the seasons (section 11, Q-238): the world's ``economy.seasonal``, else its
+    genre's default: food, except in a world to come (no fields to harvest)."""
+    from app.apps.rpg.rules.player.player_progression_state import genre_kind
+
+    authored = world_model.get(WORLD_SEASONAL)
+    groups = {_s(_d(row).get("group")) for row in goods.values()}
+    if isinstance(authored, list):
+        return sorted({_s(group) for group in authored if _s(group) in groups})
+    return [] if genre_kind(genre) == "future" or "food" not in groups else ["food"]
+
+
+def _fairs(world_model: Mapping[str, Any], places: Mapping[str, Any], per_year: int) -> list[dict[str, Any]]:
+    """The year's fairs (section 11): the world's ``economy.fairs``, else two in each city (in the largest town where
+    there is none), half a year apart, on days from its id."""
+    authored = world_model.get(WORLD_FAIRS)
+    if isinstance(authored, list):
+        return [{"place": _s(_d(row).get("place")), "day_of_year": max(1, min(per_year, _int(_d(row).get("day_of_year"), 1))),
+                 "days": max(1, min(F.FAIR_DAYS_MOST, _int(_d(row).get("days"), F.FAIR_DAYS)))}
+                for row in authored if _s(_d(row).get("place")) in places]
+    cities = [sid for sid in sorted(places) if places[sid]["size"] == "city"]
+    if not cities:
+        towns = sorted((sid for sid in places if places[sid]["size"] in F.TOWNS),
+                       key=lambda sid: (-_int(places[sid].get("households"), 0), sid))
+        cities = towns[:1]
+    half = max(1, per_year // 2)
+    fairs = []
+    for sid in cities:
+        first = 1 + _digest(f"fair|{sid}") % half
+        fairs += [{"place": sid, "day_of_year": first, "days": F.FAIR_DAYS},
+                  {"place": sid, "day_of_year": first + half, "days": F.FAIR_DAYS}]
+    return fairs
 
 
 def _base_of(goods: Mapping[str, Any], keys: list[str]) -> int:
@@ -586,7 +642,7 @@ def opening_for(world_model: Mapping[str, Any], book: Mapping[str, Any], holder:
 
 
 def founded(world_model: Mapping[str, Any], simulation: Mapping[str, Any], *, day: int, purse: int,
-            stock: Mapping[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+            stock: Mapping[str, Any] | None = None, genre: str = "") -> tuple[dict[str, Any], dict[str, Any]]:
     """The world model with its economy (its profile, the derived goods' and carriers' definitions, the market stalls
     and animal sellers as providers, made afresh) and the economy's first state, for a launch or the upgrade (Q-237).
     Pure and deterministic: the same document gives the same economy. ``stock`` is the campaign's offer stock
@@ -599,7 +655,7 @@ def founded(world_model: Mapping[str, Any], simulation: Mapping[str, Any], *, da
                           if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX))}
     world["offers"] = {key: value for key, value in _d(world.get("offers")).items()
                        if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX))}
-    model = derive(world, simulation)
+    model = derive(world, simulation, genre)
     world[ECONOMY] = model
     definitions = dict(_d(world.get("item_definitions")))
     definitions.update(goods_definitions(world, model))

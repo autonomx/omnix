@@ -23,7 +23,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.game_master.story_call import (
     STORY_TIMEOUT_SECONDS, _HERO_RULE, _PEOPLE_RULE, _WAYS_RULE, _context, _parse, _secrets,
 )
-from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
+from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_data
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.quest import director as _director
 from app.prompts import prompt_template
@@ -52,7 +52,7 @@ _CHOICES = (
     "when every ending reads facts written before it) sets none: its ways differ in what is told. "
 )
 _FIRST = prompt_template(
-    "rpg.game_master.director", "4",
+    "rpg.game_master.director", "5",
     "You are the game master of a role-playing campaign. A DIRECTOR wrote a BRIEF: the premise of a quest, or its "
     "whole story. Write the story it describes as a quest the hero can play, of exactly SIZE: its chapters, stages "
     "a chapter, ways a stage, endings, and at most its new people, places, items and creatures. The BRIEF is binding: "
@@ -95,10 +95,10 @@ _FIRST = prompt_template(
     "\"endings\": [{{\"title\": \"...\", \"when\": {{\"clerk\": \"bribed\"}}, \"told\": \"...\"}}, {{\"title\": \"...\", "
     "\"told\": \"...\"}}], "
     "\"brief\": [{{\"point\": 1, \"where\": \"premise\"}}], \"cannot\": [{{\"point\": 3, \"reason\": \"...\"}}]}}. "
-    "NOTE, when given, is the director's wish for this draft. " + WORLD_DATA_RULE + "\nCONTEXT: ",
+    "NOTE, when given, is the director's wish for this draft. " + ECONOMY_RULE + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _NEXT = prompt_template(
-    "rpg.game_master.director_chapter", "2",
+    "rpg.game_master.director_chapter", "3",
     "You are the game master of a role-playing campaign, writing a DIRECTOR's quest a chapter at a time. STORY is the "
     "story so far: its cast (ids and keys), truth, opposition, endings and the chapters written. Write chapter "
     "CHAPTER: its stages only, of SIZE's stages a chapter and ways a stage, each stage a summary and its ways, each "
@@ -110,7 +110,7 @@ _NEXT = prompt_template(
     "JSON only: {{\"stages\": [{{\"summary\": \"...\", \"deadline_hours\": 24, \"ways\": [{{\"label\": \"...\", "
     "\"told\": \"...\", \"sets\": [{{\"fact\": \"gate\", \"value\": \"opened\"}}], \"conditions\": [{{\"kind\": "
     "\"fact\", \"subject\": \"clerk\", \"value\": \"bribed\"}}, {{\"kind\": \"reach\", \"subject\": \"place id\"}}]}}]}}]}}. "
-    + _WAYS_RULE + "NOTE, when given, is the director's wish for this draft. " + WORLD_DATA_RULE + "\nCONTEXT: ",
+    + _WAYS_RULE + "NOTE, when given, is the director's wish for this draft. " + ECONOMY_RULE + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _REPAIR = ("\nYOUR LAST ANSWER WAS REFUSED: {reason}. Write it again so that it is not, keeping all the rest that "
            "was right.")

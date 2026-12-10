@@ -484,7 +484,7 @@ def _apply_published_opening_state(
 
     simulation["world_model"], simulation["world_economy"] = founded(
         world_model, simulation, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
-        purse=copper_in(kit["currency"]))
+        purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
     session["simulation_state"] = simulation
 
 

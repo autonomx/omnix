@@ -43,8 +43,9 @@ def upgrade_world_economy(document: dict[str, Any]) -> dict[str, Any]:
     player = _d(_sections.player_state_of(simulation))
     purse = copper_in(player.get("currency") or _d(_sections.inventory_state_of(player)).get("currency"))
     stock = _d(_d(simulation.get("trade")).get("stock"))
+    genre = _d(document.get("setup_payload")).get("genre")  # the campaign's, for its seasons (section 11)
     world, book = founded(_sections.world_model_of(simulation), simulation, day=_clock(simulation) // MINUTES_PER_DAY,
-                          purse=purse, stock=stock)
+                          purse=purse, stock=stock, genre=str(genre or ""))
     simulation["world_model"] = world
     simulation["world_economy"] = book
     return document

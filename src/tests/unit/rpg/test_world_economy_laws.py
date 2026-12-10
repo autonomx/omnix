@@ -70,7 +70,7 @@ def test_every_retail_sale_pays_the_tax_and_the_treasury_spends_over_its_reserve
     model, _, after = _year(_farmland())
     assert B.balanced(after, 0)
     for row in after["ledger"]["days"]:
-        assert row["before"] - row["sunk"] == row["after"]
+        assert row["before"] - row["sunk"] - row["out"] == row["after"]
     assert _moved(after, "holders>treasuries") > 0  # the sellers pass the tax on
     assert _moved(after, "treasuries>households") > 0  # its watch's wages, and repairs over its reserve
     reserve = F.half_up(F.TREASURY_RESERVE_DAYS * model["settlements"]["market"]["guards"]

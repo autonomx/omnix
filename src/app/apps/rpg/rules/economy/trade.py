@@ -222,6 +222,15 @@ def _listing(simulation: Mapping[str, Any], provider: Mapping[str, Any], offers:
     return f"{_s(provider.get('provider_name'))} offers: {listed}." + (" Nothing is sold until you name one." if unnamed else "")
 
 
+def _word_here(simulation: Mapping[str, Any]) -> list[str]:
+    """The word of prices elsewhere a market's listing tells, as the past with its age (world-economy.md, 17)."""
+    from app.apps.rpg.rules.economy.story import news_line
+
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    line = news_line(simulation, market) if market else ""
+    return [line] if line else []
+
+
 def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str, ...]:
     """What a listing says of an offer's piece of gear as it would be made now (gear-and-items.md section 9): its
     rarity and what it gives, and every gain and loss against what the hero wears in its place."""
@@ -262,8 +271,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
             return _buy_goods(simulation, goods, quantity)
     if not matches:
         if len(candidates) == 1 or (candidates and not target_id):  # nothing named: what each here sells
-            return TradeOutcome(lines=[_listing(simulation, provider, _offers(simulation, provider), unnamed=True)
-                                       for provider in candidates],
+            return TradeOutcome(lines=[*(_listing(simulation, provider, _offers(simulation, provider), unnamed=True)
+                                         for provider in candidates), *_word_here(simulation)],
                                 kind="listed")
         return TradeOutcome(lines=["No one here sells that."], refused=True, kind="refused")
     # Several here sell it (a town's made stallholders, population.md; the provisions stall): the author's own seller

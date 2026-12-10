@@ -165,8 +165,45 @@ def _arrive(run: "_Day", caravan_id: str, row: dict[str, Any], market: str, day:
     run.pay(caravan_id, _book.households_of(_s(row.get("origin"))), guards)
     run.pay(caravan_id, owner, _int(row.get(_book.CASH)))
     row.update(state=ARRIVED, ended=day, at=market, sold=sold, loss_day=None)
+    if not home and _d(row.get("news")):  # the word of the origin's prices, left where the caravan arrives (17)
+        _heard(run, market, _s(row.get("origin")), _d(row.get("news")), _int(row.get("departed")), owner, day)
     notable.append({"day": day, "kind": "caravan_home" if home else "caravan_arrived", "caravan": caravan_id,
                     "route": _s(row.get("route")), "market": market, "owner": owner})
+
+
+def _word(run: "_Day", origin: str, refs: Mapping[str, int]) -> dict[str, Any]:
+    """What a caravan tells of its origin's prices (section 17): the goods furthest from their base, cheap or dear,
+    with their price then in copper and their level in thousandths of the base."""
+    levels = {definition: reference // max(1, quotes.base(run.model, definition))
+              for definition, reference in refs.items()}
+    told = sorted((definition for definition, level in levels.items()
+                   if level <= F.NEWS_CHEAP_K or level >= F.NEWS_DEAR_K),
+                  key=lambda definition: (-abs(levels[definition] - F.K), definition))[:F.NEWS_MOST]
+    if not told:
+        return {}
+    return {"news": {"prices": {definition: max(1, F.half_up(refs[definition], F.K)) for definition in sorted(told)},
+                     "levels": {definition: levels[definition] for definition in sorted(told)}}}
+
+
+def _heard(run: "_Day", market: str, origin: str, news: Mapping[str, Any], seen: int, owner: str, day: int) -> None:
+    """The word a caravan brought, kept at ``market`` (the freshest from each market), the forgotten dropped."""
+    from app.apps.rpg.rules.economy.story import NEWS
+
+    word = run.book.setdefault(_book.COUNTERS, {}).setdefault(NEWS, {})
+    here = {key: row for key, row in _d(word.get(market)).items() if day - _int(_d(row).get("day")) <= F.NEWS_KEPT_DAYS}
+    if seen >= _int(_d(here.get(origin)).get("day")):
+        here[origin] = {"day": seen, "teller": _teller(owner), **{key: dict(news[key]) for key in ("prices", "levels")}}
+    word[market] = dict(sorted(here.items()))
+
+
+def _teller(owner: str) -> str:
+    """Who tells a caravan's word: its owner, as a stranger would know them."""
+    from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX, STALL_NAMES
+
+    if owner.startswith(HOLDER_PREFIX):
+        group = owner.rsplit(":", 1)[-1]
+        return f"a carter for the {STALL_NAMES.get(group, 'market').casefold()}"
+    return "a travelling trader"
 
 
 def _landed(run: "_Day", market: str, definition: str, units: int) -> int:
@@ -202,6 +239,19 @@ def _caravan_id(run: "_Day", owner: str, origin: str, destination: str, day: int
     return f"{base}:{serial}"
 
 
+def _shut(run: "_Day", route: Mapping[str, Any], day: int) -> bool:
+    """A route a law or a trade war closes to caravans: an embargo between its ends' factions, or a trade war in a
+    region one end is in and the other not (section 11)."""
+    from app.apps.rpg.rules.economy import events as _events
+
+    a, b = _s(route.get("a")), _s(route.get("b"))
+    if _laws.embargoed(run.model, a, b):
+        return True
+    closed = _events.closed_regions(_d(run.book.get(_book.EVENTS)), day)
+    regions = {_s(_d(run.places.get(end)).get("region")) for end in (a, b)}
+    return bool(closed) and len(regions) > 1 and bool(regions & closed)
+
+
 def depart(run: "_Day", day: int, notable: list[dict[str, Any]]) -> None:
     routes = _d(run.model.get("routes"))
     order = sorted(routes)
@@ -209,11 +259,64 @@ def depart(run: "_Day", day: int, notable: list[dict[str, Any]]) -> None:
     for route_id in order[turn:] + order[:turn]:  # the first pick of a shortage goes round the routes by day
         route = _d(routes[route_id])
         stands = _d(run.conditions.get(route_id))
-        if stands.get("open") is False or _laws.embargoed(run.model, _s(route.get("a")), _s(route.get("b"))):
+        if stands.get("open") is False or _shut(run, route, day):
             continue
         for origin in (_s(route.get("a")), _s(route.get("b"))):
             destination = other_end(route, origin)
             _send(run, route_id, route, stands, origin, destination, day, notable)
+    market_days(run, day, notable)
+
+
+def market_days(run: "_Day", day: int, notable: list[dict[str, Any]]) -> None:
+    """The eve of a town's market day (section 11): each village or hamlet a day's road from it sends what its
+    holders keep above its targets of what the town takes, up to what the town lacks of its own, to arrive in the
+    morning, without waiting for a shortage there; with a caravan's life, capacity and losses."""
+    routes = _d(run.model.get("routes"))
+    for route_id in sorted(routes):
+        route = _d(routes[route_id])
+        stands = _d(run.conditions.get(route_id))
+        if _int(route.get("days")) != 1 or stands.get("open") is False or _shut(run, route, day):
+            continue
+        for town in (_s(route.get("a")), _s(route.get("b"))):
+            place, village = _d(run.places.get(town)), other_end(route, town)
+            market_day = place.get("market_day")
+            if (not isinstance(market_day, int) or (day + 1) % F.WEEK != market_day
+                    or _s(_d(run.places.get(village)).get("size")) in F.TOWNS):
+                continue
+            _send(run, route_id, route, stands, village, town, day, notable, wanted=_surplus(run, village, town),
+                  kind="market_day")
+
+
+def _coming(run: "_Day", destination: str, definition: str) -> int:
+    """The units of ``definition`` on the road to ``destination`` (another village's market-day load among them)."""
+    return sum(_int(_d(_d(row).get("load")).get(definition)) for row in run.accounts(_book.CARAVANS).values()
+               if _s(_d(row).get("state")) == TRAVELLING and _s(_d(row).get("destination")) == destination)
+
+
+def _surplus(run: "_Day", origin: str, destination: str) -> dict[str, list[tuple[str, int]]]:
+    """Per owner, what ``origin`` holds above its target of the goods ``destination`` takes and ``origin`` makes (not
+    what comes to it by caravan), up to what the town lacks of its own target less what is on the road to it (a
+    market day's load); only what is worth more in the town than at home."""
+    accept = _d(_d(run.places.get(destination)).get("accept"))
+    received = set(_l(_d(run.places.get(origin)).get("received")))  # what it buys in itself is not its to bring
+    out: dict[str, list[tuple[str, int]]] = {}
+    for group in sorted(accept):
+        owner = f"{HOLDER_PREFIX}{origin}:{group}"
+        if owner not in run.profiles or group in received:
+            continue
+        for definition in sorted(_s(key) for key in _l(accept[group])):
+            if _laws.monopolist(run.model, destination, group, definition) not in ("", owner):
+                continue
+            if (run.reference(destination, definition, run.held(destination, definition))
+                    <= run.reference(origin, definition, run.held(origin, definition))):
+                continue  # worth no more in the town than at home: no seller carries it at a loss
+            # its surplus, up to what the town lacks of its target: below target, not only short (section 10's)
+            units = min(stored(run, origin, definition) - _target(run, origin, definition),
+                        _target(run, destination, definition) - stored(run, destination, definition)
+                        - _coming(run, destination, definition))
+            if units > 0:
+                out.setdefault(owner, []).append((definition, units))
+    return out
 
 
 def _wanted(run: "_Day", origin: str, destination: str) -> dict[str, list[tuple[str, int]]]:
@@ -243,11 +346,13 @@ def _wanted(run: "_Day", origin: str, destination: str) -> dict[str, list[tuple[
 
 
 def _send(run: "_Day", route_id: str, route: Mapping[str, Any], stands: Mapping[str, Any], origin: str,
-          destination: str, day: int, notable: list[dict[str, Any]]) -> None:
+          destination: str, day: int, notable: list[dict[str, Any]], *,
+          wanted: Mapping[str, list[tuple[str, int]]] | None = None, kind: str = "") -> None:
     journeys = _int(_d(stands.get("journeys")).get(origin)) or F.JOURNEYS_AT_NORMAL
+    journeys = max(1, journeys * run.activity_k // 100)  # the Economy activity setting (section 22)
     danger = _int(stands.get("danger"))
     days = max(1, _int(route.get("days")))
-    for owner, wanted in sorted(_wanted(run, origin, destination).items()):
+    for owner, wanted in sorted((_wanted(run, origin, destination) if wanted is None else wanted).items()):
         if not willing(run.book, owner, route_id, day) or _journeys(run, owner, route_id, day) >= journeys:
             continue
         guards = F.GUARD_PER_DAY * days if danger >= F.GUARD_FROM_DANGER else 0
@@ -278,6 +383,7 @@ def _send(run: "_Day", route_id: str, route: Mapping[str, Any], stands: Mapping[
             _book.CASH: 0, "owner": owner, "route": route_id, "origin": origin, "destination": destination,
             "departed": day, "arrives": day + days, "load": dict(sorted(load.items())), "basis": basis,
             "guards": guards, "state": TRAVELLING, **({"customs": customs} if customs else {}),
+            **({"kind": kind} if kind else {}), **_word(run, origin, refs),
             "loss_day": loss_day(caravan_id, "go", day + 1, days, danger, guarded)}
         run.pay(escort, caravan_id, guards)
         notable.append({"day": day, "kind": "caravan_departed", "caravan": caravan_id, "route": route_id,

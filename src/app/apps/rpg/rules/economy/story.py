@@ -1,0 +1,353 @@
+"""The economic story (docs/rpg/design/world-economy.md, section 17). Pure.
+
+- **The writers are told the economy as facts** (``facts``): the shortages, plenty, ruined sellers, closed routes,
+  events under way and the word of prices in the hero's region. They may describe them and build on them; they never
+  set a count, a price, a duration or an effect.
+- **Shortage quests** (``shortage_offers``, a consequence step after the hauls): where the hero stands in a market
+  short of a group for ``SHORT_QUEST_DAYS`` running, with a fitting giver present, someone asks for a few of it. At
+  most one open a region and two in all, none for the same market and group within ``SHORT_QUEST_COOLDOWN_DAYS``.
+  Brought (``supplied``: holding the goods, talking to the giver), the market's seller of the group takes them and
+  pays its bid and ``SHORT_QUEST_PREMIUM_K`` over it, from what it holds. An offer no one takes lapses after a day.
+- **Price news** travels with caravans (``caravans._send`` notes what was cheap or dear where it set out;
+  ``caravans._arrive`` leaves the word at its destination): the market, the day it was seen, the price then and its
+  teller. It is told as the past, with its age (``news_line``); on arrival the hero finds the market as it is.
+- **The narrator's market claims** (``market_words``): what a market is short of and has plenty of, for the claim
+  check (``narration/narrative_engine/validation.py``).
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import coin_book as _book
+from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
+
+SOURCE = "shortage"
+NEWS = "news"  # the counters' word of prices, by market and the market it came from
+_OPEN = {"available", "active", "inactive"}
+# Who asks for a group the market is short of: its traders, and those who use it.
+_GIVERS = {
+    "food": r"cook|baker|innkeep|tavern|miller|steward|quartermaster",
+    "drink": r"innkeep|tavern|brewer|barkeep|bartend|steward",
+    "fuel": r"smith|innkeep|baker|steward|forge",
+    "cloth": r"tailor|weaver|seamstress|clothier",
+    "metal": r"smith|armou?rer|forge|tinker",
+    "timber": r"carpenter|wright|builder|mason",
+    "stone": r"mason|builder",
+    "tools": r"farmer|carpenter|builder|smith",
+    "arms": r"guard|captain|sergeant|armou?rer|smith",
+    "armour": r"guard|captain|sergeant|armou?rer|smith",
+    "medicine": r"healer|physician|doctor|apothecar|herbal|priest|medic",
+}
+_TRADERS = r"merchant|trader|factor|clerk|shopkeep|chandler|broker|warehouse"
+
+
+def _int(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.foundation.state import access as _sections
+
+    return _d(_sections.world_model_of(simulation))
+
+
+def _place_name(simulation: Mapping[str, Any], market: str) -> str:
+    anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(market)).get("anchor"))
+    return _s(_d(_d(_world(simulation).get("locations")).get(anchor)).get("name")) or market
+
+
+def _group_name(group: str) -> str:
+    from app.apps.rpg.rules.economy.markets import GOODS_NAMES
+
+    return GOODS_NAMES.get(group, group).casefold()
+
+
+def region_here(simulation: Mapping[str, Any]) -> str:
+    """The hero's region: their place's, else the market's they stand in."""
+    from app.apps.rpg.foundation.state import access as _sections
+
+    world = _world(simulation)
+    location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
+    region = _s(_d(_d(world.get("locations")).get(location)).get("region_id"))
+    market = market_trade.market_here(simulation)
+    return region or _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(market)).get("region"))
+
+
+def markets_of(simulation: Mapping[str, Any], region: str) -> list[str]:
+    return sorted(sid for sid, row in _d(market_trade.model_of(simulation).get("settlements")).items()
+                  if _s(_d(row).get("region")) == region)
+
+
+def _shortages(book: Mapping[str, Any], market: str) -> dict[str, int]:
+    return {group: _int(days) for group, days in _d(_d(_d(book.get(_book.COUNTERS)).get(market)).get("shortage")).items()
+            if _int(days) > 0}
+
+
+def _news(book: Mapping[str, Any], market: str, day: int) -> list[tuple[str, dict[str, Any]]]:
+    """The word of prices at ``market`` not yet forgotten, the freshest first."""
+    word = _d(_d(_d(book.get(_book.COUNTERS)).get(NEWS)).get(market))
+    rows = [(origin, _d(row)) for origin, row in word.items()
+            if day - _int(_d(row).get("day")) <= F.NEWS_KEPT_DAYS and _d(_d(row).get("prices"))]
+    return sorted(rows, key=lambda item: (-_int(item[1].get("day")), item[0]))[:F.NEWS_TOLD]
+
+
+def _ago(days: int) -> str:
+    if days <= 1:
+        return "a day ago" if days == 1 else "today"
+    if days < F.WEEK:
+        return f"{days} days ago"
+    weeks = days // F.WEEK
+    return "a week ago" if weeks == 1 else f"{weeks} weeks ago"
+
+
+def told_news(simulation: Mapping[str, Any], market: str) -> list[dict[str, Any]]:
+    """The word of prices at ``market``, as it may be told: where, how long ago, by whom, and each good seen cheap or
+    dear there with its price then (copper)."""
+    from app.apps.rpg.rules.economy.markets import good_name
+
+    model, book, day = market_trade.model_of(simulation), market_trade.book_of(simulation), market_trade.today(simulation)
+    world = _world(simulation)
+    out = []
+    for origin, row in _news(book, market, day):
+        seen = []
+        for definition, price in sorted(_d(row.get("prices")).items()):
+            level = _int(_d(row.get("levels")).get(definition))
+            seen.append({"good": good_name(world, model, definition), "price": _int(price),
+                         "was": "cheap" if level <= F.NEWS_CHEAP_K else "dear"})
+        out.append({"from": _place_name(simulation, origin), "ago": _ago(day - _int(row.get("day"))),
+                    "teller": _s(row.get("teller")) or "a carter", "seen": seen})
+    return out
+
+
+def news_line(simulation: Mapping[str, Any], market: str) -> str:
+    """The word of prices told in a market's listing: the past, with its age ("" when there is none)."""
+    from app.apps.rpg.rules.economy.trade import coins
+
+    if not market_trade.active(simulation):
+        return ""
+    parts = []
+    for row in told_news(simulation, market):
+        goods = "; ".join(f"{_s(seen['good']).casefold()} was {seen['was']} there ({coins(seen['price'], simulation)})"
+                          for seen in row["seen"])
+        parts.append(f"Word from {row['from']}, brought by {row['teller']} {row['ago']}: {goods}.")
+    return " ".join(parts)
+
+
+def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The economy in the hero's region, as the writers may hear it ({} when the campaign keeps none): its places,
+    what each is short of and has plenty of, ruined sellers, closed routes, the events under way and the price news
+    here. Facts to describe and build on, never to set."""
+    from app.apps.rpg.rules.economy import events as _events, routes
+    from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX
+
+    if not market_trade.active(simulation):
+        return {}
+    model, book, day = market_trade.model_of(simulation), market_trade.book_of(simulation), market_trade.today(simulation)
+    region = region_here(simulation)
+    here = markets_of(simulation, region)
+    counters = _d(book.get(_book.COUNTERS))
+    places = {sid: _place_name(simulation, sid) for sid in here}
+    short = [{"good": _group_name(group), "where": places[sid], "days": days}
+             for sid in here for group, days in sorted(_shortages(book, sid).items())]
+    plenty = [{"good": _group_name(_s(group)), "where": places[sid]}
+              for sid in here for group in _l(_d(counters.get(sid)).get("over"))]
+    ruined = [{"sellers": _group_name(holder.rsplit(":", 1)[-1]), "where": places[sid]}
+              for sid in here for holder, row in sorted(_d(book.get(_book.HOLDERS)).items())
+              if holder.startswith(f"{HOLDER_PREFIX}{sid}:") and _int(_d(row).get(_book.CASH)) <= 0
+              and not any(_int(count) > 0 for count in _d(_d(_d(row).get(_book.COUNTS)).get(sid)).values())]
+    conditions = routes.conditions(simulation, _world(simulation), model)
+    closed = [f"{_place_name(simulation, _s(_d(route).get('a')))} to {_place_name(simulation, _s(_d(route).get('b')))}"
+              for route_id, route in sorted(_d(model.get("routes")).items())
+              if _d(conditions.get(route_id)).get("open") is False
+              and ({_s(_d(route).get("a")), _s(_d(route).get("b"))} & set(here))]
+    events = _d(book.get(_book.EVENTS))
+    under_way = [{"what": _events.NAMES.get(_s(row.get("kind")), _s(row.get("kind"))),
+                  "where": _events.place_name(simulation, _s(row.get("scope")), _s(row.get("place")))}
+                 for row in _events.running(events, day).values()
+                 if _s(row.get("scope")) == _events.WORLD or _s(row.get("place")) == region or _s(row.get("place")) in here]
+    market = market_trade.market_here(simulation)
+    out: dict[str, Any] = {"region": _events.place_name(simulation, _events.REGION, region) if region else "",
+                           "places": places, "short": short, "plenty": plenty, "ruined": ruined,
+                           "closed_routes": closed, "events": under_way}
+    if market:
+        out["news"] = told_news(simulation, market)
+    return out
+
+
+def market_words(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
+    """What the market the hero stands in is short of and has plenty of, as the words a narrator would use (each
+    group's plain name and its goods' names), for the claim check; {} outside a market."""
+    from app.apps.rpg.rules.economy.markets import good_name
+
+    market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
+    if not market:
+        return {}
+    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
+    world = _world(simulation)
+    accept = _d(_d(_d(model.get("settlements")).get(market)).get("accept"))
+
+    def words(group: str) -> list[str]:
+        return sorted({group, _group_name(group), *(good_name(world, model, _s(key)).casefold()
+                                                    for key in _l(accept.get(group)))} - {""})
+
+    short = set(_shortages(book, market))
+    over = {_s(group) for group in _l(_d(_d(book.get(_book.COUNTERS)).get(market)).get("over"))} - short
+    traded = set(accept)
+    return {"short": sorted({word for group in short for word in words(group)}),
+            "plenty": sorted({word for group in over for word in words(group)}),
+            "steady": sorted({word for group in traded - short - over for word in words(group)})}
+
+
+_SCARCE = re.compile(r"\b(scarce|shortage|short of|running (?:low|out|short)|hard to (?:find|come by)|sold out|"
+                     r"none to be had|in short supply|want of)\b", re.I)
+_PLENTY = re.compile(r"\b(plenty|plentiful|abundant|abundance|a glut|piled high|overflowing|cheap)\b", re.I)
+
+
+def wrong_claims(text: str, words: Mapping[str, Any]) -> list[str]:
+    """The market claims in ``text`` the market does not bear out (Q-14, by subject): a good said to be scarce that is
+    not short here, or plentiful that is short. A sentence is read for the goods it names and what it says of them."""
+    short = {_s(word) for word in _l(words.get("short"))}
+    known = short | {_s(word) for word in _l(words.get("plenty"))} | {_s(word) for word in _l(words.get("steady"))}
+    wrong = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        lowered = sentence.casefold()
+        named = sorted(word for word in known if word and re.search(rf"\b{re.escape(word)}\b", lowered))
+        for word in named:
+            if _SCARCE.search(lowered) and word not in short:
+                wrong.append(f"{word} is not short here")
+            elif _PLENTY.search(lowered) and not _SCARCE.search(lowered) and word in short:
+                wrong.append(f"{word} is short here")
+    return sorted(set(wrong))
+
+
+# -- shortage quests --------------------------------------------------------------------------------------------------
+def _quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    from app.apps.rpg.foundation.state import access as _sections
+
+    return [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
+
+
+def _asked(simulation: Mapping[str, Any], market: str) -> dict[str, Any]:
+    """The shortage quest ``market`` would offer now: its group, good, units and seller; {} when none."""
+    model, book, day = market_trade.model_of(simulation), market_trade.book_of(simulation), market_trade.today(simulation)
+    recent = {(_s(_d(q.get(SOURCE)).get("market")), _s(_d(q.get(SOURCE)).get("group"))): _int(_d(q.get(SOURCE)).get("day"))
+              for q in _quests(simulation) if _d(q.get(SOURCE))}
+    accept = _d(_d(_d(model.get("settlements")).get(market)).get("accept"))
+    for group, days in sorted(_shortages(book, market).items(), key=lambda item: (-item[1], item[0])):
+        if days < F.SHORT_QUEST_DAYS or group not in accept or (
+                (market, group) in recent and day - recent[(market, group)] < F.SHORT_QUEST_COOLDOWN_DAYS):
+            continue
+        definitions = sorted(_s(key) for key in _l(accept.get(group)))
+        sellers = [holder for definition in definitions for holder in quotes.retail_holders(model, market, definition)]
+        if not definitions or not sellers:
+            continue
+        definition = min(definitions, key=lambda key: (quotes.base(model, key), key))
+        units = max(1, min(F.SHORT_QUEST_MOST, quotes.target(model, market, definition)
+                           - quotes.held(model, book, market, definition)))
+        return {"group": group, "definition": definition, "units": units,
+                "owner": max(sellers, key=lambda holder: (_book.cash_of(book, holder), holder))}
+    return {}
+
+
+def shortage_offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
+    """A shortage quest offered here, and a lapsed offer ended (the turn's consequences)."""
+    from app.apps.rpg.foundation.state.changes import QuestOffered, QuestStatusChanged
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy.markets import good_name
+    from app.apps.rpg.rules.economy.trade import coins
+
+    if not market_trade.active(simulation):
+        return [], []
+    quests = _quests(simulation)
+    day = market_trade.today(simulation)
+    lapsed = [QuestStatusChanged(quest_id=_s(quest.get("quest_id") or quest.get("id")), status="expired")
+              for quest in quests if _s(quest.get("source")) == SOURCE and _s(quest.get("status")) == "available"
+              and day - _int(_d(quest.get(SOURCE)).get("day")) >= 1]
+    if lapsed:
+        return lapsed, []
+    market = market_trade.market_here(simulation)
+    if not market:
+        return [], []
+    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
+    region = _s(_d(_d(model.get("settlements")).get(market)).get("region"))
+    open_ones = [_d(q.get(SOURCE)) for q in quests if _s(q.get("source")) == SOURCE and _s(q.get("status")) in _OPEN]
+    if len(open_ones) >= F.SHORT_QUEST_ALL or sum(1 for row in open_ones if _s(row.get("region")) == region
+                                                  ) >= F.SHORT_QUEST_REGION:
+        return [], []
+    asked = _asked(simulation, market)
+    if not asked:
+        return [], []
+    world = _world(simulation)
+    people = _d(world.get("npcs"))
+    now = routines.clock(simulation)
+    present = sorted(set(routines.present_at(simulation, routines.hero_location(simulation), now))
+                     - set(routines.companions(simulation)))
+    fitting = re.compile(rf"\b({_GIVERS.get(asked['group'], _TRADERS)}|{_TRADERS})", re.I)
+    givers = [npc for npc in present if fitting.search(_s(_d(people.get(npc)).get("role")))]
+    if not givers:
+        return [], []
+    giver = givers[0]
+    definition, units, group = asked["definition"], asked["units"], asked["group"]
+    name = good_name(world, model, definition)
+    pay = F.share(quotes.hero_sells(model, book, market, definition, units), F.SHORT_QUEST_PREMIUM_K)
+    where = _place_name(simulation, market)
+    giver_name = _s(_d(people.get(giver)).get("name")) or giver
+    quest_id = f"quest:shortage:{market}:{group}:{day}"
+    summary = f"Bring {units} × {name} to {giver_name}"
+    hook = (f"{where} is short of {_group_name(group)}. {giver_name} would take {units} × {name} off your hands, "
+            f"for about {coins(pay, simulation)} as things stand.")
+    quest = {"id": quest_id, "quest_id": quest_id, "title": f"{where} is short of {_group_name(group)}",
+             "status": "available", "tier": "side", "objective": summary, "hook": hook, "rewards": [],
+             "locations": [], "visited_locations": [], "giver_id": giver, "offered_at_minute": now, "source": SOURCE,
+             "deadline_hours": F.SHORT_QUEST_HOURS,
+             "steps": [{"id": "bring", "summary": summary,
+                        "all_of": [{"talk": giver}, {"hold": definition, "count": units}]}],
+             SOURCE: {"market": market, "region": region, "group": group, "definition": definition, "units": units,
+                      "owner": asked["owner"], "day": day}}
+    return [QuestOffered(quest_id=quest_id, npc_id=giver, quest=quest)], [
+        f'{giver_name} asks for help: "{summary}", for about {coins(pay, simulation)}.']
+
+
+def supplied(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[Any], str]:
+    """A shortage quest done: the goods to the market's seller of the group, which pays its bid and the premium over
+    it, from what it holds."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.foundation.state.changes import ItemRemoved, MarketGoodsMoved, PurseChanged
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+
+    row = _d(quest.get(SOURCE))
+    market, definition, units, owner = (_s(row.get("market")), _s(row.get("definition")), _int(row.get("units")),
+                                        _s(row.get("owner")))
+    if not market_trade.active(simulation) or units <= 0 or not owner:
+        return [], ""
+    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
+    changes: list[Any] = []
+    left = units
+    for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items")):
+        item = _d(item)
+        if left <= 0:
+            break
+        if definition_id_of(item) == definition:
+            taken = min(left, max(1, _int(item.get("qty") or item.get("quantity"))))
+            changes.append(ItemRemoved(item_id=_s(item.get("item_id") or item.get("id")), quantity=taken,
+                                       definition_id=definition))
+            left -= taken
+    agreed = F.share(quotes.hero_sells(model, book, market, definition, units), F.SHORT_QUEST_PREMIUM_K)
+    pay = min(agreed, _book.cash_of(book, owner))
+    changes.append(MarketGoodsMoved(moves=[{"holder": owner, "market": market, "definition": definition,
+                                            "delta": units}]))
+    if pay > 0:
+        changes.append(PurseChanged(delta_copper=pay, reason="paid for goods a market was short of",
+                                    counterparty=owner))
+    short = agreed - pay
+    return changes, (f"You hand over the goods and are paid {coins(pay, simulation)}"
+                     + (f", {coins(short, simulation)} short of what was said: the seller has no more" if short else "")
+                     + ".")
+
+
+__all__ = ["NEWS", "SOURCE", "facts", "markets_of", "market_words", "news_line", "region_here",
+           "shortage_offers", "supplied", "told_news", "wrong_claims"]

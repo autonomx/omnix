@@ -870,6 +870,7 @@ class EconomyAdvanced(_Change):
     households: dict[str, dict[str, Any]] = Field(default_factory=dict)
     treasuries: dict[str, dict[str, Any]] = Field(default_factory=dict)
     caravans: dict[str, dict[str, Any]] | None = None  # the caravans as they are left, whole, when any changed
+    events: dict[str, dict[str, Any]] | None = None  # the economic events as they are left, whole, when any changed
     counters: dict[str, Any] = Field(default_factory=dict)
     ledger: dict[str, Any] = Field(default_factory=dict)
     notable: list[dict[str, Any]] = Field(default_factory=list)
@@ -898,6 +899,16 @@ class CaravanSpared(_Change):
 
     type: Literal["caravan_spared"] = "caravan_spared"
     caravan_id: str = Field(min_length=1)
+
+
+class EconomicEventStarted(_Change):
+    """An economic event the game master proposed, checked by code (world-economy.md, sections 11 and 17): kept in
+    the book's ``events`` (``kind``, ``scope``, ``place``, ``start``, ``end``, ``source``), run by the economy's day
+    from its start. Refused when its id is kept already."""
+
+    type: Literal["economic_event_started"] = "economic_event_started"
+    event_id: str = Field(min_length=1)
+    event: dict[str, Any]
 
 
 class LicenceBought(_Change):
@@ -1483,7 +1494,8 @@ StateChange = Annotated[
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
-    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled,
+    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
+    | EconomicEventStarted,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -64,7 +64,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
                       "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
-                      "app.apps.rpg.rules.economy.hauling")  # hauling contracts offered (world-economy.md, 13)
+                      "app.apps.rpg.rules.economy.hauling",  # hauling contracts offered (world-economy.md, 13)
+                      "app.apps.rpg.rules.economy.story")  # shortage quests offered (world-economy.md, 17)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -75,6 +76,7 @@ FOLD_IN_OWNERS = {
     "gm_encounter": "app.apps.rpg.rules.combat.encounters:fold_encounter",
     "gm_beat": "app.apps.rpg.rules.routines:fold_beat",
     "gm_rumour": "app.apps.rpg.rules.rumours:fold_rumour",
+    "gm_economic_event": "app.apps.rpg.rules.economy.events:fold_event",  # world-economy.md, 17
     "gm_invent": "app.apps.rpg.rules.inventions:fold_invention",
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",
     "gm_story": "app.apps.rpg.rules.quest.story:fold_story",
@@ -232,6 +234,9 @@ def _examples(doc: dict) -> list:
         (c.MarketGoodsMoved(moves=[{"holder": market, "market": town, "definition": grain, "delta": -1}],
                             transfers=[{"from": "mint:stall_guarantee", "to": market, "amount": 1}]), doc),
         (c.EconomyAdvanced(from_day=first_day, to_day=first_day), doc),
+        (c.EconomyAdvanced(from_day=first_day, to_day=first_day, events={}), doc),
+        (c.EconomicEventStarted(event_id="event:fire:x", event={"kind": "fire", "scope": "settlement",
+                                                                "place": town, "start": first_day}), doc),
         (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),

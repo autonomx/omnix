@@ -82,6 +82,15 @@ def _world_money(session: Mapping[str, Any]) -> dict[str, Any]:
         return {}
     return {"money": _currency.told(world), "coin_words": list(_currency.words(world))}
 
+def _market_words(session: Mapping[str, Any]) -> dict[str, Any]:
+    """What the market the hero stands in is short of, has plenty of and holds steady, for the claim check
+    (world-economy.md, 17); nothing outside a market."""
+    from app.apps.rpg.rules.economy.story import market_words
+
+    words = market_words(_sections.simulation_state_of(session))
+    return {"market_words": words} if words else {}
+
+
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
@@ -365,6 +374,8 @@ def _request(
             "hero": _sections.hero_of(_mapping(result.get("session"))),
             # A world with money of its own (world-economy.md, 3): the writer is told it, and the claim check reads it.
             **_world_money(_mapping(result.get("session"))),
+            # The market's shortages and plenty, for the claim check (world-economy.md, 17).
+            **_market_words(_mapping(result.get("session"))),
             **_known_stories(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),

@@ -142,6 +142,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.economy.hauling import offers as haul_offers
+    from app.apps.rpg.rules.economy.story import shortage_offers
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
     from app.apps.rpg.rules.quest.arrival import rewarder
@@ -173,6 +174,8 @@ def turn_consequences(document: dict[str, Any],
                  pressure_offers,
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
                  haul_offers,
+                 # goods asked for where a market runs short (world-economy.md, 17)
+                 shortage_offers,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
                  # what people asked of the hero (real-people.md, 2): met, granted, gone moot or void; after the

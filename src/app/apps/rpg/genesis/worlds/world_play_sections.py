@@ -514,10 +514,24 @@ class Watch(_Section):
     group_id: str = ""
 
 
+class EconomyFair(_Section):
+    """A fair of the world's (world-economy.md, section 11): where, the day of the year it opens and its days."""
+
+    place: str = Field(min_length=1, max_length=200)
+    day_of_year: int = Field(ge=1, le=1000)
+    days: int = Field(default=3, ge=1, le=7)
+
+
+ECONOMY_GROUPS = ("food", "drink", "fuel", "cloth", "metal", "timber", "stone", "tools", "arms", "armour", "medicine",
+                  "luxury", "livestock", "materials")
+
+
 class WorldPlaySections(_Section):
     currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
     laws: tuple[EconomyLaw, ...] = ()
+    seasonal: tuple[str, ...] | None = None  # the groups made by the seasons; None: the genre's default
+    fairs: tuple[EconomyFair, ...] | None = None  # None: two a year in each city
     routines: tuple[NpcRoutine, ...] = ()
     knowledge: tuple[NpcKnowledge, ...] = ()
     pressures: tuple[WorldPressure, ...] = ()
@@ -675,6 +689,14 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
     laws = _rows(_mapping(canon.get("economy")).get("laws"))
     if laws:
         parsed["laws"] = parse("economy.laws", EconomyLaw, laws)
+    seasonal = _mapping(canon.get("economy")).get("seasonal")
+    if isinstance(seasonal, list):  # world-economy.md, 11: [] is a world without seasons
+        unknown = [str(group) for group in seasonal if str(group) not in ECONOMY_GROUPS]
+        findings += [f"play_section_invalid:economy.seasonal:{group[:40]}" for group in unknown]
+        parsed["seasonal"] = tuple(str(group) for group in seasonal if str(group) in ECONOMY_GROUPS)
+    fairs = _mapping(canon.get("economy")).get("fairs")
+    if isinstance(fairs, list):
+        parsed["fairs"] = parse("economy.fairs", EconomyFair, _rows(fairs))
     for section, model in (("routines", NpcRoutine), ("knowledge", NpcKnowledge), ("pressures", WorldPressure)):
         rows = _rows(canon.get(section))
         if rows:

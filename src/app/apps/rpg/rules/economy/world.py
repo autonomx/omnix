@@ -22,6 +22,11 @@ The day's steps (no calendar yet):
    reserve to repairs (paid to its households, or a faction's to its markets' households);
 9. counters and notable moves.
 
+Before all of it, the calendar (section 11, ``rules/economy/events.py``): the events that begin today (the season's
+harvests, pressures' events, unrest from a long shortage) are kept, a fire burns its stock, and a fair opens with
+goods from outside; every step then reads the season and the events under way (makers' output, households' wants,
+the market tax).
+
 A treasury is an employer like a holder (its watch and clerks, ``guards`` on the place): staffed in step 3 and paid
 in step 5.
 
@@ -41,6 +46,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import EconomyAdvanced, StateChange
 from app.apps.rpg.rules.economy import caravans, figures as F, quotes
+from app.apps.rpg.rules.economy import events as _events
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.markets import MAKER, RETAIL, economy_of
@@ -56,9 +62,14 @@ class _Day:
     """One run of days over a working copy of the book (mutated in place; the caller's book is never touched)."""
 
     def __init__(self, model: Mapping[str, Any], book: Mapping[str, Any],
-                 conditions: Mapping[str, Any] | None = None) -> None:
+                 conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
+                 activity_k: int = 100) -> None:
         self.model = model
         self.conditions = _d(conditions)
+        self.pressures = list(pressures or ())  # as they stood at the turn's start (section 11)
+        self.activity_k = activity_k  # the Economy activity setting, in hundredths (section 22)
+        self.effects: dict[str, _events.Effects] = {}
+        self.season = ""
         self.book = deepcopy(dict(book))
         self.places = _d(model.get("settlements"))
         self.goods = _d(model.get("goods"))
@@ -83,6 +94,7 @@ class _Day:
                     if market != home and _int(count) > 0:
                         self.keep_abroad(holder, market, definition)
         self.sunk_today = 0
+        self.out_today = 0
 
     def keep_abroad(self, holder: str, market: str, definition: str) -> None:
         """``holder`` keeps ``definition`` in ``market``, away from home: it sells there like the market's own."""
@@ -199,7 +211,7 @@ class _Day:
         keeps (a maker's input) or uses (households). The units bought."""
         bought = 0
         spendable = self.cash(buyer) if budget is None else min(budget, self.cash(buyer))
-        tax_k = _int(_d(self.places.get(market)).get("tax_k"))
+        tax_k = _int(_d(self.places.get(market)).get("tax_k")) + self.effects.get(market, _events.Effects()).tax_add_k
         while bought < units:
             pick = self.cheapest(market, definitions, refs, exclude=buyer)
             if pick is None:
@@ -331,6 +343,7 @@ class _Day:
                               - _int(self.counts(retail, market).get(definition)))
                           for retail in self.local_retail(market, definition))
                 made = min(output, share or gap * F.K)
+            made = made * self.output_k(market, group) // F.K  # the season and the events (section 11)
             accrued = self.remainders(holder, _book.ACCRUED)
             total = _int(accrued.get(definition)) + made
             units = total // F.K
@@ -397,9 +410,11 @@ class _Day:
         # below (within half and double): the trade between markets balances itself.
         means_k = max(F.RECEIVED_LEAST_K, min(F.RECEIVED_MOST_K, self.cash(account) * F.K
                                               // max(1, _int(place.get("start_cash")))))
+        effects = self.effects.get(market, _events.Effects())
         for group, per_day in sorted(_d(place.get("demand_k")).items()):
             if group in received:
                 per_day = _int(per_day) * means_k // F.K
+            per_day = _int(per_day) * effects.demand(group) // F.K  # a plague, a boom, a levy (section 11)
             total = _int(accrued.get(group)) + _int(per_day)
             units = total // F.K
             accrued[group] = total % F.K
@@ -458,16 +473,109 @@ class _Day:
         here["over"] = sorted(over)
         counters[market] = here
 
+    # -- the calendar (section 11) -----------------------------------------------------------------------------------
+    def output_k(self, market: str, group: str) -> int:
+        """A group's making today, in thousandths: its season's (a seasonal group) times the events'."""
+        seasonal = F.SEASONAL_K.get(self.season, F.K) if group in _l(self.model.get("seasonal")) else F.K
+        return seasonal * self.effects.get(market, _events.Effects()).output(group) // F.K
+
+    def calendar(self, day: int, notable: list[dict[str, Any]]) -> None:
+        """The season, the events that begin and end today, a fire's losses and the day's effects."""
+        from app.apps.rpg.foundation.core.seasons import season_id_for_day
+
+        per_year = max(6, _int(self.model.get("days_per_year")) or 360)
+        self.season = season_id_for_day(1 + day % per_year, days_per_year=per_year)
+        kept = _d(self.book.get(_book.EVENTS))
+        shortages = {market: _d(_d(row).get("shortage")) for market, row in _d(self.book.get(_book.COUNTERS)).items()}
+        begun = _events.scheduled(self.model, kept, day, pressures=self.pressures, activity_k=self.activity_k,
+                                  shortages=shortages)
+        events = {**kept, **begun}
+        for key, row in sorted(events.items()):
+            if _int(row.get("start")) == day:
+                notable.append({"day": day, "kind": "event_started", "event": key, "what": _s(row.get("kind")),
+                                "place": _s(row.get("place"))})
+                self._burn(row)
+            elif _int(row.get("end")) == day - 1:
+                notable.append({"day": day, "kind": "event_ended", "event": key, "what": _s(row.get("kind")),
+                                "place": _s(row.get("place"))})
+        self.book[_book.EVENTS] = _events.kept(events, day)
+        self.effects = {market: _events.effects(self.model, events, market, day) for market in sorted(self.places)}
+
+    def _burn(self, row: Mapping[str, Any]) -> None:
+        """A fire's first day: its share of every holder's stock in the markets it takes in is lost."""
+        lost_k = _events.KINDS.get(_s(row.get("kind")), _events.Kind((), 0)).lost_k
+        if not lost_k:
+            return
+        for market in sorted(self.places):
+            if not _events.covers(self.model, row, market):
+                continue
+            for holder in [*self.by_market.get(market, []), *self.abroad.get(market, [])]:
+                held = self.counts(holder, market)
+                for definition in sorted(held):
+                    held[definition] = _int(held[definition]) - _int(held[definition]) * lost_k // F.K
+
+    def fair(self, day: int, notable: list[dict[str, Any]]) -> None:
+        """A fair opening today brings goods not made in its region from outside (section 11): its retail holders
+        buy each up to its share, at the wholesale share, within their cash; the coin leaves the world."""
+        per_year = max(6, _int(self.model.get("days_per_year")) or 360)
+        for fair in _l(self.model.get("fairs")):
+            market = _s(_d(fair).get("place"))
+            if market not in self.places or _int(_d(fair).get("day_of_year")) != 1 + day % per_year:
+                continue
+            region = _s(_d(self.places[market]).get("region"))
+            near = {_s(_d(self.goods.get(_s(self.profiles[holder].get("makes")))).get("group"))
+                    for sid, place in sorted(self.places.items()) if _s(_d(place).get("region")) == region
+                    for holder in self.by_market.get(sid, []) if _s(self.profiles[holder].get("kind")) == MAKER}
+            refs = self.references(market)
+            brought = 0
+            for group, keys in sorted(_d(_d(self.places[market]).get("accept")).items()):
+                if group in near:
+                    continue
+                for definition in sorted(_s(key) for key in _l(keys)):
+                    for holder in self.local_retail(market, definition):
+                        room = (_int(_d(self.profiles[holder].get("share")).get(definition))
+                                - _int(self.counts(holder, market).get(definition)))
+                        if room <= 0 or definition not in refs:
+                            continue
+                        units = room
+                        while units > 0 and quotes.bid(refs[definition], units) > self.cash(holder):
+                            units -= 1
+                        if units <= 0:
+                            continue
+                        self.out(holder, quotes.bid(refs[definition], units))
+                        mine = self.counts(holder, market)
+                        mine[definition] = _int(mine.get(definition)) + units
+                        brought += units
+            notable.append({"day": day, "kind": "fair", "market": market, "brought": brought})
+
+    def out(self, payer: str, amount: int) -> None:
+        """Coin paid beyond the map (a fair's goods from outside): counted as gone out, so the equation holds."""
+        if amount <= 0:
+            return
+        row = self._row(payer)
+        have = _int(row.get(_book.CASH))
+        if have < amount:
+            raise _book.BookRefused(f"{payer} cannot pay {amount}: it holds {have}")
+        row[_book.CASH] = have - amount
+        ledger = self.book.setdefault(_book.LEDGER, {})
+        ledger[_book.OUT] = _int(ledger.get(_book.OUT)) + amount
+        moved = ledger.setdefault(_book.MOVED, {})
+        line = f"{_book.part_of(self.book, payer)}>outside"
+        moved[line] = _int(moved.get(line)) + amount
+        self.out_today += amount
+
     def coin(self) -> int:
         return sum(_int(_d(row).get(_book.CASH)) for part in _book.ACCOUNT_PARTS for row in self._accounts(part).values())
 
     def day(self, day: int) -> None:
         before = self.coin()
-        self.sunk_today = 0
+        self.sunk_today = self.out_today = 0
         markets = sorted(self.places)
         counters = _d(self.book.get(_book.COUNTERS))
         notable: list[dict[str, Any]] = []
+        self.calendar(day, notable)
         caravans.settle(self, day, notable)
+        self.fair(day, notable)
         yesterday_over = {market: [_s(group) for group in _l(_d(counters.get(market)).get("over"))] for market in markets}
         over = {market: self.spoil_and_store(market) for market in markets}
         staffed = {market: self.staff(market) for market in markets}
@@ -488,7 +596,7 @@ class _Day:
         ledger = self.book.setdefault(_book.LEDGER, {})
         rows = [row for row in _l(ledger.get(_book.DAYS)) if _int(_d(row).get("day")) > day - F.LEDGER_DAYS]
         rows.append({"day": day, "before": before, "after": after, "minted": 0, "sunk": self.sunk_today, "in": 0,
-                     "out": 0, "shortages": sum(1 for market in markets for units, bought in met[market].values()
+                     "out": self.out_today, "shortages": sum(1 for market in markets for units, bought in met[market].values()
                                                 if units and bought * F.K < units * F.SHORTAGE_MET_K)})
         ledger[_book.DAYS] = rows
         trips = _d(ledger.get(caravans.TRIPS))  # every caravan's fate so far, and departures by route
@@ -502,6 +610,14 @@ class _Day:
                     trips["routes"] = dict(sorted(by_route.items()))
         if trips:
             ledger[caravans.TRIPS] = dict(sorted(trips.items()))
+        tally = _d(ledger.get(_events.TALLY))  # the events begun so far, by kind, and the fairs held
+        for row in notable:
+            kind = _s(row.get("kind"))
+            if kind in ("event_started", "fair"):
+                key = f"event:{_s(row.get('what'))}" if kind == "event_started" else "fair"
+                tally[key] = _int(tally.get(key)) + 1
+        if tally:
+            ledger[_events.TALLY] = dict(sorted(tally.items()))
         kept = [row for row in _l(self.book.get(_book.NOTABLE)) if _int(_d(row).get("day")) > day - F.NOTABLE_DAYS]
         # Caravans that set out and arrive are counted (above); the story keeps the ones lost or turned back.
         self.book[_book.NOTABLE] = kept + [row for row in notable if _s(row.get("kind")) not in caravans.ROUTINE]
@@ -509,10 +625,12 @@ class _Day:
 
 
 def advance(model: Mapping[str, Any], book: Mapping[str, Any], from_day: int, to_day: int,
-            conditions: Mapping[str, Any] | None = None) -> dict[str, Any]:
+            conditions: Mapping[str, Any] | None = None, *, pressures: list[dict[str, Any]] | None = None,
+            activity_k: int = 100) -> dict[str, Any]:
     """The book after the days ``from_day`` to ``to_day``, one at a time, the routes standing as ``conditions`` say
-    throughout (pure: ``book`` is not changed)."""
-    run = _Day(model, book, conditions)
+    and the pressures as ``pressures`` (section 11) throughout, the Economy activity at ``activity_k`` hundredths
+    (pure: ``book`` is not changed)."""
+    run = _Day(model, book, conditions, pressures=pressures, activity_k=activity_k)
     for day in range(from_day, to_day + 1):
         run.day(day)
     return run.book
@@ -533,12 +651,17 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     if not book or not model or not isinstance(last, int) or today <= last:
         return [], []
     world_model = _d(_sections.world_model_of(simulation))
-    moved = advance(model, book, last + 1, today, _routes.conditions(simulation, world_model, model))
+    from app.apps.rpg.rules.settings import amount
+
+    moved = advance(model, book, last + 1, today, _routes.conditions(simulation, world_model, model),
+                    pressures=_events.pressures_of(simulation), activity_k=amount(simulation, "economy_activity"))
     convoys = _d(moved.get(_book.CARAVANS))
+    kept = _d(moved.get(_book.EVENTS))
     return [EconomyAdvanced(from_day=last + 1, to_day=today, holders=_changed(book, moved, _book.HOLDERS),
                             households=_changed(book, moved, _book.HOUSEHOLDS),
                             treasuries=_changed(book, moved, _book.TREASURIES),
                             caravans=convoys if convoys != _d(book.get(_book.CARAVANS)) else None,
+                            events=kept if kept != _d(book.get(_book.EVENTS)) else None,
                             counters=_d(moved.get(_book.COUNTERS)), ledger=_d(moved.get(_book.LEDGER)),
                             notable=[_d(row) for row in _l(moved.get(_book.NOTABLE))])], []
 

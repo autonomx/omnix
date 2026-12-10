@@ -319,6 +319,19 @@ class NarrativeValidator:
                     "unsupported_material_claim",
                     f"The prose states what the rules did not: {', '.join(invented)}.", block.block_id))
 
+        market = request.metadata.get("market_words")
+        if isinstance(market, Mapping):  # the narrator's shortage and plenty claims, by the good named (17, Q-14)
+            from app.apps.rpg.rules.economy.story import wrong_claims
+
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:  # a person may be wrong about the market; the narrator may not
+                    continue
+                wrong = wrong_claims(block.text, market)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_market_claim", f"The prose says of the market what it does not bear out: "
+                        f"{', '.join(wrong)}.", block.block_id))
+
         claim_issues, claim_metadata = validate_claims(
             request,
             plan,

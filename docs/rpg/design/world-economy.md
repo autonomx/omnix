@@ -1333,6 +1333,57 @@ Q-46 to Q-48).
      makeable in the fixtures' worlds).
 6. **The living economy:** seasons, market days, fairs, events; the economic story (writers told, shortage quests
    with limits, the game master's events, aged price rumours).
+
+   **As built (phase 6, 2026-12-10):**
+   - **Seasons** (`world.py`'s calendar): a world's seasonal groups (`economy.seasonal` in a bundle; else `food`
+     where food is traded, none in a world set in the future) are made at a season's share: early spring 0.9,
+     spring 0.95, summer 1.05, early autumn 1.15, late autumn 1.0, winter 0.95, over the world's year (360 days, or
+     the calendar's). The plan's harvest-to-winter swing (0.6 to 1.7) left staples short for weeks in the
+     simulation with no granaries to carry a harvest over, so the swing is gentle until stores exist.
+   - **Market days:** a town's weekday is derived from its id. On its eve, villages within a day's road send the
+     town what they hold over their target of the groups the town wants and the village itself does not receive by
+     caravan, only where the town pays more. A load is the least of the village's surplus and the town's gap, the
+     gap counting everything the town holds and everything already on its way. Without these limits, market days
+     drained villages in the simulation.
+   - **Fairs:** a bundle's `economy.fairs` (place, day of the year, days), else two a year in each city, or the
+     largest town where there is none. On a fair's first day its sellers buy the goods made nowhere in the region
+     from outside, up to their share at the wholesale bid; the coin leaves the world (the ledger's `out`).
+   - **Events** (`rules/economy/events.py`, kept in the book's `events`): the ten kinds of section 11, each with
+     its scopes, days and bounded effects on making, demand, the market tax, stock (a fire burns 30% on its first
+     day) and borders (a trade war closes its region's roads to caravans). They come from:
+     - a season's start: a 15% chance each of a bad and a good harvest in each region with seasonal goods;
+     - pressures at severity 75 or more whose name fits a kind (5% a day);
+     - a staple short 14 days running (`unrest`, once a run);
+     - the game master (`gm_economic_event`, folded by `events.fold_event`): one a world a week, a kind of the list,
+       a place that is a settlement or region of the economy with a fitting scope, none of its kind already there
+       (`EconomicEventStarted`, new). It starts the next day and runs as code says.
+   - **The Economy activity setting** (quiet, standard, busy; the world group) scales caravan journeys and the
+     chances of the rolled events.
+   - **The writers are told the economy** (`rules/economy/story.py`'s `facts`, as `ECONOMY` in the context of the
+     game master's direction, the story, chapter, director and story-thread calls, with a rule to describe and
+     build on it, never set a count, price, duration or effect; their prompts' versions bumped): the region's
+     places, what each is short of and has plenty of, ruined sellers, closed routes, the events under way and the
+     price news where the hero stands. The game master also hears the event kinds and the regions' ids.
+   - **Shortage quests** (`story.shortage_offers`, a consequence step after the hauls): where the hero stands in a
+     market short of a group two days running, with a fitting giver present (a baker for grain, a smith for metal,
+     or a trader), someone asks for up to 6 of it. At most one is open a region and two in all, none for the same
+     market and group within a week; an offer lapses after a day. Brought (talk to the giver, holding them), the
+     market's seller of the group pays its bid and a quarter over it, from its cash.
+   - **Price news:** a caravan carries the word of its origin's goods furthest from their base (at most 3, cheap at
+     0.85 or below, dear at 1.2 or above) with their price then, and leaves it where it arrives (the counters'
+     `news`), kept 60 days. A market's listing tells the two freshest as the past, with where, who brought them and
+     how long ago ("Word from Starfall Village, brought by a carter for the food stall a week ago: grain was cheap
+     there (3 copper)").
+   - **The narrator's market claims** (Q-14): outside a person's lines, a sentence naming a good the market trades
+     and calling it scarce when it is not short, or plentiful when it is, fails the narration check
+     (`unsupported_market_claim`).
+   - Where it differs from the text above:
+     - seasons swing gently (above), and no stores or granaries carry a harvest over;
+     - a shortage quest is offered only in the short market itself, not on the hero's known roads;
+     - price news travels only with caravans: a market no caravan reaches hears none;
+     - the Trade margins and Law settings (section 22) come with phase 8, with the crime economy.
+   - The simulation reports each world's events by kind and its fairs. All bands held with the calendar on
+     (Aurelia's year: two bad harvests, one unrest, two fairs).
 7. **Credit and property:** loans, notices, collectors, seizure, people's debts; renting, holdings, businesses,
    shares.
 8. **Crime and class:** contraband, black markets, fences, smuggling; wealth classes' full behaviour (section 16,

@@ -186,7 +186,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
     "stock_taken": "economy", "trade_remembered": "economy", "market_goods_moved": "economy",
     "economy_advanced": "economy", "holder_opened": "economy", "caravan_spared": "economy", "licence_bought": "economy", "work_done": "economy", "contract_taken": "economy",
-    "contract_settled": "economy",
+    "contract_settled": "economy", "economic_event_started": "economy",
     "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",
     "dialogue_exchanged": "npcs", "hero_name_heard": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",

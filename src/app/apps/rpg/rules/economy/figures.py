@@ -116,7 +116,27 @@ RECIPE_INPUT_K = 800  # a recipe's inputs are worth this share of its output at 
 # them by more than a quarter (section 14's band)
 HAUL_FEE_K = 100  # a hauling contract pays this share of the load's worth at the destination, a day of road
 HAUL_COOLDOWN_DAYS = 7  # a market and group raise no second contract within this
-HAUL_SPARE_HOURS = 24  # a contract's deadline: its days of road and this
+HAUL_SPARE_HOURS = 24
+FAIR_DAYS, FAIR_DAYS_MOST = 3, 7  # a fair's days (section 11)
+# A seasonal group's making by season, in thousandths: a year's average is 1000. A gentle swing: nothing keeps a
+# harvest through the winter yet (no granaries), and a sharper one starves the towns in the lean seasons.
+SEASONAL_K = {"early_spring": 900, "spring": 950, "summer": 1050, "early_autumn": 1150, "late_autumn": 1000,
+              "winter": 950}
+  # a contract's deadline: its days of road and this
+
+# The economic story (section 17).
+NEWS_CHEAP_K = 850  # a caravan tells of a good at or below this share of its base as cheap
+NEWS_DEAR_K = 1200  # and at or above this as dear
+NEWS_MOST = 3  # the goods a caravan's word names
+NEWS_KEPT_DAYS = 60  # word older than this is forgotten
+NEWS_TOLD = 2  # the freshest word a market tells
+SHORT_QUEST_DAYS = 2  # a group short this many days running raises a shortage quest
+SHORT_QUEST_MOST = 6  # the most units it asks for
+SHORT_QUEST_PREMIUM_K = 1250  # the holder pays this share of its bid for them
+SHORT_QUEST_HOURS = 72
+SHORT_QUEST_REGION = 1  # open shortage quests: at most one a region
+SHORT_QUEST_ALL = 2  # and two in all
+SHORT_QUEST_COOLDOWN_DAYS = 7  # a market and group raise no second one within this
 
 LEDGER_DAYS = 30
 NOTABLE_DAYS = 60
@@ -141,18 +161,20 @@ def factor_k(target: int, held: int) -> int:
 def week_of(day: int) -> int:
     return day // WEEK
 
-
 __all__ = ["BASE", "BUFFER_DAYS", "BULK", "CARAVAN_BULK", "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS",
-           "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FLOOR_OVER_BID_K", "FOREST_SITES",
-           "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER", "GUARD_PER_DAY", "HAND_BULK",
-           "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS", "HOUSEHOLDS", "HOUSEHOLD_START_DAYS",
-           "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LAW_RATE_MOST_K", "LEDGER_DAYS", "LOAD_WORTH_DOUBLES",
-           "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_K", "MARKET_TAX_K", "MINE_SITES", "MOST_GOODS_AT_ONCE",
+           "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K", "FACTOR_MIN_K", "FAIR_DAYS", "FAIR_DAYS_MOST", "FLOOR_OVER_BID_K",
+           "FOREST_SITES", "GATHER_MINUTES", "GATHER_UNITS", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER",
+           "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS", "HOUSEHOLDS",
+           "HOUSEHOLD_START_DAYS", "JOURNEYS_AT_NORMAL", "K", "LABOUR_CEILING_K", "LAW_RATE_MOST_K", "LEDGER_DAYS",
+           "LOAD_WORTH_DOUBLES", "LOSS_PER_DANGER", "LUXURY_K", "MARGIN_K", "MARKET_TAX_K", "MINE_SITES",
+           "MOST_GOODS_AT_ONCE", "NEWS_CHEAP_K", "NEWS_DEAR_K", "NEWS_KEPT_DAYS", "NEWS_MOST", "NEWS_TOLD",
            "NORMAL_MEASURE", "NOTABLE_DAYS", "OPENING_HOURS", "PACK_ANIMAL", "QUEST_HOURS", "RECEIVED_LEAST_K",
-           "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RESCUE_REWARD_K", "REWARD_HOUSEHOLD_K", "SELF_SUFFICIENCY_BY_SIZE_K",
-           "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K", "SHORT_K", "SIZES",
-           "SPOILS_K", "STALL_DRAWS_K", "STALL_FACTOR_CAP_K", "STAPLES", "STAPLE_FLOOR_K", "STATION_RENT_K",
-           "STORAGE_FLOOR", "STORAGE_TARGETS", "SURPLUS_K", "TOWNS", "TOWN_WARES", "TRADE_BALANCE_K",
-           "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS", "WAGE_K", "WAGE_SHARE_K", "WAIT_DAYS", "WEEK",
-           "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS", "WORKING_DAYS", "WORK_DAY_HOURS",
-           "WORK_HOURS_A_DAY", "WORK_POORLY_K", "WORK_WELL_K", "factor_k", "half_up", "share", "week_of"]
+           "RECEIVED_MOST_K", "RECIPE_INPUT_K", "RESCUE_REWARD_K", "REWARD_HOUSEHOLD_K", "SEASONAL_K",
+           "SELF_SUFFICIENCY_BY_SIZE_K", "SELF_SUFFICIENCY_K", "SELLER_FUNDING_K", "SERVICE_LEVEL_K", "SHORTAGE_MET_K",
+           "SHORT_K", "SHORT_QUEST_ALL", "SHORT_QUEST_COOLDOWN_DAYS", "SHORT_QUEST_DAYS", "SHORT_QUEST_HOURS",
+           "SHORT_QUEST_MOST", "SHORT_QUEST_PREMIUM_K", "SHORT_QUEST_REGION", "SIZES", "SPOILS_K", "STALL_DRAWS_K",
+           "STALL_FACTOR_CAP_K", "STAPLES", "STAPLE_FLOOR_K", "STATION_RENT_K", "STORAGE_FLOOR", "STORAGE_TARGETS",
+           "SURPLUS_K", "TOWNS", "TOWN_WARES", "TRADE_BALANCE_K", "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS",
+           "WAGE_K", "WAGE_SHARE_K", "WAIT_DAYS", "WEEK", "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS",
+           "WORKING_DAYS", "WORK_DAY_HOURS", "WORK_HOURS_A_DAY", "WORK_POORLY_K", "WORK_WELL_K", "factor_k", "half_up",
+           "share", "week_of"]

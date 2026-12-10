@@ -102,6 +102,13 @@ SETTINGS: tuple[Setting, ...] = (
             "pressures move.",
             (Option("quiet", "Quiet", 50), Option("standard", "Standard", 100), Option("busy", "Busy", 150)),
             default="standard", harder=0),
+    # World-economy.md, section 22: how busy the world's trade is. Not a difficulty: either way in hardcore.
+    Setting("economy_activity", "world", "Economy activity",
+            "How busy the world's trade is: how many caravan journeys a seller starts in a week, and how often the "
+            "seasons and the world's pressures bring a bad harvest, a plague or unrest. The game master's events keep "
+            "their own limit.",
+            (Option("quiet", "Quiet", 50), Option("standard", "Standard", 100), Option("busy", "Busy", 150)),
+            default="standard", harder=0),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("traveller_encounters", "world", "Travellers",

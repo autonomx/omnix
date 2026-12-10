@@ -500,6 +500,10 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         # Its laws over trade (world-economy.md, 12); a world that writes none taxes its towns' markets.
         **({"economy_laws": [row.model_dump(mode="json", exclude_defaults=True) for row in sections.laws]}
            if sections.laws else {}),
+        # Its seasonal goods and its fairs (world-economy.md, 11); a world that writes none takes the defaults.
+        **({"economy_seasonal": list(sections.seasonal)} if sections.seasonal is not None else {}),
+        **({"economy_fairs": [row.model_dump(mode="json") for row in sections.fairs]}
+           if sections.fairs is not None else {}),
         # The game master's palette (EV-0, EV-10): what its areas hold and favour, as its author wrote it.
         **({"gm_guide": dict(_mapping(canon.get("gm_guide")))} if _mapping(canon.get("gm_guide")) else {}),
         # Every quest the world has, as the log would keep it: one not in the log yet can be offered in play.

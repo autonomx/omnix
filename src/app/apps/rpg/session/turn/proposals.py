@@ -37,6 +37,8 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "gm_encounter": "app.apps.rpg.rules.combat.encounters:fold_encounter",
     "gm_beat": "app.apps.rpg.rules.routines:fold_beat",  # a person's next beat brought forward (EV-4)
     "gm_rumour": "app.apps.rpg.rules.rumours:fold_rumour",
+    # An economic event the game master starts, run by code (docs/rpg/design/world-economy.md, 17).
+    "gm_economic_event": "app.apps.rpg.rules.economy.events:fold_event",
     "gm_invent": "app.apps.rpg.rules.inventions:fold_invention",  # part 2: what the story needs and the world lacks
     "gm_area": "app.apps.rpg.rules.inventions:fold_area_entry",  # an area's detail, filled in ahead (EV-10)
     # A story made from a lead, and a story's next chapter (docs/rpg/design/dynamic-quests.md, 3 and 5).

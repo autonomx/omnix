@@ -32,6 +32,7 @@ WORK = "work"  # the hours the hero worked today, by employer (section 13)
 COUNTERS = "counters"
 LEDGER = "ledger"
 NOTABLE = "notable"
+EVENTS = "events"  # the economic events under way, scheduled and lately ended (section 11)
 LICENCES = "licences"  # the markets whose licence the hero holds (section 12)
 ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS)
 HOUSEHOLDS_PREFIX = "households:"
@@ -175,7 +176,7 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
     return world_coin(book, purse) == expected_coin(book)
 
 
-__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BookRefused", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF", "HERO",
+__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BookRefused", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF", "EVENTS", "HERO",
            "HOLDERS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LEDGER", "LICENCES", "MINT", "MINTED", "MOVED",
            "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING", "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK",
            "balanced", "cash_of", "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record",

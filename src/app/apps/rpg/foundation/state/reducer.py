@@ -67,6 +67,7 @@ from .changes import (
     WorkDone,
     ContractTaken,
     ContractSettled,
+    EconomicEventStarted,
     WaysideCardAdded,
     EncounterOpened,
     EncounterAdvanced,
@@ -472,6 +473,14 @@ def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, An
                                                                          "spared": True})
 
 
+def _event_started(book: dict[str, Any], change: EconomicEventStarted) -> dict[str, Any]:
+    events = dict(book.get(_book.EVENTS) or {})
+    if change.event_id in events:
+        raise ChangeRejected(f"{change.event_id} is already kept")
+    events[change.event_id] = copy_state(change.event)
+    return {**book, _book.EVENTS: dict(sorted(events.items()))}
+
+
 def _licence_bought(book: dict[str, Any], change: LicenceBought) -> dict[str, Any]:
     held = [str(sid) for sid in book.get(_book.LICENCES) or () if isinstance(sid, str)]
     if change.settlement_id in held:
@@ -517,6 +526,8 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
             out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
     if change.caravans is not None:
         out[_book.CARAVANS] = copy_state(change.caravans)
+    if change.events is not None:
+        out[_book.EVENTS] = copy_state(change.events)
     out[_book.COUNTERS] = copy_state(change.counters)
     out[_book.LEDGER] = copy_state(change.ledger)
     out[_book.NOTABLE] = copy_state(change.notable)
@@ -771,6 +782,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _book_moved(writer, lambda book: _contract_taken(book, change))
     elif isinstance(change, ContractSettled):
         _book_moved(writer, lambda book: _contract_settled(book, change))
+    elif isinstance(change, EconomicEventStarted):
+        _book_moved(writer, lambda book: _event_started(book, change))
     elif isinstance(change, TradeRemembered):
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,

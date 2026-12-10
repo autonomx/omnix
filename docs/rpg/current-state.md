@@ -607,6 +607,14 @@ Raised in review on 2026-10-26; none is a work package yet.
   a group no market trades is refused). New changes `WorkDone`, `ContractTaken`, `ContractSettled`; intent prompt
   v13. Gates: RPG unit suite, the non-database goldens, ruff, lint, the economy simulation (new livelihood bands).
   Not yet run: the PostgreSQL-backed playthrough and goldens (Docker's engine was down) and the intent model gate.
+  Phase 6 built 2026-12-10: the living economy. Seasonal goods made at a season's (gentle) share, towns' market
+  days drawing their villages' surplus, fairs buying from outside, and economic events (ten kinds, from seasons,
+  grave pressures, long shortages and the game master's `gm_economic_event`, one a week) with bounded effects on
+  making, demand, tax, stock and borders; the Economy activity setting. The game master, story, director and
+  story-thread writers hear the region's economy as facts (prompt versions bumped); shortage quests (one a region,
+  two in all, a week's cooldown); caravans carry price news, told in listings with its age; the narrator's scarcity
+  and plenty claims are checked against the market. New change `EconomicEventStarted`. Gates as phase 5's; the
+  PostgreSQL-backed ones and the model gates still wait for Docker.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 
