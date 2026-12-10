@@ -1,0 +1,202 @@
+"""Affection and romance (docs/rpg/design/party.md, section 10, build step 8): who is open to it, what moves affection
+and under which caps, the relation row that keeps it, and the upgrade that gives an older campaign its fields."""
+from __future__ import annotations
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state.affection import affection_held, gained_today, romance_held
+from app.apps.rpg.rules.dialogue import disposition, profiles
+from app.apps.rpg.rules.party import romance
+from app.apps.rpg.rules.party.deeds import DEED, JOINED
+from app.apps.rpg.rules.people_memory import today
+from app.apps.rpg.session.upgrades.romance import upgrade_romance
+
+from tests.unit.rpg.test_party_stories import _party, _personal_row
+from tests.unit.rpg.test_story_quests import DAY, LIORA, ORIK, _apply, _clock, _document, _sim
+
+
+def _profile(document: dict, **fields) -> dict:
+    _sim(document)["world_model"]["npcs"][LIORA]["profile"].update(fields)
+    return document
+
+
+def _moved(document: dict, changes: list) -> list[tuple[str, int]]:
+    made, lines = romance.romance_consequences(_sim(document), changes)
+    assert lines == []
+    return [(change.reason, change.delta) for change in made if isinstance(change, c.AffectionChanged)]
+
+
+def _step(document: dict, changes: list) -> dict:
+    made, _ = romance.romance_consequences(_sim(document), changes)
+    return _apply(document, made)
+
+
+def _day(document: dict) -> int:
+    return today(_sim(document))
+
+
+def _flirt(points: int, npc_id: str = LIORA, day: int = 1) -> c.MannerLanded:
+    return c.MannerLanded(npc_id=npc_id, manner="flirting", points=points, day=day)
+
+
+def _talk(npc_id: str = LIORA, manner: str = "") -> c.DialogueExchanged:
+    return c.DialogueExchanged(npc_id=npc_id, name="Liora Fen", player_line="hi", npc_line="hello", manner=manner)
+
+
+# -- who is open to it ---------------------------------------------------------------------------------------------
+
+def test_flirting_with_someone_closed_or_taken_lands_as_a_sore_spot_whatever_their_spots() -> None:
+    document = _profile(_party(_document()), soft_spots=["flirting"])
+    simulation = _sim(document)
+    assert disposition.manner_points(profiles.profile_of(simulation, LIORA), "flirting") == 1
+    for closed in ("closed", "taken"):
+        _profile(document, romance=closed)
+        profile = profiles.profile_of(simulation, LIORA)
+        assert not profiles.open_to_romance(profile)
+        assert disposition.manner_points(profile, "flirting") == -1
+        landed = disposition.manner_landed(simulation, LIORA, "flirting")
+        assert landed is not None and landed.points == -1
+        assert _moved(document, [landed, _talk(manner="flirting")]) == []  # no affection for one closed to it
+
+
+def test_a_profile_keeps_only_the_three_romance_values_and_no_exclusive_value_means_exclusive() -> None:
+    document = _party(_document())
+    profile = profiles.profile_of(_sim(document), LIORA)
+    assert profile.romance == "" and profiles.open_to_romance(profile) and profiles.is_exclusive(profile)
+    assert profiles.missing_fields(profile) == ("romance", "exclusive")  # her leanings are written
+    _profile(document, romance="Married", exclusive="no")
+    profile = profiles.profile_of(_sim(document), LIORA)
+    assert profile.romance == "" and profile.exclusive is None
+    _profile(document, romance="taken", exclusive=False)
+    profile = profiles.profile_of(_sim(document), LIORA)
+    assert profile.romance == "taken" and not profiles.is_exclusive(profile)
+    assert profiles.missing_fields(profile) == ()
+    assert profiles.as_record(profile)["romance"] == "taken" and profiles.as_record(profile)["exclusive"] is False
+
+
+def test_an_extension_gives_only_what_the_profile_lacks_and_the_authors_values_win() -> None:
+    assert profiles.checked_extension({"leanings": {}}, ("romance", "exclusive")) == (
+        {}, "romance is not open, closed or taken")
+    assert profiles.checked_extension({"romance": "open", "exclusive": "yes"}, ("romance", "exclusive")) == (
+        {"romance": "open"}, "")
+    assert profiles.checked_extension({"leanings": {"mercy": "for"}, "romance": "closed", "exclusive": False}) == (
+        {"leanings": {"mercy": "for"}, "romance": "closed", "exclusive": False}, "")
+    document = _profile(_party(_document()), exclusive=False)  # the author set exclusive, not romance
+    payload = {"npc_id": LIORA, "fields": {"leanings": {"gain": "for"}, "romance": "open", "exclusive": True}}
+    folded = profiles.fold_profile_extension(document, payload)
+    assert [change.fields for change in folded.changes] == [{"romance": "open"}]
+    document = _apply(document, folded.changes)
+    profile = profiles.profile_of(_sim(document), LIORA)
+    assert profile.romance == "open" and profile.exclusive is False and dict(profile.leanings) == {"loyalty": "for"}
+    assert profiles.fold_profile_extension(document, payload).refused
+
+
+# -- what moves affection ------------------------------------------------------------------------------------------
+
+def test_a_flirt_moves_affection_once_a_day_by_how_it_landed() -> None:
+    document = _party(_document())
+    assert _moved(document, [_flirt(1), _talk(manner="flirting")]) == [("flirt", 3), ("talk", 2)]  # not the +1
+    assert _moved(document, [_flirt(-1)]) == [("flirt", -3)]
+    assert _moved(document, [_talk(manner="flirting")]) == [("flirt", 1), ("talk", 2)]  # neither way: +1
+    document = _step(document, [_flirt(1)])
+    assert affection_held(_sim(document)["relationship_state"][LIORA]) == 3
+    assert _moved(document, [_talk(manner="flirting")]) == [("talk", 2)]  # the flirt counted today
+    document = _clock(document, _sim(document)["environment"]["absolute_minutes"] + DAY)
+    assert _moved(document, [_flirt(1)]) == [("flirt", 3)]  # a new day
+
+
+def test_a_talk_counts_only_with_a_member_at_friend() -> None:
+    assert _moved(_party(_document(), trust=30), [_talk()]) == []  # at ease
+    assert _moved(_party(_document()), [_talk()]) == [("talk", 2)]
+    document = _party(_document())
+    _sim(document)["player_state"]["party_state"]["companions"] = []
+    assert _moved(document, [_talk()]) == []  # not of the party
+
+
+def test_three_fights_won_in_a_day_add_one_and_a_day_of_everything_stops_at_eight() -> None:
+    document = _party(_document())
+    fought = c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=2, reason="fought_beside")
+    for _ in range(3):
+        document = _step(document, [fought])
+    assert affection_held(_sim(document)["relationship_state"][LIORA]) == 1
+    document = _party(_document())
+    quest = _personal_row(document)
+    gift = c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=2, reason="gift:item:charm")
+    step = c.QuestStepCompleted(quest_id=quest["quest_id"], stage=1)
+    day = [_flirt(1), _talk(), fought, gift, step]  # 3 + 2 + 1 + 2 + 3 = 11
+    assert _moved(document, day) == [("flirt", 3), ("talk", 2), ("fight", 1), ("gift", 2)]  # 8: the step has no room
+    document = _step(document, day)
+    assert gained_today(_sim(document)["relationship_state"][LIORA], _day(document))[0] == 8
+    loss = c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=-4, reason=DEED, deed="lie")
+    assert _moved(document, [loss]) == [("deed", -2)]  # losses have no daily limit
+
+
+def test_deeds_move_half_the_bond_toward_zero_within_the_turns_cap_and_joining_adds_nothing() -> None:
+    document = _party(_document())
+
+    def deed(delta: int, kind: str = "lie") -> c.RegardChanged:
+        return c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=delta, reason=DEED, deed=kind)
+
+    assert _moved(document, [deed(-4)]) == [("deed", -2)]
+    assert _moved(document, [deed(3)]) == [("deed", 1)]
+    assert _moved(document, [deed(3), deed(3), deed(3)]) == [("deed", 3)]
+    assert _moved(document, [deed(-4), deed(-4), deed(-4)]) == [("deed", -5)]
+    joined = c.RegardChanged(npc_id=LIORA, name="Liora Fen", delta=5, reason=JOINED)
+    assert _moved(document, [joined, c.RegardChanged(npc_id=LIORA, delta=-2, reason="unpaid")]) == []
+
+
+def test_their_story_moves_affection_at_its_steps_its_end_and_when_abandoned() -> None:
+    document = _party(_document())
+    quest_id = _personal_row(document)["quest_id"]
+    assert _moved(document, [c.QuestStatusChanged(quest_id=quest_id, status="completed")]) == [("story_end", 8)]
+    assert _moved(document, [c.QuestStatusChanged(quest_id=quest_id, status="abandoned")]) == [("story_abandoned", -10)]
+    assert _moved(document, [c.QuestStatusChanged(quest_id=quest_id, status="failed")]) == []
+
+
+def test_affection_is_the_persons_and_leaving_and_rejoining_keep_it() -> None:
+    document = _step(_party(_document()), [_flirt(1)])
+    document = _apply(document, [c.CompanionLeft(npc_id=LIORA, reason="dismissed")])
+    assert affection_held(_sim(document)["relationship_state"][LIORA]) == 3
+    assert _moved(document, [_flirt(1, day=_day(document))]) == []  # the day's flirt is counted, member or not
+    assert _moved(_clock(document, _sim(document)["environment"]["absolute_minutes"] + DAY), [_flirt(1)]) == [
+        ("flirt", 3)]  # anyone open can be courted through talk
+
+
+def test_nothing_moves_while_the_romance_setting_is_off() -> None:
+    document = _party(_document())
+    _sim(document)["campaign_rules"] = {"settings": {"romance": "off"}}
+    assert _moved(document, [_flirt(1), _talk()]) == []
+
+
+# -- the relation row ----------------------------------------------------------------------------------------------
+
+def test_the_row_keeps_affection_between_0_and_100_and_a_first_row_gets_the_defaults() -> None:
+    document = _party(_document())
+    _sim(document)["relationship_state"].pop(ORIK, None)
+    document = _apply(document, [c.RegardChanged(npc_id=ORIK, name="Orik", delta=4)])
+    row = _sim(document)["relationship_state"][ORIK]
+    assert row["affection"] == 0 and row["romance"] == {"stage": "none", "since": 0, "until": 0, "history": []}
+    document = _apply(document, [c.AffectionChanged(npc_id=ORIK, delta=-5, reason="flirt", day=2),
+                                 c.AffectionChanged(npc_id=LIORA, delta=100, reason="deed", day=2),
+                                 c.AffectionChanged(npc_id=LIORA, delta=7, reason="talk", day=2)])
+    relations = _sim(document)["relationship_state"]
+    assert affection_held(relations[ORIK]) == 0 and affection_held(relations[LIORA]) == 100
+    assert gained_today(relations[LIORA], 2) == (107, frozenset({"deed", "talk"}))
+    assert gained_today(relations[ORIK], 2) == (0, frozenset({"flirt"}))  # a loss counts its source
+    assert gained_today(relations[LIORA], 3) == (0, frozenset())
+    document = _apply(document, [c.RomanceStageChanged(npc_id=LIORA, stage="interested", day=3),
+                                 c.RomanceEnded(npc_id=LIORA, by="them", reason="affection", day=4, until=34)])
+    held = romance_held(_sim(document)["relationship_state"][LIORA])
+    assert (held["stage"], held["since"], held["until"]) == ("none", 4, 34)
+    assert [row.get("stage") or row.get("ended") or row.get("reason") for row in held["history"]] == [
+        "deed", "talk", "interested", "them"]
+
+
+def test_an_older_campaign_upgrades_every_relation_row_and_keeps_what_a_row_has() -> None:
+    document = _party(_document())
+    relations = _sim(document)["relationship_state"]
+    relations[ORIK] = {"trust": -5, "history": [], "affection": 12,
+                       "romance": {"stage": "interested", "since": 2, "until": 0, "history": []}}
+    upgrade_romance(document)
+    assert relations[LIORA]["affection"] == 0 and relations[LIORA]["romance"]["stage"] == "none"
+    assert relations[LIORA]["trust"] == 45
+    assert relations[ORIK]["affection"] == 12 and relations[ORIK]["romance"]["stage"] == "interested"

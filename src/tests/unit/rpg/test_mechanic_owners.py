@@ -63,6 +63,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
                       "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
                       "app.apps.rpg.rules.party.deeds",  # the members' bond: deeds, warnings, leaving (party.md, 2)
+                      "app.apps.rpg.rules.party.romance",  # affection, after the bond (party.md, 10)
                       "app.apps.rpg.rules.combat.yielded",  # those who yielded, let go (party.md, 2, Q-182)
                       "app.apps.rpg.rules.party.waiting",  # a lowered party size: the last to join wait (party.md, 3)
                       "app.apps.rpg.rules.party.scouting")  # what a scout spotted moves on (party.md, 3)
@@ -101,6 +102,8 @@ CHANGE_WRITES = {
     "presence_changed": {"npcs", "location"},  # who is present, and the scene of the place the hero is in
     "journal_written": {"narrative", "time"},  # the journal entry, and the calendar it is dated by
     "regard_changed": {"npcs"},
+    # romance (party.md, 10): kept on the relation row beside trust
+    "affection_changed": {"npcs"}, "romance_stage_changed": {"npcs"}, "romance_ended": {"npcs"},
     # a wayside encounter's strangers leave the world with what was kept of them: regard, memories, the index
     "encounter_ended": {"world", "npcs"},
     "resources_changed": {"player"},
@@ -277,6 +280,9 @@ def _examples(doc: dict) -> list:
         (c.DefeatRecorded(defeats=1), doc), (c.CampaignEnded(reason="hardcore"), doc),
         (c.WhereaboutsChanged(people=(c.PersonWhereabouts(npc_id=npc, location_id=here),)), doc),
         (c.RegardChanged(npc_id=npc, delta=-5), doc), (c.ResourcesChanged(stamina=-1), doc),
+        (c.AffectionChanged(npc_id=npc, delta=3, reason="flirt", day=1), doc),
+        (c.RomanceStageChanged(npc_id=npc, stage="interested", day=1), doc),
+        (c.RomanceEnded(npc_id=npc, by="them", reason="affection", day=1, until=31), doc),
         (c.AbilityUsed(ability_id="a:x", ready_at_turn=3), doc), (c.HotbarChanged(slot="2", ability_id="a:x"), doc),
         (c.InteractionRecorded(event={"interaction_id": "interaction:900", "sequence": 900, "state_revision": 900}), doc),
         (c.LifecycleRecorded(interaction_id="interaction:900", turn_id="turn:900", lifecycle={"status": "runtime_resolved"}),

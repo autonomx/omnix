@@ -716,6 +716,55 @@
         "title": "AdjustmentMode",
         "type": "string"
       },
+      "AffectionChanged": {
+        "additionalProperties": false,
+        "description": "How drawn someone is to the hero moved (party.md, 10), 0 to 100, beside their trust and apart from it, for a\n``reason`` (its source, which the day's caps count): kept on the relation row with the romance's last moves.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "delta": {
+            "maximum": 100,
+            "minimum": -100,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "affection_changed",
+            "default": "affection_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "delta",
+          "reason",
+          "day",
+          "type",
+          "name"
+        ],
+        "title": "AffectionChanged",
+        "type": "object"
+      },
       "AgentApproval": {
         "additionalProperties": false,
         "properties": {
@@ -18063,6 +18112,11 @@
         "additionalProperties": false,
         "description": "What was said between the hero and someone, kept for the conversation's continuity; they are now the one the\nhero is talking to.",
         "properties": {
+          "manner": {
+            "default": "",
+            "title": "Manner",
+            "type": "string"
+          },
           "name": {
             "default": "",
             "title": "Name",
@@ -18101,7 +18155,8 @@
           "name",
           "player_line",
           "npc_line",
-          "step"
+          "step",
+          "manner"
         ],
         "title": "DialogueExchanged",
         "type": "object"
@@ -53266,6 +53321,110 @@
         "title": "RewardBudget",
         "type": "object"
       },
+      "RomanceEnded": {
+        "additionalProperties": false,
+        "description": "A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes\nback to none, and it cannot start again until ``until`` (a day).",
+        "properties": {
+          "by": {
+            "enum": [
+              "hero",
+              "them"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "romance_ended",
+            "default": "romance_ended",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "npc_id",
+          "by",
+          "reason",
+          "day",
+          "until",
+          "type",
+          "name"
+        ],
+        "title": "RomanceEnded",
+        "type": "object"
+      },
+      "RomanceStageChanged": {
+        "additionalProperties": false,
+        "description": "A romance with the hero moved to a stage (party.md, 10), only ever by code.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "none",
+              "interested",
+              "courting",
+              "together",
+              "committed"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "type": {
+            "const": "romance_stage_changed",
+            "default": "romance_stage_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "stage",
+          "day",
+          "type",
+          "name"
+        ],
+        "title": "RomanceStageChanged",
+        "type": "object"
+      },
       "RoomCleared": {
         "additionalProperties": false,
         "description": "A room of a site whose encounter is beaten or whose loot is taken (EV-10).",
@@ -80410,6 +80569,7 @@
               "discriminator": {
                 "mapping": {
                   "ability_used": "#/components/schemas/AbilityUsed",
+                  "affection_changed": "#/components/schemas/AffectionChanged",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
                   "arc_candidate_kept": "#/components/schemas/ArcCandidateKept",
@@ -80540,6 +80700,8 @@
                   "resources_changed": "#/components/schemas/ResourcesChanged",
                   "rest_taken": "#/components/schemas/RestTaken",
                   "revision_restored": "#/components/schemas/RevisionRestored",
+                  "romance_ended": "#/components/schemas/RomanceEnded",
+                  "romance_stage_changed": "#/components/schemas/RomanceStageChanged",
                   "room_cleared": "#/components/schemas/RoomCleared",
                   "rumour_heard": "#/components/schemas/RumourHeard",
                   "rumour_spread": "#/components/schemas/RumourSpread",
@@ -80773,6 +80935,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/RegardChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/AffectionChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/RomanceStageChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/RomanceEnded"
                 },
                 {
                   "$ref": "#/components/schemas/ResourcesChanged"

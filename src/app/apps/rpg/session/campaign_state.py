@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 36
+CURRENT_SCHEMA_VERSION = 37
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -524,6 +524,14 @@ def _to_v36_party_voice(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_party_voice(document)
 
 
+def _to_v37_romance(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 37 (docs/rpg/design/party.md, step 8): every relation row has affection 0 and no romance
+    (``upgrades/romance.py``)."""
+    from app.apps.rpg.session.upgrades.romance import upgrade_romance
+
+    return upgrade_romance(document)
+
+
 def _to_v35_fight_distance(document: dict[str, Any]) -> dict[str, Any]:
     """Version 35 (docs/rpg/design/combat.md, part 3): an open fight's foes stand beside every party member standing
     (``upgrades/fight_distance.py``)."""
@@ -583,6 +591,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (34, _to_v34_party_growth),
     (35, _to_v35_fight_distance),
     (36, _to_v36_party_voice),
+    (37, _to_v37_romance),
 )
 
 

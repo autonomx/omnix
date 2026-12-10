@@ -136,7 +136,8 @@ def turn_consequences(document: dict[str, Any],
     real-people.md); story recruits who join or leave the party with their quests (rules/party/join.py, party.md);
     what the world's people saw the hero do,
     and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md); last, what the deeds the
-    members saw did to their bond (rules/party/deeds.py, party.md, 2). First of all, the wayside
+    members saw did to their bond (rules/party/deeds.py, party.md, 2), and to affection (rules/party/romance.py,
+    party.md, 10). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
     strangers who leave the world are gone before anyone remembers anything; then those who yielded in a fight won and
     were not finished, let go (rules/combat/yielded.py, Q-182); members past a lowered party size left waiting
@@ -148,6 +149,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
+    from app.apps.rpg.rules.party.romance import romance_consequences
     from app.apps.rpg.rules.party.scouting import moved_on
     from app.apps.rpg.rules.party.stories import personal_stories
     from app.apps.rpg.rules.party.waiting import overflow
@@ -201,7 +203,9 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
-                 lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision)):
+                 lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
+                 # affection (party.md, 10): from what the turn did, the deeds' bond moves among it; no bond
+                 lambda simulation: romance_consequences(simulation, [*applied, *changes])):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)

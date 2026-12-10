@@ -490,6 +490,7 @@ class DialogueExchanged(_Change):
     player_line: str = ""
     npc_line: str = ""
     step: str = ""  # the quest step the line answers, as the reading proposed and the plan accepted (EV-3)
+    manner: str = ""  # how the hero said it, the reading's label when it is one of MANNERS (party.md, 10: a flirt)
 
 
 class ResourcesChanged(_Change):
@@ -675,6 +676,44 @@ class RegardChanged(_Change):
     reason: str = ""
     deed: str = ""
     leaning: str = ""
+
+
+RomanceStage = Literal["none", "interested", "courting", "together", "committed"]
+
+
+class AffectionChanged(_Change):
+    """How drawn someone is to the hero moved (party.md, 10), 0 to 100, beside their trust and apart from it, for a
+    ``reason`` (its source, which the day's caps count): kept on the relation row with the romance's last moves."""
+
+    type: Literal["affection_changed"] = "affection_changed"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    delta: int = Field(ge=-100, le=100)
+    reason: str = Field(min_length=1, max_length=80)
+    day: int = Field(ge=0)
+
+
+class RomanceStageChanged(_Change):
+    """A romance with the hero moved to a stage (party.md, 10), only ever by code."""
+
+    type: Literal["romance_stage_changed"] = "romance_stage_changed"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    stage: RomanceStage
+    day: int = Field(ge=0)
+
+
+class RomanceEnded(_Change):
+    """A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes
+    back to none, and it cannot start again until ``until`` (a day)."""
+
+    type: Literal["romance_ended"] = "romance_ended"
+    npc_id: str = Field(min_length=1)
+    name: str = ""
+    by: Literal["hero", "them"]
+    reason: str = Field(min_length=1, max_length=80)
+    day: int = Field(ge=0)
+    until: int = Field(ge=0)
 
 
 class HeroNameHeard(_Change):
@@ -1596,7 +1635,8 @@ StateChange = Annotated[
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached
-    | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | ResourcesChanged | AbilityUsed | HotbarChanged
+    | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
+    | RomanceEnded | ResourcesChanged | AbilityUsed | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
     | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactLearned | StandingChanged | PhaseEntered | GuardSet | DirectionTracked

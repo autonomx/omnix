@@ -137,6 +137,12 @@ SETTINGS: tuple[Setting, ...] = (
             "Whether a companion brought down in a fight may die of it. Off: they fall unconscious and come round "
             "when the fight is over. A hardcore campaign always has it on.",
             (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=1),
+    # party.md, 10 (Q-174): romance with the people of the world. Not a difficulty. Off, affection and stages stay
+    # where they are; the fields are kept.
+    Setting("romance", "party", "Romance",
+            "Whether the people you travel with and meet can grow fond of you, and a romance can begin. Someone who "
+            "isn't open to it turns flirting away either way.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
     Setting("party_size", "party", "Party size",
             "How many companions travel with you, besides you. Lowering it leaves those who joined last waiting "
             "where you are; members told to wait don't count.",
@@ -181,6 +187,11 @@ def settings(simulation: Mapping[str, Any]) -> dict[str, str]:
 def companions_can_die(simulation: Mapping[str, Any]) -> bool:
     """Whether a member down when a fight ends may die of it (party.md, 4, Q-183)."""
     return settings(simulation)["companion_deaths"] == "on"
+
+
+def romance_on(simulation: Mapping[str, Any]) -> bool:
+    """Whether affection moves and a romance may begin or go on (party.md, 10)."""
+    return settings(simulation)["romance"] == "on"
 
 
 def amount(simulation: Mapping[str, Any], key: str) -> int:
@@ -321,5 +332,5 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "SETTINGS", "Changed", "Option", "Setting", "amount", "story_pace_days",
-           "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "scaled",
+           "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings"]

@@ -594,6 +594,13 @@ Raised in review on 2026-10-26; none is a work package yet.
   Step 7 part 1: "Companions can die", a setting off by default and locked on in hardcore; where on, a seeded
   `mortal_wound` d10 for each member down at a fight's end (a win kills 1 in 5, a flight or a loss 1 in 2), shown as
   a die; a death leaves the party and the world (`CompanionDied`), witnesses remember it, and their story closes.
+  Step 8 part a (romance's ground, document version 37): a Romance setting (on by default), profiles' `romance`
+  (open, closed, taken) and `exclusive`, from the author, the profile writer or the extension job (prompts
+  `rpg.worlds_person_profile.system` v4, `..._extension.system` v2; World Forge fields); flirting with someone closed
+  or taken lands as a sore spot; affection (0 to 100) on the relation row, moved by flirts, talk at `friend`, fights
+  won together, gifts, half of a seen deed's bond move and their own story, each under its cap and +8 a day
+  (`rules/party/romance.py`). Stages, the ask, scenes, jealousy and endings are parts b and c. Model gate for the
+  profile writer's romance answers to run.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

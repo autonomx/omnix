@@ -1090,7 +1090,14 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    deeds, memory, the camp call and personal stories, and building it on moving ground would make it hard to debug.
    Profile fields (`romance`, `exclusive`), affection and its caps, stages, the `romance` reading, the camp call's
    choice, scenes, learning of another romance, a partner outside the party, endings, the setting, the romance
-   upgrade. Family follows in its own note (Q-181).
+   upgrade. Family follows in its own note (Q-181). Started 2026-12-10 at the owner's word, before steps 0 to 7 were
+   played, in three parts. **Part a, built:** the setting, the profile fields (the full profile and the extension job
+   ask for them; World Forge sets them), the disposition's sore spot for a closed or taken person, the relation row's
+   affection and romance (`foundation/state/affection.py`, version 37 and its upgrade), and affection's sources and
+   caps (`rules/party/romance.py`, a consequence step after `party_deeds`). A camp conversation is read as any
+   conversation with a member at `friend`, and a flirt that lands neither way from the exchange's `manner`. Someone
+   whose profile has no `romance` yet is read as open. **Part b:** the stages, the `romance` reading and its ask,
+   endings. **Part c:** the camp call's choice and the scene, learning of another romance, the card's line.
 
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.

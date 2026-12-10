@@ -285,7 +285,8 @@ def test_deed_memories_are_left_out_of_a_quiet_turn() -> None:
 def test_a_profile_written_without_leanings_is_extended_once_and_an_authors_own_win() -> None:
     from app.apps.rpg.rules.dialogue.profiles import as_record, fold_profile_extension, wants_extension
 
-    older = {key: value for key, value in _profile().items() if key != "leanings"}  # written before leanings
+    # written before leanings (with romance, which test_party_romance extends)
+    older = {key: value for key, value in _profile(romance="open").items() if key != "leanings"}
     simulation = _simulation(members=[], profiles={}, trust={})
     simulation["npc_profiles"] = {INES: older}
     document = _document(simulation)
@@ -298,7 +299,7 @@ def test_a_profile_written_without_leanings_is_extended_once_and_an_authors_own_
     assert not wants_extension(extended["simulation_state"], INES)
     assert fold_profile_extension(extended, {"npc_id": INES, "fields": {"leanings": {}}}).refused
     # An author's profile with none set: the extension fills them; one that set them (even none) is never extended.
-    authored = _simulation(members=[], profiles={DACE: older, MARA: _profile({})})
+    authored = _simulation(members=[], profiles={DACE: older, MARA: _profile({}, romance="open")})
     assert wants_extension(authored, DACE) and not wants_extension(authored, MARA)
     folded = fold_profile_extension(_document(authored), {"npc_id": DACE, "fields": {"leanings": {"law": "for"}}})
     extended, _ = reduce(_document(authored), folded.changes)

@@ -20,7 +20,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.dialogue.profiles import Profile, profile_of
+from app.apps.rpg.rules.dialogue.profiles import Profile, open_to_romance, profile_of
 
 LADDER = (10, 13, 16, 19, 22)  # easy, moderate, hard, very hard, heroic (checks.md)
 WEIGHT_DIFFICULTY = {2: 13, 3: 16, 4: 19, 5: 22}
@@ -204,9 +204,12 @@ def manner_today(simulation: Mapping[str, Any], npc_id: str, landing: int = 0) -
 
 def manner_points(profile: Profile, manner: str) -> int:
     """What one approach is worth with the person (section 4, version 2): rude, pushy or threatening to a hot temper
-    -2; a soft spot +1; a sore spot -1; anything else nothing."""
+    -2; flirting with someone closed to a romance or taken, a sore spot whatever their temper (party.md, 10); a soft
+    spot +1; a sore spot -1; anything else nothing."""
     if manner in HOT_MANNERS and profile.trait("temper") >= 4:
         return -2
+    if manner == "flirting" and not open_to_romance(profile):
+        return -1
     return 1 if manner in profile.soft_spots else -1 if manner in profile.sore_spots else 0
 
 

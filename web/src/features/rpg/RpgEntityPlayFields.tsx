@@ -1,7 +1,8 @@
 /**
  * How an entity plays, as the world editor's form writes it (evolution roadmap EV-6): an item's gear (the slot it is
  * worn in, the numbers it fights with, its material) and a character's home, aliases and group, whether they may be
- * asked to join the party, their leanings and their own story (party.md, 1, 2 and 7). The form edits the entity's
+ * asked to join the party, their leanings, their own story and whether they're open to a romance (party.md, 1, 2,
+ * 7 and 10). The form edits the entity's
  * structured draft; "Save Canonical Entity" saves it, as an edit of the JSON would. A quest way's ``joins`` (a story
  * recruit) is written in the quest's JSON, with its other marks.
  */
@@ -21,6 +22,10 @@ const RECRUITABLE: Array<[string, string]> = [['', 'When asked'], ['story', 'Onl
 // The closed list of leanings (rules/dialogue/profiles.py): at most three, each for or against.
 const LEANINGS = ['mercy', 'honesty', 'law', 'freedom', 'gain', 'loyalty', 'daring', 'caution'];
 const MOST_LEANINGS = 3;
+// Whether a person is open to a romance with the hero (rules/dialogue/profiles.py ROMANCE); left empty, it is written in
+// play. Whether they'd want to be the only one: empty is yes, the default (Q-179).
+const ROMANCE: Array<[string, string]> = [['', 'Written in play'], ['open', 'Open'], ['closed', 'Never'], ['taken', 'Has a partner']];
+const EXCLUSIVE: Array<[string, string]> = [['', 'Yes (the default)'], ['no', 'No']];
 const ITEM_KINDS = new Set(['item', 'equipment', 'weapon', 'armor', 'gear']);
 const CHARACTER_KINDS = new Set(['npc', 'character', 'person', 'actor']);
 
@@ -129,7 +134,7 @@ function Leanings({ entity, onChange }: { entity: Entity; onChange: (next: Entit
   if (!Object.keys(record(profile.temperament)).length) {
     // A profile is kept only whole (temperament and bio, rules/dialogue/profiles.checked_profile): without one, the
     // game writes the person's leanings in play.
-    return <p className="rpg-entity-leanings-note">Leanings are part of a written profile (its temperament and bio); without one, they are written in play.</p>;
+    return <p className="rpg-entity-leanings-note">Leanings and romance are part of a written profile (its temperament and bio); without one, they are written in play.</p>;
   }
   const leanings = record(profile.leanings);
   const held = LEANINGS.filter((name) => leanings[name] === 'for' || leanings[name] === 'against').length;
@@ -139,7 +144,26 @@ function Leanings({ entity, onChange }: { entity: Entity; onChange: (next: Entit
     else delete next[name];
     onChange({ ...entity, profile: { ...profile, leanings: next } });
   };
+  const setProfile = (key: string, value: unknown) => {
+    const next = { ...profile };
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+    onChange({ ...entity, profile: next });
+  };
   return (
+    <>
+    <label>
+      <span>Open to romance</span>
+      <select value={String(profile.romance ?? '')} onChange={(event) => setProfile('romance', event.currentTarget.value || undefined)}>
+        {ROMANCE.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </label>
+    <label>
+      <span>Wants to be the only one</span>
+      <select value={profile.exclusive === false ? 'no' : ''} onChange={(event) => setProfile('exclusive', event.currentTarget.value === 'no' ? false : undefined)}>
+        {EXCLUSIVE.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </label>
     <fieldset className="rpg-entity-leanings" aria-label="Leanings">
       <legend>Leanings (what the party judges the hero's deeds by; at most {MOST_LEANINGS})</legend>
       {LEANINGS.map((name) => (
@@ -154,5 +178,6 @@ function Leanings({ entity, onChange }: { entity: Entity; onChange: (next: Entit
         </label>
       ))}
     </fieldset>
+    </>
   );
 }

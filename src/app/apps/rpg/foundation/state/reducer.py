@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import copy_state
 
 from .bond import HISTORY_KEPT, tier
+from .affection import AFFECTION_MOST, ROMANCE_KEPT, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
     CombatantHpChanged,
@@ -176,6 +177,9 @@ from .changes import (
     PointsSpent,
     LocalMapEntered,
     RegardChanged,
+    AffectionChanged,
+    RomanceEnded,
+    RomanceStageChanged,
     RevisionRestored,
     ResourcesChanged,
     WhereaboutsChanged,
@@ -623,7 +627,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(("simulation_state", "checks"), {"last": record, "history": [*history, record][-CHECKS_KEPT:]})
     elif isinstance(change, RegardChanged):
         kept = writer.get(("simulation_state", "relationship_state", change.npc_id))
-        kept = dict(kept) if isinstance(kept, dict) else {}
+        # a row first written gets the romance's defaults, as the romance upgrade gives an older one (party.md, 10)
+        kept = dict(kept) if isinstance(kept, dict) else {"affection": 0, "romance": romance_default()}
         trust = max(-100, min(100, int(kept.get("trust") or kept.get("score") or 0) + change.delta))
         # The last moves, newest last, for the party tab to say why (party.md, 2): the relation row's own.
         moved = {"delta": change.delta, "reason": change.reason, "deed": change.deed, "leaning": change.leaning,
@@ -636,6 +641,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _show_regard(writer, change.name or change.npc_id, trust, member=member)
         if member:
             _show_party(writer)  # a member's tier, as the card words it
+    elif isinstance(change, (AffectionChanged, RomanceStageChanged, RomanceEnded)):
+        _romance(writer, change)
     elif isinstance(change, WhereaboutsChanged):
         for person in change.people:  # the npcs section's index: where each is, doing what
             kept = writer.get(("simulation_state", "npc_index", person.npc_id))
@@ -1908,6 +1915,32 @@ def _leave_party(writer: _Writer, npc_id: str) -> None:
     kept = writer.get(("simulation_state", "relationship_state", npc_id))
     if gone and isinstance(kept, dict):
         _show_regard(writer, str(gone.get("name") or npc_id), int(kept.get("trust") or kept.get("score") or 0))
+
+
+def _romance(writer: _Writer, change: Any) -> None:
+    """Affection and a romance with the hero, on the person's relation row beside their trust (party.md, 10): a row
+    first written here gets the defaults, as the romance upgrade gives an older one."""
+    path = ("simulation_state", "relationship_state", change.npc_id)
+    kept = writer.get(path)
+    kept = dict(kept) if isinstance(kept, dict) else {"trust": 0, "history": []}
+    affection = affection_held(kept)
+    romance = romance_held(kept)
+    if isinstance(change, AffectionChanged):
+        affection = max(0, min(AFFECTION_MOST, affection + change.delta))
+        today = romance.get("today") if isinstance(romance.get("today"), dict) else {}
+        if today.get("day") != change.day:
+            today = {"day": change.day, "gained": 0, "sources": []}
+        romance["today"] = {"day": change.day, "gained": int(today.get("gained") or 0) + max(0, change.delta),
+                            "sources": list(dict.fromkeys([*(today.get("sources") or ()), change.reason]))}
+        moved = {"delta": change.delta, "reason": change.reason, "day": change.day}
+    elif isinstance(change, RomanceStageChanged):
+        romance.update(stage=change.stage, since=change.day)
+        moved = {"stage": change.stage, "day": change.day}
+    else:
+        romance.update(stage="none", since=change.day, until=change.until)
+        moved = {"ended": change.by, "reason": change.reason, "day": change.day}
+    romance["history"] = [*romance["history"], moved][-ROMANCE_KEPT:]
+    writer.set(path, {**kept, "affection": affection, "romance": romance})
 
 
 def _show_dead(writer: _Writer, name: str) -> None:

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange
+from app.apps.rpg.foundation.state.changes import MANNERS, DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
@@ -526,7 +526,9 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
         return DialogueResolution([*plan_changes(plan), *([heard] if heard else [])], [*told, plan.fallback_beat()],
                                   speaker_id, plan.speaker_name, "", written_by_model=False)
     changes = [*plan_changes(plan), DialogueExchanged(npc_id=speaker_id, name=plan.speaker_name, player_line=text[:500],
-                                                      npc_line=line, step=plan.step), *([heard] if heard else [])]
+                                                      npc_line=line, step=plan.step,
+                                                      manner=manner if manner in MANNERS else ""),
+               *([heard] if heard else [])]
     # What the speaker will remember of the exchange, as the writer proposed it and the rules decide (memory.md).
     changes += remembered(simulation, speaker_id, proposed, about=plan.memory_subjects, secrets=plan.secrets,
                           said=text[:500],

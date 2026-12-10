@@ -181,7 +181,8 @@ def test_a_kept_profile_this_campaign_would_refuse_is_not_offered_again(profiles
 @pytest.mark.postgres
 @requires_postgres
 def test_a_profile_without_leanings_is_extended_once_for_the_world(profiles_store, monkeypatch):
-    """party.md, State: ``profile_extension``, kept beside the profile (migration 0224)."""
+    """party.md, State: ``profile_extension``, kept beside the profile (migration 0224): the leanings, and whether
+    they're open to a romance and would want to be the only one (party.md, 10)."""
     from app.apps.rpg.genesis.worlds import person_profile_authoring as authoring
     from app.persistence.unit_of_work import unit_of_work
 
@@ -196,17 +197,21 @@ def test_a_profile_without_leanings_is_extended_once_for_the_world(profiles_stor
 
     def writer(digest):
         asked.append(dict(digest))
-        return {"leanings": {"loyalty": "for"}} if "refused_because" in digest else {"leanings": "loyal"}
+        if "refused_because" in digest:
+            return {"leanings": {"loyalty": "for"}, "romance": "taken", "exclusive": "very"}
+        return {"leanings": "loyal", "romance": "taken"}
 
     monkeypatch.setattr(authoring, "give_extensions",
                         lambda session_id, revision, extensions: given.append(dict(extensions)) or 0)
     report = authoring.extensions_for_present("s", document, 3, writer=writer, database=database)
     assert [row["person"]["name"] for row in asked] == ["Pell Okafor", "Pell Okafor"]
     assert asked[1]["refused_because"] == "no leanings" and "Pell sold the file." not in str(asked[0])
-    assert report["written"] == 1 and given == [{"npc:pell": {"leanings": {"loyalty": "for"}}}]
+    assert asked[0]["wanted"] == ["leanings", "romance", "exclusive"]
+    kept = {"leanings": {"loyalty": "for"}, "romance": "taken"}  # exclusive not a plain true or false: left out
+    assert report["written"] == 1 and given == [{"npc:pell": kept}]
     # Ready for the world: the next campaign takes it as it is, with no model asked.
     asked.clear()
     authoring.extensions_for_present("t", document, 3, writer=writer, database=database)
-    assert asked == [] and given[-1] == {"npc:pell": {"leanings": {"loyalty": "for"}}}
+    assert asked == [] and given[-1] == {"npc:pell": kept}
     with unit_of_work(database) as work:
         assert work.rpg_person_profiles.ready(context, world_id, ["npc:pell"]) == {}  # the profile store is apart
