@@ -127,6 +127,7 @@
      "name": "Bran",
      "species": "human",
      "role": "innkeeper of the Rusty Flagon",
+     "recruitable": "never",
      "aliases": [
       "the barkeep",
       "the bartender"
@@ -159,6 +160,7 @@
      "name": "Mira",
      "species": "human",
      "role": "curious local informant and would-be companion",
+     "personal_story": "quest:market-road:the-road-mira-charted",
      "location_id": "location:market-road:rusty-flagon",
      "biography": "Mira listens more than she speaks, collects patterns in gossip, and pushes people to admit what they are trying to avoid. She has been waiting for someone willing to walk the road with her and see what is really out there.",
      "personality": [
@@ -187,6 +189,7 @@
      "name": "Elara",
      "species": "human",
      "role": "merchant of the market square",
+     "recruitable": "never",
      "location_id": "location:market-road:market-square",
      "biography": "Elara runs the best-stocked stall in the square and measures every rumor by what it does to roads, prices and risk. Her caravans have stopped coming since the bandits arrived, and she is short of patience as well as stock.",
      "personality": [
@@ -213,6 +216,7 @@
      "name": "Captain Aldric",
      "species": "human",
      "role": "captain of the town watch",
+     "recruitable": "never",
      "location_id": "location:market-road:market-square",
      "biography": "Captain Aldric is responsible for public order and frames every problem in terms of risk, witnesses and containment. He has too few guards for the road and too many questions he cannot answer.",
      "personality": [
@@ -344,6 +348,7 @@
      "name": "Captain Bryn",
      "species": "human",
      "role": "captain of the Northern Watch",
+     "recruitable": "never",
      "location_id": "location:market-road:frost-haven",
      "biography": "Captain Bryn holds Frost Haven Keep with half the guards she needs. The torn banner at the pass belongs to her watch, and she wants to know who carried it there.",
      "personality": [
@@ -369,6 +374,7 @@
      "name": "Marta",
      "species": "human",
      "role": "keeper of the Frosted Flagon",
+     "recruitable": "never",
      "location_id": "location:market-road:frost-haven",
      "biography": "Marta keeps the Frosted Flagon warm for travelers from the western road, and stocks potions for the ones who come back from the pass.",
      "personality": [
@@ -2110,6 +2116,66 @@
      ],
      "rewards": [
       "50 gold"
+     ]
+    },
+    {
+     "id": "quest:market-road:the-road-mira-charted",
+     "title": "The Road Mira Charted",
+     "tier": "side",
+     "objective": "Walk the stretch of road Mira has only ever charted from gossip, and see whether her pattern holds.",
+     "locations": [
+      "location:market-road:northern-road",
+      "location:market-road:old-mill"
+     ],
+     "rewards": [
+      "Mira's trust"
+     ],
+     "giver_id": "npc:mira",
+     "steps": [
+      {
+       "id": "milestone",
+       "summary": "Walk the Northern Road with Mira and read what travellers left at the milestone",
+       "all_of": [
+        {
+         "reach": "location:market-road:northern-road"
+        },
+        {
+         "check": "notice"
+        }
+       ],
+       "told": "Scratched low on the milestone, under the carters' marks, is a neat tally in Mira's own hand. She has been this far before, alone, and turned back."
+      },
+      {
+       "id": "mill",
+       "summary": "Search the Old Mill, where Mira's tally of travellers ends",
+       "all_of": [
+        {
+         "reach": "location:market-road:old-mill"
+        },
+        {
+         "check": "search"
+        }
+       ],
+       "told": "Behind the millrace a traveller's pack lies dry under a fallen beam. Inside is a ledger of roads, its last page dated the week the mill went quiet."
+      },
+      {
+       "id": "pattern",
+       "summary": "Tell Mira what her pattern came to",
+       "all_of": [
+        {
+         "talk": "npc:mira",
+         "about": [
+          "ledger",
+          "pattern",
+          "tally",
+          "road",
+          "mill",
+          "travellers"
+         ]
+        }
+       ],
+       "told": "Mira turns the ledger's pages slowly. For once she has no follow-up question, only a quiet thanks for walking it with her."
+      }
      ]
     }
    ]

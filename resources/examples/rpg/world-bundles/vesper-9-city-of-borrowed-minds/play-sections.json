@@ -300,6 +300,12 @@
        {"id": "hand", "summary": "Hear Juno Rask out about the crane hand who remembers a shift he never worked", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["shift", "crane", "hand", "log", "crew", "remember", "job"]}]}]},
        {"id": "log", "summary": "Look at the shift log in the cab of crane four", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:tidebreak-docks"}, {"kind": "check", "subject": "search"}], "told": "Tucked behind the slate, in the crane hand's own scrawl: a broker's receipt for one day, certified and sold, paid in strike scrip."}]},
        {"id": "tell", "summary": "Tell Juno what you found", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:juno-rask", "about": ["receipt", "broker", "day", "sold", "shift", "log"]}]}]}
+     ]},
+    {"id": "ent:quests:okoro-debt", "giver_id": "ent:actors:ines-okoro",
+     "steps": [
+       {"id": "hear", "summary": "Hear from Ines what her sister owes, at Black Rain Station", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:black-rain-station"}, {"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["sister", "debt", "helix", "owe"]}], "told": "Ines turns her rate placard over and shows you the running total, crossed out and rewritten smaller every month."}]},
+       {"id": "account", "summary": "Find the account at Halcyon Memory Clinic", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "check", "subject": "deceive"}], "told": "A patient's-relative voice and a borrowed visitor tag get you onto the billing floor and in front of the Okoro account."}, {"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["debt", "billing", "account", "okoro", "sister"]}], "told": "Dr. Selene Kade reads the account twice, goes quiet, and prints it for you without being asked."}]},
+       {"id": "tell", "summary": "Bring Ines what the ledger says", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["ledger", "account", "debt", "sister", "billing"]}], "told": "Ines counts the lines on the printout out loud, the way she counts exits, and then folds it into her jacket without a word."}]}
      ]}
   ]
 }
