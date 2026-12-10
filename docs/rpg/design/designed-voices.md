@@ -1,6 +1,6 @@
 # Designed voices: a character's own voice, made from their description
 
-Status: **built 2026-12-09 on branch `designed-voices` (RPG and Storyteller); the real-model check is left.** Owner
+Status: **built 2026-12-09 on branch `designed-voices` (RPG and Storyteller); real-model check run 2026-12-10.** Owner
 decisions Q-153 to Q-160 taken 2026-12-09. What was built, and where it departs from the plan below, is under Built.
 It covers the RPG and the Storyteller, which cast voices the same way (`platform/voice/voice_casting.py`). It changes
 no turn: a voice is presentation, kept outside the campaign document, like the cast it joins (EV-13, migration 0190).
@@ -178,6 +178,19 @@ from them. A world that was never switched keeps the default, so existing worlds
 - **Not done from the checking list below.** The playthrough injection test (`test_untrusted_world_text.py`) was not
   extended. The unit tests check that no secret is sent and that the digest is data under a prompt that says so.
   Speech is not held back while a batch runs, apart from what the swap controller already does.
+
+- **Real-model check (2026-12-10).** Three Vesper-9 people (Ines Okoro, Pell Sato, Dex Marlowe) and the
+  narrator were described from their public material only, by Haiku at low effort. One call took 4.5 s, and all four
+  descriptions passed the checks, with none of the hidden truth in them. Age and gender were marked as guessed for the
+  three people. The descriptions were then rendered once each on the 1.7B VoiceDesign engine on the 4090, loaded
+  in-process for the check, with nothing saved to the library:
+  - Loading the engine and rendering the first voice: 21.7 s.
+  - Each later voice: 3.4–4.6 s, for 15–23 s of reference passage.
+  - Peak: 7.0 GB of GPU memory and 9.9 GB committed by the process. Free commit stayed above 41 GB.
+
+  A batch of six is therefore about half a minute once the engine is in. Because the engine replaces the selected
+  speech engine inside the speech service, the swap controller's existing checks are enough, and automatic mode
+  gets no separate commit floor.
 
 ## Checking
 
