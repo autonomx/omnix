@@ -541,7 +541,14 @@ Raised in review on 2026-10-26; none is a work package yet.
   card, a wage for the greedy), hirelings are paid at each day's start and leave after a second unpaid day, story
   recruits come with a quest's `joins` and go when it ends, and a member who leaves goes home. Liora Fen's profile
   is set in Aurelia's bundle for owner review. Open: a world's authored profile reaches the narrator's context with
-  its temperament numbers (the lore context renders the character row whole), which predates the branch.
+  its temperament numbers (the lore context renders the character row whole), which predates the branch; once an
+  author sets `leanings`, they would reach it by name too, which the plan forbids (to close in step 2's narration
+  part). Step 2's first part (the bond, document version 32) is built on the branch: a member's trust read in tiers
+  (shown in words, never the number), deeds the members saw judged by their leanings (`rules/party/deeds.py`, a
+  consequence step after witnessing), the turn's +6 / −10 cap, a warning before leaving, the breaking deed, the
+  hireling's offer to stay unpaid, the trust history on the relation row, and leanings on profiles (the profile
+  writer, prompt version 3). Still to build in step 2: `profile_extension` for people who already have a profile,
+  reactions in the members' own words with the narrator's claims checked, and finishing a beaten person (Q-182).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

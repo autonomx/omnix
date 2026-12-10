@@ -61,7 +61,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
                       "app.apps.rpg.rules.dialogue.asks",  # what people asked of the hero (real-people.md, 2)
-                      "app.apps.rpg.rules.party.join")  # who joins or leaves the party for it (party.md, 1)
+                      "app.apps.rpg.rules.party.join",  # who joins or leaves the party for it (party.md, 1)
+                      "app.apps.rpg.rules.party.deeds")  # the members' bond: deeds, warnings, leaving (party.md, 2)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -234,6 +235,8 @@ def _examples(doc: dict) -> list:
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),
         (c.CompanionJoined(npc_id=npc, name="Elyra"), doc), (c.CompanionLeft(npc_id=npc), joined),
         (c.CompanionPaid(npc_id=npc, copper=6, day=2), joined), (c.CompanionWageMissed(npc_id=npc, day=2), joined),
+        (c.CompanionFlagged(npc_id=npc, warned_at=3, offer_made=True), joined),
+        (c.CompanionKindChanged(npc_id=npc), joined),
         (c.CombatStarted(combat_id="c:1", participants={"player": 10, "enemy:a": 5}), doc), (c.CombatantHpChanged(actor_id="enemy:a", delta=-1), fighting),
         (c.CombatEnded(), fighting), (c.WorldTicked(simulation={"environment": {"absolute_minutes": 600}}), doc),
         (c.JournalWritten(calendar={"day": 1}, journal={"entries": []}), doc), (c.ServiceReserved(offer_id="offer:room", service_kind="lodging"), doc),

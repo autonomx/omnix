@@ -11,7 +11,9 @@ replay keep it as they keep everything else. Nothing fades with time (Q-70).
   ``MemoryNoted`` change, so a replay never asks the model again.
 - **Witnessed (the rules, no model).** ``witnessed`` reads what the turn's rules already decided (Q-74): an attack on
   the person or seen by them, a fight the hero won in their sight, a lock forced in their sight, a gift to them, a
-  quest of theirs done. A quest of theirs ending settles the promises made on it: kept, or broken.
+  quest of theirs done. A quest of theirs ending settles the promises made on it: kept, or broken. The members
+  travelling with the hero see each of the turn's deeds (party.md, 2): an attack, and the others as ``deed`` memories,
+  which ``rules/party/deeds.party_deeds`` judges.
 - **Kept (Q-68, Q-69, Q-73).** Each change carries the campaign's memories per person (Settings, default 50); the
   reducer cuts a person's list to it when they gain a memory, least important first. A lowered limit drops nothing
   until then.
@@ -56,8 +58,10 @@ _PROMISE_SETTLED = {"completed": "kept", "failed": "broken", "abandoned": "broke
 ATTACKED, SAW_ATTACK, WON_A_FIGHT, FORCED_A_LOCK, GIFT, QUEST_DONE = (
     "attacked", "saw_attack", "won_a_fight", "forced_a_lock", "gift", "quest_done")
 THREATENED, SAW_THREAT = "threatened", "saw_threat"  # a threat that went wrong (real-people.md, 4, Q-137)
+DEED = "deed"  # a deed a member saw (party.md, 2): its subject carries the turn and the kind
 IMPORTANCE = {ATTACKED: 5, SAW_ATTACK: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
-              SAW_THREAT: 2}
+              SAW_THREAT: 2, DEED: 2}
+SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 
 
 def memory_id(revision: int, npc_id: str, tag: str) -> str:
@@ -232,9 +236,9 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     day = today(simulation)
     noted: list[StateChange] = []
 
-    def note(npc_id: str, event: str, subject: str, text: str) -> None:
+    def note(npc_id: str, event: str, subject: str, text: str, *, tag: str = "") -> None:
         if npc_id in people:
-            noted.append(MemoryNoted(npc_id=npc_id, memory_id=memory_id(revision, npc_id, event), day=day, kind="saw",
+            noted.append(MemoryNoted(npc_id=npc_id, memory_id=memory_id(revision, npc_id, tag or event), day=day, kind="saw",
                                      subject=subject, event=event, text=text[:MAX_TEXT], importance=IMPORTANCE[event],
                                      keep=keep))
 
@@ -281,12 +285,36 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
             if (_s(row.get("kind")) == "promised" and _s(row.get("subject")) in on
                     and _s(row.get("status")) in {"", "open"}):
                 noted.append(MemoryNoted(
-                    npc_id=giver, memory_id=memory_id(revision, giver, f"settled:{_s(row.get('subject'))}"),
+                    npc_id=giver, memory_id=memory_id(revision, giver, f"{SETTLED_TAG}{_s(row.get('subject'))}"),
                     day=int(row.get("day") or day), kind="promised", subject=_s(row.get("subject")),
                     text=_s(row.get("text"))[:MAX_TEXT] or "The hero promised.", importance=_importance(row.get("importance")),
                     status=_PROMISE_SETTLED[change.status], keep=keep))  # type: ignore[arg-type]
+    _members_saw(simulation, [*changes, *noted], attacked, note, revision=revision)
     return noted
 
 
-__all__ = ["HERO", "IMPORTANCE", "SAW_THREAT", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
+def _members_saw(simulation: Mapping[str, Any], changes: Sequence[StateChange], attacked: Sequence[str], note: Any, *,
+                 revision: int) -> None:
+    """What the members travelling with the hero saw (party.md, 2): an attack, as anyone who saw it remembers it
+    (they gain no regard for it as others do: they judge it as a deed), and each of the turn's other deeds, as its
+    own memory. ``rules/party/deeds.party_deeds`` reads who saw what from these."""
+    from app.apps.rpg.rules.party.deeds import deed_memory_text, deed_subject, deeds_in
+
+    members = routines.companions(simulation)
+    if not members:
+        return
+    people = _people(simulation)
+    if attacked:
+        victim = _s(people.get(attacked[0], {}).get("name")) or "someone"
+        for npc_id in members:
+            note(npc_id, SAW_ATTACK, attacked[0], f"I saw the hero attack {victim}.")
+    for deed in deeds_in(simulation, changes):
+        if deed.kind == "attack":
+            continue
+        for npc_id in members:
+            note(npc_id, DEED, deed_subject(revision, deed.kind), deed_memory_text(simulation, deed, npc_id),
+                 tag=f"{DEED}:{deed.kind}")
+
+
+__all__ = ["DEED", "HERO", "IMPORTANCE", "SAW_ATTACK", "SAW_THREAT", "SETTLED_TAG", "THREATENED", "KINDS", "MAX_PROPOSED", "MAX_TEXT", "PROMISES_RECALLED", "RECALLED", "memories_of",
            "memory_id", "read_memories", "recall", "remembered", "subjects", "today", "witnessed"]

@@ -1,0 +1,255 @@
+"""The bond (docs/rpg/design/party.md, section 2, build step 2): tiers, deeds judged by leanings and witnessed by
+members, the turn's cap, warnings before leaving, the breaking deed, the hireling's offer, the trust history and the
+version 32 upgrade."""
+from __future__ import annotations
+
+from app.apps.rpg.foundation.state.bond import tier
+from app.apps.rpg.foundation.state.changes import (
+    CheckResolved,
+    CompanionFlagged,
+    CompanionKindChanged,
+    CompanionLeft,
+    ItemRemoved,
+    MemoryNoted,
+    PurseChanged,
+    RegardChanged,
+)
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import checks
+from app.apps.rpg.rules.dialogue.profiles import checked_profile, leanings_from, profile_of
+from app.apps.rpg.rules.interactions.items import give_item
+from app.apps.rpg.rules.party import deeds
+from app.apps.rpg.rules.party import join as joining
+from app.apps.rpg.rules.people_memory import witnessed
+from app.apps.rpg.session.upgrades.party_bond import upgrade_party_bond
+
+DACE, INES, MARA, KIN = "npc:dace", "npc:ines", "npc:mara", "npc:kin"
+REVISION = 7
+
+
+def _profile(leanings: dict | None = None, **more) -> dict:
+    return {"bio": "Walked the river road.", "manner": "plain", "leanings": leanings or {},
+            "temperament": {"warmth": 3, "caution": 3, "greed": 3, "candour": 3, "temper": 3}, **more}
+
+
+def _member(npc_id: str, **row) -> dict:
+    return {"npc_id": npc_id, "name": npc_id.split(":")[1].title(), "role": "scout", "hp": 100, "max_hp": 100,
+            "status": "active", "kind": "companion", "wage": 0, "joined_for": "", "joined_at": 0, "warned_at": 0,
+            "offer_made": False, **row}
+
+
+def _simulation(*, members: list[dict], profiles: dict, trust: dict | None = None) -> dict:
+    people = {DACE: {"name": "Dace", "role": "guard", "location_id": "loc:square"},
+              INES: {"name": "Ines", "role": "scout", "location_id": "loc:square"},
+              MARA: {"name": "Mara Venn", "role": "baker", "location_id": "loc:square"},
+              KIN: {"name": "Lio Venn", "role": "child", "location_id": "loc:square"}}
+    for npc_id, profile in profiles.items():
+        people[npc_id]["profile"] = profile
+    return {
+        "tick": 10, "environment": {"absolute_minutes": 600},
+        "player_state": {"location_id": "loc:square", "level": 1,
+                         "inventory_state": {"currency": {"gold": 0, "silver": 10, "copper": 0},
+                                             "items": [{"item_id": "item:map", "name": "Old river map", "quantity": 1},
+                                                       {"item_id": "item:bread", "name": "Bread", "quantity": 1}]},
+                         "party_state": {"companions": members, "max_size": 3}},
+        "present_npc_state": {"location_id": "loc:square", "present_npc_ids": list(people)},
+        "relationship_state": {npc_id: {"trust": value} for npc_id, value in (trust or {}).items()},
+        "world_model": {"npcs": people, "locations": {"loc:square": {"name": "Square"}}, "items": []},
+        "quest_state": {"quests": []},
+    }
+
+
+def _document(simulation: dict) -> dict:
+    return {"manifest": {"id": "session:t"}, "simulation_state": simulation,
+            "runtime_state": {"state_revision": REVISION}, "state": {"party": [], "relationships": []}}
+
+
+def _turn(simulation: dict, changes: list, *, revision: int = REVISION) -> tuple[dict, list, list[str]]:
+    """A turn's end as ``turn_consequences`` runs it: the turn's changes, what members saw, then their bond."""
+    document, _ = reduce(_document(simulation), changes)
+    seen = witnessed(document["simulation_state"], changes, revision=revision)
+    document, _ = reduce(document, seen)
+    made, lines = deeds.party_deeds(document["simulation_state"], [*changes, *seen], revision=revision)
+    document, _ = reduce(document, made)
+    return document, made, lines
+
+
+def _moves(made: list, npc_id: str) -> list[tuple[int, str, str, str]]:
+    return [(change.delta, change.reason, change.deed, change.leaning) for change in made
+            if isinstance(change, RegardChanged) and change.npc_id == npc_id]
+
+
+# -- tiers and leanings -------------------------------------------------------------------------------------------
+
+
+def test_the_tiers_follow_the_plans_bounds() -> None:
+    assert [tier(value) for value in (-16, -15, 9, 10, 39, 40, 69, 70)] == [
+        "leaving", "strained", "strained", "at ease", "at ease", "friend", "friend", "devoted"]
+
+
+def test_leanings_keep_the_closed_list_and_at_most_three() -> None:
+    assert leanings_from({"law": "for", "kindness": "for", "mercy": "AGAINST", "gain": "maybe", "daring": "for",
+                          "caution": "for"}) == (("law", "for"), ("mercy", "against"), ("daring", "for"))
+    world = {"npcs": {}, "groups": {}, "locations": {}, "items": []}
+    kept, reason = checked_profile(_profile({"law": "for", "luck": "for"}), world, [])
+    assert reason == "" and kept["leanings"] == {"law": "for"}
+
+
+def test_a_deed_is_judged_by_the_strongest_leaning_and_losses_weigh_more() -> None:
+    assert deeds.judged((("law", "for"),), "toll") == (3, "law")
+    assert deeds.judged((("daring", "for"),), "toll") == (-4, "daring")
+    assert deeds.judged((("law", "against"),), "toll") == (-4, "law")  # against what a deed favours
+    assert deeds.judged((("gain", "against"),), "toll") == (3, "gain")  # against what it opposes
+    assert deeds.judged((("law", "for"), ("gain", "for")), "toll") == (-4, "gain")
+    assert deeds.judged((("loyalty", "for"),), "toll") == (0, "")
+
+
+# -- deeds, witnessed and judged ----------------------------------------------------------------------------------
+
+
+def test_paying_a_toll_moves_a_law_member_up_and_a_daring_one_down_and_one_reaction_is_told() -> None:
+    # Scenario 3: +3 for Dace (law), -4 for Ines (daring); only the larger move is told.
+    simulation = _simulation(members=[_member(DACE), _member(INES)], trust={DACE: 20, INES: 20},
+                             profiles={DACE: _profile({"law": "for"}), INES: _profile({"daring": "for"})})
+    document, made, lines = _turn(simulation, [PurseChanged(delta_copper=-12, reason="toll")])
+    assert _moves(made, DACE) == [(3, "deed", "toll", "law")]
+    assert _moves(made, INES) == [(-4, "deed", "toll", "daring")]
+    assert lines == ["Ines doesn't like that."]
+    memories = document["simulation_state"]["people_memory"]
+    assert [row["subject"] for row in memories[DACE]] == [deeds.deed_subject(REVISION, "toll")]
+    history = document["simulation_state"]["relationship_state"][INES]["history"]
+    assert history[-1] | {"tick": 0} == {"delta": -4, "reason": "deed", "deed": "toll", "leaning": "daring", "tick": 0}
+
+
+def test_a_member_judges_an_attack_they_saw_and_gains_no_witness_regard_for_it() -> None:
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 20}, profiles={DACE: _profile({"mercy": "for"})})
+    attacked = [RegardChanged(npc_id=MARA, name="Mara Venn", delta=-25, reason="attacked")]
+    document, made, _ = _turn(simulation, attacked)
+    assert _moves(made, DACE) == [(-4, "deed", "attack", "mercy")]
+    events = [row["event"] for row in document["simulation_state"]["people_memory"][DACE]]
+    assert events == ["saw_attack"]
+
+
+def test_the_turns_moves_are_held_to_minus_ten_and_the_other_rules_are_brought_back_to_the_cap() -> None:
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 50},
+                             profiles={DACE: _profile({"honesty": "for", "mercy": "for", "loyalty": "for"})})
+    many = [CheckResolved(kind="deceive", target_id=MARA, natural=12, total=12, difficulty=13, band="failure"),
+            CheckResolved(kind="intimidate", target_id=KIN, natural=12, total=12, difficulty=13, band="success"),
+            ItemRemoved(item_id="item:bread", to_npc=MARA)]  # a gift: mercy favours it, but the cap is spent
+    _, made, _ = _turn(simulation, many)
+    assert sum(delta for delta, *_ in _moves(made, DACE)) == -8 + 3  # -4, -4, then +3 within the cap
+    # Other rules alone past the cap: one balancing move.
+    _, made, _ = _turn(simulation, [RegardChanged(npc_id=DACE, name="Dace", delta=-15, reason="intimidate:failure")])
+    assert _moves(made, DACE) == [(5, "turn_cap", "", "")]
+
+
+def test_joined_stands_outside_the_cap_and_a_join_never_warns() -> None:
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 5}, profiles={DACE: _profile()})
+    _, made, lines = _turn(simulation, [RegardChanged(npc_id=DACE, name="Dace", delta=5, reason="joined")])
+    assert made == [] and lines == []
+
+
+# -- warnings and leaving -----------------------------------------------------------------------------------------
+
+
+def test_a_drop_into_strained_warns_once_and_back_at_ease_clears_it() -> None:
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 12}, profiles={DACE: _profile({"mercy": "for"})})
+    document, made, lines = _turn(simulation, [CheckResolved(kind="intimidate", target_id=MARA, natural=3, total=3,
+                                                             difficulty=13, band="failure")])
+    assert CompanionFlagged(npc_id=DACE, warned_at=REVISION) in made
+    assert "not sure about this" in lines[-1]
+    row = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
+    assert row["warned_at"] == REVISION
+    eased = document["simulation_state"]
+    eased["relationship_state"][DACE]["trust"] = 15
+    _, made, _ = _turn(eased, [], revision=REVISION + 1)
+    assert made == [CompanionFlagged(npc_id=DACE, unwarned=True)]
+
+
+def test_leaving_comes_after_a_warning_on_an_earlier_turn() -> None:
+    # Scenario 4: a member never warned warns on entering leaving, and goes at a later turn's end if still there.
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: -20}, profiles={DACE: _profile()})
+    document, made, lines = _turn(simulation, [])
+    assert made == [CompanionFlagged(npc_id=DACE, warned_at=REVISION)] and "warns you" in lines[0]
+    _, made, lines = _turn(document["simulation_state"], [], revision=REVISION + 1)
+    assert made == [CompanionLeft(npc_id=DACE, reason="bond", home_id="loc:square")]
+    assert "leaves your party" in lines[0]
+
+
+def test_attacking_someone_they_shield_is_a_breaking_deed_and_closes_asking_for_thirty_days() -> None:
+    # Scenario 5.
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 60},
+                             profiles={DACE: _profile({"daring": "for"}, shields=[MARA])})
+    attacked = [RegardChanged(npc_id=MARA, name="Mara Venn", delta=-25, reason="attacked")]
+    document, made, lines = _turn(simulation, attacked)
+    assert _moves(made, DACE) == [(-30, "breaking_deed", "attack", "")]
+    assert CompanionLeft(npc_id=DACE, reason="breaking_deed", home_id="loc:square") in made
+    after = document["simulation_state"]
+    assert after["player_state"]["party_state"]["companions"] == []
+    assert joining.refusal(after, DACE) == "not_after_that"
+    after["environment"]["absolute_minutes"] = 600 + 31 * 24 * 60
+    assert joining.refusal(after, DACE) == ""
+
+
+# -- the hireling's offer -----------------------------------------------------------------------------------------
+
+
+def test_a_hireling_at_friend_offers_to_stay_unpaid_and_taking_it_up_makes_them_a_companion() -> None:
+    simulation = _simulation(members=[_member(DACE, kind="hireling", wage=18)], trust={DACE: 42},
+                             profiles={DACE: _profile()})
+    document, made, lines = _turn(simulation, [])
+    assert made == [CompanionFlagged(npc_id=DACE, offer_made=True)] and "without pay" in lines[0]
+    assert {"bond": "friend", "offer": True}.items() <= document["state"]["party"][0].items()
+    accepted = joining.join(document["simulation_state"], DACE, revision=REVISION + 1)
+    assert accepted.changes == [CompanionKindChanged(npc_id=DACE, kind="companion")]
+    row = reduce(document, accepted.changes)[0]["simulation_state"]["player_state"]["party_state"]["companions"][0]
+    assert (row["kind"], row["wage"], row["offer_made"]) == ("companion", 0, False)
+    # Below friend again, the offer is withdrawn.
+    document["simulation_state"]["relationship_state"][DACE]["trust"] = 30
+    _, made, _ = _turn(document["simulation_state"], [], revision=REVISION + 1)
+    assert made == [CompanionFlagged(npc_id=DACE, offer_made=False)]
+
+
+# -- other sources, for a member ----------------------------------------------------------------------------------
+
+
+def test_persuading_a_member_gains_no_trust_and_a_gift_only_when_it_suits_them_once_a_day() -> None:
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 20},
+                             profiles={DACE: _profile(interests=["old river maps"])})
+    changes, _, _ = checks._consequence(simulation, "persuade", "strong", "person", DACE, {"name": "Dace"})
+    assert changes == []
+    bread = give_item(simulation, "item:bread", DACE)
+    assert not [change for change in bread.changes if isinstance(change, RegardChanged)]
+    mapped = give_item(simulation, "item:map", DACE)
+    assert [change.delta for change in mapped.changes if isinstance(change, RegardChanged)] == [2]
+    simulation["people_memory"] = {DACE: [{"memory_id": "m:1", "kind": "saw", "event": "gift", "subject": "hero",
+                                           "day": 1, "text": "A gift."}]}
+    again = give_item(simulation, "item:map", DACE)
+    assert not [change for change in again.changes if isinstance(change, RegardChanged)]
+
+
+def test_a_members_standing_is_shown_by_tier_without_its_number_and_the_history_keeps_twenty() -> None:
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 45}, profiles={DACE: _profile()})
+    document, _ = reduce(_document(simulation),
+                         [RegardChanged(npc_id=DACE, name="Dace", delta=1, reason=f"r{n}") for n in range(25)])
+    relation = document["simulation_state"]["relationship_state"][DACE]
+    assert len(relation["history"]) == 20 and relation["history"][-1]["reason"] == "r24"
+    assert document["state"]["relationships"] == [{"name": "Dace", "stance": "Devoted", "member": True}]
+    assert document["state"]["party"][0]["bond"] == "devoted"
+    assert profile_of(simulation, DACE).leanings == ()
+
+
+def test_the_version_32_upgrade_gives_empty_histories_and_no_flags() -> None:
+    document = {"simulation_state": {"relationship_state": {DACE: {"trust": 50}},
+                                     "player_state": {"party_state": {"companions": [{"npc_id": DACE}]}}}}
+    upgraded = upgrade_party_bond(document)["simulation_state"]
+    assert upgraded["relationship_state"][DACE] == {"trust": 50, "history": []}
+    assert upgraded["player_state"]["party_state"]["companions"][0] == {
+        "npc_id": DACE, "warned_at": 0, "offer_made": False}
+
+
+def test_deed_memories_are_left_out_of_a_quiet_turn() -> None:
+    simulation = _simulation(members=[_member(DACE)], trust={DACE: 20}, profiles={DACE: _profile({"law": "for"})})
+    document, made, lines = _turn(simulation, [])
+    assert made == [] and lines == []
+    assert not any(isinstance(change, MemoryNoted) for change in made)

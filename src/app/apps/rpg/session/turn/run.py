@@ -133,15 +133,17 @@ def turn_consequences(document: dict[str, Any],
     and what they change, and an ending's epilogue (rules/consequences.py, EV-1), the pressures its deeds pushed on,
     and the side quests a high pressure raises (rules/pressures.py); the story threads' acts and sleepers
     (rules/arc/turn.py, main-story.md); what people asked of the hero, met, granted or closed (rules/dialogue/asks.py,
-    real-people.md); story recruits who join or leave the party with their quests (rules/party/join.py, party.md); last,
+    real-people.md); story recruits who join or leave the party with their quests (rules/party/join.py, party.md);
     what the world's people saw the hero do,
-    and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md). First of all, the wayside
+    and the promises a quest of theirs ending settled (rules/people_memory.py, memory.md); last, what the deeds the
+    members saw did to their bond (rules/party/deeds.py, party.md, 2). First of all, the wayside
     encounter under way, ended when its fight is over or the hero has gone (rules/wayside.py, encounters.md), so its
     strangers who leave the world are gone before anyone remembers anything; then an ask to join that the turn met
     (rules/party/join.py), so the quests see who joined."""
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
+    from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
@@ -183,7 +185,9 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: ask_consequences(simulation, [*applied, *changes], revision=revision),
                  # the party (party.md, 1): a story recruit, a story recruit's quest ended
                  lambda simulation: join_consequences(simulation, [*applied, *changes]),
-                 lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), [])):
+                 lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
+                 # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
+                 lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision)):
         made, said = step(_d(_sections.simulation_state_of(document)))
         if made:
             document, _ = reduce(document, made)

@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
     AskMet,
     CheckResolved,
     CompanionJoined,
+    CompanionKindChanged,
     CompanionLeft,
     ItemRemoved,
     PurseChanged,
@@ -40,6 +41,7 @@ HELPED_POINTS = 2
 NOT_YOU_BELOW = -15  # their bond would start in ``leaving`` (party.md, 2)
 FREE_GREED_MOST = 3  # greed 3 or less comes free; 4 or more asks a wage
 GREEDIEST_STEP = 2  # a willing greed-5 person's wage is waived at +2 difficulty
+SHIELDED_DAYS = 30  # an attack on someone they shield, seen, closes asking them for this long (party.md, 6)
 GUARD_WORDS = ("guard", "watch", "sentry", "warden")  # a guard on duty: their role or their day's activity
 _ENDED = frozenset({"completed", "failed", "abandoned", "expired"})
 REFUSALS = {  # why they won't, for the narrator and the line writer (they say it in their own words)
@@ -123,13 +125,17 @@ def _needed_here(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """The hero attacked or threatened them, or attacked someone they shield, as they remember it."""
+    """The hero attacked or threatened them, as they remember it; or attacked someone they shield in their sight in
+    the last 30 days (a member who left over it can be asked again after that: party.md, 6)."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.people_memory import ATTACKED, SAW_ATTACK, THREATENED, memories_of
+    from app.apps.rpg.rules.party.deeds import shielded
+    from app.apps.rpg.rules.people_memory import ATTACKED, SAW_ATTACK, THREATENED, memories_of, today
 
-    shields = set(profile_of(simulation, npc_id).shields)
+    shields = profile_of(simulation, npc_id).shields
+    now = today(simulation)
     return any(_s(row.get("event")) in {ATTACKED, THREATENED}
-               or (_s(row.get("event")) == SAW_ATTACK and _s(row.get("subject")) in shields)
+               or (_s(row.get("event")) == SAW_ATTACK and shielded(simulation, shields, _s(row.get("subject")))
+                   and now - int(row.get("day") or 0) < SHIELDED_DAYS)
                for row in memories_of(simulation, npc_id))
 
 
@@ -206,8 +212,15 @@ def _greedy(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return profile_of(simulation, npc_id).trait("greed") > FREE_GREED_MOST
 
 
+def bonded(simulation: Mapping[str, Any], change: CompanionJoined) -> list[StateChange]:
+    """A join, and the once-only move it adds to their trust (party.md, 2): a story recruit's for a quest."""
+    from app.apps.rpg.rules.party.deeds import joined_bond
+
+    return [change, joined_bond(change.npc_id, change.name, kind=change.kind, story=bool(change.joined_for))]
+
+
 def _comes(simulation: Mapping[str, Any], npc_id: str, *, met: Mapping[str, Any] | None = None,
-           way: str = "") -> tuple[CompanionJoined, str]:
+           way: str = "") -> tuple[list[StateChange], str]:
     """How they come: paid, a hireling at their wage; met by the check that waives the wage, free; else as greed has
     it (a met favour or check brings a greedy person at a wage, with no second check)."""
     ways = _d((met or {}).get("ways"))
@@ -215,8 +228,9 @@ def _comes(simulation: Mapping[str, Any], npc_id: str, *, met: Mapping[str, Any]
     name = _name(simulation, npc_id)
     waived = bool(way) and way != "coin" and ways.get("waives") is True
     if way == "coin" or (_greedy(simulation, npc_id) and not waived):
-        return joined(simulation, npc_id, kind="hireling", pay=pay), f"{name} joins your party for a wage."
-    return joined(simulation, npc_id), f"{name} joins your party."
+        return (bonded(simulation, joined(simulation, npc_id, kind="hireling", pay=pay)),
+                f"{name} joins your party for a wage.")
+    return bonded(simulation, joined(simulation, npc_id)), f"{name} joins your party."
 
 
 def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> RequestOutcome:
@@ -226,7 +240,12 @@ def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> Re
 
     name = _name(simulation, npc_id)
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
-    if member(simulation, npc_id) is not None:
+    row = member(simulation, npc_id)
+    if row is not None and _s(row.get("kind")) == "hireling" and row.get("offer_made") is True:
+        # the hireling's offer to stay without pay, taken up (party.md, 2)
+        return RequestOutcome([CompanionKindChanged(npc_id=npc_id, kind="companion")],
+                              [f"{name} stays with you, unpaid now, as a companion."])
+    if row is not None:
         return RequestOutcome(lines=[f"{name} already travels with you."], refused=True, minutes=0)
     if npc_id not in present:
         return RequestOutcome(lines=[f"{name} is not here to ask."], refused=True, minutes=0)
@@ -234,8 +253,8 @@ def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> Re
         return RequestOutcome(lines=[f"Your party is full; {name} cannot join it."], refused=True, minutes=0)
     held = asks.unresolved_ask(simulation, npc_id, RECRUIT_SUBJECT)
     if held.get("status") == "met":  # met while the party was full: they come now
-        change, line = _comes(simulation, npc_id, met=held, way=_s(held.get("met_by")))
-        return RequestOutcome([AskGranted(ask_id=_s(held.get("ask_id"))), change], [line])
+        came, line = _comes(simulation, npc_id, met=held, way=_s(held.get("met_by")))
+        return RequestOutcome([AskGranted(ask_id=_s(held.get("ask_id"))), *came], [line])
     why = refusal(simulation, npc_id)
     if why:
         return _refused(name, why)
@@ -251,8 +270,8 @@ def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> Re
         if not _greedy(simulation, npc_id):
             closed = ([AskClosed(ask_id=decision.close_not_needed, reason="not_needed")]
                       if decision.close_not_needed else [])
-            change, line = _comes(simulation, npc_id)
-            return RequestOutcome([*closed, change], [line])
+            came, line = _comes(simulation, npc_id)
+            return RequestOutcome([*closed, *came], [line])
         if held:  # willing, and the wage stands as asked
             return _asking(name, held, [])
         terms = recruit_terms(simulation, npc_id, waives=True)
@@ -329,8 +348,8 @@ def recruits_met(simulation: Mapping[str, Any],
         npc_id = _s(row.get("npc_id"))
         changes.append(AskMet(ask_id=ask_id, way=way, met_at=now))
         if room > 0 and member(simulation, npc_id) is None:
-            change, line = _comes(simulation, npc_id, met=row, way=way)
-            changes += [AskGranted(ask_id=ask_id), change]
+            came, line = _comes(simulation, npc_id, met=row, way=way)
+            changes += [AskGranted(ask_id=ask_id), *came]
             lines.append(line)
             room -= 1
     return changes, lines
@@ -351,7 +370,7 @@ def join_consequences(simulation: Mapping[str, Any],
     for change in applied:
         npc_id = _joins(simulation, change) if isinstance(change, QuestStepCompleted) else ""
         if npc_id and npc_id in people and room > 0 and npc_id not in coming and member(simulation, npc_id) is None:
-            changes.append(joined(simulation, npc_id, joined_for=change.quest_id))
+            changes += bonded(simulation, joined(simulation, npc_id, joined_for=change.quest_id))
             lines.append(f"{_name(simulation, npc_id)} joins your party.")
             coming.add(npc_id)
             room -= 1

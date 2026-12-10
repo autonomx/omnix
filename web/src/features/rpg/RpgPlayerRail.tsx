@@ -98,7 +98,18 @@ export function RpgPlayerRail({
               <article className="rpg-party-line" key={member.name}>
                 <strong>{member.name}</strong>
                 <span>{member.hp}</span>
+                {member.bond ? <span className="rpg-party-bond">{member.bond}</span> : null}
                 {member.wage ? <span className="rpg-party-wage" aria-label={`Hireling, paid ${member.wage}`}>Hireling · {member.wage}</span> : null}
+                {member.offer ? (
+                  <button
+                    className="rpg-secondary-button rpg-party-offer"
+                    disabled={!onSelectCommand}
+                    onClick={() => onSelectCommand?.(`I ask ${member.name} to join my party.`)}
+                    type="button"
+                  >
+                    Keep {member.name} on, unpaid
+                  </button>
+                ) : null}
               </article>
             ))}
           </div>

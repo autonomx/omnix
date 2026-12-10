@@ -151,11 +151,10 @@ def _stem(word: str) -> str:
 
 
 def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    for row in _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions")):
-        if _d(row).get("npc_id") == npc_id:
-            return max(FRIENDLY_TRUST, int(_d(row).get("trust") or FRIENDLY_TRUST))
-    relation = _d(_d(simulation.get("relationship_state")).get(npc_id))
-    return int(relation.get("trust") or relation.get("score") or 0)
+    """Their trust with the hero: a member's is their bond, the same one number (party.md, 2)."""
+    from app.apps.rpg.rules.party.members import bond
+
+    return bond(simulation, npc_id)
 
 
 def _facts(world: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:

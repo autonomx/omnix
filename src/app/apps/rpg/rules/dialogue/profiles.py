@@ -23,6 +23,10 @@ TRAITS = ("warmth", "caution", "greed", "candour", "temper")
 PLAIN = 3  # a trait no profile gives yet
 BIO_MOST, LINE_MOST, PHRASE_MOST, LISTED_MOST = 600, 200, 60, 3
 SPOTS = tuple(manner for manner in MANNERS if manner != "plain")  # soft and sore spots (section 4, version 2)
+# What a member judges the hero's deeds by (party.md, 2): a closed list the rules read, each held for or against, at
+# most three. Values stay talk-only; leanings are never told to a writer by name.
+LEANINGS = ("mercy", "honesty", "law", "freedom", "gain", "loyalty", "daring", "caution")
+STANCES = ("for", "against")
 # What each trait at its ends says of a person, for the card and the line's writer: never a number (Q-134).
 _WORDS = {
     "warmth": ("Cold to strangers.", "Slow to warm to strangers.", "", "Easy with strangers.", "Open and warm."),
@@ -47,10 +51,18 @@ class Profile:
     soft_spots: tuple[str, ...] = ()
     sore_spots: tuple[str, ...] = ()
     favour_item: str = ""
+    leanings: tuple[tuple[str, str], ...] = ()  # (leaning, "for" or "against"), at most three
     known: bool = False
 
     def trait(self, name: str) -> int:
         return int(self.temperament.get(name, PLAIN))
+
+
+def leanings_from(value: Any) -> tuple[tuple[str, str], ...]:
+    """Leanings as the rules keep them: ``{"law": "for", "mercy": "against"}``, names from the closed list only, each
+    for or against, at most three (the first ones written)."""
+    found = [(name, _s(stance).strip().casefold()) for name, stance in _d(value).items()]
+    return tuple((name, stance) for name, stance in found if name in LEANINGS and stance in STANCES)[:LISTED_MOST]
 
 
 def _texts(value: Any, most: int = LISTED_MOST, length: int = PHRASE_MOST) -> tuple[str, ...]:
@@ -67,7 +79,7 @@ def _profile_from(raw: Mapping[str, Any]) -> Profile:
         soft_spots=tuple(spot for spot in _texts(raw.get("soft_spots")) if spot in SPOTS),
         sore_spots=tuple(spot for spot in _texts(raw.get("sore_spots")) if spot in SPOTS
                          and spot not in _texts(raw.get("soft_spots"))),  # a spot is soft or sore, never both
-        favour_item=_s(raw.get("favour_item")), known=True)
+        favour_item=_s(raw.get("favour_item")), leanings=leanings_from(raw.get("leanings")), known=True)
 
 
 def _first_goal(world: Mapping[str, Any], npc_id: str) -> str:
@@ -137,7 +149,7 @@ def as_record(profile: Profile) -> dict[str, Any]:
         "bio": profile.bio, "temperament": dict(profile.temperament), "interests": list(profile.interests),
         "values": list(profile.values), "shields": list(profile.shields), "manner": profile.manner,
         "wants": profile.wants, "soft_spots": list(profile.soft_spots), "sore_spots": list(profile.sore_spots),
-        "favour_item": profile.favour_item}.items() if value}
+        "favour_item": profile.favour_item, "leanings": dict(profile.leanings)}.items() if value}
 
 
 def in_words(profile: Profile) -> str:
@@ -187,5 +199,5 @@ def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any])
     return Folded([PersonProfiled(npc_id=npc_id, profile=profile, provenance="generated")])
 
 
-__all__ = ["LISTED_MOST", "PLAIN", "SPOTS", "TRAITS", "Profile", "as_record", "authored_profile", "checked_profile",
-           "fold_person_profile", "has_profile", "in_words", "profile_of", "told"]
+__all__ = ["LEANINGS", "LISTED_MOST", "PLAIN", "SPOTS", "STANCES", "TRAITS", "Profile", "as_record", "authored_profile",
+           "checked_profile", "fold_person_profile", "has_profile", "in_words", "leanings_from", "profile_of", "told"]

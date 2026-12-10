@@ -293,6 +293,26 @@ class CompanionWageMissed(_Change):
     day: int = Field(ge=0)
 
 
+class CompanionFlagged(_Change):
+    """A member's bond flags (party.md, 2): ``warned_at``, the turn they warned the hero (set; ``unwarned`` clears it,
+    back at ease); ``offer_made``, a hireling's offer to stay without pay (made, or withdrawn below friend). A field
+    left at None stays as it was."""
+
+    type: Literal["companion_flagged"] = "companion_flagged"
+    npc_id: str = Field(min_length=1)
+    warned_at: int | None = Field(default=None, ge=1)
+    unwarned: bool = False
+    offer_made: bool | None = None
+
+
+class CompanionKindChanged(_Change):
+    """A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted)."""
+
+    type: Literal["companion_kind_changed"] = "companion_kind_changed"
+    npc_id: str = Field(min_length=1)
+    kind: Literal["companion", "hireling"] = "companion"
+
+
 class CompanionOrdered(_Change):
     """A standing order a companion keeps until given another: keep watch, stay here, follow."""
 
@@ -486,13 +506,17 @@ class CheckResolved(_Change):
 
 
 class RegardChanged(_Change):
-    """How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100."""
+    """How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed
+    they saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the
+    relation row, for the party tab to say why."""
 
     type: Literal["regard_changed"] = "regard_changed"
     npc_id: str = Field(min_length=1)
     name: str = ""
     delta: int
     reason: str = ""
+    deed: str = ""
+    leaning: str = ""
 
 
 class HeroNameHeard(_Change):
@@ -1397,7 +1421,7 @@ StateChange = Annotated[
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
     | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft
-    | CompanionPaid | CompanionWageMissed
+    | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged
     | CombatStarted | CombatantHpChanged | CombatEnded | WorldTicked | JournalWritten | ServiceReserved
     | StockTaken | TradeRemembered | MemoryNoted | ConditionsChanged | RestTaken | ServiceUsed | CompanionOrdered
     | DialogueExchanged | HeroNameHeard | KnowledgeShared | QuestOffered | CombatAdvanced | CompanionHpChanged | LevelReached

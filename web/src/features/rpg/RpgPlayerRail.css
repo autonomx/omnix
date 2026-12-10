@@ -251,6 +251,15 @@
     font-size: 0.75rem;
   }
 
+  .rpg-party-bond {
+    font-size: 0.75rem;
+    font-style: italic;
+  }
+
+  .rpg-party-offer {
+    flex-basis: 100%;
+  }
+
   .rpg-party-line strong {
     color: var(--fg-slate-970-2);
     font-weight: 600;

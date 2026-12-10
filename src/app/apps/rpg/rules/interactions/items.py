@@ -153,6 +153,12 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
     relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))
     trust = int(relation.get("trust") or relation.get("score") or 0)
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust))
+    from app.apps.rpg.rules import routines
+
+    if recipient_id in routines.companions(simulation):  # a member's bond: a gift that suits them (party.md, 2)
+        from app.apps.rpg.rules.party.deeds import member_gift
+
+        warmed = member_gift(simulation, recipient_id, item)
     changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity, to_npc=recipient_id)]
     if warmed:
         changes.append(RegardChanged(npc_id=recipient_id, name=person, delta=warmed, reason=f"gift:{_id(item)}"))

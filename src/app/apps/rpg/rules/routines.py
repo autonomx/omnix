@@ -60,8 +60,11 @@ def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
 
 
 def companions(simulation: Mapping[str, Any]) -> list[str]:
-    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
-    return [npc for npc in (_s(_d(companion).get("npc_id")) for companion in _l(party.get("companions"))) if npc]
+    """The members travelling with the hero (``rules/party/members.active_members``): a member told to wait stays
+    where they were left (party.md, 3)."""
+    from app.apps.rpg.rules.party.members import active_members
+
+    return [npc for npc in (_s(row.get("npc_id")) for row in active_members(simulation)) if npc]
 
 
 def visited(simulation: Mapping[str, Any]) -> list[str]:

@@ -12604,6 +12604,58 @@
         "title": "CompanionAttentionDecision",
         "type": "object"
       },
+      "CompanionFlagged": {
+        "additionalProperties": false,
+        "description": "A member's bond flags (party.md, 2): ``warned_at``, the turn they warned the hero (set; ``unwarned`` clears it,\nback at ease); ``offer_made``, a hireling's offer to stay without pay (made, or withdrawn below friend). A field\nleft at None stays as it was.",
+        "properties": {
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "offer_made": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Made"
+          },
+          "type": {
+            "const": "companion_flagged",
+            "default": "companion_flagged",
+            "title": "Type",
+            "type": "string"
+          },
+          "unwarned": {
+            "default": false,
+            "title": "Unwarned",
+            "type": "boolean"
+          },
+          "warned_at": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warned At"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "unwarned"
+        ],
+        "title": "CompanionFlagged",
+        "type": "object"
+      },
       "CompanionHpChanged": {
         "additionalProperties": false,
         "description": "A companion's health, as a fight leaves it.",
@@ -12703,6 +12755,39 @@
           "limit"
         ],
         "title": "CompanionJoined",
+        "type": "object"
+      },
+      "CompanionKindChanged": {
+        "additionalProperties": false,
+        "description": "A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted).",
+        "properties": {
+          "kind": {
+            "default": "companion",
+            "enum": [
+              "companion",
+              "hireling"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "companion_kind_changed",
+            "default": "companion_kind_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "kind"
+        ],
+        "title": "CompanionKindChanged",
         "type": "object"
       },
       "CompanionLeft": {
@@ -50485,11 +50570,21 @@
       },
       "RegardChanged": {
         "additionalProperties": false,
-        "description": "How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100.",
+        "description": "How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed\nthey saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the\nrelation row, for the party tab to say why.",
         "properties": {
+          "deed": {
+            "default": "",
+            "title": "Deed",
+            "type": "string"
+          },
           "delta": {
             "title": "Delta",
             "type": "integer"
+          },
+          "leaning": {
+            "default": "",
+            "title": "Leaning",
+            "type": "string"
           },
           "name": {
             "default": "",
@@ -50518,7 +50613,9 @@
           "delta",
           "type",
           "name",
-          "reason"
+          "reason",
+          "deed",
+          "leaning"
         ],
         "title": "RegardChanged",
         "type": "object"
@@ -79841,8 +79938,10 @@
                   "combat_ended": "#/components/schemas/CombatEnded",
                   "combat_started": "#/components/schemas/CombatStarted",
                   "combatant_hp_changed": "#/components/schemas/CombatantHpChanged",
+                  "companion_flagged": "#/components/schemas/CompanionFlagged",
                   "companion_hp_changed": "#/components/schemas/CompanionHpChanged",
                   "companion_joined": "#/components/schemas/CompanionJoined",
+                  "companion_kind_changed": "#/components/schemas/CompanionKindChanged",
                   "companion_left": "#/components/schemas/CompanionLeft",
                   "companion_ordered": "#/components/schemas/CompanionOrdered",
                   "companion_paid": "#/components/schemas/CompanionPaid",
@@ -80029,6 +80128,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/CompanionWageMissed"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionFlagged"
+                },
+                {
+                  "$ref": "#/components/schemas/CompanionKindChanged"
                 },
                 {
                   "$ref": "#/components/schemas/CombatStarted"

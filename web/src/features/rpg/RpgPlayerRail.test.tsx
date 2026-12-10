@@ -64,6 +64,20 @@ describe('RpgPlayerRail', () => {
     expect(screen.getAllByText(/Hireling/)).toHaveLength(1);
   });
 
+  it("shows a member's bond in words and a hireling's offer to stay unpaid, taken up by the join line (party.md, 2)", () => {
+    const onSelectCommand = vi.fn();
+    const members = [
+      { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day', bond: 'Friend', offer: true },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, bond: 'Strained' },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onSelectCommand={onSelectCommand} partyMembers={members} />);
+    expect(screen.getByText('Friend')).toBeInTheDocument();
+    expect(screen.getByText('Strained')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /unpaid/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Dov Hale on, unpaid' }));
+    expect(onSelectCommand).toHaveBeenCalledWith('I ask Dov Hale to join my party.');
+  });
+
   it('opens a goal in place to show the quest whole, then the quest log from it; no party card without a party', () => {
     const onOpenQuests = vi.fn();
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenQuests={onOpenQuests} partyMembers={[]} />);

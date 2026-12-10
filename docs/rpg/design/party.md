@@ -887,7 +887,14 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    the party settings (step 3).
 2. **Bond:** the active/all accessor and its readers, `profile_extension` and leanings (writer and authoring), members
    as witnesses, deeds, tiers, the trust history, the cap and warning, reactions in the narration and the line,
-   members' quotes limited, `breaking_deed`. Finishing a beaten person (Q-182).
+   members' quotes limited, `breaking_deed`. Finishing a beaten person (Q-182). **Part one built** (version 32):
+   `foundation/state/bond.py` (the tiers), `rules/party/members.active_members` (read by `routines.companions`) and
+   `bond`, `rules/party/deeds.py` (the deed table, `party_deeds` after `people_memory.witnessed`, which now notes the
+   members' `saw_attack` and `deed` memories), `RegardChanged` with `deed` and `leaning` and the relation row's
+   history, `CompanionFlagged` and `CompanionKindChanged` (the offer taken up by asking the hireling to join, from the
+   party card), the `joined` move, −3 for an unpaid day, no trust for persuading a member, a member's gift by their
+   interests, and `leanings` on profiles (the profile writer, version 3). A seen attack on someone shielded closes
+   asking for 30 days. Not yet: `profile_extension`, reactions as the member's own line and the claim check, Q-182.
 3. **On the road:** wait here and waiting members, the party size setting and a launch's extra members waiting, scout, help on checks, guard with a target, one-turn fight targets,
    needs as survival's bodies, real health, wounded and healing at rest, unconscious when down. Watch and camp encounters (Q-184).
 4. **Growth:** levels, companion paths, gear, Let them choose. Balance simulation.

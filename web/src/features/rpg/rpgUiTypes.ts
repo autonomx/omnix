@@ -69,6 +69,10 @@ export interface RpgPartyMemberPreview {
   percent: number;
   /** A hireling's wage ("3 silver a day", party.md, 1); none for a companion. */
   wage?: string;
+  /** Their bond with the hero in words ("Friend"), never the number (party.md, 2). */
+  bond?: string;
+  /** A hireling's offer to stay without pay, waiting for the hero's word (party.md, 2). */
+  offer?: boolean;
 }
 
 export interface RpgQuestPreview {
@@ -227,6 +231,8 @@ export interface RpgNpcRelationshipPreview {
   name: string;
   stance: string;
   score: number;
+  /** A party member: the stance is their bond's tier, and the number is not shown (party.md, 2). */
+  member?: boolean;
 }
 
 export interface RpgJobCardPreview {

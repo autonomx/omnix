@@ -465,7 +465,8 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const role = firstString(record.role, record.class, record.archetype, record.type) ?? 'Companion';
     const hp = readMetric([record, recordValue(record.stats), recordValue(record.resources)], ['hp', 'health'], ['max_hp', 'max_health', 'health_max']);
     const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}) };
+    const bond = firstString(record.bond);
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(record.offer === true ? { offer: true } : {}) };
   });
 }
 
@@ -676,7 +677,7 @@ function buildNpcRelationships(session: RpgSession | undefined): RpgNpcRelations
     const name = firstString(record.name, record.npc, record.character, record.id, record.label) ?? `NPC ${index + 1}`;
     const score = relationshipScore(firstNumber(record.score, record.affinity, record.trust, record.value, record.relationship, record.standing_score));
     const stance = firstString(record.stance, record.status, record.relationship_label, record.label) ?? stanceForScore(score);
-    return { name, stance, score };
+    return { name, stance, score, ...(record.member === true ? { member: true } : {}) };
   });
 }
 

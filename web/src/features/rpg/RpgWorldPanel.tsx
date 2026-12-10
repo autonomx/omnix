@@ -85,8 +85,12 @@ export function RpgWorldPanel({ here, npcRelationships, onSelectCommand, partyMe
                     <span className="rpg-avatar rpg-avatar-small" aria-hidden="true">{npc.name[0]}</span>
                     <strong>{npc.name}</strong>
                     <small>{npc.stance}</small>
-                    <span className="rpg-party-health"><span style={{ width: `${npc.score}%` }} /></span>
-                    <small>{npc.score}</small>
+                    {npc.member ? null : (
+                      <>
+                        <span className="rpg-party-health"><span style={{ width: `${npc.score}%` }} /></span>
+                        <small>{npc.score}</small>
+                      </>
+                    )}
                   </article>
                 ))
               ) : (

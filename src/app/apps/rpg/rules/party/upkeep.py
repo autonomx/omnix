@@ -2,7 +2,7 @@
 
 Hirelings are paid their wage at each day's start, from the purse, in the order they joined; a day they join on is
 paid already (by the ask's first wage) or given. A wage the purse can't cover is missed: the first is a warning, and
-at the second missed day in a row they leave, ``unpaid``, and go home. Pure: it reads the campaign and returns
+at the second missed day in a row they leave, ``unpaid``, and go home; each missed day costs bond (-3). Pure: it reads the campaign and returns
 changes and the lines to tell.
 """
 from __future__ import annotations
@@ -15,12 +15,14 @@ from app.apps.rpg.foundation.state.changes import (
     CompanionPaid,
     CompanionWageMissed,
     PurseChanged,
+    RegardChanged,
     StateChange,
 )
 from app.apps.rpg.rules.party.members import all_members
 
 WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
 UNPAID_LEAVES_AT = 2  # missed days in a row
+UNPAID_BOND = -3  # each day a hireling's wage goes unpaid (party.md, 2)
 
 
 def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
@@ -50,7 +52,8 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                 lines.append(f"You pay {name} their wage of {coins(pay)}.")
                 continue
             missed[npc_id] += 1
-            changes.append(CompanionWageMissed(npc_id=npc_id, day=day))
+            changes += [CompanionWageMissed(npc_id=npc_id, day=day),
+                        RegardChanged(npc_id=npc_id, name=name, delta=UNPAID_BOND, reason="unpaid")]
             if missed[npc_id] >= UNPAID_LEAVES_AT:
                 changes.append(CompanionLeft(npc_id=npc_id, reason="unpaid", home_id=home(simulation, npc_id)))
                 lines.append(f"{name} leaves your party: their wage has gone unpaid.")
@@ -61,4 +64,4 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
     return changes, lines
 
 
-__all__ = ["UNPAID_LEAVES_AT", "WAGE_REASON", "party_upkeep"]
+__all__ = ["UNPAID_BOND", "UNPAID_LEAVES_AT", "WAGE_REASON", "party_upkeep"]

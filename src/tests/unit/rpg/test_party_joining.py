@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state.changes import (
     PurseChanged,
     QuestStatusChanged,
     QuestStepCompleted,
+    RegardChanged,
 )
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.dialogue import asks, disposition
@@ -232,11 +233,12 @@ def test_a_three_day_journey_pays_a_hirelings_wage_three_times() -> None:
 def test_an_unpaid_day_warns_and_the_next_they_leave_and_go_home() -> None:
     simulation = _simulation(silver=0, members=[_member(GUIDE, kind="hireling", wage=30, joined_at=600)])
     changes, lines = party_upkeep(simulation, before=600, after=600 + DAY)
-    assert changes == [CompanionWageMissed(npc_id=GUIDE, day=1)] and "warns you" in lines[0]
+    unpaid = RegardChanged(npc_id=GUIDE, name=GUIDE, delta=-3, reason="unpaid")  # each day unpaid costs bond (2)
+    assert changes == [CompanionWageMissed(npc_id=GUIDE, day=1), unpaid] and "warns you" in lines[0]
     warned = _applied(simulation, changes)
     assert warned["player_state"]["party_state"]["companions"][0]["unpaid_days"] == 1
     changes, lines = party_upkeep(warned, before=600 + DAY, after=600 + 2 * DAY)
-    assert changes == [CompanionWageMissed(npc_id=GUIDE, day=2),
+    assert changes == [CompanionWageMissed(npc_id=GUIDE, day=2), unpaid,
                        CompanionLeft(npc_id=GUIDE, reason="unpaid", home_id="loc:square")]
     assert "leaves your party" in lines[0]
     # A day paid in between clears the count.
@@ -255,7 +257,10 @@ def test_a_way_that_joins_someone_brings_a_story_recruit_who_leaves_when_the_que
     assert "joins" in marks_problem(steps[0], 0, [{"location": "loc:mill"}], people=set(), items=set())
     done = QuestStepCompleted(quest_id=QUEST, stage=1, step_id="free", branch=0)
     changes, _ = joining.join_consequences(simulation, [done])
-    assert [(change.npc_id, change.kind, change.joined_for) for change in changes] == [(INES, "companion", QUEST)]
+    assert [(change.npc_id, change.kind, change.joined_for) for change in changes
+            if isinstance(change, CompanionJoined)] == [(INES, "companion", QUEST)]
+    # a story recruit's join adds +3 to their trust, once (party.md, 2)
+    assert [(change.delta, change.reason) for change in changes if isinstance(change, RegardChanged)] == [(3, "joined")]
     joined = _applied(simulation, changes)
     ended = QuestStatusChanged(quest_id=QUEST, status="completed")
     changes, lines = joining.join_consequences(joined, [ended])

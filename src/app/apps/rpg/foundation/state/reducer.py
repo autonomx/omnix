@@ -16,11 +16,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
 
+from .bond import HISTORY_KEPT, tier
 from .changes import (
     CombatantHpChanged,
     CombatStarted,
     CombatEnded,
+    CompanionFlagged,
     CompanionJoined,
+    CompanionKindChanged,
     CompanionLeft,
     CompanionPaid,
     CompanionWageMissed,
@@ -565,8 +568,17 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         kept = writer.get(("simulation_state", "relationship_state", change.npc_id))
         kept = dict(kept) if isinstance(kept, dict) else {}
         trust = max(-100, min(100, int(kept.get("trust") or kept.get("score") or 0) + change.delta))
-        writer.set(("simulation_state", "relationship_state", change.npc_id), {**kept, "trust": trust})
-        _show_regard(writer, change.name or change.npc_id, trust)
+        # The last moves, newest last, for the party tab to say why (party.md, 2): the relation row's own.
+        moved = {"delta": change.delta, "reason": change.reason, "deed": change.deed, "leaning": change.leaning,
+                 "tick": int(writer.get(("simulation_state", "tick")) or 0)}
+        history = [row for row in kept.get("history") or () if isinstance(row, dict)]
+        writer.set(("simulation_state", "relationship_state", change.npc_id),
+                   {**kept, "trust": trust, "history": [*history, moved][-HISTORY_KEPT:]})
+        member = any(isinstance(row, dict) and row.get("npc_id") == change.npc_id
+                     for row in writer.get(_PLAYER + ("party_state", "companions")) or ())
+        _show_regard(writer, change.name or change.npc_id, trust, member=member)
+        if member:
+            _show_party(writer)  # a member's tier, as the card words it
     elif isinstance(change, WhereaboutsChanged):
         for person in change.people:  # the npcs section's index: where each is, doing what
             kept = writer.get(("simulation_state", "npc_index", person.npc_id))
@@ -808,14 +820,19 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         companions.append({"npc_id": change.npc_id, "name": change.name, "role": change.role, "hp": 100,
                            "max_hp": 100, "status": "active", "follow_mode": "following_player",
                            "kind": change.kind, "wage": change.wage if change.kind == "hireling" else 0,
-                           "joined_for": change.joined_for, "joined_at": change.joined_at})
+                           "joined_for": change.joined_for, "joined_at": change.joined_at,
+                           "warned_at": 0, "offer_made": False})
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions, "max_size": party.get("max_size", 3)})
         _show_party(writer)
     elif isinstance(change, CompanionLeft):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        gone = next((dict(row) for row in party.get("companions") or () if row.get("npc_id") == change.npc_id), {})
         companions = [dict(row) for row in party.get("companions") or () if row.get("npc_id") != change.npc_id]
         writer.set(_PLAYER + ("party_state",), {**party, "companions": companions})
         _show_party(writer)
+        kept = writer.get(("simulation_state", "relationship_state", change.npc_id))
+        if gone and isinstance(kept, dict):  # no longer a member: their standing as anyone's, with its number
+            _show_regard(writer, str(gone.get("name") or change.npc_id), int(kept.get("trust") or kept.get("score") or 0))
     elif isinstance(change, (CompanionPaid, CompanionWageMissed)):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -826,6 +843,21 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
                                 "unpaid_days": 0 if paid else int(row.get("unpaid_days") or 0) + 1}
                                if row.get("npc_id") == change.npc_id else row for row in companions]
         writer.set(_PLAYER + ("party_state",), party)
+    elif isinstance(change, (CompanionFlagged, CompanionKindChanged)):
+        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+        companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
+        if not any(row.get("npc_id") == change.npc_id for row in companions):
+            raise ChangeRejected(f"{change.npc_id} is not in the party")
+        if isinstance(change, CompanionKindChanged):
+            flags: dict[str, Any] = {"kind": change.kind, "offer_made": False,
+                                     **({"wage": 0} if change.kind == "companion" else {})}
+        else:
+            flags = {**({"warned_at": change.warned_at} if change.warned_at is not None else {}),
+                     **({"warned_at": 0} if change.unwarned else {}),
+                     **({"offer_made": change.offer_made} if change.offer_made is not None else {})}
+        party["companions"] = [{**row, **flags} if row.get("npc_id") == change.npc_id else row for row in companions]
+        writer.set(_PLAYER + ("party_state",), party)
+        _show_party(writer)
     elif isinstance(change, CompanionOrdered):
         party = dict(writer.get(_PLAYER + ("party_state",)) or {})
         companions = [dict(row) for row in party.get("companions") or () if isinstance(row, dict)]
@@ -1572,21 +1604,32 @@ def _show_party(writer: _Writer) -> None:
     if not isinstance(writer.get(("state",)), dict):
         return
     companions = [row for row in writer.get(_PLAYER + ("party_state", "companions")) or () if isinstance(row, dict)]
+    relations = writer.get(("simulation_state", "relationship_state"))
+    relations = relations if isinstance(relations, dict) else {}
+
+    def trust(npc_id: str) -> int:
+        row = relations.get(npc_id)
+        return int((row.get("trust") or row.get("score") or 0) if isinstance(row, dict) else 0)
+
+    # A member's bond in words, never the number (party.md, 2, Q-164), and a hireling's offer to stay unpaid.
     writer.set(("state", "party"), [
         {"npc_id": str(row.get("npc_id") or ""), "name": str(row.get("name") or row.get("npc_id") or ""),
          "class": str(row.get("role") or "companion"), "role": str(row.get("role") or "companion"),
          "hp": row.get("hp"), "max_hp": row.get("max_hp"), "kind": str(row.get("kind") or "companion"),
-         "wage": int(row.get("wage") or 0)} for row in companions])
+         "wage": int(row.get("wage") or 0), "bond": tier(trust(str(row.get("npc_id") or ""))),
+         "offer": row.get("offer_made") is True} for row in companions])
 
 
-def _show_regard(writer: _Writer, name: str, trust: int) -> None:
-    """The play screen's relationships list: the person's standing with the hero, as the sheet words it."""
+def _show_regard(writer: _Writer, name: str, trust: int, *, member: bool = False) -> None:
+    """The play screen's relationships list: the person's standing with the hero, as the sheet words it; a member's
+    by their bond's tier, with the number hidden (party.md, 2)."""
     rows = writer.get(("state", "relationships"))
     if not isinstance(writer.get(("state",)), dict):
         return
     rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
     stance = "Friendly" if trust >= 50 else "Hostile" if trust <= -50 else "Wary" if trust < 0 else "Neutral"
-    entry = {"name": name, "stance": stance, "score": trust}
+    entry = ({"name": name, "stance": tier(trust).capitalize(), "member": True} if member
+             else {"name": name, "stance": stance, "score": trust})
     rows = [entry if row.get("name") == name else row for row in rows]
     writer.set(("state", "relationships"), rows if entry in rows else [*rows, entry])
 

@@ -141,6 +141,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
                 "deceive": (f"{name} believes you completely.", f"{name} believes you.",
                             f"{name} believes you, for now.", f"{name} sees through the lie.")}[kind]
         line = said[("strong", "success", "cost", "failure").index(band)]
+        if kind == "persuade" and delta > 0 and target_id in routines.companions(simulation):
+            delta = 0  # a member gives anyway (Q-138): persuading them is no way to bond (party.md, 2)
         return ([regard(target_id, delta, f"{kind}:{band}")] if delta else []), [line], 0
     if kind in {"persuade", "intimidate", "deceive"}:  # a creature that speaks, talked to (encounters.md)
         return [], [f"The {name} gives way." if won else f"The {name} is not swayed."], 0

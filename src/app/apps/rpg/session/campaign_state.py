@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 31
+CURRENT_SCHEMA_VERSION = 32
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -508,6 +508,14 @@ def _to_v31_party_joining(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_party_joining(document)
 
 
+def _to_v32_party_bond(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 32 (docs/rpg/design/party.md, step 2): a member's bond flags (no warning, no offer) and each relation
+    row's trust history, empty (``upgrades/party_bond.py``)."""
+    from app.apps.rpg.session.upgrades.party_bond import upgrade_party_bond
+
+    return upgrade_party_bond(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -538,6 +546,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (29, _to_v29_real_people),
     (30, _to_v30_scene_prose),
     (31, _to_v31_party_joining),
+    (32, _to_v32_party_bond),
 )
 
 
