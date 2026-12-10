@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, replace
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from .authority import BeatKind
 from .claims import infer_claims, validate_claims
@@ -175,6 +175,7 @@ class NarrativeValidator:
             valid_speakers.add(request.target_actor_id)
         seen_beats: set[str] = set()
         seen_text: set[str] = set()
+        quote_speakers = {ref for record in evidence for ref in record.entity_refs}
 
         for block in blocks:
             beat = expected.get(block.beat_id)
@@ -190,6 +191,12 @@ class NarrativeValidator:
                 issues.append(ValidationIssue("speaker_changed", "Block changed the approved speaker.", block.block_id))
             if block.kind is BeatKind.DIALOGUE and (not block.speaker_id or block.speaker_id not in valid_speakers):
                 issues.append(ValidationIssue("invalid_speaker", "Dialogue speaker is not present or permitted.", block.block_id))
+            # A quote the writer marked inside a block is said by someone this turn's evidence places here
+            # (scene-prose.md, 2): never anyone else.
+            quoted = {str(quote.get("speaker_id") or "") for quote in block.metadata.get("quotes") or ()
+                      if isinstance(quote, Mapping)}
+            if quoted - valid_speakers - quote_speakers:
+                issues.append(ValidationIssue("invalid_quote_speaker", "A quote is marked to someone not in the scene.", block.block_id))
             unknown_evidence = set(block.evidence_refs).difference(evidence_ids)
             if unknown_evidence:
                 issues.append(ValidationIssue("unknown_evidence", f"Unknown evidence references: {sorted(unknown_evidence)}", block.block_id))

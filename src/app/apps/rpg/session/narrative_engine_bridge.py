@@ -500,14 +500,12 @@ def _adopt_compact_provider_dialogue(
     turn_id = clean_text(result.get("interaction_id")) or clean_text(result.get("turn_id")) or "turn:0"
     request_id = f"dialogue:{session_id}:{turn_id}"
     block_id = f"{request_id}:provider-line"
-    # What the speaker does as they answer, the narrator's, before their words (storytelling.md, 1).
-    action = clean_text(visible.get("narration"))
-    action_id = f"{request_id}:speaker-action"
-    action_blocks = (
-        NarrativeBlock(block_id=action_id, beat_id=f"{request_id}:speaker-action", sequence=0, kind=BeatKind.ACTION,
-                       purpose=BeatPurpose.PHYSICAL_REACTION, speaker_id=None, text=action,
-                       metadata={"source": "compact_grounded_dialogue_v1"}),
-    ) if action else ()
+    # Their answer is one scene, every quote in it theirs (scene-prose.md, 2): one block of kind dialogue, its quotes
+    # and words in its metadata. An answer written before scenes (an older result) is its words, quoted.
+    from app.apps.rpg.narration.narrative_engine.projections import scene_metadata, scene_visible_response
+    from app.apps.rpg.session.turn.dialogue import quoted_scene
+
+    scene = str(visible.get("scene") or "").strip() or quoted_scene(line)
     response = CanonicalNarrativeResponse(
         response_id=f"narrative:{session_id}:{turn_id}:1",
         request_id=request_id,
@@ -515,16 +513,15 @@ def _adopt_compact_provider_dialogue(
         campaign_id=session_id,
         revision=1,
         blocks=(
-            *action_blocks,
             NarrativeBlock(
                 block_id=block_id,
                 beat_id=f"{request_id}:direct-answer",
-                sequence=len(action_blocks),
+                sequence=0,
                 kind=BeatKind.DIALOGUE,
                 purpose=BeatPurpose.DIRECT_ANSWER,
                 speaker_id=speaker_id,
-                text=line,
-                metadata={"source": "compact_grounded_dialogue_v1"},
+                text=scene,
+                metadata=scene_metadata(scene, speaker_id, line),
             ),
         ),
         evidence_used=(),
@@ -534,7 +531,7 @@ def _adopt_compact_provider_dialogue(
         ),
         generation=GenerationMetadata(
             source="compact_dialogue_provider",
-            beat_count=1 + len(action_blocks),
+            beat_count=1,
             metadata={
                 "provider_visible_response_adopted": True,
                 "deterministic_fallback_used": False,
@@ -542,39 +539,20 @@ def _adopt_compact_provider_dialogue(
         ),
         delivery=DeliveryMetadata(
             mode=DeliveryMode.BLOCKING,
-            delivered_block_ids=(*(action_id for _ in action_blocks), block_id),
+            delivered_block_ids=(block_id,),
         ),
         metadata={"llm_prose_required": True},
     ).with_content_hash()
     projection = legacy_response_projection(response)
     projected_visible = _mapping(projection.get("visible_response"))
-    # The action is the response's narration, shown before the messages; the messages are the words and after.
-    messages = [
-        {
-            "kind": "npc_dialogue",
-            "speaker": speaker,
-            "speaker_id": speaker_id,
-            "text": line,
-            "block_id": block_id,
-            "sequence": len(action_blocks),
-        },
-    ]
-    # What the exchange led to, the game's own words: said after the line, by the narrator.
+    # The scene is the response's narration, its words a message shown inside it; what the exchange led to, the
+    # game's own words, is said after it by the narrator.
     aftermath = clean_text(visible.get("aftermath"))
-    if aftermath:
-        messages.append({"kind": "narration", "speaker": "Omnix (Narrator)", "text": aftermath,
-                         "block_id": f"{request_id}:aftermath", "sequence": len(action_blocks) + 1})
-    projected_visible.update(
-        {
-            "messages": messages,
-            "narration": clean_text(visible.get("narration")),
-            "plain_text": (
-                f"{clean_text(visible.get('narration'))}\n\n" if clean_text(visible.get("narration")) else ""
-            )
-            + f'{speaker}: "{line}"'
-            + (f"\n\n{aftermath}" if aftermath else ""),
-        }
-    )
+    shown = scene_visible_response(clean_text(projected_visible.get("narration")),
+                                   {"speaker": speaker, "speaker_id": speaker_id, "line": line}, aftermath)
+    messages = [{**message, "block_id": block_id if message["kind"] == "npc_dialogue" else f"{request_id}:aftermath",
+                 "sequence": 0 if message["kind"] == "npc_dialogue" else 1} for message in shown["messages"]]
+    projected_visible.update({"messages": messages, "plain_text": shown["plain_text"]})
     result.update(projection)
     result["visible_response"] = projected_visible
     result["npc"] = {
@@ -583,8 +561,8 @@ def _adopt_compact_provider_dialogue(
         "line": line,
     }
     result["summary"] = projected_visible["plain_text"]
-    result["narration"] = clean_text(visible.get("narration"))
-    result["final_narration"] = clean_text(visible.get("narration"))
+    result["narration"] = clean_text(projected_visible.get("narration"))
+    result["final_narration"] = clean_text(projected_visible.get("narration"))
     result["canonical_visible_response"] = dict(projected_visible)
     result["canonical_narrative_response"] = response.as_dict()
     result["canonical_narrative_source"] = "compact_grounded_dialogue_v1"
@@ -603,8 +581,8 @@ def _adopt_compact_provider_dialogue(
                 "visible_response": dict(projected_visible),
                 "npc": dict(result["npc"]),
                 "summary": projected_visible["plain_text"],
-                "narration": clean_text(visible.get("narration")),
-                "final_narration": clean_text(visible.get("narration")),
+                "narration": clean_text(projected_visible.get("narration")),
+                "final_narration": clean_text(projected_visible.get("narration")),
                 "canonical_visible_response": dict(projected_visible),
                 "canonical_narrative_response": response.as_dict(),
                 "canonical_narrative_source": "compact_grounded_dialogue_v1",

@@ -134,17 +134,35 @@ def _bounded_visible_response(visible: dict[str, Any]) -> dict[str, Any]:
                     "speaker_id": stripped_text(item.get("speaker_id")),
                     "speaker": stripped_text(item.get("speaker")),
                     "text": _clip(item.get("text"), 2_000),
+                    # Their words told inside the scene (scene-prose.md, 2; document version 30).
+                    "in_scene": True if item.get("in_scene") is True else None,
                 }
             )
         )
+    narration = _clip(visible.get("narration"), 2_000)
     return _drop_empty(
         {
             "format_version": stripped_text(visible.get("format_version")),
-            "narration": _clip(visible.get("narration"), 2_000),
+            "narration": narration,
             "messages": messages,
             "plain_text": _clip(visible.get("plain_text"), 4_000),
+            # Where the narration's quotes are and whose, so a reloaded turn still shows them (version 30).
+            "voices": _quote_spans(visible, len(narration)),
         }
     )
+
+
+def _quote_spans(visible: dict[str, Any], length: int) -> dict[str, Any]:
+    raw = visible.get("voices")
+    spans = raw.get("narration") if isinstance(raw, dict) else None
+    kept = [
+        {"speaker_id": stripped_text(span.get("speaker_id")), "start": span["start"], "end": span["end"]}
+        for span in (spans if isinstance(spans, list) else [])
+        if isinstance(span, dict) and stripped_text(span.get("speaker_id"))
+        and isinstance(span.get("start"), int) and isinstance(span.get("end"), int)
+        and 0 <= span["start"] < span["end"] <= length
+    ]
+    return {"narration": kept} if kept else {}
 
 
 def _speaker_field(visible: dict[str, Any], key: str) -> str:

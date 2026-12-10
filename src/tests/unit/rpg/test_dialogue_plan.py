@@ -133,7 +133,7 @@ def test_an_answer_that_leaves_out_the_wares_is_asked_for_again_and_never_patche
     resolved = answered(_session(), ORIK, "What do you sell?")
     assert asked == ["", "wares"]
     assert resolved.written_by_model and resolved.line == "A room is 3 silver, and stew 5 copper."
-    assert resolved.action == "Orik nods at the board."
+    assert resolved.scene == 'Orik nods at the board. "A room is 3 silver, and stew 5 copper."'
     assert resolved.changes[-1].npc_line == resolved.line
     # Asked again, it still names none: the second answer stands as written; the wares card lists the prices.
     write, asked = _writer('"Sit down, you look half starved."', '"Eat first, then we talk coin."')

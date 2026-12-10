@@ -328,15 +328,22 @@ def run_planned_turn(
         resolved["response_mode"] = result["response_mode"] = "dialogue"
         resolved["target_id"] = speech["speaker_id"]
         result["npc"] = {"speaker": speech["speaker"], "speaker_id": speech["speaker_id"], "line": speech["line"]}
+        aftermath = " ".join([*seen, *_story(quest_lines)])
         result["first_call_semantic_advisory"] = {
             "source": "compact_grounded_dialogue_v1",
             "target_id": speech["speaker_id"],
             # What the exchange led to (a quest's step done, who came and went) is said after the line.
-            # What they do as they answer is the narrator's; their words are theirs (storytelling.md, 1).
-            "visible_response": {"narration": str(speech.get("action") or ""), "npc": dict(result["npc"]),
-                                 "aftermath": " ".join([*seen, *_story(quest_lines)])},
+            # Their answer is one scene, every quote in it theirs (scene-prose.md, 2).
+            "visible_response": {"scene": str(speech.get("scene") or ""), "npc": dict(result["npc"]),
+                                 "aftermath": aftermath},
             "first_call_grounding_diagnostics": {"provider_called": True, "source": "rpg_turn_pipeline_dialogue_v1"},
         }
+        # What the turn shows, as the interaction event stores it at the commit (before the line is adopted as the
+        # canonical response): the scene, its quotes and their words.
+        from app.apps.rpg.narration.narrative_engine.projections import scene_visible_response
+
+        result["canonical_visible_response"] = scene_visible_response(
+            str(speech.get("scene") or ""), dict(result["npc"]), aftermath)
     if not resolution.told:
         # The game asks, or says why not; no model writes it (the narrative engine adopts it as the turn's prose).
         from app.apps.rpg.narration.narrative_engine import BeatKind, BeatPurpose

@@ -67,9 +67,9 @@ def test_what_repeats_a_secret_is_left_out_of_what_the_writer_is_told() -> None:
 
 
 @pytest.mark.parametrize(("style", "max_tokens", "length"), [
-    (None, 300, "one or two sentences of what they do"),  # no setting named: Vivid
-    ("brief", 200, "one short sentence of what they do"),
-    ("immersive", 500, "two to four sentences of what they do"),
+    (None, 300, "one to three sentences of speech (under 70 words), with what they do before"),  # no setting named: Vivid
+    ("brief", 200, "one or two short sentences of speech (under 35 words) with a short gesture"),
+    ("immersive", 500, "two to five sentences of speech (under 130 words), with what they do"),
 ])
 def test_the_streamed_line_has_the_lines_own_limits(monkeypatch, style, max_tokens, length) -> None:
     """The line's budget and the length it is asked for follow the player's Narration setting (storytelling.md, 2)."""

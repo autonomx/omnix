@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 29
+CURRENT_SCHEMA_VERSION = 30
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -491,6 +491,14 @@ def _to_v29_real_people(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v30_scene_prose(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 30 (docs/rpg/design/scene-prose.md, Q-149): a turn may now hold a person's answer as one scene, its
+    quotes' places (``visible_response.voices``), its words as a message shown inside it (``in_scene``) and its
+    canonical block's ``scene``, ``quotes`` and ``words``. Nothing older changes: a turn told before keeps its
+    narrator action and its spoken line apart, and every reader takes both."""
+    return document
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -519,6 +527,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (27, _to_v27_arc),
     (28, _to_v28_hero_name),
     (29, _to_v29_real_people),
+    (30, _to_v30_scene_prose),
 )
 
 

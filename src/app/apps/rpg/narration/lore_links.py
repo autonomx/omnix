@@ -33,7 +33,10 @@ _TITLES = frozenset({"captain", "lady", "lord", "master", "mistress", "sister", 
                      "the", "of"})
 _MARKS: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("RPG_LORE_MARKS", default=())
 # A quote inside narration, marked with its speaker (EV-13): ``<<speaker id|the quote>>``, spoken in their voice.
-QUOTE = re.compile(r"<<([^<>|]{1,200})\|([^<>]{1,600})>>")
+# Its quote holds a person's longest line (``turn/dialogue.MAX_LINE``, 800) with its quotation marks.
+QUOTE = re.compile(r"<<([^<>|]{1,200})\|([^<>]{1,802})>>")
+# A double-quoted part of a person's answer, quotation marks included: every one is theirs (scene-prose.md, 2).
+_SPOKEN = re.compile('["“][^"“”]+["”]')
 _OPEN_QUOTE = re.compile(r"<<[^>]*$")
 _QUOTES: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("RPG_QUOTE_MARKS", default=())
 
@@ -94,6 +97,14 @@ def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str,
         found.append({"speaker_id": speaker, "start": start, "end": start + len(quote)})
         at = start + len(quote)
     return found
+
+
+def spoken_spans(scene: str, speaker_id: str) -> list[dict[str, Any]]:
+    """Where each quoted part of a person's answer is in ``scene``, all theirs (scene-prose.md, 2): the code's
+    marking, never the model's. Python string indices (code points), as ``voices`` counts them."""
+    if not speaker_id:
+        return []
+    return [{"speaker_id": speaker_id, "start": match.start(), "end": match.end()} for match in _SPOKEN.finditer(scene)]
 
 
 def _names(row: Mapping[str, Any], family: str = "") -> list[str]:
@@ -176,8 +187,13 @@ def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None) -
     if not isinstance(document, Mapping):
         return dict(visible)
     simulation = _d(_sections.simulation_state_of(document))
+    # Spans the turn already holds (a person's answer, marked by the code; scene-prose.md, 2) are kept, and the
+    # narrator's marked quotes are added to them.
+    held = [dict(span) for span in _l(_d(visible.get("voices")).get("narration")) if isinstance(span, Mapping)]
+    found = voices(_s(visible.get("narration")), simulation, taken_quotes())
+    merged = {(span.get("start"), span.get("end")): span for span in [*held, *found]}
     return {**dict(visible), "links": visible_links(visible, simulation, taken()),
-            "voices": {"narration": voices(_s(visible.get("narration")), simulation, taken_quotes())}}
+            "voices": {"narration": sorted(merged.values(), key=lambda span: int(span.get("start") or 0))}}
 
 
 def heard_of_now(links: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[str]:
@@ -282,5 +298,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

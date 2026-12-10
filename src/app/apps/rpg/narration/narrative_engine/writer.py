@@ -204,6 +204,20 @@ def writer_payload(
     return payload
 
 
+def _quote_marks(row: Mapping[str, Any], text: str) -> dict[str, Any]:
+    """The block's marked quotes (``narrative_provider._unmarked``: who speaks each and where), kept as its
+    ``quotes`` for the validator and the projection (scene-prose.md, 2); one outside the text is dropped."""
+    marks = row.get("quote_marks")
+    quotes = [
+        {"speaker_id": clean_text(mark.get("speaker_id")), "start": mark["start"], "end": mark["end"]}
+        for mark in (marks if isinstance(marks, list) else ())
+        if isinstance(mark, Mapping) and clean_text(mark.get("speaker_id"))
+        and isinstance(mark.get("start"), int) and isinstance(mark.get("end"), int)
+        and 0 <= mark["start"] < mark["end"] <= len(text)
+    ]
+    return {"quotes": quotes} if quotes else {}
+
+
 def _mapping(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
@@ -302,6 +316,7 @@ def parse_structured_blocks(
                     "writer_contract": "structured_v3",
                     "evidence_scope": str(beat.metadata.get("evidence_scope") or "player"),
                     "claim_source": "provider" if claims else "pending_inference",
+                    **_quote_marks(row, text),
                 },
             )
         )

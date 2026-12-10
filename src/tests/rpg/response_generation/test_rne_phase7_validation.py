@@ -76,6 +76,25 @@ def test_validator_rejects_unplanned_evidence_and_speaker() -> None:
     assert "unknown_evidence" in codes
 
 
+def test_a_quote_marked_to_someone_not_in_the_scene_fails_validation() -> None:
+    """scene-prose.md, 2: a writer's marked quote is said by someone the turn's evidence places here, never another."""
+    from dataclasses import replace
+
+    request, evidence, plan = _setup()
+    here = sorted({ref for record in evidence for ref in record.entity_refs} | set(request.actor_ids))[0]
+
+    def blocks(speaker: str) -> tuple[NarrativeBlock, ...]:
+        told = [_block_from_beat(beat, "Bran pauses.") for beat in plan.beats]
+        told[0] = replace(told[0], text='He says "Wait."',
+                          metadata={"quotes": [{"speaker_id": speaker, "start": 8, "end": 15}]})
+        return tuple(told)
+
+    codes = {issue.code for issue in NarrativeValidator().validate(request, plan, evidence, blocks(here)).issues}
+    assert "invalid_quote_speaker" not in codes
+    codes = {issue.code for issue in NarrativeValidator().validate(request, plan, evidence, blocks("npc:nobody")).issues}
+    assert "invalid_quote_speaker" in codes
+
+
 def test_mechanical_label_repair_can_be_revalidated() -> None:
     request, evidence, plan = _setup()
 

@@ -142,7 +142,7 @@ def test_the_writers_proposals_are_kept_only_when_the_rules_allow_them(monkeypat
     session = _document()
     resolved = answered(session, ORIK, '"My sister drowned on the road east. Tell me about the road."')
     noted = [change for change in resolved.changes if isinstance(change, MemoryNoted)]
-    assert resolved.line == "The road floods, aye." and "REMEMBERS" not in resolved.action
+    assert resolved.line == "The road floods, aye." and "REMEMBERS" not in resolved.scene
     assert noted == [MemoryNoted(npc_id=ORIK, memory_id="memory:7:npc:orik:said0", day=1, kind="confided",
                                  subject="fact:road", text="The hero said their sister drowned on the road.",
                                  importance=5, keep=50)]

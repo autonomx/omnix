@@ -16,11 +16,17 @@ class RenderedNarrative:
     block_ids: tuple[str, ...]
 
 
+def in_scene(block: NarrativeBlock) -> bool:
+    """A person's answer written as one scene (scene-prose.md, 2): their gestures and their quoted words, told as
+    narration with the quotes theirs, never wrapped in quotation marks as a whole."""
+    return block.kind is BeatKind.DIALOGUE and block.metadata.get("scene") is True
+
+
 def render_block_text(block: NarrativeBlock) -> str:
     text = block.text.strip()
     if not text:
         return ""
-    if block.kind is BeatKind.DIALOGUE and not text.startswith(("\"", "“")):
+    if block.kind is BeatKind.DIALOGUE and not in_scene(block) and not text.startswith(("\"", "“")):
         return f"“{text}”"
     return text
 

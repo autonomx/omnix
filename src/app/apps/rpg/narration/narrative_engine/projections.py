@@ -5,11 +5,75 @@ from typing import Any
 
 from .authority import BeatKind, BeatPurpose
 from .contracts import CanonicalNarrativeResponse, NarrativeBlock, ordered_blocks
-from .renderer import CanonicalNarrativeRenderer, render_block_text
+from .renderer import CanonicalNarrativeRenderer, in_scene, render_block_text
+
+_NARRATION_KINDS = {BeatKind.NARRATION, BeatKind.ACTION, BeatKind.RESULT, BeatKind.STATE_CHANGE}
+SCENE_SOURCE = "compact_grounded_dialogue_v1"
 
 
 def _blocks(response: CanonicalNarrativeResponse) -> tuple[NarrativeBlock, ...]:
     return ordered_blocks(response.blocks)
+
+
+def block_quotes(block: NarrativeBlock) -> list[dict[str, Any]]:
+    """The quotes inside a block's text and who speaks each (scene-prose.md, 2): ``{"speaker_id", "start", "end"}``,
+    Python string indices into ``block.text``. A person's answer in one scene holds its own (all its speaker's); a
+    narrator's block, the writer's marked quotes."""
+    quotes = block.metadata.get("quotes")
+    if not isinstance(quotes, (list, tuple)):
+        return []
+    found: list[dict[str, Any]] = []
+    for quote in quotes:
+        if not isinstance(quote, dict):
+            continue
+        speaker = str(quote.get("speaker_id") or (block.speaker_id if in_scene(block) else "") or "")
+        start, end = quote.get("start"), quote.get("end")
+        if speaker and isinstance(start, int) and isinstance(end, int) and 0 <= start < end <= len(block.text):
+            found.append({"speaker_id": speaker, "start": start, "end": end})
+    return found
+
+
+def scene_metadata(scene: str, speaker_id: str, words: str) -> dict[str, Any]:
+    """A person's answer as one scene, for its canonical block (scene-prose.md, 2): every quoted part theirs."""
+    from app.apps.rpg.narration.lore_links import spoken_spans
+
+    return {"source": SCENE_SOURCE, "scene": True, "quotes": spoken_spans(scene, speaker_id), "words": words}
+
+
+def _told(blocks: tuple[NarrativeBlock, ...]) -> tuple[str, list[dict[str, Any]]]:
+    """The narration the blocks tell (the narrator's and each answer in one scene, in order), and where each quote
+    in it is: each block's spans shifted by the text before it, the joins and the leading space taken out."""
+    told = [block for block in blocks if block.kind in _NARRATION_KINDS or in_scene(block)]
+    parts = [render_block_text(block) for block in told]
+    joined = "\n\n".join(parts)
+    lead = len(joined) - len(joined.lstrip())
+    spans: list[dict[str, Any]] = []
+    at = 0
+    for block, part in zip(told, parts):
+        trimmed = len(block.text) - len(block.text.lstrip())  # render_block_text strips the block's text
+        for quote in block_quotes(block):
+            start, end = quote["start"] - trimmed + at - lead, quote["end"] - trimmed + at - lead
+            if 0 <= start < end and end - at + lead <= len(part):
+                spans.append({**quote, "start": start, "end": end})
+        at += len(part) + 2
+    return joined.strip(), spans
+
+
+def scene_visible_response(scene: str, npc: dict[str, Any], aftermath: str = "") -> dict[str, Any]:
+    """What a person's answer in one scene shows (scene-prose.md, 2): the scene as the narration with its quotes
+    marked to the speaker, their words as a message shown inside it, and what the exchange led to after it."""
+    from app.apps.rpg.narration.lore_links import spoken_spans
+
+    speaker_id = str(npc.get("speaker_id") or "")
+    messages: list[dict[str, Any]] = [{"kind": "npc_dialogue", "speaker": str(npc.get("speaker") or "NPC"),
+                                       "speaker_id": speaker_id, "text": str(npc.get("line") or ""),
+                                       "in_scene": True}]
+    if aftermath:
+        messages.append({"kind": "narration", "speaker": "Omnix (Narrator)", "text": aftermath})
+    spans = spoken_spans(scene, speaker_id)
+    return {"narration": scene, "messages": messages,
+            "plain_text": "\n\n".join(part for part in (scene, aftermath) if part),
+            **({"voices": {"narration": spans}} if spans else {}), "npc": dict(npc)}
 
 
 def legacy_response_projection(response: CanonicalNarrativeResponse) -> dict[str, Any]:
@@ -18,19 +82,16 @@ def legacy_response_projection(response: CanonicalNarrativeResponse) -> dict[str
     The projection is calculated at the boundary and is never authoritative.
     """
     blocks = _blocks(response)
-    narration_blocks = tuple(
-        block
-        for block in blocks
-        if block.kind in {BeatKind.NARRATION, BeatKind.ACTION, BeatKind.RESULT, BeatKind.STATE_CHANGE}
-    )
     dialogue_blocks = tuple(block for block in blocks if block.kind is BeatKind.DIALOGUE)
-    narration = "\n\n".join(render_block_text(block) for block in narration_blocks).strip()
+    narration, voices = _told(blocks)
+    # An answer in one scene is told in the narration; its message carries the words alone, marked as shown there.
     dialogue_payload = [
         {
             "block_id": block.block_id,
             "speaker_id": block.speaker_id or "",
-            "text": block.text.strip(),
+            "text": str(block.metadata.get("words") or "").strip() if in_scene(block) else block.text.strip(),
             "sequence": block.sequence,
+            **({"in_scene": True} if in_scene(block) else {}),
         }
         for block in dialogue_blocks
     ]
@@ -55,16 +116,18 @@ def legacy_response_projection(response: CanonicalNarrativeResponse) -> dict[str
             "narration": narration,
             "messages": [
                 {
-                    "kind": "npc",
+                    "kind": "npc_dialogue" if item.get("in_scene") else "npc",
                     "speaker": item["speaker_id"],
                     "speaker_id": item["speaker_id"],
                     "text": item["text"],
                     "block_id": item["block_id"],
                     "sequence": item["sequence"],
+                    **({"in_scene": True} if item.get("in_scene") else {}),
                 }
                 for item in dialogue_payload
             ],
             "plain_text": plain_text,
+            **({"voices": {"narration": voices}} if voices else {}),
         },
     }
 
@@ -87,17 +150,31 @@ def transcript_projection(response: CanonicalNarrativeResponse) -> list[dict[str
 
 
 def tts_projection(response: CanonicalNarrativeResponse) -> list[dict[str, str]]:
+    """What is read aloud, in order: a block in its speaker's voice (the narrator's when none), and a block holding
+    quotes split at them, each quote in its speaker's voice and the rest in the narrator's (scene-prose.md, 2)."""
     frozen = response.with_content_hash()
-    return [
-        {
-            "response_id": frozen.response_id,
-            "block_id": block.block_id,
-            "speaker_id": block.speaker_id or "narrator",
-            "text": block.text.strip(),
-        }
-        for block in _blocks(frozen)
-        if block.text.strip()
-    ]
+    rows: list[dict[str, str]] = []
+    for block in _blocks(frozen):
+        quotes = block_quotes(block)
+        if not quotes:
+            if block.text.strip():
+                rows.append({"response_id": frozen.response_id, "block_id": block.block_id,
+                             "speaker_id": block.speaker_id or "narrator", "text": block.text.strip()})
+            continue
+        at = 0
+        for quote in sorted(quotes, key=lambda row: row["start"]):
+            if quote["start"] < at:
+                continue  # overlapping marks: the first one read stands
+            for speaker, text in (("narrator", block.text[at:quote["start"]]),
+                                  (quote["speaker_id"], block.text[quote["start"]:quote["end"]])):
+                if text.strip():
+                    rows.append({"response_id": frozen.response_id, "block_id": block.block_id,
+                                 "speaker_id": speaker, "text": text.strip()})
+            at = quote["end"]
+        if block.text[at:].strip():
+            rows.append({"response_id": frozen.response_id, "block_id": block.block_id,
+                         "speaker_id": "narrator", "text": block.text[at:].strip()})
+    return rows
 
 
 def journal_projection(response: CanonicalNarrativeResponse) -> dict[str, Any]:

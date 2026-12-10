@@ -173,10 +173,10 @@ as the speaker's. Every quote in a person's answer is theirs, so the marking is 
 itself (`<<id|…>>`, which `_clean`'s `note()` would otherwise keep as a quote of anyone present) are stripped
 before the code marks, so the model never picks a quote's speaker. An answer with no quotes (the plan's own fallback
 line, an older model's) is marked as one quote, the whole line. The spans are computed by the code from the scene's
-text and the speaker id, never from the `taken_quotes()` context variable. `QUOTE` (`narration/lore_links.py`)
-allows 600 characters, less than `MAX_LINE` (800) and Immersive's speech, and a mark wraps the quotation marks too:
-its limit rises to `MAX_LINE + 2`, and the code splits a part longer than that into consecutive quotes by the same
-speaker, so no quote loses its speaker.
+text and the speaker id, never from the `taken_quotes()` context variable. A person's answer is never marked in its text: its spans are computed
+(`lore_links.spoken_spans`), so no quote can lose its speaker to a mark's length limit. `QUOTE`
+(`narration/lore_links.py`), which reads the narrator's marks, allowed 600 characters, less than `MAX_LINE` (800); a
+mark wraps the quotation marks too, so its limit is now `MAX_LINE + 2`.
 
 What reads the words alone keeps reading them: the plan check (`_fault`, `line_keeps_the_plan`), the offers and
 memory readings, the replies, and the scene continuity's `this_scene` (from the stored `npc_line`, below). What reads
@@ -267,7 +267,8 @@ speaker from the writer's `<<id|quote>>` mark. Today nothing checks that speaker
 voices a quote only when its id is a person present. `validation.py` checks only `block.speaker_id`, and it never
 sees a mark: `_unmarked` (`narrative_provider.py`) takes the marks out with `note()` before parsing and validation.
 So `_unmarked` keeps each block's noted quotes in its `metadata`, and the validator checks them against the request's
-`actor_ids` and `target_actor_id`. A quote marked to anyone else fails validation (a revision, as for any other
+`actor_ids` and `target_actor_id` and the people the turn's evidence names (`entity_refs`): a look turn has no
+actors, but the people its evidence places here may speak. A quote marked to anyone else fails validation (a revision, as for any other
 fault). The projection emits `voices` for every block whose metadata carries quotes, not only an in-scene answer, so
 a resolved turn's narrator quotes survive a reload too (through the row patch and `with_narrations`); today they live
 only in the live response, from `with_links`. The compact dialogue path is adopted without `NarrativeValidator` (`ValidationReport(passed=True)` in

@@ -419,7 +419,7 @@ class ProductionStructuredNarrativeWriter:
 def _unmarked(raw: Mapping[str, Any]) -> Mapping[str, Any]:
     """The writer's answer without its lore marks (EV-12): each block's text, and its claims', as it is shown; the
     marks are noted for the response's links, which are worked out on the final, checked text."""
-    from app.apps.rpg.narration.lore_links import note, strip_marks
+    from app.apps.rpg.narration.lore_links import QUOTE, note, strip_marks
 
     blocks = []
     for block in raw.get("blocks") or ():
@@ -428,8 +428,28 @@ def _unmarked(raw: Mapping[str, Any]) -> Mapping[str, Any]:
             continue
         claims = [{**claim, "text": strip_marks(str(claim.get("text") or ""))} if isinstance(claim, Mapping) else claim
                   for claim in block.get("claims") or ()]
-        blocks.append({**block, "text": note(str(block.get("text") or "")), "claims": claims})
+        written = str(block.get("text") or "")
+        shown = note(written)
+        # Where each marked quote is in the block as shown, and whose (scene-prose.md, 2): kept in the block, checked
+        # against who may speak, and stored with it so a reloaded turn still voices and shows it.
+        marks = _quote_marks(shown, [(match.group(1).strip(), strip_marks(match.group(2)).strip())
+                                     for match in QUOTE.finditer(written)])
+        blocks.append({**block, "text": shown, "claims": claims, **({"quote_marks": marks} if marks else {})})
     return {**raw, "blocks": blocks}
+
+
+def _quote_marks(shown: str, quotes: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    """Each quote's place in ``shown`` once its text is stripped, as the parser keeps it (Python string indices)."""
+    lead = len(shown) - len(shown.lstrip())
+    found: list[dict[str, Any]] = []
+    at = 0
+    for speaker, quote in quotes:
+        start = shown.find(quote, at) if speaker and quote else -1
+        if start < 0:
+            continue
+        found.append({"speaker_id": speaker, "start": start - lead, "end": start + len(quote) - lead})
+        at = start + len(quote)
+    return found
 
 
 def _missing_dialogue_fragments(

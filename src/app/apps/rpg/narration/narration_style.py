@@ -22,12 +22,12 @@ _STYLE: ContextVar[NarrationStyle] = ContextVar("RPG_NARRATION_STYLE", default=D
 
 # A person's answer at each style: what the prompt asks for, and the tokens it may take.
 DIALOGUE_LENGTHS: dict[NarrationStyle, tuple[str, int]] = {
-    "brief": ("one short sentence of what they do (under 15 words), then one or two short sentences of speech (under "
-              "35 words)", 200),
-    "vivid": ("one or two sentences of what they do (under 40 words), then one to three sentences of speech (under 70 "
-              "words)", 300),
-    "immersive": ("two to four sentences of what they do and how the room answers around them (under 90 words), then "
-                  "two to five sentences of speech (under 130 words)", 500),
+    "brief": ("one or two short sentences of speech (under 35 words) with a short gesture before or between them "
+              "(under 15 words)", 200),
+    "vivid": ("one to three sentences of speech (under 70 words), with what they do before, between or after them "
+              "(under 40 words)", 300),
+    "immersive": ("two to five sentences of speech (under 130 words), with what they do and how the room answers "
+                  "around them before, between and after them (under 90 words)", 500),
 }
 
 
