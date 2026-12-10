@@ -154,7 +154,7 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     arrived, _ = reduce(dict(session), travel.changes)
     arrived_at = _d(_sections.simulation_state_of(arrived))
     turn_key = str(next_turn(session).turn_count)
-    from app.apps.rpg.rules.exploration import hazard_dice, room_foe, room_hazard
+    from app.apps.rpg.rules.exploration import hazard_dice, room_encounter, room_hazard
 
     # A site's room's hazard is met as the hero comes in (EV-10).
     rolls = hazard_dice(arrived_at, turn_key=turn_key)
@@ -163,9 +163,10 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
         arrived, _ = reduce(arrived, hazard)
         arrived_at = _d(_sections.simulation_state_of(arrived))
     changes, lines = [*travel.changes, *hazard], [*travel.lines, *hazard_lines]
-    # On a dangerous road, the pressure's creature; in a site's room, the encounter that stands in it (EV-10).
-    foe = road_encounter(arrived_at, turn_key=turn_key) or room_foe(arrived_at)
-    met = fight(arrived_at, action="confront", target_ref=foe, turn_key=turn_key) if foe else None
+    # On a dangerous road, the pressure's encounter; in a site's room, the encounter that stands in it (EV-10,
+    # enemies.md 15).
+    encounter = road_encounter(arrived_at, turn_key=turn_key) or room_encounter(arrived_at)
+    met = fight(arrived_at, action="confront", encounter=encounter, turn_key=turn_key) if encounter else None
     if met is None:
         # Else, where no one lives, the region's wayside encounter the roll draws (encounters.md, Q-86 to Q-90).
         from app.apps.rpg.rules import wayside
@@ -427,7 +428,12 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         hunted = hunt(simulation, planned.target_id, turn=turn)
         if hunted.refused:
             return Resolution([next_turn(session)], hunted.lines, refused=True, told=False)
-        met = fight(simulation, action="confront", target_ref=hunted.found, turn_key=str(turn)) if hunted.found else None
+        from app.apps.rpg.rules.ecology import compose_encounter
+        from app.apps.rpg.rules.routines import hero_location
+
+        found = compose_encounter(simulation, place=hero_location(simulation), purpose="hunt", seed_key=str(turn),
+                                  named=hunted.found) if hunted.found else None
+        met = fight(simulation, action="confront", encounter=found, turn_key=str(turn)) if found else None
         if met is None or met.refused:
             return Resolution(timed_changes(session, [], hunted.minutes), hunted.lines, minutes=hunted.minutes,
                               needs="standard_turn", paced=True, rolls=hunted.rolls)

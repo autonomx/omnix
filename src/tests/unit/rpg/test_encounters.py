@@ -86,7 +86,9 @@ BANDIT = {**_BASE, "definition_id": "creature:bandit", "name": "Bandit", "hp": 4
 
 def _facing(creature: dict, name: str) -> dict:
     document = _with(creature)
-    met = fight(document["simulation_state"], action="confront", target_ref=name, turn_key="0")
+    # Met as it was before contexts (enemies.md, 3): doing nothing in particular, so the hero chooses first.
+    met = fight(document["simulation_state"], action="confront", turn_key="0",
+                encounter={"members": [{"definition_id": creature["definition_id"], "level": 1}], "context": ""})
     assert met.report["reason"] == "combat_confronted" and met.report["combat_state"]["active"] is True
     assert met.lines[0].endswith("bars your way: fight, break away, slip past, or talk it down.")
     document, _ = reduce(document, met.changes)
@@ -130,9 +132,12 @@ def test_a_dangerous_road_bars_the_way_where_no_one_lives() -> None:
     simulation = document["simulation_state"]
     simulation["player_state"]["location_id"] = "loc:far"
     simulation["world_model"]["locations"]["loc:far"]["region_id"] = "region:march"
-    met = {road_encounter(simulation, turn_key=str(key)) for key in range(40)}
+    def first(encounter: dict) -> str:
+        return encounter["members"][0]["definition_id"] if encounter else ""
+
+    met = {first(road_encounter(simulation, turn_key=str(key))) for key in range(40)}
     assert met == {"", "creature:wolf"}  # sometimes, and one of the pressure's creatures
-    assert road_encounter(_pressured(severity=90)["simulation_state"], turn_key="1") == ""  # Rhea lives at the gate
+    assert road_encounter(_pressured(severity=90)["simulation_state"], turn_key="1") == {}  # Rhea lives at the gate
     calm = _pressured(severity=40)["simulation_state"]
     calm["player_state"]["location_id"] = "loc:far"
-    assert {road_encounter(calm, turn_key=str(key)) for key in range(40)} == {""}
+    assert {first(road_encounter(calm, turn_key=str(key))) for key in range(40)} == {""}

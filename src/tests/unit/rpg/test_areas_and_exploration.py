@@ -53,7 +53,11 @@ def test_a_site_has_a_fixed_shape_hidden_until_found() -> None:
     rooms = made[0].play["site"]["rooms"]
     assert [room["name"] for room in rooms] == ["the root gate", "the bone pit"]
     assert rooms[0]["from"] == site_id and rooms[1]["from"] == rooms[0]["id"]
-    assert all(room["creature_id"] in document["simulation_state"]["campaign_mechanics"]["creatures"] for room in rooms)
+    creatures = document["simulation_state"]["campaign_mechanics"]["creatures"]
+    # Each room keeps the encounter composed for it when the site was built (enemies.md, 4 and 15).
+    assert all(member["definition_id"] in creatures for room in rooms
+               for member in room.get("encounter", {}).get("members", ()))
+    assert rooms[0]["encounter"]["members"] and (rooms[1].get("encounter") or rooms[1].get("hazard"))
     assert rooms[1].get("loot_item_id")  # the last room holds the site's reward
     assert _folded(_document(), SITE)[1][0].play == made[0].play  # its layout is the campaign's, seeded
 
@@ -82,7 +86,7 @@ def test_a_rooms_encounter_stands_until_it_is_beaten_and_its_loot_clears_it_too(
     rooms = made[0].play["site"]["rooms"]
     inside, _ = reduce(document, [c.LocationChanged(location_id=rooms[0]["id"], location_name="the root gate")])
     simulation = inside["simulation_state"]
-    assert exploration.room_foe(simulation) == rooms[0]["creature_id"]
+    assert exploration.room_foe(simulation) == rooms[0]["encounter"]["members"][0]["definition_id"]
     cleared = exploration.rooms_cleared(simulation, [c.CombatEnded(outcome="victory")])
     assert cleared == [c.RoomCleared(site_id=made[0].entry_id, room_id=rooms[0]["id"], how="beaten")]
     after, _ = reduce(inside, cleared)

@@ -41,7 +41,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationEr
 
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
-from app.apps.rpg.rules.ecology import SiteKind, Terrain
+from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from app.apps.rpg.rules.quest.marks import way_marks
 
@@ -305,6 +305,10 @@ class BestiaryPlay(BaseModel):
     site_kinds: tuple[SiteKind, ...] = ()
     regions: tuple[str, ...] = ()
     unique: bool = False
+    # How common it is where it lives, its habit of company, and who joins it (enemies.md, 3 and 12).
+    encounter_weight: Literal[1, 3, 6, 10] | None = None
+    group: Group | None = None
+    companions: tuple[str, ...] = ()
 
 
 ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard"]
@@ -507,7 +511,7 @@ def _error_code(error: ValidationError) -> str:
 
 
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
-                  "terrains", "site_kinds", "regions", "unique")
+                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -834,6 +838,9 @@ class CreaturePlay(_Section):
     site_kinds: tuple[SiteKind, ...] = ()
     regions: tuple[str, ...] = ()
     unique: bool = False
+    encounter_weight: Literal[1, 3, 6, 10] | None = None  # how common, its company (enemies.md, 3 and 12)
+    group: Group | None = None
+    companions: tuple[str, ...] = ()
 
 
 class PlaySectionsDraft(_Section):

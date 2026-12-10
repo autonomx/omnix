@@ -27,7 +27,7 @@ def _proposal(proposal_id: str, kind: str = "heard_of", **payload) -> Proposal:
 def test_the_upgrade_seeds_the_record_from_what_the_campaign_kept() -> None:
     document = _document()
     simulation = document["simulation_state"]
-    assert document["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 31
+    assert document["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 32
     known = known_entries(simulation)
     here = simulation["player_state"]["location_id"]
     assert known[here] == "visited"

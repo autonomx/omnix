@@ -71,6 +71,8 @@ GUARD_BONUS = 2  # defending: added to the hero's defence until their next turn
 # A creature acting as its kind does (encounters.md): one that flees when hurt tries once, below this share of its
 # health; one that calls allies does so once, below this share, and is answered on a seeded even chance.
 FLEE_SHARE, CALL_SHARE, CALL_CHANCE = 0.30, 0.50, 50
+SCAVENGER_FLEE_SHARE = 0.5  # a scavenger tries to flee below half its health (enemies.md, 3)
+HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded 1 in 3
 # Attacking someone: how far they, and everyone who sees it, trust the hero less (combat.md).
 ATTACKED_REGARD, WITNESS_REGARD = -40, -15
 ALLY = "ally"  # the side of those who fight beside the hero for a turn of the road (encounters.md): never the party
@@ -293,7 +295,10 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     _stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
     order = build_initiative_order(encounter_id=encounter_id, participants=participants)
-    if _s(enemy.get("behaviour")) == "ambushes":  # it strikes first in the first round
+    # It strikes first in the first round: an ambusher, or a hunter on a seeded 1 in 3 (enemies.md, 3).
+    hunting = _s(enemy.get("context")) == "hunting" and deterministic_roll(
+        f"{encounter_id}|hunting", 1, HUNTING_ODDS) == 1
+    if _s(enemy.get("behaviour")) == "ambushes" or hunting:
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
     elif confronted:  # it has not struck: the hero chooses first (fight, break away, slip past, talk)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != "player")
@@ -457,6 +462,17 @@ def _advance(combat: dict[str, Any]) -> None:
     combat.update(next_turn(combat))  # the turn order, the round, and start-of-turn conditions, on the section alone
 
 
+def _flee_share(actor: Mapping[str, Any]) -> float | None:
+    """Below what share of its health a creature tries to flee (enemies.md, 3 and 8), or ``None`` when it never
+    does: what it is doing comes first (defending, never; scavenging, below half), then its behaviour."""
+    context = _s(actor.get("context"))
+    if context == "defending":
+        return None
+    if context == "scavenging":
+        return SCAVENGER_FLEE_SHARE
+    return FLEE_SHARE if _s(actor.get("behaviour")) == "flees_when_hurt" else None
+
+
 def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str) -> dict[str, Any] | None:
     """A creature acting as its kind does on its turn instead of striking (encounters.md): trying once to flee when
     badly hurt (the hero's own rule to break away), or calling an ally once; ``None`` when it simply fights."""
@@ -464,7 +480,8 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: st
     behaviour = _s(actor.get("behaviour"))
     hp, most = int(actor.get("hp") or 0), max(1, int(actor.get("max_hp") or 1))
     entry: dict[str, Any] | None = None
-    if behaviour == "flees_when_hurt" and hp < most * FLEE_SHARE and not actor.get("tried_to_flee"):
+    share = _flee_share(actor)
+    if share is not None and hp < most * share and not actor.get("tried_to_flee"):
         actor["tried_to_flee"] = True
         roll = deterministic_roll(combat_seed(combat, "flee", actor_id), 1, 20)
         bar = 10 + 2 * max([int(participant(combat, ally).get("initiative_bonus") or 0)
@@ -638,6 +655,13 @@ def _defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     return fell.changes, fell.minutes
 
 
+def _passing(combat: Mapping[str, Any]) -> bool:
+    """Whether every foe is passing by and no blow has been traded: the hero may go on (enemies.md, 3)."""
+    foes = living_enemy_ids(combat)
+    return bool(foes) and not _blooded(combat) and all(
+        _s(participant(dict(combat), foe).get("context")) == "passing" for foe in foes)
+
+
 def _blooded(combat: Mapping[str, Any]) -> bool:
     """Whether blows have been traded."""
     return any(_s(_d(row).get("kind")) in {"attack", "parting_blow"} for row in _l(combat.get("combat_log")))
@@ -655,12 +679,14 @@ def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, 
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
 
     foes = [participant(combat, actor_id) for actor_id in living_enemy_ids(combat)]
-    if kind != "sneak" and not all(_speaks(row) for row in foes):
+    # Scavengers are driven off by intimidating, at moderate difficulty, with no speech (enemies.md, 3).
+    scavengers = kind == "intimidate" and bool(foes) and all(_s(row.get("context")) == "scavenging" for row in foes)
+    if kind != "sneak" and not scavengers and not all(_speaks(row) for row in foes):
         return None
     lead = foes[0]
     target = _s(lead.get("npc_id")) if _s(lead.get("kind")) == "person" else _s(lead.get("definition_id"))
     difficulty = (max(DIFFICULTIES["trivial"], max(int(row.get("defense") or 10) for row in foes) - 2)
-                  if kind == "sneak" else DIFFICULTIES[PARLEY_DIFFICULTY])
+                  if kind == "sneak" else DIFFICULTIES["moderate"] if scavengers else DIFFICULTIES[PARLEY_DIFFICULTY])
     tried = check(simulation, kind, target, turn_key=turn_key, difficulty=difficulty)
     if tried.band == "failure":
         return tried.changes, tried.lines, "", tried.rolls
@@ -733,11 +759,44 @@ def _not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> st
     return f"No {name} is here. It keeps to {where}." if where else f"No {name} is here."
 
 
+def _encounter_foe(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> dict[str, Any] | None:
+    """An encounter's creature as it joins the fight (enemies.md, 5): its first, with what it is doing. Groups wait
+    for combat depth (Q-190): until then every encounter is met as its first creature alone."""
+    members = _l(encounter.get("members"))
+    if not members:
+        return None
+    enemy = instantiate_campaign_creature(simulation, _s(_d(members[0]).get("definition_id")))
+    if enemy is None:
+        return None
+    context = _s(encounter.get("context"))
+    return {**enemy, **({"context": context} if context else {})}
+
+
+def _named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *, turn_key: str) -> dict[str, Any]:
+    """The encounter a creature the hero names comes in (enemies.md, 15): the room's own; else, where it lives in the
+    wild and is no unique one, one composed then, seeded by the place and the turn, the named creature first; else
+    none (a quest's target, a lair's master: met alone, as they were)."""
+    from app.apps.rpg.rules import ecology
+    from app.apps.rpg.rules.exploration import room_encounter
+
+    kind = _s(enemy.get("definition_id"))
+    room = room_encounter(simulation)
+    if _s(_d(next(iter(_l(room.get("members"))), {})).get("definition_id")) == kind:
+        return room
+    here = routines.hero_location(simulation)
+    definition = _d(campaign_creature_definition(simulation, kind))
+    if (not routines.is_wild(simulation) or ecology.is_unique(definition)
+            or not ecology.lives_at(simulation, definition, here)):
+        return {}
+    return ecology.compose_encounter(simulation, place=here, purpose="attack", seed_key=turn_key, named=kind) or {}
+
+
 def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = "", turn_key: str = "",
           cover: int = 0, ability: FightEffect | None = None, ability_name: str = "",
           parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
-          toll: int = 0, started_by_them: bool = False, fine: bool = False) -> FightTurn | None:
+          toll: int = 0, started_by_them: bool = False, fine: bool = False,
+          encounter: Mapping[str, Any] | None = None) -> FightTurn | None:
     """One turn of a fight; ``None`` when the target is neither a creature the world knows nor a person present
     (the older path's).
 
@@ -749,7 +808,10 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
     A threat that went wrong (real-people.md, 4, Q-137) opens a fight two ways: a person who attacks, confronting the
     hero (``started_by_them``: none of the cost of the hero attacking them, which is the hero's alone), and the place's
-    watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so)."""
+    watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so).
+
+    An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
+    and what it is doing, or its people; a creature the hero names comes in the encounter composed for it."""
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
     conditions = _conditions(simulation)
@@ -768,6 +830,10 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                          refused=True, minutes=0)
     if not fighting and action == "pay":
         return FightTurn([], ["No one here asks a toll."], refused=True, minutes=0)
+    if not fighting and encounter and _l(encounter.get("people")):  # a site's last room's keeper (enemies.md, 4)
+        here = routines.hero_location(simulation)
+        band = tuple(person_in_fight(f"{here}:keeper-{index + 1}", {"name": _s(_d(row).get("name"))},
+                                     rank=_s(_d(row).get("rank"))) for index, row in enumerate(_l(encounter["people"])))
     if not fighting and band:  # a wayside encounter's band, with those beside the hero (encounters.md)
         combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront",
                         others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
@@ -779,10 +845,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if action in {"flee", "defend", "sneak", "parley"}:
             return FightTurn([], [f"There is no fight to {'flee from' if action == 'flee' else 'guard against'}."],
                              refused=True, minutes=0)
-        enemy = instantiate_campaign_creature(simulation, target_ref)
-        refusal = _not_met_here(simulation, enemy) if enemy is not None else ""
+        enemy = _encounter_foe(simulation, encounter) if encounter else instantiate_campaign_creature(simulation, target_ref)
+        refusal = _not_met_here(simulation, enemy) if enemy is not None and not encounter else ""
         if refusal:  # a wolf is met in the forest, not in the guild hall nor on the town's road
             return FightTurn([], [refusal], refused=True, minutes=0)
+        if enemy is not None and not encounter:
+            named = _named_encounter(simulation, enemy, turn_key=turn_key)
+            enemy = (_encounter_foe(simulation, named) if named else None) or enemy
         if enemy is None:
             npc_id, person = _person(simulation, target_ref)
             if not npc_id:
@@ -904,6 +973,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         barring = next(participant(combat, foe) for foe in living_enemy_ids(combat) if participant(combat, foe).get("no_escape"))
         return FightTurn([], [f"There is no breaking away from the {_s(barring.get('name')) or 'foe'}: this fight ends with "
                               "one of you. Strike, guard, or use something you carry."], refused=True, minutes=0)
+    elif not ended and _passing(combat):  # passing by: before any blow the hero goes on, with no roll (enemies.md, 3)
+        foe_ids = living_enemy_ids(combat)
+        combat.setdefault("combat_log", []).append({"kind": "let_pass", "round": int(combat.get("round") or 1),
+                                                    "actor_id": "player"})
+        combat.update(active=False, ended_reason="let_pass")
+        report.update(reason="combat_let_pass", foe_ids=foe_ids)
+        ended = "let_pass"
     elif not ended:  # breaking away (combat.md)
         hero = participant(combat, "player")
         foe_ids = living_enemy_ids(combat)
@@ -911,7 +987,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         total = roll + int(hero.get("initiative_bonus") or 0)
         bar = 10 + 2 * max([int(participant(combat, foe).get("initiative_bonus") or 0) for foe in foe_ids] or [0])
         # Guardians never leave their post: from them the hero walks away, unpursued (encounters.md).
-        unpursued = bool(foe_ids) and all(_s(participant(combat, foe).get("behaviour")) == "guards" for foe in foe_ids)
+        unpursued = bool(foe_ids) and all(_s(participant(combat, foe).get("behaviour")) == "guards"
+                                          or _s(participant(combat, foe).get("context")) == "defending" for foe in foe_ids)
         escaped = unpursued or total >= bar
         combat.setdefault("combat_log", []).append({"kind": "flee", "round": int(combat.get("round") or 1),
                                                     "actor_id": "player", "roll": roll, "total": total,

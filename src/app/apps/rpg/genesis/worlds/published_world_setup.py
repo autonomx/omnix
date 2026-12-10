@@ -577,6 +577,18 @@ def creature_habitats(row: Mapping[str, Any], play: Any = None) -> dict[str, Any
     return {"habitats": habitats, "regions": regions, "unique": bool(getattr(play, "unique", False))}
 
 
+def creature_ecology(row: Mapping[str, Any], play: Any = None, *, behaviour: str = "", kind: str = "") -> dict[str, Any]:
+    """How common a world's creature is where it lives, its habit of company and who joins it (enemies.md, 3 and 12):
+    its author's, else weight 6 and the company its words, behaviour and kind tell."""
+    from app.apps.rpg.rules.ecology import DEFAULT_WEIGHT, derived_group
+
+    weight = getattr(play, "encounter_weight", None)
+    group = getattr(play, "group", None) or derived_group(
+        {"name": row.get("name"), "traits": row.get("traits"), "behaviour": behaviour, "kind": kind})
+    return {"encounter_weight": weight or DEFAULT_WEIGHT, "group": group,
+            "companions": [clean_text(ref) for ref in getattr(play, "companions", ()) or () if clean_text(ref)]}
+
+
 def bestiary_mechanics(revision: Any) -> dict[str, Any]:
     """The world's creatures as combat definitions: numbers by threat, its weakness stuns it for a turn, and it
     behaves as the world says (else as its lore tells, ``derived_behaviour``)."""
@@ -626,6 +638,7 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             **creature_habitats(row, play),
             "source": "published_world_bestiary",
         }
+        creatures[creature_id].update(creature_ecology(row, play, behaviour=creatures[creature_id]["behaviour"]))
     return {"creatures": creatures} if creatures else {}
 
 

@@ -261,12 +261,20 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
     if family == "place" and payload.get("hidden") is True:  # found by exploring (EV-10)
         row = {**row, "hidden": True, "difficulty": max(5, min(25, int(payload.get("difficulty") or 12)))}
     if family == "place" and isinstance(payload.get("site"), Mapping):
+        from app.apps.rpg.rules.ecology import ATLAS_SITE_OF, SITE_KINDS, derived_site_kind
         from app.apps.rpg.rules.exploration import build_site
+        from app.apps.rpg.rules.survival import LAND
 
         site = _d(payload["site"])
-        played = {**played, "site": {"theme": _s(site.get("theme"))[:200], "rooms": build_site(
+        theme = _s(site.get("theme"))[:200]
+        # Its kind of site (enemies.md, 4): the game master's, from the list; else its theme's or name's words.
+        kind = _s(site.get("kind")) if _s(site.get("kind")) in SITE_KINDS else (derived_site_kind(theme) or
+                                                                              derived_site_kind(name) or "ruin")
+        row = {**row, LAND: {**_d(row.get(LAND)), "kind": "site", **({"site": ATLAS_SITE_OF[kind]}
+                                                                     if kind in ATLAS_SITE_OF else {})}}
+        played = {**played, "site": {"theme": theme, "kind": kind, "rooms": build_site(
             simulation, entry_id, _l(site.get("rooms")), boss_id=_s(site.get("boss_id")),
-            reward_item_id=_reward(simulation, entry_id))}}
+            reward_item_id=_reward(simulation, entry_id), kind=kind, place=row)}}
     provenance = {"campaign_id": _campaign(document), "source": "game_master",
                   "turn": _sections.turn_count_of(document), "reason": _s(payload.get("reason"))[:500]}
     changes: list[StateChange] = [InventionAdded(entry_id=entry_id, family=family, name=name, row=row, play=played,  # type: ignore[arg-type]

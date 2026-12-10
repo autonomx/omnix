@@ -67,6 +67,10 @@ def _defeat_lines(defeat: dict[str, Any], foes: str) -> list[str]:
     return lines
 
 
+_DOING = {"hunting": "hunting", "defending": "guarding its ground", "protecting_young": "guarding its young",
+          "scavenging": "scavenging", "passing": "passing by"}
+
+
 def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
     """The blows struck this turn, in the order they fell, and how the fight stands after them."""
     combat_result = safe_dict(combat_result)
@@ -85,6 +89,12 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
                 for actor_id, row in safe_dict(combat_state.get("participants")).items()
                 if safe_str(safe_dict(row).get("side")) == "enemy"]
         lines.append(f"The fight begins: you against {' and '.join(foes) or 'your foe'}.")
+    if safe_str(combat_result.get("reason")) in {"combat_confronted", "combat_started"} or combat_result.get("opening"):
+        # What each creature met is doing (enemies.md, 3): the narrator is told it, and adds none.
+        for actor_id, row in safe_dict(combat_state.get("participants")).items():
+            doing = _DOING.get(safe_str(safe_dict(row).get("context")), "")
+            if doing and safe_str(safe_dict(row).get("side")) == "enemy":
+                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is {doing}.")
     reason = safe_str(combat_result.get("reason"))
     foe_names = " and ".join(_name(combat_state, safe_str(foe), subject=False) for foe in safe_list(combat_result.get("foe_ids")))
     fell_fleeing = reason == "combat_fled" and safe_str(combat_state.get("ended_reason")) == "party_side_defeated"
@@ -128,6 +138,8 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
         lines.append("The fight is over; it yields you nothing.")
     elif combat_state.get("active") is not True and ended in {"evaded", "talked_down"}:
         lines.append("You go on your way; no blow was struck.")
+    elif combat_state.get("active") is not True and ended == "let_pass":
+        lines.append(f"You let {foe_names or 'it'} pass and go on your way; no blow was struck.")
     elif combat_state.get("active") is not True and ended == "party_side_defeated":
         lines.extend(_defeat_lines(safe_dict(combat_state.get("defeat")), foe_names))
     return lines

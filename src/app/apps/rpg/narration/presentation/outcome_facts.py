@@ -162,7 +162,8 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             ended = _s(change.combat_state.get("ended_reason"))
             said = {"enemy_side_defeated": ("Fight won", "gain"), "party_side_defeated": ("Fight lost", "loss"),
                     "party_fled": ("Broke away", "neutral"), "enemy_fled": ("It got away", "neutral"),
-                    "evaded": ("Slipped past", "gain"), "talked_down": ("Talked down", "gain")}.get(ended)
+                    "evaded": ("Slipped past", "gain"), "talked_down": ("Talked down", "gain"),
+                    "let_pass": ("Let pass", "neutral")}.get(ended)
             if said:
                 facts.append(OutcomeFact(kind="fight", text=said[0], tone=said[1]))  # type: ignore[arg-type]
     return tuple(facts)

@@ -17,7 +17,6 @@ from typing import Any, Callable, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.budgets import encounter_fits
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
 from app.apps.rpg.foundation.state import access as _sections
@@ -273,20 +272,20 @@ def dangerous(simulation: Mapping[str, Any], region_id: str) -> bool:
         and _severity(runtime, _s(pressure["pressure_id"])) > ENCOUNTER_FLOOR for pressure in _pressures(runtime))
 
 
-def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
-    """The creature that bars the hero's way where they have just arrived (its id), or "": only where no one lives,
-    in a region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; one of the
-    pressure's creatures that lives there (enemies.md, 2), no stronger than a level above the hero, never the world's
-    boss."""
+def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any]:
+    """The encounter that bars the hero's way where they have just arrived, or ``{}``: only where no one lives, in a
+    region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; composed
+    (``ecology.compose_encounter``, enemies.md 15) from the pressure's creatures that live there, no stronger than a
+    level above the hero, never the world's boss."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
-    from app.apps.rpg.rules.ecology import lives_at
+    from app.apps.rpg.rules.ecology import compose_encounter
     from app.apps.rpg.rules.settings import amount
 
     world_model = _d(_sections.world_model_of(simulation))
     here = routines.hero_location(simulation)
     region = _region(world_model, here)
     if not region or not routines.is_wild(simulation, here):
-        return ""
+        return {}
     runtime = _runtime(simulation)
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     for pressure in _pressures(runtime):
@@ -297,17 +296,17 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
         chance = (severity - ENCOUNTER_FLOOR) * amount(simulation, "road_encounters") // 100  # settings.md
         if deterministic_roll(f"encounter|{pressure_id}|{here}|{turn_key}", 1, 100) > chance:
             continue
-        # One within the hero's level's danger budget (EV-2, rules/budgets.py).
-        foes = sorted(subject for kind, _, subject in (_s(_d(lever).get("action")).partition(":")
-                                                       for lever in _l(pressure.get("levers")))
-                      if kind == "defeat" and (creature := campaign_creature_definition(simulation, subject))
-                      and _s(creature.get("threat")).casefold() not in _UNIQUE
-                      and lives_at(simulation, creature, here)  # it lives where the hero has come (enemies.md, 2)
-                      and int(creature.get("level") or 1) <= level + 1
-                      and encounter_fits(simulation, [creature], level))
-        if foes:
-            return foes[deterministic_roll(f"encounter.foe|{pressure_id}|{turn_key}", 1, len(foes)) - 1]
-    return ""
+        foes = sorted({_s(creature.get("definition_id")) or subject
+                       for kind, _, subject in (_s(_d(lever).get("action")).partition(":")
+                                                for lever in _l(pressure.get("levers")))
+                       if kind == "defeat" and (creature := campaign_creature_definition(simulation, subject))
+                       and _s(creature.get("threat")).casefold() not in _UNIQUE
+                       and int(creature.get("level") or 1) <= level + 1})
+        encounter = compose_encounter(simulation, place=here, purpose="road", seed_key=f"{pressure_id}|{turn_key}",
+                                      among=foes) if foes else None
+        if encounter:
+            return encounter
+    return {}
 
 
 __all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "dangerous",

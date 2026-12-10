@@ -249,6 +249,196 @@ def invented_land(simulation: Mapping[str, Any], region_id: str, from_place: str
     return {key: value for key, value in land.items() if value}
 
 
-__all__ = ["ATLAS_SITE_OF", "ROAD_WORDS", "SITE_KINDS", "TERRAINS", "SiteKind", "Terrain", "checked_habitats",
+# -- ecology: how common, in what numbers, and doing what (sections 3, 4, 7 and 12) ------------------------------------
+ENCOUNTER_WEIGHTS = (1, 3, 6, 10)  # very rare, uncommon, common, very common
+DEFAULT_WEIGHT = 6
+Group = Literal["solitary", "pair", "pack", "swarm", "band"]
+GROUPS: tuple[str, ...] = get_args(Group)
+_GROUP_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("swarm", ("swarm", "swarms", "brood", "broods", "horde", "hordes")),
+    ("pack", ("pack", "packs")),
+    ("band", ("groups", "gang", "gangs", "crew", "crews", "band", "bands")),
+    ("pair", ("pair", "pairs", "mated", "mate")),
+    ("solitary", ("alone", "solitary", "lone")),
+)
+Context = Literal["hunting", "defending", "protecting_young", "scavenging", "passing"]
+CONTEXTS: tuple[str, ...] = get_args(Context)
+PASSING_ODDS = 5  # a seeded 1 in 5 in the wild, for a creature that doesn't ambush
+HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded 1 in 3
+SCAVENGERS = frozenset({"beast", "vermin"})
+
+# What a creature met costs of the danger budget (section 7): 25 a level, times its rank's cost and its toughness; a
+# group's members after the first at half. An encounter fits within the hero's ``danger.high``; at most one rank's
+# step over it (1.4 times), the nearest is met when nothing fits (Q-188).
+COST_PER_LEVEL = 25
+RANK_COST = {"young": 0.6, "normal": 1.0, "elder": 1.4, "alpha": 1.8, "champion": 2.0, "boss": 3.0}
+GROUP_COST = 0.5
+RANK_STEP = 1.4
+SITE_BOSS_ALLOWANCE = 2.5  # a site's boss: 2.5 times the danger budget, checked once raised to boss
+TOUGHNESS = (0.5, 2.0)
+
+
+def weight_of(definition: Mapping[str, Any]) -> int:
+    """How common a creature is where it lives (1, 3, 6 or 10); a boss or a master is placed, and has none."""
+    weight = definition.get("encounter_weight")
+    return int(weight) if isinstance(weight, int) and weight in ENCOUNTER_WEIGHTS else DEFAULT_WEIGHT
+
+
+def derived_group(definition: Mapping[str, Any]) -> str:
+    """A creature's habit of company (section 12) where its world names none: its words first, then its behaviour
+    and kind; else solitary."""
+    words = _words(definition.get("name"), *_l(definition.get("tags")), *_l(definition.get("traits")))
+    found = next((group for group, cues in _GROUP_WORDS if words & set(cues)), "")
+    if found:
+        return found
+    if _s(definition.get("archetype")) == "swarm":
+        return "swarm"
+    if _s(definition.get("behaviour")) == "calls_allies":
+        return "pack"
+    if _s(definition.get("behaviour")) == "guards":
+        return "solitary"
+    return {"beast": "pack", "vermin": "swarm", "humanoid": "band"}.get(_s(definition.get("kind")), "solitary")
+
+
+def group_of(definition: Mapping[str, Any]) -> str:
+    group = _s(definition.get("group"))
+    return group if group in GROUPS else derived_group(definition)
+
+
+def derived_site_kind(*texts: Any) -> str:
+    """A site's kind from the words of its theme or name (section 4): the first kind whose words appear, else ""."""
+    kinds = derived_habitats(*texts)["site_kinds"]
+    return kinds[0] if kinds else ""
+
+
+def definitions(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {str(key): _d(row) for key, row in
+            _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).items()}
+
+
+def hero_level(simulation: Mapping[str, Any]) -> int:
+    return max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
+
+
+def danger_high(simulation: Mapping[str, Any], level: int | None = None) -> int:
+    """The danger budget of a hero of ``level`` (the hero's, by default): ``rules/budgets``'s ``danger.high``."""
+    from app.apps.rpg.rules.budgets import budget
+
+    return budget(simulation, level or hero_level(simulation)).danger.high
+
+
+def toughness(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> float:
+    """A definition's health against the middle of its written level's creature band, between 0.5 and 2."""
+    from app.apps.rpg.rules.budgets import budget
+
+    band = budget(simulation, max(1, int(definition.get("level") or 1))).creature.hp
+    middle = max(1.0, (band.low + band.high) / 2)
+    return max(TOUGHNESS[0], min(TOUGHNESS[1], int(definition.get("hp") or middle) / middle))
+
+
+def member_cost(simulation: Mapping[str, Any], member: Mapping[str, Any], *, first: bool = True) -> float:
+    """What one creature met costs (section 7): 25 a level, times its rank's cost and its definition's toughness;
+    after a group's first, half."""
+    definition = definitions(simulation).get(_s(member.get("definition_id")), {})
+    level = max(1, int(member.get("level") or definition.get("level") or 1))
+    rank = _s(member.get("rank")) or "normal"
+    cost = COST_PER_LEVEL * level * RANK_COST.get(rank, 1.0) * toughness(simulation, definition)
+    return cost if first else cost * GROUP_COST
+
+
+def encounter_cost(simulation: Mapping[str, Any], members: Iterable[Mapping[str, Any]]) -> float:
+    return sum(member_cost(simulation, member, first=index == 0) for index, member in enumerate(members))
+
+
+def _member(definition_id: str, definition: Mapping[str, Any]) -> dict[str, Any]:
+    return {"definition_id": definition_id, "level": max(1, int(definition.get("level") or 1)), "rank": "normal"}
+
+
+def _cheapest(simulation: Mapping[str, Any], definition_id: str) -> float:
+    """The cost of the cheapest composition of a creature: one, as it is written (groups and ranks lower it later)."""
+    return member_cost(simulation, _member(definition_id, definitions(simulation).get(definition_id, {})))
+
+
+def _beside_a_camp(simulation: Mapping[str, Any], location_id: str) -> bool:
+    exits = _d(_d(_locations(simulation).get(location_id)).get("exits"))
+    return any(site_kind_of(simulation, _s(other)) == "camp" for other in exits.values())
+
+
+def encounter_context(simulation: Mapping[str, Any], location_id: str, definition: Mapping[str, Any],
+                      members: list[Mapping[str, Any]], rng: Any) -> str:
+    """What a creature met is doing (section 3), from the place, the creature and its group: defending a lair or a
+    post, protecting its young, scavenging by a road or a camp, passing by (a seeded 1 in 5 in the open), else
+    hunting."""
+    kind = site_kind_of(simulation, location_id)
+    if kind == "lair" or _s(definition.get("behaviour")) == "guards":
+        return "defending"
+    if len(members) > 1 and any(_s(member.get("rank")) == "young" for member in members):
+        return "protecting_young"
+    if _s(definition.get("kind")) in SCAVENGERS and (terrain_of(simulation, location_id) == "road"
+                                                      or _beside_a_camp(simulation, location_id)):
+        return "scavenging"
+    if not kind and _s(definition.get("behaviour")) != "ambushes" and rng.randint(1, PASSING_ODDS) == 1:
+        return "passing"
+    return "hunting"
+
+
+def _living_here(simulation: Mapping[str, Any], location_id: str, among: Iterable[str] | None) -> list[str]:
+    """The creatures that may stand in an encounter here (section 3, step 1): those that live here, no unique one; in
+    a site, those whose site kinds name it first, and only when there are none, those of the ground around it."""
+    rows = definitions(simulation)
+    allowed = set(among) if among is not None else None
+    living = sorted(key for key, row in rows.items()
+                    if (allowed is None or key in allowed) and not is_unique(row) and lives_at(simulation, row, location_id))
+    kind = site_kind_of(simulation, location_id)
+    if kind:
+        of_the_site = [key for key in living if kind in habitats_of(rows[key])[1]]
+        return of_the_site or living
+    return living
+
+
+def _weighted(rng: Any, candidates: list[str], rows: Mapping[str, Mapping[str, Any]]) -> str:
+    total = sum(weight_of(rows[key]) for key in candidates)
+    pick = rng.randint(1, total)
+    for key in candidates:
+        pick -= weight_of(rows[key])
+        if pick <= 0:
+            return key
+    return candidates[-1]
+
+
+def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str, seed_key: str, named: str = "",
+                      among: Iterable[str] | None = None) -> dict[str, Any] | None:
+    """An encounter for a place (section 15): its creatures met and its context, or ``None`` when the place is quiet
+    (Q-188). A creature ``named`` that lives here comes first, whatever the budget. Else of those that live here
+    (``among`` them, when given), one whose cheapest composition fits the hero's danger budget, drawn by weight;
+    else the one least over it, if at most one rank's step over; else none. Seeded by ``seed_key``, named by
+    ``purpose`` (AL013)."""
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+
+    rows = definitions(simulation)
+    seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
+    rng = rng_for(seed, 0, f"encounter:{purpose}", stable_sub_index(f"{place}|{seed_key}"))
+    if named:
+        chosen = named if named in rows and lives_at(simulation, rows[named], place) else ""
+    else:
+        living = _living_here(simulation, place, among)
+        budget = danger_high(simulation)
+        fitting = [key for key in living if _cheapest(simulation, key) <= budget]
+        if fitting:
+            chosen = _weighted(rng, fitting, rows)
+        else:
+            nearest = sorted(living, key=lambda key: (_cheapest(simulation, key), key))
+            chosen = nearest[0] if nearest and _cheapest(simulation, nearest[0]) <= budget * RANK_STEP else ""
+    if not chosen:
+        return None
+    members = [_member(chosen, rows[chosen])]
+    return {"members": members, "context": encounter_context(simulation, place, rows[chosen], members, rng)}
+
+
+__all__ = ["ATLAS_SITE_OF", "CONTEXTS", "COST_PER_LEVEL", "DEFAULT_WEIGHT", "ENCOUNTER_WEIGHTS", "GROUPS", "GROUP_COST",
+           "HUNTING_ODDS", "RANK_COST", "RANK_STEP", "ROAD_WORDS", "SITE_BOSS_ALLOWANCE", "SITE_KINDS", "TERRAINS",
+           "Context", "Group", "SiteKind", "Terrain", "checked_habitats", "compose_encounter", "danger_high",
+           "definitions", "derived_group", "derived_site_kind", "encounter_context", "encounter_cost", "group_of",
+           "hero_level", "member_cost", "toughness", "weight_of",
            "derived_habitats", "habitats_of", "invented_land", "is_unique", "keeps_to", "lives_at", "lives_in_region",
            "region_land", "region_of_place", "regions_of", "site_kind_of", "site_of", "terrain_of"]
