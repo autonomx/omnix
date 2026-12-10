@@ -36,6 +36,9 @@ _ROLE_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+RECRUITABLE = ("never", "story")  # a person who may not be asked to join, or only through a story (party.md, 1)
+
+
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
@@ -353,6 +356,10 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 # What else they are called ("the barkeep"), as the author wrote it: commands may name them so.
                 "aliases": [clean_text(alias) for alias in _rows_or_texts(character.get("aliases")) if clean_text(alias)],
                 "group_id": clean_text(character.get("group_id")),  # the group they answer for (EV-6)
+                # never, or only through a story (party.md, 1); and the world's quest that is their own (party.md, 7)
+                "recruitable": clean_text(character.get("recruitable")) if clean_text(character.get("recruitable"))
+                in RECRUITABLE else "",
+                "personal_story": clean_text(character.get("personal_story")),
             }.items() if value},
         }
     # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that

@@ -25,4 +25,26 @@ describe('RpgEntityPlayFields', () => {
     fireEvent.change(screen.getByLabelText('Group (a group id)'), { target: { value: 'faction:wardens' } });
     expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:orik', kind: 'npc', group_id: 'faction:wardens' });
   });
+
+  it("writes whether a character joins the party and their own story, and clears them back", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<RpgEntityPlayFields entity={{ id: 'npc:liora', kind: 'npc' }} title="Liora" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Joins the party'), { target: { value: 'story' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:liora', kind: 'npc', recruitable: 'story' });
+    fireEvent.change(screen.getByLabelText('Their own story (a quest id)'), { target: { value: 'quest:ferry-oath' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:liora', kind: 'npc', personal_story: 'quest:ferry-oath' });
+    rerender(<RpgEntityPlayFields entity={{ id: 'npc:liora', kind: 'npc', recruitable: 'story' }} title="Liora" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Joins the party'), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:liora', kind: 'npc' });
+    expect(screen.getByText(/Leanings are part of a written profile/)).toBeInTheDocument();
+  });
+
+  it("writes a written profile's leanings, at most three", () => {
+    const onChange = vi.fn();
+    const profile = { temperament: { warmth: 3 }, bio: 'A ferry hand.', leanings: { mercy: 'for', law: 'against', loyalty: 'for' } };
+    render(<RpgEntityPlayFields entity={{ id: 'npc:liora', kind: 'npc', profile }} title="Liora" onChange={onChange} />);
+    expect(screen.getByLabelText('Daring')).toBeDisabled();  // three are held
+    fireEvent.change(screen.getByLabelText('Law'), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'npc:liora', kind: 'npc', profile: { ...profile, leanings: { mercy: 'for', loyalty: 'for' } } });
+  });
 });

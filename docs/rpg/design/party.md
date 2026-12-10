@@ -1079,6 +1079,13 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    (`CompanionOrdered` stay); the rest come round as before. Those with the hero and those there remember it
    (`saw_death`, importance 5), and the dead member's open personal story closes as failed. A hardcore loss rolls
    nothing: the campaign ends.
+   **Part 2 built (World Forge fields):** the character form (`RpgEntityPlayFields`) writes "Joins the party" (when
+   asked, only through a story, never: `recruitable`), "Their own story" (`personal_story`, a quest id), and a written
+   profile's leanings (at most three, each for or against; a character without a written profile is told the game
+   writes them in play, since a profile is kept only whole). Both fields now reach play (`lore_sections._character`,
+   `published_world_setup`), and publication checks them: `play_section_bad_recruitable` for a value the rules don't
+   know, `play_section_unknown_quest` for a story that names no quest of the world. A way's `joins` stays in the
+   quest's JSON with its other marks (no form edits ways' marks); `marks_problem` already checks it.
 8. **Romance**, a separate milestone, started only once steps 0 to 7 are built and played: romance depends on bond,
    deeds, memory, the camp call and personal stories, and building it on moving ground would make it hard to debug.
    Profile fields (`romance`, `exclusive`), affection and its caps, stages, the `romance` reading, the camp call's

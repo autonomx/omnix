@@ -305,3 +305,18 @@ def test_an_authored_profile_naming_anyones_secret_is_a_finding_and_is_left_out(
     assert "play_section_bad_profile:characters:npc:liora:it names a secret" in findings
     world = session_world_model(_revision(canon), SimpleNamespace(starting_location_id="loc:hearth"))
     assert "profile" not in world["npcs"]["npc:liora"]  # a profile that cannot stand is left out of play
+
+
+def test_a_characters_party_fields_reach_play_and_are_checked() -> None:
+    """party.md, 1 and 7: whether they may be asked to join, and the world's quest that is their own."""
+    canon = _canon(quests=[_QUEST])
+    canon["characters"][1].update(recruitable="story", personal_story="quest:gate")
+    canon["characters"][0].update(recruitable="sometimes", personal_story="quest:nowhere")
+    findings = play_section_findings(canon, location_ids={"loc:hearth", "loc:market"}, region_ids={"region:vale"})
+    assert "play_section_bad_recruitable:characters:npc:brindle:sometimes" in findings
+    assert "play_section_unknown_quest:characters:npc:brindle:quest:nowhere" in findings
+    assert not any(":npc:liora:" in row for row in findings if "recruitable" in row or "unknown_quest" in row)
+    world = session_world_model(_revision(canon), SimpleNamespace(starting_location_id="loc:hearth"))
+    liora, brindle = world["npcs"]["npc:liora"], world["npcs"]["npc:brindle"]
+    assert (liora["recruitable"], liora["personal_story"]) == ("story", "quest:gate")
+    assert "recruitable" not in brindle  # a value the rules do not know is left out

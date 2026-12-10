@@ -1,7 +1,9 @@
 /**
  * How an entity plays, as the world editor's form writes it (evolution roadmap EV-6): an item's gear (the slot it is
- * worn in, the numbers it fights with, its material) and a character's home, aliases and group. The form edits the
- * entity's structured draft; "Save Canonical Entity" saves it, as an edit of the JSON would.
+ * worn in, the numbers it fights with, its material) and a character's home, aliases and group, whether they may be
+ * asked to join the party, their leanings and their own story (party.md, 1, 2 and 7). The form edits the entity's
+ * structured draft; "Save Canonical Entity" saves it, as an edit of the JSON would. A quest way's ``joins`` (a story
+ * recruit) is written in the quest's JSON, with its other marks.
  */
 import { useState } from 'react';
 
@@ -15,6 +17,10 @@ const STATS: Array<[string, string]> = [
   ['damage_min', 'Damage from'], ['damage_max', 'Damage to'], ['accuracy_bonus', 'Accuracy'], ['armor', 'Armor'],
   ['defense_bonus', 'Defense bonus'],
 ];
+const RECRUITABLE: Array<[string, string]> = [['', 'When asked'], ['story', 'Only through a story'], ['never', 'Never']];
+// The closed list of leanings (rules/dialogue/profiles.py): at most three, each for or against.
+const LEANINGS = ['mercy', 'honesty', 'law', 'freedom', 'gain', 'loyalty', 'daring', 'caution'];
+const MOST_LEANINGS = 3;
 const ITEM_KINDS = new Set(['item', 'equipment', 'weapon', 'armor', 'gear']);
 const CHARACTER_KINDS = new Set(['npc', 'character', 'person', 'actor']);
 
@@ -96,6 +102,57 @@ function CharacterFields({ entity, title, onChange }: { entity: Entity; title: s
         <span>Group (a group id)</span>
         <input value={String(entity.group_id ?? entity.faction_id ?? '')} onChange={(event) => onChange({ ...entity, group_id: event.currentTarget.value })} />
       </label>
+      <label>
+        <span>Joins the party</span>
+        <select value={String(entity.recruitable ?? '')} onChange={(event) => onChange(without(entity, 'recruitable', event.currentTarget.value))}>
+          {RECRUITABLE.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Their own story (a quest id)</span>
+        <input value={String(entity.personal_story ?? '')} onChange={(event) => onChange(without(entity, 'personal_story', event.currentTarget.value))} />
+      </label>
+      <Leanings entity={entity} onChange={onChange} />
+    </fieldset>
+  );
+}
+
+function without(entity: Entity, key: string, value: string): Entity {
+  const next = { ...entity };
+  if (value.trim()) next[key] = value;
+  else delete next[key];
+  return next;
+}
+
+function Leanings({ entity, onChange }: { entity: Entity; onChange: (next: Entity) => void }) {
+  const profile = record(entity.profile);
+  if (!Object.keys(record(profile.temperament)).length) {
+    // A profile is kept only whole (temperament and bio, rules/dialogue/profiles.checked_profile): without one, the
+    // game writes the person's leanings in play.
+    return <p className="rpg-entity-leanings-note">Leanings are part of a written profile (its temperament and bio); without one, they are written in play.</p>;
+  }
+  const leanings = record(profile.leanings);
+  const held = LEANINGS.filter((name) => leanings[name] === 'for' || leanings[name] === 'against').length;
+  const set = (name: string, stance: string) => {
+    const next = { ...leanings };
+    if (stance) next[name] = stance;
+    else delete next[name];
+    onChange({ ...entity, profile: { ...profile, leanings: next } });
+  };
+  return (
+    <fieldset className="rpg-entity-leanings" aria-label="Leanings">
+      <legend>Leanings (what the party judges the hero's deeds by; at most {MOST_LEANINGS})</legend>
+      {LEANINGS.map((name) => (
+        <label key={name}>
+          <span>{name[0].toUpperCase() + name.slice(1)}</span>
+          <select value={String(leanings[name] ?? '')} onChange={(event) => set(name, event.currentTarget.value)}
+            disabled={!leanings[name] && held >= MOST_LEANINGS}>
+            <option value="">No leaning</option>
+            <option value="for">For</option>
+            <option value="against">Against</option>
+          </select>
+        </label>
+      ))}
     </fieldset>
   );
 }
