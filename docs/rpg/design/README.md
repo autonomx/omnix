@@ -38,6 +38,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [dice.md](dice.md) | Dice on screen: the hero's rolls shown as dice, offered before the roll and rolled by the player's click (built 2026-12-08 on branch `rpg-dice`, merged to main 2026-12-09; Q-123 to Q-127) | no |
 | [real-people.md](real-people.md) | Real people: everyone has a bio and a personality; nobody helps a stranger for nothing; asks, arranged quest steps, a hidden personality on the person's card (plan, 2026-12-08; Q-131 to Q-143 decided; agent-reviewed against the code in 8 rounds, satisfied (the last two on the asks' paths); three forwarded reviews taken; not built) | no |
 | [item-descriptions.md](item-descriptions.md) | Item descriptions: a thing that came with none is described once for its world by the default chat model, on its lore or inventory card (built 2026-12-08, uncommitted; Q-129) | no |
+| [enemies.md](enemies.md) | Enemies: habitats and ecology decide where creatures are met and how often, site kinds and endings, levels and regions' danger bands, ranks that change behaviour, bosses and region masters, loot types, creatures the game master designs, larger bestiaries (plan, 2026-12-10, seventh draft; review round 1 taken; agent-reviewed in 5 rounds, satisfied; Q-186 to Q-193, Q-199 to Q-201, Q-204 decided; Q-194 to Q-198, Q-202, Q-203 open; not built) | no |
 
 ## Note template
 
