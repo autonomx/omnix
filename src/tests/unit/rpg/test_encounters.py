@@ -12,7 +12,8 @@ from app.apps.rpg.rules.combat.fight import fight
 from tests.unit.rpg.test_fight import _document
 
 # Each easy to hit and harmless, so the fight runs long enough for the creature to show what it is.
-_BASE = {"level": 1, "defense": 1, "damage_min": 1, "damage_max": 1, "accuracy_bonus": -20, "xp_value": 40}
+_BASE = {"level": 1, "defense": 1, "damage_min": 1, "damage_max": 1, "accuracy_bonus": -20, "xp_value": 40,
+         "rank": "normal"}  # met as written: no rank rolled (enemies.md, 8)
 WOLF = {**_BASE, "definition_id": "creature:wolf", "name": "Wolf", "hp": 12, "initiative_bonus": 20,
         "behaviour": "flees_when_hurt"}
 BRUTE = {**_BASE, "definition_id": "creature:brute", "name": "Brute", "hp": 12, "behaviour": "calls_allies"}
@@ -56,7 +57,7 @@ def test_a_creature_that_calls_allies_does_once_and_its_ally_joins(monkeypatch) 
     participants = document["simulation_state"]["combat_state"]["participants"]
     assert sorted(actor for actor in participants if actor.startswith("enemy:")) == ["enemy:creature-brute:1", "enemy:creature-brute:2"]
     assert turns[-1].ended == "victory"
-    assert ExperienceGained(amount=80) in turns[-1].changes  # both fell: both pay
+    assert ExperienceGained(amount=68) in turns[-1].changes  # both fell: both pay, as one encounter of two (x0.85)
 
 
 def test_from_a_guardian_the_hero_walks_away_unpursued() -> None:

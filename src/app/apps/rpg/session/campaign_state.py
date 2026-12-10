@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 33
+CURRENT_SCHEMA_VERSION = 34
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -523,6 +523,14 @@ def _to_v33_levels(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_levels(document)
 
 
+def _to_v34_ranks(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 34 (docs/rpg/design/enemies.md, step 4): an open fight's creatures are normal, with no affixes; the
+    record of the world's creatures starts empty (``session/upgrades/ranks.py``)."""
+    from app.apps.rpg.session.upgrades.ranks import upgrade_ranks
+
+    return upgrade_ranks(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -555,6 +563,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (31, _to_v31_habitats),
     (32, _to_v32_site_ecology),
     (33, _to_v33_levels),
+    (34, _to_v34_ranks),
 )
 
 

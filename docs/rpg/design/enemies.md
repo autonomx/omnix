@@ -461,6 +461,13 @@ Aurelia's "aether"). World Forge checks both sides against it.
 They are seeded by the encounter. A creature never gets an affix that repeats its own nature (a creature that already
 calls allies is never `rallying`). Affixes are shown after the name: "Elder Wolf · brutal".
 
+**As built (step 4):** a boss, like an alpha and a champion, never flees. "Never two in a row" reads the hero's last
+fight: no champion while that fight was the last champion's (`ecology.last_champion.encounter_id`). `warded` is
+rolled only when the hero's weapon names a material the creature doesn't already resist (until gear-and-items.md's
+materials list, the weapon's own `material`). An authored family member's rank is never rolled or lowered. A family's
+own rank words wait for an author who writes them (the kind's words are used). The fight's opening tells each
+creature's champion mark and affixes ("Greyfang is brutal and keen."), which the narrator is given.
+
 ## 9. Experience for an encounter
 
 - A creature's experience is 25 a level (today's fallback), or its author's `xp_value` scaled to its level, times its
@@ -468,7 +475,8 @@ calls allies is never `rallying`). Affixes are shown after the name: "Elder Wolf
 - **An encounter pays as one encounter.** Its experience is the sum for the creatures brought down, times a group
   factor (one creature 1, two 0.85, three 0.75, four or more 0.7), capped at three times one normal creature's
   experience at the hero's level (75 × level).
-- A champion's and a boss's own experience is paid outside the cap; their escorts are inside it.
+- A champion's and a boss's own experience is paid outside the cap; their escorts are inside it, and the group
+  factor counts only them.
 - The cap applies first; the Experience setting (settings.md, `progression.gain`) then scales the result, as it
   scales every award.
 

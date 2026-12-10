@@ -59,6 +59,7 @@ from .changes import (
     PopulationFolded,
     WaysideCardAdded,
     EncounterOpened,
+    EcologyAdvanced,
     EncounterAdvanced,
     EncounterEnded,
     ArcActLinked,
@@ -757,6 +758,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(_WAYSIDE + ("encounter",), dict(change.encounter))
     elif isinstance(change, EncounterEnded):
         _end_encounter(writer, change)
+    elif isinstance(change, EcologyAdvanced):
+        _advance_ecology(writer, change)
     elif isinstance(change, _ARC_CHANGES):
         _arc(writer, change)
     elif isinstance(change, PersonDeepened):
@@ -1364,6 +1367,18 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
 
 
 _WAYSIDE = ("simulation_state", "wayside")
+_ECOLOGY = ("simulation_state", "ecology")
+
+
+def _advance_ecology(writer: Any, change: EcologyAdvanced) -> None:
+    """The last champion met, and a champion's name used, never twice for one creature (enemies.md, 8)."""
+    if change.last_champion:
+        writer.set(_ECOLOGY + ("last_champion",), dict(change.last_champion))
+    if change.name_used and change.definition_id:
+        used = writer.get(_ECOLOGY + ("names_used", change.definition_id))
+        used = [str(name) for name in used] if isinstance(used, list) else []
+        if change.name_used not in used:
+            writer.set(_ECOLOGY + ("names_used", change.definition_id), [*used, change.name_used])
 WAYSIDE_MET_KEPT = 20  # the last encounters ended, kept for the record
 
 

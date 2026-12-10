@@ -651,6 +651,12 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             levels=play.levels.model_dump() if play is not None and play.levels is not None else None))
         # Whether it talks: its author's word, else its kind's; by its lore, for a kind that may or may not and for
         # one no word told (a beast only by default).
+        if play is not None and play.family:  # its family, the rank it stands for, its champions (enemies.md, 8)
+            creature["family"] = play.family
+        if play is not None and play.rank:
+            creature["rank"] = play.rank
+        if play is not None and play.champion_names:
+            creature["champion_names"] = list(play.champion_names)
         lore_speaks = derived_speaks(row)
         creature["speaks"] = (row["speaks"] is True if "speaks" in row
                               else speaks_by_kind(creature["kind"], lore_speaks) if named else lore_speaks)

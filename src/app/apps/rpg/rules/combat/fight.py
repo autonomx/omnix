@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced,
     CompanionHpChanged,
     ConditionsChanged,
+    EcologyAdvanced,
     HpChanged,
     ItemAdded,
     GuardSet,
@@ -33,6 +34,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import rolls, routines
+from app.apps.rpg.rules.ranks import AFFIXES, encounter_experience, flee_share, rank_of
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
@@ -298,7 +300,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     # It strikes first in the first round: an ambusher, or a hunter on a seeded 1 in 3 (enemies.md, 3).
     hunting = _s(enemy.get("context")) == "hunting" and deterministic_roll(
         f"{encounter_id}|hunting", 1, HUNTING_ODDS) == 1
-    if _s(enemy.get("behaviour")) == "ambushes" or hunting:
+    if _s(enemy.get("behaviour")) == "ambushes" or "swift" in _l(enemy.get("affixes")) or hunting:
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
     elif confronted:  # it has not struck: the hero chooses first (fight, break away, slip past, talk)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != "player")
@@ -349,7 +351,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
                                                 target_id), numbers["damage_min"], numbers["damage_max"])
         rolled += numbers["damage_max"] if critical else 0
         damage = max(1, rolled - max(0, int(target.get("armor") or 0)))
-        material = _weapon_material(simulation) if actor_id == "player" else ""
+        material = weapon_material(simulation) if actor_id == "player" else ""
         if material and material in _l(target.get("resists")):
             damage = max(1, damage // 2)  # what it resists blunts the blow
         if _s(target.get("side")) == "party":  # the campaign's damage taken (settings.md)
@@ -365,7 +367,7 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
             "target_hp_before": before, "target_hp_after": after, "defeated": after <= 0,
             **({"critical": True} if critical else {}),
             **({"guarded_by": guard} if guard and target_id == guard else {}),
-            **({"resisted": True} if hit and actor_id == "player" and _weapon_material(simulation)
+            **({"resisted": True} if hit and actor_id == "player" and weapon_material(simulation)
                in _l(target.get("resists")) else {})}
     if (hit and after > 0 and _s(target.get("side")) == "party"
             and damage > max(1, int(target.get("max_hp") or 20)) * WOUNDING_SHARE):
@@ -399,7 +401,7 @@ def _guard_of(combat: Mapping[str, Any], target_id: str) -> str:
                  and _s(participant(dict(combat), actor).get("guards")) == target_id), "")
 
 
-def _weapon_material(simulation: Mapping[str, Any]) -> str:
+def weapon_material(simulation: Mapping[str, Any]) -> str:
     """What the hero's weapon is made of, as its author says (``equipment.material``), for what resists it."""
     player = _player(simulation)
     store = _d(_sections.inventory_state_of(player))
@@ -470,7 +472,8 @@ def _flee_share(actor: Mapping[str, Any]) -> float | None:
         return None
     if context == "scavenging":
         return SCAVENGER_FLEE_SHARE
-    return FLEE_SHARE if _s(actor.get("behaviour")) == "flees_when_hurt" else None
+    # Its rank moves only when it flees (young, normal, elder); an alpha, a champion or a boss never does.
+    return flee_share(rank_of(actor)) if _s(actor.get("behaviour")) == "flees_when_hurt" else None
 
 
 def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str) -> dict[str, Any] | None:
@@ -490,7 +493,8 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: st
         if escaped:
             actor["status"] = "fled"
         entry = {"kind": "foe_flee", "actor_id": actor_id, "roll": roll, "needed": bar, "escaped": escaped}
-    elif behaviour == "calls_allies" and hp < most * CALL_SHARE and not actor.get("called"):
+    elif ((behaviour == "calls_allies" or "rallying" in _l(actor.get("affixes")))
+          and hp < most * CALL_SHARE and not actor.get("called")):
         actor["called"] = True
         entry = {"kind": "foe_call", "actor_id": actor_id,
                  "answered": deterministic_roll(combat_seed(combat, "call", actor_id), 1, 100) <= CALL_CHANCE}
@@ -593,8 +597,9 @@ def _spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[l
     fallen = [participant(dict(combat), actor_id) for actor_id, row in _d(combat.get("participants")).items()
               if _s(_d(row).get("side")) == "enemy" and _s(_d(row).get("kind")) != "person"
               and int(_d(row).get("hp") or 0) <= 0]  # one that got away earns nothing
-    # Each creature's experience as the world rates it, or 25 a level where it gives none (combat.md).
-    amount = sum(int(row.get("xp_value") or 0) or 25 * max(1, int(row.get("level") or 1)) for row in fallen)
+    # Each creature's experience as the world rates it (or 25 a level), at its rank; the encounter pays as one,
+    # capped, a champion's and a boss's own outside the cap (enemies.md, 9).
+    amount = encounter_experience(fallen, _level(simulation))
     changes, lines = progression.gain(simulation, amount)  # the one curve, and the level's choice (progression.md)
     items = {_s(row.get("id")): row for row in _l(_d(_sections.world_model_of(simulation)).get("items")) if _s(_d(row).get("id"))}
     for row in fallen:
@@ -766,13 +771,20 @@ def _encounter_foe(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) 
     if not members:
         return None
     first = _d(members[0])
-    # Met at its level, with code's numbers for it; a room built before keeps its creature as it was written.
-    level = None if encounter.get("legacy") is True else int(first.get("level") or 0) or None
-    enemy = instantiate_campaign_creature(simulation, _s(first.get("definition_id")), level=level)
+    # Met at its level and rank, with code's numbers for them; a room built before keeps its creature as written.
+    legacy = encounter.get("legacy") is True
+    level = None if legacy else int(first.get("level") or 0) or None
+    affixes = tuple(_s(affix) for affix in _l(first.get("affixes")) if _s(affix) in AFFIXES)
+    enemy = instantiate_campaign_creature(simulation, _s(first.get("definition_id")), level=level,
+                                          rank="" if legacy else rank_of(first), affixes=affixes,
+                                          name=_s(first.get("name")))
     if enemy is None:
         return None
+    if "warded" in affixes and (material := weapon_material(simulation)):  # it resists the hero's weapon
+        enemy["resists"] = sorted({*enemy.get("resists", ()), material})
     context = _s(encounter.get("context"))
-    return {**enemy, **({"context": context} if context else {})}
+    return {**enemy, **({"context": context} if context else {}),
+            **({"name_listed": True} if first.get("name_listed") is True else {})}
 
 
 def _named_encounter(simulation: Mapping[str, Any], enemy: Mapping[str, Any], *, turn_key: str) -> dict[str, Any]:
@@ -821,6 +833,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     report: dict[str, Any] = {"earlier_turns": [], "other_turns": [], "parting_blows": [], "foe_ids": []}
     regard: list[StateChange] = []
     guards: list[StateChange] = []
+    recorded: list[StateChange] = []  # the record of the world's creatures (a champion met)
     log_start = len(_l(existing.get("combat_log"))) if fighting else 0
     if fighting and action in {"sneak", "parley", "pay"} and _blooded(existing):
         return FightTurn([], ["Blows have been traded: there is no slipping away or talking now. Strike, break away, "
@@ -873,12 +886,19 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                        for other in routines.present_now(simulation)[1]
                        if not started_by_them and other != npc_id and other in people and other not in {
                            _s(row.get("npc_id")) for row in _companions(simulation)}]
+        listed = enemy.pop("name_listed", False) is True
         left = _d(existing.get("left"))
         kept = left.get(_s(enemy.get("definition_id")))
         if kept is not None:  # a boss left in an earlier fight: as the hero left it, less what it regained
             enemy = {**enemy, "hp": max(1, min(int(enemy.get("max_hp") or 1), int(kept)))}
         combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left)
         report["reason"] = "combat_started"
+        if _s(enemy.get("rank")) == "champion":  # the record of the champion met, and its name used (enemies.md, 8)
+            recorded.append(EcologyAdvanced(
+                last_champion={"definition_id": _s(enemy.get("definition_id")), "name": _s(enemy.get("name")),
+                               "encounter_id": _s(combat.get("encounter_id"))},
+                definition_id=_s(enemy.get("definition_id")) if listed else "",
+                name_used=_s(enemy.get("name")) if listed else ""))
     else:
         combat = _party_as_it_stands(simulation, deepcopy(existing))
         _stances(simulation, _d(combat.get("participants")))
@@ -1035,6 +1055,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         minutes = minutes or MINUTES_PER_TURN
     changes.append(CombatAdvanced(combat_state=combat))
     changes.extend(guards)
+    changes.extend(recorded)
     changes.extend(PhaseEntered(actor_id=_s(row.get("actor_id")), phase=int(row.get("phase") or 1),
                                 told=_s(row.get("told")))
                    for row in _l(combat.get("combat_log"))[log_start:] if _d(row).get("kind") == "phase")

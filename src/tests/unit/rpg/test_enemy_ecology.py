@@ -122,14 +122,18 @@ def test_a_sites_rooms_keep_their_encounters_and_end_with_its_named_boss() -> No
     rooms = build_site(sim, "gm:hollow", [{"name": "In"}, {"name": "Deep"}, {"name": "End"}], boss_id="creature:cave-bear")
     assert all(room["encounter"]["members"][0]["definition_id"] in {"creature:bat", "creature:cave-bear"}
                for room in rooms[:-1] if room.get("encounter"))
-    assert rooms[-1]["encounter"] == {"members": [{"definition_id": "creature:cave-bear", "level": 1, "rank": "boss"}],
-                                      "context": "defending"}
+    boss = rooms[-1]["encounter"]["members"][0]
+    assert {key: boss[key] for key in ("definition_id", "level", "rank")} == {
+        "definition_id": "creature:cave-bear", "level": 1, "rank": "boss"}
+    assert len(boss["affixes"]) == 2 and rooms[-1]["encounter"]["context"] == "defending"  # a boss's two (8)
 
 
 def test_with_no_boss_named_a_site_ends_with_its_most_met_family_raised_else_a_person_or_a_trap() -> None:
     sim = _sim(_site_document({**BAT, "group": "swarm"}))
     ending = site_ending(sim, "gm:hollow", kind="cave", boss_id="", met=[{"members": [{"definition_id": "creature:bat"}]}])
-    assert ending["encounter"]["members"][0] == {"definition_id": "creature:bat", "level": 1, "rank": "boss"}
+    boss = ending["encounter"]["members"][0]
+    assert {key: boss[key] for key in ("definition_id", "level", "rank")} == {
+        "definition_id": "creature:bat", "level": 1, "rank": "boss"}
     empty = _sim(_site_document())
     assert site_ending(empty, "gm:hollow", kind="camp", boss_id="", met=[])["encounter"]["people"][0]["rank"] == "hardy"
     assert site_ending(empty, "gm:hollow", kind="cave", boss_id="", met=[])["hazard"]["final"] is True

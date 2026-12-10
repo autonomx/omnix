@@ -246,8 +246,18 @@ def _as_boss(simulation: Mapping[str, Any], creature_id: str, site_id: str = "")
     for at in range(max(low, min(high, level)), low - 1, -1):
         member = {"definition_id": creature_id, "level": at, "rank": "boss"}
         if member_cost(simulation, member) <= allowance:
-            return member
+            return {**member, "affixes": _boss_affixes(simulation, definition, site_id)}
     return None
+
+
+def _boss_affixes(simulation: Mapping[str, Any], definition: Mapping[str, Any], site_id: str) -> list[str]:
+    """A boss's two affixes (enemies.md, 8), seeded by its site."""
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+    from app.apps.rpg.rules.combat.fight import weapon_material
+    from app.apps.rpg.rules.ranks import rolled_affixes
+
+    rng = rng_for(int(_sections.rng_seed_of(simulation) or 0) % 2**64, 0, "site:boss", stable_sub_index(site_id))
+    return rolled_affixes(rng, "boss", definition, material=weapon_material(simulation))
 
 
 def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_id: str,
@@ -262,7 +272,9 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
     rows = ecology.definitions(simulation)
     if boss_id in rows and _master_of(simulation, site_id, boss_id):
         return {"encounter": {"members": [{"definition_id": boss_id, "level": max(1, int(rows[boss_id].get("level") or 1)),
-                                           "rank": "boss"}], "context": "defending"}}
+                                           "rank": "boss",
+                                           "affixes": _boss_affixes(simulation, rows[boss_id], site_id)}],
+                              "context": "defending"}}
     boss = (_as_boss(simulation, boss_id, site_id)
             if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id) else None)
     if boss:

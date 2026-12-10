@@ -12,9 +12,9 @@ def _name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) -> str:
         return "You" if subject else "you"
     row = participant(combat_state, actor_id)
     name = safe_str(row.get("name")) or "your foe"
-    # A creature is one of its kind ("the Echo Wolf"); a companion or a person goes by their own name.
+    # A creature is one of its kind ("the Echo Wolf"); a companion, a person or a champion goes by its own name.
     if (safe_str(row.get("side")) == "enemy" and safe_str(row.get("kind")) != "person"
-            and not name.casefold().startswith(("the ", "your "))):
+            and safe_str(row.get("rank")) != "champion" and not name.casefold().startswith(("the ", "your "))):
         name = f"the {name}"
     return name[:1].upper() + name[1:] if subject else name
 
@@ -95,6 +95,13 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
             doing = _DOING.get(safe_str(safe_dict(row).get("context")), "")
             if doing and safe_str(safe_dict(row).get("side")) == "enemy":
                 lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is {doing}.")
+            # Its rank's and affixes' marks (enemies.md, 8): a champion, and what makes it more than its kind.
+            if safe_str(safe_dict(row).get("side")) == "enemy" and safe_str(safe_dict(row).get("rank")) == "champion":
+                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is a champion of its kind.")
+            affixes = [safe_str(affix) for affix in safe_list(safe_dict(row).get("affixes")) if safe_str(affix)]
+            if affixes and safe_str(safe_dict(row).get("side")) == "enemy":
+                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is "
+                             f"{', '.join(affixes[:-1]) + ' and ' if len(affixes) > 1 else ''}{affixes[-1]}.")
     reason = safe_str(combat_result.get("reason"))
     foe_names = " and ".join(_name(combat_state, safe_str(foe), subject=False) for foe in safe_list(combat_result.get("foe_ids")))
     fell_fleeing = reason == "combat_fled" and safe_str(combat_state.get("ended_reason")) == "party_side_defeated"

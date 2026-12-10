@@ -327,6 +327,10 @@ class BestiaryPlay(BaseModel):
     kind: Kind | None = None
     archetype: Archetype | None = None
     levels: LevelRange | None = None
+    # Its family, the rank it stands for in it, and its champions' names (enemies.md, 8).
+    family: str = Field(default="", max_length=80)
+    rank: Literal["young", "normal", "elder", "alpha"] | None = None
+    champion_names: tuple[str, ...] = Field(default=(), max_length=12)
 
 
 ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard"]
@@ -530,7 +534,7 @@ def _error_code(error: ValidationError) -> str:
 
 _BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
                   "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
-                  "archetype", "levels")
+                  "archetype", "levels", "family", "rank", "champion_names")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -863,6 +867,9 @@ class CreaturePlay(_Section):
     kind: Kind | None = None  # what it is, how it fights, its levels (enemies.md, 6 and 7)
     archetype: Archetype | None = None
     levels: LevelRange | None = None
+    family: str = Field(default="", max_length=80)  # its family, its rank in it, its champions' names (8)
+    rank: Literal["young", "normal", "elder", "alpha"] | None = None
+    champion_names: tuple[str, ...] = Field(default=(), max_length=12)
 
 
 class PlaySectionsDraft(_Section):

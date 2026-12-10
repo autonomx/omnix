@@ -319,6 +319,8 @@ def _examples(doc: dict) -> list:
          reduce(doc, list(_met(here)))[0]),
         (c.EncounterEnded(encounter_id="way:r:0@1", outcome="passed_on", gone=["way:r:0:1"]),
          reduce(doc, [*_met(here), c.RegardChanged(npc_id="way:r:0:1", name="Ilse Varrow", delta=5)])[0]),
+        (c.EcologyAdvanced(last_champion={"definition_id": "creature:x", "name": "Greyfang", "encounter_id": "enc:x:1"},
+                           definition_id="creature:x", name_used="Greyfang"), doc),  # enemies.md, 8
         *_arc_examples(doc),
         *_people_examples(doc, npc),
     ]

@@ -1136,6 +1136,16 @@ class EncounterAdvanced(_Change):
     encounter: dict[str, Any] = Field(default_factory=dict)
 
 
+class EcologyAdvanced(_Change):
+    """The record of the world's creatures (enemies.md, 8): the last champion met (``last_champion``: its
+    definition, name and the turn), and a champion's name now used (``name_used``, of ``definition_id``)."""
+
+    type: Literal["ecology_advanced"] = "ecology_advanced"
+    last_champion: dict[str, Any] = Field(default_factory=dict)
+    definition_id: str = ""
+    name_used: str = ""
+
+
 class EncounterEnded(_Change):
     """A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those
     ``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where
@@ -1376,7 +1386,7 @@ StateChange = Annotated[
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
     | ConversationEnded | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
-    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded
+    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded | EcologyAdvanced
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered,
