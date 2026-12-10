@@ -104,6 +104,28 @@ def test_a_unique_named_twice_in_one_turn_is_made_once() -> None:
     reduce(campaign, once)  # not refused
 
 
+def test_two_quests_ending_together_give_their_one_unique_once() -> None:
+    """Round 4: two place quests ending on one arrival, or two stepped quests in one step, each naming one unique,
+    made it twice and the reducer refused the turn; the second gives nothing of it and says nothing of it."""
+    from app.apps.rpg.rules.quest.arrival import arrival_changes, rewarder
+
+    campaign = _aurelia()
+    _fang(campaign)
+    simulation = campaign["simulation_state"]
+    quests = [{"quest_id": f"q{index}", "title": f"Hunt {index}", "status": "active", "locations": ["loc:den"],
+               "visited_locations": [], "rewards": ["item:fang"]} for index in (1, 2)]
+    simulation["quest_state"]["quests"] = quests
+    changes, lines = arrival_changes(simulation, "loc:den")
+    assert len([change for change in changes if isinstance(change, c.ItemAdded)]) == 1
+    assert sum("Alpha Fang" in line for line in lines) == 1
+    reduce(campaign, changes)  # not refused
+
+    reward = rewarder(simulation)
+    first, second = reward(quests[0]), reward(quests[1])
+    assert "Alpha Fang" in first[1] and "Alpha Fang" not in second[1]
+    assert not [change for change in second[0] if isinstance(change, c.ItemAdded)]
+
+
 def test_a_unique_made_already_is_no_sites_reward() -> None:
     from app.apps.rpg.rules.exploration import build_site
 

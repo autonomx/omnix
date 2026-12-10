@@ -906,7 +906,9 @@ All from code, with no model call:
   the rows the hero reads now and as they grow, not rows below their level; a plain unique (a trophy) drops once a
   fight. From the third: a plain unique's snapshot says it is unique, so it is recorded as made (it dropped again
   in every later fight, reward or site); a unique is made one at a time; a unique named twice in one step (two
-  quests ending together, a reward list) is made once; the improve line counts a property's strength.
+  quests ending together, a reward list) is made once; the improve line counts a property's strength. From the
+  fourth: quests ending in one step share what they gave (`arrival.rewarder`, and the arrival's own loop), so the
+  second quest naming a unique neither makes it nor says it; a plain unique's card says "unique".
 - **The narration pilot** (Haiku low, 120 turns over three worlds, `docs/measurements/rpg-narration-gear-pilot-
   2026-12-10.json`): no turn failed, no writer answer repaired or refused for a material claim, contradictions 1 of
   120 (a person asking a price, not gear), correct speaker 96 of 98, near-duplicates 1 of 120.

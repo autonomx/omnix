@@ -74,6 +74,13 @@ describe('RpgItemPanel', () => {
     expect(detailCard).toHaveTextContent('Userestores 40% of your mana');
   });
 
+  it('says a plain unique thing is unique, though it has no rarity', () => {
+    const fang = { label: 'Alpha Fang', icon: '🦷', count: '1', card: { kind: 'trophy', unique: true } };
+    render(<RpgItemPanel actions={[]} item={fang} />);
+
+    expect(screen.getByLabelText('Selected item details: Alpha Fang')).toHaveTextContent('unique trophy');
+  });
+
   it('asks the player to select something when nothing is', () => {
     render(<RpgItemPanel actions={[]} />);
 

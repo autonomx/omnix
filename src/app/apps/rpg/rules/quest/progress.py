@@ -241,7 +241,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             changes.extend(paid)
             changes.extend(giver_thanks(simulation, quest))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
-    return made_once(changes), lines  # two quests ending together may name one unique
+    return made_once(changes), lines  # a way's gift and a reward naming one unique (``rewarder`` keeps rewards apart)
 
 
 def _is_act(quest: Mapping[str, Any]) -> bool:

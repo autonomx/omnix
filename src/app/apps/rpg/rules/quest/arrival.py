@@ -49,27 +49,32 @@ def _reward_xp(quest: Mapping[str, Any]) -> int:
     return named + max(0, stored)
 
 
-def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewards: list[str]) -> list[ItemAdded]:
+def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewards: list[str],
+                  given: set[str] | None = None) -> list[ItemAdded]:
     """A quest's reward items, made at the quest's level, else the hero's (gear-and-items.md section 3); a unique
-    already made is not made again."""
+    already made, or ``given`` already this step (another quest ending with it), is not made again."""
+    given = set() if given is None else given
     from app.apps.rpg.rules.interactions.gear_items import make, unmade
 
     level = int(quest.get("level") or 0) if isinstance(quest.get("level"), int) else 0
     items: list[ItemAdded] = []
     for reward in rewards:
-        if not reward.startswith("item:") or not unmade(simulation, reward) or any(
-                item.definition_id == reward and item.gear.get("unique") is True for item in items):
+        if not reward.startswith("item:") or not unmade(simulation, reward) or reward in given:
             continue
         added = make(simulation, reward, level=level, fallback={
             "name": reward.rsplit(":", 1)[-1].replace("-", " ").title(), "type": "misc"})
         if added is not None:
             items.append(added)
+            if added.gear.get("unique") is True:
+                given.add(reward)
     return items
 
 
-def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[StateChange], str]:
+def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], *,
+                  given: set[str] | None = None) -> tuple[list[StateChange], str]:
     """A completed quest's rewards (its coin, items and experience: what it names, else 50 for each of its steps or
-    places, progression.md), and how to say what the hero receives."""
+    places, progression.md), and how to say what the hero receives; ``given``, the uniques other quests gave in the
+    same step (a unique is made once)."""
     from app.apps.rpg.rules.player import progression
 
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
@@ -78,7 +83,7 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any])
     copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
     if copper:
         changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {_s(quest.get('title'))}"))
-    items = _reward_items(simulation_state, quest, rewards)
+    items = _reward_items(simulation_state, quest, rewards, given)
     changes.extend(items)
     named = _reward_xp(quest)
     stages = len(_l(quest.get("steps"))) or len(_l(quest.get("locations")))
@@ -96,6 +101,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
     from app.apps.rpg.rules.player import progression
 
     earned = discovery_xp
+    given: set[str] = set()  # the uniques the quests ending here give: two naming one, the first gives it
     changes: list[StateChange] = []
     lines: list[str] = []
     for quest in _l(_d(_sections.quest_state_of(simulation_state)).get("quests")):
@@ -118,7 +124,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
             copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
             if copper:
                 changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {title}"))
-            items = _reward_items(simulation_state, quest, rewards)
+            items = _reward_items(simulation_state, quest, rewards, given)
             changes.extend(items)
             received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount),
                 *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
@@ -132,4 +138,10 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
     return [*changes, *gained], [*lines, *xp_lines]
 
 
-__all__ = ["arrival_changes", "quest_rewards"]
+def rewarder(simulation_state: Mapping[str, Any]):
+    """``quest_rewards`` for one step's quests: a unique two of them name is given by the first."""
+    given: set[str] = set()
+    return lambda quest: quest_rewards(simulation_state, quest, given=given)
+
+
+__all__ = ["arrival_changes", "quest_rewards", "rewarder"]

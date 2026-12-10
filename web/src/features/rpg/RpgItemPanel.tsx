@@ -66,6 +66,13 @@ export function RpgItemPanel({ actions, isPending = false, item, onApplyAction, 
 
 const RARITIES = new Set(['uncommon', 'rare', 'epic', 'legendary']);  // common has no colour of its own
 
+/** Its rarity, and "unique" when it is one: a plain thing (a trophy, a curio) has no rarity but may be unique. */
+function rarityOf(card: RpgItemDetailPreview['card']): string {
+  if (!card) return '';
+  if (card.rarity) return card.unique ? `${card.rarity}, unique` : card.rarity;
+  return card.unique ? 'unique' : '';
+}
+
 function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
   const card = detail.card;
   const rarity = card?.rarity && RARITIES.has(card.rarity) ? card.rarity : undefined;
@@ -75,10 +82,10 @@ function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
       <header>
         <span className="rpg-item-detail-icon" aria-hidden="true">{detail.icon}</span>
         <div>
-          {detail.category || card?.rarity ? (
+          {detail.category || rarityOf(card) ? (
             <p className="eyebrow">
-              {card?.rarity ? <span className="rpg-item-rarity">{card.unique ? `${card.rarity}, unique` : card.rarity}</span> : null}
-              {card?.rarity && detail.category ? ' ' : null}
+              {rarityOf(card) ? <span className="rpg-item-rarity">{rarityOf(card)}</span> : null}
+              {rarityOf(card) && detail.category ? ' ' : null}
               {detail.category}
             </p>
           ) : null}
