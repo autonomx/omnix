@@ -17,21 +17,23 @@ RANKS: tuple[str, ...] = get_args(Rank)
 Affix = Literal["armoured", "swift", "brutal", "tough", "keen", "rallying", "warded"]
 AFFIXES: tuple[str, ...] = get_args(Affix)
 
-# Section 8's table: health share, accuracy, damage, armour and experience; the cost is ``ecology.RANK_COST``.
+# Section 8's table: health share, accuracy, damage, armour and experience; the cost is ``ecology.RANK_COST``. A
+# champion's and a boss's numbers were lowered from the plan's after the playthrough (section 8, as built): at the plan's
+# a lone level-1 hero beat a site's level-2 boss in none of 150 fights.
 RANK_TABLE: dict[str, dict[str, float]] = {
     "young": {"hp": 0.7, "accuracy": -1, "damage": -1, "armor": 0, "xp": 0.5},
     "normal": {"hp": 1.0, "accuracy": 0, "damage": 0, "armor": 0, "xp": 1.0},
     "elder": {"hp": 1.3, "accuracy": 1, "damage": 1, "armor": 0, "xp": 1.5},
     "alpha": {"hp": 1.6, "accuracy": 1, "damage": 2, "armor": 1, "xp": 2.0},
-    "champion": {"hp": 2.5, "accuracy": 2, "damage": 2, "armor": 1, "xp": 3.0},
-    "boss": {"hp": 4.0, "accuracy": 3, "damage": 2, "armor": 2, "xp": 6.0},
+    "champion": {"hp": 2.0, "accuracy": 1, "damage": 1, "armor": 0, "xp": 3.0},
+    "boss": {"hp": 2.0, "accuracy": 1, "damage": 1, "armor": 0, "xp": 6.0},
 }
 RANK_ODDS = (("young", 25), ("normal", 55), ("elder", 20))  # an encounter's creatures, seeded (out of 100)
 LOWERED = {"elder": "normal", "normal": "young"}  # a rank lowered to fit the budget, highest first
 # Below what share of its health a creature that flees when hurt tries to (section 8); the others never do.
 FLEE_SHARES = {"young": 0.5, "normal": 0.3, "elder": 0.15}
 ELDER_AFFIX_ODDS = 3  # an elder has one affix on a seeded 1 in 3
-AFFIX_COUNT = {"champion": 2, "boss": 2}
+AFFIX_COUNT = {"champion": 1, "boss": 1}
 CHAMPION_ODDS = 25  # a wild encounter is a champion's on a seeded 1 in 25, at the Hostile encounters setting's share
 CHAMPION_ALLOWANCE = 2.0  # a champion's encounter: twice the danger budget
 CHAMPION_ABOVE = 2  # a champion is met at the top of its range, up to two above it
@@ -41,10 +43,10 @@ OUTSIDE_THE_CAP = frozenset({"champion", "boss"})
 
 # What each affix changes (section 8): only what the fight rules already have.
 AFFIX_NUMBERS: dict[str, dict[str, float]] = {
-    "armoured": {"armor": 2}, "swift": {"initiative": 3}, "brutal": {"damage": 2}, "tough": {"hp": 1.3},
+    "armoured": {"armor": 1}, "swift": {"initiative": 3}, "brutal": {"damage": 2}, "tough": {"hp": 1.3},
     "keen": {"accuracy": 2}, "rallying": {}, "warded": {},
 }
-AFFIX_SAID = {"armoured": "armour +2", "swift": "acts first, initiative +3", "brutal": "damage +2",
+AFFIX_SAID = {"armoured": "armour +1", "swift": "acts first, initiative +3", "brutal": "damage +2",
               "tough": "health +30%", "keen": "accuracy +2", "rallying": "calls an ally once",
               "warded": "resists your weapon's material"}
 
@@ -89,7 +91,7 @@ def _nature(definition: Mapping[str, Any]) -> set[str]:
 
 
 def rolled_affixes(rng: Any, rank: str, definition: Mapping[str, Any], *, material: str = "") -> list[str]:
-    """A creature's affixes, seeded by its encounter: an elder's one on a 1 in 3, a champion's or a boss's two; never
+    """A creature's affixes, seeded by its encounter: an elder's on a 1 in 3, a champion's and a boss's always (one each); never
     one its nature repeats, and ``warded`` only against a weapon with a material it doesn't already resist."""
     count = AFFIX_COUNT.get(rank, 0)
     if rank == "elder":

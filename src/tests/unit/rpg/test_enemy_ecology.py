@@ -132,7 +132,7 @@ def test_a_sites_rooms_keep_their_encounters_and_end_with_its_named_boss() -> No
     boss = rooms[-1]["encounter"]["members"][0]
     assert {key: boss[key] for key in ("definition_id", "level", "rank")} == {
         "definition_id": "creature:cave-bear", "level": 1, "rank": "boss"}
-    assert len(boss["affixes"]) == 2 and rooms[-1]["encounter"]["context"] == "defending"  # a boss's two (8)
+    assert len(boss["affixes"]) == 1 and rooms[-1]["encounter"]["context"] == "defending"  # a boss's one (8)
 
 
 def test_with_no_boss_named_a_site_ends_with_its_most_met_family_raised_else_a_person_or_a_trap() -> None:

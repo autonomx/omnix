@@ -129,6 +129,37 @@ def test_a_creature_with_no_habitats_lives_where_its_kind_does_and_where_the_wor
     assert habitats["site_kinds"] == ["cave", "lair"]
 
 
+def test_a_creature_the_world_sends_somewhere_it_could_not_live_still_lives_there() -> None:
+    # Its words say camps, and the marsh it is sent into has none: it keeps its camps and gains the marsh's ground.
+    brute = {**_BASE, "definition_id": "creature:brute", "name": "Camp Brute",
+             "habitats": {"terrains": [], "site_kinds": ["camp"]}}
+    document = _document(brute, WOLF)
+    simulation = _sim(document)
+    assert not ecology.lives_in_region(simulation, brute, "region:marsh")
+    simulation["causal_world_runtime"] = {"pressure_plan": {"pressures": [
+        {"pressure_id": "pressure:raids", "next_tick_delta": {"target_id": "region:marsh"},
+         "levers": [{"action": "defeat:creature:brute", "effect": "lower", "amount": 5}]},
+        {"pressure_id": "pressure:howls", "next_tick_delta": {"target_id": "region:vale"},
+         "levers": [{"action": "defeat:creature:wolf", "effect": "lower", "amount": 5}]}]}}
+    placed = ecology.kind_habitats(simulation)
+    assert placed["creature:brute"] == {"terrains": ["swamp"], "site_kinds": ["camp"]}
+    assert "creature:wolf" not in placed  # the wolf already lives somewhere it is sent: left as it is
+    assert ecology.lives_at(simulation, {**brute, "habitats": placed["creature:brute"]}, "loc:fen")
+
+
+def test_a_creature_of_the_ruins_lives_in_a_ruin_site() -> None:
+    wight = {**_BASE, "definition_id": "creature:wight", "name": "Wight",
+             "habitats": {"terrains": ["ruin"], "site_kinds": ["crypt"]}}
+    document = _document(wight)
+    document["simulation_state"]["world_model"]["locations"]["loc:fallen"] = {
+        "name": "Fallen Keep", "region_id": "region:vale", "region_name": "Vale",
+        "land": {"kind": "site", "site": "ruin", "setting": "forest", "terrain": "temperate"}}
+    simulation = _sim(document)
+    assert ecology.site_kind_of(simulation, "loc:fallen") == "ruin" and ecology.terrain_of(simulation, "loc:fallen") == "forest"
+    assert ecology.lives_at(simulation, wight, "loc:fallen")
+    assert not ecology.lives_at(simulation, wight, "loc:wood")
+
+
 def test_the_upgrade_gives_kinds_levels_and_bands_and_keeps_what_was_written() -> None:
     skeleton = {**_BASE, "definition_id": "creature:skeleton", "name": "Skeleton", "level": 3, "speaks": True}
     document = _roads(_document(WOLF, skeleton, {**_BASE, "definition_id": "creature:old", "name": "Old Bear",

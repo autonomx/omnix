@@ -308,6 +308,11 @@ them into numbers.
 - A definition whose habitats name nothing gets its kind's usual ones, and also the terrains of the regions the
   world already places it in: those it keeps to (`regions`), and those whose pressure has a lever asking for it
   to be defeated. A creature a world already sends somewhere still lives there (`ecology.kind_habitats`).
+- As built (step 9): the same holds for a creature whose own habitats name something but no place of a region it is
+  sent into. The Market Road's Bandit Brute keeps to camps, and its trade road has none; it gains the road's terrains.
+  A pressure's side quest hunts only a creature that lives somewhere of the world. A creature of the ruins (terrain)
+  also lives in a ruin site (Aurelia's Glass Wight at the Moonroot Ruins). The playthrough found both: a hunt for the
+  Brute could never be finished, and the balance simulation's player tried it for 400 turns.
 
 **Archetype**: how it fights. These change the level's base numbers (section 7):
 
@@ -394,6 +399,20 @@ built, its nerve and tactics. There is no new behaviour system for each rank.
 | `alpha` | the top level | ×1.6 | +1 | +2 | +1 | ×1.8 | ×2 |
 | `champion` | the top, up to 2 above it | ×2.5 | +2 | +2 | +1 | ×2 | ×3 |
 | `boss` | its own level (section 10) | ×4 | +3 | +2 | +2 | ×3 | ×6 |
+
+**As built (step 9, the playthrough):** the champion's and the boss's numbers above were lowered to health ×2, accuracy
++1, damage +1, armour 0, and each has one affix, not two; `armoured` gives armour +1, not +2. Measured with the fight
+rules on an Aurelia campaign, a lone level-1 hero against a site's level-2 Echo Wolf boss, 150 fights each:
+
+| Boss as | No affix | One affix |
+|---|---|---|
+| planned (×4, +3, +2, armour +2) | none won | none won |
+| built (×2, +1, +1, armour 0) | 78% won, 28 health left | 42% to 65% won |
+
+A blow is what it rolls less the target's armour, at least 1, so +2 armour took most of a low-level hero's 2-to-5
+blows, and the budget (section 7) counts health, not armour: "fits at every level" did not hold. The champion, met
+above its range, now wins 56% one level above the hero (0 to 12% as planned): a risky, optional fight. The rank costs
+(`RANK_COST`) are unchanged, which keeps the levels these ranks are met at where the plan put them.
 
 **Behaviour, now** (with ranks, before combat depth):
 - **Fleeing.** A creature keeps its definition's behaviour (a young Icefang Wolf still calls allies). Rank only moves

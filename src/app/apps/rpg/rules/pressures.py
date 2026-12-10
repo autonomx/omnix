@@ -250,11 +250,16 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
                  for lever in map(_d, _l(pressure.get("levers")))
                  if _s(lever.get("action")).startswith("defeat:") and _amount(lever) < 0]
         # The hunt fits the hero: the strongest of its creatures below their level, else one of it (none: no offer
-        # yet); never the world's boss.
+        # yet); never the world's boss; only one the hero can meet, that lives somewhere of the world (enemies.md, 2).
+        from app.apps.rpg.rules.ecology import lives_at
+
         level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
+        places = sorted(_d(world_model.get("locations")))
         hunts = sorted(((lever, creature) for lever, creature in hunts if creature
                         and _s(creature.get("threat")).casefold() not in _UNIQUE
-                        and int(creature.get("level") or 1) <= level), key=lambda hunt: int(hunt[1].get("level") or 1))
+                        and int(creature.get("level") or 1) <= level
+                        and any(lives_at(simulation, creature, place) for place in places)),
+                       key=lambda hunt: int(hunt[1].get("level") or 1))
         weaker = [hunt for hunt in hunts if int(hunt[1].get("level") or 1) < level]
         if not hunts:
             continue

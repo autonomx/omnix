@@ -198,8 +198,9 @@ def region_of_place(simulation: Mapping[str, Any], location_id: str) -> str:
 
 def lives_at(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str) -> bool:
     """Whether a creature lives at a place (section 2): in its regions, if it names any; outdoors where its terrains
-    include the place's; in a site where its site kinds include the site's, or its terrains the ground around it. One
-    whose habitats name nothing lives anywhere (in its regions)."""
+    include the place's; in a site where its site kinds include the site's (a ruin site too where its terrains name
+    the ruins), or its terrains the ground around it. One whose habitats name nothing lives anywhere (in its
+    regions)."""
     regions = regions_of(definition)
     if regions and region_of_place(simulation, location_id) not in regions:
         return False
@@ -207,7 +208,7 @@ def lives_at(simulation: Mapping[str, Any], definition: Mapping[str, Any], locat
     if not terrains and not kinds:
         return True
     kind = site_kind_of(simulation, location_id)
-    if kind and kind in kinds:
+    if kind and (kind in kinds or (kind == "ruin" and "ruin" in terrains)):  # the ruins, as ground or as a site
         return True
     return terrain_of(simulation, location_id) in terrains
 
@@ -403,19 +404,29 @@ def with_bands(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def kind_habitats(simulation: Mapping[str, Any]) -> dict[str, dict[str, list[str]]]:
-    """The habitats of each definition that names none (sections 6 and 16): its kind's usual ones, with the terrains
-    of the regions the world itself places it in (those it keeps to, and those its pressures send it into), so a
-    creature a world already puts somewhere still lives there."""
+    """The habitats to store (sections 6 and 16): for a definition that names none, its kind's usual ones with the
+    terrains of the regions the world itself places it in (those it keeps to, and those its pressures send it into);
+    for one that names some and lives nowhere in such a region, its own with that region's terrains. Either way a
+    creature a world already puts somewhere still lives there. Definitions left as they are are not listed."""
     from app.apps.rpg.rules.creature_kinds import kind_of, usual_habitats
     from app.apps.rpg.rules.pressures import creature_regions
 
     sent = creature_regions(simulation)
     found: dict[str, dict[str, list[str]]] = {}
     for definition_id, definition in sorted(definitions(simulation).items()):
+        regions = regions_of(definition) | sent.get(definition_id, frozenset())
         if any(habitats_of(definition)):
+            # Its own habitats, and the terrains of a region the world sends it into where it lives at none of the
+            # places (bandits whose words say camps, on a trade road with no camp): it still lives there.
+            missing = {region for region in regions if not lives_in_region(simulation, definition, region)}
+            added = {terrain_of(simulation, place) for place, row in _locations(simulation).items()
+                     if _s(_d(row).get("region_id")) in missing} & set(TERRAINS)
+            if added:
+                own = checked_habitats(definition.get("habitats"))
+                found[definition_id] = {"terrains": sorted(set(own["terrains"]) | added),
+                                        "site_kinds": own["site_kinds"]}
             continue
         usual = usual_habitats(kind_of(definition))
-        regions = regions_of(definition) | sent.get(definition_id, frozenset())
         placed = {terrain_of(simulation, place) for place, row in _locations(simulation).items()
                   if _s(_d(row).get("region_id")) in regions}
         found[definition_id] = {"terrains": sorted(set(usual["terrains"]) | (placed & set(TERRAINS))),

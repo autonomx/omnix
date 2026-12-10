@@ -168,8 +168,9 @@ def test_a_worlds_creatures_fight_blow_by_blow_with_companions(play) -> None:
     clock = clock_minute(play.stored())
     play.turn("I attack the echo wolf with my dagger.")
     told = play.model.told()
-    assert "The fight begins: you against the Echo Wolf." in told
-    assert "Liora Fen misses the Echo Wolf" in told or "Liora Fen hits the Echo Wolf" in told, told
+    # Met at the pass's level, its rank may name it ("Young Echo Wolf", enemies.md, 8).
+    assert "The fight begins: you against the " in told and "Echo Wolf." in told, told
+    assert "Liora Fen misses the " in told or "Liora Fen hits the " in told, told
     assert clock_minute(play.stored()) > clock  # needs rise by the hour from it (needs.md), not by the turn
     hero = play.combat()["participants"]["player"]
     assert play.hp() == hero["hp"]

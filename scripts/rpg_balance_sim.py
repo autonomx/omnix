@@ -361,11 +361,14 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
         if condition.get("defeat"):
             from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 
+            from app.apps.rpg.rules.ecology import lives_at
+
             creature = _d(campaign_creature_definition(simulation, _s(condition["defeat"])))
             places = {_s(place) for place in _l(quest.get("locations"))}
-            if _s(creature.get("name")) and (_wild(session, _here(session)) or _here(session) in places):
+            homes = {place for place in _wild_places(session) if lives_at(simulation, creature, place)}
+            if _s(creature.get("name")) and (_here(session) in places or _here(session) in homes):
                 return f"I attack the {_s(creature.get('name'))}."
-            goals.update(places or _wild_places(session))  # hunted where the quest says, else where no one lives
+            goals.update(places or homes)  # hunted where the quest says, else where it lives (enemies.md, 2)
         elif condition.get("talk"):
             from app.apps.rpg.rules.routines import clock, whereabouts
 
@@ -569,7 +572,7 @@ def _measures(session: Mapping[str, Any], tally: _Tally, turns: int) -> dict[str
         "ordinary_fight_rounds": _median(tally.rounds.get("ordinary", [])),
         "boss_fight_rounds": _median(tally.rounds.get("boss", [])),
         "boss_potion_share": round(tally.boss_potions / tally.boss_turns, 3) if tally.boss_turns else None,
-        "fights": tally.fights,
+        "fights": deepcopy(tally.fights),  # as it stands now: the tally goes on after this checkpoint
         **_enemy_measures(tally, turns),
     }
 

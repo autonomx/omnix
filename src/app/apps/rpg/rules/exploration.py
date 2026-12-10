@@ -251,7 +251,7 @@ def _as_boss(simulation: Mapping[str, Any], creature_id: str, site_id: str = "")
 
 
 def _boss_affixes(simulation: Mapping[str, Any], definition: Mapping[str, Any], site_id: str) -> list[str]:
-    """A boss's two affixes (enemies.md, 8), seeded by its site."""
+    """A boss's affix (enemies.md, 8, as built: one), seeded by its site."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.rules.combat.fight import weapon_material
     from app.apps.rpg.rules.ranks import rolled_affixes
@@ -262,7 +262,7 @@ def _boss_affixes(simulation: Mapping[str, Any], definition: Mapping[str, Any], 
 
 def master_ending(simulation: Mapping[str, Any], site_id: str, definition_id: str,
                   definition: Mapping[str, Any]) -> dict[str, Any]:
-    """A region's master in its own lair's last room (enemies.md, 10): at its one level, as a boss, with two affixes."""
+    """A region's master in its own lair's last room (enemies.md, 10): at its one level, as a boss, with its affix."""
     return {"encounter": {"members": [{"definition_id": definition_id,
                                        "level": max(1, int(definition.get("level") or 1)), "rank": "boss",
                                        "affixes": _boss_affixes(simulation, definition, site_id)}],

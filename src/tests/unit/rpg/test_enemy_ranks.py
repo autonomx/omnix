@@ -41,8 +41,8 @@ def test_a_rank_and_its_affixes_change_the_numbers() -> None:
     assert (elder["hp"], elder["damage_max"], elder["accuracy_bonus"], elder["xp_value"]) == (26, 7, 2, 90)
     young = ranks.ranked(base, "young")
     assert (young["hp"], young["damage_min"], young["xp_value"]) == (14, 1, 30)
-    boss = ranks.ranked(base, "boss", ("armoured", "tough", "swift"))
-    assert (boss["hp"], boss["armor"], boss["initiative_bonus"]) == (104, 4, 3)
+    boss = ranks.ranked(base, "boss", ("armoured", "tough", "swift"))  # x2 health, then tough's x1.3; armour +1
+    assert (boss["hp"], boss["armor"], boss["initiative_bonus"], boss["damage_max"]) == (52, 1, 3, 7)
 
 
 def test_a_rank_is_shown_in_the_name_with_its_kinds_words() -> None:
@@ -59,7 +59,7 @@ def test_affixes_never_repeat_a_creatures_nature_and_ward_only_against_a_materia
     warded = {affix for seed in range(200)
               for affix in ranks.rolled_affixes(random.Random(seed), "boss", {}, material="silver")}
     assert "warded" in warded
-    assert all(len(ranks.rolled_affixes(random.Random(seed), "champion", {})) == 2 for seed in range(20))
+    assert all(len(ranks.rolled_affixes(random.Random(seed), "champion", {})) == 1 for seed in range(20))
     elders = Counter(len(ranks.rolled_affixes(random.Random(seed), "elder", {})) for seed in range(300))
     assert set(elders) == {0, 1} and 60 < elders[1] < 140  # one in three
 
@@ -104,7 +104,7 @@ def test_a_wild_encounter_may_be_a_champions_named_from_its_list_then_by_code(mo
     _always_a_champion(monkeypatch)
     document = _document({**LEVELLED, "champion_names": ["Greyfang"]})
     met = ecology.compose_encounter(_sim(document), place="loc:wood", purpose="road", seed_key="1")["members"][0]
-    assert met["rank"] == "champion" and met["name"] == "Greyfang" and len(met["affixes"]) == 2
+    assert met["rank"] == "champion" and met["name"] == "Greyfang" and len(met["affixes"]) == 1
     # The hero's level + 2 (3) within the top of its range and two above (6 to 8), lowered to fit twice the budget.
     assert met["level"] <= 6 and ecology.member_cost(_sim(document), met) <= 2 * ecology.danger_high(_sim(document))
     room = ecology.compose_encounter(_sim(document), place="loc:wood", purpose="room", seed_key="1")["members"][0]
@@ -112,7 +112,7 @@ def test_a_wild_encounter_may_be_a_champions_named_from_its_list_then_by_code(mo
     turn = fight(_sim(document), action="confront", turn_key="1",
                  encounter={"members": [met], "context": "hunting"})
     assert "Greyfang is a champion of its kind." in turn.lines  # its own name, no "the"
-    assert f"Greyfang is {met['affixes'][0]} and {met['affixes'][1]}." in turn.lines
+    assert f"Greyfang is {met['affixes'][0]}." in turn.lines  # its one affix (section 8, as built)
     record = next(change for change in turn.changes if isinstance(change, EcologyAdvanced) and change.last_champion)
     assert record.name_used == "Greyfang" and record.last_champion["name"] == "Greyfang"
     document, _ = reduce(document, turn.changes)
