@@ -488,7 +488,8 @@ the weather's wet and cold axes apply (weather 2.3). They do not decide each oth
   - **into a tank**: one purchase into a named ride's tank, up to `tank`; the purse pays, the offer's stock goes down,
     the units are in the tank and never in the pack;
   - **in cans**: an item in the pack (bulk 1 a unit). Pouring cans into a tank is a `ride` act (section 12) that removes
-    the cans and fills the tank by the same units.
+    the cans and fills the tank by the same units, for a ride with the party or kept where the hero stands (never a
+    stolen one).
 
 ## 9. Where rides are, feed and storage
 
@@ -1092,7 +1093,8 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
   (`id`, `name`, `description`, `price` in meals ×1000, `sold_in`: a settlement); one it does not author is a
   "Travel permit" at two meals, sold in the settlement nearest the routes that need it among those the hero can reach
   from the world's start without any permit (an authored `sold_in` beyond every gate is moved there as well), so no
-  permit is sold only behind the road it opens. A permit is
+  permit is sold only behind the road it opens (reachable by the roads open at the start, each the way it runs; a world
+  with no settlement reachable so falls back to the nearest settlement, a known limit). A permit is
   an item with a `permit` field, offered by the permit office of `sold_in` (a derived seller, `permits:<settlement>`,
   opened like the ride sellers with enough to buy one of each back; as built, in place of an authored seller whose
   role reads as an official), bought as any item, kept and never used up. A route that needs a permit the hero lacks is
@@ -1110,7 +1112,8 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
   and stolen is refused until it is found: taking it back where it was taken clears the theft and leaves it parked,
   still broken, for a repairer there.
 - **Theft** (Q-340). Each night, in the night ledger's order, an owned ride left neither with the party (now, or that
-  night by its ledger entry) nor in paid
+  night by its ledger entry: a ride left on the way is noted only for the camps before it was left; nor beside the
+  party's own camp, off a settlement) nor in paid
   storage may be stolen: 50 per mille a night on the road (a wayside spot, a site), 10 in a settlement with its
   storage unpaid or none, never in paid storage or with a hireling's watch (a hired ride is never stolen: it goes
   back; as built no hireling stays behind with a ride, so the watch does not arise). The roll is `ride_theft|<item>|<day>`. A stolen ride's place becomes a settlement of the same region (else

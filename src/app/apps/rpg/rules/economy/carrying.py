@@ -189,6 +189,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
     purse = purse_of(simulation)
     paid: dict[tuple[str, str], int] = {}
     rows = ride_rows(simulation)
+    camp = _s(_d(_sections.player_state_of(simulation)).get("location_id"))  # where the party sleeps
     tally = {_s(row.get("item_id")): {UNFED_DAYS: _int(row.get(UNFED_DAYS)),
                                        STORAGE_OWED: {_s(key): _int(value)
                                                       for key, value in _d(row.get(STORAGE_OWED)).items()}}
@@ -228,7 +229,8 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                 continue
             where = night_place(simulation, row, day)
             kept = (place_of(row)[0] != WITH_PARTY and not is_hired(row)  # left away from the party: theft's;
-                    and str(day) not in _d(row.get(NIGHTS)))  # a night it is noted for, it was out with the party
+                    and str(day) not in _d(row.get(NIGHTS))  # a night it is noted for, it was out with the party;
+                    and not (where == ROAD and place_of(row)[1] == camp))  # nor from the party's own camp (Q-341)
             if where == ROAD:
                 if kept:
                     stolen.update(_stolen(simulation, row, day, THEFT_ON_THE_ROAD))
@@ -367,14 +369,17 @@ def cans(simulation: Mapping[str, Any]) -> int:
 
 
 def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
-    """Cans poured into a powered ride's tank (section 8): the cans go, the tank fills by the same units."""
+    """Cans poured into a powered ride's tank (section 8), one with the party or kept where the hero stands (never
+    a stolen one): the cans go, the tank fills by the same units."""
     from app.apps.rpg.foundation.state.changes import RideFuelAdded
     from app.apps.rpg.rules.assignment import named_row
     from app.apps.rpg.rules.ride_acts import Done
-    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
+    from app.apps.rpg.rules.rides import STOLEN, WITH_PARTY, definition_of, place_of, ride_id_of, ride_rows
 
-    powered = [row for row in ride_rows(simulation)
-               if _s(definition_of(simulation, ride_id_of(row)).get("upkeep")) == "fuel"]
+    here = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
+    powered = [row for row in ride_rows(simulation)  # poured where it stands: with the party or kept here
+               if _s(definition_of(simulation, ride_id_of(row)).get("upkeep")) == "fuel" and row.get(STOLEN) is not True
+               and (place_of(row)[0] == WITH_PARTY or place_of(row)[1] == here)]
     row = named_row(powered, ride_id) if ride_id else (powered[0] if powered else {})
     if not row:
         return Done(lines=["You have nothing with a tank to fill."], refused=True, minutes=0)

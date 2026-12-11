@@ -397,3 +397,69 @@ def test_repair_from_a_room_parks_the_ride_outside_and_a_stolen_ride_is_found_be
     assert not found.refused and "still broken" in found.lines[0]
     row = _row(reduce(stolen, found.changes)[0], "carry:car:1")
     assert row["stolen"] is False and row["broken"] is True and rides.place_of(row) == ("parked", "town")
+
+
+# -- review round 2 -----------------------------------------------------------------------------------------------
+def test_a_ride_left_on_the_way_is_noted_only_for_the_camps_before_it_was_left() -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.session.turn.travel import Walked, _nights
+
+    walked = Walked(camps=2, camp_at=(22 * 60, 1440 + 22 * 60))
+    noted = {change.item_id: change.nights
+             for change in _nights(SimpleNamespace(used=["horse", "cart"]), walked, ("cart", 1))}
+    assert noted == {"horse": {"0": "road", "1": "road"}, "cart": {"0": "road"}}
+    assert [change.item_id for change in _nights(SimpleNamespace(used=["cart"]), walked, ("cart", 0))] == []
+
+
+def test_a_ride_beside_the_party_s_camp_is_never_stolen(monkeypatch) -> None:
+    _rolls(monkeypatch, "ride_theft|", 1)
+    document = _with(_campaign(), "riding_horse")
+    left = reduce(document, [RideMoved(item_id="carry:riding_horse:1", place="parked", place_id="farm")])[0]
+    left["simulation_state"]["player_state"]["location_id"] = "farm"
+    changes, _ = carrying.daily(left["simulation_state"], from_day=1, to_day=1)
+    assert not any(change.type == "ride_moved" for change in changes)
+
+
+def test_cans_are_poured_only_into_a_ride_where_it_stands_and_never_a_stolen_one() -> None:
+    from app.apps.rpg.rules.ride_acts import act
+
+    document = _with(_campaign(), "motorbike", fuel_units=1)
+    document["simulation_state"]["player_state"]["inventory_state"]["items"].append(
+        {"item_id": carrying.TANK_FUEL, "definition_id": carrying.TANK_FUEL, "qty": 3, "name": "Petrol (can)"})
+    away = reduce(document, [RideMoved(item_id="carry:motorbike:1", place="parked", place_id="farm")])[0]
+    assert act(away["simulation_state"], "fill", "").refused
+    away["simulation_state"]["player_state"]["location_id"] = "farm"
+    assert not act(away["simulation_state"], "fill", "").refused
+    stolen = reduce(away, [RideMarked(item_id="carry:motorbike:1", marks={"stolen": True})])[0]
+    assert act(stolen["simulation_state"], "fill", "").refused
+
+
+def test_an_unnamed_repair_or_take_picks_the_ride_it_can_act_on() -> None:
+    from app.apps.rpg.rules import ride_acts
+
+    document = _repairer(_with(_campaign(copper=100_000), "car", "ox_cart"))
+    both = reduce(document, [RideMoved(item_id="carry:car:1", place="parked", place_id="town"),
+                             RideMoved(item_id="carry:ox_cart:2", place="parked", place_id="town"),
+                             RideMarked(item_id="carry:car:1", marks={"broken": True, "stolen": True}),
+                             RideMarked(item_id="carry:ox_cart:2", marks={"broken": True})])[0]
+    mended = ride_acts.repair(both["simulation_state"], "")
+    assert not mended.refused and "ox cart" in mended.lines[0]
+    broken_first = reduce(both, [RideMarked(item_id="carry:car:1", marks={"broken": True, "stolen": False}),
+                                 RideMarked(item_id="carry:ox_cart:2", marks={"broken": False})])[0]
+    taken = ride_acts.take(broken_first["simulation_state"], "")
+    assert not taken.refused and "ox cart" in taken.lines[-1]
+
+
+def test_the_permit_reach_follows_one_way_roads_and_the_refusal_names_a_district_s_town() -> None:
+    document = _gated()
+    world = document["simulation_state"]["world_model"]
+    world["locations"]["gate"]["land"] = {"kind": "town", "size": "town", "settlement": "gate"}
+    world["routes"].append({"from": "gate", "to": "ridge", "travel_time": "30 minutes", "one_way": True})
+    assert permits.resolved({}, world, 10)[0]["sold_in"] == "town"  # out of the gate only: still behind it
+    world["locations"]["town"]["land"]["settlement"] = "burgh"
+    world["locations"]["inn"]["land"]["settlement"] = "burgh"
+    world["travel"]["permits"] = permits.resolved({}, world, 10)
+    assert world["travel"]["permits"][0]["sold_in"] == "burgh"
+    document["simulation_state"]["player_state"]["location_id"] = "far"
+    assert "The permit office in Inn sells it." in _go(document, "gate").lines[0]

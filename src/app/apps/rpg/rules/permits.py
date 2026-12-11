@@ -4,7 +4,8 @@ A route's ``requires`` names an access the hero must hold to take it. The world 
 ``travel.permits`` (``id``, ``name``, ``description``, ``price`` in meals x1000, ``sold_in``: a settlement); one it
 does not author is a "Travel permit" at two meals, sold in the settlement nearest the routes that need it among those
 the hero can reach from the start without a permit (an authored ``sold_in`` beyond every gate is moved there too), so
-no permit is sold only behind the road it opens. A permit is an item with a ``permit`` field (``world/travel_graph.held_access``), sold by the settlement's permit
+no permit is sold only behind the road it opens; only a world with no settlement reachable from its start without one
+falls back to the nearest settlement, wherever it is. A permit is an item with a ``permit`` field (``world/travel_graph.held_access``), sold by the settlement's permit
 office, kept and never used up. A line's passengers need none: the line holds its own.
 
 Pure: it reads the world model and returns the resolved permits.
@@ -29,16 +30,19 @@ def _settlement(world_model: Mapping[str, Any], place: str) -> str:
 
 
 def _neighbours(world_model: Mapping[str, Any], *, open_only: bool) -> dict[str, set[str]]:
+    """Each place's neighbours by road; ``open_only``: only the roads open at the start, each the way it runs (no
+    permit, no story flag it waits for)."""
     from app.apps.rpg.rules.lines import routes_of
-    from app.apps.rpg.rules.ways import requires_of
+    from app.apps.rpg.rules.ways import one_way, requires_of
 
     near: dict[str, set[str]] = {}
     for route in routes_of(world_model).values():
-        if open_only and requires_of(route):
+        if open_only and (requires_of(route) or _l(route.get("required_flags"))):
             continue
         origin, target = _s(route.get("from")), _s(route.get("to"))
         near.setdefault(origin, set()).add(target)
-        near.setdefault(target, set()).add(origin)
+        if not (open_only and one_way(route)):
+            near.setdefault(target, set()).add(origin)
     return near
 
 

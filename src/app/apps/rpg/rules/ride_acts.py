@@ -44,14 +44,16 @@ def _name(row: Mapping[str, Any]) -> str:
     return (_s(row.get("name")) or "ride").casefold()
 
 
-def _pick(simulation: Mapping[str, Any], ride_id: str, fits: Any) -> dict[str, Any]:
+def _pick(simulation: Mapping[str, Any], ride_id: str, fits: Any, prefer: Any = None) -> dict[str, Any]:
     """The ride the act is about: the one named (a row id or a ride id) among those it fits, else the first that
-    fits ({} for none)."""
+    fits and that the act can carry out (``prefer``), else the first that fits ({} for none)."""
     from app.apps.rpg.rules.assignment import named_row
     from app.apps.rpg.rules.rides import ride_rows
 
     rows = [row for row in ride_rows(simulation) if fits(row)]
-    return named_row(rows, ride_id) if ride_id else (rows[0] if rows else {})
+    if ride_id:
+        return named_row(rows, ride_id)
+    return next((row for row in rows if prefer is None or prefer(row)), rows[0] if rows else {})
 
 
 def park(simulation: Mapping[str, Any], ride_id: str) -> Done:
@@ -88,7 +90,8 @@ def take(simulation: Mapping[str, Any], ride_id: str) -> Done:
     from app.apps.rpg.rules.rides import BROKEN, STOLEN
 
     here = _here(simulation)
-    row = _pick(simulation, ride_id, lambda row: place_of(row)[0] != WITH_PARTY and place_of(row)[1] == here)
+    row = _pick(simulation, ride_id, lambda row: place_of(row)[0] != WITH_PARTY and place_of(row)[1] == here,
+                lambda row: row.get(BROKEN) is not True or row.get(STOLEN) is True)
     if not row:
         return _refused("None of your rides is kept here.")
     item = _s(row.get("item_id"))
@@ -138,7 +141,7 @@ def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
     from app.apps.rpg.rules.ways import indoors, walking_minutes_between
     from app.apps.rpg.foundation.state import coin_book as _book
 
-    row = _pick(simulation, ride_id, lambda row: row.get(BROKEN) is True)
+    row = _pick(simulation, ride_id, lambda row: row.get(BROKEN) is True, lambda row: row.get(STOLEN) is not True)
     if not row:
         return _refused("None of your rides is broken.")
     if row.get(STOLEN) is True:  # no one can mend what is not found: take it back first

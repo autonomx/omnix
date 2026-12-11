@@ -375,12 +375,16 @@ def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, 
 
 def _permit_line(simulation: Mapping[str, Any], need: str, name: str) -> str:
     """What the hero is told of a road that needs a permit they do not hold: its name and where it is sold."""
+    from app.apps.rpg.rules.economy.staples import settlements
     from app.apps.rpg.rules.permits import permit_of
 
     permit = permit_of(simulation, need)
     if not permit:
         return f"The road to {name} needs leave you do not hold."
-    town = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(permit.get("sold_in"))).get("name"))
+    world = _d(_sections.world_model_of(simulation))
+    sold_in = _s(permit.get("sold_in"))
+    office = settlements(world).get(sold_in, sold_in)  # a settlement that is not a place stands at its anchor
+    town = _s(_d(_d(world.get("locations")).get(office)).get("name"))
     where = f" The permit office in {town} sells it." if town else ""
     return f"The road to {name} needs a permit you do not hold: {permit['name']}.{where}"
 
@@ -991,7 +995,7 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
                     under=under, road=(start_end, target), route_id=route_id, current=current, goal=name)
     walked = driven.walked
     minutes = walked.minutes
-    body = [*rejoined, *filled, *walked.changes, *_nights(assignment, walked)]
+    body = [*rejoined, *filled, *walked.changes, *_nights(assignment, walked, driven.dropped)]
     ride_lines = [*([assignment.speaks()] if assignment.used else []), *driven.lines]
     passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / MINUTES_PER_TICK)), minutes=minutes)
     if driven.halted:  # a ride ran dry and no one is left to go on with another: the journey stops there
@@ -1057,6 +1061,7 @@ class _Driven:
     along: float  # the share of the whole road behind the party where it stopped
     lines: list[str] = field(default_factory=list)
     halted: bool = False
+    dropped: tuple[str, int] = ("", 0)  # a ride left on the way, and the camps it shared before it was left
 
 
 def _fuel_used(simulation: Mapping[str, Any], assignment: Any, minutes: int) -> list[StateChange]:
@@ -1138,7 +1143,8 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
     joined = Walked([*so_far, *second.changes, *fuel_on], walked.minutes + second.minutes,
                     walked.camps + second.camps, second.died, used, critical, stopped=second.stopped,
                     marched=first_march + second.marched, camp_at=(*walked.camp_at, *second.camp_at))
-    return _Driven(joined, along + (1 - along) * second.marched / max(1, march_on), lines)
+    return _Driven(joined, along + (1 - along) * second.marched / max(1, march_on), lines,
+                   dropped=(dry_row, len(walked.camp_at)))
 
 
 def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> list[tuple[int, str]]:
@@ -1158,15 +1164,18 @@ def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> 
     return found
 
 
-def _nights(assignment: Any, walked: Walked) -> list[StateChange]:
-    """The night ledger (section 9): each ride with the party noted ``road`` for each night camped on the way."""
+def _nights(assignment: Any, walked: Walked, dropped: tuple[str, int] = ("", 0)) -> list[StateChange]:
+    """The night ledger (section 9): each ride with the party noted ``road`` for each night camped on the way; a ride
+    left on the way (``dropped``: it and the camps before it was left) only for the nights it was still along."""
     from app.apps.rpg.foundation.state.changes import RideNightsNoted
     from app.apps.rpg.rules.economy.carrying import ROAD
 
-    if not walked.camp_at:
-        return []
-    nights = {str(_night_day(minute)): ROAD for minute in walked.camp_at}
-    return [RideNightsNoted(item_id=row, nights=nights) for row in assignment.used]
+    changes: list[StateChange] = []
+    for row in assignment.used:
+        camps = walked.camp_at[:dropped[1]] if row == dropped[0] else walked.camp_at
+        if camps:
+            changes.append(RideNightsNoted(item_id=row, nights={str(_night_day(minute)): ROAD for minute in camps}))
+    return changes
 
 
 def _night_day(minute: int) -> int:
