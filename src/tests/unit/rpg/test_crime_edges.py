@@ -475,3 +475,69 @@ def test_an_arrest_for_an_assault_offers_no_talk_and_does_not_name_one() -> None
     assert "go quietly" in said and "talk" not in said and "slip" not in said
     labels = [card.label for card in _fight(_sim(doc))]
     assert "Talk it down" not in labels and "Slip past" not in labels
+
+
+# -- review round 5 ---------------------------------------------------------------------------------------------------
+
+
+def _ring_and_comb() -> tuple[dict, list[str]]:
+    """A ring and a comb taken from Orik (20 each), Orik to report it in two hours."""
+    doc = _at(SQUARE, hour=10)
+    now = L.now(_sim(doc))
+    ids = [f"item:{name}!act:2:0" for name in ("ring", "comb")]
+    act = c.ActCommitted(act_id="act:2:0", law_id=TOWN, kind="theft", place_id=SQUARE, victim_id=ORIK, value=40,
+                         outcome="done", taken=[{"item_id": item, "source": "floor", "place_id": SQUARE, "value": 20}
+                                                for item in ids],
+                         decisions=[{"npc_id": ORIK, "decision": "report_later", "due": now + 120}])
+    doc, _ = reduce(doc, [act, *(c.ItemAdded(item_id=item, name="Thing", fields={
+        "stolen_from": SQUARE, "stolen_owner": ORIK, "act_id": "act:2:0"}) for item in ids)])
+    return doc, ids
+
+
+def _give(doc: dict, item_id: str) -> list:
+    from app.apps.rpg.rules.interactions.items import inventory_items
+
+    row = next(row for row in inventory_items(_sim(doc)) if row.get("item_id") == item_id)
+    return R.given_back(_sim(doc), {**row, "qty": 1}, ORIK) or []
+
+
+def test_a_thing_sold_keeps_the_theft_from_being_whole_when_the_rest_goes_back() -> None:
+    doc, (ring, comb) = _ring_and_comb()
+    doc, _ = reduce(doc, [c.ItemRemoved(item_id=comb, quantity=1)])  # the comb sold, dropped or given away
+    back = _give(doc, ring)
+    assert not _of(back, c.OffenceSettled) and not _of(back, c.DecisionSetAside)
+    doc, _ = reduce(doc, back)
+    law = R.settle_property(_sim(doc), law_id=TOWN)
+    assert law == []  # nothing left to hand over, and nothing set aside
+
+
+def test_a_theft_given_back_in_two_returns_is_whole_on_the_second() -> None:
+    doc, (ring, comb) = _ring_and_comb()
+    first = _give(doc, ring)
+    assert not _of(first, c.DecisionSetAside)
+    doc, _ = reduce(doc, first)
+    assert L.state(_sim(doc))[LB.ACTS]["act:2:0"]["returned"] == {ring: 1}
+    second = _give(doc, comb)
+    assert [change.how for change in _of(second, c.OffenceSettled)] == ["returned"] and _of(second, c.DecisionSetAside)
+    reduce(doc, second)
+
+
+def test_an_arrest_reads_the_live_record_for_its_cards() -> None:
+    from app.apps.rpg.session.turn.suggestions import _fight
+
+    from .test_crime_reach import ALDRIC, _arrested, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,))))
+    assert "Talk it down" in [card.label for card in _fight(_sim(doc))]
+    doc = _wanted(doc, kind="assault", value=0, n=1)  # a report carried out mid-arrest: past talking now
+    labels = [card.label for card in _fight(_sim(doc))]
+    assert "Talk it down" not in labels
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=-copper(doc), reason="test", counterparty="sink:test")])
+    assert not any(label.startswith("Pay the fine") for label in [card.label for card in _fight(_sim(doc))])
+
+
+def copper(doc: dict) -> int:
+    from app.apps.rpg.rules.economy.trade import purse
+
+    return purse(_sim(doc))

@@ -93,17 +93,24 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
     if not blooded:  # before blows: slipping past, and for a foe that speaks, talking it down (encounters.md)
         from app.apps.rpg.rules.economy.trade import coins
 
-        toll = int(_d(_sections.combat_state_of(simulation)).get("toll") or 0)
-        if toll and _d(_sections.combat_state_of(simulation)).get("fine") is True:  # the watch's fine (Q-137)
+        combat = _d(_sections.combat_state_of(simulation))
+        law = _s(combat.get("law"))
+        arrest = bool(law) and not combat.get("hunters")
+        toll = int(combat.get("toll") or 0)
+        if arrest:  # an arrest reads the live record: what is owed now, and whether the hero can pay it
+            from app.apps.rpg.rules.crime import arrest as arrests
+            from app.apps.rpg.rules.crime import law as crime_law
+
+            toll = crime_law.legal_status(simulation, law).fine_due if toll else 0
+            toll = toll if toll and arrests.can_pay(simulation, law, toll) else 0
+        if toll and combat.get("fine") is True:  # the watch's fine (Q-137)
             offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)})", "I pay the fine.", "wayside", wayside="pay"))
         elif toll:  # a band's toll, paid to pass (Q-90)
             offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
-        combat = _d(_sections.combat_state_of(simulation))
-        arrest = bool(_s(combat.get("law"))) and not combat.get("hunters")  # the watch: no slipping past
-        if not arrest:
+        if not arrest:  # the watch: no slipping past
             offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
         if (foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes)
-                and not (arrest and (combat.get("warned") or not combat.get("talkable")))):  # one warning, small
+                and not (arrest and (combat.get("warned") or not arrests.talkable(simulation, law)))):  # small
             offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))
     return offered
 

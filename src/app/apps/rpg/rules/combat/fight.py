@@ -1109,11 +1109,14 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if fighting and action == "pay" and _s(existing.get("law")):  # an arrest's fines (crime-and-law.md, 9)
         from app.apps.rpg.rules.crime.arrest import can_pay
 
-        if not can_pay(simulation, _s(existing.get("law")), int(existing.get("toll") or 0)):
+        from app.apps.rpg.rules.crime.law import legal_status
+
+        owed = legal_status(simulation, _s(existing.get("law"))).fine_due  # the live record: all that pay settles
+        if not can_pay(simulation, _s(existing.get("law")), owed):
             from app.apps.rpg.rules.economy.trade import coins
 
-            return FightTurn([], [f"The fines come to {coins(int(existing['toll']), simulation)}, more than you can "
-                                  "pay here."], refused=True, minutes=0)
+            return FightTurn([], [f"The fines come to {coins(owed, simulation)}, more than you can pay here."],
+                             refused=True, minutes=0)
     elif fighting and action == "pay" and _carried(simulation) < int(existing.get("toll") or 0):
         from app.apps.rpg.rules.economy.trade import coins
 

@@ -236,11 +236,11 @@ def given_back(simulation: Mapping[str, Any], row: Mapping[str, Any], recipient_
 
 
 def restored(simulation: Mapping[str, Any], row: Mapping[str, Any], owner: str, *, by: str, held: bool = False,
-             done: dict[str, Any] | None = None, all_back: bool = False) -> list[StateChange]:
+             done: dict[str, Any] | None = None) -> list[StateChange]:
     """A stolen stack back with its owner (section 4), by the hero or by the law: it goes back to its source and its
     value part is remitted. Before the law knows, the return opens the case unidentified, so it is on the record:
-    with the whole act back (nothing more of it held, ``all_back`` when the rest goes back in the same restitution,
-    and no coin kept) and nobody else to report it, the case closes ``returned`` at once; else its value part starts
+    with the whole act back (``whole_back``: all it took, counting what this restitution returns, ``done["back"]``)
+    and nobody else to report it, the case closes ``returned`` at once; else its value part starts
     remitted, so a report still due finds only the rest. A known anonymous incident closes ``returned`` the same
     way. The owner's own stored response is set aside once the whole act is back; nobody else's. ``done`` carries one
     restitution's bookkeeping across its stacks (incidents opened, acts closed, decisions set aside, stock put
@@ -258,8 +258,8 @@ def restored(simulation: Mapping[str, Any], row: Mapping[str, Any], owner: str, 
     opened: set[str] = done.setdefault("opened", set())
     closed: set[str] = done.setdefault("closed", set())
     others = _due_reports(act, owner)
-    coin_kept = any(_s(_d(taken).get("item_id")) == "coin" for taken in _l(act.get("taken")))  # never returned
-    whole = (all_back or not stolen_left(simulation, act_id, row)) and not coin_kept  # nothing more of it is held
+    back = done.setdefault("back", {}).get(act_id) or {item_id: max(1, _int(row.get("qty") or row.get("quantity")))}
+    whole = whole_back(act, back)  # all that was taken is back with this: not merely all that is still held
     if law_id and not case and act_id not in closed:
         # Before the law knows: the case is opened, unidentified, so the return is on the record. With the whole
         # act back and nobody else to report it, it closes ``returned`` at once (nothing reaches the record, and
@@ -294,16 +294,18 @@ def restored(simulation: Mapping[str, Any], row: Mapping[str, Any], owner: str, 
     return changes
 
 
-def stolen_left(simulation: Mapping[str, Any], act_id: str, giving: Mapping[str, Any]) -> bool:
-    """Whether the hero still holds more of the act's things than the stack ``giving`` hands back."""
-    given = _s(giving.get("item_id") or giving.get("id"))
-    count = max(1, _int(giving.get("qty") or giving.get("quantity")))
-    for row, _ in stolen_held(simulation):
-        if _s(row.get("act_id")) != act_id:
-            continue
-        if _s(row.get("item_id") or row.get("id")) != given or max(1, _int(row.get("qty") or row.get("quantity"))) > count:
-            return True
-    return False
+def whole_back(act: Mapping[str, Any], returning: Mapping[str, int]) -> bool:
+    """Whether all an act took is back once ``returning`` (item id to count) is: every thing it took, counted against
+    what earlier returns brought back (the act's ``returned``), and no coin, which is never returned. A thing sold,
+    dropped or given away keeps the act from being whole (section 4)."""
+    need: dict[str, int] = {}
+    for row in _l(act.get("taken")):
+        item_id = _s(_d(row).get("item_id"))
+        if item_id == "coin":
+            return False
+        need[item_id] = need.get(item_id, 0) + max(1, _int(_d(row).get("quantity")))
+    before = _d(act.get("returned"))
+    return all(_int(before.get(item_id)) + _int(returning.get(item_id)) >= count for item_id, count in need.items())
 
 
 def _due_reports(act: Mapping[str, Any], owner: str) -> bool:
@@ -337,9 +339,15 @@ def settle_property(simulation: Mapping[str, Any], *, law_id: str = "") -> list[
     changes: list[StateChange] = []
     done: dict[str, Any] = {}
     acts = _d(L.state(simulation).get(LB.ACTS))
-    for row, held in stolen_held(simulation, law_id=law_id):
+    stacks = stolen_held(simulation, law_id=law_id)
+    back: dict[str, dict[str, int]] = done.setdefault("back", {})  # all this restitution returns, by act
+    for row, _ in stacks:
+        mine = back.setdefault(_s(row.get("act_id")), {})
+        item_id = _s(row.get("item_id") or row.get("id"))
+        mine[item_id] = mine.get(item_id, 0) + max(1, _int(row.get("qty") or row.get("quantity")))
+    for row, held in stacks:
         owner = _s(_d(acts.get(_s(row.get("act_id")))).get("victim_id"))
-        changes += restored(simulation, row, owner, by="law", held=held, done=done, all_back=True)
+        changes += restored(simulation, row, owner, by="law", held=held, done=done)
     return changes
 
 
@@ -452,5 +460,5 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
 
 
 __all__ = ["BASE_MEALS", "KINDS", "MARKS", "SETTLES_WITH_COIN", "SEVERITY", "applied", "collect", "count_of", "fine_of", "identify",
-           "incident_of", "known", "pay_with_coin", "payee_of", "reported", "restored", "return_changes", "settle_property", "share_of",
+           "incident_of", "known", "pay_with_coin", "payee_of", "reported", "restored", "return_changes", "settle_property", "share_of", "whole_back",
            "stolen_held", "treasury_here"]

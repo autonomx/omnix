@@ -2481,6 +2481,19 @@ def _items_returned(writer: _Writer, change: ItemsReturned) -> None:
         taken = [_take(items, item_id, change.quantity) for item_id in change.item_ids]
         _write_items(writer, items)
         _unequip_gone(writer)
+    if change.act_id:  # the act keeps how many of each thing are back (what makes it whole, section 4)
+        def counted(section: dict[str, Any]) -> dict[str, Any]:
+            acts = dict(section.get(_law_book.ACTS) or {})
+            act = dict(acts.get(change.act_id) or {})
+            if not act:
+                return section
+            back = {str(key): int(value or 0) for key, value in dict(act.get("returned") or {}).items()}
+            for item_id, stack in zip(change.item_ids, taken):
+                back[item_id] = back.get(item_id, 0) + _quantity(stack)
+            acts[change.act_id] = {**act, "returned": dict(sorted(back.items()))}
+            return {**section, _law_book.ACTS: acts}
+
+        _law_set(writer, counted)
     if change.to == "stall" and change.target and change.market and change.definition_id:
         count = sum(_quantity(stack) for stack in taken)
         _book_moved(writer, lambda book: _book.move_goods(book, change.target, change.market, change.definition_id,
