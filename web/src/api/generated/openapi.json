@@ -8845,6 +8845,29 @@
         "title": "CapabilityState",
         "type": "object"
       },
+      "CaravanSpared": {
+        "additionalProperties": false,
+        "description": "A caravan the hero saved on the road (world-economy.md, section 10): the loss scheduled for it no longer falls.\nRefused for a caravan no longer under way.",
+        "properties": {
+          "caravan_id": {
+            "minLength": 1,
+            "title": "Caravan Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "caravan_spared",
+            "default": "caravan_spared",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caravan_id",
+          "type"
+        ],
+        "title": "CaravanSpared",
+        "type": "object"
+      },
       "CashPreservingShadowPortfolio": {
         "additionalProperties": false,
         "properties": {
@@ -13598,6 +13621,66 @@
           "portfolio_e"
         ],
         "title": "ConfirmationRunResult",
+        "type": "object"
+      },
+      "ContractSettled": {
+        "additionalProperties": false,
+        "description": "A hauling contract ended: ``delivered`` (its deposit back to the hero, the ``PurseChanged`` beside it) or\n``forfeit`` (its deposit to the goods' owner). Refused for one already ended.",
+        "properties": {
+          "contract_id": {
+            "minLength": 1,
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "delivered",
+              "forfeit"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "type": {
+            "const": "contract_settled",
+            "default": "contract_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id",
+          "outcome",
+          "type"
+        ],
+        "title": "ContractSettled",
+        "type": "object"
+      },
+      "ContractTaken": {
+        "additionalProperties": false,
+        "description": "A hauling contract taken (section 13): its account opened to hold the hero's deposit (the ``PurseChanged``\nafter it), its terms kept with it (``record``: owner, buyer, markets, definition, units, deposit, fee, quest).",
+        "properties": {
+          "contract_id": {
+            "minLength": 1,
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "record": {
+            "additionalProperties": true,
+            "title": "Record",
+            "type": "object"
+          },
+          "type": {
+            "const": "contract_taken",
+            "default": "contract_taken",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id",
+          "type"
+        ],
+        "title": "ContractTaken",
         "type": "object"
       },
       "ConversationEnded": {
@@ -19198,6 +19281,144 @@
         "title": "EconomicCalendar",
         "type": "object"
       },
+      "EconomicEventStarted": {
+        "additionalProperties": false,
+        "description": "An economic event the game master proposed, checked by code (world-economy.md, sections 11 and 17): kept in\nthe book's ``events`` (``kind``, ``scope``, ``place``, ``start``, ``end``, ``source``), run by the economy's day\nfrom its start. Refused when its id is kept already.",
+        "properties": {
+          "event": {
+            "additionalProperties": true,
+            "title": "Event",
+            "type": "object"
+          },
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "economic_event_started",
+            "default": "economic_event_started",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event",
+          "type"
+        ],
+        "title": "EconomicEventStarted",
+        "type": "object"
+      },
+      "EconomyAdvanced": {
+        "additionalProperties": false,
+        "description": "The world's economy moved on by the days ``from_day`` to ``to_day`` (world-economy.md, sections 8 and 21): the\nrecords that changed, whole (holders, households, treasuries; the caravans part whole when any changed), the\ncounters, the ledger and the notable moves as they are left. Refused unless ``from_day`` is the day after the last one advanced.",
+        "properties": {
+          "caravans": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caravans"
+          },
+          "contracts": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Contracts",
+            "type": "object"
+          },
+          "counters": {
+            "additionalProperties": true,
+            "title": "Counters",
+            "type": "object"
+          },
+          "events": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Events"
+          },
+          "from_day": {
+            "minimum": 0,
+            "title": "From Day",
+            "type": "integer"
+          },
+          "holders": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Holders",
+            "type": "object"
+          },
+          "households": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Households",
+            "type": "object"
+          },
+          "ledger": {
+            "additionalProperties": true,
+            "title": "Ledger",
+            "type": "object"
+          },
+          "notable": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Notable",
+            "type": "array"
+          },
+          "to_day": {
+            "minimum": 0,
+            "title": "To Day",
+            "type": "integer"
+          },
+          "treasuries": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Treasuries",
+            "type": "object"
+          },
+          "type": {
+            "const": "economy_advanced",
+            "default": "economy_advanced",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_day",
+          "to_day",
+          "type"
+        ],
+        "title": "EconomyAdvanced",
+        "type": "object"
+      },
       "EconomyDraft": {
         "additionalProperties": false,
         "properties": {
@@ -21911,7 +22132,8 @@
           "kind": {
             "enum": [
               "food",
-              "water"
+              "water",
+              "materials"
             ],
             "title": "Kind",
             "type": "string"
@@ -28306,6 +28528,87 @@
         "title": "HeroNameHeard",
         "type": "object"
       },
+      "HolderOpened": {
+        "additionalProperties": false,
+        "description": "A made or invented seller's account opened (world-economy.md, section 5): its holder record, and its starting\ncash moved from its market's households (``funded_by``), never made.",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "funded_by": {
+            "default": "",
+            "title": "Funded By",
+            "type": "string"
+          },
+          "holder": {
+            "additionalProperties": true,
+            "title": "Holder",
+            "type": "object"
+          },
+          "holder_id": {
+            "minLength": 1,
+            "title": "Holder Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "holder_opened",
+            "default": "holder_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holder_id",
+          "type",
+          "funded_by",
+          "amount"
+        ],
+        "title": "HolderOpened",
+        "type": "object"
+      },
+      "HoldingChanged": {
+        "additionalProperties": false,
+        "description": "A holding the hero rents, owns or holds a stake in (world-economy.md, section 19), its record whole: rented,\nbought, paid for, stocked, sold, given up or seized. ``profile``: a business's holder profile set with it (what it\ndeals in, its margin). Refused for a holding already ended.",
+        "properties": {
+          "holding_id": {
+            "minLength": 1,
+            "title": "Holding Id",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "record": {
+            "additionalProperties": true,
+            "title": "Record",
+            "type": "object"
+          },
+          "type": {
+            "const": "holding_changed",
+            "default": "holding_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holding_id",
+          "type"
+        ],
+        "title": "HoldingChanged",
+        "type": "object"
+      },
       "HotbarChanged": {
         "additionalProperties": false,
         "description": "A hotbar slot set to one of the hero's abilities, or cleared (``ability_id`` empty): the play screen's.",
@@ -31615,6 +31918,34 @@
         "title": "KnowledgeShared",
         "type": "object"
       },
+      "LawRecorded": {
+        "additionalProperties": false,
+        "description": "The hero's standing with a law (world-economy.md, section 15), by its scope (``faction:<id>``), its record\nwhole: the offences counted and the bounties posted, as they now stand.",
+        "properties": {
+          "record": {
+            "additionalProperties": true,
+            "title": "Record",
+            "type": "object"
+          },
+          "scope": {
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "type": {
+            "const": "law_recorded",
+            "default": "law_recorded",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "type"
+        ],
+        "title": "LawRecorded",
+        "type": "object"
+      },
       "LeadNoted": {
         "additionalProperties": false,
         "description": "A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or\nheard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction\nsection until a story job's package uses it, or it lapses.",
@@ -32088,6 +32419,29 @@
           "max_mana_gain"
         ],
         "title": "LevelReached",
+        "type": "object"
+      },
+      "LicenceBought": {
+        "additionalProperties": false,
+        "description": "The hero bought a market's licence (world-economy.md, section 12): trading its goods there no longer asks for\none. The fee is the ``PurseChanged`` beside it, paid to the market's treasury.",
+        "properties": {
+          "settlement_id": {
+            "minLength": 1,
+            "title": "Settlement Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "licence_bought",
+            "default": "licence_bought",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "settlement_id",
+          "type"
+        ],
+        "title": "LicenceBought",
         "type": "object"
       },
       "LifecycleRecorded": {
@@ -34913,6 +35267,34 @@
         "title": "LiveVoiceReleaseThresholds",
         "type": "object"
       },
+      "LoanChanged": {
+        "additionalProperties": false,
+        "description": "A loan opened, repaid in part or whole, its interest added, a notice told, or ended (world-economy.md, section\n18): its record whole (lender, borrower, what is owed, the interest's remainder, rate, due day, state, the late\nsteps told). The coin that moves with it is the ``PurseChanged`` beside it. Refused for a loan already ended.",
+        "properties": {
+          "loan_id": {
+            "minLength": 1,
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "record": {
+            "additionalProperties": true,
+            "title": "Record",
+            "type": "object"
+          },
+          "type": {
+            "const": "loan_changed",
+            "default": "loan_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loan_id",
+          "type"
+        ],
+        "title": "LoanChanged",
+        "type": "object"
+      },
       "LocalLoginRequest": {
         "properties": {
           "credential": {
@@ -35717,6 +36099,49 @@
           "received_at"
         ],
         "title": "MarketBar",
+        "type": "object"
+      },
+      "MarketGoodsMoved": {
+        "additionalProperties": false,
+        "description": "Trade goods moved by the hero's trade (world-economy.md, sections 5 and 9): each ``moves`` row a holder's count\nof a definition in a market (``holder``, ``market``, ``definition``, ``delta``); each ``transfers`` row coin from\none account (or a named source) to another (or a sink, or ``outside``), in order (``from``, ``to``, ``amount``,\n``why``); ``keeps`` the provisions stall's remainders in thousandths, by holder and group, as they are left.",
+        "properties": {
+          "keeps": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Keeps",
+            "type": "object"
+          },
+          "moves": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "transfers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Transfers",
+            "type": "array"
+          },
+          "type": {
+            "const": "market_goods_moved",
+            "default": "market_goods_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "MarketGoodsMoved",
         "type": "object"
       },
       "MarketMetricPoint": {
@@ -49948,8 +50373,13 @@
       },
       "PurseChanged": {
         "additionalProperties": false,
-        "description": "Coin gained (positive) or spent (negative), in copper.",
+        "description": "Coin gained (positive) or spent (negative), in the smallest unit, and the other side of it\n(docs/rpg/design/world-economy.md, section 4): an account of the world's economy (a holder, a market's households,\na treasury), whose cash moves the other way; or a named source (``mint:<source>``) or sink (``sink:<name>``), or\n``outside``. ``diff`` marks a change read from a document's difference for display, never reduced into the\nledger. Every rule that makes one names it.",
         "properties": {
+          "counterparty": {
+            "default": "",
+            "title": "Counterparty",
+            "type": "string"
+          },
           "delta_copper": {
             "title": "Delta Copper",
             "type": "integer"
@@ -49969,7 +50399,8 @@
         "required": [
           "delta_copper",
           "type",
-          "reason"
+          "reason",
+          "counterparty"
         ],
         "title": "PurseChanged",
         "type": "object"
@@ -81376,6 +81807,7 @@
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
                   "body_clocked": "#/components/schemas/BodyClocked",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
+                  "caravan_spared": "#/components/schemas/CaravanSpared",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
                   "combat_ended": "#/components/schemas/CombatEnded",
@@ -81396,6 +81828,8 @@
                   "companion_returned": "#/components/schemas/CompanionReturned",
                   "companion_wage_missed": "#/components/schemas/CompanionWageMissed",
                   "conditions_changed": "#/components/schemas/ConditionsChanged",
+                  "contract_settled": "#/components/schemas/ContractSettled",
+                  "contract_taken": "#/components/schemas/ContractTaken",
                   "conversation_ended": "#/components/schemas/ConversationEnded",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
@@ -81404,6 +81838,8 @@
                   "direction_tracked": "#/components/schemas/DirectionTracked",
                   "direction_withdrawn": "#/components/schemas/DirectionWithdrawn",
                   "ecology_advanced": "#/components/schemas/EcologyAdvanced",
+                  "economic_event_started": "#/components/schemas/EconomicEventStarted",
+                  "economy_advanced": "#/components/schemas/EconomyAdvanced",
                   "effect_ended": "#/components/schemas/EffectEnded",
                   "effect_gained": "#/components/schemas/EffectGained",
                   "encounter_advanced": "#/components/schemas/EncounterAdvanced",
@@ -81419,6 +81855,8 @@
                   "goal_added": "#/components/schemas/GoalAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "hero_name_heard": "#/components/schemas/HeroNameHeard",
+                  "holder_opened": "#/components/schemas/HolderOpened",
+                  "holding_changed": "#/components/schemas/HoldingChanged",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
                   "hp_changed": "#/components/schemas/HpChanged",
                   "interaction_presented": "#/components/schemas/InteractionPresented",
@@ -81435,14 +81873,18 @@
                   "journal_written": "#/components/schemas/JournalWritten",
                   "knowledge_added": "#/components/schemas/KnowledgeAdded",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
+                  "law_recorded": "#/components/schemas/LawRecorded",
                   "lead_noted": "#/components/schemas/LeadNoted",
                   "lead_used": "#/components/schemas/LeadUsed",
                   "level_reached": "#/components/schemas/LevelReached",
+                  "licence_bought": "#/components/schemas/LicenceBought",
                   "lifecycle_recorded": "#/components/schemas/LifecycleRecorded",
+                  "loan_changed": "#/components/schemas/LoanChanged",
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
                   "location_changed": "#/components/schemas/LocationChanged",
                   "manner_landed": "#/components/schemas/MannerLanded",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
+                  "market_goods_moved": "#/components/schemas/MarketGoodsMoved",
                   "maximums_changed": "#/components/schemas/MaximumsChanged",
                   "member_needs_changed": "#/components/schemas/MemberNeedsChanged",
                   "memory_noted": "#/components/schemas/MemoryNoted",
@@ -81498,6 +81940,7 @@
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
+                  "work_done": "#/components/schemas/WorkDone",
                   "world_ticked": "#/components/schemas/WorldTicked",
                   "yielded_settled": "#/components/schemas/YieldedSettled"
                 },
@@ -81980,6 +82423,42 @@
                 },
                 {
                   "$ref": "#/components/schemas/ArcSequelAnswered"
+                },
+                {
+                  "$ref": "#/components/schemas/MarketGoodsMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/EconomyAdvanced"
+                },
+                {
+                  "$ref": "#/components/schemas/HolderOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/CaravanSpared"
+                },
+                {
+                  "$ref": "#/components/schemas/LicenceBought"
+                },
+                {
+                  "$ref": "#/components/schemas/WorkDone"
+                },
+                {
+                  "$ref": "#/components/schemas/ContractTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/ContractSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/EconomicEventStarted"
+                },
+                {
+                  "$ref": "#/components/schemas/LoanChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/HoldingChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/LawRecorded"
                 }
               ]
             },
@@ -86066,6 +86545,42 @@
           "activity"
         ],
         "title": "WhereaboutsEffect",
+        "type": "object"
+      },
+      "WorkDone": {
+        "additionalProperties": false,
+        "description": "Hours of paid work for an employer (world-economy.md, section 13), counted for the day; the wage is the\n``PurseChanged`` beside it, paid from the employer's account.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "employer_id": {
+            "minLength": 1,
+            "title": "Employer Id",
+            "type": "string"
+          },
+          "hours": {
+            "maximum": 24,
+            "minimum": 1,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "type": {
+            "const": "work_done",
+            "default": "work_done",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employer_id",
+          "hours",
+          "day",
+          "type"
+        ],
+        "title": "WorkDone",
         "type": "object"
       },
       "WorkerHealth": {
