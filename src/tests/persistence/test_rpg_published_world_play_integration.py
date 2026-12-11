@@ -395,8 +395,8 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         # A shopkeeper buys what the player carries, and the narrator is told the price.
         before = copper(public()["player"]["currency"])
         turn("I sell my Iron Dagger to Brindle Gearwing.")
-        assert "You sell the Iron Dagger to Brindle Gearwing for 5 copper." in told[-1], told[-1]
-        assert copper(public()["player"]["currency"]) == before + 5
+        assert "You sell the Iron Dagger to Brindle Gearwing for 4 silver." in told[-1], told[-1]  # by its value (gear)
+        assert copper(public()["player"]["currency"]) == before + 40
         assert "Iron Dagger" not in [item["name"] for item in public()["player"]["inventory"]]
 
         # What is put down lies where it was dropped, and picking it up returns it to its own stack.
