@@ -371,6 +371,42 @@ def _road_weather(route: Mapping[str, Any]) -> dict[str, Any]:
     return kept
 
 
+def _road_way(route: Mapping[str, Any]) -> dict[str, Any]:
+    """What a road authors of its way (travel-modes.md, section 3), only what it names: the ways it is travelled by
+    (none: a road), whether it runs one way, and the access it requires."""
+    from app.apps.rpg.rules.ways import WAYS
+
+    kept: dict[str, Any] = {}
+    ways = [clean_text(way) for way in route.get("ways") or () if clean_text(way) in WAYS] \
+        if isinstance(route.get("ways"), list) else []
+    if ways:
+        kept["ways"] = ways
+    if route.get("one_way") is True:
+        kept["one_way"] = True
+    requires = [clean_text(need) for need in route.get("requires") or () if clean_text(need)] \
+        if isinstance(route.get("requires"), list) else []
+    if requires:
+        kept["requires"] = requires
+    return kept
+
+
+def published_routes(revision: Any, canon: Mapping[str, Any], locations: list[dict[str, Any]], *,
+                     start: str = "") -> list[dict[str, Any]]:
+    """The world's roads as a campaign has them: its topology's between places it has (their weather and way),
+    else roads by its regions, and one more to each place they leave unreached from ``start``."""
+    by_id = {clean_text(row.get("id")): row for row in locations}
+    routes: list[dict[str, Any]] = []
+    for route in _rows(_mapping(getattr(revision, "topology", None)).get("routes")):
+        origin, target = clean_text(route.get("from")), clean_text(route.get("to"))
+        if origin in by_id and target in by_id:
+            routes.append({"id": clean_text(route.get("id")), "from": origin, "to": target,
+                           "travel_time": clean_text(route.get("travel_time")), **_road_weather(route),
+                           **_road_way(route)})
+    if not routes:  # a world that names no roads: roads by its regions (lore_sections.py)
+        routes = lore_routes(locations, lore_rows(canon, "regions"))
+    return joined_routes(routes, locations, lore_rows(canon, "regions"), start=start)  # none left unreached
+
+
 def session_world_model(revision: Any, scenario: Any, *, present_at_start: Iterable[str] = ()) -> dict[str, Any]:
     """The per-session world the location registry and travel graph read for a published campaign."""
 
@@ -427,15 +463,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             profile, reason = checked_profile(character["profile"], world_ids, world_secrets)
             if not reason:
                 npcs[npc_id]["profile"] = profile
-    routes: list[dict[str, Any]] = []
-    for route in _rows(_mapping(getattr(revision, "topology", None)).get("routes")):
-        origin, target = clean_text(route.get("from")), clean_text(route.get("to"))
-        if origin in by_id and target in by_id:
-            routes.append({"id": clean_text(route.get("id")), "from": origin, "to": target,
-                           "travel_time": clean_text(route.get("travel_time")), **_road_weather(route)})
-    if not routes:  # a world that names no roads: roads by its regions (lore_sections.py)
-        routes = lore_routes(locations, lore_rows(canon, "regions"))
-    routes = joined_routes(routes, locations, lore_rows(canon, "regions"), start=start)  # none left unreached
+    routes = published_routes(revision, canon, locations, start=start)
     sections, _findings = parse_play_sections(canon)
     providers: dict[str, dict[str, Any]] = {}
     if sections.providers:
@@ -548,6 +576,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
            if sections.group_members else {}),
         # Its level budgets (EV-2, rules/budgets.py); a world that writes none plays from the derived table.
         **({"budgets": [row.model_dump(mode="json") for row in sections.budgets]} if sections.budgets else {}),
+        # The world's own rides and lines (travel-modes.md, sections 3 and 4): resolved into the campaign at launch.
+        **({"travel_authored": dict(sections.travel)} if sections.travel else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.

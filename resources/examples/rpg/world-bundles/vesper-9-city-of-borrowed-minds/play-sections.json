@@ -312,5 +312,24 @@
   "watch": [
     {"location_id": "ent:places:saint-voltage-market", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority"},
     {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station"}
-  ]
+  ],
+  "travel": {
+    "lines": [
+      {
+        "id": "vesper-autocab",
+        "name": "the Vesper autocab",
+        "role": "cab",
+        "ways": [
+          "road"
+        ],
+        "description": "A rain-slick driverless pod that answers a hail anywhere under the arcologies.",
+        "home": "ent:places:black-rain-station",
+        "pace": 150,
+        "capacity": 4,
+        "fare": 800,
+        "range": 3,
+        "called_minutes": 10
+      }
+    ]
+  }
 }

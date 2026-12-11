@@ -235,7 +235,16 @@ def resolved(world: Mapping[str, Any], world_model: Mapping[str, Any], *, legacy
     return {"version": 1, "era": era, "meal": meal, "rides": dict(sorted(rides.items())), "storage_fees": fees,
             "fuel": {"name": _s(fuel.get("name")), "supply": _s(fuel.get("supply")) or "none",
                      "by_place": {_s(key): _s(value) for key, value in _d(_d(authored.get("fuel")).get("by_place")).items()}},
-            "line_roles": list(kit["line_roles"])}
+            "line_roles": list(kit["line_roles"]),
+            # its lines (section 10), each of a role its era's kit gives a line, with their published times
+            "lines": _lines(authored, world_model, meal, kit["line_roles"])}
+
+
+def _lines(authored: Mapping[str, Any], world_model: Mapping[str, Any], meal: int, roles: Any) -> list[dict[str, Any]]:
+    from app.apps.rpg.rules.lines import resolved as resolved_lines
+
+    kept = [_d(line) for line in _l(authored.get("lines")) if _s(_d(line).get("role")) in set(roles)]
+    return resolved_lines({"lines": kept}, world_model, meal)
 
 
 # -- reading the campaign -------------------------------------------------------------------------------------------

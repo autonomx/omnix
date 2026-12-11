@@ -131,19 +131,25 @@ def release_launch_findings(
 def play_section_release_findings(world_revision: WorldRevisionDocument) -> tuple[str, ...]:
     """How the world says it plays (economy, routines, knowledge, pressures, bestiary) must be valid and refer to
     people, places and items it has (RQ-2.0); a world without those sections is played from its lore."""
+    from app.apps.rpg.rules.lines import findings as line_findings
+
     from .lore_sections import lore_rows
-    from .published_world_setup import published_locations
+    from .published_world_setup import published_locations, published_routes
     from .world_play_sections import play_section_findings
 
     canon = dict(world_revision.canon or {})
     manifest = dict(world_revision.entity_manifest or {})
     locations = published_locations(canon, dict(world_revision.topology or {}), manifest.get("locations") or ())
     regions = {str(row.get("id") or "") for row in lore_rows(canon, "regions")} - {""}
+    # Its lines and routes (travel-modes.md, section 19): every line inside its role's bands, its legs joined up on
+    # roads the world has; every water, rail and air route used by a line.
+    travel = canon.get("travel") if isinstance(canon.get("travel"), dict) else {}
+    lines = tuple(line_findings(travel, {"routes": published_routes(world_revision, canon, locations)}))
     return play_section_findings(
         canon,
         location_ids={str(row["id"]) for row in locations},
         region_ids=regions,
-    )
+    ) + lines
 
 
 def certify_world_release(

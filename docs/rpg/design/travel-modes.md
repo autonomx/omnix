@@ -1074,6 +1074,44 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
    the world's era and rides. Permits and restricted access; vehicle breakdowns; theft of rides and their recovery,
    using the place each ride keeps.
 
+### Phase 3 in detail (built on the recommendations of Q-338 to Q-342)
+
+- **The Forge's way and access.** A place's `travel_route_signature` (how the roads to it are travelled) may carry
+  `way` (`road`, `track`, `water`, `rail`, `air`) and `required_access` (`none` or `permit`) beside `access_mode`;
+  both optional, so older forged worlds and the model's profiles stay valid. When given they must agree with
+  `access_mode`: `foot_route` is `road` or `track`; `water_crossing` is `water`; `rail_corridor` is `rail`;
+  `controlled_vehicle` is a `road` with a `permit`, and only it takes a permit; `public_transit` any way;
+  `portal_gate` none (it stays out: a road as today). The deterministic profile writes them from `access_mode`.
+  Publication gives each route to a place its `ways` and, for a permit, `requires: ["permit:<region>"]`, the region
+  of the place it leads to. Every route that is not walkable, and every `public_transit` route, gets a line in the
+  canon's `travel.lines`: the era's role for its way (water a `boat`, rail `rail`, air `air`, a road `coach`, else
+  the first of the era's roles that takes the way), both ends its stops, a daily service each way, its figures at the
+  middle of its role's bands; the world's `travel.era` is the era decided from its genre. Release validation then
+  holds forged lines to the same checks as authored ones.
+- **Permits** (Q-338). A route's `requires` names an access. The world may author each in `travel.permits`
+  (`id`, `name`, `description`, `price` in meals ×1000, `sold_in`: a settlement); one it does not author is a
+  "Travel permit" at two meals, sold in the nearest settlement at either end of a route that needs it. A permit is
+  an item with a `permit` field, offered by a seller in `sold_in` (one whose role reads as an official, else the
+  first seller there), bought as any item, kept and never used up. A route that needs a permit the hero lacks is
+  refused with its name and where it is sold. A line's passengers need none: the line holds its own.
+- **Breakdowns** (Q-339). A `wagon` or `vehicle` ride may break down while it is operated: its definition's
+  `breakdown` (per mille for ten operated hours; kit wagons 10, vehicles 20, animals 0; band 0 to 200), rolled once
+  per journey (`breakdown|<item>|<turn>`) for the minutes it is operated, and where on the road by a second roll.
+  A broken ride is left at that wayside spot as one run dry is, marked `broken`, and the party goes on by the
+  assignment made again without it, in the same turn. It cannot be operated or taken along until repaired.
+  **Repair** is a `ride` act (`repair`) where a repairer works (a seller of the `repair` service): a tenth of the
+  ride's price, and, for a ride elsewhere, its recovery at a meal for each walking hour between; the ride is then
+  parked here, whole.
+- **Theft** (Q-340). Each night, in the night ledger's order, an owned ride left neither with the party nor in paid
+  storage may be stolen: 50 per mille a night on the road (a wayside spot, a site), 10 in a settlement with its
+  storage unpaid or none, never in paid storage or with a hireling's watch (a hired ride is never stolen: it goes
+  back). The roll is `ride_theft|<item>|<day>`. A stolen ride's place becomes a settlement of the same region (else
+  the world's), picked by a second roll, marked `stolen`; the hero is told it is gone and which way it went. Taking
+  it back there costs nothing and clears the mark; no storage is owed for its nights as stolen.
+- **What stays out** (Q-341): breakdowns of lines (a line's delays are weather's); an animal hurt or killed on the
+  road; theft from the party's own camp; the watch searching for a stolen ride (the crime lane's stolen goods may
+  read the mark later).
+
 ## 23. Review rounds
 
 **Owner's forwarded review, round 1 (2026-12-11): taken in the second draft.** Kept: one travel system, five eras,
@@ -1224,3 +1262,17 @@ the qualifications now in the plan.
   guards' share, or help the guards as allies), the guards made only when it happens and gone when it ends, only on
   walkable legs, no hold-up when the region has no band; and a fellow passenger met at the destination; at most one of
   the two, on one roll; nothing else? *Recommend: yes.*
+- **Q-338. Permits.** A route's `requires` names a permit, the world's own or a "Travel permit" at two meals sold in the
+  nearest settlement at an end of the route; an item, bought from an official-seeming seller there, kept, never used
+  up; lines' passengers need none? *Recommend: yes.*
+- **Q-339. Breakdowns.** Wagons (10 per mille for ten operated hours) and vehicles (20) break down; one roll a
+  journey; the broken ride is left where it broke and the party goes on; a repairer mends it for a tenth of its price,
+  fetching it from elsewhere at a meal per walking hour? *Recommend: yes.*
+- **Q-340. Theft.** A ride left on the road (50 per mille a night) or in a settlement without paid storage (10) may be
+  stolen and taken to a settlement of the region, the hero told which way; taken back there for nothing? *Recommend:
+  yes.*
+- **Q-341. Phase 3's limits.** No line breakdowns, no hurt or killed animals, no theft from the camp, no watch search?
+  *Recommend: yes.*
+- **Q-342. The Forge's routes.** A forged place's signature may name its `way` and `required_access`; publication
+  gives its routes ways and a regional permit, and a line to each route no one can walk and each `public_transit`
+  one? *Recommend: yes.*

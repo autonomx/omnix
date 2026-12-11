@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { applyRpgMapAction, stockUpForJourney, suppliesQuestion, type RpgSuppliesQuestion } from './api/rpgMapActionClient';
+import {
+  applyRpgMapAction,
+  getTravelMeans,
+  meansFields,
+  stockUpForJourney,
+  suppliesQuestion,
+  type RpgSuppliesQuestion,
+  type RpgTravelMeansChoice,
+} from './api/rpgMapActionClient';
 import { ApiError } from '../../api/errors';
 import {
   getRpgMapChain,
@@ -82,9 +90,13 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
     refetchIntervalInBackground: false,
   });
   // A journey the pack will not see through is asked first (needs.md): buy what the road needs and go, or go anyway.
-  const [asked, setAsked] = useState<{ capability: RpgMapActionCapability; question: RpgSuppliesQuestion } | null>(null);
+  const [asked, setAsked] = useState<{
+    capability: RpgMapActionCapability;
+    means?: RpgTravelMeansChoice;
+    question: RpgSuppliesQuestion;
+  } | null>(null);
   const actionMutation = useMutation({
-    mutationFn: async ({ capability, confirmSupplies = false, stockUp = false }: MapActionInput) => {
+    mutationFn: async ({ capability, confirmSupplies = false, means, stockUp = false }: MapActionInput) => {
       if (stockUp && capability.target_location_id) {
         await stockUpForJourney(sessionId, capability.target_location_id, asked?.question.offeredTurn);
       }
@@ -98,12 +110,13 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
         route_id: capability.route_id,
         target_object_id: capability.target_object_id,
         ...(confirmSupplies ? { confirm_supplies: true } : {}),
+        ...(capability.type === 'travel' ? meansFields(means) : {}),
       });
     },
     onMutate: () => setAsked(null),
-    onError: (error, { capability }) => {
+    onError: (error, { capability, means }) => {
       const question = suppliesQuestion(error);
-      if (question) setAsked({ capability, question });
+      if (question) setAsked({ capability, means, question });
     },
     onSuccess: (response) => {
       const overlayResponse: RpgMapOverlayResponse = {
@@ -164,6 +177,7 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
   const selectedCapabilities = selectedObject
     ? overlay.capabilities.filter((capability) => capability.target_object_id === selectedObject.id)
     : [];
+  const journey = selectedCapabilities.find((capability) => capability.type === 'travel' && capability.enabled);
   const selectObject = (objectId: string) => {
     setSelectedObjectId(objectId);
     setActiveObjectId(objectId);
@@ -198,8 +212,8 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
       {asked ? (
         <RpgMapSuppliesQuestion
           question={asked.question}
-          onBuyAndGo={() => actionMutation.mutate({ capability: asked.capability, stockUp: true })}
-          onGoAnyway={() => actionMutation.mutate({ capability: asked.capability, confirmSupplies: true })}
+          onBuyAndGo={() => actionMutation.mutate({ capability: asked.capability, means: asked.means, stockUp: true })}
+          onGoAnyway={() => actionMutation.mutate({ capability: asked.capability, means: asked.means, confirmSupplies: true })}
           onStay={() => setAsked(null)}
         />
       ) : actionMutation.isError ? (
@@ -228,6 +242,15 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
         enterCapability={enterCapability}
         isApplyingAction={actionMutation.isPending}
         item={selectedObject}
+        means={journey?.target_location_id ? (
+          <RpgMapTravelMeans
+            disabled={revisionMismatch || actionMutation.isPending}
+            locationId={journey.target_location_id}
+            onChoose={(means) => actionMutation.mutate({ capability: journey, means })}
+            sessionId={sessionId}
+            turn={overlay.session_turn_index}
+          />
+        ) : null}
         objectState={objectState}
         onAction={(capability) => actionMutation.mutate({ capability })}
         onClose={() => setSelectedObjectId(null)}
@@ -245,11 +268,48 @@ export function RpgMapSurface({ mapId, sessionId }: RpgMapSurfaceProps) {
   );
 }
 
+/**
+ * The ways to the place picked (travel-modes.md, section 11): the play screen's own cards, walking, each own ride and
+ * each line stopping there, each sending its means with the journey. Only walking: the plain Travel button stands.
+ */
+function RpgMapTravelMeans({ disabled, locationId, onChoose, sessionId, turn }: {
+  disabled: boolean;
+  locationId: string;
+  onChoose: (means: RpgTravelMeansChoice) => void;
+  sessionId: string;
+  turn: number;
+}) {
+  const query = useQuery({
+    queryKey: ['feature', 'rpg', 'travel-means', sessionId, locationId, turn],
+    queryFn: () => getTravelMeans(sessionId, locationId),
+    enabled: Boolean(sessionId && locationId),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const choices = query.data ?? [];
+  if (!choices.some((choice) => choice.means === 'own' || choice.means === 'line')) return null;
+  return (
+    <div role="group" className="rpg-map-capability-list" aria-label="Ways to go">
+      {choices.map((choice) => (
+        <button
+          className="rpg-map-capability-enabled"
+          disabled={disabled}
+          key={`${choice.means}:${choice.ride_id}:${choice.line_id}:${choice.label}`}
+          onClick={() => onChoose(choice)}
+          type="button"
+        >
+          {choice.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SelectedObjectPanel({
   capabilities,
   enterCapability,
   isApplyingAction,
   item,
+  means = null,
   objectState,
   onAction,
   onClose,
@@ -259,6 +319,7 @@ function SelectedObjectPanel({
   enterCapability: RpgMapActionCapability | null;
   isApplyingAction: boolean;
   item: RpgMapObjectDefinition | null;
+  means?: ReactNode;
   objectState?: RpgMapObjectDynamicState;
   onAction: (capability: RpgMapActionCapability) => void;
   onClose: () => void;
@@ -288,6 +349,7 @@ function SelectedObjectPanel({
           onPeek={() => onPeek(item.child_map_id!)}
         />
       ) : null}
+      {means}
       <div role="group" className="rpg-map-capability-list" aria-label="Projected map capabilities">
         {capabilities.length ? capabilities.map((capability) => (
           <button
@@ -346,6 +408,7 @@ function MapUnavailable({ error, onBack }: { error: unknown; onBack: (() => void
 interface MapActionInput {
   capability: RpgMapActionCapability;
   confirmSupplies?: boolean;
+  means?: RpgTravelMeansChoice;
   stockUp?: boolean;
 }
 

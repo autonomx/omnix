@@ -766,7 +766,30 @@ def founded(world_model: Mapping[str, Any], simulation: Mapping[str, Any], *, da
     for provider_id, provider in sorted(_d(world.get("providers")).items()):
         if is_made_seller(str(provider_id)):
             book = open_seller(world, book, str(provider_id), _d(provider))
-    return world, book
+    return world, open_lines(world, book)
+
+
+LINES_MINT = f"{_book.MINT}lines"
+LINE_OPENING_FARES = 10  # a line's holder opens with ten fares of its longest journey (travel-modes.md, section 15)
+CAB_HOP_MINUTES = 60  # a cab's longest journey: an hour's walk for each hop of its range
+
+
+def open_lines(world_model: Mapping[str, Any], book: Mapping[str, Any]) -> dict[str, Any]:
+    """``book`` with each line's holder (``line:<id>``) it does not hold yet opened through the mint with ten fares of
+    the line's longest journey for one. A line's holder is inert: it takes no part in market days; it receives fares
+    and pays only its meals and refunds (travel-modes.md, section 15)."""
+    from app.apps.rpg.rules.lines import fare, holder_of, walking_minutes
+
+    out = dict(book)
+    for line in sorted((_d(row) for row in _l(_d(world_model.get("travel")).get("lines"))), key=lambda row: _s(row.get("id"))):
+        holder = holder_of(line)
+        if not _s(line.get("id")) or _book.part_of(out, holder):
+            continue
+        out = _book.with_record(out, _book.HOLDERS, holder, {_book.CASH: 0})
+        longest = (int(line.get("range") or 1) * CAB_HOP_MINUTES if line.get("service") == "on_demand"
+                   else walking_minutes([[_d(edge) for edge in _l(leg)] for leg in _l(line.get("legs"))]))
+        out = _book.transfer(out, LINES_MINT, holder, LINE_OPENING_FARES * fare(line, longest, 1))
+    return out
 
 
 def open_seller(world_model: Mapping[str, Any], book: Mapping[str, Any], holder: str, provider: Mapping[str, Any]
@@ -783,5 +806,5 @@ __all__ = ["ANIMALS_PREFIX", "VEHICLES_PREFIX", "ride_catalogue", "HIRED", "ECON
            "good_name",
            "MAKER", "MAKER_PREFIX", "MARKET_KIND", "RETAIL", "SELLER", "STALL", "VERSION", "authored_goods",
            "carrier_definitions", "derive", "derived_good", "economy_of", "founded", "goods_definitions",
-           "is_made_seller", "market_providers", "open_seller",
+           "is_made_seller", "market_providers", "open_lines", "open_seller",
            "opening_book", "opening_for"]

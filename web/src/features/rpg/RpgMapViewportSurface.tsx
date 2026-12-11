@@ -11,6 +11,7 @@ import {
   RpgMapFogLayer,
   RpgMapLabelLayer,
   RpgMapLayerControls,
+  RpgMapLineLayer,
   RpgMapMarkerLayer,
   RpgMapRouteLayer,
   type RpgMapLayerVisibility,
@@ -295,6 +296,7 @@ export function RpgMapViewportSurface({
             ) : null}
             <RpgMapEnvironmentLayer definition={definition} environment={overlay.environment} />
             {layers.routes ? <RpgMapRouteLayer definition={definition} overlay={overlay} /> : null}
+            {layers.routes && overlay.lines?.length ? <RpgMapLineLayer definition={definition} lines={overlay.lines} /> : null}
             {layers.structures ? (
               <RpgMapObjectLayer
                 activeObjectId={activeObjectId}

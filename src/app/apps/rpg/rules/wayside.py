@@ -14,6 +14,11 @@ An encounter's strangers join the world's people while it lasts, so talking, tra
 owning rules'. When it ends (``settle``, or the hero's own choice, ``act``) they leave the world, unless something
 notable passed between them and the hero (Q-86): a trade, a quest, a life spared, help given. Those stay, people who
 roam where they were met.
+
+A **hold-up** (docs/rpg/design/travel-modes.md, section 10) is a hostile band stopping a line the hero rides: it opens
+no fight at once but stands with three choices, pay its toll, stand aside for the line's guards (made as people while
+it lasts, never kept), or help them. Its end is this rule's like any encounter's, and says when it ended to the trip
+(``TripEventResolved``).
 """
 from __future__ import annotations
 
@@ -34,6 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
     TradeRemembered,
+    TripEventResolved,
     WaysideCardAdded,
 )
 from app.apps.rpg.rules import routines
@@ -528,6 +534,8 @@ def act(simulation: Mapping[str, Any], choice: str, target_id: str = "", *, turn
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return Acted([], ["You are in a fight: strike, break away, or use something you carry."], refused=True)
     shape = _s(encounter.get("shape"))
+    if shape == "holdup":
+        return _holdup(simulation, encounter, choice, turn_key=turn_key)
     if choice == "pay":
         return Acted([], ["No one here asks a toll."], refused=True)
     if shape == "skirmish" and choice in {"help", "strike"}:
@@ -566,6 +574,10 @@ def struck(simulation: Mapping[str, Any], target_id: str) -> bool:
     no fight of the hero's on yet, the other side people the hero then fights beside. Striking people whose foes are
     creatures is a fight of the hero's own, the encounter's all the same (``settle``)."""
     encounter = encounter_of(simulation)
+    if (_s(encounter.get("shape")) == "holdup" and encounter.get("joined") is None
+            and _s(encounter.get("place")) == routines.hero_location(simulation)
+            and _d(_sections.combat_state_of(simulation)).get("active") is not True):
+        return target_id in _l(encounter.get("strangers"))  # striking the band is helping the guards
     if (_s(encounter.get("shape")) != "skirmish" or encounter.get("joined") is not None
             or _s(encounter.get("place")) != routines.hero_location(simulation)
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
@@ -699,6 +711,121 @@ def _spared(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list
             and (int(row.get("hp") or 0) <= 0 or _s(row.get("status")) == "yielded")]
 
 
+# -- a hold-up on a line (travel-modes.md, section 10) ------------------------------------------------------------------
+GUARDS_PER_SHARE = 4  # the guards made when a hold-up happens: max(1, half_up(the line's guards share × 4))
+
+
+def holdup_card(simulation: Mapping[str, Any], region_id: str) -> dict[str, Any] | None:
+    """The band a hold-up in ``region_id`` is drawn from: the region's first usable hostile card."""
+    return next((card for card in usable(simulation, region_id) if _s(card.get("kind")) == "hostile"), None)
+
+
+def open_holdup(simulation: Mapping[str, Any], line: Mapping[str, Any], trip: Mapping[str, Any], region_id: str, *,
+                turn_key: str) -> tuple[list[StateChange], list[str]]:
+    """A band stopping the line where the hero stands (its trip's hold-up): the band, and the line's guards made as
+    people while it lasts; no fight yet, its toll asked. ([], []) when the region's deck has no band now."""
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.ways import half_up
+
+    card = holdup_card(simulation, region_id)
+    if card is None:
+        return [], []
+    here = routines.hero_location(simulation)
+    card_id = _s(card.get("card_id"))
+    encounter_id = f"{card_id}@{turn_key}"
+    rows = [_d(person) for person in _l(card.get("strangers"))][:band_size(_level(simulation))]
+    band = [(f"{card_id}:{index + 1}", row) for index, row in enumerate(rows)]
+    name = _s(line.get("name")) or "the line"
+    count = max(1, half_up(int(line.get("guards") or 0) * GUARDS_PER_SHARE, 1000))
+    guards = [(f"{encounter_id}:guard:{index + 1}",
+               {"name": f"Guard {index + 1} of {name}" if count > 1 else f"The guard of {name}", "calling": "guard",
+                "line": f"A guard riding with {name}."}) for index in range(count)]
+    toll = toll_for(simulation)
+    encounter: dict[str, Any] = {
+        "encounter_id": encounter_id, "card_id": card_id, "region_id": region_id, "place": here, "kind": "hostile",
+        "shape": "holdup", "title": _s(card.get("title")), "told": _s(card.get("told")),
+        "strangers": [npc_id for npc_id, _ in band], "guards": [npc_id for npc_id, _ in guards], "helped": [],
+        "traded": [], "trip_id": _s(trip.get("trip_id")), "line_guards": int(line.get("guards") or 0), "toll": toll}
+    people = [{"npc": _row(encounter_id, npc_id, person, here)} for npc_id, person in [*band, *guards]]
+    present = routines.present_now(simulation)[1]
+    ids = [npc_id for npc_id, _ in [*band, *guards]]
+    return ([EncounterOpened(encounter=encounter, people=people),
+             PresenceChanged(location_id=here, present_npc_ids=tuple(dict.fromkeys([*present, *ids])))],
+            [line_ for line_ in (_s(card.get("told")), f"They want {coins(toll, simulation)} to let {name} pass.",
+                                 "Pay them, stand aside for the guards, or help the guards.") if line_])
+
+
+def _holdup_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
+    """The guards against the band, the hero standing aside: the guards win at the line's guards share on a seeded
+    roll; else the band takes its toll in coin, what the purse holds of it. Goods are never taken."""
+    from app.apps.rpg.foundation.state.changes import PurseChanged
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.economy.trade import coins, purse
+
+    roll = deterministic_roll(f"passage|{_s(encounter.get('trip_id'))}|aside", 1, 1000)
+    if roll <= int(encounter.get("line_guards") or 0):
+        return [], ["The guards drive the band off."]
+    taken = min(int(encounter.get("toll") or 0), purse(simulation))
+    if taken <= 0:
+        return [], ["The band has the better of the guards, finds nothing on you worth the taking, and goes."]
+    return ([PurseChanged(delta_copper=-taken, reason="toll", counterparty="sink:toll")],
+            [f"The band has the better of the guards and takes {coins(taken, simulation)} from you."])
+
+
+def _holdup(simulation: Mapping[str, Any], encounter: dict[str, Any], choice: str, *, turn_key: str) -> Acted:
+    """The hero's choice at a hold-up: pay, stand aside (or go on: the same), or help the guards (strike the band)."""
+    from app.apps.rpg.foundation.state.changes import PurseChanged
+    from app.apps.rpg.rules.combat.fight import ALLY, fight, person_in_fight
+    from app.apps.rpg.rules.economy.trade import coins, purse
+
+    now = routines.clock(simulation)
+    if choice == "pay":
+        toll = int(encounter.get("toll") or 0)
+        if purse(simulation) < toll:
+            return Acted([], [f"They want {coins(toll, simulation)}, and you carry "
+                              f"{coins(purse(simulation), simulation)}."], refused=True)
+        ended, said = end(simulation, encounter, "paid", at=now + STAND_ASIDE_MINUTES)
+        return Acted([*([PurseChanged(delta_copper=-toll, reason="toll", counterparty="sink:toll")] if toll else []),
+                      *ended], [f"You pay {coins(toll, simulation)}, and they let you pass.", *said],
+                     minutes=STAND_ASIDE_MINUTES)
+    if choice in {"stand_aside", "go_on"}:
+        taken, lines = _holdup_aside(simulation, encounter)
+        ended, said = end(simulation, encounter, "stood_aside", at=now + STAND_ASIDE_MINUTES)
+        return Acted([*taken, *ended], [*lines, *said], minutes=STAND_ASIDE_MINUTES)
+    if choice in {"help", "strike"}:
+        if encounter.get("joined") is not None:
+            return Acted([], ["You are with the guards already."], refused=True)
+        level = _level(simulation)
+        foes = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), rank=band_rank(level))
+                     for npc_id in _l(encounter.get("strangers")))
+        allies = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), side=ALLY)
+                       for npc_id in _l(encounter.get("guards")))
+        if not foes:
+            return Acted([], ["There is no one left to fight."], refused=True)
+        turn = fight(simulation, action="attack", turn_key=turn_key, band=foes, allies=allies)
+        if turn is None or turn.refused:
+            return Acted([], turn.lines if turn else ["There is no fight to join."], refused=True)
+        joined = {**encounter, "joined": 0,
+                  "combat_id": _s(_d(_sections.combat_state_of(turn.report)).get("encounter_id"))}
+        return Acted([*turn.changes, EncounterAdvanced(encounter=joined)],
+                     ["You stand with the guards against the band.", *turn.lines], minutes=turn.minutes, fought=True,
+                     rolls=tuple(turn.report.get("rolls") or ()))
+    return Acted([], ["Pay them, stand aside for the guards, or help the guards."], refused=True)
+
+
+def holdup_left(simulation: Mapping[str, Any], *, turn_key: str = "", now: int | None = None
+                ) -> tuple[list[StateChange], list[str]]:
+    """A hold-up the hero goes on from without choosing (rejoining the line): stood aside from, then ended, ``now``
+    its end. Its fight, if the hero joined one that is over, simply ended. ([], []) when there is none here."""
+    encounter = encounter_of(simulation)
+    if (_s(encounter.get("shape")) != "holdup" or _s(encounter.get("place")) != routines.hero_location(simulation)
+            or _d(_sections.combat_state_of(simulation)).get("active") is True):
+        return [], []
+    taken, lines = ([], []) if encounter.get("joined") is not None else _holdup_aside(simulation, encounter)
+    ended, said = end(simulation, encounter, "stood_aside" if encounter.get("joined") is None else "left", at=now)
+    return [*taken, *ended], [*lines, *said]
+
+
 def kept(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list[str]:
     """The strangers something notable passed between with the hero (Q-86): helped, traded with, spared, one who
     gave the hero a quest or was offered one by them, or one who joined the party; the rest leave the world."""
@@ -710,15 +837,20 @@ def kept(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list[st
     return [npc_id for npc_id in strangers if npc_id in notable]
 
 
-def end(simulation: Mapping[str, Any], encounter: Mapping[str, Any], outcome: str
+def end(simulation: Mapping[str, Any], encounter: Mapping[str, Any], outcome: str, *, at: int | None = None
         ) -> tuple[list[StateChange], list[str]]:
-    """The encounter over, as ``outcome`` says: its strangers gone, those kept staying; who is present then."""
+    """The encounter over, as ``outcome`` says: its strangers gone, those kept staying (a hold-up's guards always
+    gone); who is present then. A hold-up's end is its trip's event resolved, ``at`` the minute it ended (the
+    clock's when None)."""
     if not encounter:
         return [], []
     staying = kept(simulation, encounter)
-    gone = [_s(npc) for npc in _l(encounter.get("strangers")) if _s(npc) not in staying]
+    gone = [_s(npc) for npc in [*_l(encounter.get("strangers")), *_l(encounter.get("guards"))] if _s(npc) not in staying]
     changes: list[StateChange] = [EncounterEnded(encounter_id=_s(encounter.get("encounter_id")), outcome=outcome,
                                                  kept=staying, gone=gone)]
+    if _s(encounter.get("shape")) == "holdup" and _s(encounter.get("trip_id")):
+        changes.append(TripEventResolved(trip_id=_s(encounter.get("trip_id")),
+                                         resolved_at=routines.clock(simulation) if at is None else int(at)))
     at, present = routines.present_now(simulation)
     if any(npc_id in gone for npc_id in present):
         changes.append(PresenceChanged(location_id=at, present_npc_ids=tuple(npc for npc in present if npc not in gone)))
@@ -760,7 +892,8 @@ def settle(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tup
     left = routines.hero_location(simulation) != _s(encounter.get("place"))
     if not fight_over and not left:
         return changes, lines
-    if fight_over and encounter.get("joined") is not None and _s(combat.get("ended_reason")) == "enemy_side_defeated":
+    if (fight_over and encounter.get("joined") is not None and _s(encounter.get("shape")) == "skirmish"
+            and _s(combat.get("ended_reason")) == "enemy_side_defeated"):
         from app.apps.rpg.rules.player import progression
 
         side = _d(_l(encounter.get("sides"))[int(encounter["joined"])])
@@ -781,6 +914,10 @@ def settle(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tup
             saved, said = rescued(simulation, _s(caravan.get("caravan_id")))
             changes += saved
             lines += said
+    if left and not fight_over and _s(encounter.get("shape")) == "holdup" and encounter.get("joined") is None:
+        taken, said = _holdup_aside(simulation, encounter)  # walked away before choosing: stood aside
+        changes += taken
+        lines += said
     if left and not fight_over and _s(encounter.get("shape")) == "skirmish" and encounter.get("joined") is None:
         regard, said = _stood_aside(simulation, encounter, turn_key=_s(encounter.get("encounter_id")))
         changes += regard
@@ -805,5 +942,6 @@ def strangers_here(simulation: Mapping[str, Any]) -> list[str]:
 
 
 __all__ = ["BASE_CHANCE", "KINDS", "SETTING_OF", "SHAPES", "Acted", "act", "allowed", "band_rank", "band_size",
-           "checked_card", "creatures_live_in", "deck", "drawn", "due", "encounter_of", "end", "fold_card", "kept", "open_encounter",
+           "checked_card", "creatures_live_in", "deck", "drawn", "due", "encounter_of", "end", "fold_card", "holdup_card",
+           "holdup_left", "kept", "open_encounter", "open_holdup",
            "passed", "region_of", "settle", "shape_of", "strangers_here", "toll_for", "usable", "wanted"]

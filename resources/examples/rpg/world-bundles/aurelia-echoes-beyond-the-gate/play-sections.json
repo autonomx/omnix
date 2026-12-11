@@ -2499,5 +2499,54 @@
       "group_id": "faction:meridian-crown",
       "jail_id": "location:aurelia:starfall-village"
     }
-  ]
+  ],
+  "travel": {
+    "lines": [
+      {
+        "id": "ember-road-caravan",
+        "name": "The Ember Road caravan",
+        "role": "caravan",
+        "ways": [
+          "road",
+          "track"
+        ],
+        "description": "Wagons and outriders of the Wayfarers' Guild, up over the Skybridge and down to the Moonroot ruins.",
+        "home": "location:aurelia:starfall-village",
+        "stops": [
+          "location:aurelia:starfall-village",
+          "location:aurelia:skybridge-pass",
+          "location:aurelia:moonroot-ruins"
+        ],
+        "legs": [
+          [
+            "route:aurelia:village-pass"
+          ],
+          [
+            "route:aurelia:pass-ruins"
+          ]
+        ],
+        "pace": 900,
+        "capacity": 16,
+        "fare": 200,
+        "ride_fare_k": 300,
+        "ride_space": 20,
+        "guards": 650,
+        "meals": false,
+        "services": [
+          {
+            "direction": "forward",
+            "departs": 420,
+            "every_days": 2,
+            "first_day": 0
+          },
+          {
+            "direction": "back",
+            "departs": 420,
+            "every_days": 2,
+            "first_day": 1
+          }
+        ]
+      }
+    ]
+  }
 }

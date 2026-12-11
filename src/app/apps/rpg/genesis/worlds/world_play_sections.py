@@ -600,6 +600,7 @@ class WorldPlaySections(_Section):
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()
+    travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
     authored: tuple[str, ...] = ()
 
 
@@ -778,6 +779,10 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
         if rows:
             parsed[section] = parse(section, section_model, rows)
             authored.append(section)
+    travel = canon.get("travel")
+    if isinstance(travel, Mapping) and travel:
+        parsed["travel"] = dict(travel)
+        authored.append("travel")
     return WorldPlaySections(**parsed, authored=tuple(authored)), tuple(findings)
 
 
@@ -1050,6 +1055,8 @@ class PlaySectionsDraft(_Section):
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()  # who keeps the peace, and under which law (crime-and-law.md, section 3)
+    # Its era, rides and lines (travel-modes.md, sections 3 and 4); None leaves the canon's as they are.
+    travel: dict[str, Any] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -1092,6 +1099,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "group_members": [_dump(row) for row in sections.group_members],
         "budgets": [_dump(row) for row in sections.budgets],
         "watch": [_dump(row) for row in sections.watch],
+        **({"travel": dict(sections.travel)} if sections.travel else {}),
     }
 
 
@@ -1115,6 +1123,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon[section] = [_dump(row) for row in rows]
         else:
             canon.pop(section, None)
+    if draft.travel is not None:  # the world's rides and lines (travel-modes.md, section 3)
+        if draft.travel:
+            canon["travel"] = dict(draft.travel)
+        else:
+            canon.pop("travel", None)
     plays = {row.id: row for row in draft.bestiary}
     if plays or "bestiary" in canon:
         creatures = []

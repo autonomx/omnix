@@ -64,7 +64,8 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.party.upkeep",  # the party's day: hirelings' wages (party.md, 4)
                "app.apps.rpg.rules.economy.world",  # every market's day (world-economy.md, 8)
                "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
-               "app.apps.rpg.rules.crime.tick")  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
+               "app.apps.rpg.rules.crime.tick",  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
+               "app.apps.rpg.rules.passage")  # an open trip gone stale closes (travel-modes.md, section 10)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",

@@ -86,14 +86,16 @@ def marching_minutes(road_minutes: int) -> int:
 
 
 def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, segment: str,
-         under: Any = None, activity: str = "road", member_activities: Mapping[str, str] | None = None) -> Walked:
+         under: Any = None, activity: str = "road", member_activities: Mapping[str, str] | None = None,
+         sleep: str = "camp", aboard: bool = False) -> Walked:
     """``march`` minutes of road from ``now``: in stops of at most four hours, eating and drinking from the pack
     before each so no need ends one past warning, and camping a night once the hero has been awake sixteen hours
     while more than four hours of road remain. Stops where the body can go no further (``survival.elapse``'s
     "road": before health would start to drain, or a minute short of death once it drains): never in a death. The
     sky over ``under`` (``weather.Under``: the road's region) reaches each hour and each camp. On the move the hero's
     body is at ``activity`` (``road`` walking or riding, ``awake`` driving or carried) and each member's at theirs
-    (``member_activities``: travel-modes.md, section 7)."""
+    (``member_activities``: travel-modes.md, section 7). Carried by a line, a night is slept aboard (``sleep``:
+    ``room`` in a berth, ``camp`` without one), ``aboard`` under the line's roof when it has one."""
     from app.apps.rpg.foundation.safe_values import copy_state
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules import survival
@@ -117,7 +119,7 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
         camp = spent or (awake >= CAMP_AFTER and left > LAST_PUSH)
         minutes = NIGHT_MINUTES if camp else min(STOP, left, *([max(60, CAMP_AFTER - awake)] if left > LAST_PUSH else []))
         doing = "asleep" if camp else activity
-        sky = under if not camp or under is None else replace(under, sheltered=False)  # a camp is in the open
+        sky = under if not camp or under is None or aboard else replace(under, sheltered=False)  # a camp: the open
         key = f"{turn_key}:{segment}:{step}"
         fed, ate = survival.provisions(sim, minutes=minutes, activity=doing, now=now + ran, roll_key=key,
                                        member_activities=member_activities)
@@ -131,7 +133,7 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
         rested: list[StateChange] = []
         if camp and not lived.died:  # a camp cut short gives its share of the night
             share = max(1, lived.minutes * 100 // minutes) if lived.stopped else 100
-            rested = night(_d(_sections.simulation_state_of(doc)), kind="camp", share_of_night=share, under=sky,
+            rested = night(_d(_sections.simulation_state_of(doc)), kind=sleep, share_of_night=share, under=sky,
                            minute=now + ran).changes
             doc, _ = reduce(doc, rested, owned=True)
             camps += 1
@@ -393,6 +395,17 @@ def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer
     """The journey's changes and the facts the narrator is told, or a refusal (a counted turn; nothing else changes):
     asked first when the pack will not see it through, offering to stock up here when ``offer_stock`` and the
     provisions stall is here."""
+    from app.apps.rpg.session.turn.passage_ride import line_named, resolve_line
+
+    if not planned.means and planned.slots.by:  # the line's words name a line (travel-modes.md, section 11)
+        here = _s(_d(_sections.player_state_of(_d(_sections.simulation_state_of(document)))).get("location_id"))
+        fields, why = line_named(planned, _d(_sections.simulation_state_of(document)), here)
+        if why:
+            return TravelResolution([TurnCounted(turn_count=_sections.turn_count_of(document) + 1)], [why],
+                                    refused=True)
+        planned = planned.model_copy(update=fields) if fields else planned
+    if planned.means == "line" or planned.trip_act:  # hired passage (travel-modes.md, section 10)
+        return resolve_line(planned, document)
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
     locations = _d(world.get("locations"))
@@ -532,13 +545,13 @@ def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go
             continue
         name = (_s(row.get("name")) or "ride").casefold()
         verb = "Ride" if _s(definition_of(simulation, ride_id_of(row)).get("role")) == "mount" else "Drive"
-        made = card(f"{verb} your {name} to {goal} (about {_took(took)})", f"{verb.lower()} my {name} to {goal}",
+        made = card(f"{verb} your {name} to {goal} (about {_took(took)})", f"I {verb.lower()} my {name} to {goal}.",
                     "move", target, group=group)
         cards.append(made.model_copy(update={"action": {**made.action, "means": "own",
                                                         "ride_id": _s(row.get("item_id"))}}))
     walked = estimate(Choice(walk=True))
     if walked is not None:
-        made = card(f"Walk to {goal} (about {_took(walked)})", f"walk to {goal}", "move", target, group=group)
+        made = card(f"Walk to {goal} (about {_took(walked)})", f"I walk to {goal}.", "move", target, group=group)
         cards.append(made.model_copy(update={"action": {**made.action, "means": "walk"}}))
     return cards
 

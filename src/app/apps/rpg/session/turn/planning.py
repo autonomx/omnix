@@ -172,6 +172,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family == "ask" and reading.reason == "asks_about_thing" and reading.second_target_id:
         # Asked aloud about a thing: whoever answers it (the grammar's), about it.
         return PlannedAction(mechanic="talk", target_id=reading.second_target_id, ticks=0, reason=reading.reason)
+    if reading.family == "move" and reading.slots.trip:  # the passage the hero holds (travel-modes.md, section 10)
+        return PlannedAction(mechanic="travel", target_id=reading.target_id or "", reason=reading.reason,
+                             means="line", trip_act=reading.slots.trip)
     if reading.family == "move" and reading.target_kind == "place" and reading.target_id:
         return PlannedAction(mechanic="travel", target_id=reading.target_id, reason=reading.reason,
                              entering="sneak" if reading.reason == "check:sneak" else "")

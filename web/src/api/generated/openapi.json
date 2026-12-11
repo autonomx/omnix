@@ -47158,6 +47158,18 @@
             "title": "Routines",
             "type": "array"
           },
+          "travel": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel"
+          },
           "watch": {
             "default": [],
             "items": {
@@ -55390,6 +55402,261 @@
         "title": "RewardBudget",
         "type": "object"
       },
+      "RideAdded": {
+        "additionalProperties": false,
+        "description": "A ride the hero now has, as a pack row of its own (one row per ride, section 9): ``carry:<ride>:<number>``,\n``number`` from the campaign's counter (``passage.next_ride_number``), which only rises.",
+        "properties": {
+          "category": {
+            "default": "mount",
+            "title": "Category",
+            "type": "string"
+          },
+          "definition_id": {
+            "minLength": 1,
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": true,
+            "title": "Fields",
+            "type": "object"
+          },
+          "gear": {
+            "additionalProperties": true,
+            "title": "Gear",
+            "type": "object"
+          },
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "type": {
+            "const": "ride_added",
+            "default": "ride_added",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "name",
+          "definition_id",
+          "number",
+          "type",
+          "category"
+        ],
+        "title": "RideAdded",
+        "type": "object"
+      },
+      "RideFuelAdded": {
+        "additionalProperties": false,
+        "description": "Tank fuel put into a ride (bought into the tank, or poured from cans: section 8).",
+        "properties": {
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ride_fuel_added",
+            "default": "ride_fuel_added",
+            "title": "Type",
+            "type": "string"
+          },
+          "units": {
+            "minimum": 1,
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "units",
+          "type"
+        ],
+        "title": "RideFuelAdded",
+        "type": "object"
+      },
+      "RideFuelUsed": {
+        "additionalProperties": false,
+        "description": "A powered ride's tank after the minutes it ran (section 8): its whole units left and the minutes run on the\none in use.",
+        "properties": {
+          "fuel_minutes_used": {
+            "minimum": 0,
+            "title": "Fuel Minutes Used",
+            "type": "integer"
+          },
+          "fuel_units": {
+            "minimum": 0,
+            "title": "Fuel Units",
+            "type": "integer"
+          },
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ride_fuel_used",
+            "default": "ride_fuel_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "fuel_units",
+          "fuel_minutes_used",
+          "type"
+        ],
+        "title": "RideFuelUsed",
+        "type": "object"
+      },
+      "RideHireExtended": {
+        "additionalProperties": false,
+        "description": "A hired ride kept longer: its last campaign day (section 9).",
+        "properties": {
+          "hired_until": {
+            "minimum": 0,
+            "title": "Hired Until",
+            "type": "integer"
+          },
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ride_hire_extended",
+            "default": "ride_hire_extended",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "hired_until",
+          "type"
+        ],
+        "title": "RideHireExtended",
+        "type": "object"
+      },
+      "RideMarked": {
+        "additionalProperties": false,
+        "description": "A ride's marks set by its day (section 9): ``unfed_days``, ``storage_owed`` (settlement \u2192 copper), and the\nnight ledger's charged days cleared (``cleared``).",
+        "properties": {
+          "cleared": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cleared",
+            "type": "array"
+          },
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "marks": {
+            "additionalProperties": true,
+            "title": "Marks",
+            "type": "object"
+          },
+          "type": {
+            "const": "ride_marked",
+            "default": "ride_marked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "type"
+        ],
+        "title": "RideMarked",
+        "type": "object"
+      },
+      "RideMoved": {
+        "additionalProperties": false,
+        "description": "Where a ride is now: ``with_party``, or ``parked`` / ``waiting`` at ``place_id`` (section 9).",
+        "properties": {
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "place": {
+            "default": "with_party",
+            "enum": [
+              "with_party",
+              "parked",
+              "waiting"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ride_moved",
+            "default": "ride_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "type",
+          "place",
+          "place_id"
+        ],
+        "title": "RideMoved",
+        "type": "object"
+      },
+      "RideNightsNoted": {
+        "additionalProperties": false,
+        "description": "Where a ride spent each night of a turn (section 9's night ledger): campaign day \u2192 settlement, or ``road``.",
+        "properties": {
+          "item_id": {
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "nights": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Nights",
+            "type": "object"
+          },
+          "type": {
+            "const": "ride_nights_noted",
+            "default": "ride_nights_noted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "type"
+        ],
+        "title": "RideNightsNoted",
+        "type": "object"
+      },
       "RomanceEnded": {
         "additionalProperties": false,
         "description": "A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes\nback to none, and it cannot start again until ``until`` (a day).",
@@ -60053,10 +60320,42 @@
             "title": "Definition Revision",
             "type": "string"
           },
+          "line_id": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Line Id",
+            "type": "string"
+          },
+          "means": {
+            "default": "",
+            "enum": [
+              "",
+              "walk",
+              "own",
+              "line"
+            ],
+            "title": "Means",
+            "type": "string"
+          },
           "overlay_revision": {
             "minimum": 0,
             "title": "Overlay Revision",
             "type": "integer"
+          },
+          "ride_act": {
+            "default": "",
+            "enum": [
+              "",
+              "leave"
+            ],
+            "title": "Ride Act",
+            "type": "string"
+          },
+          "ride_id": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Ride Id",
+            "type": "string"
           },
           "route_id": {
             "anyOf": [
@@ -60071,6 +60370,16 @@
           },
           "target_object_id": {
             "title": "Target Object Id",
+            "type": "string"
+          },
+          "trip_act": {
+            "default": "",
+            "enum": [
+              "",
+              "board",
+              "call"
+            ],
+            "title": "Trip Act",
             "type": "string"
           }
         },
@@ -63641,6 +63950,98 @@
           "campaign_revision"
         ],
         "title": "RpgTacticalResponse",
+        "type": "object"
+      },
+      "RpgTravelMeansChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "line_id": {
+            "default": "",
+            "title": "Line Id",
+            "type": "string"
+          },
+          "means": {
+            "default": "",
+            "enum": [
+              "",
+              "walk",
+              "own",
+              "line"
+            ],
+            "title": "Means",
+            "type": "string"
+          },
+          "ride_act": {
+            "default": "",
+            "enum": [
+              "",
+              "leave"
+            ],
+            "title": "Ride Act",
+            "type": "string"
+          },
+          "ride_id": {
+            "default": "",
+            "title": "Ride Id",
+            "type": "string"
+          },
+          "trip_act": {
+            "default": "",
+            "enum": [
+              "",
+              "board",
+              "call"
+            ],
+            "title": "Trip Act",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "means",
+          "ride_id",
+          "ride_act",
+          "line_id",
+          "trip_act"
+        ],
+        "title": "RpgTravelMeansChoice",
+        "type": "object"
+      },
+      "RpgTravelMeansResponse": {
+        "additionalProperties": false,
+        "description": "The ways to a place chosen on the map (travel-modes.md, section 11): the play screen's own cards.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "string"
+          },
+          "means": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTravelMeansChoice"
+            },
+            "title": "Means",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "session_id",
+          "location_id",
+          "means"
+        ],
+        "title": "RpgTravelMeansResponse",
         "type": "object"
       },
       "RpgTurnDraftResponse": {
@@ -83254,6 +83655,114 @@
         "title": "TrendlineSource",
         "type": "object"
       },
+      "TripClosed": {
+        "additionalProperties": false,
+        "description": "The trip closed (reached, lapsed, given up, lost): the ticket gone.",
+        "properties": {
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "trip_id": {
+            "minLength": 1,
+            "title": "Trip Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "trip_closed",
+            "default": "trip_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "type",
+          "reason"
+        ],
+        "title": "TripClosed",
+        "type": "object"
+      },
+      "TripEventResolved": {
+        "additionalProperties": false,
+        "description": "The trip's event over (section 10): written by the wayside when it ends a hold-up's encounter.",
+        "properties": {
+          "resolved_at": {
+            "minimum": 0,
+            "title": "Resolved At",
+            "type": "integer"
+          },
+          "trip_id": {
+            "minLength": 1,
+            "title": "Trip Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "trip_event_resolved",
+            "default": "trip_event_resolved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "resolved_at",
+          "type"
+        ],
+        "title": "TripEventResolved",
+        "type": "object"
+      },
+      "TripMoved": {
+        "additionalProperties": false,
+        "description": "The open trip's fields changed as it goes on: where it is, its status, its delay, its next departure.",
+        "properties": {
+          "fields": {
+            "additionalProperties": true,
+            "title": "Fields",
+            "type": "object"
+          },
+          "trip_id": {
+            "minLength": 1,
+            "title": "Trip Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "trip_moved",
+            "default": "trip_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trip_id",
+          "type"
+        ],
+        "title": "TripMoved",
+        "type": "object"
+      },
+      "TripOpened": {
+        "additionalProperties": false,
+        "description": "The hero's place on a line (section 10), kept in the ``passage`` section while it is open (at most one).",
+        "properties": {
+          "trip": {
+            "additionalProperties": true,
+            "title": "Trip",
+            "type": "object"
+          },
+          "type": {
+            "const": "trip_opened",
+            "default": "trip_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "TripOpened",
+        "type": "object"
+      },
       "TtsEngine": {
         "properties": {
           "delivery_instruction": {
@@ -83874,6 +84383,13 @@
                   "resources_changed": "#/components/schemas/ResourcesChanged",
                   "rest_taken": "#/components/schemas/RestTaken",
                   "revision_restored": "#/components/schemas/RevisionRestored",
+                  "ride_added": "#/components/schemas/RideAdded",
+                  "ride_fuel_added": "#/components/schemas/RideFuelAdded",
+                  "ride_fuel_used": "#/components/schemas/RideFuelUsed",
+                  "ride_hire_extended": "#/components/schemas/RideHireExtended",
+                  "ride_marked": "#/components/schemas/RideMarked",
+                  "ride_moved": "#/components/schemas/RideMoved",
+                  "ride_nights_noted": "#/components/schemas/RideNightsNoted",
                   "romance_ended": "#/components/schemas/RomanceEnded",
                   "romance_scene": "#/components/schemas/RomanceScene",
                   "romance_stage_changed": "#/components/schemas/RomanceStageChanged",
@@ -83897,6 +84413,10 @@
                   "threat_answered": "#/components/schemas/ThreatAnswered",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
+                  "trip_closed": "#/components/schemas/TripClosed",
+                  "trip_event_resolved": "#/components/schemas/TripEventResolved",
+                  "trip_moved": "#/components/schemas/TripMoved",
+                  "trip_opened": "#/components/schemas/TripOpened",
                   "turn_counted": "#/components/schemas/TurnCounted",
                   "ultimatum_answered": "#/components/schemas/UltimatumAnswered",
                   "ultimatum_opened": "#/components/schemas/UltimatumOpened",
@@ -84537,6 +85057,39 @@
                 },
                 {
                   "$ref": "#/components/schemas/StrongboxTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/RideAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/RideMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/RideFuelUsed"
+                },
+                {
+                  "$ref": "#/components/schemas/RideFuelAdded"
+                },
+                {
+                  "$ref": "#/components/schemas/RideNightsNoted"
+                },
+                {
+                  "$ref": "#/components/schemas/RideMarked"
+                },
+                {
+                  "$ref": "#/components/schemas/RideHireExtended"
+                },
+                {
+                  "$ref": "#/components/schemas/TripOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/TripMoved"
+                },
+                {
+                  "$ref": "#/components/schemas/TripEventResolved"
+                },
+                {
+                  "$ref": "#/components/schemas/TripClosed"
                 }
               ]
             },
@@ -110979,6 +111532,58 @@
         "summary": "Rpg Speech Plan",
         "tags": [
           "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/travel-means/{location_id}": {
+      "get": {
+        "description": "How the hero may go to a place picked on the map: on foot, by each own ride, by each line stopping there.\nThe map sends the one chosen with its travel action; the travel rule checks it again.",
+        "operationId": "rpg_travel_means_api_rpg_sessions__session_id__travel_means__location_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTravelMeansResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Travel Means",
+        "tags": [
+          "rpg-map"
         ]
       }
     },

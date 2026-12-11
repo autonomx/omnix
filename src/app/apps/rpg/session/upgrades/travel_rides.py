@@ -10,6 +10,10 @@
   vehicle sellers', their definitions; a seller the book does not hold yet is opened through the mint
   (``mint:ride_sellers``) with its working figure, so the book stays balanced.
 
+- **Its lines** (section 10): a shipped world's lines (``world-bundles/*/play-sections.json`` and the starter's canon),
+  each kept only when the campaign's world has its home, its stops and every road of its legs; their holders opened
+  through the mint (``mint:lines``, ``markets.open_lines``).
+
 Deterministic and idempotent: a document whose world model has ``travel`` is left alone.
 """
 from __future__ import annotations
@@ -105,6 +109,41 @@ def _opened(book: dict[str, Any], world: dict[str, Any]) -> dict[str, Any]:
     return book
 
 
+# The shipped worlds whose lines are in their play sections; the starter's are in its canon.
+_PLAY_SECTION_BUNDLES = ("aurelia-echoes-beyond-the-gate", "vesper-9-city-of-borrowed-minds")
+
+
+def _bundle_lines() -> list[dict[str, Any]]:
+    import json
+
+    from app.apps.rpg.genesis.worlds.builtin_worlds import BUNDLES_DIR, STARTER, world_source
+    from app.runtime.paths import resources_root
+
+    canon = _d(_d(world_source(STARTER).get("revision")).get("canon"))
+    rows = [_d(row) for row in _l(_d(canon.get("travel")).get("lines"))]
+    for bundle in _PLAY_SECTION_BUNDLES:
+        path = resources_root().joinpath(*BUNDLES_DIR, bundle, "play-sections.json")
+        if path.is_file():
+            rows += [_d(row) for row in _l(_d(_d(json.loads(path.read_text(encoding="utf-8"))).get("travel")).get("lines"))]
+    return rows
+
+
+def lines_for(world: dict[str, Any]) -> list[dict[str, Any]]:
+    """The shipped worlds' lines this campaign's world can carry: its home and stops are the world's places, every
+    road of its legs the world's."""
+    from app.apps.rpg.rules.lines import routes_of
+
+    places, routes = _d(world.get("locations")), routes_of(world)
+    kept = []
+    for line in _bundle_lines():
+        legs = [route for leg in _l(line.get("legs")) for route in (_l(_d(leg).get("routes")) if isinstance(leg, dict)
+                                                                     else _l(leg))]
+        if (_s(line.get("home")) in places and all(_s(stop) in places for stop in _l(line.get("stops")))
+                and all(_s(route) in routes for route in legs)):
+            kept.append(line)
+    return kept
+
+
 def upgrade_rides(document: dict[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.rides import resolved
 
@@ -116,13 +155,16 @@ def upgrade_rides(document: dict[str, Any]) -> dict[str, Any]:
         return document
     genre = _s(_d(document.get("setup_payload")).get("genre"))
     source = {key: world.get(key) for key in ("period", "time_period", "setting_period", "setting") if key in world}
-    world = {**world, "travel": resolved({**source, "genre": genre}, world, legacy=True)}
+    world = {**world, "travel": resolved({**source, "genre": genre, "travel": {"lines": lines_for(world)}}, world,
+                                         legacy=True)}
     if world.get("locations"):
         world = _sellers(world, simulation, genre)
     simulation["world_model"] = world
     book = _sections.world_economy_of(simulation)
     if isinstance(book, dict) and book:
-        simulation["world_economy"] = _opened(book, world)
+        from app.apps.rpg.rules.economy.markets import open_lines
+
+        simulation["world_economy"] = open_lines(world, _opened(book, world))
     player = _sections.player_state_of(simulation)
     inventory = _sections.inventory_state_of(player) if isinstance(player, dict) else None
     passage = _d(_sections.passage_of(simulation))

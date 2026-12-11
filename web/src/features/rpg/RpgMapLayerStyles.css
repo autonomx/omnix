@@ -71,6 +71,29 @@
     filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c-orange-490) 75%, transparent));
   }
 
+  /* The world's lines (travel-modes.md, section 11): water and air dashed, rail as rail. */
+  .rpg-map-line {
+    opacity: 0.85;
+    pointer-events: none;
+    stroke: var(--c-blue-560);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rpg-map-line-way-water,
+  .rpg-map-line-way-air {
+    stroke-dasharray: 14 10;
+  }
+
+  .rpg-map-line-way-rail {
+    stroke: var(--c-slate-630);
+    stroke-dasharray: 2 6;
+    stroke-linecap: butt;
+    stroke-width: 10;
+  }
+
   .rpg-map-label {
     fill: var(--c-yellow-270);
     font-family: Georgia, 'Times New Roman', serif;

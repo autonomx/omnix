@@ -38,10 +38,13 @@ class RpgMapActionRequestBody(_TypedRequestModel):
     # The player went on when the journey was asked first (needs.md): the pack will not see it through.
     confirm_supplies: bool = False
     # The means chosen from the travel cards (travel-modes.md, section 11): on foot, the party's own rides (the one
-    # the hero operates, optionally), and leaving the rides no one is left to operate; checked by the travel rule.
+    # the hero operates, optionally), and leaving the rides no one is left to operate; or a line (boarded at its
+    # stop here, or a cab called) to the place chosen; checked by the travel rule.
     means: Literal["", "walk", "own", "line"] = ""
     ride_id: str = _typed_field(default="", max_length=120)
     ride_act: Literal["", "leave"] = ""
+    line_id: str = _typed_field(default="", max_length=120)
+    trip_act: Literal["", "board", "call"] = ""
 
 
 class RpgMapDefinitionResponse(BaseModel):
@@ -62,6 +65,28 @@ class RpgMapOverlayResponse(BaseModel):
     overlay_revision: int
     session_turn_index: int
     overlay: dict[str, Any]
+
+
+class RpgTravelMeansChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str
+    means: Literal["", "walk", "own", "line"] = ""
+    ride_id: str = ""
+    ride_act: Literal["", "leave"] = ""
+    line_id: str = ""
+    trip_act: Literal["", "board", "call"] = ""
+
+
+class RpgTravelMeansResponse(BaseModel):
+    """The ways to a place chosen on the map (travel-modes.md, section 11): the play screen's own cards."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    session_id: str
+    location_id: str
+    means: list[RpgTravelMeansChoice]
 
 
 class RpgMapChainResponse(BaseModel):
@@ -216,6 +241,20 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
                             headers={"Cache-Control": MAP_OVERLAY_CACHE_CONTROL})
 
     @router.get(
+        "/api/rpg/sessions/{session_id}/travel-means/{location_id}",
+        response_model=RpgTravelMeansResponse,
+        tags=["rpg-map"],
+    )
+    def rpg_travel_means(session_id: str, location_id: str) -> RpgTravelMeansResponse:
+        """How the hero may go to a place picked on the map: on foot, by each own ride, by each line stopping there.
+        The map sends the one chosen with its travel action; the travel rule checks it again."""
+        from app.apps.rpg.session.turn.suggestions import travel_means
+
+        session = _load_session_or_404(session_id)
+        return RpgTravelMeansResponse(ok=True, session_id=session_id, location_id=location_id,
+                                      means=[RpgTravelMeansChoice(**row) for row in travel_means(session, location_id)])
+
+    @router.get(
         "/api/rpg/sessions/{session_id}/maps/{map_id}/overlay",
         response_model=RpgMapOverlayResponse,
         tags=["rpg-map"],
@@ -270,7 +309,10 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
                                      confirm_supplies=request_body.confirm_supplies,
                                      means={key: value for key, value in (("means", request_body.means),
                                                                           ("ride_id", request_body.ride_id),
-                                                                          ("ride_act", request_body.ride_act)) if value})
+                                                                          ("ride_act", request_body.ride_act),
+                                                                          ("line_id", request_body.line_id),
+                                                                          ("trip_act", request_body.trip_act))
+                                            if value})
             from app.apps.rpg.foundation.state.access import simulation_state_of
             from app.apps.rpg.rules.routines import hero_location
 
@@ -501,7 +543,24 @@ def _project_overlay_payload(session: dict[str, Any], definition: Any, overlay: 
     payload = merge_dynamic_overlay_payload(_payload(overlay), dynamic)
     markers = project_living_map_markers(session, definition)
     living = project_living_map_state(session, definition)
-    return merge_living_overlay_payload(payload, markers.markers, living)
+    return {**merge_living_overlay_payload(payload, markers.markers, living), "lines": _map_lines(session)}
+
+
+def _map_lines(session: dict[str, Any]) -> list[dict[str, Any]]:
+    """The world's scheduled lines, to draw between their stops on the world and region maps (travel-modes.md,
+    section 11): water and air dashed, rail as rail. A cab goes anywhere and is not drawn."""
+    from app.apps.rpg.foundation.state.access import simulation_state_of
+    from app.apps.rpg.rules.lines import lines_of
+
+    drawn = []
+    for line in lines_of(simulation_state_of(session) or {}):
+        if line.get("service") == "on_demand":
+            continue
+        ways = [str(way) for way in line.get("ways") or ()]
+        drawn.append({"id": str(line.get("id") or ""), "name": str(line.get("name") or ""),
+                      "role": str(line.get("role") or ""), "way": ways[0] if ways else "road",
+                      "stops": [str(stop) for stop in line.get("stops") or ()]})
+    return drawn
 
 
 def _definition_response(definition: Any, request: Request, known_revision: str | None,

@@ -92,6 +92,49 @@ describe('RpgMapSurface', () => {
     expect(view.container.querySelector('[data-map-marker-kind="player"]')).toBeInTheDocument();
   });
 
+  it('draws a line between its stops and sends the means picked for a journey', async () => {
+    const harbour = {
+      ...definition.objects[0], id: 'building:harbour', x: 760, y: 330, location_id: 'harbour', label: 'The Harbour',
+      description: 'Ferries leave here.', tags: [],
+    };
+    const drawn = { ...definition, objects: [...definition.objects, harbour] };
+    const lined = {
+      ...overlay(),
+      discovered_object_ids: ['building:inn', 'building:harbour'],
+      visible_object_ids: ['building:inn', 'building:harbour'],
+      capabilities: [{ type: 'travel', enabled: true, target_object_id: 'building:harbour', target_location_id: 'harbour', route_id: null, disabled_reason: '' }],
+      lines: [{ id: 'ferry', name: 'The ferry', role: 'ferry', way: 'water', stops: ['rusty_flagon_tavern', 'harbour', 'nowhere'] }],
+    };
+    const posted: Record<string, unknown>[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = requestPath(input);
+      if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: drawn.map_id, definition_revision: drawn.definition_revision, definition: drawn });
+      if (path.includes('/overlay')) return Response.json({ ok: true, map_id: drawn.map_id, definition_revision: drawn.definition_revision, overlay_revision: 2, session_turn_index: 5, overlay: lined });
+      if (path.includes('/travel-means/')) {
+        return Response.json({ ok: true, session_id: 'session:test', location_id: 'harbour', means: [
+          { label: 'Walk to The Harbour (about 2 hours)', means: 'walk', ride_id: '', ride_act: '', line_id: '', trip_act: '' },
+          { label: 'Take The ferry to The Harbour (leaves 8:00, 3 copper)', means: 'line', ride_id: '', ride_act: '', line_id: 'ferry', trip_act: 'board' },
+        ] });
+      }
+      if (path.includes('/map-actions')) {
+        const body = init?.body ?? (input instanceof Request ? await input.clone().text() : '');
+        posted.push(JSON.parse(String(body)) as Record<string, unknown>);
+        return new Response(JSON.stringify({ detail: { error: 'map_travel_refused', detail: 'stopped here' } }), { status: 409 });
+      }
+      return new Response('not found', { status: 404 });
+    }));
+    const view = renderMap();
+    await screen.findByRole('img', { name: /interactive map/i });
+    // Drawn through the stops this map shows; the one it does not show is passed by.
+    expect(view.container.querySelector('[data-map-line-id="ferry"]')).toHaveAttribute('points', '300,420 760,330');
+    expect(view.container.querySelector('[data-map-line-id="ferry"]')).toHaveClass('rpg-map-line-way-water');
+    fireEvent.click(await screen.findByRole('button', { name: 'The Harbour map object' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Take The ferry to The Harbour/ }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ action: 'travel', target_object_id: 'building:harbour', means: 'line', line_id: 'ferry', trip_act: 'board' });
+    expect(posted[0]).not.toHaveProperty('ride_id');
+  });
+
   it('toggles presentation layers without mutating map data', async () => {
     installFetch();
     const view = renderMap();

@@ -8,6 +8,29 @@ export type RpgMapActionRequest = components['schemas']['RpgMapActionRequestBody
 
 export type RpgMapActionResponse = components['schemas']['RpgMapActionResponse'] & { overlay: RpgMapOverlay };
 
+/** A way to a place picked on the map (travel-modes.md, section 11): its card's label and the means it sends. */
+export type RpgTravelMeansChoice = components['schemas']['RpgTravelMeansChoice'];
+
+/** How the hero may go to ``locationId``: on foot, by each own ride, by each line that stops there. */
+export async function getTravelMeans(sessionId: string, locationId: string): Promise<RpgTravelMeansChoice[]> {
+  const response = await unwrap(api.GET('/api/rpg/sessions/{session_id}/travel-means/{location_id}', {
+    params: { path: { session_id: sessionId, location_id: locationId } },
+  }));
+  return response.means;
+}
+
+/** What the travel action sends for a chosen means: only what the choice names. */
+export function meansFields(choice: RpgTravelMeansChoice | undefined): Partial<RpgMapActionRequest> {
+  if (!choice) return {};
+  const fields: Partial<RpgMapActionRequest> = {};
+  if (choice.means) fields.means = choice.means;
+  if (choice.ride_id) fields.ride_id = choice.ride_id;
+  if (choice.ride_act) fields.ride_act = choice.ride_act;
+  if (choice.line_id) fields.line_id = choice.line_id;
+  if (choice.trip_act) fields.trip_act = choice.trip_act;
+  return fields;
+}
+
 /** What a journey refused first (needs.md) carries: why, and what to buy here for it, with the turn it was offered at. */
 export interface RpgSuppliesQuestion {
   detail: string;

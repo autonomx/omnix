@@ -628,8 +628,8 @@
     "version": "1"
   },
   "rpg.turn_intent.readings": {
-    "sha256": "b9ddb17bb68edc440fb5c2e587829e3fca1552a72cbfbb97a9886bf4a489c47f",
-    "version": "25"
+    "sha256": "96527e279f7434125e4a256aa3e7bb30d5711e1cd964f9b01f26963b22fe18ab",
+    "version": "26"
   },
   "rpg.worlds_creature_portrait.system": {
     "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",
