@@ -325,7 +325,7 @@ def test_the_law_returning_a_thing_it_did_not_know_of_sets_the_owners_report_asi
     doc, _ = reduce(doc, dealt.changes)
     ticked, _ = law_tick(_sim(doc), before=now, after=now + 200)
     doc, _ = reduce(doc, ticked)
-    assert R.incident_of("act:test:ring") not in L.cases(_sim(doc), TOWN)  # Orik's report was set aside
+    assert L.cases(_sim(doc), TOWN)[R.incident_of("act:test:ring")]["status"] == "returned"  # Orik's set aside
     assert L.legal_status(_sim(doc), TOWN).fine_due == 0
 
 
@@ -401,3 +401,77 @@ def test_a_case_closed_returned_is_not_confessed() -> None:
     assert dealings.unconfessed(_sim(doc), TOWN)
     doc, _ = reduce(doc, [c.OffenceSettled(law_id=TOWN, incident_ids=[R.incident_of("act:3:0")], how="returned")])
     assert dealings.unconfessed(_sim(doc), TOWN) == []
+
+
+# -- review round 4 ---------------------------------------------------------------------------------------------------
+
+
+def test_a_thing_given_back_before_the_law_knows_is_neither_found_missing_nor_confessed() -> None:
+    from app.apps.rpg.rules.crime import dealings
+    from app.apps.rpg.rules.interactions.items import inventory_items
+
+    from .test_crime_goods import ACT, RING, _stolen
+
+    doc = _stolen(_at(SQUARE, hour=10))  # unseen: nobody decided anything
+    ring = next(row for row in inventory_items(_sim(doc)) if row.get("item_id") == RING)
+    back = R.given_back(_sim(doc), {**ring, "qty": 1}, ORIK)
+    assert back is not None and [change.how for change in _of(back, c.OffenceSettled)] == ["returned"]
+    doc, _ = reduce(doc, back)
+    now = L.now(_sim(doc))
+    found, _ = law_tick(_sim(doc), before=now, after=now + 48 * 60)
+    assert not _of(found, c.IncidentKnown)
+    assert dealings.unconfessed(_sim(doc), TOWN) == [] and R.incident_of(ACT) in L.cases(_sim(doc), TOWN)
+
+
+def test_giving_back_part_of_a_theft_keeps_the_owners_report() -> None:
+    from app.apps.rpg.rules.interactions.items import inventory_items
+
+    doc = _at(SQUARE, hour=10)
+    now = L.now(_sim(doc))
+    rows = [{"item_id": f"item:{name}!act:2:0", "source": "floor", "place_id": SQUARE, "value": 20}
+            for name in ("ring", "comb")]
+    act = c.ActCommitted(act_id="act:2:0", law_id=TOWN, kind="theft", place_id=SQUARE, victim_id=ORIK, value=40,
+                         outcome="done", taken=rows,
+                         decisions=[{"npc_id": ORIK, "decision": "report_later", "due": now + 120}])
+    doc, _ = reduce(doc, [act, *(c.ItemAdded(item_id=row["item_id"], name="Thing", fields={
+        "stolen_from": SQUARE, "stolen_owner": ORIK, "act_id": "act:2:0"}) for row in rows)])
+    ring = next(row for row in inventory_items(_sim(doc)) if row.get("item_id") == rows[0]["item_id"])
+    back = R.given_back(_sim(doc), {**ring, "qty": 1}, ORIK)
+    assert not _of(back, c.DecisionSetAside) and not _of(back, c.OffenceSettled)
+    assert [change.coins for change in _of(back, c.FineRemitted)] == [40]  # the ring's half of the value part
+
+
+def test_goods_that_fetch_less_than_the_fines_do_not_pay_them() -> None:
+    from app.apps.rpg.rules.economy.markets import economy_of
+    from app.apps.rpg.rules.economy.trade import purse
+    from app.apps.rpg.rules.crime import arrest
+
+    from .test_crime_reach import _at as _at_minute
+
+    haven, law = "location:market-road:frost-haven", "faction:faction:market-road:northern-watch"
+    doc = _at_minute(haven)
+    incident = "inc:test:assault"
+    doc, _ = reduce(doc, [R.known(law, incident, "assault", place_id=haven, day=0),
+                          *R.identify(_sim(doc), law_id=law, incident_id=incident, kind="assault", how="witness")])
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=-purse(_sim(doc)), reason="test", counterparty="sink:test")])
+    due = L.legal_status(_sim(doc), law).fine_due
+    base = economy_of(_sim(doc)["world_model"])["goods"]["goods:food"]["base"]
+    doc, _ = reduce(doc, [c.ItemAdded(item_id="goods:food", name="Food", quantity=-(-due // base),
+                                      definition_id="goods:food", gear={"kind": "goods"})])
+    assert not arrest.can_pay(_sim(doc), law, due)  # worth it at base, not at the market's bid
+
+
+def test_an_arrest_for_an_assault_offers_no_talk_and_does_not_name_one() -> None:
+    from app.apps.rpg.rules.combat.exchange_lines import describe_combat_exchange
+    from app.apps.rpg.session.turn.suggestions import _fight
+
+    from .test_crime_reach import ALDRIC, _arrested, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,)), kind="assault", value=0))
+    combat = _sim(doc)["combat_state"]
+    assert combat["talkable"] is False
+    said = " ".join(describe_combat_exchange({"reason": "combat_confronted", "combat_state": combat}))
+    assert "go quietly" in said and "talk" not in said and "slip" not in said
+    labels = [card.label for card in _fight(_sim(doc))]
+    assert "Talk it down" not in labels and "Slip past" not in labels

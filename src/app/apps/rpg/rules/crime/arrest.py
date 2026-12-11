@@ -19,7 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
-from app.apps.rpg.foundation.state.changes import FineRemitted, OffenceSettled, StateChange
+from app.apps.rpg.foundation.state.changes import FinePaid, FineRemitted, OffenceSettled, StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 
@@ -27,14 +27,14 @@ TALKABLE = 2  # the most severe offence the watch can be talked down from
 
 
 def due_after(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateChange]) -> int:
-    """What is owed once ``pending`` is applied: the open offences' outstanding, less what it remits, drops (a bribe)
-    or settles, with the offences it identifies (their assessed fine, less what was paid)."""
+    """What is owed once ``pending`` is applied: the open offences' outstanding, less what it remits or pays, drops (a
+    bribe) or settles, with the offences it identifies (their assessed fine, less what was paid)."""
     from app.apps.rpg.foundation.state.changes import BribeTaken, OffenceIdentified
 
     remitted: dict[str, int] = {}
     closed: set[str] = set()  # dropped by a bribe or settled in the same resolution
     for change in pending:
-        if isinstance(change, FineRemitted) and change.law_id == law_id:
+        if isinstance(change, (FineRemitted, FinePaid)) and change.law_id == law_id:  # remitted or paid: less owed
             remitted[change.incident_id] = remitted.get(change.incident_id, 0) + change.coins
         elif isinstance(change, BribeTaken) and change.law_id == law_id:
             closed.add(change.incident_id)
@@ -94,8 +94,8 @@ def hostile(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateC
 
 
 def can_pay(simulation: Mapping[str, Any], law_id: str, due: int) -> bool:
-    """Whether "pay" covers the fines: the purse, and where there is a market, the hero's own trade goods at its bid
-    (section 9)."""
+    """Whether "pay" covers the fines: the purse, and where there is a market, the hero's own trade goods at its bid,
+    as the collection would sell them (section 9)."""
     from app.apps.rpg.rules.economy import carrying, market_trade
     from app.apps.rpg.rules.economy.trade import purse
 
@@ -104,9 +104,14 @@ def can_pay(simulation: Mapping[str, Any], law_id: str, due: int) -> bool:
         return True
     if not (market_trade.active(simulation) and market_trade.market_here(simulation)):
         return False
-    marked = {_s(row.get("item_id")) for row, _ in R.stolen_held(simulation)}
-    goods = sum(worth for item_id, _, _, worth in carrying.goods_carried(simulation) if item_id not in marked)
-    return coin + goods >= due
+    if not carrying.goods_carried(simulation):
+        return False
+    # the goods at the market's bid, sold as ``paid`` would sell them: what the collection would actually raise
+    from app.apps.rpg.rules import routines
+
+    offences = [row for row in L.open_offences(simulation, law_id) if _s(row.get("kind")) in R.SETTLES_WITH_COIN]
+    _, raised, _ = R.collect(simulation, law_id, offences, place_id=routines.hero_location(simulation), goods=True)
+    return raised >= due
 
 
 def paid(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateChange], list[str]]:

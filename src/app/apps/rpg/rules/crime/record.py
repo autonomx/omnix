@@ -238,11 +238,13 @@ def given_back(simulation: Mapping[str, Any], row: Mapping[str, Any], recipient_
 def restored(simulation: Mapping[str, Any], row: Mapping[str, Any], owner: str, *, by: str, held: bool = False,
              done: dict[str, Any] | None = None, all_back: bool = False) -> list[StateChange]:
     """A stolen stack back with its owner (section 4), by the hero or by the law: it goes back to its source and its
-    value part is remitted; before the law knows, with another report still due, the case is opened unidentified with
-    its value part already remitted, so that report finds only the base fine; with none due and nothing more of the
-    act held (``all_back``: the rest goes back in the same restitution), a known anonymous incident closes
-    ``returned``. The owner's own stored response is set aside; nobody else's. ``done`` carries one restitution's
-    bookkeeping across its stacks (incidents opened, acts closed, decisions set aside, stock put back)."""
+    value part is remitted. Before the law knows, the return opens the case unidentified, so it is on the record:
+    with the whole act back (nothing more of it held, ``all_back`` when the rest goes back in the same restitution,
+    and no coin kept) and nobody else to report it, the case closes ``returned`` at once; else its value part starts
+    remitted, so a report still due finds only the rest. A known anonymous incident closes ``returned`` the same
+    way. The owner's own stored response is set aside once the whole act is back; nobody else's. ``done`` carries one
+    restitution's bookkeeping across its stacks (incidents opened, acts closed, decisions set aside, stock put
+    back)."""
     from app.apps.rpg.foundation.state.changes import DecisionSetAside
 
     done = {} if done is None else done
@@ -254,25 +256,35 @@ def restored(simulation: Mapping[str, Any], row: Mapping[str, Any], owner: str, 
     incident_id = incident_of(act_id)
     case = LB.case(L.state(simulation), law_id, incident_id) if law_id else {}
     opened: set[str] = done.setdefault("opened", set())
+    closed: set[str] = done.setdefault("closed", set())
     others = _due_reports(act, owner)
-    if law_id and not case and others:
-        quantity = max(1, _int(row.get("qty") or row.get("quantity")))
-        value_part = int(round(VALUE_TIMES.get(_s(act.get("kind")), 0) * _int(act.get("value"))
-                               * L.scale(simulation, law_id)))
+    coin_kept = any(_s(_d(taken).get("item_id")) == "coin" for taken in _l(act.get("taken")))  # never returned
+    whole = (all_back or not stolen_left(simulation, act_id, row)) and not coin_kept  # nothing more of it is held
+    if law_id and not case and act_id not in closed:
+        # Before the law knows: the case is opened, unidentified, so the return is on the record. With the whole
+        # act back and nobody else to report it, it closes ``returned`` at once (nothing reaches the record, and
+        # nothing is found missing or confessed later); else its value part starts remitted, so a report still
+        # due (another's, or the owner's for what is still missing) finds only the rest.
         if incident_id not in opened:
             opened.add(incident_id)
             changes = [known(law_id, incident_id, _s(act.get("kind")), act_id=act_id,
                              place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
                              value=_int(act.get("value")), day=L.today(simulation)), *changes]
-        changes.append(FineRemitted(law_id=law_id, incident_id=incident_id, item_ids=[item_id],
-                                    coins=share_of(act, item_id, quantity, value_part)))
-    closed: set[str] = done.setdefault("closed", set())
-    if (case and case.get("status") == LB.OPEN and not case.get("identified") and not others
-            and act_id not in closed and (all_back or not stolen_left(simulation, act_id, row))):
+        if whole and not others:
+            closed.add(act_id)
+            changes.append(OffenceSettled(law_id=law_id, incident_ids=[incident_id], how="returned"))
+        else:
+            quantity = max(1, _int(row.get("qty") or row.get("quantity")))
+            value_part = int(round(VALUE_TIMES.get(_s(act.get("kind")), 0) * _int(act.get("value"))
+                                   * L.scale(simulation, law_id)))
+            changes.append(FineRemitted(law_id=law_id, incident_id=incident_id, item_ids=[item_id],
+                                        coins=share_of(act, item_id, quantity, value_part)))
+    elif (case and case.get("status") == LB.OPEN and not case.get("identified") and not others and whole
+            and act_id not in closed):
         closed.add(act_id)  # nobody else will report it: the known incident closes
         changes.append(OffenceSettled(law_id=law_id, incident_ids=[incident_id], how="returned"))
     aside: set[str] = done.setdefault("aside", set())
-    if act_id not in aside:
+    if act_id not in aside and whole:  # the owner's own response, once all that was taken from them is back
         aside.add(act_id)
         for decision in _l(act.get("decisions")):
             decision = _d(decision)

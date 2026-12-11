@@ -103,7 +103,7 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
         if not arrest:
             offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
         if (foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes)
-                and not (arrest and combat.get("warned"))):  # one warning an arrest
+                and not (arrest and (combat.get("warned") or not combat.get("talkable")))):  # one warning, small
             offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))
     return offered
 

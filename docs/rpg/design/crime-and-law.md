@@ -227,8 +227,15 @@ plan left open, it chose this:
   - pending arrests kept per place, coalesced (section 9);
   - the legal status's `standing` renamed `warrant`, apart from the numeric standing (section 8);
   - five scenarios (46 to 50).
-- **Code reviews of the build, rounds 1 to 3 (2026-12-10 and 11):** rounds 1 (fixed in 8561185a1a), 2 (fixed in
-  70f654db0e) and 3 (fixed after it) NOT SATISFIED. What they changed, beyond fixing what the plan already said:
+- **Code reviews of the build, rounds 1 to 4 (2026-12-10 and 11):** rounds 1 (fixed in 8561185a1a), 2 (fixed in
+  70f654db0e), 3 (fixed in dda455b214) and 4 (fixed after it) NOT SATISFIED. What they changed, beyond fixing what
+  the plan already said:
+  - **Every return before the law knows is on the record:** it opens the case unidentified; with the whole act back
+    (no coin kept) and nobody else to report it, the case closes `returned` at once, so it is neither found missing
+    nor confessed later. The owner's own response is set aside only once all that was taken is back.
+  - **Paying with goods** counts them at the market's bid, as the collection sells them; a payment that falls short
+    leaves the arrest standing at what is still owed. An arrest offers, and names, a talk only when the watch will
+    listen.
   - **The law's restitution** is the hero's: a thing the law takes back from an act it doesn't know of yet sets the
     owner's own report aside, and opens the case with its value part remitted when someone else will still report
     it (`record.restored`).

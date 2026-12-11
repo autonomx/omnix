@@ -1143,6 +1143,10 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["fine"] = True  # the watch's fine, not a band's toll
         if law:
             combat["law"] = law  # an arrest: its fine is paid through the law (crime-and-law.md, 9)
+        if law and not hunters:  # whether the watch will hear the hero out (small offences only)
+            from app.apps.rpg.rules.crime.arrest import talkable
+
+            combat["talkable"] = talkable(simulation, law)
         if law and hunters:
             combat["hunters"] = hunters  # bounty hunters for the law's open record (crime-and-law.md, 11)
         if room_of:
@@ -1227,12 +1231,16 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         report["reason"] = "combat_confronted"  # the hero's turn is next: fight, break away, slip past, talk
     elif not ended and action == "pay":  # the band's toll paid: it lets the hero pass (Q-90)
         toll = int(combat.get("toll") or 0)
+        short = False
         if _s(combat.get("law")):  # an arrest: the fines paid through the law (crime-and-law.md, 9)
             from app.apps.rpg.rules.crime.arrest import paid as paid_fines
 
             settled, said = paid_fines(simulation, _s(combat.get("law")))
             paid.extend(settled)
             tried_lines.extend(said)
+            from app.apps.rpg.rules.crime.arrest import due_after
+
+            short = due_after(simulation, _s(combat.get("law")), settled) > 0  # the goods fetched less than owed
         elif combat.get("fine") is True:  # the watch's fine (Q-137)
             from app.apps.rpg.foundation.state.coin_book import treasury_of
             from app.apps.rpg.rules.economy.market_trade import market_here, payee
@@ -1248,9 +1256,16 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
             paid.append(PurseChanged(delta_copper=-toll, reason="toll", counterparty="sink:toll"))  # no treasury yet
             tried_lines.append(f"You pay the toll of {coins(toll, simulation)}, and they let you pass.")
-        combat.update(active=False, ended_reason="paid_toll")
-        report["reason"] = "combat_paid_toll"
-        ended = "paid"
+        if short:  # the goods fetched less than the fines: the arrest stands at what is left (crime-and-law.md, 9)
+            from app.apps.rpg.rules.crime.arrest import due_after
+
+            combat["toll"] = due_after(simulation, _s(combat.get("law")), paid)
+            tried_lines.append("The watch still wants the rest: pay it, or go quietly.")
+            report["reason"] = "combat_paid_part"
+        else:
+            combat.update(active=False, ended_reason="paid_toll")
+            report["reason"] = "combat_paid_toll"
+            ended = "paid"
     elif not ended and action == "go_quietly":  # the cells (crime-and-law.md, 10)
         from app.apps.rpg.rules.crime.cells import jail
 
