@@ -20,6 +20,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [rewind.md](rewind.md) | RQ-5.7 Undo and save points | yes |
 | [world-forge-campaigns.md](world-forge-campaigns.md) | RQ-2.8 A World Forge campaign plays from a world | yes |
 | [world-authoring.md](world-authoring.md) | RQ-4.1 An author writes how a world plays | yes |
+| [world-forge.md](world-forge.md) | World Forge: a model's world that publishes and plays every system | no |
 | [storytelling.md](storytelling.md) | Storytelling depth: a scene, not a summary (plan, 2026-12-04) | no |
 | [scene-prose.md](scene-prose.md) | Scene prose: a turn reads as one written scene; narrator craft, ambient colour, a person's answer as prose with marked quotes, quotes shown with the speaker's portrait (plan, 2026-12-09; Q-148, Q-149 decided; not built) | no |
 | [maps.md](maps.md) | Maps: world, region, town and interior, drawn in code from a world's atlas (plan, 2026-12-05) | no |
