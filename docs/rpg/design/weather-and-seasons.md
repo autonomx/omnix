@@ -1,7 +1,8 @@
 # Weather and seasons as rules (plan, third draft 2026-12-11; building)
 
 Status: **building on branch `rpg-weather`.** On 2026-12-11 the owner said to build on Claude's recommendations,
-so Q-267 to Q-287 are decided as recommended in section 7 (roadmap §7).
+so Q-267 to Q-282 and Q-294 to Q-298 are decided as recommended in section 7 (roadmap §7).
+(Q-283 to Q-293 belong to the appearance lane: this plan's later five were renumbered from Q-283..Q-287.)
 - **Review 1 (forwarded, 2026-12-11)** approved the direction. Its three must-fix items are resolved in 2.2
   (continuous timelines), 2.4 (combining effects) and 2.6 (weather versus the calendar).
 - **Review 2 (forwarded, 2026-12-11)** approved the architecture and the gameplay scope and asked for contract
@@ -120,7 +121,7 @@ A minute before the anchor is outside the timeline. No rule asks for one, and `h
 sheltered valley warmer). The reading is built so that more modifiers, such as a forest holding its wet or elevation,
 can join later without changing any reader.
 
-### 2.2 A continuous timeline for each region (Q-269, Q-281, Q-283, Q-287)
+### 2.2 A continuous timeline for each region (Q-269, Q-281, Q-294, Q-298)
 
 **The timeline.**
 
@@ -170,7 +171,7 @@ can join later without changing any reader.
   Forecasts, the play screen, the narrator's context and every other read write nothing.
 - **Checkpoints count in the document's hash.** Because they are stored by gameplay alone, two runs with the same
   play leave the same checkpoints, however many systems read the weather. Adding a new reader changes no document
-  and no golden. So no carve-out from the hash is needed (Q-287).
+  and no golden. So no carve-out from the hash is needed (Q-298).
 - **Nothing reads a checkpoint except the timeline.** No rule, claim or turn decision reads one directly, so a
   checkpoint can only make a walk shorter, never change its result.
 - **The cost is bounded.** A walk starts from the latest anchor or checkpoint at or before the minute asked about,
@@ -181,7 +182,7 @@ can join later without changing any reader.
 - **Time away walks front by front.** The tick ends each front at its own minute and draws the next there, until
   the clock catches up. Undo restores the document, so checkpoints go back with it.
 
-### 2.3 What reads it (Q-267, Q-268, Q-285)
+### 2.3 What reads it (Q-267, Q-268, Q-296)
 
 First values at Normal, combined, capped and scaled by 2.4. An effect counts only in **awake, unsheltered hours**,
 except the camp's (rest exposure): an hour carries travel exposure or rest exposure, never both.
@@ -220,7 +221,7 @@ except the camp's (rest exposure): an hour carries travel exposure or rest expos
   `heat` and `light` are kept as names for later. The gear plan's closed trait list (Q-210..Q-221) gains
   `protects: [...]`. Phase 2 gives cloaks, boots and a tent their kinds in the starter worlds' stock.
 
-### 2.4 Combining, capping and scaling: one algorithm (Q-277, Q-284)
+### 2.4 Combining, capping and scaling: one algorithm (Q-277, Q-295)
 
 Every weather effect goes through one function, `weather.effect(simulation, reader, conditions)`, in this order:
 
@@ -315,7 +316,7 @@ Two groups of rules, kept apart:
   Weather-dependent needs, roads, forage, water and the wayside are as today. Review 2 agrees: calendar rules don't
   depend on the weather setting (Q-282).
 
-### 2.7 A world's calendar, climates and `controlled` places (Q-273, Q-278, Q-286)
+### 2.7 A world's calendar, climates and `controlled` places (Q-273, Q-278, Q-297)
 
 **Calendar** (bundle `calendar`, all optional). The defaults are today's game:
 - `days_per_year` (default 360);
@@ -407,9 +408,9 @@ Each phase starts only when the questions it depends on are settled:
 
 | Phase | Settled before it starts |
 |-------|--------------------------|
-| 1 | the query horizon (Q-283), the upgrade anchor and the checkpoint contract (Q-281, Q-287), regional skies (Q-269) |
-| 2 | combining and scaling (Q-277, Q-284), road regions (Q-285), protection (Q-272), perception versus concealment (2.5), the effects (Q-267, Q-268, Q-279, Q-280), the setting (Q-270, Q-282) |
-| 3 | calendar validation (Q-278), `controlled` (Q-286), the forecast (Q-275), seasonal roads (Q-271), creatures (Q-274), worlds' climates (Q-273) |
+| 1 | the query horizon (Q-294), the upgrade anchor and the checkpoint contract (Q-281, Q-298), regional skies (Q-269) |
+| 2 | combining and scaling (Q-277, Q-295), road regions (Q-296), protection (Q-272), perception versus concealment (2.5), the effects (Q-267, Q-268, Q-279, Q-280), the setting (Q-270, Q-282) |
+| 3 | calendar validation (Q-278), `controlled` (Q-297), the forecast (Q-275), seasonal roads (Q-271), creatures (Q-274), worlds' climates (Q-273) |
 
 1. **The timeline, proven first.** Region timelines with anchors and checkpoints, memory updated per front, time
    away walked front by front, future projection, climate resolution with its tie-break, `rules/weather.py` with
@@ -501,11 +502,11 @@ Each phase starts only when the questions it depends on are settled:
 | Q-280 | What water can the hero use from rain and snow? | Rain is caught only into a waterskin, by the share of an hour it rains hard enough. Snow is melted and boiled by a fire in 30 minutes. Off removes both actions; their times are not scaled (2.3). |
 | Q-281 | How are timelines kept continuous without unbounded work? | Anchors plus checkpoints that cache one canonical timeline; memory per front; no restarts; a measured walk budget (2.2). Review 2: agree. |
 | Q-282 | Does Weather Off also turn off daylight and the calendar? | No. Calendar rules stay on; the documented consequence is night's cover and harder night searching in existing campaigns (2.6). Review 2: keep this. |
-| Q-283 | Can `weather.here` answer future minutes? | Yes: any minute at or after the anchor, past or future, pure; the turn's readers and forecasts use it; only the commit stores (2.1, 2.2). Review 2: yes. |
-| Q-284 | In what order are combining, caps and scaling applied? | Strongest per axis, combine, Normal cap, scale the deviation by *k*, then absolute limits (camp ≥ 20, roads ≤ ×3, wayside ≥ ×0.25) (2.4). |
-| Q-285 | Which region owns a road's weather? | The road's authored `region_id`, else its destination's region. Splitting roads into segments comes later (2.3). Review 2: this preference. |
-| Q-286 | Can `controlled` apply to one place inside an ordinary region? | Yes: per place (sheltered, fixed temperature, no sky, left out of the region's climate) or per region (no timeline) (2.7). |
-| Q-287 | Do checkpoints count in the document's hash, and what may store them? | They count, and only the commit stores them: one per region the turn was in, at the commit's minute. No read stores anything, so adding a reader changes no document (2.2). Review 2 suggested excluding them from the hash; storing by gameplay alone makes that unnecessary. |
+| Q-294 | Can `weather.here` answer future minutes? | Yes: any minute at or after the anchor, past or future, pure; the turn's readers and forecasts use it; only the commit stores (2.1, 2.2). Review 2: yes. |
+| Q-295 | In what order are combining, caps and scaling applied? | Strongest per axis, combine, Normal cap, scale the deviation by *k*, then absolute limits (camp ≥ 20, roads ≤ ×3, wayside ≥ ×0.25) (2.4). |
+| Q-296 | Which region owns a road's weather? | The road's authored `region_id`, else its destination's region. Splitting roads into segments comes later (2.3). Review 2: this preference. |
+| Q-297 | Can `controlled` apply to one place inside an ordinary region? | Yes: per place (sheltered, fixed temperature, no sky, left out of the region's climate) or per region (no timeline) (2.7). |
+| Q-298 | Do checkpoints count in the document's hash, and what may store them? | They count, and only the commit stores them: one per region the turn was in, at the commit's minute. No read stores anything, so adding a reader changes no document (2.2). Review 2 suggested excluding them from the hash; storing by gameplay alone makes that unnecessary. |
 
 ## 8. Reviews: where each point went
 
@@ -540,18 +541,18 @@ Each phase starts only when the questions it depends on are settled:
 
 | Point | Resolution |
 |-------|------------|
-| The query horizon contradicts its readers (blocker) | `here` answers any minute at or after the anchor, future included; projection, gameplay use and persistence separated (2.1, 2.2, Q-283). |
-| Scaling versus caps has no order (blocker) | One algorithm, with Normal caps and absolute limits named apart; camp ≥ 20 is absolute (2.4, Q-284). |
-| Which region a road reads (blocker) | Authored `region_id`, else the destination's region (2.3, Q-285). |
+| The query horizon contradicts its readers (blocker) | `here` answers any minute at or after the anchor, future included; projection, gameplay use and persistence separated (2.1, 2.2, Q-294). |
+| Scaling versus caps has no order (blocker) | One algorithm, with Normal caps and absolute limits named apart; camp ≥ 20 is absolute (2.4, Q-295). |
+| Which region a road reads (blocker) | Authored `region_id`, else the destination's region (2.3, Q-296). |
 | Seasonal availability when the road is reached | Each road is checked again at the minute the hero sets out on it (2.3, 2.9). |
 | The upgrade anchor (blocker) | Anchored at the upgrade minute; front 0 cut there with its remaining minutes; stored memory taken as true; history before it outside the timeline (2.2). |
 | Checkpoints hold canonical data, not an index | Front index, front with start and end minutes, and memory (2.2, 3). |
-| `controlled`: region versus place | Legal at both levels; places left out of the region's climate (2.7, Q-286). |
+| `controlled`: region versus place | Legal at both levels; places left out of the region's climate (2.7, Q-297). |
 | Season boundary validation; the week | Season lengths, days from 1, wrapping, validation rules; the week owned by the calendar, unchanged unless set (2.7). |
 | Protection activation | Worn for `wet`, `cold`, `footing`; a tent pitched at camp for `shelter` (2.3). |
 | Rain over an interrupted hour; old snow; Off for actions | The share of the hour, read along the timeline; the fire boils snow clean; Off removes both actions, and their times aren't scaled (2.3). |
 | Perception versus concealment | `cover` between people and `sight` for finding things (2.5). |
-| The checkpoint cache contract and hashes | Only the commit stores, by gameplay, at the commit's minute; reads never write; checkpoints count in the hash because gameplay alone decides them (2.2, Q-287). |
+| The checkpoint cache contract and hashes | Only the commit stores, by gameplay, at the commit's minute; reads never write; checkpoints count in the hash because gameplay alone decides them (2.2, Q-298). |
 | The forecast seed; roll versus result | The environment seed added; the same roll, judged against the hero's current total (2.8). |
 | Structured reasons | `Reason` facts; readers write the words (2.1). |
 | Q-282 wording: Off disables effects, the weather stays descriptive | Adopted (2.6). |

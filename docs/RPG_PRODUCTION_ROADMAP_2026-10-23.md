@@ -1081,11 +1081,11 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-280 | Water from rain and snow? | Rain caught only into a waterskin, by the share of the hour it rains hard enough; snow melted and boiled by a fire in 30 minutes; Off removes both. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
 | Q-281 | Continuous timelines at bounded cost? | Anchors and checkpoints caching one canonical timeline; memory per front; no restarts. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
 | Q-282 | Does Weather Off turn off the calendar? | No: daylight, seasonal roads and creatures and the economy's seasons stay on. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
-| Q-283 | May the weather be read for future minutes? | Yes, any minute at or after the anchor, pure; only the commit stores. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
-| Q-284 | Order of combining, capping and scaling? | Strongest per axis, combine, Normal cap, scale by the setting, then absolute limits (camp ≥ 20, roads ≤ ×3, wayside ≥ ×0.25). | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
-| Q-285 | Which region owns a road's weather? | The road's authored `region_id`, else its destination's region. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
-| Q-286 | `controlled` for one place? | Yes, per place (sheltered, fixed warmth, no sky, left out of the region's climate) or per region (no timeline). | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
-| Q-287 | Checkpoints and the document hash? | They count; only the commit stores them, one per region the turn was in, at the commit's minute; no read writes. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-294 | May the weather be read for future minutes? | Yes, any minute at or after the anchor, pure; only the commit stores. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-295 | Order of combining, capping and scaling? | Strongest per axis, combine, Normal cap, scale by the setting, then absolute limits (camp ≥ 20, roads ≤ ×3, wayside ≥ ×0.25). | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-296 | Which region owns a road's weather? | The road's authored `region_id`, else its destination's region. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-297 | `controlled` for one place? | Yes, per place (sheltered, fixed warmth, no sky, left out of the region's climate) or per region (no timeline). | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-298 | Checkpoints and the document hash? | They count; only the commit stores them, one per region the turn was in, at the commit's minute; no read writes. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
 
 ## 8. Risks
 
