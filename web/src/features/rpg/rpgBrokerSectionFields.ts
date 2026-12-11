@@ -39,7 +39,7 @@ const BROKER_JOBS: PlayRows = {
     { key: 'conditions', label: 'What it takes (a step each)', kind: 'list', rows: CONDITIONS },
     { key: 'report', label: 'Ends with a report to the broker', kind: 'bool' },
     { key: 'pay', label: 'Pay in meals (0: by its grade)', kind: 'number', min: 0, max: 5000 },
-    { key: 'payer', label: 'Paid by (a treasury or person\u2019s account; blank: the broker)', kind: 'text' },
+    { key: 'payer', label: 'Paid by (a treasury or person\u2019s account; blank: paid in full, from no one\u2019s purse)', kind: 'text' },
     { key: 'lapse_days', label: 'Days a listing lasts', kind: 'number', min: 1, max: 60 },
     { key: 'deadline_hours', label: 'Deadline in hours (blank: none)', kind: 'number', min: 1, max: 1440, nullable: true },
     { key: 'quiet', label: 'Quiet (no one may see it done)', kind: 'bool' },

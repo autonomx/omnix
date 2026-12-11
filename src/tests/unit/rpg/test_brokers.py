@@ -454,3 +454,163 @@ def test_the_floor_talks_of_a_hunt_the_board_does_not_list_yet_once() -> None:
     assert untold_at(_sim(document), HALL)  # someone of the hall tells it when asked for news
     assert Board.floor_talk(_sim(document), row, _day(document), set()) == []  # once
     assert Board.floor_talk(_sim(_visited()), row, _day(document), set()) == []  # listed already: nothing to tell
+
+
+# --- review round 1: lapsing, owing, numbering, the cut, expulsion, one hunt, two doors --------------------------------
+
+
+def _opportunity(opportunity_id: str, source: str, subject: str, day: int, **extra) -> dict:
+    return {"id": opportunity_id, "source": source, "subject": subject, "number": 1, "level": 1, "day": day,
+            "settlement": "location:nowhere", "facts": {}, "lapses": day + 1, **extra}
+
+
+def test_open_work_no_board_lists_lapses_on_its_day_unless_a_trader_still_offers_it() -> None:
+    document = _visited()
+    day = _day(document)
+    haul = _opportunity("haul:m:d:cloth:1", "haul", "haul:m:cloth", day)
+    offered = _opportunity("shortage:m:cloth:1", "shortage", "shortage:m:cloth", day, offered_quest_id="quest:offered")
+    document = _apply(document, [c.OpportunityRegistered(opportunity=haul), c.OpportunityRegistered(opportunity=offered)])
+    A.quest_state_of(_sim(document))["quests"].append({"id": "quest:offered", "quest_id": "quest:offered",
+                                                      "title": "Cloth", "status": "available"})
+    assert Board.swept(_sim(document), day) == []  # not yet its day
+    swept = Board.swept(_sim(document), day + 1)
+    assert [(change.opportunity_id, change.state) for change in swept] == [("haul:m:d:cloth:1", "gone")]
+    document = _apply(document, swept)
+    assert S.opportunity(_sim(document), "haul:m:d:cloth:1")["state"] == "gone"
+    assert S.opportunity(_sim(document), "shortage:m:cloth:1")["state"] == "open"  # the trader's offer still stands
+
+
+def test_a_preview_is_never_registered_and_still_shows(monkeypatch) -> None:
+    from app.apps.rpg.rules.brokers import opportunities as O
+
+    document = _visited()
+    day = _day(document) + 1
+    high = _opportunity("master:creature:x:1", "master", "master:creature:x", day, level=40,
+                        facts={"creature_id": "creature:x", "name": "The Old One"})
+    monkeypatch.setattr(O, "gathered", lambda simulation, row, on: [dict(high)])
+    posted = Board.filled(_sim(document), W.broker(_sim(document), GUILD), day)
+    assert posted is not None and posted.previews == ["master:creature:x:1"]
+    assert all(row["id"] != "master:creature:x:1" for row in posted.opportunities)  # holds nothing open
+    document = _apply(document, [posted])
+    assert not S.opportunity(_sim(document), "master:creature:x:1")
+    view = Board.board_view(_sim(document), W.broker(_sim(document), GUILD))
+    assert [row["opportunity_id"] for row in view["previews"]] == ["master:creature:x:1"]
+
+
+def _pressure_taken() -> tuple[dict, str]:
+    document = _joined()
+    job_id = next(key for key, row in S.listings(_sim(document), GUILD).items() if row.get("source") == "pressure")
+    took = _deal(document, D.request_id("take", job_id))
+    assert not took.refused, took.lines
+    return _apply(document, took.changes), job_id
+
+
+def test_a_pressure_job_records_what_a_short_payer_owes_and_it_is_collected_less_the_cut() -> None:
+    from app.apps.rpg.rules.economy import market_trade
+
+    document, job_id = _pressure_taken()
+    quest_id = S.taken(_sim(document))[job_id]["quest_id"]
+    quest = S.quest_of(_sim(document), quest_id)
+    assert quest["reward"] == {"currency": {"copper": 100}} and not quest["rewards"]  # stored once: paid once
+    payer = "treasury:location:aurelia:starfall-village"
+    quest["payer"] = payer
+    treasury = market_trade.book_of(_sim(document))["treasuries"][payer]
+    treasury["cash"] = 30
+    document, _, _ = _consequences(document, [_wolves(3)])
+    reported = _deal(document, D.request_id("report", job_id))
+    assert not reported.refused, reported.lines
+    document = _apply(document, reported.changes)
+    document, changes, _ = _consequences(document, reported.changes)
+    completed = next(change for change in changes if change.type == "job_completed")
+    assert (completed.paid, completed.owed) == (30, 70)
+    assert S.taken(_sim(document))[job_id]["owed"] == 70
+    collect = D.request_id("collect", job_id)
+    assert collect in dict(D.choices(_sim(document)))
+    market_trade.book_of(_sim(document))["treasuries"][payer]["cash"] = 500
+    collected = _deal(document, collect)
+    assert not collected.refused, collected.lines
+    purse = [change.delta_copper for change in collected.changes if change.type == "purse_changed"]
+    assert sum(purse) == 70 - 70 * 10 // 100  # the owed pay, less the member's cut on it
+    document = _apply(document, collected.changes)
+    assert S.taken(_sim(document))[job_id]["owed"] == 0
+
+
+def test_a_master_is_numbered_by_its_counter_so_a_withdrawn_one_never_reuses_its_id() -> None:
+    from app.apps.rpg.rules.brokers import opportunities as O
+
+    document = _visited()
+    region = W.served_regions(_sim(document), W.broker(_sim(document), GUILD))[0]
+    world = A.world_model_of(_sim(document))
+    world.setdefault("region_play", {}).setdefault(region, {})["master"] = {"creature": "creature:echo-wolf"}
+    first = O.open_masters(_sim(document), W.broker(_sim(document), GUILD), _day(document))
+    assert [row["id"] for row in first] == ["master:creature:echo-wolf:1"]
+    _sim(document)["brokers"].setdefault("counters", {})["master:creature:echo-wolf"] = 1  # one came and went
+    again = O.open_masters(_sim(document), W.broker(_sim(document), GUILD), _day(document))
+    assert [row["id"] for row in again] == ["master:creature:echo-wolf:2"]
+
+
+def test_the_cut_is_never_more_than_the_purse_holds_when_it_is_taken() -> None:
+    from app.apps.rpg.rules.brokers.outcomes import outcomes
+    from app.apps.rpg.rules.economy.trade import purse
+
+    document, job_id = _taken()
+    quest_id = S.taken(_sim(document))[job_id]["quest_id"]
+    document = _apply(document, [c.PurseChanged(delta_copper=-purse(_sim(document)), reason="seized")])
+    S.quest_of(_sim(document), quest_id)["status"] = "completed"
+    made, _ = outcomes(_sim(document), [c.QuestStatusChanged(quest_id=quest_id, status="completed"),
+                                        c.PurseChanged(delta_copper=100, reason="reward", quest_id=quest_id)])
+    completed = next(change for change in made if change.type == "job_completed")
+    assert completed.paid == 100 and completed.cut == 0
+    assert not [change for change in made if change.type == "purse_changed" and change.delta_copper < 0]
+    _apply(document, made)
+
+
+def test_a_failure_at_no_renown_on_the_lowest_grade_expels_for_thirty_days() -> None:
+    from app.apps.rpg.rules.brokers.outcomes import outcomes
+
+    document, job_id = _taken()
+    assert S.renown(_sim(document), GUILD) == 0 and L.hero_index(_sim(document), W.broker(_sim(document), GUILD)) == 0
+    quest_id = S.taken(_sim(document))[job_id]["quest_id"]
+    S.quest_of(_sim(document), quest_id)["status"] = "failed"
+    made, lines = outcomes(_sim(document), [c.QuestStatusChanged(quest_id=quest_id, status="failed")])
+    expelled = [change for change in made if change.type == "broker_membership_changed"]
+    assert len(expelled) == 1 and expelled[0].why == "expelled" and not expelled[0].for_good
+    assert any("nothing more to do with you for now" in line for line in lines)
+
+
+def test_a_broker_that_lists_no_hunts_leaves_pressures_to_the_people() -> None:
+    from app.apps.rpg.rules import pressures
+
+    village, rhea = "location:aurelia:starfall-village", "npc:captain-rhea-sunward"
+    document = _apply(_document(), [c.LocationChanged(location_id=village),
+                                    c.PresenceChanged(location_id=village, present_npc_ids=(rhea,))])
+    assert pressures.pressure_offers(_sim(document)) == ([], [])  # the guild lists the hunt
+    W.broker(_sim(document), GUILD)["sources"] = {"authored": 3}
+    offers, _ = pressures.pressure_offers(_sim(document))
+    assert offers and offers[0].quest["giver_id"] == rhea
+
+
+def test_one_hunt_is_listed_however_many_pressures_run_high(monkeypatch) -> None:
+    from app.apps.rpg.rules import pressures
+    from app.apps.rpg.rules.brokers import opportunities as O
+
+    document = _visited()
+    region = W.served_regions(_sim(document), W.broker(_sim(document), GUILD))[0]
+    hunt = {"pressure_id": "p:a", "creature_id": "creature:echo-wolf", "count": 3, "level": 1, "region": region,
+            "title": "A", "summary": "", "hunted": "3 Echo Wolves", "ease": 9, "number": 1}
+    monkeypatch.setattr(pressures, "open_hunts", lambda simulation, day: [hunt, {**hunt, "pressure_id": "p:b"}])
+    listed = O.open_pressures(_sim(document), W.broker(_sim(document), GUILD), _day(document))
+    assert [row["facts"]["pressure_id"] for row in listed] == ["p:a"]
+
+
+def test_an_open_shortage_keeps_its_id_at_the_board(monkeypatch) -> None:
+    from app.apps.rpg.rules.brokers import opportunities as O
+    from app.apps.rpg.rules.economy import market_trade, story
+
+    document = _visited()
+    monkeypatch.setattr(market_trade, "active", lambda simulation: True)
+    monkeypatch.setattr(O, "market_settlements", lambda simulation, row: ["location:m"])
+    monkeypatch.setattr(story, "open_shortage", lambda simulation, market, day: {
+        "group": "cloth", "opportunity_id": "shortage:location:m:cloth:3"})
+    listed = O.open_shortages(_sim(document), W.broker(_sim(document), GUILD), _day(document) + 5)
+    assert [row["id"] for row in listed] == ["shortage:location:m:cloth:3"]

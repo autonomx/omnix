@@ -58,6 +58,7 @@ class _Tally:
     def __init__(self, simulation: Mapping[str, Any]) -> None:
         self.simulation = simulation
         self.moved: dict[str, int] = {}
+        self.failed: set[str] = set()  # brokers a member's job failed through this turn (section 6's expulsion)
 
     def renown(self, broker_id: str) -> int:
         return S.renown(self.simulation, broker_id) + self.moved.get(broker_id, 0)
@@ -74,13 +75,14 @@ class _Tally:
 
 def _completed(simulation: Mapping[str, Any], row: Mapping[str, Any], job_id: str, job: Mapping[str, Any],
                quest: Mapping[str, Any], seen: Sequence[Any], tally: _Tally) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.routines import companions
 
     broker_id = _s(row.get("id"))
     quest_id = _s(job.get("quest_id"))
     paid = money.paid_for(seen, quest_id)
-    cut = money.cut_of(simulation, row, job, paid)
+    # never more than the purse holds as this step sees it: an earlier step (a seizure, upkeep) may have spent it
+    cut = min(money.cut_of(simulation, row, job, paid), max(0, purse(simulation)))
     owed = money.owed_after(quest, paid)
     changes: list[StateChange] = [JobCompleted(broker_id=broker_id, job_id=job_id, paid=paid, owed=owed, cut=cut),
                                   *money.cut_change(simulation, row, job, cut)]
@@ -120,6 +122,7 @@ def _failed(simulation: Mapping[str, Any], row: Mapping[str, Any], job_id: str, 
     if job.get("open") or not S.is_member(simulation, broker_id):
         return []
     index = L.index_of(row, _s(job.get("grade")))
+    tally.failed.add(broker_id)
     changes = tally.change(row, L.failed_renown(index), f"failed:{job_id}")
     if job.get("test") is True:
         changes.append(BrokerTestRecorded(broker_id=broker_id, grade=_s(job.get("grade")), passed=False,
@@ -232,7 +235,7 @@ def outcomes(simulation: Mapping[str, Any], seen: Sequence[Any]) -> tuple[list[S
         if index_after is None:
             index_after = before if W.certified(row) else L.read_index(row, renown_after)
         expelled = M.expulsion(simulation, row, killed=killed, renown_after=renown_after, index_after=index_after,
-                               day=day) if (killed or wronged or broker_id in tally.moved
+                               day=day) if (killed or wronged or broker_id in tally.moved or broker_id in tally.failed
                                             or any(M.trust(simulation, npc) <= M.EXPEL_TRUST
                                                    for npc in W.keepers(row))) else None
         if expelled is not None:

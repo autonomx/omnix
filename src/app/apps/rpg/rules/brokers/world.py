@@ -80,6 +80,12 @@ def name(row: Mapping[str, Any]) -> str:
     return _s(row.get("name")) or word(row, "broker")
 
 
+def lists_source(row: Mapping[str, Any], source: str) -> bool:
+    """Whether a broker lists work of ``source``: its ``sources`` weights name it above 0, or it names none."""
+    weights = _d(row.get("sources"))
+    return not weights or int(weights.get(source) or 0) > 0
+
+
 def opening_name(row: Mapping[str, Any]) -> str:
     """The broker's name where it opens a sentence ("The Wayfarers' Guild keeps...")."""
     text = name(row)
@@ -296,5 +302,5 @@ def with_default_broker(world: dict[str, Any], genre: str, households: Mapping[s
 
 
 __all__ = ["KITS", "SOURCES", "at_post", "broker", "brokers", "certified", "channel", "default_broker",
-           "default_keeper", "grades", "home_settlement", "households_of", "keeper_here", "keepers", "kept", "kit_broker", "kit_of", "name", "opening_name",
+           "default_keeper", "grades", "home_settlement", "households_of", "keeper_here", "keepers", "kept", "kit_broker", "kit_of", "lists_source", "name", "opening_name",
            "region_of", "served", "served_regions", "settlement_of", "source_word", "with_default_broker", "with_keepers", "word"]

@@ -174,7 +174,6 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
           quest_id: str, keeper: str) -> tuple[dict[str, Any], str] | str:
     """The quest a job makes, by its source's own builder, and who offers it; a refusal's reason when it can't."""
     from app.apps.rpg.rules import pressures
-    from app.apps.rpg.rules.economy import currency as _currency
     from app.apps.rpg.rules.economy.livelihood import bounty_payer, payer_for_place
 
     facts = _d(opportunity.get("facts"))
@@ -207,7 +206,7 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
         steps = pressures.hunt_steps(facts, report_step(row, job_id))
         quest = {**base, "title": _s(facts.get("title")) or title, "hook": _s(facts.get("summary")),
                  "objective": steps[0]["summary"], "steps": steps, "giver_id": keeper,
-                 "rewards": [_currency.say(_sections.world_model_of(simulation), pressures.PRESSURE_QUEST_REWARD)],
+                 "reward": _reward(pressures.PRESSURE_QUEST_REWARD),  # stored: what a short payer owes (section 10)
                  "pressure_id": _s(facts.get("pressure_id")), "source": "pressure", **({"payer": payer} if payer else {})}
         return quest, keeper
     if source == "master":

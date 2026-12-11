@@ -20,10 +20,12 @@ from app.apps.rpg.foundation.state.changes import (
     BrokerFaded,
     JobTakenByOthers,
     OpportunitiesCompacted,
+    OpportunityEnded,
     StateChange,
     WordsDue,
 )
 from app.apps.rpg.rules.brokers import ladder as L
+from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import opportunities as O
 from app.apps.rpg.rules.brokers import perks as P
 from app.apps.rpg.rules.brokers import state as S
@@ -58,7 +60,7 @@ def slots(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
     return min(MOST_SLOTS, BASE_SLOTS + max(0, L.hero_index(simulation, row)))
 
 
-def _weights(row: Mapping[str, Any]) -> dict[str, int]:
+def weights(row: Mapping[str, Any]) -> dict[str, int]:
     weights = {key: int(value) for key, value in _d(row.get("sources")).items() if isinstance(value, int)}
     return weights or dict(DEFAULT_WEIGHTS)
 
@@ -101,7 +103,7 @@ def filled(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> B
     found = [opportunity for opportunity in O.gathered(simulation, row, day)
              if _s(opportunity.get("id")) not in listed_opportunities]
     hero = _window(simulation, row)
-    weights = _weights(row)
+    weighted = weights(row)
     rng = deterministic_rng(f"broker:board:{broker_id}:{day}")
     jobs: list[dict[str, Any]] = []
     new: list[dict[str, Any]] = []
@@ -115,7 +117,7 @@ def filled(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> B
         by_source: dict[str, list[tuple[int, dict[str, Any]]]] = {}
         for grade, opportunity in candidates:
             by_source.setdefault(_s(opportunity.get("source")), []).append((grade, opportunity))
-        source = _pick(rng, [(key, weights.get(key, 0)) for key in sorted(by_source) if weights.get(key, 0) > 0])
+        source = _pick(rng, [(key, weighted.get(key, 0)) for key in sorted(by_source) if weighted.get(key, 0) > 0])
         if not source:
             break
         present = sorted({grade for grade, _ in by_source[source]})
@@ -126,12 +128,13 @@ def filled(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> B
         jobs.append(_job(row, opportunity, day))
     previews = [_s(opportunity.get("id")) for grade, opportunity in sorted(
         graded, key=lambda item: (item[0], _s(item[1].get("id")))) if grade >= hero + 2][:MOST_PREVIEWS]
-    preview_rows = [opportunity for _, opportunity in graded if _s(opportunity.get("id")) in previews]
     old_previews = list(S.board(simulation, broker_id).get(B.PREVIEWS) or ())
     if not jobs and previews == old_previews and S.board(simulation, broker_id).get(B.POSTED_DAY) == day:
         return None
+    # previews are not registered: a locked glimpse holds nothing open (no hunt, no haul blocked by it); the view finds
+    # them again among the day's gathered work
     registering = [{key: value for key, value in opportunity.items() if key != "state"}
-                   for opportunity in [*new, *preview_rows] if not S.opportunity(simulation, _s(opportunity.get("id")))]
+                   for opportunity in new if not S.opportunity(simulation, _s(opportunity.get("id")))]
     return BoardPosted(broker_id=broker_id, day=day, jobs=jobs, previews=previews, opportunities=registering)
 
 
@@ -184,6 +187,22 @@ def lapsed(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> B
     if not gone_jobs:
         return None
     return BoardLapsed(broker_id=broker_id, job_ids=gone_jobs, day=day, gone=gone)
+
+
+def swept(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
+    """Once a day, the registry's open work no board lists and no trader still offers, past its lapse day or with its
+    source gone (section 7: an open opportunity stays open "until ``brokers_day`` lapses it, by its source's own
+    expiry"), so a trader's lapsed offer or a board's lapsed listing frees its subject."""
+    out: list[StateChange] = []
+    for opportunity_id, opportunity in sorted(S.opportunities(simulation).items()):
+        if opportunity.get("state") != B.OPEN or opportunity.get("boards"):
+            continue
+        if S.quest_of(simulation, _s(opportunity.get("offered_quest_id"))).get("status") == "available":
+            continue
+        lapses = opportunity.get("lapses")
+        if (isinstance(lapses, int) and lapses <= day) or not _source_holds(simulation, opportunity):
+            out.append(OpportunityEnded(opportunity_id=opportunity_id, state=B.GONE, minute=day * MINUTES_PER_DAY))
+    return out
 
 
 def others_took(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -328,7 +347,7 @@ def brokers_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
                     local = _moved(local, changes)
                     out.extend(changes)
             out.extend(floor_talk(local, row, day, spread_ids))  # word, not the section: ``local`` needs none of it
-        changes = compacted(local, day)
+        changes = [*swept(local, day), *compacted(local, day)]
         if changes:
             local = _moved(local, changes)
             out.extend(changes)
@@ -361,8 +380,11 @@ def board_view(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[st
                      "grade": _s(job.get("grade")), "label": L.label(row, L.index_of(row, _s(job.get("grade")))),
                      "source": _s(job.get("source")), "taken": _s(job.get("taken"))})
     previews = []
-    for opportunity_id in board.get(B.PREVIEWS) or ():
-        opportunity = S.opportunity(simulation, _s(opportunity_id))
+    ids = [_s(item) for item in board.get(B.PREVIEWS) or ()]
+    unregistered = {_s(found.get("id")): found for found in O.gathered(simulation, row, M.today(simulation))} if any(
+        not S.opportunity(simulation, item) for item in ids) else {}
+    for opportunity_id in ids:
+        opportunity = S.opportunity(simulation, opportunity_id) or unregistered.get(opportunity_id, {})
         if opportunity:
             previews.append({"opportunity_id": _s(opportunity_id),
                              "title": plain_title(simulation, row, opportunity)})
@@ -370,4 +392,4 @@ def board_view(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[st
 
 
 __all__ = ["BASE_SLOTS", "FLOOR_TALK", "MOST_SLOTS", "OTHERS_PERCENT", "board_view", "brokers_day", "compacted", "filled",
-           "first_board", "floor_talk", "lapsed", "others_took", "posting", "slots"]
+           "first_board", "floor_talk", "lapsed", "others_took", "posting", "slots", "swept", "weights"]

@@ -124,9 +124,9 @@ def open_pressures(simulation: Mapping[str, Any], row: Mapping[str, Any], day: i
     from app.apps.rpg.rules import pressures
 
     regions = set(W.served_regions(simulation, row))
-    out = []
+    out: list[dict[str, Any]] = []
     for hunt in pressures.open_hunts(simulation, day):
-        if hunt["region"] not in regions:
+        if hunt["region"] not in regions or out:  # one hunt open in the whole world: the first served
             continue
         subject = subject_of("pressure", hunt["pressure_id"])
         number = max(next_number(simulation, subject), hunt["number"])
@@ -159,14 +159,14 @@ def open_masters(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int
         if not creature_id or master_beaten(simulation, creature_id):
             continue
         subject = subject_of("master", creature_id)
-        if subject in live or S.opportunity(simulation, opportunity_id(subject, 1)).get("state") == B.DONE:
+        if subject in live:  # beaten is for good (``master_beaten``); a withdrawn one is offered again, numbered on
             continue
         creature = _d(campaign_creature_definition(simulation, creature_id))
         danger = _d(play.get("danger"))
         level = creature_level(simulation, creature_id) if creature else int(danger.get("high") or 1)
         if not creature and not danger:
             continue
-        out.append(_opportunity("master", subject, 1, level, W.home_settlement(simulation, row), day,
+        out.append(_opportunity("master", subject, next_number(simulation, subject), level, W.home_settlement(simulation, row), day,
                                 {"creature_id": creature_id, "name": _s(creature.get("name")) or creature_id},
                                 region=region))
     return out
@@ -192,8 +192,9 @@ def open_shortages(simulation: Mapping[str, Any], row: Mapping[str, Any], day: i
         if not asked:
             continue
         subject = subject_of("shortage", market, asked["group"])
+        # an open one keeps its id (one opportunity, two doors), so it is never registered twice
         out.append({**_opportunity("shortage", subject, day, 1, market, day, asked, lapses=day + 1),
-                    "id": f"shortage:{market}:{asked['group']}:{day}"})
+                    "id": _s(asked.get("opportunity_id")) or f"shortage:{market}:{asked['group']}:{day}"})
     return out
 
 
@@ -214,7 +215,7 @@ def open_hauls(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) 
         # its grade from the road's days: a long road is harder work
         level = int(_d(W.grades(row)[min(len(W.grades(row)) - 1, max(0, int(load["days"]) - 1))]).get("level") or 1)
         out.append({**_opportunity("haul", subject, day, level, market, day, load, lapses=day + 1),
-                    "id": f"haul:{market}:{load['destination']}:{load['group']}:{day}"})
+                    "id": _s(load.get("opportunity_id")) or f"haul:{market}:{load['destination']}:{load['group']}:{day}"})
     return out
 
 

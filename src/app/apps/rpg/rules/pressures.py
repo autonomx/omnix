@@ -370,8 +370,8 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     here = _region(world_model, location)
     if not here or not _pressures(runtime):
         return [], []
-    if any(brokers_world.kept(row) and here in brokers_world.served_regions(simulation, row)
-           for row in brokers_world.brokers(simulation)):
+    if any(brokers_world.kept(row) and brokers_world.lists_source(row, "pressure")
+           and here in brokers_world.served_regions(simulation, row) for row in brokers_world.brokers(simulation)):
         return [], []
     people = _d(world_model.get("npcs"))
     companions = set(routines.companions(simulation))
