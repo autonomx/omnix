@@ -30,8 +30,29 @@ REPORTS = frozenset({"report_later"})
 
 
 def is_night(minute: int) -> bool:
+    """The fixed night of crime's first build (21:00 to 06:00); the rules read ``cover`` now."""
     of_day = minute % L.MINUTES_PER_DAY
     return of_day < DAY_STARTS or of_day >= NIGHT_STARTS
+
+
+COVER_POINTS = 10  # "-2" on the d20 scale, as a percent chance (weather-and-seasons.md, 2.5)
+
+
+def cover(simulation: Mapping[str, Any]) -> int:
+    """The cover where the hero acts, 0 none to 3 full (weather-and-seasons.md, 2.5): the season's darkness, and the
+    weather's visibility outdoors by Settings → Weather. Night alone is deep cover, crime's night as it was."""
+    from app.apps.rpg.rules import weather
+
+    return weather.level(simulation, weather.here(simulation, minute=L.now(simulation)))
+
+
+def watched(chance: int, step: int) -> int:
+    """A watcher's notice chance under cover ``step`` (2.5): some -2, deep halved, full halved and -2."""
+    if step >= 2:
+        chance //= 2
+    if step in (1, 3):
+        chance -= COVER_POINTS
+    return max(0, chance)
 
 
 def _step_at(world: Mapping[str, Any], npc_id: str, minute: int) -> dict[str, Any]:
@@ -117,12 +138,12 @@ def column(world: Mapping[str, Any], npc_id: str, *, victim_id: str, law_id: str
 def notices(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str, turn_key: str, law_id: str
             ) -> list[str]:
     """Who noticed, in order: each person present for the roll rolls ``crime:notice:<turn>:<kind>:<npc>`` against the
-    notice table at the action check's band, scaled by the Law setting and the row's strictness and halved at night
-    except for the victim; on a failure everyone notices, the sleepers too."""
+    notice table at the action check's band, scaled by the Law setting and the row's strictness and lessened by cover
+    (``watched``: night halves it) except for the victim; on a failure everyone notices, the sleepers too."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
     world = L.world_of(simulation)
-    night = is_night(L.now(simulation))
+    step = cover(simulation)
     scale = L.scale(simulation, law_id)
     seen: list[str] = []
     for npc in who.awake:
@@ -130,8 +151,8 @@ def notices(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str
         chance = NOTICE.get(band, NOTICE["failure"])[col]
         if band != "failure":
             chance = min(100, int(round(chance * scale)))
-            if night and col != "victim":
-                chance //= 2
+            if col != "victim":
+                chance = watched(chance, step)
             if col == "victim" and who.victim_asleep:  # a sleeping victim notices only as anyone else would
                 chance = min(chance, NOTICE.get(band, NOTICE["failure"])["other"])
         if chance >= 100 or deterministic_roll(f"crime:notice:{turn_key}:{kind}:{npc}", 1, 100) <= chance:
@@ -216,4 +237,4 @@ def named(world: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
 
 
 __all__ = ["DECISIONS", "DONE_BANDS", "NOTICE", "Present", "Seen", "asleep", "column", "decide",
-           "decisions", "is_night", "named", "next_step_minute", "notices", "present", "seen"]
+           "cover", "decisions", "is_night", "named", "next_step_minute", "notices", "present", "seen"]

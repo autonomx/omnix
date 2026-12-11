@@ -60,7 +60,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "grow": ("spend the hero's growth points (a skill's rank, an ability, an attribute), or ask someone here to "
              "install or remove an augment or to retrain the hero (respec)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in; or hunt for a creature "
-                "to fight (hunt), aimed at it when the line names one", frozenset({"", "creature"})),
+                "to fight (hunt), aimed at it when the line names one; or read the sky for what the weather will do "
+                "(forecast)", frozenset({"", "creature"})),
     "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, boil "
                   "water clean, or gather materials at a mine or in a forest (dig ore, cut wood) to sell or craft with",
                   frozenset({""})),
@@ -99,7 +100,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "23",
+    "rpg.turn_intent.readings", "24",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -116,7 +117,8 @@ _PROMPT = prompt_template(
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
     "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill, boil or gather, for "
     "the provision family), and hunt (true: the hero hunts or lures out a creature to fight, for the explore family; "
-    "hunting for food is provision), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
+    "hunting for food is provision), and forecast (true: the hero reads the sky or asks themself what the weather "
+    "will do, for the explore family; asking a person about it is talk), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
     "and fight_move (for an attack in a fight: close_in to step up to a foe without a blow, charge to rush it and "
     "strike, fall_back for the party stepping back out of reach while still fighting, which is not fleeing; leave it "

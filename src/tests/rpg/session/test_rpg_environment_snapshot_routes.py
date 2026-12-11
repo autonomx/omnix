@@ -37,27 +37,10 @@ def _new_game_payload() -> dict[str, object]:
     }
 
 
-def _region_environment(region_id: str, climate: str, condition: str) -> dict[str, object]:
-    return {
-        "environment_version": 1,
-        "region_id": region_id,
-        "climate_profile_id": climate,
-        "environment_seed": 42,
-        "calendar": {"year": 1, "day_of_year": 278, "days_per_year": 360},
-        "absolute_minutes": 480,
-        "active_events": [
-            {
-                "id": f"weather_{region_id}",
-                "type": "weather",
-                "condition": condition,
-                "intensity": "moderate",
-                "remaining_minutes": 600,
-                "started_at_minute": 480,
-            }
-        ],
-        "recent_conditions": {},
-        "event_history": [],
-    }
+def _sky(region_id: str, climate: str, condition: str) -> dict[str, object]:
+    """A region's stored sky (weather-and-seasons.md, 2.2) whose front runs from 480 to 1080."""
+    front = {"index": 0, "condition": condition, "intensity": "moderate", "start": 480, "end": 1080, "memory": {}}
+    return {"climate_profile_id": climate, "anchor": front, "checkpoint": dict(front)}
 
 
 @pytest.mark.postgres
@@ -102,38 +85,28 @@ def test_read_session_response_includes_environment_snapshot_for_existing_sessio
     assert result["session"]["state"]["environment_snapshot"]["terrain_condition"] == "interior_floor"
 
 
-def test_read_session_response_uses_active_region_environment_snapshot(monkeypatch, tmp_path) -> None:
+def test_read_session_response_reads_the_heros_region_sky(monkeypatch, tmp_path) -> None:
+    """The snapshot is the hero's place's, read from its region's own timeline: each region has its own sky."""
     client = _client(monkeypatch, tmp_path)
+    environment = {
+        "environment_version": 2, "region_id": "northern_mountains", "climate_profile_id": "northern_mountains",
+        "environment_seed": 42, "calendar": {"year": 1, "day_of_year": 278, "days_per_year": 360},
+        "absolute_minutes": 600, "weather_since": 480,
+        "skies": {"northern_mountains": _sky("northern_mountains", "northern_mountains", "snow"),
+                  "southern_coast": _sky("southern_coast", "road_lowlands", "rain")},
+    }
     session = {
         "session_id": "multi-region",
+        "simulation_state": {
+            "environment": environment,
+            "player_state": {"location_id": "coast_road"},
+            "world_model": {"locations": {"coast_road": {"region_id": "southern_coast", "name": "Coast Road"},
+                                          "high_pass": {"region_id": "northern_mountains", "name": "High Pass"}}},
+        },
         "state": {
-            "world": {
-                "environment": {"active_region_id": "southern_coast"},
-                "regions": {
-                    "northern_mountains": {
-                        "environment": _region_environment(
-                            "northern_mountains",
-                            "northern_mountains",
-                            "snow",
-                        )
-                    },
-                    "southern_coast": {
-                        "environment": _region_environment(
-                            "southern_coast",
-                            "road_lowlands",
-                            "rain",
-                        )
-                    },
-                },
-            },
-            "scene": {
-                "environment_context": {
-                    "exposure": "outdoor",
-                    "shelter": "exposed",
-                    "region_id": "southern_coast",
-                    "location_id": "coast_road",
-                }
-            },
+            "world": {"environment": environment},
+            "scene": {"environment_context": {"exposure": "outdoor", "shelter": "exposed",
+                                              "region_id": "southern_coast", "location_id": "coast_road"}},
         },
     }
     monkeypatch.setattr(routes, "load_session", lambda session_id: session)
@@ -141,12 +114,10 @@ def test_read_session_response_uses_active_region_environment_snapshot(monkeypat
     response = client.get("/api/rpg/sessions/multi-region")
 
     assert response.status_code == 200
-    result = response.json()
-    snapshot = result["environment_snapshot"]
+    snapshot = response.json()["environment_snapshot"]
     assert snapshot["region_id"] == "southern_coast"
+    assert snapshot["climate_profile_id"] == "road_lowlands"
     assert snapshot["weather"]["condition"] == "rain"
-    mountains = result["session"]["state"]["world"]["regions"]["northern_mountains"]
-    assert mountains["environment"]["active_events"][0]["condition"] == "snow"
 
 
 @pytest.mark.postgres

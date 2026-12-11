@@ -89,6 +89,8 @@ class ReadingSlots(BaseModel):
     # The hero hunts for a creature to fight (enemies.md, 15, Q-193): an explore reading, aimed at the creature when
     # the line names one. Hunting for food is provisioning, not this.
     hunt: bool = False
+    # The hero reads the sky for what the weather will do (weather-and-seasons.md, 2.8, Q-275): an explore reading.
+    forecast: bool = False
     # What the hero does about an encounter on the road (encounters.md): pays a band's toll, helps a side or someone in
     # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way; or goes around what
     # a scout spotted ahead (party.md, 3).

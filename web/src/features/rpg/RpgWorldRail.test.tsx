@@ -45,6 +45,15 @@ describe('RpgWorldRail', () => {
     expect(screen.getByRole('heading', { name: 'rpg_checkpoint / rpg' })).toBeInTheDocument();
   });
 
+  it('says on hover what the weather does to the hero', () => {
+    const hint = 'Roads out of here take longer (×1.25): the ground is mud.';
+    const rows = previewWorldStateRows.map((row) => (row.label === 'Weather' ? { ...row, hint } : row));
+    renderWithProviders(<RpgWorldRail {...baseProps} worldStateRows={rows} />);
+
+    expect(screen.getByText('Weather').closest('div')).toHaveAttribute('title', hint);
+    expect(screen.getByText('Temperature').closest('div')).not.toHaveAttribute('title');
+  });
+
   it('names the place above its map, and no place while the campaign is loading', () => {
     const { rerender } = renderWithProviders(<RpgWorldRail {...baseProps} />);
     const map = screen.getByRole('region', { name: 'Map' });

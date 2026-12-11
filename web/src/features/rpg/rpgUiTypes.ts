@@ -284,6 +284,8 @@ export interface RpgWorldStateRowPreview {
   icon: string;
   label: string;
   value: string;
+  /** What the condition does to the hero, and why (the Weather row: the engine's `weather_doing`). */
+  hint?: string;
 }
 
 export interface RpgNpcRelationshipPreview {

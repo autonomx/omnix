@@ -99,7 +99,7 @@ def test_environment_seed_state_varies_initial_weather_event_by_seed_within_prof
     )
 
     assert first["environment"]["climate_profile_id"] == second["environment"]["climate_profile_id"]
-    assert first["environment"]["active_events"] != second["environment"]["active_events"]
+    assert first["environment"]["skies"] != second["environment"]["skies"]
 
 
 @pytest.mark.postgres
@@ -109,23 +109,17 @@ def test_classic_fantasy_tavern_new_game_persists_authoritative_environment(monk
     environment = state["world"]["environment"]
     scene_context = state["scene"]["environment_context"]
 
-    assert environment["environment_version"] == 1
+    assert environment["environment_version"] == 2
     assert environment["region_id"] == "region:market-road:town"
     assert environment["climate_profile_id"] == "temperate_hills"
     assert isinstance(environment["environment_seed"], int)
     assert environment["absolute_minutes"] == 480
     assert environment["calendar"] == {"year": 1, "day_of_year": 1, "days_per_year": 360}
-    assert environment["event_history"] == []
-    assert environment["recent_conditions"] == RECENT_CONDITION_DEFAULTS
-    assert environment["active_events"] == [
-        {
-            **environment["active_events"][0],
-            "type": "weather",
-            "condition": "rain",
-            "started_at_minute": 480,
-            "region_id": "region:market-road:town",
-        }
-    ]
+    assert {"event_history", "recent_conditions", "active_events"}.isdisjoint(environment)  # version 2: skies
+    assert environment["weather_since"] == 480
+    anchor = environment["skies"]["region:market-road:town"]["anchor"]
+    assert (anchor["index"], anchor["condition"], anchor["start"]) == (0, "rain", 480)
+    assert anchor["memory"] == RECENT_CONDITION_DEFAULTS
     assert DERIVED_ENVIRONMENT_FIELDS.isdisjoint(environment)
 
     assert state["world"]["time"] == "Day 1 • 08:00"
@@ -143,13 +137,12 @@ def test_mountain_pass_new_game_persists_outdoor_scene_context(monkeypatch, tmp_
     environment = state["world"]["environment"]
     scene_context = state["scene"]["environment_context"]
 
-    assert environment["environment_version"] == 1
+    assert environment["environment_version"] == 2
     assert environment["region_id"] == "region:market-road:pass"
     assert environment["climate_profile_id"] == "northern_mountains"
     assert environment["absolute_minutes"] == 582
-    assert environment["active_events"][0]["type"] == "weather"
-    assert environment["active_events"][0]["condition"] == "windy"
-    assert environment["active_events"][0]["region_id"] == "region:market-road:pass"
+    anchor = environment["skies"]["region:market-road:pass"]["anchor"]
+    assert (anchor["condition"], anchor["start"]) == ("windy", 582)
     assert DERIVED_ENVIRONMENT_FIELDS.isdisjoint(environment)
 
     assert state["world"]["time"] == "Day 1 • 09:42"

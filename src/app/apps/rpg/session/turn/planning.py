@@ -176,6 +176,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)
         return PlannedAction(mechanic="clarify", ticks=0, reason="provision_without_kind",
                              question="Do you look for food, look for water, fill your waterskin or boil its water?")
+    if reading.family == "explore" and reading.slots.forecast and reading.target_kind != "creature":
+        return PlannedAction(mechanic="explore", ticks=0, reason="forecast")  # reading the sky (weather, 2.8, Q-275)
     if reading.family == "explore" and (reading.slots.hunt or reading.target_kind == "creature"):
         # a hunt for a creature to fight, the one named if any (enemies.md, 15, Q-193)
         return PlannedAction(mechanic="explore", target_id=reading.target_id if reading.target_kind == "creature" else "",

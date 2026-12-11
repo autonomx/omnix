@@ -11,14 +11,14 @@ import hashlib
 import re
 from typing import Any
 
-from app.apps.rpg.world.environment_memory import RECENT_CONDITION_KEYS
-from app.apps.rpg.world.environment_weather import generate_weather_event
+from app.apps.rpg.rules.environment.climates import CONTROLLED
+from app.apps.rpg.rules.environment.memory import RECENT_CONDITION_KEYS
+from app.apps.rpg.rules.environment.timeline import anchored
+from app.apps.rpg.world.environment_time import calendar_for_environment
 
-ENVIRONMENT_VERSION = 1
-DAYS_PER_YEAR = 360
+ENVIRONMENT_VERSION = 2  # 2: the regions' skies (weather-and-seasons.md)
 DEFAULT_REGION_ID = "starting_region"
 DEFAULT_CLIMATE_PROFILE_ID = "temperate_hills"
-EVENT_HISTORY_LIMIT = 12
 
 EnvironmentSeedState = dict[str, Any]
 
@@ -41,6 +41,9 @@ def build_initial_environment_seed_state(
     location_id: str,
     location: dict[str, Any] | None = None,
     place_environment: dict[str, Any] | None = None,
+    world_calendar: dict[str, Any] | None = None,
+    climates: dict[str, Any] | None = None,
+    region_climates: dict[str, str] | None = None,
 ) -> EnvironmentSeedState:
     """Create E2.0.1 authoritative environment state plus scene context.
 
@@ -48,6 +51,9 @@ def build_initial_environment_seed_state(
     `world.environment`. The returned `scene_environment_context` object is safe
     to persist under `scene.environment_context`. Both are deterministic for the
     same campaign seed, contract, and starting location.
+
+    A world's own ``world_calendar``, ``climates`` and ``region_climates`` (checked on import, weather-and-seasons.md
+    2.7) are kept in the environment for every later read. A ``controlled`` opening region has no sky at all.
     """
 
     normalized_location_id = _normalize_identifier(location_id, "starting_location")
@@ -59,17 +65,16 @@ def build_initial_environment_seed_state(
     absolute_minutes = _parse_absolute_minutes(time_label)
     environment_seed = _environment_seed(campaign_seed, campaign_contract or {}, normalized_location_id, climate_profile_id)
     weather_condition = _initial_weather_condition(location_defaults, location)
-    recent_conditions = dict(_RECENT_CONDITION_DEFAULTS)
-    calendar = _calendar_from_absolute_minutes(absolute_minutes)
-    weather_event = generate_weather_event(
-        environment_seed=environment_seed,
-        region_id=region_id,
-        climate_profile_id=climate_profile_id,
-        absolute_minutes=absolute_minutes,
-        calendar=calendar,
-        recent_conditions=recent_conditions,
-        condition_override=weather_condition,
-    )
+    calendar = calendar_for_environment(absolute_minutes, world_calendar or {})
+    # The opening region's timeline starts here with the author's weather (weather-and-seasons.md, 2.2); every other
+    # region's is drawn at the same minute when first needed.
+    skies: dict[str, Any] = {}
+    if climate_profile_id != CONTROLLED:
+        anchor = anchored(seed=environment_seed, region=region_id, climate=climate_profile_id, calendar=calendar,
+                          minute=absolute_minutes, condition=weather_condition, memory=_RECENT_CONDITION_DEFAULTS,
+                          climates=climates or None)
+        skies = {region_id: {"anchor": anchor, "checkpoint": dict(anchor), "climate_profile_id": climate_profile_id}}
+    own = {key: value for key, value in (("climates", climates), ("region_climates", region_climates)) if value}
     environment = {
         "environment_version": ENVIRONMENT_VERSION,
         "region_id": region_id,
@@ -77,10 +82,9 @@ def build_initial_environment_seed_state(
         "environment_seed": environment_seed,
         "calendar": calendar,
         "absolute_minutes": absolute_minutes,
-        "active_events": [weather_event],
-        "recent_conditions": recent_conditions,
-        "event_history": [],
-        "event_history_limit": EVENT_HISTORY_LIMIT,
+        "weather_since": absolute_minutes,
+        "skies": skies,
+        **own,
     }
     scene_context = _scene_environment_context(
         location_id=normalized_location_id,
@@ -145,11 +149,6 @@ def _scene_environment_context(
         "location_id": location_id,
         "location_label": location_name,
     }
-
-
-def _calendar_from_absolute_minutes(absolute_minutes: int) -> dict[str, int]:
-    day_index = max(0, absolute_minutes // 1440)
-    return {"year": 1 + day_index // DAYS_PER_YEAR, "day_of_year": 1 + (day_index % DAYS_PER_YEAR), "days_per_year": DAYS_PER_YEAR}
 
 
 def _parse_absolute_minutes(time_label: str) -> int:

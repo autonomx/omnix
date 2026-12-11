@@ -220,10 +220,11 @@ def willing(book: Mapping[str, Any], owner: str, route: str, day: int) -> bool:
 
 
 def _journeys(run: "_Day", owner: str, route: str, day: int) -> int:
-    week = F.week_of(day)
+    days = F.week(run.model)
+    week = F.week_of(day, days)
     return sum(1 for row in run.accounts(_book.CARAVANS).values()
                if _s(row.get("owner")) == owner and _s(row.get("route")) == route
-               and F.week_of(_int(row.get("departed"))) == week)
+               and F.week_of(_int(row.get("departed")), days) == week)
 
 
 def _caravan_id(run: "_Day", owner: str, origin: str, destination: str, day: int) -> str:
@@ -278,7 +279,7 @@ def market_days(run: "_Day", day: int, notable: list[dict[str, Any]]) -> None:
         for town in (_s(route.get("a")), _s(route.get("b"))):
             place, village = _d(run.places.get(town)), other_end(route, town)
             market_day = place.get("market_day")
-            if (not isinstance(market_day, int) or (day + 1) % F.WEEK != market_day
+            if (not isinstance(market_day, int) or (day + 1) % F.week(run.model) != market_day
                     or _s(_d(run.places.get(village)).get("size")) in F.TOWNS):
                 continue
             _send(run, route_id, route, stands, village, town, day, notable, wanted=_surplus(run, village, town),

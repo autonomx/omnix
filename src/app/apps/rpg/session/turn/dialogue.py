@@ -34,7 +34,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "26",
+    "rpg.ai_compact_dialogue.plan", "27",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
     "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
@@ -83,7 +83,9 @@ _LINE_PROMPT = prompt_template(
     "expects_the_hero_sent_by names someone, that person sent the hero: they expect the hero and don't ask who they "
     "are, though what wants_first holds still stands. Share what "
     "may_reveal holds, offer what offers_quest holds, and name each of wares with its price as written, only "
-    "when asked what they sell. Never point the hero at a task they did not ask about. "
+    "when asked what they sell. weather_ahead is how the sky looks to them, as one who lives here: they tell it in "
+    "their own words, never surer, sooner or worse than it says, with no hour or number. "
+    "Never point the hero at a task they did not ask about. "
     "past_trades_with_hero is what the hero bought from them or sold them before: they may recall it as one who was "
     "there, never as a new offer, a debt or a promise, and never with a price it does not give. "
     "remembers_of_hero is what they remember of the hero from before, each with its day: they may bring it up in their "

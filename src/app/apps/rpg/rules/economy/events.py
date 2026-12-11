@@ -187,18 +187,19 @@ def pressures_of(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def season_starts(model: Mapping[str, Any], day: int) -> str:
     """The season beginning on ``day`` ("" when none does); a world with no seasonal goods has none (Q-238)."""
-    from app.apps.rpg.foundation.core.seasons import season_id_for_day
+    from app.apps.rpg.foundation.core.seasons import season_on
 
     if not _l(model.get("seasonal")):
         return ""
-    per_year = max(6, _int(model.get("days_per_year")) or 360)
-    of_year = 1 + day % per_year
-    first = season_id_for_day(of_year, days_per_year=per_year)
-    return first if of_year == 1 or season_id_for_day(of_year - 1, days_per_year=per_year) != first else ""
+    first = season_on(day, model)  # the world's own year, its seasons' lengths and its opening day (2.7)
+    return first if day == 0 or season_on(day - 1, model) != first else ""
 
 
 def season_length(model: Mapping[str, Any]) -> int:
-    return max(1, (_int(model.get("days_per_year")) or 360) // 6)
+    """A season's days: the shortest of the world's seasons that has any (six equal parts of the year without)."""
+    from app.apps.rpg.foundation.core.seasons import calendar_figures
+
+    return max(1, min((days for days in calendar_figures(model)["season_days"] if days), default=1))
 
 
 def scheduled(model: Mapping[str, Any], events: Mapping[str, Any], day: int, *, pressures: list[dict[str, Any]],

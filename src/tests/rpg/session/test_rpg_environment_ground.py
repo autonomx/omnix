@@ -1,4 +1,4 @@
-from app.apps.rpg.world.environment_memory import (
+from app.apps.rpg.rules.environment.memory import (
     advance_environment_memory,
     derive_terrain_condition,
     normalize_recent_conditions,

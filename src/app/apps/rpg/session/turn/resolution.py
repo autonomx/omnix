@@ -659,6 +659,14 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, [*answer.changes, *lead], MINUTES_PER_TICK), answer.lines,
                           minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech, paced=True,
                           replies=answer.replies)
+    if mechanic == "explore" and planned.reason == "forecast":  # reading the sky (rules/forecast.py): no model call
+        from app.apps.rpg.rules.forecast import forecast
+
+        read = forecast(simulation)
+        if read.refused:
+            return Resolution([next_turn(session)], read.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, read.changes, read.minutes), read.lines, minutes=read.minutes,
+                          needs="standard_turn", paced=True, rolls=read.rolls)
     if mechanic == "explore" and planned.reason == "hunt":  # a hunt (rules/exploration.py, enemies.md 15): no model call
         from app.apps.rpg.rules.exploration import hunt
 

@@ -732,11 +732,11 @@ function buildWorldStateRows(selectedSession: RpgSessionSummaryPreview, session:
     terrain: firstString(display?.terrain, snapshot.terrain_condition),
     context: firstString(display?.context, context?.label, context?.exposure),
     hazards: hazards.length ? hazards.map((hazard) => firstString(recordValue(hazard)?.label, recordValue(hazard)?.name, recordValue(hazard)?.id, hazard)).filter(Boolean).join(', ') : undefined,
-  });
+  }, { Weather: firstArray(snapshot.weather_doing).filter((line): line is string => typeof line === 'string').join(' ') || undefined });
 }
 
 /** The world as the campaign knows it now: what it does not know is left out, not shown as missing. */
-function environmentRowsFromValues(values: Record<string, string | undefined>): RpgWorldStateRowPreview[] {
+function environmentRowsFromValues(values: Record<string, string | undefined>, hints: Record<string, string | undefined> = {}): RpgWorldStateRowPreview[] {
   const rows: Array<[string, string, string | undefined]> = [
     ['☀', 'Calendar / Season', values.season],
     ['◷', 'Day / Time', values.dayTime],
@@ -750,7 +750,8 @@ function environmentRowsFromValues(values: Record<string, string | undefined>): 
     ['⌂', 'Context', values.context],
     ['⚠', 'Hazards', values.hazards],
   ];
-  return rows.filter((row): row is [string, string, string] => Boolean(row[2])).map(([icon, label, value]) => ({ icon, label, value }));
+  return rows.filter((row): row is [string, string, string] => Boolean(row[2]))
+    .map(([icon, label, value]) => (hints[label] ? { icon, label, value, hint: hints[label] } : { icon, label, value }));
 }
 
 function buildNpcRelationships(session: RpgSession | undefined): RpgNpcRelationshipPreview[] {

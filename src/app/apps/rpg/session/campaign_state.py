@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 46
+CURRENT_SCHEMA_VERSION = 47
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -630,6 +630,15 @@ def _to_v46_law(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_law(document)
 
 
+def _to_v47_weather_skies(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 47 (docs/rpg/design/weather-and-seasons.md, 2.2): the environment's one weather front and memory
+    become the regions' skies, each a continuous timeline anchored at the upgrade's minute
+    (``session/upgrades/weather_skies.py``)."""
+    from app.apps.rpg.session.upgrades.weather_skies import upgrade_weather_skies
+
+    return upgrade_weather_skies(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -675,6 +684,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (44, _to_v44_effect_amounts),
     (45, _to_v45_world_economy),
     (46, _to_v46_law),
+    (47, _to_v47_weather_skies),
 )
 
 

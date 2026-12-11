@@ -12,13 +12,18 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import hypot
 
+from app.apps.rpg.foundation.core.wayside_spots import (  # the spot's id grammar, re-exported
+    STEPS,
+    WAYSIDE_PREFIX,
+    WaysideSpot,
+    is_wayside,
+    wayside_id,
+    wayside_spot,
+)
 from app.apps.rpg.world.map_atlas import AtlasPlace
 from app.apps.rpg.world.map_contracts import MapRouteGeometry, Point
 from app.apps.rpg.world.map_site_plans import WAYSIDE
 
-WAYSIDE_PREFIX = "wayside:"
-STEPS = 20  # a spot is a twentieth of its road
-_ENDS = "|"
 _RIVER_REACH = 1  # world cells: a river this near runs past the spot
 _LAND_REACH, _LAND_SHARE = 3, 10  # the land around a spot: cells each way, and how many of the 49 make it that land
 # The world grid's terrain codes (map_contracts.TERRAIN_CODES) as a wayside's land (map_site_plans.WAYSIDE_SETTINGS).
@@ -27,25 +32,6 @@ _LAND = {"~": "coast", "s": "coast", "p": "plain", "f": "forest", "h": "hills", 
 _LAND_WORDS = {"plain": "open country", "forest": "woods", "hills": "hills", "mountain": "the mountains",
                "desert": "desert", "swamp": "marshland", "tundra": "frozen land", "volcanic": "volcanic land",
                "coast": "the coast", "river": "open country beside a river", "urban": "the edge of a settled place"}
-
-
-@dataclass(frozen=True)
-class WaysideSpot:
-    """A spot named by ``wayside_id``: the road's two places in sorted order and the twentieth of the way from the
-    first (1 to 19)."""
-
-    location_id: str
-    ends: tuple[str, str]
-    step: int
-
-    @property
-    def along(self) -> float:
-        return self.step / STEPS
-
-    @property
-    def nearer(self) -> str:
-        """The end the spot is nearer to (the first up to halfway)."""
-        return self.ends[0] if self.step * 2 <= STEPS else self.ends[1]
 
 
 @dataclass(frozen=True)
@@ -73,33 +59,6 @@ class WaysidePlace:
         share = _share(self.spot.step)
         return (f"A stretch of the {road} between {first} and {second}, {share} of the way from {first}, through "
                 f"{_LAND_WORDS.get(self.setting, 'open country')}. A traveller has stopped here on the {road}.")
-
-
-def wayside_id(from_id: str, to_id: str, along: float) -> str:
-    """The spot ``along`` (0 to 1) of the way from ``from_id`` to ``to_id``, to the nearest twentieth, never at either
-    end (a stop there is at the place)."""
-    first, second = sorted((str(from_id), str(to_id)))
-    share = float(along) if first == str(from_id) else 1.0 - float(along)
-    step = min(STEPS - 1, max(1, round(share * STEPS)))
-    return f"{WAYSIDE_PREFIX}{step:02d}:{first}{_ENDS}{second}"
-
-
-def wayside_spot(location_id: object) -> WaysideSpot | None:
-    """The spot a location id names, or ``None`` for any other place."""
-    text = str(location_id or "")
-    if not text.startswith(WAYSIDE_PREFIX):
-        return None
-    step, _, pair = text.removeprefix(WAYSIDE_PREFIX).partition(":")
-    first, sep, second = pair.partition(_ENDS)
-    if not (step.isdigit() and len(step) == 2 and sep and first and second and first < second):
-        return None
-    if not 1 <= int(step) < STEPS:
-        return None
-    return WaysideSpot(location_id=text, ends=(first, second), step=int(step))
-
-
-def is_wayside(location_id: object) -> bool:
-    return wayside_spot(location_id) is not None
 
 
 def joined(routes: Sequence[object], spot: WaysideSpot) -> bool:

@@ -4,8 +4,8 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-from app.apps.rpg.world.climate_profiles import resolve_climate_profile
-from app.apps.rpg.world.environment_calendar import derive_calendar_state
+from app.apps.rpg.rules.environment.climates import read_climate_profile
+from app.apps.rpg.rules.environment.calendar import derive_calendar_state
 
 INTENSITIES = ("trace", "light", "moderate", "heavy", "severe")
 MIN_FRONT_DURATION_MINUTES = 6 * 60
@@ -22,16 +22,16 @@ def generate_weather_event(
     recent_conditions: dict[str, Any] | None = None,
     sequence: int = 0,
     condition_override: str | None = None,
+    climates: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Generate a persistent weather event from climate, season, region, and seed."""
 
-    climate = resolve_climate_profile(climate_profile_id)
-    profile = climate["profile"]
+    profile_id, profile = read_climate_profile(climate_profile_id, climates)  # read only: never changed here
     calendar_state = derive_calendar_state(absolute_minutes, calendar)
     season_id = str(calendar_state["season_id"])
     weights = _adjusted_weights(profile, season_id, recent_conditions or {})
-    condition = _normalize_condition(condition_override) if condition_override else _weighted_condition(weights, environment_seed, region_id, climate["profile_id"], absolute_minutes, sequence)
-    roll = _stable_int("weather_front", environment_seed, region_id, climate["profile_id"], season_id, absolute_minutes, sequence, condition)
+    condition = _normalize_condition(condition_override) if condition_override else _weighted_condition(weights, environment_seed, region_id, profile_id, absolute_minutes, sequence)
+    roll = _stable_int("weather_front", environment_seed, region_id, profile_id, season_id, absolute_minutes, sequence, condition)
     intensity = INTENSITIES[(roll // 13) % len(INTENSITIES)]
     duration_span = MAX_FRONT_DURATION_MINUTES - MIN_FRONT_DURATION_MINUTES
     duration = MIN_FRONT_DURATION_MINUTES + (roll % (duration_span + 1))
@@ -44,7 +44,7 @@ def generate_weather_event(
         "remaining_minutes": max(MIN_FRONT_DURATION_MINUTES, duration),
         "started_at_minute": max(0, int(absolute_minutes)),
         "region_id": region_id,
-        "climate_profile_id": climate["profile_id"],
+        "climate_profile_id": profile_id,
         "season_id": season_id,
         "generation_sequence": sequence,
     }

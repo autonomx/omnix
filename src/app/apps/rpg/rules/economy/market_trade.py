@@ -37,6 +37,11 @@ def book_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.world_economy_of(simulation))
 
 
+def week(simulation: Mapping[str, Any]) -> int:
+    """The world's week in days (``figures.week``), as its economy keeps it."""
+    return F.week(economy_of(_d(_sections.world_model_of(simulation))))
+
+
 def model_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
 

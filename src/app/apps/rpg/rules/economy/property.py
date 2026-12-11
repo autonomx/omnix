@@ -191,7 +191,7 @@ def _rent(simulation: Mapping[str, Any], market: str, kind: str) -> Outcome:
         return Outcome(lines=[f"{NAMES[kind].capitalize()} here is {coins(rent, simulation)} a "
                               f"{'week' if kind == ROOM else 'month'}; you have {coins(purse(simulation), simulation)}."],
                        refused=True)
-    period = F.WEEK if kind == ROOM else F.MONTH_DAYS
+    period = market_trade.week(simulation) if kind == ROOM else F.MONTH_DAYS
     today = market_trade.today(simulation)
     key, row = _held(simulation, kind, market, tenure=RENT)
     holding_id = key or _free_id(simulation, f"holding:{kind}:{market}")
@@ -254,7 +254,7 @@ def business_profile(simulation: Mapping[str, Any], market: str, holding_id: str
     upkeep_week = max(1, F.share(price_of(simulation, STALL, market), F.UPKEEP_WEEK_K))
     return {"kind": "retail", "settlement": market, "owner": _book.HERO, "business": holding_id,
             "deals": sorted(set(deals)), "share": {}, "margin_k": margin_k, "working": 0,
-            "wage": day_wage(simulation, market), "upkeep_day": max(1, upkeep_week // F.WEEK)}
+            "wage": day_wage(simulation, market), "upkeep_day": max(1, upkeep_week // market_trade.week(simulation))}
 
 
 def closed_profile(simulation: Mapping[str, Any], row: Mapping[str, Any], *, owner: str = "") -> dict[str, Any] | None:
@@ -667,7 +667,7 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             record = _book.record(book, business)
             upkeep_left = _int(record.get("upkeep_owed")) - max(0, cash + pay - _int(record.get("wage_owed")))
             upkeep_day = _int(quotes.profile(market_trade.model_of(simulation), book, business).get("upkeep_day"))
-            if upkeep_left >= F.ARREARS_WEEKS * F.WEEK * max(1, upkeep_day):
+            if upkeep_left >= F.ARREARS_WEEKS * market_trade.week(simulation) * max(1, upkeep_day):
                 changes += _seize_business(simulation, key, row)
                 lines.append(f"The council takes {title(simulation, row)}, with its stock and takings: its upkeep is "
                              f"{F.ARREARS_WEEKS} weeks unpaid.")
@@ -678,7 +678,7 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
                                             counterparty=business))
                 lines.append(f"You put {coins(pay, simulation)} into {title(simulation, row)} for its hand and upkeep.")
             continue
-        weeks = (today - _int(row.get("upkeep_to"))) // F.WEEK
+        weeks = (today - _int(row.get("upkeep_to"))) // market_trade.week(simulation)
         if weeks <= 0:
             continue
         due = weeks * _int(row.get("upkeep")) + _int(row.get("arrears"))
@@ -691,7 +691,7 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
             changes.append(PurseChanged(delta_copper=-pay, reason=f"upkeep: {title(simulation, row)}",
                                         counterparty=payee))
         arrears = due - pay
-        record = {**row, "upkeep_to": _int(row.get("upkeep_to")) + weeks * F.WEEK, "arrears": arrears}
+        record = {**row, "upkeep_to": _int(row.get("upkeep_to")) + weeks * market_trade.week(simulation), "arrears": arrears}
         if arrears >= F.ARREARS_WEEKS * _int(row.get("upkeep")):
             record = {**record, "state": SEIZED, "seized_by": payee}  # (not a business: it pays its own upkeep)
             lines.append(f"The council takes {title(simulation, row)}: its upkeep is {F.ARREARS_WEEKS} weeks unpaid.")

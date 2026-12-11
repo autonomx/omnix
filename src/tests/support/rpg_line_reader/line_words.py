@@ -253,6 +253,7 @@ def read_choice(document: Mapping[str, Any], text: str) -> str:
 
 # -- what a line asks a person about, and the step it answers (rules/dialogue/plan.py's words, before EV-9) ------
 _NEWS = re.compile(r"\b(news|rumou?rs?|gossip|word going about|what is going on)\b")
+_WEATHER = re.compile(r"\b(weather|rain|snow|storm|the sky|sky)\b")
 _WORK = re.compile(r"\b(work|jobs?|tasks?|help|quests?|errands?|hire|bount(y|ies)|contracts?|need (of|from) me|"
                    r"anything i can do)\b")
 _WARES = re.compile(r"\b(sell|selling|sale|wares|buy|price|prices|cost|costs|goods|offer|stock|shop|merchandise|room|"
@@ -323,6 +324,10 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
         from app.apps.rpg.rules.routines import hero_location
 
         topics += [NEWS] if news_here(simulation, hero_location(simulation)) else []
+    if _WEATHER.search(text.casefold()):  # a local's word on the weather (weather-and-seasons.md, 2.8)
+        from app.apps.rpg.rules.dialogue.plan import WEATHER, speaker_topics
+
+        topics += [WEATHER] if WEATHER in dict(speaker_topics(simulation, speaker_id)) else []
     topics += _named_in(world, text, speaker_id)
     return tuple(dict.fromkeys(topic for topic in topics if topic))
 

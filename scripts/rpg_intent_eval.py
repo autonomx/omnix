@@ -325,7 +325,8 @@ class Worlds:
             # The reading the turn ran on: the grammar's, or the intent call's when the grammar left it to the model.
             self.ran.append({"mechanic": planned.mechanic, "family": reading.family, "target_ref": reading.target_id,
                              "reason": planned.reason,  # "storyteller_unavailable": the intent call failed
-                             "topics": list(reading.slots.topics)})
+                             "topics": list(reading.slots.topics),
+                             "forecast": bool(reading.slots.forecast)})  # reading the sky (weather-and-seasons.md, 2.8)
             return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
 
         setattr(run, "run_planned_turn", recorded)

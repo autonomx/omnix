@@ -120,6 +120,12 @@
     text-align: right;
   }
 
+  /* A condition that says what it does on hover (the weather). */
+  .rpg-here-conditions div[title] dd {
+    cursor: help;
+    text-decoration: underline dotted;
+  }
+
   .rpg-here-conditions .is-hazard dd {
     color: var(--fg-yellow-910);
   }
@@ -263,6 +269,12 @@
   .rpg-world-state-row strong {
     justify-self: end;
     text-align: right;
+  }
+
+  /* What the weather does to the hero, and why: under its row, across it. */
+  .rpg-world-state-hint {
+    color: var(--fg-slate-730);
+    grid-column: 1 / -1;
   }
 
   .rpg-relationship-row small:first-of-type {

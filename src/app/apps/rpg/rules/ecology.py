@@ -196,11 +196,41 @@ def region_of_place(simulation: Mapping[str, Any], location_id: str) -> str:
     return _s(_d(_locations(simulation).get(location_id)).get("region_id"))
 
 
-def lives_at(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str) -> bool:
-    """Whether a creature lives at a place (section 2): in its regions, if it names any; outdoors where its terrains
-    include the place's; in a site where its site kinds include the site's (a ruin site too where its terrains name
-    the ruins), or its terrains the ground around it. One whose habitats name nothing lives anywhere (in its
-    regions)."""
+ACTIVE_AT = ("day", "night")
+
+
+def active_of(definition: Mapping[str, Any]) -> tuple[frozenset[str], frozenset[str]]:
+    """A definition's ``active_seasons`` and ``active_at`` (day, night) (weather-and-seasons.md, 2.10); empty: always."""
+    from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
+
+    return (frozenset(_s(row) for row in _l(definition.get("active_seasons")) if _s(row) in SEASON_ORDER),
+            frozenset(_s(row) for row in _l(definition.get("active_at")) if _s(row) in ACTIVE_AT))
+
+
+def is_active(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str,
+              minute: int | None = None) -> bool:
+    """Whether a creature is out at a place at ``minute`` (the clock's when None): in one of its ``active_seasons``
+    and at its ``active_at`` hours (dusk counts as both day and night). An eligibility filter only (2.10): it moves
+    no creature. With neither named, always."""
+    seasons, hours = active_of(definition)
+    if not seasons and not hours:
+        return True
+    from app.apps.rpg.rules.weather import season_and_daylight
+
+    season, daylight = season_and_daylight(simulation, location_id, minute)
+    if seasons and season not in seasons:
+        return False
+    return not hours or daylight == "dusk" or daylight in hours
+
+
+def lives_at(simulation: Mapping[str, Any], definition: Mapping[str, Any], location_id: str, *,
+             anytime: bool = False) -> bool:
+    """Whether a creature lives at a place (section 2) and is out there now (2.10; ``anytime``: whatever the season
+    or hour): in its regions, if it names any; outdoors where its terrains include the place's; in a site where its
+    site kinds include the site's (a ruin site too where its terrains name the ruins), or its terrains the ground
+    around it. One whose habitats name nothing lives anywhere (in its regions)."""
+    if not anytime and not is_active(simulation, definition, location_id):
+        return False
     regions = regions_of(definition)
     if regions and region_of_place(simulation, location_id) not in regions:
         return False
@@ -216,7 +246,7 @@ def lives_at(simulation: Mapping[str, Any], definition: Mapping[str, Any], locat
 def lives_in_region(simulation: Mapping[str, Any], definition: Mapping[str, Any], region_id: str) -> bool:
     """Whether a creature lives somewhere in a region: at one of its places (hidden ones too, and the rooms of its
     sites)."""
-    return any(_s(_d(row).get("region_id")) == region_id and lives_at(simulation, definition, place_id)
+    return any(_s(_d(row).get("region_id")) == region_id and lives_at(simulation, definition, place_id, anytime=True)
                for place_id, row in sorted(_locations(simulation).items()))
 
 

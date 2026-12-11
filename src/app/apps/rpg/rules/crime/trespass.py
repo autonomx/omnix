@@ -147,7 +147,8 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
     rolls: tuple[dict[str, Any], ...] = ()
     band, manner = "", "open"
     if entering == "sneak":
-        rolled = check(simulation, "sneak", "", turn_key=turn_key, difficulty=S.difficulty(simulation, who, pocket=False))
+        rolled = check(simulation, "sneak", "", turn_key=turn_key, difficulty=S.difficulty(
+            simulation, who, pocket=False, covered=False))  # the sneak check counts the cover itself
         band, rolls = rolled.band, tuple(rolled.rolls)
         changes += [change for change in rolled.changes if not isinstance(change, RegardChanged)]
         lines += [*rolled.lines[:1], *rolled.lines[2:]]  # the roll and what it earned; this rule says what it came to

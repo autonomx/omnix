@@ -104,10 +104,11 @@ export function RpgWorldPanel({ here, npcRelationships, onSelectCommand, partyMe
       {activeTab === 'conditions' ? (
         <div aria-labelledby="rpg-world-conditions-tab" className="rpg-world-state" id="rpg-world-conditions-panel" role="tabpanel">
           {worldStateRows.length ? worldStateRows.map((row) => (
-            <div className="rpg-world-state-row" key={row.label}>
+            <div className="rpg-world-state-row" key={row.label} title={row.hint}>
               <span aria-hidden="true">{row.icon}</span>
               <span>{row.label}</span>
               <strong>{row.value}</strong>
+              {row.hint ? <small className="rpg-world-state-hint">{row.hint}</small> : null}
             </div>
           )) : <p className="rpg-empty-state">Nothing is known of the conditions here yet.</p>}
         </div>

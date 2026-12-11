@@ -1,7 +1,8 @@
 """Step 6: the world moves on for the time the turn took (roadmap §4.1, §4.5), as changes.
 
-The one clock, the simulation's environment, advances by the turn's minutes (its weather with it); the world's
-people go where their day takes them at the new hour, and who is present where the hero stands follows; on each day
+The one clock, the simulation's environment, advances by the turn's minutes (the regions' skies checkpointed
+there, weather-and-seasons.md 2.2); the world's people go where their day takes them at the new hour, and who is
+present where the hero stands follows; on each day
 the clock crosses, people take the beats of their goals (``rules/routines.py``, EV-4); and the world's causal runtime
 ticks (its pressures and the subsystems they push on). The hero's needs are the turn's body step's
 (``session/turn/body.py``, needs.md), not the world's.
@@ -19,7 +20,7 @@ from app.apps.rpg.foundation.state.changes import (
     WhereaboutsChanged,
     WorldTicked,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import routines, weather
 from app.apps.rpg.rules.arc.clock import arc_day
 from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
@@ -36,7 +37,7 @@ def _environment(document: Mapping[str, Any]) -> dict[str, Any]:
     """The clock: the simulation's environment, or the play screen's copy a campaign started with."""
     simulation = _d(_sections.simulation_state_of(document))
     return dict(_d(simulation.get("environment")) or _d(_d(_d(document.get("state")).get("world")).get("environment"))
-                or {"absolute_minutes": DEFAULT_START_MINUTE, "active_events": []})
+                or {"absolute_minutes": DEFAULT_START_MINUTE})
 
 
 def clock_minute(document: Mapping[str, Any]) -> int:
@@ -106,7 +107,10 @@ def world_tick(
     sections: dict[str, Any] = {}
     seen: list[str] = []
     if minutes > 0:
-        sections["environment"] = advance_environment_time(_environment(document), elapsed_minutes=minutes)
+        # the regions' skies are checkpointed at the new minute: every stored one and the hero's (Q-298)
+        kept = weather.regions_to_keep(_d(_sections.simulation_state_of(document)))
+        sections["environment"] = advance_environment_time(_environment(document), elapsed_minutes=minutes,
+                                                           regions=kept)
         people, seen = _people(document, sections["environment"])
         changes.extend(people)
     before = clock_minute(document)

@@ -650,7 +650,7 @@ def _build_new_game_session(request: RpgNewGameRequest) -> dict[str, Any]:
         "setup_payload": setup_payload,
         "simulation_state": _simulation_state_stub(seed, hardcore=request.permadeath, settings=preset(
             difficulty=request.difficulty, economy=request.economy_pressure, lethality=request.combat_lethality,
-            world_activity=request.world_activity)),
+            world_activity=request.world_activity, new_game=True)),
         "runtime_state": {"active_job_id": None, "last_error": None, "created_from": "new_game"},
     }
 

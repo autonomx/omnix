@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.economy.pricing import staple_price
 from app.apps.rpg.rules.survival import FORAGED_FOOD, LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
 
+TENT = "item:tent"
 STALL_PREFIX = "stall:"
 STALL_NAME = "Provisions stall"
 STAPLES_KIND = "staples"  # the stall's service kind: sold by the count, never bought back
@@ -29,6 +30,9 @@ STAPLES: dict[str, dict[str, Any]] = {
     "snack": {"label": "Snack", "service_kind": STAPLES_KIND, "item_id": "item:snack", "category": "food",
               "kcal": SIZES_KCAL["snack"], "quality": "plain"},
     "waterskin": {"label": "Waterskin", "service_kind": STAPLES_KIND, "item_id": WATERSKIN, "category": "gear"},
+    # A tent pitched at camp keeps the wet out (weather-and-seasons.md, 2.3, Q-272: ``shelter``).
+    "tent": {"label": "Tent", "service_kind": STAPLES_KIND, "item_id": TENT, "category": "gear",
+             "protects": ["shelter"]},
 }
 
 
@@ -39,7 +43,8 @@ def staple_definitions() -> dict[str, dict[str, Any]]:
     for staple in STAPLES.values():
         if staple.get("item_id"):
             rows[staple["item_id"]] = {"name": staple["label"], "type": staple["category"], "origin": "staple",
-                                       **{name: staple[name] for name in ("kcal", "quality") if name in staple}}
+                                       **{name: staple[name] for name in ("kcal", "quality", "protects")
+                                          if name in staple}}
     rows[WATERSKIN] = {**rows[WATERSKIN], "kind": "drink", "refillable": True}
     rows[FORAGED_FOOD["item_id"]] = {"name": FORAGED_FOOD["name"], "type": FORAGED_FOOD["category"],
                                      "origin": "staple", "kcal": SIZES_KCAL["meal"], "quality": "plain"}
@@ -102,5 +107,5 @@ def with_stalls(world_model: Mapping[str, Any]) -> dict[str, Any]:
     return model
 
 
-__all__ = ["STALL_NAME", "STALL_PREFIX", "STAPLES", "STAPLES_KIND", "is_stall", "settlements", "stall_offers",
+__all__ = ["STALL_NAME", "STALL_PREFIX", "STAPLES", "STAPLES_KIND", "TENT", "is_stall", "settlements", "stall_offers",
            "with_stalls"]

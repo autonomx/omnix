@@ -25,7 +25,7 @@ from app.apps.rpg.narration.presentation.speaker_cards import (
 from app.apps.rpg.session.player_activity_runtime import (
     _build_transaction_menus_for_state as _build_transaction_menus_for_state,
 )
-from app.apps.rpg.narration.presentation.runtime_bridge_n1222 import (
+from app.apps.rpg.narration.presentation.runtime_bridge import (
     build_runtime_presentation_payload as build_runtime_presentation_payload,
 )
 from typing import (

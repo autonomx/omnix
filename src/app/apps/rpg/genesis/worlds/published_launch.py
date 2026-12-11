@@ -132,6 +132,17 @@ def _resources_from_kit(resources: Mapping[str, Any], kit: Mapping[str, Any]) ->
     return result
 
 
+def opening_climate(world_model: Mapping[str, Any], canon: Mapping[str, Any], region: str) -> str:
+    """The opening region's climate, as every other region takes its own (weather-and-seasons.md, 2.2 and 2.7): the
+    world's word for it, its places' (``controlled`` when every one is), its land's, else the engine's own."""
+    from app.apps.rpg.rules.environment.climates import world_climates
+    from app.apps.rpg.rules.weather import climate_of
+
+    return climate_of({"world_model": dict(world_model), "environment": {
+        "climates": dict(world_climates(canon.get("climates"))),
+        "region_climates": _record(canon.get("region_climates"))}}, region)
+
+
 def _opening_environment(
     session: Mapping[str, Any],
     *,
@@ -139,35 +150,42 @@ def _opening_environment(
     location: Mapping[str, Any],
     location_name: str,
     epoch: str,
+    region_climate: str = "",
+    canon: Mapping[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """A live environment (weather, calendar, light) for the opening's own place and region."""
+    """A live environment (weather, calendar, light) for the opening's own place and region; the world's ``canon``
+    gives its own calendar, climates and regions' climates (weather-and-seasons.md, 2.7), checked on import."""
+    from app.apps.rpg.rules.environment.calendar import world_calendar
+    from app.apps.rpg.rules.environment.climates import world_climates
     from app.apps.rpg.world.environment import DEFAULT_REGION_ID, build_initial_environment_seed_state
 
     state = _record(session.get("state"))
     metadata = _record(state.get("metadata"))
     region_id = str(location.get("region_id") or DEFAULT_REGION_ID)
     authored = _record(location.get("environment"))
+    # The opening's region always names the sky (weather-and-seasons.md, 2.2), authored environment or not.
     place_environment = {
         "region_id": region_id,
-        "climate_profile_id": str(authored.get("climate_profile_id") or ""),
+        "climate_profile_id": region_climate or str(authored.get("climate_profile_id") or ""),
         "scene": {"exposure": authored.get("exposure"), "shelter": authored.get("shelter"),
                   "light_override": authored.get("light")},
-    } if authored else None
+    } if authored else {"region_id": region_id, "climate_profile_id": region_climate}
     seeded = build_initial_environment_seed_state(
         campaign_seed=int(metadata.get("seed") or 0),
         campaign_contract={"location_id": location_id},
         location_id=location_id,
         location={"time_label": epoch, "location": location_name, "weather": str(authored.get("weather") or "clear")},
         place_environment=place_environment,
+        world_calendar=world_calendar(_record(canon).get("calendar")),
+        climates=dict(world_climates(_record(canon).get("climates"))),
+        region_climates={str(region): str(climate)
+                         for region, climate in sorted(_record(_record(canon).get("region_climates")).items())},
     )
     environment = {
         **seeded["environment"],
         "region_id": region_id,
         "region_name": str(location.get("region_name") or ""),
     }
-    for event in environment.get("active_events") or ():
-        if isinstance(event, dict):
-            event["region_id"] = region_id
     context = {
         **seeded["scene_environment_context"],
         "region_id": region_id,
@@ -366,8 +384,11 @@ def _apply_published_opening_state(
         "detail": description,
         "kind": "published_opening",
     }
+    canon = _record(getattr(revision, "canon", None))
+    region_climate = opening_climate(world_model, canon, str(location.get("region_id") or ""))
     environment, scene_context = _opening_environment(
-        session, location_id=location_id, location=location, location_name=location_name, epoch=epoch
+        session, location_id=location_id, location=location, location_name=location_name, epoch=epoch,
+        region_climate=region_climate, canon=canon,
     )
     state.update(
         {
@@ -524,8 +545,9 @@ def _apply_published_opening_state(
     from app.apps.rpg.foundation.state.sections import copper_in
     from app.apps.rpg.rules.economy.markets import founded
 
+    # The simulation has no clock of its own yet; its economy is founded on the opening's (the world's own year).
     simulation["world_model"], simulation["world_economy"] = founded(
-        _record(simulation.get("world_model")), simulation, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
+        _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
         purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
     session["simulation_state"] = simulation
 

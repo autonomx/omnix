@@ -126,14 +126,15 @@ def forced_sleep(document: dict[str, Any], *, now: int, turn_key: str, stop_at: 
     if (survival.going_without(simulation) <= 0 or survival.body_of(simulation)["fatigue"] < survival.SURVIVAL_MAX
             or in_fight(document)):
         return BodyStep()
-    rested = night(simulation, kind="camp")
+    rested = night(simulation, kind="camp", minute=now)
     document, _ = reduce(document, rested.changes)
     lived = survival.elapse(_d(_sections.simulation_state_of(document)), now=now, minutes=NIGHT_MINUTES,
                             activity="asleep", turn_key=turn_key, segment="collapsed", stop_at=stop_at)
     if lived.stopped:
         if not lived.minutes:
             return BodyStep()
-        rested = night(simulation, kind="camp", share_of_night=max(1, lived.minutes * 100 // NIGHT_MINUTES))
+        rested = night(simulation, kind="camp", share_of_night=max(1, lived.minutes * 100 // NIGHT_MINUTES),
+                       minute=now)
         return BodyStep([*rested.changes, *lived.changes], ["You can go no further and sleep where you stand, "
                                                              "until thirst or hunger wakes you."], minutes=lived.minutes)
     said = ["You can go no further and sleep where you stand."]
