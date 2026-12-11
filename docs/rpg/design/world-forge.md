@@ -26,6 +26,32 @@ Started 2026-12-11 from the only world a real model forged, Cyberpunk 2099 (live
    known id in prose as its name (`generation_prose_references`), never in a structured field; the cast's registry
    call refuses two people sharing a name word, and recovery asks the model to rename.
 
+## A world forged on Claude Haiku (2026-12-11, scratch database)
+
+A quick-depth Cyberpunk 2099 run on Haiku 5.5 at low effort, with steps 1 to 3 in place: 15 topics in about 60 calls,
+3.04M prompt tokens (mostly cache reads) and 0.53M written. What it found, and what is fixed (`e67fdb2c10`, `38b891b247`,
+`24d6a2e27f`):
+
+- **Topics' own checks failed them for nothing.** 85 "contradictions" were a dossier's related-entity ids read as
+  prose; a batch of one entity could not name the others of its topic, so required links (connected places) came back
+  empty. Both fixed: the contradiction check reads a dossier's prose only; a batch sees its topic's registry.
+- **A topic held back by a review stayed held back.** Four topics were blocked while a topic they read waited for
+  review; accepting it does not unblock them in that run, and the wizard's single "accept everything" call failed on
+  them (a blocked topic has no candidate). The wizard now accepts the reviewed topics and retries only the blocked ones
+  (what is accepted carries over): 4 topics, 7.9 minutes.
+- **A retried run could not publish.** The topics it carried over were accepted in the run before it, so it did not
+  know their decisions, and every dependant was a hash mismatch. The retry records them (`inherited_review_decisions`).
+- **Batches numbered their rows from 001 each**, so a topic of several entities had duplicate fact, rule and thread
+  ids (July's duplicate thread id was this, not old data). They are numbered across the topic now.
+- **Then publication's 26 audits: about 20 fail** (Q-308). Most are `component_invalid` on structured "signatures"
+  (an actor's incentives, a network's constraints, a route's, a market's, ordinary life, information, local narrative,
+  economic scale, resource dependencies, countervailing powers): each wants a closed vocabulary (`primary_motive` one of
+  security, status, belonging...) that the topic's contract lists by component but never by value, so the model writes
+  a sentence. No game system and no design note outside World Forge reads these fields. The rest are spatial
+  connectivity, starter-bubble plans, a few unresolved named claims, and people, groups and places without the profile
+  dossier's fields (appearance, personality, backstory, speech style, goals, motives, secrets), which the people system
+  does read. No model-forged world has published; the deterministic test generator writes all of these by construction.
+
 ## Step 4: a forged world plays every system
 
 A world the library makes is lore: setting, places, groups, people, threats, quests, openings. Launch infers how it
@@ -34,6 +60,10 @@ systems built since (party, enemies, gear, economy, people's profiles and marks,
 crime, weather and appearance) read fields a forged world never writes, so it plays them thinly or not at all.
 
 ### 4a. What a world lacks, said per system
+
+Built (`38b891b247`): `world_readiness.py`, one row per system with written and total counts where it is a list; the
+play-sections view carries it and the editor's How It Plays page shows it. Item descriptions are not a row: they are
+written the first time a player looks. The wizard's preview (4b) is still to come.
 
 A readiness report over a world's published revision, one row per system: **written** (the author or World Forge
 wrote it), **inferred** (launch derives it from the lore, as the play sections already say), or **missing** (the
@@ -49,6 +79,12 @@ Generation writes a main story from the world's pressures and quests, in the sha
 page (`author_main_story.py`), as a model proposal checked by code. The wizard shows the world before launch: its
 summary, people, openings, main story and the 4a report; the player accepts it or edits the main story. Today
 submitting the wizard approves everything and every candidate is accepted unseen.
+
+Built (`24d6a2e27f`): `main_story_drafting.py`, a wizard step after the tree. The model sees the world's overview and
+what a story may name (forces, quests, facts; public text only), `checked_main_story` decides, refusals go back with
+their reason (two repairs), and `author_main_story.save_main_story` keeps it, so the author edits it on the Stories
+page. Tried once; a world none fits launches without one. The preview, where the player accepts or edits it, is not
+built.
 
 ### 4c. The wizard fills what the systems read
 
@@ -71,7 +107,8 @@ scenarios that today run only on the bundled worlds, so a system that works only
 
 | Q | Question | Recommendation |
 |---|----------|----------------|
-| Q-299 | Entity batch size (one call per entity today): raise the default for Claude routes? | 3 on Claude routes, 1 on local models; measure dossier quality on one run first. |
-| Q-300 | Two family members sharing a surname: the cast's registry refuses any shared name word. | Keep refusing in generated casts; an author can name a family by hand. |
-| Q-301 | Should 4c wait for crime, weather and appearance to merge? | Build 4a, 4b and the play-section draft now; each branch's fields when it merges. |
-| Q-302 | The July Cyberpunk 2099 world on live: regenerate it under today's schema, or archive it? | Regenerate its people, groups and places when 4b lands; it is the owner's world. |
+| Q-304 | Entity batch size (one call per entity today): raise the default for Claude routes? | 3 on Claude routes, 1 on local models; measure dossier quality on one run first. |
+| Q-305 | Two family members sharing a surname: the cast's registry refuses any shared name word. | Keep refusing in generated casts; an author can name a family by hand. |
+| Q-306 | Should 4c wait for crime, weather and appearance to merge? | Build 4a, 4b and the play-section draft now; each branch's fields when it merges. |
+| Q-307 | The July Cyberpunk 2099 world on live: regenerate it under today's schema, or archive it? | Regenerate its people, groups and places when 4b lands; it is the owner's world. |
+| Q-308 | About 20 of publication's 26 audits fail every model-forged world, most on signature vocabularies no game system reads. Teach the model every vocabulary, or stop those audits blocking publication? | Report the signature audits without blocking (keep duplicates, references, spatial, starter, named claims and the profile dossier blocking), and give the actor, group and place contracts the profile dossier's fields, which the people system reads. Teaching a dozen vocabularies costs prompt tokens on every call for fields nothing plays. |
