@@ -70,6 +70,44 @@ A quick-depth Cyberpunk 2099 run on Haiku 5.5 at low effort, with steps 1 to 3 i
   answers for the first of their groups.
 - A places topic written one place at a time comes back in pieces; its connections are completed as launch joins a
   world that names no roads: places of a region first, then across, to the depth's floor (`place_connections.py`).
+- What the first forged world (Haiku 5.5, low effort, quick depth, classic fantasy) still met at publication, each
+  fixed where it starts:
+  - Named claims: a name ends with its sentence ("after the Sundering. She ..."), and a short form names the one
+    entity whose name begins with it and "of" ("the Silent Winter" for "the Silent Winter of the Sealed Holds").
+  - A structured fact compiled before its entity took its manifest id kept the provider's id, so publication found
+    no fact for the field. Normalisation renames such facts, and every mention of them, after their entity
+    (`generation_manifest_binding.realigned_structured_fact_ids`).
+  - The presentation dropped an entity's `manifest_slot_id`, so no entity was manifest-owned. It is kept.
+  - An origin event without a matching formation causal link is a warning: the origin field is the claim, and no
+    system reads causal links.
+  - A topic written one entity at a time has no lore page. It gets one, titled as the topic, gathered from its
+    entities' short summaries and as hidden as they are (`topic_overview_document.py`).
+  - A structurally recovered candidate asks for review; publication revalidates it in full, so once reviewed its
+    finding may be waived. A minimum-viability stand-in stays an error.
+- And in the wizard's later steps and at launch:
+  - The tree's answer declared only its paths, skills, abilities and pools. A structured provider lets the model
+    write what the schema declares, so the power source, augments, who installs them and who retrains a hero never
+    came back, and no forged tree passed its checker. They are declared (`progression_authoring.TreeAnswer`). The
+    checker also reads a role written as one string ("Oath-Warden") as its words.
+  - A forged world keeps its quests as lore entities; launch read quests only from an authored `quests` section, so
+    none was offered and the main story's prologue quests never entered the log. Launch reads them as it reads
+    items (`lore_rows`), with the objective and rewards World Forge writes.
+  - The opening's outskirts and frontier named no region, so no creature, which keeps to its regions, lived there.
+    A part of a place out of doors lies in its place's region unless it names its own; an interior keeps none, as
+    before (in a city region it would read as the city's ground, where nothing lives).
+  - World Forge's place blueprints are plans, drawn when the hero first goes there. Publication launched with them,
+    but a bundle's import certifies the release again and refused them as undrawn maps. A blueprint no release
+    binds is marked not required before launch (`map_blueprint_publication`).
+  - An opening prepared again after the world was published again reused the promotion from the older
+    publication. A promotion older than the world's latest publication is no longer reused.
+- The playthrough suite plays a forged world (`src/tests/rpg/playthrough/test_forged_world.py`): the quick-depth
+  fantasy above, recorded by `record_forged_world.py`. It opens on its main story with its quests in the log, its
+  items play as their kinds, its creatures are fought around the opening in their region's danger band, the hero
+  grows on its own tree, and no one's secret is shown.
+- Still to do: a forged world's pressures stay lore, so its roads are not dangerous and nothing escalates on its
+  own (launch plays authored pressures only); people's profiles and quests' steps are written in play. Quick depth
+  gives 6 creatures, 4 items, 4 people and 3 quests; the wizard's default, standard depth, asks for 14, 11, 10
+  and 8, and has not been run on a model yet.
 
 ## Step 4: a forged world plays every system
 

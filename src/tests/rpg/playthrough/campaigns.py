@@ -1,7 +1,8 @@
 """Campaigns to play through, and a client that plays them through the production routes (RQ-0.2, RQ-0.3).
 
 Each launcher starts a campaign the way the app does: Aurelia and Vesper-9 are imported from their bundles,
-adopted and launched from an opening; the starter town is a classic new game. ``Playthrough`` plays turns
+adopted and launched from an opening; the starter town is a classic new game; a forged world is one World Forge made
+on a real model and published, recorded as its bundle (docs/rpg/design/world-forge.md, 4e). ``Playthrough`` plays turns
 through ``POST /api/rpg/sessions/{id}/turn`` and the other state-changing routes, and reads state back
 from the play screen's session route and from the stored campaign.
 """
@@ -48,10 +49,15 @@ WILD = {"aurelia": ("go to Starfall Village", "go to Skybridge Pass"), "starter"
 BUNDLES = Path(__file__).resolve().parents[4] / "resources/examples/rpg/world-bundles"
 AURELIA = BUNDLES / "aurelia-echoes-beyond-the-gate"
 VESPER = BUNDLES / "vesper-9-city-of-borrowed-minds"
+# A world World Forge made on Claude Haiku 5.5 and published, kept as its exported bundle (world-forge.md, Q-308): its
+# latest revision, release, maps and prepared opening; its drafts, history and generation provenance left out.
+FORGED = Path(__file__).resolve().parent / "forged-world.omnix-world.zip"
 
 
 @lru_cache(maxsize=None)
 def bundle_bytes(source_dir: Path) -> bytes:
+    if source_dir.is_file():  # a recorded bundle, as it was exported
+        return source_dir.read_bytes()
     spec = importlib.util.spec_from_file_location(f"materialize_{source_dir.name.replace('-', '_')}", source_dir / "materialize.py")
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
@@ -119,6 +125,13 @@ def launch_vesper(tmp_path, monkeypatch, *, opening: str = "", new_game: dict[st
     assert scenario_ids, prepared
     match = next((scenario_id for scenario_id in scenario_ids if opening and opening in scenario_id), scenario_ids[0])
     return _launch_scenario(world_id, match, {"name": "Wren", "pronouns": "they/them"}, new_game=new_game), world_id
+
+
+def launch_forged(tmp_path, monkeypatch, *, opening: str = "") -> tuple[str, str]:
+    """The forged world from its recorded bundle, as World Forge published it with its openings prepared, launched
+    from the first (or the one whose id holds ``opening``): (session, world)."""
+    world_id = _import_and_adopt(FORGED, tmp_path, monkeypatch, name="forged-play")
+    return _launch_scenario(world_id, opening, {"name": "Wren", "pronouns": "they/them"}), world_id
 
 
 def new_starter_game(seed: int = 7, opening_hook: str = "", starting_location: str = "") -> str:

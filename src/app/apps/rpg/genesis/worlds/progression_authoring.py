@@ -18,7 +18,7 @@ from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.apps.rpg.rules.player import tree as _tree
 from app.apps.rpg.rules.player.growth import TREE_KEY, generic_tree
@@ -53,15 +53,48 @@ class TreeWorldNotFound(LookupError):
         super().__init__("world_not_found")
 
 
+def _word_list(value: Any) -> Any:
+    return [value] if isinstance(value, str) else value
+
+
+class TreeAugment(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    augment_id: str = ""
+    name: str = ""
+    description: str = ""
+    value: Any = 0  # copper; the checker reads the number
+
+
+class TreeAugmentRules(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    item_kind: str = ""
+    installer: list[str] = Field(default_factory=list)
+
+    _installer = field_validator("installer", mode="before")(_word_list)
+
+
+class TreeRespec(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    service: list[str] = Field(default_factory=list)
+
+    _service = field_validator("service", mode="before")(_word_list)
+
+
 class TreeAnswer(BaseModel):
-    """The model's tree, kept loose: the checker decides what is valid."""
+    """The model's tree, kept loose: the checker decides what is valid. Every part the prompt asks for is declared:
+    the answer's schema is what a structured provider lets the model write, and an undeclared part (the power source,
+    augments, who installs them, who retrains a hero) never came back, so no forged tree passed the checker."""
 
     model_config = ConfigDict(extra="allow")
     tree_id: str = ""
+    power_source: str = ""
     pools: dict[str, Any] = Field(default_factory=dict)
     paths: list[dict[str, Any]] = Field(default_factory=list)
     skills: list[dict[str, Any]] = Field(default_factory=list)
     abilities: list[dict[str, Any]] = Field(default_factory=list)
+    augments: list[TreeAugment] = Field(default_factory=list)
+    augment_rules: TreeAugmentRules = Field(default_factory=TreeAugmentRules)
+    respec: TreeRespec = Field(default_factory=TreeRespec)
 
 
 Drafter = Callable[[list[dict[str, str]]], Mapping[str, Any]]  # the conversation so far -> the model's tree

@@ -140,9 +140,13 @@ def test_formation_links_must_match_entity_origins_in_both_directions() -> None:
         ),
     )
 
-    codes = {finding.code for finding in audit_causal_canon(topics)}
+    findings = audit_causal_canon(topics)
+    codes = {finding.code for finding in findings}
     assert "causal_link_conflicts_with_entity_origin" in codes
     assert "formation_event_without_causal_link" in codes
+    # Reported, not blocking (Q-308): the origin field is itself the formation claim.
+    assert {finding.severity for finding in findings if finding.code == "formation_event_without_causal_link"} == {
+        "warning"}
 
 
 def test_legacy_status_must_match_effect_persistence() -> None:

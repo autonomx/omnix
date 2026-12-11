@@ -10,7 +10,9 @@ from app.apps.rpg.genesis.forge import world_forge_presentation
 from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_profile_generation import _cyberpunk_profile
 from app.apps.rpg.genesis.forge.world_forge_profile_graph import build_profile_topic_graph
-from app.apps.rpg.genesis.worlds import generation_compilation
+from app.apps.rpg.genesis.worlds import generation_compilation, generation_named_claims
+from app.apps.rpg.genesis.worlds.generation_finding_policy import finding_severity
+from app.apps.rpg.genesis.worlds.generation_manifest_binding import realigned_structured_fact_ids
 from app.apps.rpg.genesis.worlds.generation_manifest_references import manifest_reference_issues
 from app.apps.rpg.genesis.worlds.generation_profile_dossiers import profile_dossier_issues
 from app.apps.rpg.genesis.worlds.generation_spatial_reachability import (
@@ -20,6 +22,7 @@ from app.apps.rpg.genesis.worlds.generation_spatial_reachability import (
 )
 from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
 from app.apps.rpg.genesis.worlds.place_connections import completed_connections
+from app.apps.rpg.genesis.worlds.topic_overview_document import overview_document
 
 
 def test_every_advisory_audit_is_a_registered_audit() -> None:
@@ -163,3 +166,121 @@ def test_a_forged_item_plays_as_its_kind_and_a_person_answers_for_their_first_gr
     assert items["e:1"]["kind"] == "pistol" and items["e:1"]["rarity"] == "uncommon"
     assert "kind" not in items["e:2"]
     assert lore_rows(canon, "characters")[0]["group_id"] == "g:1"
+
+
+def _claims(text: str, aliases: dict[str, set[str]]) -> dict[str, str]:
+    found = generation_named_claims._extract_claims(
+        text, subject_id="a:1", path="history", source_section="history", assertion_mode="objective", aliases=aliases)
+    return {claim.mentioned_name: claim.resolution for claim in found}
+
+
+def test_a_name_ends_with_its_sentence_and_a_short_form_names_its_one_entity() -> None:
+    aliases = {"sundering of oathstone": {"h:1"}, "silent winter of sealed holds": {"h:2"},
+               "silent winter of the north": {"h:3"}}
+    assert _claims("She came south after the Sundering. She never went back.", aliases) == {"Sundering": "resolved"}
+    # Two events begin "Silent Winter of ...": the short form names neither.
+    assert _claims("They met during the Silent Winter, and parted.", aliases) == {"Silent Winter": "unresolved"}
+
+
+def test_a_fact_named_for_the_provider_id_takes_its_entity_s_id_everywhere() -> None:
+    topic = {"topic_id": "regions",
+             "entities": [{"id": "ent:regions:001", "presentation_source_fact_ids": ["fact:ent_region_001:name"]}],
+             "facts": [{"id": "fact:ent_region_001:name", "subject": "ent:regions:001", "field_id": "name",
+                        "object": "The Reach"},
+                       {"id": "fact:ent_regions_001:climate", "subject": "ent:regions:001", "field_id": "climate"}],
+             "knowledge_rules": [{"id": "kr:regions:001", "evidence_id": "fact:ent_region_001:name"}]}
+    realigned, renames = realigned_structured_fact_ids(topic)
+    assert renames == {"fact:ent_region_001:name": "fact:ent_regions_001:name"}
+    assert realigned["facts"][0]["id"] == "fact:ent_regions_001:name"
+    assert realigned["facts"][0]["object"] == "The Reach"
+    assert realigned["entities"][0]["presentation_source_fact_ids"] == ["fact:ent_regions_001:name"]
+    assert realigned["knowledge_rules"][0]["evidence_id"] == "fact:ent_regions_001:name"
+    assert realigned_structured_fact_ids(realigned) == (realigned, {})
+
+
+def test_a_presented_entity_keeps_its_manifest_slot() -> None:
+    entity = world_forge_presentation._canonical_entity(
+        _node("places"), {"id": "ent:places:001", "manifest_slot_id": "slot:places:001"}, ())
+    assert entity["manifest_slot_id"] == "slot:places:001"
+
+
+def test_a_topic_without_a_page_gets_one_from_its_entities_summaries_as_hidden_as_they_are() -> None:
+    entities = [{"id": "t:1", "visibility": "game_master_canon", "short_summary": "A wolf that hunts in the fog.",
+                 "secrets": ["It was once a man."]},
+                {"id": "t:2", "visibility": "game_master_canon", "short_summary": "  Barrow  wights. "},
+                {"id": "t:3", "visibility": "game_master_canon"}]
+    page = overview_document("threats", "Threats and Creatures", entities)
+    assert page is not None
+    assert page["document_id"] == "doc:threats:overview"
+    assert page["title"] == "Threats and Creatures"
+    assert page["full_text"] == "A wolf that hunts in the fog.\n\nBarrow wights."
+    assert page["entities"] == ["t:1", "t:2"]
+    assert page["visibility"] == "game_master_canon"
+    assert "once a man" not in str(page)
+    mixed = overview_document("x", "", [{"id": "a", "visibility": "public", "short_summary": "A."},
+                                         {"id": "b", "visibility": "learned", "short_summary": "B."}])
+    assert mixed is not None and mixed["visibility"] == "game_master_canon" and mixed["title"] == "X"
+    assert overview_document("x", "X", [{"id": "a"}]) is None
+
+
+def test_a_reviewed_structural_recovery_may_be_waived_but_a_stand_in_may_not() -> None:
+    assert finding_severity({"code": "structured_recovery_same_model_extraction"}) == "warning"
+    assert finding_severity({"code": "minimum_viability_review"}) == "error"
+
+
+def _revision(number: int, starter: dict[str, Any] | None = None) -> dict[str, Any]:
+    provenance = {"source": "durable_world_generation", **({"starter_bubble": starter} if starter else {})}
+    return {"revision": number, "content_hash": f"sha256:{number}", "document": {"provenance": provenance}}
+
+
+def test_an_opening_is_promoted_again_from_a_world_published_since(monkeypatch: pytest.MonkeyPatch) -> None:
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from app.apps.rpg.genesis.worlds import launch_repair_service
+
+    promoted = {"starting_location_id": "place:1", "source_world_revision": 2}
+    revisions = [_revision(1), _revision(2), _revision(3, promoted)]
+    release = {"world_revision": 3, "release": 1, "release_hash": "h", "document": {
+        "certification": {"launch_ready": True}}}
+
+    @contextmanager
+    def work(_database: Any = None) -> Any:
+        yield SimpleNamespace(rollback=lambda: None, world_library=SimpleNamespace(
+            list_world_revisions=lambda _context, _world: revisions,
+            list_world_releases=lambda _context, _world: [release]))
+
+    monkeypatch.setattr(launch_repair_service, "unit_of_work", work)
+    monkeypatch.setattr(launch_repair_service, "current_tenant", lambda: None)
+
+    def found() -> dict[str, Any] | None:
+        return launch_repair_service._existing_ready_promotion(
+            "world:1", starting_location_id="place:1", play_sections="", database=None)
+
+    assert found() is not None and found()["world_revision"] == 3
+    revisions.append(_revision(4))  # the world generated and published again
+    assert found() is None
+
+
+def test_a_forged_quest_says_what_it_asks_and_gives() -> None:
+    canon = {"entities": [{"id": "q:1", "kind": "quest", "name": "The Tally", "location_ids": ["p:1"],
+                           "objectives": {"primary": "Reconcile the notches.", "secondary": ["Find the buyer."]},
+                           "rewards": {"standing": "A seat at the reading.", "silver": "A share of the purse."}},
+                          {"id": "q:2", "kind": "quest", "name": "The Cairn", "objectives": ["Read the gate-log."],
+                           "rewards": ["A sealed pass."]}]}
+    first, second = lore_rows(canon, "quests")
+    assert (first["objective"], first["rewards"]) == ("Reconcile the notches.",
+                                                      ["A seat at the reading.", "A share of the purse."])
+    assert (second["objective"], second["rewards"]) == ("Read the gate-log.", ["A sealed pass."])
+
+
+def test_a_part_of_a_place_out_of_doors_lies_in_its_place_s_region() -> None:
+    from app.apps.rpg.genesis.worlds.published_world_setup import published_locations
+
+    canon = {"entities": [{"id": "r:1", "kind": "region", "name": "The Reach"},
+                          {"id": "p:1", "kind": "place", "name": "Ford", "region_id": "r:1"}]}
+    topology = {"locations": [{"id": "p:1"}, {"id": "p:1:interior"}, {"id": "p:1:outskirts"},
+                              {"id": "p:1:outskirts:frontier"}, {"id": "p:2", "name": "Elsewhere"}]}
+    regions = {row["id"]: row["region_id"] for row in published_locations(canon, topology)}
+    assert regions == {"p:1": "r:1", "p:1:interior": "", "p:1:outskirts": "r:1", "p:1:outskirts:frontier": "r:1",
+                       "p:2": ""}

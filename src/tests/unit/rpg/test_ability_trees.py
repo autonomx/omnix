@@ -94,6 +94,33 @@ def _cyber_tree() -> dict:
     return tree
 
 
+def test_a_role_written_as_one_string_is_its_words() -> None:
+    raw = _cyber_raw()
+    raw["augment_rules"]["installer"] = "Ripperdoc"
+    raw["respec"] = {"service": "Fixer, Street Trainer"}
+    tree, errors = growth_tree.checked_tree(raw, source="world")
+    assert errors == []
+    assert tree["augment_rules"]["installer"] == ["ripperdoc"]
+    assert tree["respec"]["service"] == ["fixer", "street trainer"]
+    raw["respec"] = {"service": " , "}
+    assert "respec: service lists the words for who retrains a hero (a role)" in growth_tree.checked_tree(
+        raw, source="world")[1]
+
+
+def test_the_model_s_answer_declares_every_part_of_the_tree_and_keeps_it() -> None:
+    from app.apps.rpg.genesis.worlds.progression_authoring import TreeAnswer
+
+    declared = set(TreeAnswer.model_json_schema()["properties"])
+    assert {"power_source", "augments", "augment_rules", "respec"} <= declared
+    raw = _cyber_raw()
+    raw["respec"] = {"service": "Fixer"}
+    answer = TreeAnswer.model_validate(raw).model_dump()
+    assert answer["respec"]["service"] == ["Fixer"]
+    tree, errors = growth_tree.checked_tree(answer, source="world")
+    assert errors == []
+    assert tree["augments"] and tree["augment_rules"]["installer"] == ["ripperdoc"]
+
+
 def _document(tree: dict, *, path: str, level: int = 1, points: int = 0, copper: int = 0,
               present: tuple[tuple[str, str], ...] = (), items: list | None = None) -> dict:
     seated = seat_hero(tree, path_id=path, level=level)

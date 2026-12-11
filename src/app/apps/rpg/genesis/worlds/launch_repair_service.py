@@ -269,6 +269,11 @@ def _existing_ready_promotion(
     revision_by_number = {
         int(row.get("revision") or 0): row for row in revisions
     }
+    # The world as last published, before any opening was promoted from it: a promotion from an older publication
+    # (a world generated again since) is stale, or an opening would launch the world as it was.
+    published = max((number for number, row in revision_by_number.items()
+                     if not (provenance := dict(dict(row.get("document") or {}).get("provenance") or {})).get("starter_bubble")
+                     and not provenance.get("republished_from_revision")), default=0)
     for release in releases:
         release_document = dict(release.get("document") or {})
         certification = dict(release_document.get("certification") or {})
@@ -298,7 +303,8 @@ def _existing_ready_promotion(
             # while it is the world as it stands (a later revision, from an edit or another draft, supersedes it).
             if revision_number != max(revision_by_number, default=0):
                 continue
-        elif str(starter.get("starting_location_id") or "") != starting_location_id:
+        elif (str(starter.get("starting_location_id") or "") != starting_location_id
+              or int(starter.get("source_world_revision") or 0) < published):
             continue
         if str(provenance.get("authored_play_sections") or "") != play_sections:
             continue  # written before the author's latest sections (RQ-4.1)

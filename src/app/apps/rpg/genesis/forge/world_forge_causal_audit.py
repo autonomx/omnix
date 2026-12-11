@@ -310,11 +310,15 @@ def audit_causal_canon(
                     has_causal_links_topic
                     and (event_id, entity_id) not in formation_signatures
                 ):
+                    # Reported, not blocking (Q-308): the origin field is itself the claim that the event formed
+                    # the entity, and a world's few causal links cannot repeat each of its origins; no game
+                    # system reads causal links. An origin naming no event stays an error (above).
                     findings.append(
                         CausalAuditFinding(
                             "formation_event_without_causal_link",
                             f"{field_id} lacks a matching formation causal link.",
                             entity_id,
+                            severity="warning",
                         )
                     )
 

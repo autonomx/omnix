@@ -156,12 +156,29 @@ def _group(entity: Mapping[str, Any]) -> dict[str, Any]:
             "summary": clean_text(entity.get("short_summary") or entity.get("description"))}
 
 
+def _listed_texts(value: Any) -> list[str]:
+    """Texts written as a list, one text, or named texts ({"standing": "A seat at the table"}), in order."""
+    return _texts(list(value.values()) if isinstance(value, Mapping) else value)
+
+
+def _objective(entity: Mapping[str, Any]) -> str:
+    """What a quest asks, in a sentence: its objective, else the first of its objectives (World Forge writes a
+    primary and its secondaries)."""
+    objectives = entity.get("objectives")
+    if isinstance(objectives, Mapping) and clean_text(objectives.get("primary")):
+        return clean_text(objectives.get("primary"))
+    return clean_text(entity.get("objective")) or next(iter(_listed_texts(objectives)), "")
+
+
 def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
     places = entity.get("locations") or entity.get("location_ids") or ()
     giver = clean_text(entity.get("giver_id") or entity.get("quest_giver"))
     tier = clean_text(entity.get("tier"))
+    objective, rewards = _objective(entity), _listed_texts(entity.get("rewards"))
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name") or entity.get("title")),
             "summary": clean_text(entity.get("short_summary") or entity.get("description")),
+            # What it asks and what it gives, as the lore says (World Forge writes both).
+            **({"objective": objective} if objective else {}), **({"rewards": rewards} if rewards else {}),
             # Where it goes and who gives it, where the lore says: World Forge drafts its steps from them (EV-6).
             **({"locations": [clean_text(place) for place in places if clean_text(place)]} if isinstance(places, list) else {}),
             **({"giver_id": giver} if giver else {}),

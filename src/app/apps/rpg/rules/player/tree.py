@@ -191,7 +191,10 @@ def _number(value: Any) -> int | None:
 
 
 def _words(value: Any) -> list[str]:
-    return [word for word in (_s(item).casefold().strip() for item in _l(value)) if word]
+    """Lower-case words from a list, or from one string of them separated by commas: asked for "the words for who
+    retrains a hero", a model answers "Oath-Warden" as often as ["oath-warden"]."""
+    items = value.split(",") if isinstance(value, str) else _l(value)
+    return [word for word in (_s(item).casefold().strip() for item in items) if word]
 
 
 def _check_skill_row(row: Mapping[str, Any], errors: list[str], has_power: bool) -> None:

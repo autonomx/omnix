@@ -112,18 +112,26 @@ def published_locations(
              if isinstance(location_id, str) and location_id not in known]
     names = {clean_text(row.get("id")): clean_text(row.get("name")) for row in rows if clean_text(row.get("name"))}
     places: list[dict[str, Any]] = []
+    region_of: dict[str, str] = {}
     for row in sorted(rows, key=lambda row: len(clean_text(row.get("id")))):  # a place before the parts named after it
         location_id = clean_text(row.get("id"))
         if not location_id or _STARTER_REGION.match(location_id):
             continue  # the starter bubble's region holds the opening's places: it is none itself
-        region = regions.get(clean_text(row.get("region_id")), {})
+        # A part of a place out of doors (the opening's outskirts, the frontier past them) lies in its place's region
+        # when it names none, so the region's creatures live there and its danger holds (enemies.md, 1 and 7). An
+        # interior is inside its place and keeps no region, as before.
+        region_id = clean_text(row.get("region_id")) or ("" if location_id.endswith(":interior") else next(
+            (region_of[parent] for parent in sorted(region_of, key=len, reverse=True)
+             if location_id.startswith(f"{parent}:") and region_of[parent]), ""))
+        region_of[location_id] = region_id
+        region = regions.get(region_id, {})
         name = clean_text(row.get("name")) or _part_name(location_id, names)
         names[location_id] = name
         places.append({
             **row,
             "id": location_id,
             "name": name,
-            "region_id": clean_text(row.get("region_id")),
+            "region_id": region_id,
             "region_name": clean_text(region.get("name")),
             "description": _location_description({**row, "name": name}, region),
         })
@@ -548,7 +556,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         # How its regions play (enemies.md, 7 and 10): an author's danger band and master, by region.
         **({"region_play": region_play(canon)} if region_play(canon) else {}),
         # Every quest the world has, as the log would keep it: one not in the log yet can be offered in play.
-        "quests": {clean_text(quest.get("id")): world_quest_row(quest, start) for quest in _rows(canon.get("quests"))
+        # A world written as lore (World Forge's) keeps its quests as entities: they are its quests all the same.
+        "quests": {clean_text(quest.get("id")): world_quest_row(quest, start) for quest in lore_rows(canon, "quests")
                    if clean_text(quest.get("id"))},
     }
 
@@ -926,7 +935,7 @@ def opening_quests(revision: Any, scenario: Any, *, lead_seed_id: str = "", stor
     """
 
     canon = _mapping(getattr(revision, "canon", None))
-    quests = {clean_text(row.get("id")): row for row in _rows(canon.get("quests")) if clean_text(row.get("id"))}
+    quests = {clean_text(row.get("id")): row for row in lore_rows(canon, "quests") if clean_text(row.get("id"))}
     seeds = {clean_text(row.get("id")): row for row in getattr(revision, "adventure_seeds", ()) or () if isinstance(row, Mapping)}
     start = clean_text(getattr(scenario, "starting_location_id", ""))
     ordered: list[tuple[dict[str, Any], str]] = [
@@ -961,7 +970,7 @@ def withheld_seeds(revision: Any, scenario: Any, *, lead_seed_id: str = "",
     later as an event, after the main story's act 1 (``rules/arc/setup.withheld_offers``). A finale's seed stays held
     back (Q-102)."""
     canon = _mapping(getattr(revision, "canon", None))
-    quests = {clean_text(row.get("id")): row for row in _rows(canon.get("quests")) if clean_text(row.get("id"))}
+    quests = {clean_text(row.get("id")): row for row in lore_rows(canon, "quests") if clean_text(row.get("id"))}
     seeds = {clean_text(row.get("id")): row for row in getattr(revision, "adventure_seeds", ()) or () if isinstance(row, Mapping)}
     held = []
     for seed_id in (clean_text(seed) for seed in getattr(scenario, "opening_seed_ids", ()) or ()):

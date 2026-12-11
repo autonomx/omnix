@@ -187,6 +187,9 @@ def _canonical_entity(
         ),
         "visibility": str(original.get("visibility") or node.visibility),
     }
+    # The planner's slot the entity fills (generation_manifest_binding): publication checks each entity owns one.
+    if str(original.get("manifest_slot_id") or ""):
+        entity["manifest_slot_id"] = str(original["manifest_slot_id"])
     for fact in facts:
         entity[str(fact["field_id"])] = fact.get("object")
     entity.setdefault("name", str(original.get("name") or entity_id))
