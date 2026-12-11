@@ -27,16 +27,21 @@ TALKABLE = 2  # the most severe offence the watch can be talked down from
 
 
 def due_after(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateChange]) -> int:
-    """What is owed once ``pending`` is applied: the open offences' outstanding, less what it remits, with the
-    offences it identifies (their assessed fine, less what was paid)."""
-    from app.apps.rpg.foundation.state.changes import OffenceIdentified
+    """What is owed once ``pending`` is applied: the open offences' outstanding, less what it remits, drops (a bribe)
+    or settles, with the offences it identifies (their assessed fine, less what was paid)."""
+    from app.apps.rpg.foundation.state.changes import BribeTaken, OffenceIdentified
 
     remitted: dict[str, int] = {}
+    closed: set[str] = set()  # dropped by a bribe or settled in the same resolution
     for change in pending:
         if isinstance(change, FineRemitted) and change.law_id == law_id:
             remitted[change.incident_id] = remitted.get(change.incident_id, 0) + change.coins
+        elif isinstance(change, BribeTaken) and change.law_id == law_id:
+            closed.add(change.incident_id)
+        elif isinstance(change, OffenceSettled) and change.law_id == law_id:
+            closed.update(change.incident_ids)
     owed = sum(max(0, LB.fine_outstanding(row) - remitted.get(_s(row.get("incident_id")), 0))
-               for row in L.open_offences(simulation, law_id))
+               for row in L.open_offences(simulation, law_id) if _s(row.get("incident_id")) not in closed)
     owed += sum(max(0, change.assessed - change.paid - remitted.get(change.incident_id, 0)) for change in pending
                 if isinstance(change, OffenceIdentified) and change.law_id == law_id)
     return owed
@@ -60,6 +65,12 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     band = [npc for npc in guard_ids if npc in people and npc not in left_out]
     restitution = R.settle_property(simulation, law_id=law_id)
     lines = (["The watch takes back what you stole, for its owners."] if restitution else [])
+    if band and hostile(simulation, law_id, pending):  # a hostile watch offers no terms (section 9)
+        from app.apps.rpg.rules.crime.reach import hostile_attack
+
+        attacked = hostile_attack(simulation, law_id, band, turn_key=turn_key)
+        if attacked is not None:
+            return [*restitution, *attacked[0]], [*lines, *attacked[1]], attacked[2]
     due = due_after(simulation, law_id, [*pending, *restitution])
     if due <= 0:
         return (restitution, [*lines, "With nothing more owed, the watch lets you go."], 0) if restitution else None
@@ -72,6 +83,14 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
         return (restitution, lines, 0) if restitution else None
     return ([*restitution, *met.changes], [*lines, f"The watch wants {coins(due, simulation)} in fines.", *met.lines],
             met.minutes)
+
+
+def hostile(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateChange] = ()) -> bool:
+    """Whether the watch is hostile (section 8), counting a killing ``pending`` identifies."""
+    from app.apps.rpg.foundation.state.changes import IncidentKnown
+
+    return L.legal_status(simulation, law_id).watch == "hostile" or any(
+        isinstance(change, IncidentKnown) and change.law_id == law_id and change.kind == "killing" for change in pending)
 
 
 def can_pay(simulation: Mapping[str, Any], law_id: str, due: int) -> bool:
@@ -133,4 +152,4 @@ def resisted(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> li
             *R.identify(simulation, law_id=law_id, incident_id=incident_id, kind="resisting", how="caught")]
 
 
-__all__ = ["TALKABLE", "can_pay", "due_after", "open_arrest", "paid", "resisted", "talkable", "talked_down"]
+__all__ = ["TALKABLE", "can_pay", "due_after", "hostile", "open_arrest", "paid", "resisted", "talkable", "talked_down"]

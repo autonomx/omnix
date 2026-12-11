@@ -2003,6 +2003,7 @@ class Jailed(_Change):
     went_quietly: bool = False
     escorted_to: str = ""
     hours: int = Field(default=0, ge=0)
+    tried_day: int = Field(default=-1, ge=-1)  # the day of the last escape try (one a day)
 
 
 class Released(_Change):

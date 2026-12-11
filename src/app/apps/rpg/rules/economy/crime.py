@@ -8,9 +8,9 @@
   ``smuggling`` offence on the record of the faction whose post it is (crime-and-law.md, 0b): half the goods' worth
   paid from the purse at once, and on a second catch the worth again owed. A customs-only law's fines are taken at
   its posts before the declaration, coin only.
-- **The watch** (``law_turn``, a consequence step) collects what the hero owes where the hero stands: the smuggling
-  debts of that place's law, and a debt left unpaid to a lender of this settlement (section 18: the lender's
-  bounty). Coin first, then trade goods carried at their base worth; what is left stays owed.
+- **The watch** (``law_turn``, a consequence step) collects a debt left unpaid to a lender of the settlement where
+  the hero stands (section 18: the lender's bounty). Coin first, then trade goods carried at their base worth; what
+  is left stays owed. Smuggling fines are the law's (crime-and-law.md, 0b): paid to the watch or at the posts.
 - **Fences** are the people present whose role trades outside the law (a fence, a smuggler, a thief, a receiver,
   a black marketeer). They buy contraband and stolen goods (an item with ``stolen_from``) at ``FENCE_K`` of their
   base worth, from their household's coin. Honest sellers refuse a stolen item where its theft is known: in the
@@ -295,39 +295,12 @@ def owed_here(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]
             and _s(row.get("market")) == market and _int(row.get("owed")) > 0]
 
 
-def smuggling_owed_here(simulation: Mapping[str, Any]) -> tuple[str, list[dict[str, Any]]]:
-    """The open ``smuggling`` offences of the law whose watch keeps the hero's place (crime-and-law.md, 0b, phase 1)."""
-    from app.apps.rpg.rules.crime import law as crime_law
-
-    law_id = crime_law.law_at(simulation)
-    if not law_id:
-        return "", []
-    return law_id, [row for row in crime_law.open_offences(simulation, law_id)
-                    if _s(row.get("kind")) == SMUGGLING and crime_law.fine_due([row])]
-
-
 def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
-    """The watch collects what the hero owes here: the smuggling debts on this place's law's record (paid through the
-    law: coin, then trade goods carried sold at the market's bid), and loans left unpaid to lenders of this settlement
-    (coin, then goods sold to whoever here can pay, the coin to the lender, with interest to today). A turn that paid
-    smuggling debts leaves the loans for the next."""
-    from app.apps.rpg.rules.crime import record
-    from app.apps.rpg.rules.economy.trade import coins
-
+    """The watch collects a loan left unpaid to a lender of this settlement (coin, then goods sold to whoever here can
+    pay, the coin to the lender, with interest to today). Smuggling fines are the law's (crime-and-law.md, 0b, phase
+    2): paid at an arrest, to the watch on duty, or at a customs-only law's posts."""
     if not market_trade.active(simulation):
         return [], []
-    law_id, offences = smuggling_owed_here(simulation)
-    if offences:
-        from app.apps.rpg.rules import routines
-        from app.apps.rpg.rules.crime import law as crime_law
-
-        due = crime_law.fine_due(offences)
-        taken, paid, sold = record.collect(simulation, law_id, offences, place_id=routines.hero_location(simulation),
-                                           goods=True, reason="collected by the watch")
-        if paid:
-            took = ", ".join([coins(paid, simulation), *(f"selling {what}" for what in sold)])
-            return taken, [f"The watch knows you here: they take {took} for what you owe"
-                           + ("; your account is settled." if paid >= due else ", and you still owe more.")]
     return _loans_collected(simulation)
 
 
@@ -408,4 +381,4 @@ def law_told(simulation: Mapping[str, Any]) -> list[str]:
 
 
 __all__ = ["FENCES", "SMUGGLING", "at_customs", "collected_at_posts", "faction_name", "fence_sale", "fences_here",
-           "is_contraband", "law_told", "law_turn", "owed_here", "smuggling_owed_here", "theft_known"]
+           "is_contraband", "law_told", "law_turn", "owed_here", "theft_known"]

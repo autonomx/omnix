@@ -19,9 +19,9 @@ Family = Literal[
     "look", "inspect", "move", "talk", "ask", "decline", "buy", "sell", "attack", "flee", "defend",
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
-    "wayside", "pay", "work", "craft", "lend", "own", "steal",
+    "wayside", "pay", "work", "craft", "lend", "own", "steal", "law",
 ]
-EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask"]
+EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(

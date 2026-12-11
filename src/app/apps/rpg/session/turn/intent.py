@@ -88,12 +88,15 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
             frozenset({"ask"})),
     "steal": ("steal: pick a person's pocket (aimed at them), or take something on offer here without paying "
               "(aimed at the offer or the thing)", frozenset({"person", "offer", "item"})),
+    "law": ("deal with the law, aimed at one of its choices listed in SCENE: pay the fines, turn yourself in, go "
+            "quietly or bribe a guard at an arrest; in the cells, wait out the day, serve the rest, pick the lock or "
+            "slip past the turnkey", frozenset({"law"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "20",
+    "rpg.turn_intent.readings", "21",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "

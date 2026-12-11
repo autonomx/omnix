@@ -276,7 +276,7 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
     """What the decisions set going in this resolution (section 7): a guard's ``arrest`` and a ``call`` identify the
     offence (once); an arrest opens when a guard of the law noticed, or a call found guards on duty; a hot victim's
     ``attack`` opens their fight; a greedy onlooker asks a hush. Everything else waits for the law's tick."""
-    from app.apps.rpg.rules.dialogue.threats import watch_on_duty
+    from app.apps.rpg.rules.crime.reach import alert
 
     world = L.world_of(simulation)
     changes: list[StateChange] = []
@@ -288,10 +288,12 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
     if act.law_id and (guards or called):
         changes += R.reported(simulation, act.model_dump(), how="witness")
         band = list(guards)
-        if called and not band:  # phase 1: a call brings the watch on duty here at once (section 9)
-            on_duty, _ = watch_on_duty(simulation, victim)
-            band = [npc for npc in on_duty if L.law_of_guard(world, npc) == act.law_id] or list(on_duty)
-            lines.append(f"{N.named(world, called)} shouts for the watch" + (", and the watch comes." if band else "."))
+        if called and not band:  # a call: guards of the law here arrest now, else an alert brings them (section 9)
+            alerted, _, band = alert(simulation, act.law_id, R.incident_of(act.act_id),
+                                     turn_key=act.act_id.removeprefix("act:"), leave_out=[victim])
+            changes += alerted
+            lines.append(f"{N.named(world, called)} shouts for the watch" + (
+                ", and the watch steps in." if band else ", and someone runs for them." if alerted else "."))
         if band:
             arrest = {"law_id": act.law_id, "npc_ids": band}
             if guards:

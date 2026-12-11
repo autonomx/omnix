@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
-from app.apps.rpg.rules.crime import law as crime_law
+from app.apps.rpg.rules.crime import arrest, law as crime_law
 from app.apps.rpg.rules.crime import record
 from app.apps.rpg.rules.economy import carrying, crime, laws, market_trade, quotes, trade
 from app.apps.rpg.rules.economy import figures as F
@@ -96,7 +96,7 @@ def test_contraband_rides_hidden_and_slips_past_or_is_seized_with_a_fine() -> No
     assert record.count_of(after["simulation_state"], f"faction:{FACTION}", "smuggling") == 1
 
 
-def test_a_second_catch_owes_the_worth_again_and_the_watch_collects_it() -> None:
+def test_a_second_catch_owes_the_worth_again_and_the_law_is_paid_it() -> None:
     law = f"faction:{FACTION}"
     doc = _with_customs(_with_food(_in_city()), ban_food=True)
     doc, _ = reduce(doc, _crossing(doc, caught=True)[0])
@@ -109,18 +109,18 @@ def test_a_second_catch_owes_the_worth_again_and_the_watch_collects_it() -> None
     owed = crime_law.fine_due(crime_law.open_offences(doc["simulation_state"], law))
     assert owed >= F.share(worth, F.BOUNTY_K) > 0
     assert any("wants you" in line for line in crime.law_told(doc["simulation_state"]))
-    # where the faction keeps the peace (a watch row with its cells), the watch collects it
-    assert crime.law_turn(doc["simulation_state"]) == ([], [])  # the city's watch is not the faction's
+    # the watch no longer collects it on its own (phase 2): the hero pays the law, coin then goods (section 9)
     doc["simulation_state"]["world_model"].setdefault("watch", []).append(
         {"location_id": CITY, "group_id": FACTION, "npc_ids": [], "jail_id": CITY})
+    assert crime.law_turn(doc["simulation_state"]) == ([], [])
     purse = _purse(doc)
-    made, said = crime.law_turn(doc["simulation_state"])
+    made, said = arrest.paid(doc["simulation_state"], law)
     doc, _ = reduce(doc, made)
-    assert _purse(doc) <= purse and _balanced(doc) and "watch" in said[0]
+    assert _purse(doc) <= purse and _balanced(doc) and "fines" in said[0]
     left = crime_law.fine_due(crime_law.open_offences(doc["simulation_state"], law))
     assert left < owed
     if not left:
-        assert crime.law_told(doc["simulation_state"]) == [] and crime.law_turn(doc["simulation_state"]) == ([], [])
+        assert crime.law_told(doc["simulation_state"]) == []
 
 
 def test_goods_the_purse_cannot_declare_are_smuggled() -> None:

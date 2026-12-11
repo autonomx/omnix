@@ -1,6 +1,6 @@
 # Crime and law: wrongs the hero can do, people who see them, and a law that answers
 
-Status: **seventh draft, frozen 2026-12-10; phase 1 built 2026-12-10** (branch `rpg-crime`; see "As built" below). The owner asked for it on 2026-12-10, from a gap
+Status: **seventh draft, frozen 2026-12-10; phases 1 and 2 built 2026-12-10** (branch `rpg-crime`; see "As built" below). The owner asked for it on 2026-12-10, from a gap
 in the plans: memory.md says "the engine has no theft", and party.md leaves theft out. Real people, their memory and
 companions' judgement have no wrongs to react to. Companions judge the hero's deeds, but the hero can't do the most
 common morally grey one. The owner questions are Q-248 to Q-266 (section 18), each with Claude's recommendation.
@@ -34,6 +34,29 @@ plan left open, it chose this:
     coin conserved after every turn.
   - **Not yet:** the scripted scenarios of section 21 come with the phases that build them; the model gates
     (intent) run once phases 1 and 3 are both built.
+- **Phase 2 (the law's reach), 2026-12-10.** No new document version: everything it stores fits the `law` section
+  of version 46. `Jailed` gained `tried_day` (default -1).
+  - **Where the code lives:** `rules/crime/reach.py` (who is on duty, alerts, arrivals, stops), `cells.py`
+    (sentences, serving, escape), `bribe.py`, and `dealings.py`, the `law` mechanic's choices: pay and confess
+    before a guard; go quietly and bribe in a fight with the watch; wait a day, serve the rest, pick the lock and
+    slip out in the cells. The intent has a `law` family aimed at those choices (prompt version 21).
+  - **Who comes:** the guards of the law's rows in the place's settlement, awake, free and alive, nearest first by
+    route, up to the band's size. Guards already here arrest at once; otherwise an alert arrives after the slowest
+    one's walk, at least ten minutes. An alert that arrives where the hero no longer is closes.
+  - **A rest or wait that crosses an arrival** is not cut short. The guards are placed when it ends, and the arrest
+    opens at the start of the next turn, before what the player asked for (`law_first`). A wanted hero is stopped
+    the same way, once a day, on the first turn at a place where the law knows them, not on the arrival turn.
+    After a killing the stop is a fight the watch starts.
+  - **Cells:** an hour a meal of the fine due plus the escort, between 8 hours and 7 days; 14 days with a killing.
+    What the hero carries is held; companions are told to stay. Needs don't run in the cells. Serving out
+    settles the offences and returns the things. Beaten by the watch, the hero is jailed, never killed (Q-252).
+  - **Escape:** `pick_lock` or `sneak` against 19, one try a day. A failed try adds a day. A success is its own act,
+    reported at once, so the hero is wanted; the held things stay held. It is recorded as a release not served.
+  - **Bribes:** d20 + 2 × (greed − candour), + 4 for a corrupt guard, against 11. Taken, the coin goes to the guard's
+    household and the offence is dropped; refused, it is a bribery act, reported, and the guard's regard falls 10.
+  - **The economy's collection** (`law_turn`) keeps loans only; a smuggling debt is paid like any fine, at the
+    arrest's "pay" or before a guard.
+  - **Threats (Q-137)** now go through the reach: a call brings the guards here at once, or an alert.
 
 **Reviews so far:**
 

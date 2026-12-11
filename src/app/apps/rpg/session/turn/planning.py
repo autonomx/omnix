@@ -16,7 +16,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own", "steal"]
+                           "lend", "own", "steal", "law"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -75,6 +75,15 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             # An augment installed or taken out, or a respec: a service of someone here, for money and time.
             return PlannedAction(mechanic="growth_service", ticks=0, reason="growth_service")
         return PlannedAction(mechanic="grow", ticks=0, reason="growth")  # points spent
+    if reading.family == "law" and reading.target_id.startswith("law:"):
+        # The hero's dealings with the law (crime-and-law.md, 9, 10): at an arrest, going quietly or a bribe is
+        # the fight rule's; else the law rule's (paying, turning oneself in, the cells' choices).
+        choice = reading.target_id.removeprefix("law:")
+        if fighting and choice in {"go_quietly", "bribe"}:
+            return PlannedAction(mechanic="fight", ticks=0, reason=choice)
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="law", target_id=reading.target_id, ticks=0, reason=choice)
     if not fighting and (reading.family == "steal" or (reading.family == "check" and reading.reason == "check:steal")):
         # A pocket or a stall (crime-and-law.md, 6 and 7): the crime rules own the try and what it comes to.
         if not reading.target_id:

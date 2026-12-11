@@ -7868,6 +7868,11 @@ export interface components {
             /** Place Id */
             place_id: string;
             /**
+             * Tried Day
+             * @default -1
+             */
+            tried_day: number;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */

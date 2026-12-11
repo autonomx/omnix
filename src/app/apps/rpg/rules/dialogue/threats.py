@@ -14,7 +14,7 @@ the person and by those who saw it (``rules/people_memory.witnessed``). It is th
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -116,8 +116,8 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
     return changes, [f"{name} turns away and won't hear another word from you today."], 0
 
 
-def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, source: str
-                 ) -> tuple[list[StateChange], list[str], int] | None:
+def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, source: str,
+                 pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str], int] | None:
     """The watch on duty at the hero's place, come for what the hero did to ``about`` (a threat gone wrong, Q-137; a
     yielded person finished, Q-182). ``None`` when no watch is on duty or no fight can open.
 
@@ -131,24 +131,12 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.wayside import band_rank, toll_for
 
+    law_id = crime_law.law_at(simulation)
+    if law_id:  # the law answers (crime-and-law.md, 9): guards here at once, else an alert, on foot
+        return _law_called(simulation, law_id, about, turn_key=turn_key, source=source, pending=pending)
     band, group = watch_on_duty(simulation, about)
     if not band:
         return None
-    law_id = crime_law.law_at(simulation)
-    if law_id and source == "threat":
-        from app.apps.rpg.rules.crime import record
-        from app.apps.rpg.rules.crime.arrest import open_arrest
-
-        incident_id = f"inc:{law_id}:threat:{turn_key}"
-        from app.apps.rpg.rules import routines
-
-        charged = [record.known(law_id, incident_id, "threat", place_id=routines.hero_location(simulation),
-                                victim_id=about, day=crime_law.today(simulation)),
-                   *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind="threat", how="witness")]
-        opened = open_arrest(simulation, law_id, band, turn_key=turn_key, pending=charged)
-        if opened is None:
-            return charged, [], 0
-        return [*charged, *opened[0]], opened[1], opened[2]
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
@@ -158,6 +146,39 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
         return None
     reported = [StandingChanged(group_id=group, delta=REPORTED, source=source)] if group and not law_id else []
     return [*reported, *met.changes], [f"They want a fine of {coins(fine, simulation)}.", *met.lines], met.minutes
+
+
+def _law_called(simulation: Mapping[str, Any], law_id: str, about: str, *, turn_key: str, source: str,
+                pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str], int] | None:
+    """A call for the watch where a law holds: a threat is the ``threat`` offence, identified now and charged once (a
+    fixed 10 meals); a finishing's ``killing`` is already the crime rules'. Guards of the law here arrest at once (a
+    hostile watch, as after a killing, attacks with no terms); else the call raises an alert and the watch comes on
+    foot. ``pending`` is what the same resolution already did (a finishing's killing). None when no guard of the law
+    is on duty in the settlement, or a finishing nobody saw."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import law as crime_law, reach, record
+    from app.apps.rpg.rules.crime.arrest import open_arrest
+
+    from app.apps.rpg.foundation.state.changes import OffenceIdentified
+
+    if not reach.on_duty(simulation, law_id, routines.hero_location(simulation), leave_out=[about]):
+        return None
+    if source != "threat" and not any(isinstance(change, OffenceIdentified) for change in pending):
+        return None  # nobody saw it: no one calls the watch (section 12)
+    charged: list[StateChange] = []
+    incident_id = ""
+    if source == "threat":
+        incident_id = f"inc:{law_id}:threat:{turn_key}"
+        charged = [record.known(law_id, incident_id, "threat", place_id=routines.hero_location(simulation),
+                                victim_id=about, day=crime_law.today(simulation)),
+                   *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind="threat", how="witness")]
+    alerted, said, here = reach.alert(simulation, law_id, incident_id, turn_key=turn_key, leave_out=[about])
+    if here:
+        opened = open_arrest(simulation, law_id, here, turn_key=turn_key, pending=[*pending, *charged])
+        if opened is None:
+            return charged, [], 0
+        return [*charged, *opened[0]], opened[1], opened[2]
+    return [*charged, *alerted], said, 0
 
 
 __all__ = ["REPORTED", "WARNING", "answer_threat", "called_watch", "reaction_of", "sets_off", "watch_on_duty", "watch_row"]

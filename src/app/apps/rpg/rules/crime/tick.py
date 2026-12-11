@@ -134,11 +134,21 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
 
 
 def law_tick(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
-    """The law's tick, from ``before`` to ``after`` (campaign minutes): decisions due, and on a week's turn recovery
-    and compaction."""
+    """The law's tick, from ``before`` to ``after`` (campaign minutes): a stay in the cells served out, the watch's
+    alerts arriving (it opens nothing: the arrest waits for the hero's turn), decisions due, and on a week's turn
+    recovery and compaction."""
+    from app.apps.rpg.rules.crime import cells, reach
+
     if not L.state(simulation):
         return [], []
-    changes = due_reports(simulation, after=after)
+    told: list[str] = []
+    changes: list[StateChange] = []
+    stay = cells.held(simulation)
+    if stay and int(stay.get("until") or 0) <= after:
+        changes, told = cells.released(simulation)
+    arrived, said = reach.alerts_due(simulation, after=after)
+    changes, told = [*changes, *arrived], [*told, *said]
+    changes += due_reports(simulation, after=after)
     week_before = before // L.MINUTES_PER_DAY // WEEK_DAYS
     week_after = after // L.MINUTES_PER_DAY // WEEK_DAYS
     if week_after > week_before:  # a week turned: its reports first, then the week's bookkeeping
@@ -147,7 +157,7 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple
         charged = {L.group_of(change.law_id) for change in changes if isinstance(change, OffenceIdentified)}
         changes += recovered(simulation, charged=charged)
         changes += compacted(simulation)
-    return changes, []
+    return changes, told
 
 
 __all__ = ["RECOVERY", "WEEK_DAYS", "compacted", "due_reports", "law_tick", "recovered"]

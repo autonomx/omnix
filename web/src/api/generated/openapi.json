@@ -32080,6 +32080,12 @@
             "title": "Place Id",
             "type": "string"
           },
+          "tried_day": {
+            "default": -1,
+            "minimum": -1,
+            "title": "Tried Day",
+            "type": "integer"
+          },
           "type": {
             "const": "jailed",
             "default": "jailed",
@@ -32104,7 +32110,8 @@
           "type",
           "went_quietly",
           "escorted_to",
-          "hours"
+          "hours",
+          "tried_day"
         ],
         "title": "Jailed",
         "type": "object"

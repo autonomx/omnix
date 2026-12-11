@@ -72,7 +72,7 @@ def finish(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tupl
     from app.apps.rpg.rules.crime.acts import killing
 
     changes += killing(simulation, npc_id, turn_key=turn_key)  # the crime, where a law holds (crime-and-law.md, 5)
-    watched = called_watch(simulation, npc_id, turn_key=turn_key, source="finished")
+    watched = called_watch(simulation, npc_id, turn_key=turn_key, source="finished", pending=tuple(changes))
     if watched is None:
         return changes, lines, FINISH_MINUTES
     more, said, minutes = watched

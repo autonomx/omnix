@@ -207,6 +207,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
             add(_s(row.get("ask_id")), "ask", ask_name(state, row), True)
         for row in open_hushes(state, npc_id):  # a witness's price for keeping quiet (crime-and-law.md, 7)
             add(hush_id(_s(row.get("act_id")), npc_id), "ask", hush_name(state, row), True)
+    from app.apps.rpg.rules.crime.dealings import choices as law_choices
+
+    for law_id, name in law_choices(state):  # what the hero can do with the law now (crime-and-law.md, 9, 10)
+        add(law_id, "law", (name,), True)
     for creature_id, creature in _d(_d(state.get("campaign_mechanics")).get("creatures")).items():
         # What it is weak to, as names a line may use (EV-2): the reading names the weakness; no words are matched.
         weak = tuple((_s(_d(row).get("trigger_tag")), ", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))))

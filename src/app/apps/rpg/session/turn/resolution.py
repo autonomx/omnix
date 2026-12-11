@@ -255,9 +255,49 @@ def _not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id:
     return Resolution([next_turn(session)], [line], refused=True, told=False)
 
 
+# What the hero may still do in the cells, besides the law's own choices (crime-and-law.md, 10).
+_IN_THE_CELLS = frozenset({"law", "status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar",
+                           "grow", "talk", "act"})
+# What the law's reach does not wait for (crime-and-law.md, 9): looking, asking how the hero stands, the game's own.
+_THE_LAW_WAITS = frozenset({"status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar", "grow"})
+
+
+def _law_cards(simulation: Mapping[str, Any]) -> tuple[Any, ...]:
+    from app.apps.rpg.rules.crime.dealings import choices
+    from app.apps.rpg.session.turn.suggestions import card
+
+    return tuple(card(name, f"I {name[0].lower()}{name[1:]}.", "law", law_id) for law_id, name in choices(simulation))
+
+
 def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
     """The planned action's resolution by its own rule, from the plan's ids and slots (EV-9: no rule reads the
-    player's words; ``text`` is only the line a person answers)."""
+    player's words; ``text`` is only the line a person answers). The law comes first (crime-and-law.md, 9 and 10):
+    in the cells only their choices and the game's own are open, waiting and resting wait out the day; elsewhere a
+    pending arrest or a wanted hero's stop opens before the action."""
+    from app.apps.rpg.rules.crime import cells, reach
+
+    simulation = _d(_sections.simulation_state_of(session))
+    if cells.held(simulation):
+        if planned.mechanic in {"wait", "rest"}:
+            planned = PlannedAction(mechanic="law", target_id="law:wait_day", ticks=0, reason="wait_day")
+        elif planned.mechanic not in _IN_THE_CELLS:
+            return Resolution([next_turn(session)], ["You are in the cells. Wait out the day, serve the rest, or try "
+                                                     "to get out."], refused=True, told=False,
+                              choices=_law_cards(simulation))
+        return _resolve_turn(planned, session, text)
+    if planned.mechanic in _THE_LAW_WAITS:
+        return _resolve_turn(planned, session, text)
+    first = reach.law_first(simulation, turn_key=str(next_turn(session).turn_count))
+    if first is None:
+        return _resolve_turn(planned, session, text)
+    changes, lines, minutes = first
+    if lines:  # the watch stops the hero: the action waits
+        return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn")
+    resolved = _resolve_turn(planned, session, text)  # nothing came of it: the action goes on, the entry cleared
+    return replace(resolved, changes=[*resolved.changes, *changes]) if resolved is not None else None
+
+
+def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
     mechanic = planned.mechanic
     slots = planned.slots
     if mechanic == "act":
@@ -310,6 +350,16 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
             choices = (card(f"Go to {goal}", f"go to {goal}", "move", planned.for_journey),)
         return Resolution(timed_changes(session, bought, MINUTES_PER_TICK), said, minutes=MINUTES_PER_TICK,
                           told=False, choices=choices, paced=True)  # a trade: its minutes raise no need
+    if mechanic == "law":  # paying, turning oneself in, the cells' choices (crime-and-law.md, 9, 10)
+        from app.apps.rpg.rules.crime.dealings import deal
+
+        dealt = deal(_d(_sections.simulation_state_of(session)), planned.target_id,
+                     turn_key=str(next_turn(session).turn_count))
+        if dealt.refused:
+            return Resolution([next_turn(session)], dealt.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, dealt.changes, dealt.minutes), dealt.lines, minutes=dealt.minutes,
+                          needs=None if planned.reason in {"wait_day", "serve"} else "standard_turn",
+                          rolls=dealt.rolls)
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
         from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask
@@ -339,7 +389,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)
         turn = fight(simulation, action=moved or {"flee": "flee", "defend": "defend", "sneak": "sneak",  # type: ignore[arg-type]
                                                   "persuade": "parley", "intimidate": "parley",
-                                                  "pay": "pay"}.get(planned.reason, "attack"),
+                                                  "pay": "pay", "go_quietly": "go_quietly",
+                                                  "bribe": "bribe"}.get(planned.reason, "attack"),
                      target_ref=planned.target_id, turn_key=str(next_turn(session).turn_count),
                      parley="intimidate" if planned.reason == "intimidate" else "persuade", weakness=slots.weakness)
         if turn is None:
