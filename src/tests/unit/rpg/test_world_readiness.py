@@ -39,3 +39,11 @@ def test_an_unpublished_world_has_nothing_to_play() -> None:
     assert {rows[name]["source"] for name in ("people", "companions", "economy", "bestiary", "quests", "main_story")} == {"missing"}
     assert list(rows) == ["people", "companions", "economy", "routines", "knowledge", "pressures", "consequences",
                           "bestiary", "quests", "main_story", "ability_tree", "atlas"]
+
+
+def test_a_forged_worlds_own_pressures_are_written_where_it_said_how_hard_they_press() -> None:
+    canon = {"entities": [{"id": "prs:tolls", "kind": "pressure", "name": "Tolls", "intensity": "boiling"},
+                          {"id": "prs:feud", "kind": "pressure", "name": "Feud"}]}
+    assert _rows({"metadata": {}}, canon)["pressures"] == {"system": "pressures", "source": "written", "written": 1, "total": 2}
+    old = {"entities": [{"id": "prs:feud", "kind": "pressure", "name": "Feud"}]}
+    assert _rows({"metadata": {}}, old)["pressures"]["source"] == "inferred"  # read from its words alone

@@ -695,6 +695,21 @@ def _unwrap_safe_wrapper(value: Mapping[str, Any]) -> Mapping[str, Any]:
     return current
 
 
+# A list of references: its members name entities (a document's ``entities``, any ``*_ids``), they are not lore.
+_REFERENCE_LISTS = frozenset({"entities"})
+
+
+def _reference_list_member(path: str) -> bool:
+    """Whether a path is a member of a list of references (``/story_threads/0/location_ids/2``): a repair that
+    resolves a name the model wrote there to the entity's id writes no lore."""
+    segments = path.strip("/").split("/")
+    return (
+        len(segments) >= 2
+        and segments[-1].isdigit()
+        and (segments[-2] in _REFERENCE_LISTS or segments[-2] in _STRUCTURAL_KEYS or segments[-2].endswith("_ids"))
+    )
+
+
 def prove_path_aware_structural_repair(
     before: Mapping[str, Any],
     after: Mapping[str, Any],
@@ -712,7 +727,7 @@ def prove_path_aware_structural_repair(
     changed = sorted(
         path
         for path in set(before_rows) | set(after_rows)
-        if before_rows.get(path) != after_rows.get(path)
+        if before_rows.get(path) != after_rows.get(path) and not _reference_list_member(path)
     )
     report = {
         "schema_version": "rpg_world_structural_repair_proof_v2",

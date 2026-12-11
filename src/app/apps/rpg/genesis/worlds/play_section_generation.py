@@ -25,7 +25,7 @@ from typing import Any, Mapping
 from pydantic import ValidationError
 
 from .lore_sections import lore_location_rows, lore_rows
-from .published_pressures import derived_pressures
+from .published_pressures import world_pressures
 from .published_world_setup import (derived_behaviour, lore_choices, region_play, session_world_model,
                                     threat_stats)
 from .world_play_sections import (
@@ -45,7 +45,6 @@ from .world_play_sections import (
     ProviderEconomy,
     RoutineStep,
     ShopOffer,
-    WorldPressure,
     parse_play_sections,
     play_sections_document,
 )
@@ -53,13 +52,7 @@ from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.state.sections import Purse
 
 # A pressure's words name the region dimension it wears down; anything else unsettles who governs.
-_DIMENSIONS = (
-    (("trade", "market", "merchant", "smuggl", "caravan", "price", "shortage", "supply"), "trade_access"),
-    (("food", "water", "harvest", "famine", "power", "fuel", "resource", "mine"), "resource_access"),
-    (("plague", "sickness", "disease", "refugee", "population", "exodus", "death"), "population_index"),
-)
 _TRUSTED = 50  # the trust a secret waits for
-_QUEST_PULL = 15.0  # how far finishing a quest that names a pressure eases it
 
 
 def _texts(value: Any) -> list[str]:
@@ -182,45 +175,6 @@ def _knowledge(canon: Mapping[str, Any]) -> list[NpcKnowledge]:
     return knowledge
 
 
-def _dimension(text: str) -> str:
-    text = text.casefold()
-    return next((dimension for words, dimension in _DIMENSIONS if any(word in text for word in words)),
-                "political_stability")
-
-
-def _pressures(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]]) -> list[WorldPressure]:
-    entities = _entities(canon)
-    regions = [clean_text(row.get("id")) for row in lore_rows(canon, "regions") if clean_text(row.get("id"))]
-    quests = [dict(row) for row in canon.get("quests") or () if isinstance(row, Mapping)] or [
-        row for row in entities.values() if clean_text(row.get("kind")).casefold() == "quest"]
-    pressures = []
-    for entity in entities.values():
-        if clean_text(entity.get("kind")).casefold() != "pressure":
-            continue
-        pressure_id = clean_text(entity.get("id"))
-        place = next((places[place_id] for place_id in _texts(entity.get("place_ids")) if place_id in places), {})
-        region_id = clean_text(entity.get("region_id")) or clean_text(place.get("region_id")) or clean_text(place.get("id"))
-        region_id = region_id or (regions[0] if regions else "")
-        if not region_id:
-            continue
-        words = " ".join((clean_text(entity.get("name")), clean_text(entity.get("short_summary")),
-                          clean_text(entity.get("consequence"))))
-        levers = tuple(
-            {"action": f"quest:{clean_text(quest.get('id'))}", "effect": "lower", "amount": _QUEST_PULL}
-            for quest in quests
-            if pressure_id in _texts(quest.get("pressure_ids")) and " " not in clean_text(quest.get("id"))
-        )
-        try:
-            pressures.append(WorldPressure(
-                pressure_id=pressure_id, name=_short(clean_text(entity.get("name")) or pressure_id, 120),
-                description=_short(clean_text(entity.get("short_summary") or entity.get("description")), 600),
-                region_id=region_id, dimension=_dimension(words), severity=50.0, levers=levers,  # type: ignore[arg-type]
-            ))
-        except ValidationError:
-            continue
-    return pressures + list(derived_pressures(canon))
-
-
 def _bestiary(canon: Mapping[str, Any]) -> list[CreaturePlay]:
     creatures = []
     masters = {row["master"]["creature"] for row in region_play(canon).values() if row.get("master")}
@@ -270,7 +224,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "") -> dic
         "knowledge": written["knowledge"] if "knowledge" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in _knowledge(canon)],
         "pressures": written["pressures"] if "pressures" in authored
-        else [row.model_dump(mode="json", exclude_none=True) for row in _pressures(canon, places)],
+        else [row.model_dump(mode="json", exclude_none=True) for row in world_pressures(canon)],
         "bestiary": written["bestiary"] if "bestiary" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in _bestiary(canon)],
         "quests": written["quests"] if "quests" in authored

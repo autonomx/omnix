@@ -32,6 +32,10 @@ _UNIQUE = {"boss", "legendary", "mythic", "extreme", "deadly"}  # a world's boss
 _FITTING = re.compile(r"\b(guard|guards|captain|watch|warden|guild|registrar|elder|mayor|sheriff|ranger|marshal)\b")
 _OPEN = {"available", "active", "inactive", "awaiting_chapter"}  # a quest set aside is still open
 ENCOUNTER_FLOOR = 40.0  # above this severity a region's roads hold danger: the chance is the severity above it, in %
+# The region dimensions a pressure bears on (the causal runtime's), and how hard a trouble presses when a world starts,
+# in the words World Forge chooses from: simmering stays below the danger floor, pressing and boiling are above it.
+REGION_DIMENSIONS: tuple[str, ...] = ("political_stability", "trade_access", "resource_access", "population_index")
+INTENSITIES: dict[str, float] = {"simmering": 30.0, "pressing": 50.0, "boiling": 65.0}
 
 
 def _runtime(simulation: Mapping[str, Any]) -> dict[str, Any]:

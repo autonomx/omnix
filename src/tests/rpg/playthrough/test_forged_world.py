@@ -54,3 +54,17 @@ def test_the_hero_grows_on_the_world_s_own_tree_and_no_one_s_secret_is_shown(lau
     public = str(play.public())
     secrets = [secret for npc in play.simulation()["world_model"]["npcs"].values() for secret in npc.get("secrets") or ()]
     assert secrets and not [secret for secret in secrets if secret[:60] in public]
+
+
+def test_its_own_troubles_run_on_the_world_s_clock(launch) -> None:
+    from app.apps.rpg.rules.pressures import dangerous
+
+    play = launch("forged")
+    simulation = play.simulation()
+    plan = {row["pressure_id"]: row for row in simulation["causal_world_runtime"]["pressure_plan"]["pressures"]}
+    # Its lore's pressures play, beside the danger its creatures put on the roads.
+    assert {"ent:pressures:001", "ent:pressures:002", "ent:pressures:003"} <= set(plan)
+    # The quests that name a pressure ease it; a trouble on trade is eased on the roads by felling its creatures.
+    assert "quest:ent:quests:001" in [lever["action"] for lever in plan["ent:pressures:001"]["levers"]]
+    assert "defeat:ent:threats:005" in [lever["action"] for lever in plan["ent:pressures:002"]["levers"]]
+    assert dangerous(simulation, "ent:regions:001")  # pressing troubles: its roads hold danger

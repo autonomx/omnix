@@ -284,3 +284,70 @@ def test_a_part_of_a_place_out_of_doors_lies_in_its_place_s_region() -> None:
     regions = {row["id"]: row["region_id"] for row in published_locations(canon, topology)}
     assert regions == {"p:1": "r:1", "p:1:interior": "", "p:1:outskirts": "r:1", "p:1:outskirts:frontier": "r:1",
                        "p:2": ""}
+
+
+def test_a_forged_threat_and_pressure_choose_how_they_play_from_the_game_s_lists() -> None:
+    from typing import get_args
+
+    from app.apps.rpg.genesis.forge.world_forge_profile_generation import _core_domains
+    from app.apps.rpg.genesis.worlds.published_world_setup import _THREAT_STATS
+    from app.apps.rpg.genesis.worlds.world_play_sections import WorldPressure
+    from app.apps.rpg.rules.creature_kinds import THREAT_LEVELS
+    from app.apps.rpg.rules.pressures import ENCOUNTER_FLOOR, INTENSITIES, REGION_DIMENSIONS
+
+    assert set(THREAT_LEVELS) == set(_THREAT_STATS)  # each rating has its numbers
+    assert REGION_DIMENSIONS == get_args(WorldPressure.model_fields["dimension"].annotation)
+    # Simmering troubles keep the roads quiet; pressing and boiling ones make them dangerous.
+    assert INTENSITIES["simmering"] <= ENCOUNTER_FLOOR < INTENSITIES["pressing"] < INTENSITIES["boiling"]
+    [pressures] = [domain for domain in _core_domains() if domain.domain_id == "pressures"]
+    fields = {field.field_id: field for field in pressures.fields}
+    assert fields["region_id"].required and fields["region_id"].allowed_target_domains == ("regions",)
+    assert fields["region_dimension"].enum_values == REGION_DIMENSIONS
+    assert fields["intensity"].enum_values == tuple(INTENSITIES)
+    assert "regions" in pressures.dependencies
+
+
+_PRESSURED = {
+    "entities": {
+        "reg:marsh": {"id": "reg:marsh", "kind": "region", "name": "The Marsh"},
+        "reg:peaks": {"id": "reg:peaks", "kind": "region", "name": "The Peaks"},
+        "place:ford": {"id": "place:ford", "kind": "location", "name": "The Ford", "region_id": "reg:peaks"},
+        "thr:lurker": {"id": "thr:lurker", "kind": "threat", "name": "Bog Lurker", "threat_level": "high",
+                       "region_ids": ["reg:marsh"]},
+        "thr:hawk": {"id": "thr:hawk", "kind": "threat", "name": "Crag Hawk", "threat_level": "low",
+                     "region_ids": ["reg:peaks"]},
+        "prs:tolls": {"id": "prs:tolls", "kind": "pressure", "name": "The Marsh Tolls", "region_id": "reg:marsh",
+                      "region_dimension": "trade_access", "intensity": "boiling",
+                      "short_summary": "Bandit tolls choke the causeway."},
+        "prs:feud": {"id": "prs:feud", "kind": "pressure", "name": "The Feud", "place_ids": ["place:ford"],
+                     "intensity": "simmering"},
+        "qst:causeway": {"id": "qst:causeway", "kind": "quest", "name": "Clear the Causeway",
+                         "local_pressure_ids": ["prs:tolls"]},
+    },
+}
+
+
+def test_a_forged_pressure_plays_in_its_region_as_hard_as_it_presses() -> None:
+    from app.apps.rpg.genesis.worlds.published_pressures import lore_pressures, pressure_planning
+
+    tolls, feud = lore_pressures(_PRESSURED)
+    assert (tolls.region_id, tolls.dimension, tolls.severity) == ("reg:marsh", "trade_access", 65.0)
+    # Eased by the quest that names it, and on the roads by felling its own region's creatures only.
+    assert [(lever.action, lever.amount) for lever in tolls.levers] == [
+        ("quest:qst:causeway", 15.0), ("defeat:thr:lurker", 8.0)]
+    # A pressure that names no region lies in its first place's; one that names no dimension bears on the peace.
+    assert (feud.region_id, feud.dimension, feud.severity, feud.levers) == (
+        "reg:peaks", "political_stability", 30.0, ())
+    planning, source = pressure_planning(_PRESSURED)
+    plan = {row["pressure_id"]: row for row in planning["pressure_plan"]["pressures"]}
+    # The world's own troubles, then its roads' danger from its creatures (a high threat: above the floor).
+    assert source == "derived" and {"prs:tolls", "prs:feud", "pressure:roads:marsh", "pressure:roads:peaks"} <= set(plan)
+    assert plan["pressure:roads:marsh"]["severity"] == 55.0
+
+
+def test_places_on_the_roads_to_a_crossroads_town_are_no_suspicious_concentration() -> None:
+    from app.apps.rpg.genesis.forge import world_forge_semantic_quality
+    from app.apps.rpg.genesis.forge.world_forge_profile_graph import _SPATIAL_FIELDS
+
+    [roads] = [field for field in _SPATIAL_FIELDS if field.field_id == "connected_place_ids"]
+    assert roads.semantic_role in world_forge_semantic_quality._REFERENCE_CONCENTRATION_EXEMPT_ROLES

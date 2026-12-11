@@ -52,7 +52,8 @@ def public_text(entity: Mapping[str, Any]) -> str:
     return without_secrets(clean_text(entity.get("description")), _hidden(entity)) or clean_text(entity.get("short_summary"))
 
 
-def _entities(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+def lore_entities(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The canon's lore entities, each with an id, in the canon's order."""
     entities = canon.get("entities")
     rows = entities.values() if isinstance(entities, Mapping) else entities or ()
     return [dict(row) for row in rows if isinstance(row, Mapping) and clean_text(row.get("id"))]
@@ -196,12 +197,12 @@ def lore_rows(canon: Mapping[str, Any], section: str) -> list[dict[str, Any]]:
     authored = [dict(row) for row in canon.get(section) or () if isinstance(row, Mapping)]
     if authored:
         return authored
-    return [_SHAPES[section](entity) for entity in _entities(canon) if _of_kind(clean_text(entity.get("kind")), _KINDS[section])]
+    return [_SHAPES[section](entity) for entity in lore_entities(canon) if _of_kind(clean_text(entity.get("kind")), _KINDS[section])]
 
 
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The world's places as rows: the topology's (a bare id filled in from its entity), else its place entities."""
-    places = {clean_text(entity.get("id")): entity for entity in _entities(canon)
+    places = {clean_text(entity.get("id")): entity for entity in lore_entities(canon)
               if _of_kind(clean_text(entity.get("kind")), _PLACE_KINDS)}
     listed = list(_mapping(topology).get("locations") or ()) or list(places)
     rows: list[dict[str, Any]] = []

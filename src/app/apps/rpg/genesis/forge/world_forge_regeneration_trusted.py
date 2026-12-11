@@ -97,6 +97,13 @@ def _repair_context(
     return context
 
 
+def _reviewed_topic(error: Exception, failing_topic: GeneratedTopic) -> GeneratedTopic:
+    """What a review keeps: the topic as far as its processing got (a refused topic's facts and presentation), else
+    the provider's candidate as it came."""
+    processed = getattr(error, "candidate_topic", None)
+    return processed if isinstance(processed, GeneratedTopic) else failing_topic
+
+
 def _review_candidate(
     node: CampaignTopicNode,
     topic: GeneratedTopic,
@@ -222,7 +229,7 @@ def generate_with_targeted_regeneration(
                     )
                     return _review_candidate(
                         node,
-                        failing_topic,
+                        _reviewed_topic(error, failing_topic),
                         error,
                         attempt=attempt,
                         history=history,
@@ -239,7 +246,7 @@ def generate_with_targeted_regeneration(
                 if is_reviewable_candidate_error(error):
                     return _review_candidate(
                         node,
-                        failing_topic,
+                        _reviewed_topic(error, failing_topic),
                         error,
                         attempt=attempt,
                         history=history,

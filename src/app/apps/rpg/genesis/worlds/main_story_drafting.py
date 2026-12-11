@@ -192,6 +192,18 @@ def make_world_main_story(world_id: str, *, drafter: Drafter | None = None, data
     return bool(state.get("made"))
 
 
+def propose_world_main_story(world_id: str, *, drafter: Drafter | None = None,
+                             database: Any | None = None) -> dict[str, Any]:
+    """A main story drafted from a published world's lore for its author to accept or edit (Q-98, the preview):
+    checked against the world like any draft, never saved here (the author saves it on the Stories page).
+    ``{"story": the story or None, "refused": why none fits}``; ``MainStoryUnavailable`` with no model."""
+    world, document = _inputs(world_id, database)
+    canon = dict(document.get("canon") or {})
+    _, lore = atlas_inputs_from_revision(document, genre=str(world.get("genre") or ""))
+    drafted = draft_main_story(story_digest(world, canon, lore.genre), canon, drafter=drafter)
+    return {"story": drafted["story"], "refused": str(drafted["refused"])[:300]}
+
+
 __all__ = ["PROPOSAL_KEY", "REPAIRS", "MainStoryAnswer", "MainStoryUnavailable", "draft_main_story",
-           "make_world_main_story", "mark_world_story_pending", "model_drafter", "story_attempted", "story_digest",
+           "make_world_main_story", "propose_world_main_story", "mark_world_story_pending", "model_drafter", "story_attempted", "story_digest",
            "story_pending"]

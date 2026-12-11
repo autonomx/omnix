@@ -163,7 +163,7 @@ def _threat_fields() -> tuple[FieldDefinition, ...]:
     """A threat's fields (enemies.md, 14): its words, and what it is, where it lives and how common it is, each from
     the game's closed lists, as a designed creature's are (``rules/designs.py``). It may be a wild region's master,
     with its lair among that region's places."""
-    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
+    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS, THREAT_LEVELS
     from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
     from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS
 
@@ -175,6 +175,7 @@ def _threat_fields() -> tuple[FieldDefinition, ...]:
         _field("capabilities", "structured_object", required=True),
         _field("behaviour", required=True),
         _field("weaknesses", "structured_object", required=True),
+        _field("threat_level", "enum", required=True, values=THREAT_LEVELS),
         _field("creature_kind", "enum", required=True, values=KINDS),
         _field("archetype", "enum", required=True, values=ARCHETYPES),
         _field("company", "enum", required=True, values=GROUPS),
@@ -184,6 +185,27 @@ def _threat_fields() -> tuple[FieldDefinition, ...]:
         _field("how_common", "enum", required=True, values=tuple(WEIGHT_WORDS)),
         _field("master_of", "entity_ref", targets=("regions",)),
         _field("lair_place_id", "entity_ref", targets=("places",)),
+    )
+
+
+def _pressure_fields() -> tuple[FieldDefinition, ...]:
+    """A pressure's fields: its words, and what it plays as (``genesis/worlds/published_pressures``): the region it
+    bears on, which of that region's dimensions, and how hard it presses when the world starts, from the game's
+    closed lists (``rules/pressures.py``)."""
+    from app.apps.rpg.rules.pressures import INTENSITIES, REGION_DIMENSIONS
+
+    return (
+        _field("name", required=True),
+        _field("region_id", "entity_ref", required=True, targets=("regions",)),
+        _field("region_dimension", "enum", required=True, values=REGION_DIMENSIONS),
+        _field("intensity", "enum", required=True, values=tuple(INTENSITIES)),
+        _field("actor_ids", "entity_ref_list", targets=("actors",)),
+        _field("group_ids", "entity_ref_list", targets=("groups",)),
+        _field("place_ids", "entity_ref_list", targets=("places",)),
+        _field("current_state", required=True),
+        _field("next_tick_change", required=True),
+        _field("escalation_condition", required=True),
+        _field("observable_evidence", "structured_object", required=True),
     )
 
 
@@ -422,19 +444,10 @@ def _core_domains() -> tuple[DomainDefinition, ...]:
             "pressures",
             "Current Conflicts and Pressures",
             "pressure",
-            dependencies=("groups", "actors", "places", "economy_law"),
+            dependencies=("regions", "groups", "actors", "places", "economy_law"),
             required_before_launch=True,
             semantic_roles=("initial_conflict",),
-            fields=(
-                _field("name", required=True),
-                _field("actor_ids", "entity_ref_list", targets=("actors",)),
-                _field("group_ids", "entity_ref_list", targets=("groups",)),
-                _field("place_ids", "entity_ref_list", targets=("places",)),
-                _field("current_state", required=True),
-                _field("next_tick_change", required=True),
-                _field("escalation_condition", required=True),
-                _field("observable_evidence", "structured_object", required=True),
-            ),
+            fields=_pressure_fields(),
             target_range=DomainTargetRange((3, 4), (5, 8), (9, 14)),
             card_variant="pressures",
             image_role="scene",

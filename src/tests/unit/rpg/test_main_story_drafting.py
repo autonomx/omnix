@@ -49,3 +49,21 @@ def test_a_story_that_never_fits_leaves_the_world_without_one() -> None:
 
     drafted = draft_main_story({}, CANON, drafter=drafter)
     assert drafted["story"] is None and "opening quest" in drafted["refused"] and len(calls) == 1 + REPAIRS
+
+
+def test_a_proposed_story_is_checked_but_left_for_the_author_to_save(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.genesis.worlds import main_story_drafting
+
+    world = {"id": "world:neon", "title": "Neon", "genre": "cyberpunk", "metadata": {}}
+    monkeypatch.setattr(main_story_drafting, "_inputs", lambda world_id, database: (world, {"canon": CANON}))
+    monkeypatch.setattr(main_story_drafting, "atlas_inputs_from_revision",
+                        lambda document, genre: (None, SimpleNamespace(genre="A city of spires.")))
+    saved: list[object] = []
+    monkeypatch.setattr(main_story_drafting, "save_main_story", lambda *args, **kwargs: saved.append(args))
+    monkeypatch.setattr(main_story_drafting, "_write_metadata", lambda *args, **kwargs: saved.append(args))
+
+    proposed = main_story_drafting.propose_world_main_story("world:neon", drafter=lambda conversation: STORY)
+    assert proposed["story"]["force"]["id"] == "group:consortium" and proposed["refused"] == ""
+    assert saved == []  # nothing is saved: the author accepts it on the Stories page, or not

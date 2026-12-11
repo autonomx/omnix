@@ -12,9 +12,10 @@ from typing import Any, Literal, Mapping
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY
 from app.apps.rpg.rules.player.growth import TREE_KEY
+from app.apps.rpg.rules.pressures import INTENSITIES
 
 from .contracts import WorldRevisionDocument
-from .lore_sections import lore_rows
+from .lore_sections import lore_entities, lore_rows
 from .map_atlas_source import ATLAS_KEY
 from .world_play_sections import authorship, parse_play_sections
 
@@ -53,8 +54,13 @@ def world_readiness(world: Mapping[str, Any], revision: WorldRevisionDocument | 
         # Anyone may be asked to join (party.md, 1); the author's word on who, and their own stories, is written.
         _row("companions", "missing" if not people else "written" if joining else "inferred", joining, len(people)),
     ]
+    forged = [entity for entity in lore_entities(canon) if clean_text(entity.get("kind")).casefold() == "pressure"]
     for system, section in _SECTION_SYSTEMS:
         source: Source = "written" if sections.get(section) == "authored" else "inferred"
+        if system == "pressures" and source == "inferred" and forged:
+            # The world's own pressures, written where World Forge said how hard each presses (published_pressures).
+            rows.append(_listed(system, forged, False, lambda entity: clean_text(entity.get("intensity")) in INTENSITIES))
+            continue
         rows.append(_row(system, source if revision is not None else "missing"))
     rows.append(_listed("bestiary", lore_rows(canon, "bestiary") if revision is not None else [],
                         sections.get("bestiary") == "authored",

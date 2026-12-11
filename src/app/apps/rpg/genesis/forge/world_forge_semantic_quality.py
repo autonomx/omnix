@@ -98,6 +98,7 @@ _REFERENCE_CONCENTRATION_EXEMPT_ROLES = frozenset(
         "originated_in",
         "origin_region",
         "habitat_region",  # many creatures live in one region (enemies.md, 14)
+        "travel_route",  # a crossroads town is on most roads: completed connections run through hubs
         "descended_from",
         "shaped_by",
         "cultural_affiliation",
@@ -146,6 +147,9 @@ class SemanticQualityReport:
 class WorldForgeSemanticQualityError(ValueError):
     def __init__(self, report: SemanticQualityReport) -> None:
         self.report = report
+        # The topic carried through the rest of its processing (facts, presentation), when it got that far: what a
+        # review keeps, so a reviewed topic is as complete as an accepted one.
+        self.candidate_topic: Any = None
         super().__init__(
             "world_forge_semantic_quality_failed:"
             + ";".join(

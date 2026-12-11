@@ -86,6 +86,23 @@ export function RpgWorldMainStory({ worldId }: { worldId: string }) {
     onError: (cause) => setFeedback(cause instanceof Error ? cause.message : 'The main story could not be saved.'),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
+  // World Forge drafts one from the world's lore (Q-98): it fills the form, unsaved, for the author to accept or edit.
+  const propose = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST('/api/rpg/worlds/{world_id}/main-story/proposal', { params: { path: { world_id: worldId } } });
+      if (error) throw new Error('World Forge could not draft a main story now.');
+      return data as MainStoryPage;
+    },
+    onSuccess: (drafted) => {
+      if (drafted.proposal) {
+        setDraft(draftOf(drafted.proposal as Record<string, unknown>));
+        setFeedback('A draft from the world\'s lore. Edit it as you like, then save it, or leave it.');
+      } else {
+        setFeedback(`No draft fit the world${drafted.refused ? `: ${drafted.refused}` : ''}.`);
+      }
+    },
+    onError: (cause) => setFeedback(cause instanceof Error ? cause.message : 'World Forge could not draft a main story now.'),
+  });
   const remove = useMutation({
     mutationFn: async () => {
       const { error } = await api.DELETE('/api/rpg/worlds/{world_id}/main-story', { params: { path: { world_id: worldId } } });
@@ -105,7 +122,7 @@ export function RpgWorldMainStory({ worldId }: { worldId: string }) {
     setFeedback('');
     save.mutate();
   };
-  const busy = save.isPending || remove.isPending;
+  const busy = save.isPending || remove.isPending || propose.isPending;
 
   return (
     <section className="rpg-world-main-story" aria-label="Main story">
@@ -159,6 +176,9 @@ export function RpgWorldMainStory({ worldId }: { worldId: string }) {
         <div className="rpg-world-main-story-actions">
           <button type="submit" disabled={busy || !draft.title.trim() || !draft.premise.trim() || !draft.question.trim() || !draft.force}>
             Save the main story
+          </button>
+          <button type="button" disabled={busy} onClick={() => { setFeedback(''); propose.mutate(); }}>
+            {propose.isPending ? 'Drafting from the lore…' : 'Draft it from the lore'}
           </button>
           {page.main_story ? <button type="button" disabled={busy} onClick={() => { setFeedback(''); remove.mutate(); }}>Remove it</button> : null}
         </div>
