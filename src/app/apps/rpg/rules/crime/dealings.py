@@ -166,11 +166,16 @@ def _pay(simulation: Mapping[str, Any]) -> Dealt:
     from app.apps.rpg.rules.economy.trade import coins
 
     law_id = L.law_at(simulation)
-    due = L.legal_status(simulation, law_id).fine_due
-    if not can_pay(simulation, law_id, due):
+    # The one restitution order (section 4): what was stolen goes back first, its value part remitted; then the fines.
+    restitution = R.settle_property(simulation, law_id=law_id)
+    after = R.applied(simulation, restitution)
+    due = L.legal_status(after, law_id).fine_due
+    if not can_pay(after, law_id, due):
         return Dealt(lines=[f"Your fines come to {coins(due, simulation)}, more than you can pay."], refused=True)
-    changes, lines = paid(simulation, law_id)
-    return Dealt(changes, [line.replace(", and the watch lets you go.", ".") for line in lines], MINUTES)
+    changes, lines = paid(after, law_id)
+    back = ["The watch takes back what you stole, for its owners."] if restitution else []
+    return Dealt([*restitution, *changes], [*back, *(line.replace(", and the watch lets you go.", ".")
+                                                     for line in lines)], MINUTES)
 
 
 def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
@@ -187,8 +192,9 @@ def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
         standing += sum(getattr(change, "delta", 0) for change in identified if change.type == "standing_changed")
         confessed += identified
     lines = ["You tell the watch what you did."] if confessed else ["You give yourself up to the watch."]
-    opened = open_arrest(simulation, law_id, reach.here_now(simulation, law_id), turn_key=turn_key,
-                         pending=tuple(confessed))
+    # the arrest on the state the confession leaves, so restitution finds the cases it opened and remits on them
+    opened = open_arrest(R.applied(simulation, confessed), law_id, reach.here_now(simulation, law_id),
+                         turn_key=turn_key)
     if opened is None:
         return Dealt(confessed, [*lines, "Nothing is owed; the watch lets you go."], MINUTES)
     changes, said, minutes = opened

@@ -1299,19 +1299,26 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             if not talkable(simulation, _s(combat.get("law"))):
                 return FightTurn([], ["The watch won't be talked out of this. Pay, break away, or fight."],
                                  refused=True, minutes=0)
+            if combat.get("warned"):  # one warning an arrest: then half the fine, paid now or the cells
+                return FightTurn([], ["You've had your warning. Pay the fine, or go quietly."], refused=True,
+                                 minutes=0)
         avoided = _avoid(simulation, combat, kind="sneak" if action == "sneak" else parley, turn_key=turn_key)
         if avoided is None:
             foe = _s(participant(combat, living_enemy_ids(combat)[0]).get("name")) or "your foe"
             return FightTurn([], [f"The {foe} will not be talked to."], refused=True, minutes=0)
         tried, tried_lines, ended, checked = avoided
-        if ended == "talked_down" and _s(combat.get("law")) and not combat.get("hunters"):  # a warning, half the fines
-            from app.apps.rpg.rules.crime.arrest import talked_down
+        warning = ended == "talked_down" and bool(_s(combat.get("law"))) and not combat.get("hunters")
+        if warning:  # a warning and half the fines, paid now or the cells: the arrest stands (crime-and-law.md, 9)
+            from app.apps.rpg.rules.crime.arrest import due_after, talked_down
 
             warned, said = talked_down(simulation, _s(combat.get("law")))
             tried, tried_lines = [*tried, *warned], [*tried_lines, *said]
+            combat.pop("ended_reason", None)
+            combat.update(active=True, warned=True, toll=due_after(simulation, _s(combat.get("law")), warned))
+            ended = ""
         rolls.extend(checked)
-        report["reason"] = f"combat_{ended or action + '_failed'}"
-        if not ended:
+        report["reason"] = "combat_warned" if warning else f"combat_{ended or action + '_failed'}"
+        if not ended and not warning:
             _advance(combat)  # the try was the hero's turn
     elif not ended and action == "pass":
         _advance(combat)

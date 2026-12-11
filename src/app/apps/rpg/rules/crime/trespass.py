@@ -218,7 +218,8 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
             and not N.asleep(world, npc, after)]
     changes: list[StateChange] = []
     lines: list[str] = []
-    warned = bool(current.get("warned"))
+    warned = bool(current.get("warned"))  # asked to leave on an earlier turn: back again, or still here, is a call
+    warned_now = False  # asked this tick, by another of the household coming in with them
     for npc in came:
         if current.get("manner") == "hidden":
             who = N.Present(awake=(npc,), victim=owner if npc == owner else "")
@@ -232,8 +233,10 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
                                   due=_due(simulation, npc, decision)))
         name = _name(world, npc)
         incident = R.incident_of(_s(act.get("act_id")))
-        if decision == WARN:
-            warned = True
+        if decision == WARN and warned_now:
+            lines.append(f"{name} comes in behind them.")
+        elif decision == WARN:
+            warned_now = True
             changes += [WarnedOff(place_id=place_id, day=after // L.MINUTES_PER_DAY),
                         VisitChanged(visit=_warned_visit(current, turn))]
             lines.append(f"{name} comes in and finds you: \"You've no business in here. Out.\"")

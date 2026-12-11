@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
     IncidentKnown,
     ItemsReturned,
     OffenceIdentified,
+    OffenceSettled,
     PurseChanged,
     StandingChanged,
     StandingLost,
@@ -179,14 +180,38 @@ def return_changes(simulation: Mapping[str, Any], row: Mapping[str, Any], *, by:
     law_id = _s(act.get("law_id"))
     incident_id = incident_of(act_id)
     case = LB.case(L.state(simulation), law_id, incident_id) if law_id else {}
-    total = sum(max(1, _int(_d(item).get("quantity"))) for item in _l(act.get("taken"))) or 1
     if case:
         fine = _d(case.get("fine"))
         value_part = max(0, _int(fine.get("assessed")) - _int(fine.get("base"))) if case.get("identified") else int(
             round(VALUE_TIMES.get(_s(act.get("kind")), 0) * _int(act.get("value")) * L.scale(simulation, law_id)))
-        coins = value_part * min(quantity, total) // total
+        coins = share_of(act, item_id, quantity, value_part)
         changes.append(FineRemitted(law_id=law_id, incident_id=incident_id, coins=coins, item_ids=[item_id]))
     return changes
+
+
+def share_of(act: Mapping[str, Any], item_id: str, quantity: int, value_part: int) -> int:
+    """The part of an act's ``value_part`` that ``quantity`` of the stack ``item_id`` returned stands for: its worth's
+    share of all that was taken. A row keeps its worth (``value``); coin is worth its count; a thing whose row keeps
+    none takes an even share of the act's worth past its coin. Coin is never returned, so its share stays owed."""
+    rows = [_d(item) for item in _l(act.get("taken"))]
+    coin = sum(_int(row.get("quantity")) for row in rows if _s(row.get("item_id")) == "coin")
+    things = [row for row in rows if _s(row.get("item_id")) != "coin"]
+    units = sum(max(1, _int(row.get("quantity"))) for row in things) or 1
+    each = max(0, _int(act.get("value")) - coin) / units
+
+    def worth(row: Mapping[str, Any]) -> float:
+        if "value" in row:
+            return float(_int(row.get("value")))
+        if _s(row.get("item_id")) == "coin":
+            return float(_int(row.get("quantity")))
+        return each * max(1, _int(row.get("quantity")))
+
+    total = sum(worth(row) for row in rows)
+    row = next((row for row in things if _s(row.get("item_id")) == item_id), None)
+    if row is None or total <= 0:  # an act that kept no row of it: an even share by count
+        return value_part * min(quantity, units) // units
+    count = max(1, _int(row.get("quantity")))
+    return int(value_part * worth(row) * min(quantity, count) / count // total)
 
 
 SETTLED_BY_RETURN = frozenset({"report_later", "ask_back", "let_go"})  # the owner's own response a return settles
@@ -208,21 +233,38 @@ def given_back(simulation: Mapping[str, Any], row: Mapping[str, Any], recipient_
     if law_id and not LB.case(L.state(simulation), law_id, incident_id) and _due_reports(act, recipient_id):
         # Before the law knows, with another report still due: the case is opened unidentified, its value part
         # already remitted, so that report finds only the base fine left (section 4).
-        total = sum(max(1, _int(_d(item).get("quantity"))) for item in _l(act.get("taken"))) or 1
         quantity = max(1, _int(row.get("qty") or row.get("quantity")))
         value_part = int(round(VALUE_TIMES.get(_s(act.get("kind")), 0) * _int(act.get("value"))
                                * L.scale(simulation, law_id)))
         changes = [known(law_id, incident_id, _s(act.get("kind")), act_id=act_id, place_id=_s(act.get("place_id")),
                          victim_id=_s(act.get("victim_id")), value=_int(act.get("value")), day=L.today(simulation)),
                    *changes, FineRemitted(law_id=law_id, incident_id=incident_id,
-                                          coins=value_part * min(quantity, total) // total,
+                                          coins=share_of(act, _s(row.get("item_id") or row.get("id")),
+                                                         quantity, value_part),
                                           item_ids=[_s(row.get("item_id") or row.get("id"))])]
+    case = LB.case(L.state(simulation), law_id, incident_id) if law_id else {}
+    if (case and case.get("status") == LB.OPEN and not case.get("identified") and not stolen_left(simulation, act_id,
+                                                                                                    row)
+            and not _due_reports(act, recipient_id)):  # nobody else will report it: the known incident closes
+        changes.append(OffenceSettled(law_id=law_id, incident_ids=[incident_id], how="returned"))
     for decision in _l(act.get("decisions")):
         decision = _d(decision)
         if (_s(decision.get("npc_id")) == recipient_id and not _s(decision.get("done"))
                 and _s(decision.get("decision")) in SETTLED_BY_RETURN):
             changes.append(DecisionSetAside(act_id=act_id, npc_id=recipient_id, why="returned"))
     return changes
+
+
+def stolen_left(simulation: Mapping[str, Any], act_id: str, giving: Mapping[str, Any]) -> bool:
+    """Whether the hero still holds more of the act's things than the stack ``giving`` hands back."""
+    given = _s(giving.get("item_id") or giving.get("id"))
+    count = max(1, _int(giving.get("qty") or giving.get("quantity")))
+    for row, _ in stolen_held(simulation):
+        if _s(row.get("act_id")) != act_id:
+            continue
+        if _s(row.get("item_id") or row.get("id")) != given or max(1, _int(row.get("qty") or row.get("quantity"))) > count:
+            return True
+    return False
 
 
 def _due_reports(act: Mapping[str, Any], owner: str) -> bool:
@@ -237,6 +279,17 @@ def _offer(simulation: Mapping[str, Any], offer_id: str) -> dict[str, Any]:
             if _s(_d(offer).get("offer_id")) == offer_id:
                 return _d(offer)
     return {}
+
+
+def applied(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> dict[str, Any]:
+    """The campaign's state with ``changes`` applied, as a trial (nothing is saved): what a step that follows reads,
+    such as the fines once restitution has remitted their value parts."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+
+    if not changes:
+        return dict(simulation)
+    document, _ = reduce({"simulation_state": dict(simulation)}, list(changes))
+    return _d(document.get("simulation_state"))
 
 
 def settle_property(simulation: Mapping[str, Any], *, law_id: str = "") -> list[StateChange]:
@@ -356,6 +409,6 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
     return changes, paid, sold_said
 
 
-__all__ = ["BASE_MEALS", "KINDS", "MARKS", "SETTLES_WITH_COIN", "SEVERITY", "collect", "count_of", "fine_of", "identify",
-           "incident_of", "known", "pay_with_coin", "payee_of", "reported", "return_changes", "settle_property",
+__all__ = ["BASE_MEALS", "KINDS", "MARKS", "SETTLES_WITH_COIN", "SEVERITY", "applied", "collect", "count_of", "fine_of", "identify",
+           "incident_of", "known", "pay_with_coin", "payee_of", "reported", "return_changes", "settle_property", "share_of",
            "stolen_held", "treasury_here"]

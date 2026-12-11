@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.changes import (
     CasesCompacted,
     DecisionSetAside,
     HushSettled,
+    OffenceSettled,
     ReportMade,
     StandingChanged,
     StandingRecovered,
@@ -71,9 +72,10 @@ def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[
     return changes
 
 
-def recovered(simulation: Mapping[str, Any], *, charged: set[str] = frozenset()) -> list[StateChange]:  # type: ignore[assignment]
-    """A week's recovery: +1 standing for each group whose law has no open identified offence, from what the crimes
-    took, never above 100."""
+def recovered(simulation: Mapping[str, Any], *, charged: set[str] = frozenset(),  # type: ignore[assignment]
+              weeks: int = 1) -> list[StateChange]:
+    """A week's recovery (``weeks`` of it, when one tick crosses more than one): +1 standing a week for each group whose
+    law has no open identified offence, from what the crimes took, never above 100."""
     from app.apps.rpg.foundation.state import access as _sections
 
     standing = _d(_sections.group_standing_of(simulation))
@@ -82,7 +84,7 @@ def recovered(simulation: Mapping[str, Any], *, charged: set[str] = frozenset())
         if _int(lost) <= 0 or group in charged or L.open_offences(simulation, f"{L.FACTION}{group}"):
             continue
         room = 100 - _int(standing.get(group))
-        delta = min(RECOVERY, _int(lost), max(0, room))
+        delta = min(RECOVERY * max(1, weeks), _int(lost), max(0, room))
         if delta > 0:
             changes += [StandingChanged(group_id=group, delta=delta, source="crime:recovered"),
                         StandingRecovered(group_id=group, delta=delta)]
@@ -90,13 +92,18 @@ def recovered(simulation: Mapping[str, Any], *, charged: set[str] = frozenset())
 
 
 def _act_live(simulation: Mapping[str, Any], act_id: str, act: Mapping[str, Any], held_ids: set[str]) -> bool:
-    if any(not _d(row).get("done") and _d(row).get("decision") in PENDING_DECISIONS for row in act.get("decisions") or ()):
+    """Whether something can still come of an act (section 8): a decision not yet carried out (an ``ask_back`` only
+    for the week it was made: nothing asks again after), a stolen thing still about, or an identified open case. An
+    anonymous case alone keeps nothing: it goes cold with its act."""
+    asking = int(act.get("day") or 0) + WEEK_DAYS > L.today(simulation)
+    if any(not _d(row).get("done") and _d(row).get("decision") in PENDING_DECISIONS
+           and (_d(row).get("decision") != "ask_back" or asking) for row in act.get("decisions") or ()):
         return True
     if act_id in held_ids:
         return True
     law_id = str(act.get("law_id") or "")
     case = LB.case(L.state(simulation), law_id, R.incident_of(act_id)) if law_id else {}
-    return bool(case) and case.get("status") == LB.OPEN
+    return bool(case) and case.get("status") == LB.OPEN and bool(case.get("identified"))
 
 
 def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
@@ -116,15 +123,21 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
     laws = sorted(_d(section.get(LB.CASES)))
     first = True
     for law_id in laws:
-        incident_ids, summaries = [], []
+        incident_ids, summaries, cold = [], [], []
         for incident_id, case in sorted(L.cases(simulation, law_id).items()):
             act_id = str(case.get("act_id") or "")
-            if case.get("status") not in CLOSED or (act_id and act_id in acts and act_id not in dropped):
+            status = case.get("status")
+            if status == LB.OPEN and not case.get("identified") and act_id in dropped:
+                status = "cold"  # an anonymous case whose act is dropped: nothing more can come of it
+                cold.append(incident_id)
+            if status not in CLOSED or (act_id and act_id in acts and act_id not in dropped):
                 continue  # a case kept while its act lives: a report still due finds it settled, not new
             fine = _d(case.get("fine"))
             incident_ids.append(incident_id)
             summaries.append({"kind": case.get("kind"), "day": _int(case.get("day")), "place_id": case.get("place_id"),
-                              "status": case.get("status"), "fine": _int(fine.get("assessed"))})
+                              "status": status, "fine": _int(fine.get("assessed"))})
+        if cold:
+            changes.append(OffenceSettled(law_id=law_id, incident_ids=cold, how="cold"))
         if incident_ids or first:
             changes.append(CasesCompacted(law_id=law_id, act_ids=dropped if first else [], incident_ids=incident_ids,
                                           summaries=summaries, day=day))
@@ -168,7 +181,7 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
         from app.apps.rpg.foundation.state.changes import OffenceIdentified
 
         charged = {L.group_of(change.law_id) for change in changes if isinstance(change, OffenceIdentified)}
-        changes += recovered(simulation, charged=charged)
+        changes += recovered(simulation, charged=charged, weeks=week_after - week_before)
         changes += compacted(simulation)
     return changes, told
 

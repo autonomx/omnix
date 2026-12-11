@@ -210,8 +210,10 @@ def cases_compacted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
             counts[kind] = counts.get(kind, 0) + count
         history[change.law_id] = {"summaries": summaries, "counts": dict(sorted(counts.items()))}
         out[HISTORY] = dict(sorted(history.items()))
-    # The day's bookkeeping, pruned: pockets and warnings before today, locks and stops past.
+    # The day's bookkeeping, pruned: pockets and warnings before today, locks and stops past, hushes of dropped acts.
     day = change.day
+    if HUSHED in out:
+        out[HUSHED] = {key: row for key, row in _d(out.get(HUSHED)).items() if _d(row).get("act_id") in acts}
     out[POCKETS] = {key: value for key, value in _d(out.get(POCKETS)).items() if _int(value) >= day}
     if WARNED in out:
         out[WARNED] = {key: value for key, value in _d(out.get(WARNED)).items() if _int(value) >= day}

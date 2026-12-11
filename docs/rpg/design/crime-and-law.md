@@ -29,7 +29,9 @@ plan left open, it chose this:
     people its world holds (Q-265); a world stored before it listed groups makes a law of the group's id alone.
   - **Steal** is a check kind on Dexterity. A tree's `sneak` skill covers it (`CHECK_COVERED_BY`), so no tree
     needed a new skill. A pocket holds 1 to 3 meals, rolled, at most the household's cash.
-  - **Talking the watch down** remits half of what is outstanding (`FineRemitted`, `why="warning"`).
+  - **Talking the watch down** remits half of what is outstanding (`FineRemitted`, `why="warning"`). The arrest
+    stands at the halved toll, to be paid now or the cells, and the watch gives one warning an arrest (review
+    round 2).
   - **The economy simulation** gained a crime run (`crime()`): pockets and paid arrests in the starter town, with
     coin conserved after every turn.
   - **Not yet:** the scripted scenarios of section 21 come with the phases that build them; the model gates
@@ -225,6 +227,19 @@ plan left open, it chose this:
   - pending arrests kept per place, coalesced (section 9);
   - the legal status's `standing` renamed `warrant`, apart from the numeric standing (section 8);
   - five scenarios (46 to 50).
+- **Code reviews of the build, rounds 1 and 2 (2026-12-10 and 11):** round 1 NOT SATISFIED (fixed in 8561185a1a),
+  round 2 NOT SATISFIED (fixed after it). What they changed, beyond fixing what the plan already said:
+  - **Restitution remits by worth:** each row of an act's `taken` keeps its worth (`value`); coin counts as its count
+    and is never returned, so its share stays owed (`record.share_of`). Things returned to a strongbox keep their
+    worth and stay in it past the week's roll.
+  - **Paying and confessing** run restitution first and work out the fines on the state it leaves.
+  - **An anonymous case** keeps nothing alive: when its act is dropped at the week's compaction it closes `cold`.
+    A full give-back with no other report due closes it `returned`. An `ask_back` keeps its act for the week it was
+    made; nothing asks again after.
+  - **A household coming home together** warns once; only a warning from an earlier turn turns into a call.
+  - **The door at arrival:** a journey into a shop that will be shut when it gets there is asked first (or refused
+    for its lock), as a shut shop is.
+  - **Map travel** goes through the law as typed travel does, and is refused in the cells.
 
 ## 0. Why: what the engine has today
 

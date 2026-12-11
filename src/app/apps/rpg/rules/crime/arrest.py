@@ -131,14 +131,15 @@ def talkable(simulation: Mapping[str, Any], law_id: str) -> bool:
 
 
 def talked_down(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateChange], list[str]]:
-    """A warning: the fines on the open offences halved, what is left still owed (section 9)."""
+    """A warning: the fines on the open offences halved, the half left paid now or the cells (section 9): the arrest
+    stands at the halved toll, and the watch gives one warning an arrest."""
     changes: list[StateChange] = []
     for row in L.open_offences(simulation, law_id):
         owed = LB.fine_outstanding(row)
         if owed > 1:
             changes.append(FineRemitted(law_id=law_id, incident_id=_s(row.get("incident_id")), coins=owed // 2,
                                          why="warning"))
-    return changes, ["The watch lets you off with a warning, and half the fine; the rest is still owed."]
+    return changes, ["The watch lets you off with a warning, and half the fine: pay the rest now, or the cells."]
 
 
 def resisted(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> list[StateChange]:

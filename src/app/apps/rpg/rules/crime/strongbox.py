@@ -83,8 +83,9 @@ def filled(simulation: Mapping[str, Any], place_id: str) -> list[StateChange]:
         coins = max(0, min(wanted - coin_in(simulation, place_id), held))
         if not coins:
             owner_account = ""
-    return [StrongboxRolled(place_id=place_id, week=this_week, items=_things(simulation, owner, key), coins=coins,
-                            owner_account=owner_account)]
+    returned = [dict(row) for row in _l(haul(simulation, place_id).get("items")) if _d(row).get("returned")]
+    return [StrongboxRolled(place_id=place_id, week=this_week, items=[*_things(simulation, owner, key), *returned],
+                            coins=coins, owner_account=owner_account)]  # what was given back stays in the box
 
 
 def contents(simulation: Mapping[str, Any], place_id: str, rolled: list[StateChange]) -> tuple[list[dict[str, Any]], int]:
@@ -112,17 +113,18 @@ def take(simulation: Mapping[str, Any], place_id: str, *, act_id: str, name: str
         changes.append(PurseChanged(delta_copper=coins, reason=f"taken from {name}'s strongbox",
                                     counterparty=account(place_id)))
         taken.append({"item_id": "coin", "quantity": coins, "source": "strongbox", "target": place_id,
-                      "place_id": place_id})
+                      "place_id": place_id, "value": coins})
         value += coins
     names = []
     for row in things:
         worth = int(row.pop("value", 0) or 0)
+        row.pop("returned", None)
         added = ItemAdded(**row)
         new_id = stolen_id(added.item_id, act_id)
         changes.append(added.model_copy(update={"item_id": new_id, "fields": {
             **added.fields, "stolen_from": place_id, "stolen_owner": owner, "act_id": act_id}}))
         taken.append({"item_id": new_id, "quantity": added.quantity, "source": "strongbox", "target": place_id,
-                      "place_id": place_id, "name": added.name})
+                      "place_id": place_id, "name": added.name, "value": worth})  # its worth, for restitution
         names.append(added.name)
         value += worth
     said = [*([told(coins, simulation)] if coins else []), *names]
