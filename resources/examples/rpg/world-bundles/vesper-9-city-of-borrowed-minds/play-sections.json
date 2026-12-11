@@ -74,7 +74,10 @@
      "goals": [{"goal_id": "selene-kade-goal-1", "summary": "Stop nonconsensual harvesting", "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Dr. Selene Kade is said to be working to stop nonconsensual harvesting."}]}]},
     {"npc_id": "ent:actors:tamsin-rho",
      "schedule": [{"from_hour": 0, "to_hour": 24, "location_id": "ent:places:null-chapel", "activity": "cataloguing physical archives"}],
-     "goals": [{"goal_id": "tamsin-rho-goal-1", "summary": "Build an undeniable public case", "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Tamsin Rho is said to be working to build an undeniable public case."}]}]}
+     "goals": [{"goal_id": "tamsin-rho-goal-1", "summary": "Build an undeniable public case", "priority": 4, "beats": [{"id": "word-of-it", "chance": 0.3, "after_day": 1, "rumour": "Tamsin Rho is said to be working to build an undeniable public case."}]}]},
+    {"npc_id": "ent:actors:nell-kessick",
+     "schedule": [{"from_hour": 0, "to_hour": 6, "location_id": "ent:places:undertone", "activity": "asleep in the back booth", "state": "asleep"}, {"from_hour": 6, "to_hour": 24, "location_id": "ent:places:undertone", "activity": "working the corner booth, two phones face down"}],
+     "goals": []}
   ],
   "knowledge": [
     {"npc_id": "ent:actors:mara-vey",
@@ -312,5 +315,11 @@
   "watch": [
     {"location_id": "ent:places:saint-voltage-market", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority"},
     {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station"}
+  ],
+  "group_members": [
+    {"group_id": "ent:groups:ghostline-collective", "members": ["ent:actors:nell-kessick"]}
+  ],
+  "brokers": [
+    {"id": "broker:vesper:kessick", "name": "Nell Kessick's book", "group_id": "ent:groups:ghostline-collective", "keeper_ids": ["ent:actors:nell-kessick"], "channel": "message", "ladder": {"kind": "reputed", "story_from": "known", "grades": [{"id": "unknown", "label": "unknown", "renown": 0, "level": 1}, {"id": "a-name", "label": "a name", "renown": 10, "level": 3}, {"id": "known", "label": "known", "renown": 25, "level": 6}, {"id": "respected", "label": "respected", "renown": 50, "level": 9}, {"id": "legend", "label": "legend", "renown": 90, "level": 12}]}, "joining": {"introduction": true}, "cut": 15, "words": {"broker": "fixer", "keeper": "fixer", "job": "gig", "jobs": "gigs", "board": "gig list", "grade": "street cred", "renown": "cred", "join": "get on the books with", "member": "on the books", "report": "ping"}, "sources": {"authored": 2, "pressure": 3, "master": 1, "shortage": 1, "haul": 1, "wanted": 3, "person": 3, "story": 2}}
   ]
 }

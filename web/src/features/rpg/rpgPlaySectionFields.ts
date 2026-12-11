@@ -1,4 +1,8 @@
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
+import { BROKERS } from './rpgBrokerSectionFields';
+import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
+
+export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 
 /**
  * The fields of each play section (RQ-4.1), as the world editor's form shows them. A section is a list of rows; a
@@ -8,7 +12,7 @@ import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgW
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects';
+  | 'fact_effects' | 'brokers';
 export type NameOf = (id: unknown) => string;
 
 export type PlayField =
@@ -81,17 +85,6 @@ const COINS: PlayRows = {
   title: (row) => text(row.plural, text(row.name, 'A coin')),
   add: 'Add a coin',
 };
-
-function nextId(prefix: string, siblings: PlayRow[], key: string): string {
-  const taken = new Set(siblings.map((row) => String(row[key] ?? '')));
-  let index = siblings.length + 1;
-  while (taken.has(`${prefix}-${index}`)) index += 1;
-  return `${prefix}-${index}`;
-}
-
-function text(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value.trim() ? value : fallback;
-}
 
 const MATERIALS: PlayRows = {
   fields: [
@@ -337,56 +330,6 @@ const BESTIARY: PlayRows = {
   add: 'Add creature',
 };
 
-/** What a quest condition's subject is chosen from, by the condition's kind (a check names its kind instead). */
-export const CONDITION_SUBJECTS: Record<string, RefKind | null> = {
-  reach: 'places', talk: 'people', hold: 'items', defeat: 'creatures', companion: 'people', check: null,
-  give: 'items', regard: 'people', fact: null,
-};
-
-/** The checks a step may ask (``rules/checks.py``). */
-export const CHECK_KINDS: Array<[string, string]> = [
-  ['persuade', 'Persuade'], ['intimidate', 'Intimidate'], ['deceive', 'Deceive'], ['haggle', 'Haggle'],
-  ['sneak', 'Sneak'], ['climb', 'Climb'], ['pick_lock', 'Pick a lock'], ['recall_lore', 'Recall lore'],
-  ['search', 'Search'], ['notice', 'Notice'],
-];
-
-const CONDITION_VERBS: Record<string, string> = {
-  reach: 'Reach', talk: 'Talk to', hold: 'Hold', defeat: 'Defeat', check: 'Pass a check to', companion: 'Travel with',
-  give: 'Give', fact: 'Have', regard: 'Be thought well of by',
-};
-
-function conditionText(row: PlayRow, name: NameOf): string {
-  const kind = String(row.kind ?? '');
-  const check = CHECK_KINDS.find(([value]) => value === row.subject);
-  const subject = kind === 'check' ? (check ? check[1].toLowerCase() : text(row.subject, 'do something'))
-    : kind === 'companion' && row.subject === 'anyone' ? 'a companion' : name(row.subject);
-  const count = kind === 'defeat' && Number(row.count ?? 1) > 1 ? `${String(row.count)} × ` : '';
-  const about = kind === 'talk' && Array.isArray(row.about) && row.about.length ? ` about ${row.about.join(' / ')}` : '';
-  if (kind === 'fact') return `Have ${text(row.subject, 'a fact')} = ${String(row.value ?? true)}`;
-  if (kind === 'regard') return `Be thought of by ${subject} at least ${String(row.at_least ?? 0)}`;
-  const to = kind === 'give' && row.target ? ` to ${name(row.target)}` : '';
-  return `${CONDITION_VERBS[kind] ?? 'Do'} ${count}${subject}${about}${to}`;
-}
-
-const CONDITIONS: PlayRows = {
-  fields: [
-    { key: 'kind', label: 'What it asks', kind: 'select', options: [
-      ['reach', 'Reach a place'], ['talk', 'Talk to someone'], ['hold', 'Hold an item'], ['defeat', 'Defeat a creature'],
-      ['check', 'Pass a check'], ['companion', 'Travel with a companion'], ['give', 'Give an item'],
-      ['fact', 'Have a world fact hold'], ['regard', 'Be thought well of by someone'],
-    ] },
-    { key: 'subject', label: 'Of', kind: 'subject', by: 'kind' },
-    { key: 'about', label: 'About (talk: any of these words, comma separated)', kind: 'tags' },
-    { key: 'count', label: 'How many (defeat)', kind: 'number', min: 1, max: 50 },
-    { key: 'target', label: 'Against (check) or to (give)', kind: 'ref', refs: ['people', 'creatures', 'places', 'items'], optional: 'Whoever is there' },
-    { key: 'value', label: 'Value (fact)', kind: 'text' },
-    { key: 'at_least', label: 'At least (regard, -100 to 100)', kind: 'number', min: -100, max: 100 },
-  ],
-  blank: () => ({ kind: 'reach', subject: '', about: [], count: 1, target: '', value: 'true', at_least: 0 }),
-  title: conditionText,
-  add: 'Add condition',
-};
-
 const WAYS: PlayRows = {
   fields: [
     { key: 'conditions', label: 'All of', kind: 'list', rows: CONDITIONS },
@@ -539,6 +482,12 @@ export const PLAY_SECTIONS: PlaySection[] = [
     write: (draft, rows) => ({ ...draft, quests: rows as never }),
   },
   {
+    id: 'brokers', label: 'Brokers', summary: 'Who hands out paid work: a guild, a fixer, a notice board. Empty: the world\u2019s genre gives one at launch.',
+    rows: BROKERS,
+    read: (draft) => rowsOf((draft as Record<string, unknown>).brokers),
+    write: (draft, rows) => ({ ...draft, brokers: rows as never }),
+  },
+  {
     id: 'fact_effects', label: 'Consequences', summary: 'What the world’s facts change: prices, places, people, standing and quests (EV-1).',
     rows: FACT_EFFECTS,
     read: (draft) => rowsOf((draft as Record<string, unknown>).fact_effects).map(effectRow),
@@ -559,6 +508,8 @@ export function describeFinding(finding: string, name: NameOf): string {
     play_section_unknown_quest: 'names a quest the world does not have',
     play_section_unknown_check: 'asks a check the game does not have',
     play_section_unknown_target: 'names a target the world does not have',
+    play_section_unknown_group: 'names a group the world does not have',
+    play_section_broker_not_member: 'is kept by someone who does not answer for its group',
   };
   const label = section ? section.charAt(0).toUpperCase() + section.slice(1).replace(/\..*$/, '') : 'A section';
   if (what[code]) return `${label} ${what[code]}: ${name(subject)}`;

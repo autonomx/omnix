@@ -438,6 +438,24 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, dealt.changes, dealt.minutes), dealt.lines, minutes=dealt.minutes,
                           needs=None if planned.reason in {"wait_day", "serve"} else "standard_turn",
                           rolls=dealt.rolls)
+    if mechanic == "broker":  # a broker of paid work: its board, joining, taking, reporting (guilds-and-fixers.md, 8)
+        from app.apps.rpg.rules.brokers.dealings import MINUTES, deal
+        from app.apps.rpg.session.turn.suggestions import card
+
+        dealt = deal(session, planned.target_id)
+        if dealt.refused:
+            return Resolution([next_turn(session)], dealt.lines, refused=True, told=False)
+        minutes = MINUTES.get(planned.reason, 10)
+        cards: tuple[Any, ...] = ()
+        if planned.reason == "board":  # what can be taken there, as cards
+            from app.apps.rpg.rules.brokers.dealings import choices
+
+            broker_id = planned.target_id.removeprefix("broker:board:")
+            cards = tuple(card(name, f"I {name[0].lower()}{name[1:]}.", "broker", request)
+                          for request, name in choices(_d(_sections.simulation_state_of(session)))
+                          if request.startswith(f"broker:take:{broker_id}|"))[:8]
+        return Resolution(timed_changes(session, dealt.changes, minutes), dealt.lines, minutes=minutes,
+                          needs="standard_turn", choices=cards, paced=True)
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
         from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask

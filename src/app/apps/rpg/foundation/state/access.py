@@ -229,6 +229,12 @@ def law_of(simulation: Any) -> Any:
     return _kept(simulation, "law")
 
 
+def brokers_of(simulation: Any) -> Any:
+    """Brokers of paid work (guilds-and-fixers.md, section 15): ``{"opportunities", "counters", "closed", "boards",
+    "record", "taken", "workers"}``. Read through ``rules/brokers/state.py``."""
+    return _kept(simulation, "brokers")
+
+
 def ecology_of(simulation: Any) -> Any:
     """The record of the world's creatures (enemies.md, 8 and 16): ``{"last_champion": {"definition_id", "name",
     "turn"}, "names_used": {definition id: [champion names]}}``."""
@@ -290,14 +296,14 @@ FIELD_ACCESSORS = {
     "npc_asks": npc_asks_of, "npc_manner": npc_manner_of, "npc_threats": npc_threats_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
-    "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "interaction_seq": interaction_seq_of,
+    "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "brokers": brokers_of, "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
     "performance": performance_of,
 }
 
 __all__ = [
-    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
+    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "law_of", "lore_layer_of", "memory_state_of", "needs_of",

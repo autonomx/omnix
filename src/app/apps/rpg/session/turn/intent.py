@@ -95,6 +95,9 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
             "quietly or bribe a guard at an arrest; surrender to or bribe bounty hunters; in the cells, wait out the "
             "day, serve the rest, pick the lock or slip past the turnkey; read the wanted board, take in a wanted "
             "person who yielded, hand them over, or claim a reward", frozenset({"law"})),
+    "broker": ("deal with a broker of paid work (a guild, a fixer, a notice board), aimed at one of its choices listed "
+               "in SCENE: look at its board, join or leave it, take a job posted there, report a job done, collect "
+               "what is owed; accepting a job still on a board is taking it there", frozenset({"broker"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.

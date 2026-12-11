@@ -463,6 +463,10 @@
     "sha256": "00509dc86163dbf660613ee943fa75e11a9e8be1e17e5b820ed9182c6bdf5274",
     "version": "2"
   },
+  "rpg.game_master.broker_words": {
+    "sha256": "afcd39858e7cc76361f3c5570658b4ea0624e43e19787b18136700ed2c1a59df",
+    "version": "1"
+  },
   "rpg.game_master.chapter": {
     "sha256": "52cf3fa16af479fd4d13cbb6b8bcc04b536921cc4296998588157818902a2e39",
     "version": "4"
@@ -668,8 +672,8 @@
     "version": "2"
   },
   "rpg.worlds_population.system": {
-    "sha256": "aedbd405b4d79c855068e46215e3b43b6ce2b1ffb526200cf401c0b9ae919dcf",
-    "version": "2"
+    "sha256": "4d9a79cd265098e0a441f1eb76a2d487bc6a3c1d624a7d90c28bdd0fdad5d8b1",
+    "version": "3"
   },
   "rpg.worlds_progression_tree.system": {
     "sha256": "c9f6543f195fc208094d6620d6688011a2d595063b2a730b1005084298978eea",

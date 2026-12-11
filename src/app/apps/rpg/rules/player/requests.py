@@ -13,7 +13,6 @@ from app.apps.rpg.foundation.state.changes import (
     QUEST_ENDED,
     QuestArchived,
     QuestStatusChanged,
-    RegardChanged,
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
@@ -45,6 +44,12 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
     if quest is None and not quest_id:  # "I accept the quest", with one on offer: that one
         available = [row for row in quests if row.get("status") == "available"]
         quest = available[0] if len(available) == 1 else None
+    if quest is None and quest_id:
+        from app.apps.rpg.rules.brokers.jobs import listing_named
+
+        listed = listing_named(simulation, quest_id)
+        if listed:  # a job on a broker's board is no quest until it is taken there (guilds-and-fixers.md, 8)
+            return RequestOutcome(lines=[listed], refused=True, minutes=0)
     if quest is None:
         # One of the world's quests no one has offered yet (the playtest: it was a free action, "you do so").
         unoffered = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("quests")).get(quest_id)).get("title"))
@@ -72,6 +77,14 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
     objective = _s(quest.get("objective"))
     taken: list[StateChange] = []
     said: list[str] = []
+    claimed: list[StateChange] = []
+    if _s(quest.get("opportunity_id")):  # a trader's door to an opportunity a board may list too (Q-323)
+        from app.apps.rpg.rules.brokers.opportunities import claim
+
+        made = claim(simulation, _s(quest["opportunity_id"]), route="trader", quest_id=_quest_id(quest))
+        if isinstance(made, str):
+            return RequestOutcome(lines=[made], refused=True, minutes=0)
+        claimed = made
     if isinstance(quest.get("haul"), Mapping):  # a hauling contract: its surety and load (world-economy.md, 13)
         from app.apps.rpg.rules.economy.hauling import taken as haul_taken
 
@@ -79,7 +92,7 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
         if not taken:
             return RequestOutcome(lines=[why], refused=True, minutes=0)
         said = [why]
-    return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active"), *taken],
+    return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active"), *taken],
                           [f"You take on the quest {title}" + (f": {objective}." if objective else "."), *said])
 
 
@@ -126,8 +139,6 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
     give one up, or archive an ended one. No time passes. Setting a quest aside changes nothing in the world, which
     keeps running (Q-19); giving one up costs its giver's regard as a failed quest does (Q-20); archiving only tidies
     the log."""
-    from app.apps.rpg.rules.quest.progress import FAILED_REGARD
-
     quests = _quests(simulation)
     quest = next((row for row in quests if _quest_id(row) == quest_id and row.get("status") != "held"), None)
     if quest is None or action not in _LOG_ACTIONS:
@@ -157,13 +168,12 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
             return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="active", by_log=True)],
                               [f"You take up {title} again."], minutes=0)
+    from app.apps.rpg.rules.quest.progress import giver_failed
+
     changes: list[StateChange] = [*_act_ending(simulation, quest),
                                   QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True)]
-    giver = _s(quest.get("giver_id") or quest.get("offered_by"))
-    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(giver))
-    if person:  # the giver notices (Q-20); a quest of the world's own, or of someone gone, only ends
-        changes.append(RegardChanged(npc_id=giver, name=_s(person.get("name")) or giver, delta=FAILED_REGARD,
-                                     reason=f"abandoned:{quest_id}"))
+    # the giver notices (Q-20); a quest of the world's own, or of someone gone, only ends
+    changes.extend(giver_failed(simulation, quest, "abandoned"))
     return RequestOutcome(changes, [f"You give up {title}."], minutes=0)
 
 

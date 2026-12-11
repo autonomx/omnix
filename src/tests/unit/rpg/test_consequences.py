@@ -9,7 +9,8 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.genesis.worlds.world_play_sections import FactEffect, QuestPlay, quest_canon_fields, quest_play_of
+from app.apps.rpg.genesis.worlds.quest_play_fields import quest_canon_fields, quest_play_of
+from app.apps.rpg.genesis.worlds.world_play_sections import FactEffect, QuestPlay
 from app.apps.rpg.rules import consequences as rule
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 
@@ -156,7 +157,7 @@ def test_a_fact_written_pulls_a_pressure_lever() -> None:
         "levers": [{"action": "fact:engine=broken", "effect": "raise", "amount": 10}]}]}}
     pulled: list[dict] = []
 
-    def pull(runtime, pulls):
+    def pull(runtime, pulls, cause):
         pulled.append(dict(pulls))
         return runtime, None
 

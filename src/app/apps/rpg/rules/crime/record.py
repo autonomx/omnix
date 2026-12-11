@@ -335,7 +335,7 @@ def applied(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> di
     if not changes:
         return dict(simulation)
     document, _ = reduce({"simulation_state": dict(simulation)}, list(changes))
-    return _d(document.get("simulation_state"))
+    return _d(_sections.simulation_state_of(document))
 
 
 def settle_property(simulation: Mapping[str, Any], *, law_id: str = "") -> list[StateChange]:

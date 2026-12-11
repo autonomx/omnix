@@ -186,7 +186,8 @@ def test_a_merchant_offers_a_haul_and_delivering_it_pays_the_fee_and_returns_the
     doc = _haul_ready()
     start = _purse(doc)
     changes, lines = hauling.offers(doc["simulation_state"])
-    assert [change.type for change in changes] == ["quest_offered"] and "Brindle" in lines[0]
+    # the haul is also an open opportunity a broker's board may list (guilds-and-fixers.md, 5)
+    assert [change.type for change in changes] == ["opportunity_registered", "quest_offered"] and "Brindle" in lines[0]
     doc, _ = reduce(doc, changes)
     haul = _haul(doc)["haul"]
     assert haul["destination"] == CITY and haul["units"] > 0 and haul["fee"] >= F.half_up(
@@ -198,8 +199,8 @@ def test_a_merchant_offers_a_haul_and_delivering_it_pays_the_fee_and_returns_the
         for market in (VILLAGE, CITY))
     assert hauling.offers(doc["simulation_state"]) == ([], [])  # one haul open at a time
     taken = accept_quest(doc["simulation_state"], _haul(doc)["quest_id"])
-    assert not taken.refused and [change.type for change in taken.changes] == [
-        "quest_status_changed", "contract_taken", "purse_changed", "market_goods_moved", "item_added"]
+    assert not taken.refused and [change.type for change in taken.changes] == [  # taken at the door: claimed (guilds-and-fixers.md, 5)
+        "opportunity_claimed", "quest_status_changed", "contract_taken", "purse_changed", "market_goods_moved", "item_added"]
     doc, _ = reduce(doc, taken.changes)
     book = doc["simulation_state"]["world_economy"]
     assert _purse(doc) == start - haul["deposit"] and B.cash_of(book, haul["contract"]) == haul["deposit"]

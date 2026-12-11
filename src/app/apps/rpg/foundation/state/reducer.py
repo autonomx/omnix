@@ -16,6 +16,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
 from . import coin_book as _book
+from . import broker_book as _broker_book
 from . import law_book as _law_book
 from .sections import Purse, copper_in
 
@@ -23,6 +24,39 @@ from .bond import HISTORY_KEPT, tier
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
 from .member_path import PICK_HEALTH, picks_taken, picks_waiting
 from .changes import (
+    BoardLapsed,
+    BoardPosted,
+    BriefLapsed,
+    BriefPending,
+    BriefRefused,
+    BrokerFaded,
+    BrokerKeeperSet,
+    BrokerMembershipChanged,
+    BrokerReportRequested,
+    BrokerTestRecorded,
+    GradeChanged,
+    GroupMemberAdded,
+    JobCompleted,
+    JobEnded,
+    JobLoud,
+    JobTaken,
+    JobTakenByOthers,
+    JobWithdrawn,
+    JobWordsWritten,
+    OpportunitiesCompacted,
+    OpportunityClaimed,
+    OpportunityEnded,
+    OpportunityRegistered,
+    OwedCollected,
+    PromotionOffered,
+    PromotionWithdrawn,
+    PushApplied,
+    RenownChanged,
+    StoryPrepared,
+    SubjectClosed,
+    WordsDue,
+    WordsRefused,
+    WorkersNamed,
     CombatantHpChanged,
     CombatStarted,
     CombatEnded,
@@ -662,7 +696,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             raise ChangeRejected(f"the purse cannot pay {-change.delta_copper} copper")
         for path in (_PLAYER + ("currency",), _STORE + ("currency",), ("state", "player", "currency")):
             writer.set(path, _purse(total))
-        if change.counterparty and change.counterparty != _book.DIFF:
+        if change.counterparty.startswith(_book.RESERVE_PREFIX):  # a broker's reserve, opened when first paid into
+            _book_moved(writer, lambda book: _book.transfer(_book.opened(book, _book.BROKER_RESERVES, change.counterparty),
+                                                            change.counterparty, _book.HERO, change.delta_copper))
+        elif change.counterparty and change.counterparty != _book.DIFF:
             _book_moved(writer, lambda book: _book.transfer(book, change.counterparty, _book.HERO, change.delta_copper))
     elif isinstance(change, ItemAdded):
         items = _items(writer)
@@ -1150,6 +1187,10 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _arc(writer, change)
     elif isinstance(change, _LAW_CHANGES):
         _law(writer, change)
+    elif isinstance(change, _BROKER_CHANGES):
+        _brokers(writer, change)
+    elif isinstance(change, (GroupMemberAdded, BrokerKeeperSet)):
+        _group_member(writer, change)
     elif isinstance(change, PersonDeepened):
         person = writer.get(_WORLD + ("npcs", change.npc_id))
         if not isinstance(person, dict) or person.get("light") is not True:
@@ -2385,6 +2426,59 @@ _LAW_ONLY = (ActCommitted, ActNoticed, ReportMade, DecisionSetAside, IncidentKno
              PocketTried, HushAsked, HushSettled, HuntersBribed, StandingLost, StandingRecovered, StrongboxTaken)
 _LAW_CHANGES = (*_LAW_ONLY, Jailed, ItemsHeld, HeldReturned, ItemsReturned, BountyPosted, BountyPaid, BountyWithdrawn,
                 StrongboxRolled)
+
+
+_BROKERS = ("simulation_state", "brokers")
+_BROKER_CHANGES = (BrokerMembershipChanged, RenownChanged, PromotionOffered, PromotionWithdrawn, GradeChanged,
+                   BrokerTestRecorded, BoardPosted, BoardLapsed, OpportunityRegistered, OpportunityClaimed,
+                   OpportunitiesCompacted, JobTaken, JobTakenByOthers, BrokerReportRequested, JobEnded, JobCompleted,
+                   JobWithdrawn, OpportunityEnded, JobLoud, OwedCollected, JobWordsWritten, StoryPrepared, WorkersNamed,
+                   BriefPending, BriefLapsed, BriefRefused, WordsRefused, WordsDue, PushApplied, SubjectClosed,
+                   BrokerFaded)
+
+
+def _brokers(writer: _Writer, change: StateChange) -> None:
+    """A broker change (guilds-and-fixers.md, 15): the ``brokers`` section's, opened when first written."""
+    held = writer.get(_BROKERS)
+    try:
+        writer.set(_BROKERS, _broker_book.apply(dict(held) if isinstance(held, dict) else {}, change))
+    except _broker_book.BrokersRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+def _mapping(value: Any) -> dict[str, Any]:
+    return dict(value) if isinstance(value, dict) else {}
+
+
+def _group_member(writer: _Writer, change: StateChange) -> None:
+    """A person joins a group in the world model (a broker's worker or keeper), and the group row when it is new; a
+    default broker's keeper is set on its row (guilds-and-fixers.md, 11 and 15)."""
+    world = writer.get(_WORLD)
+    if not isinstance(world, dict):
+        raise ChangeRejected("the campaign has no world model")
+    if change.npc_id not in _mapping(world.get("npcs")):
+        raise ChangeRejected(f"no person {change.npc_id}")
+    groups = _mapping(world.get("groups"))
+    group = _mapping(getattr(change, "group", None))
+    if change.group_id not in groups and group:
+        writer.set(_WORLD + ("groups",), {**groups, change.group_id: group})
+    rows = [dict(row) for row in world.get("group_members") or () if isinstance(row, dict)]
+    for row in rows:  # one group per person (``consequences.group_members``): out of any other row first
+        if row.get("group_id") != change.group_id and change.npc_id in (row.get("members") or ()):
+            row["members"] = [npc for npc in row.get("members") or () if npc != change.npc_id]
+    row = next((row for row in rows if row.get("group_id") == change.group_id), None)
+    if row is None:
+        rows.append({"group_id": change.group_id, "members": [change.npc_id]})
+    elif change.npc_id not in (row.get("members") or ()):
+        row["members"] = [*(row.get("members") or ()), change.npc_id]
+    writer.set(_WORLD + ("group_members",), rows)
+    if isinstance(change, BrokerKeeperSet):
+        brokers = [dict(row) for row in world.get("brokers") or () if isinstance(row, dict)]
+        broker = next((row for row in brokers if row.get("id") == change.broker_id), None)
+        if broker is None:
+            raise ChangeRejected(f"no broker {change.broker_id}")
+        broker.update({"keeper_ids": [change.npc_id], "group_id": change.group_id})
+        writer.set(_WORLD + ("brokers",), brokers)
 
 
 def _law_section(writer: _Writer) -> dict[str, Any]:

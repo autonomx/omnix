@@ -125,6 +125,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
         return {}
     since = int(minute) if since is None else int(since)
     schedules = _schedules(world)
+    from app.apps.rpg.rules.brokers.floor import floor_schedules
+
+    schedules.update(floor_schedules(simulation, schedules))  # a broker's workers on its floor (guilds-and-fixers.md, 11)
     listed = {_s(_d(npc).get("id")): place_id for place_id, place in _d(world.get("locations")).items()
               for npc in _l(_d(place).get("present_npcs")) if _s(_d(npc).get("id"))}  # where the world put them
     party = set(with_hero(simulation))

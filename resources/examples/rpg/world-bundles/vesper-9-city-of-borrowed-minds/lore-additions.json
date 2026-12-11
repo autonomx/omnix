@@ -83,6 +83,34 @@
           "speech_style": "Low, slow, few words",
           "image_role": "portrait",
           "image_prompt": "Cyberpunk RPG concept art for Dex Marlowe. A heavyset bunkhouse keeper stirs a battered noodle pot powered by a salvaged signal-box battery, rows of capsule bunks receding down a dead station corridor that appears on no current map, steam curling in cold blue light."
+        },
+        {
+          "id": "ent:actors:nell-kessick",
+          "kind": "actor",
+          "name": "Nell Kessick",
+          "short_summary": "A fixer who runs gigs from a corner booth at the Undertone.",
+          "description": "A fixer who runs gigs from a corner booth at the Undertone. Nell matches work to people who can do it and takes her share off the top.\n\nShe doesn't take strangers: someone she already trusts has to vouch for you.",
+          "public_truth": "Nell Kessick never puts a gig on the books she can't pay out.",
+          "lived_detail": "Nell keeps two phones face down on the table and answers neither in company.",
+          "location_id": "ent:places:undertone",
+          "group_ids": [
+            "ent:groups:ghostline-collective"
+          ],
+          "culture_id": "ent:cultures:patch-families",
+          "goal": "Keep work moving through the Undertone and her name clean",
+          "dependency": "Runners who come back",
+          "current_pressure": "A rival at Tidebreak Docks is undercutting her prices",
+          "next_action": "Find runners good enough to keep her clients",
+          "reaction_conditions": [
+            "Deals with anyone vouched for",
+            "Cuts loose anyone who brings heat to the Undertone"
+          ],
+          "knowledge_limits": [
+            "Knows who pays for what, not always why"
+          ],
+          "speech_style": "Quick, dry, every sentence a price",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Nell Kessick. A sharp-eyed fixer in a worn synthetic jacket sits in a corner booth of an underground bar, two phones face down on the table, neon reflected in a cold drink, a paper ledger of names and debts open under her hand while runners wait their turn by the beaded curtain."
         }
       ]
     },

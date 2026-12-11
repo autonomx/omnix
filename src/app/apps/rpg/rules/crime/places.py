@@ -239,6 +239,11 @@ def let_in(simulation: Mapping[str, Any], place_id: str) -> str:
         standing = _d(_sections.group_standing_of(simulation)).get(group)
         if isinstance(standing, int) and standing_band(standing) == "trusted":
             return "trusted"
+    if kind == "restricted":
+        from app.apps.rpg.rules.brokers.perks import admits
+
+        if admits(simulation, place_id):  # a broker's members let in (guilds-and-fixers.md, 12)
+            return "member"
     for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
         quest = _d(quest)
         if quest.get("status") == "active" and place_id in {_s(place) for place in _l(quest.get("locations"))}:

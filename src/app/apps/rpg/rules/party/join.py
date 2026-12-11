@@ -164,12 +164,14 @@ def join_level(simulation: Mapping[str, Any]) -> int:
 
 
 def wage(simulation: Mapping[str, Any], npc_id: str) -> int:
-    """A day's wage in copper: ``greed x (1 + level // 4)`` meals, at least one, at the world's meal price."""
+    """A day's wage in copper: ``greed x (1 + level // 4)`` meals, at least one, at the world's meal price; a broker's
+    worker's by their grade (guilds-and-fixers.md, 11)."""
+    from app.apps.rpg.rules.brokers.floor import wage as worker_wage
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.economy.pricing import median_meal
 
     meals = max(1, profile_of(simulation, npc_id).trait("greed") * (1 + join_level(simulation) // 4))
-    return meals * median_meal(_d(_sections.world_model_of(simulation)))
+    return worker_wage(simulation, npc_id, meals * median_meal(_d(_sections.world_model_of(simulation))))
 
 
 def recruit_terms(simulation: Mapping[str, Any], npc_id: str, *, waives: bool = False) -> dict[str, Any]:

@@ -13,6 +13,7 @@ from typing import Any
 from .sections import (
     SECTIONS,
     ArcSection,
+    BrokersSection,
     CombatSection,
     DirectionSection,
     EconomySection,
@@ -115,6 +116,10 @@ class CampaignStateView:
     @cached_property
     def law(self) -> LawSection:
         return LawSection.from_document(self.document)
+
+    @cached_property
+    def brokers(self) -> BrokersSection:
+        return BrokersSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

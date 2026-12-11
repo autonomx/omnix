@@ -41,7 +41,10 @@ ROLE_TRADES = {"inn": ("drink", "meal", "lodging"), "market": ("shop_goods",), "
                "forge": ("shop_goods",), "healer": ("shop_goods",)}
 PARTS = {"night": (0, 6), "morning": (6, 12), "afternoon": (12, 18), "evening": (18, 24)}
 MAX_CROWD = 300
-CAPS = {"name": 48, "job": 60, "line": 200, "household": 60, "doing": 100, "item": 60, "item_description": 160}
+CAPS = {"name": 48, "job": 60, "line": 200, "household": 60, "doing": 100, "item": 60, "item_description": 160,
+        "hire": 200}
+HIRE_MOST_PAY = 200  # meals' worth a made person may offer (guilds-and-fixers.md, 7)
+HIRE_MOST_COUNT = 6
 MAX_SELLS = 6
 MAX_STEPS = 8
 # What a kind costs when the world sells nothing of it, in copper; a value word moves it.
@@ -149,6 +152,23 @@ def _sells(person: Mapping[str, Any], world_model: Mapping[str, Any]) -> list[di
     return sold
 
 
+def _hire(raw: Any, inputs: Mapping[str, Any]) -> dict[str, Any]:
+    """A made person's ``hire`` as the world keeps it (guilds-and-fixers.md, 7), or {} when it fails a check: a
+    summary, pay in meals (1 to ``HIRE_MOST_PAY``) and a creature of the digest's to beat, 1 to ``HIRE_MOST_COUNT``.
+    A hire that fails is dropped alone; the person is kept."""
+    row = _d(raw)
+    summary = " ".join(_s(row.get("summary")).split())[:CAPS["hire"]]
+    creature = _s(row.get("creature"))
+    known = {_s(_d(item).get("id")) for item in _l(inputs.get("creatures"))}
+    try:
+        pay, count = int(row.get("pay") or 0), int(row.get("count") or 1)
+    except (TypeError, ValueError):
+        return {}
+    if not summary or creature not in known or not 1 <= pay <= HIRE_MOST_PAY or not 1 <= count <= HIRE_MOST_COUNT:
+        return {}
+    return {"summary": summary, "pay": pay, "done_when": {"kind": "defeat", "subject": creature, "count": count}}
+
+
 def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
                     world_model: Mapping[str, Any]) -> tuple[dict[str, Any] | None, list[str], str]:
     """The model's answer for a unit as the world keeps it, the people it dropped (and why), and why the unit fails
@@ -192,11 +212,12 @@ def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
         # Who they are, the world's like their name (real-people.md, 1): kept only as the checks allow; without it
         # they are read at 3 until the profile job writes one.
         profile, _ = checked_profile(_d(person.get("profile")), world_model, _l(inputs.get("secrets")))             if isinstance(person.get("profile"), Mapping) else ({}, "")
+        hire = _hire(person.get("hire"), inputs)
         kept.append({"id": npc_id, "name": name,
                      "job": _s(person.get("job")).strip()[:CAPS["job"]], "workplace": workplace,
                      "household": _s(person.get("household")).strip()[:CAPS["household"]],
                      "line": _s(person.get("line")).strip()[:CAPS["line"]], "day": day, "sells": sells,
-                     **({"profile": profile} if profile else {})})
+                     **({"profile": profile} if profile else {}), **({"hire": hire} if hire else {})})
     most = make + len(needs)
     if len(kept) > most:  # past the count: the last ones go, never a trader a place still needs
         keep = sorted(range(len(kept)), key=lambda index: (not _fills(kept[index], needs), index))[:most]
@@ -299,7 +320,12 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     row = {"id": npc_id, "name": name, "role": _s(person.get("job")), "description": _s(person.get("line")),
            "location_id": based, "household": _s(person.get("household")), "light": True,
            "made": _s(unit.get("id"))}
-    routine = {"npc_id": npc_id, "goals": [],
+    hire = _d(person.get("hire"))
+    # a want they would pay a stranger to see done: a hireable goal a broker's board may list (guilds-and-fixers.md, 7)
+    goals = [{"goal_id": f"goal:{npc_id}:hire", "summary": _s(hire.get("summary")), "priority": 2, "beats": [],
+              "topics": [], "location_id": "", "hire": {"pay": int(hire.get("pay") or 1),
+                                                       "done_when": _d(hire.get("done_when"))}}] if hire else []
+    routine = {"npc_id": npc_id, "goals": goals,
                "schedule": [{"from_hour": int(step["from_hour"]), "to_hour": int(step["to_hour"]),
                              "location_id": _s(step.get("where")), "activity": _s(step.get("doing"))}
                             for step in map(_d, _l(person.get("day")))]}

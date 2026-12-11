@@ -1104,6 +1104,12 @@
      "group_id": "faction:market-road:northern-watch"
     }
    ],
+   "group_members": [
+    {"group_id": "faction:market-road:town-council", "members": ["npc:aldric"]}
+   ],
+   "brokers": [
+    {"id": "broker:market-road:notice-board", "name": "the Council's notice board", "group_id": "faction:market-road:town-council", "keeper_ids": ["npc:aldric"], "location_ids": ["location:market-road:market-square"], "channel": "board", "ladder": {"kind": "certified", "grades": [{"id": "newcomer", "label": "a newcomer", "renown": 0, "level": 1}, {"id": "known", "label": "a known hand", "renown": 10, "level": 2}, {"id": "trusted", "label": "trusted", "renown": 25, "level": 4}, {"id": "towns-own", "label": "the town's own", "renown": 45, "level": 6}]}, "cut": 5, "words": {"broker": "notice board", "keeper": "watch captain", "job": "notice", "jobs": "notices", "board": "notice board", "grade": "standing", "renown": "good name", "join": "sign up at", "member": "on the council's roll", "report": "report"}, "sources": {"authored": 3, "shortage": 2, "haul": 2, "pressure": 3, "wanted": 2}, "jobs": [{"id": "mill-watch", "title": "A look at the old mill", "notice": "Bandit tracks have been seen at the old mill. The council wants someone to go and look, and tell the watch captain what is there.", "grade": "newcomer", "conditions": [{"kind": "reach", "subject": "location:market-road:old-mill"}], "lapse_days": 10}]}
+   ],
    "knowledge": [
     {
      "npc_id": "npc:bran",

@@ -10,7 +10,7 @@ from app.apps.rpg.world.causal_runtime import (
 
 
 def lever_pulls(simulation, applied):
-    return pressures.lever_pulls(simulation, applied, pull=lambda runtime, pulls: pull_levers(runtime, pulls, cause="hero"))
+    return pressures.lever_pulls(simulation, applied, pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls, cause=cause))
 
 ROADS = {"pressure_id": "pressure:roads:march", "name": "Danger on the roads", "summary": "Wolves prey on travellers.",
          "severity": 70.0, "trend": "volatile", "escalation_threshold": 90.0, "resolution_threshold": 15.0,

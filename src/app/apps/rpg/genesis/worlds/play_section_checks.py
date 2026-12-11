@@ -1,0 +1,186 @@
+"""The play sections' reference checks that read the world beyond one section (guilds-and-fixers.md, 16; real-people.md,
+1 and 3; gear-and-items.md, 5), split from ``world_play_sections`` (which calls them): a broker's group, people,
+places and jobs; the real people's marks, profiles and wanted rows; gear properties and unique wares; and the
+memberships a draft from before brokers keeps for the canon's brokers.
+"""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from app.apps.rpg.rules.quest.marks import way_marks
+
+from .lore_sections import lore_rows
+from .world_play_sections import (
+    PlaySectionsDraft,
+    WorldPlaySections,
+    _mapping,
+    _rows,
+    _wanted_by_ok,
+    parse_play_sections,
+)
+
+
+def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
+    """An item's authored property its kind may not carry, and a unique one a shop offers (gear-and-items.md
+    section 5): either keeps the world from publishing."""
+    from app.apps.rpg.rules.interactions.gear_items import derived
+
+    world = {"gear_words": _mapping(canon.get("gear_words"))}
+    found: list[str] = []
+    unique: set[str] = set()
+    for item in lore_rows(canon, "items"):
+        item_id = str(_mapping(item).get("id") or "").strip()
+        if not item_id:
+            continue
+        gear = derived(world, _mapping(item))
+        found += [f"item_property_refused:{item_id}:{prop}" for prop in gear.get("dropped") or ()]
+        if gear.get("unique"):
+            unique.add(item_id)
+    for provider in sections.providers:
+        found += [f"play_section_unique_offered:economy:{offer.item_id}" for offer in provider.sells
+                  if offer.item_id in unique]
+    return found
+
+
+def broker_findings(sections: WorldPlaySections, *, known: Mapping[str, Any], npc_ids: set[str], group_ids: set[str],
+                     place: Any) -> list[str]:
+    """A broker's references (guilds-and-fixers.md, 16): a known group; keepers and workers who are its members in
+    ``group_members`` (never assumed from text), no worker on two brokers; known places; rivals that exist; authored
+    jobs' conditions; hireable goals' conditions and pay."""
+    unknown: list[str] = []
+    members = {npc: row.group_id for row in sections.group_members for npc in row.members}
+    broker_ids = {broker.id for broker in sections.brokers}
+    if len(broker_ids) != len(sections.brokers):
+        unknown.append("play_section_broker_named_twice")
+    working: dict[str, str] = {}
+    for broker in sections.brokers:
+        if broker.group_id not in group_ids:
+            unknown.append(f"play_section_unknown_group:brokers:{broker.group_id}")
+        for npc in (*broker.keeper_ids, *broker.worker_ids):
+            if npc not in npc_ids:
+                unknown.append(f"play_section_unknown_person:brokers:{npc}")
+            elif members.get(npc) != broker.group_id:
+                unknown.append(f"play_section_broker_not_member:{broker.id}:{npc}")
+        for npc in broker.worker_ids:
+            if working.setdefault(npc, broker.id) != broker.id:
+                unknown.append(f"play_section_broker_worker_twice:{npc}")
+        for location_id in broker.location_ids:
+            place("brokers", location_id)
+        for perk in broker.perks:
+            for location_id in perk.location_ids:
+                place("brokers", location_id)
+            if perk.kind == "discount" and perk.shop_id not in npc_ids:
+                unknown.append(f"play_section_unknown_person:brokers:{perk.shop_id}")
+        unknown += [f"play_section_unknown_broker:brokers:{rival}" for rival in broker.rivals if rival not in broker_ids]
+        for job in broker.jobs:
+            if job.payer and job.payer not in npc_ids and not job.payer.startswith("treasury:"):
+                unknown.append(f"play_section_unknown_payer:brokers:{job.payer}")
+            for condition in job.conditions:
+                ids, what = known.get(condition.kind, (None, ""))
+                if ids is not None and condition.subject not in ids:
+                    unknown.append(f"play_section_unknown_{what}:brokers:{condition.subject}")
+    for routine in sections.routines:
+        for goal in routine.goals:
+            if goal.hire is None:
+                continue
+            ids, what = known.get(goal.hire.done_when.kind, (None, ""))
+            if ids is not None and goal.hire.done_when.subject not in ids:
+                unknown.append(f"play_section_unknown_{what}:routines:{goal.hire.done_when.subject}")
+            if goal.hire.pay > 2 * hire_pay_bound(goal.hire.level or 1):
+                unknown.append(f"play_section_hire_pay_too_high:{routine.npc_id}:{goal.goal_id}")
+    return unknown
+
+
+def hire_pay_bound(level: int) -> int:
+    """The pay formula, in meals, at the grade a level reads as on a typical ladder (a grade each three levels):
+    ``30 * 16**i // 10**i`` (guilds-and-fixers.md, 7)."""
+    index = max(0, min(9, (max(1, level) - 1) // 3))
+    return 30 * 16 ** index // 10 ** index
+
+
+def _s_id(row: Any) -> str:
+    return str(_mapping(row).get("id") or "").strip()
+
+
+def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, npc_ids: set[str], item_ids: set[str],
+                     group_ids: set[str], location_ids: set[str]) -> list[str]:
+    """What is wrong with the real people's marks (real-people.md, 1 and 3): a way's marks by the rule a package's
+    fold also uses (``rules/quest/marks.marks_problem``); a quest's item that is also someone's ware; a fact's or way's
+    ``concerns`` naming nothing of the world; and an authored profile that cannot stand."""
+    from app.apps.rpg.rules.dialogue.profiles import checked_profile
+    from app.apps.rpg.rules.quest.marks import marks_problem, people_named
+
+    found: list[str] = []
+    wares = {offer.item_id for provider in sections.providers for offer in provider.sells if offer.item_id}
+    concerned = npc_ids | group_ids | location_ids
+    for quest in _rows(_mapping(canon).get("quests")):
+        quest = _mapping(quest)
+        earlier: set[str] = set()  # who an earlier step's ways name: whom ``sent_by`` may name
+        for step_index, step in enumerate(_rows(quest.get("steps"))):
+            step = _mapping(step)
+            ways = _rows(step.get("any_of")) or [step.get("all_of") or step.get("conditions")]
+            named: set[str] = set()
+            for index, way in enumerate(ways):
+                conditions = [_mapping(row) for row in _rows(_mapping(way).get("all_of") if isinstance(way, Mapping)
+                                                             and "all_of" in way else way if isinstance(way, list)
+                                                             else [way])]
+                problem = marks_problem(step, index if _rows(step.get("any_of")) else 0, conditions, people=npc_ids,
+                                        items=item_ids, earlier=set(earlier))
+                named |= people_named(conditions)
+                if problem:
+                    found.append(f"play_section_bad_marks:quests:{quest.get('id')}:{step_index}:{index}:{problem}")
+                marks = way_marks(step, index if _rows(step.get("any_of")) else 0)
+                found += [f"play_section_quest_item_sold:quests:{item}" for item in _rows(marks.get("gives"))
+                          if marks.get("needs") == "item" and item in wares]
+                found += [f"play_section_unknown_concern:quests:{row}" for row in _rows(marks.get("concerns"))
+                          if row not in concerned]
+            earlier |= named
+    for knowledge in sections.knowledge:
+        for fact in knowledge.facts:
+            found += [f"play_section_unknown_concern:knowledge:{row}" for row in fact.concerns if row not in concerned]
+    world = {"npcs": dict.fromkeys(npc_ids, {}), "groups": dict.fromkeys(group_ids, {}),
+             "locations": dict.fromkeys(location_ids, {}), "items": [{"id": item} for item in item_ids]}
+    characters = lore_rows(canon, "characters")
+    # A profile names no secret of the world's, anyone's (as the fold checks a written one), not only its own person's.
+    world_secrets = [secret for character in characters for secret in _rows(character.get("secrets"))
+                     if isinstance(secret, str)]
+    quest_ids = {_s_id(row) for row in _rows(_mapping(canon).get("quests"))} - {""}
+    for character in characters:
+        recruitable, own = str(character.get("recruitable") or "").strip(), str(character.get("personal_story") or "").strip()
+        if recruitable and recruitable not in ("never", "story"):  # party.md, 1
+            found.append(f"play_section_bad_recruitable:characters:{character.get('id')}:{recruitable}")
+        if own and own not in quest_ids:  # party.md, 7: one of the world's quests
+            found.append(f"play_section_unknown_quest:characters:{character.get('id')}:{own}")
+        wanted_by = character.get("wanted_by")
+        if wanted_by is not None and not _wanted_by_ok(wanted_by, sections):  # crime-and-law.md, 14
+            found.append(f"play_section_bad_wanted_by:characters:{character.get('id')}")
+        if character.get("profile") is None:
+            continue
+        _, reason = checked_profile(_mapping(character.get("profile")), world, world_secrets)
+        if reason:
+            found.append(f"play_section_bad_profile:characters:{character.get('id')}:{reason}")
+    laws = {f"faction:{row.group_id}" for row in sections.watch if row.group_id}
+    for quest in _rows(_mapping(canon).get("quests")):  # a pardon quest names a law with a watch (crime-and-law.md, 11)
+        pardon = _mapping(quest).get("pardon")
+        if pardon is not None and pardon not in laws:
+            found.append(f"play_section_bad_pardon:quests:{_s_id(quest)}")
+    return found
+
+
+def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> list[dict[str, Any]]:
+    """For a draft that leaves the canon's brokers alone (``brokers`` None): the canon's memberships of their keepers
+    and workers that the draft's ``group_members`` would drop, so the kept brokers stay valid."""
+    if draft.brokers is not None:
+        return []
+    sections, _findings = parse_play_sections(canon)
+    people = {(broker.group_id, npc) for broker in sections.brokers for npc in (*broker.keeper_ids, *broker.worker_ids)}
+    drafted = {(row.group_id, npc) for row in draft.group_members for npc in row.members}
+    kept: dict[str, list[str]] = {}
+    for row in sections.group_members:
+        for npc in row.members:
+            if (row.group_id, npc) in people and (row.group_id, npc) not in drafted:
+                kept.setdefault(row.group_id, []).append(npc)
+    return [{"group_id": group, "members": members} for group, members in kept.items()]
+
+
+__all__ = ["broker_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "people_findings"]

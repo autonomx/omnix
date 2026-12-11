@@ -5,6 +5,7 @@ import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, 
 import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
+import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import { coins } from './rpgCoins';
@@ -19,6 +20,7 @@ export interface RpgWorkspaceState {
   partyMembers: RpgPartyMemberPreview[];
   activeQuests: RpgQuestPreview[];
   storyCards: RpgStoryCard[];
+  brokerCards: RpgBrokerCard[];
   quickActions: RpgQuickActionPreview[];
   storyMessages: RpgStoryMessagePreview[];
   recentEvents: string[];
@@ -106,6 +108,7 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     partyMembers: buildPartyMembers(selectedSession),
     activeQuests: buildActiveQuests(selectedSession),
     storyCards: buildStoryCards(selectedSession),
+    brokerCards: buildBrokerCards(selectedSession),
     quickActions: buildQuickActions(selectedSession),
     storyMessages,
     recentEvents,

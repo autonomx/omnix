@@ -286,11 +286,26 @@ def _quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
 
 
-def _asked(simulation: Mapping[str, Any], market: str) -> dict[str, Any]:
-    """The shortage quest ``market`` would offer now: its group, good, units and seller; {} when none."""
-    model, book, day = market_trade.model_of(simulation), market_trade.book_of(simulation), market_trade.today(simulation)
+def _recent(simulation: Mapping[str, Any]) -> dict[tuple[str, str], int]:
+    """The day each market and group last asked, by quest row or a broker's opportunity (guilds-and-fixers.md, 7)."""
+    from app.apps.rpg.rules.brokers import state as brokers_state
+
     recent = {(_s(_d(q.get(SOURCE)).get("market")), _s(_d(q.get(SOURCE)).get("group"))): _int(_d(q.get(SOURCE)).get("day"))
               for q in _quests(simulation) if _d(q.get(SOURCE))}
+    for row in brokers_state.opportunities(simulation).values():
+        facts = _d(row.get("facts"))
+        if row.get("source") == SOURCE and row.get("state") in {"open", "claimed"}:
+            key = (_s(facts.get("market")), _s(facts.get("group")))
+            recent[key] = max(recent.get(key, 0), _int(facts.get("day")))
+    return recent
+
+
+def _asked(simulation: Mapping[str, Any], market: str, day: int | None = None) -> dict[str, Any]:
+    """The shortage quest ``market`` would offer on ``day`` (today by default): its group, good, units and seller;
+    {} when none."""
+    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
+    day = market_trade.today(simulation) if day is None else day
+    recent = _recent(simulation)
     accept = _d(_d(_d(model.get("settlements")).get(market)).get("accept"))
     for group, days in sorted(_shortages(book, market).items(), key=lambda item: (-item[1], item[0])):
         if days < F.SHORT_QUEST_DAYS or group not in accept or (
@@ -308,11 +323,73 @@ def _asked(simulation: Mapping[str, Any], market: str) -> dict[str, Any]:
     return {}
 
 
-def shortage_offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
-    """A shortage quest offered here, and a lapsed offer ended (the turn's consequences)."""
-    from app.apps.rpg.foundation.state.changes import QuestOffered, QuestStatusChanged
+def open_shortage(simulation: Mapping[str, Any], market: str, day: int) -> dict[str, Any]:
+    """The shortage ``market`` asks help with on ``day``, without the hero there (guilds-and-fixers.md, 7): one a
+    broker already listed, else a new one within the regional limits and cooldowns, counting quest rows and the
+    registry once each; {} when none."""
+    from app.apps.rpg.rules.brokers import opportunities, state as brokers_state
+
+    if not market_trade.active(simulation):
+        return {}
+    for row in brokers_state.opportunities(simulation).values():  # already open: the same opportunity
+        facts = _d(row.get("facts"))
+        if row.get("source") == SOURCE and row.get("state") == "open" and _s(facts.get("market")) == market:
+            return {**facts, "opportunity_id": _s(row.get("id"))}
+    model = market_trade.model_of(simulation)
+    region = _s(_d(_d(model.get("settlements")).get(market)).get("region"))
+    open_ones = [_d(q.get(SOURCE)) for q in opportunities.open_rows_of(simulation, SOURCE)]
+    open_ones += [_d(row.get("facts")) for row in opportunities.live_of(simulation, SOURCE)]
+    if len(open_ones) >= F.SHORT_QUEST_ALL or sum(1 for row in open_ones if _s(row.get("region")) == region
+                                                  ) >= F.SHORT_QUEST_REGION:
+        return {}
+    asked = _asked(simulation, market, day)
+    if not asked:
+        return {}
+    book = market_trade.book_of(simulation)
+    pay = F.share(quotes.hero_sells(model, book, market, asked["definition"], asked["units"]), F.SHORT_QUEST_PREMIUM_K)
+    return {**asked, "market": market, "region": region, "day": day, "pay": pay,
+            "opportunity_id": f"shortage:{market}:{asked['group']}:{day}"}
+
+
+def shortage_quest(simulation: Mapping[str, Any], asked: Mapping[str, Any], giver: str, quest_id: str) -> dict[str, Any]:
+    """A shortage's quest row, under ``quest_id`` (the trader's ``quest:shortage:…``, or a broker's own)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy.markets import good_name
+    from app.apps.rpg.rules.economy.trade import coins
+
+    world = _world(simulation)
+    model = market_trade.model_of(simulation)
+    people = _d(world.get("npcs"))
+    definition, units, group, market = asked["definition"], asked["units"], asked["group"], asked["market"]
+    name = good_name(world, model, definition)
+    pay = int(asked.get("pay") or 0)
+    where = _place_name(simulation, market)
+    giver_name = _s(_d(people.get(giver)).get("name")) or giver
+    summary = f"Bring {units} × {name} to {giver_name}"
+    hook = (f"{where} is short of {_group_name(group)}. {giver_name} would take {units} × {name} off your hands, "
+            f"for about {coins(pay, simulation)} as things stand.")
+    return {"id": quest_id, "quest_id": quest_id, "title": f"{where} is short of {_group_name(group)}",
+            "status": "available", "tier": "side", "objective": summary, "hook": hook, "rewards": [],
+            "locations": [], "visited_locations": [], "giver_id": giver, "offered_at_minute": routines.clock(simulation),
+            "source": SOURCE, "deadline_hours": F.SHORT_QUEST_HOURS,
+            "steps": [{"id": "bring", "summary": summary, "all_of": [{"talk": giver}, {"hold": definition, "count": units}]}],
+            SOURCE: {"market": market, "region": asked["region"], "group": group, "definition": definition,
+                     "units": units, "owner": asked["owner"], "day": asked["day"]},
+            **({"opportunity_id": asked["opportunity_id"]} if asked.get("opportunity_id") else {})}
+
+
+def shortage_giver(simulation: Mapping[str, Any], group: str, present: list[str]) -> str:
+    """The first of ``present`` whose work fits a shortage of ``group`` ("" for none)."""
+    people = _d(_world(simulation).get("npcs"))
+    fitting = re.compile(rf"\b({_GIVERS.get(group, _TRADERS)}|{_TRADERS})", re.I)
+    return next((npc for npc in present if fitting.search(_s(_d(people.get(npc)).get("role")))), "")
+
+
+def shortage_offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
+    """A shortage quest offered here, and a lapsed offer ended (the turn's consequences). The offer is an
+    opportunity's trader door: registered, so a broker's board and the trader share one claim (Q-323)."""
+    from app.apps.rpg.foundation.state.changes import OpportunityRegistered, QuestOffered, QuestStatusChanged
+    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy.trade import coins
 
     if not market_trade.active(simulation):
@@ -327,44 +404,27 @@ def shortage_offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]
     market = market_trade.market_here(simulation)
     if not market:
         return [], []
-    model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
-    region = _s(_d(_d(model.get("settlements")).get(market)).get("region"))
-    open_ones = [_d(q.get(SOURCE)) for q in quests if _s(q.get("source")) == SOURCE and _s(q.get("status")) in _OPEN]
-    if len(open_ones) >= F.SHORT_QUEST_ALL or sum(1 for row in open_ones if _s(row.get("region")) == region
-                                                  ) >= F.SHORT_QUEST_REGION:
-        return [], []
-    asked = _asked(simulation, market)
+    asked = open_shortage(simulation, market, day)
     if not asked:
         return [], []
-    world = _world(simulation)
-    people = _d(world.get("npcs"))
     now = routines.clock(simulation)
     present = sorted(set(routines.present_at(simulation, routines.hero_location(simulation), now))
                      - set(routines.companions(simulation)))
-    fitting = re.compile(rf"\b({_GIVERS.get(asked['group'], _TRADERS)}|{_TRADERS})", re.I)
-    givers = [npc for npc in present if fitting.search(_s(_d(people.get(npc)).get("role")))]
-    if not givers:
+    giver = shortage_giver(simulation, asked["group"], present)
+    if not giver:
         return [], []
-    giver = givers[0]
-    definition, units, group = asked["definition"], asked["units"], asked["group"]
-    name = good_name(world, model, definition)
-    pay = F.share(quotes.hero_sells(model, book, market, definition, units), F.SHORT_QUEST_PREMIUM_K)
-    where = _place_name(simulation, market)
-    giver_name = _s(_d(people.get(giver)).get("name")) or giver
-    quest_id = f"quest:shortage:{market}:{group}:{day}"
-    summary = f"Bring {units} × {name} to {giver_name}"
-    hook = (f"{where} is short of {_group_name(group)}. {giver_name} would take {units} × {name} off your hands, "
-            f"for about {coins(pay, simulation)} as things stand.")
-    quest = {"id": quest_id, "quest_id": quest_id, "title": f"{where} is short of {_group_name(group)}",
-             "status": "available", "tier": "side", "objective": summary, "hook": hook, "rewards": [],
-             "locations": [], "visited_locations": [], "giver_id": giver, "offered_at_minute": now, "source": SOURCE,
-             "deadline_hours": F.SHORT_QUEST_HOURS,
-             "steps": [{"id": "bring", "summary": summary,
-                        "all_of": [{"talk": giver}, {"hold": definition, "count": units}]}],
-             SOURCE: {"market": market, "region": region, "group": group, "definition": definition, "units": units,
-                      "owner": asked["owner"], "day": day}}
-    return [QuestOffered(quest_id=quest_id, npc_id=giver, quest=quest)], [
-        f'{giver_name} asks for help: "{summary}", for about {coins(pay, simulation)}.']
+    quest_id = f"quest:shortage:{market}:{asked['group']}:{day}"
+    if any(_s(quest.get("quest_id") or quest.get("id")) == quest_id for quest in quests):
+        return [], []  # offered already today (and taken through a board, or lapsed)
+    quest = shortage_quest(simulation, asked, giver, quest_id)
+    registered = OpportunityRegistered(opportunity={
+        "id": asked["opportunity_id"], "source": SOURCE, "subject": f"{SOURCE}:{market}:{asked['group']}",
+        "number": day, "level": 1, "settlement": market, "region": asked["region"], "day": day, "lapses": day + 1,
+        "facts": {key: value for key, value in asked.items() if key != "opportunity_id"},
+        "offered_quest_id": quest_id})
+    giver_name = _s(_d(_d(_world(simulation).get("npcs")).get(giver)).get("name")) or giver
+    return [registered, QuestOffered(quest_id=quest_id, npc_id=giver, quest=quest)], [
+        f'{giver_name} asks for help: "{quest["objective"]}", for about {coins(int(asked["pay"]), simulation)}.']
 
 
 def supplied(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[Any], str]:
@@ -398,12 +458,12 @@ def supplied(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[l
                                             "delta": units}]))
     if pay > 0:
         changes.append(PurseChanged(delta_copper=pay, reason="paid for goods a market was short of",
-                                    counterparty=owner))
+                                    counterparty=owner, quest_id=_s(quest.get("quest_id") or quest.get("id"))))
     short = agreed - pay
     return changes, (f"You hand over the goods and are paid {coins(pay, simulation)}"
                      + (f", {coins(short, simulation)} short of what was said: the seller has no more" if short else "")
                      + ".")
 
 
-__all__ = ["NEWS", "SOURCE", "facts", "markets_of", "market_words", "news_line", "region_here",
-           "shortage_offers", "supplied", "told_news", "wrong_claims"]
+__all__ = ["NEWS", "SOURCE", "facts", "markets_of", "market_words", "news_line", "open_shortage", "region_here",
+           "shortage_giver", "shortage_offers", "shortage_quest", "supplied", "told_news", "wrong_claims"]

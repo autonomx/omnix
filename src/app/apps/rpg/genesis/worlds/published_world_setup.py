@@ -550,6 +550,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"budgets": [row.model_dump(mode="json") for row in sections.budgets]} if sections.budgets else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
+        # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
+        **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.
         **({"currency": sections.currency.model_dump(mode="json")} if sections.currency else {}),
         # Its laws over trade (world-economy.md, 12); a world that writes none taxes its towns' markets.

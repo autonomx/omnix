@@ -1,0 +1,69 @@
+/* The brokers' cards (guilds-and-fixers.md, 17): each broker of paid work the hero knows, above the quest log. */
+@layer features {
+  .rpg-broker-cards {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .rpg-broker-cards h4 {
+    margin: 0;
+  }
+
+  .rpg-broker-card {
+    background: color-mix(in srgb, var(--bg-slate-130) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 30%, transparent);
+    border-radius: 0.6rem;
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .rpg-broker-card header {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rpg-broker-card p {
+    margin: 0;
+  }
+
+  .rpg-broker-card-tag,
+  .rpg-broker-card-grade {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 45%, transparent);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    margin-left: 0.4rem;
+    padding: 0 0.45rem;
+  }
+
+  .rpg-broker-card-standing,
+  .rpg-broker-card-previews {
+    opacity: 0.75;
+  }
+
+  .rpg-broker-card-promotion,
+  .rpg-broker-card-intel {
+    font-style: italic;
+  }
+
+  .rpg-broker-card-jobs,
+  .rpg-broker-card-held {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+
+  .rpg-broker-card-jobs li[data-taken] {
+    opacity: 0.6;
+  }
+
+  .rpg-broker-card-requests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+}

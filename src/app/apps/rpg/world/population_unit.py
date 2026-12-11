@@ -17,6 +17,7 @@ from app.apps.rpg.world.map_atlas import MapAtlas
 
 MAX_DESCRIPTION = 1500
 MAX_NAMES_SHOWN = 400
+MAX_CREATURES_SHOWN = 30  # the creatures a made person's hire may name (guilds-and-fixers.md, 7)
 
 
 def unit_at(atlas: MapAtlas, world_model: Mapping[str, Any], location_id: str) -> dict[str, Any] | None:
@@ -59,8 +60,10 @@ def _authored_here(world_model: Mapping[str, Any], places: set[str]) -> list[tup
 
 
 def unit_inputs(unit: Mapping[str, Any], world_model: Mapping[str, Any], atlas: MapAtlas, *,
-                place_text: Mapping[str, str] | None = None, density: str = "normal") -> dict[str, Any]:
-    """What the checks need of the unit (``rules/population.checked_package``) and what the digest shows."""
+                place_text: Mapping[str, str] | None = None, density: str = "normal",
+                creatures: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """What the checks need of the unit (``rules/population.checked_package``) and what the digest shows.
+    ``creatures`` are the world's creatures by id (their names), which a made person's ``hire`` may name."""
     places = [_s(place) for place in _l(unit.get("places"))]
     locations, providers = _d(world_model.get("locations")), _d(world_model.get("providers"))
     authored = _authored_here(world_model, set(places))
@@ -85,7 +88,9 @@ def unit_inputs(unit: Mapping[str, Any], world_model: Mapping[str, Any], atlas: 
             "names_taken": sorted({_s(_d(person).get("name")) for npc_id, person in people.items()
                                    if _s(_d(person).get("name")) and not npc_id.startswith("gm:")
                                    and _d(person).get("hidden") is not True}),
-            "secrets": [_s(secret) for person in people.values() for secret in _l(_d(person).get("secrets"))]}
+            "secrets": [_s(secret) for person in people.values() for secret in _l(_d(person).get("secrets"))],
+            "creatures": [{"id": _s(creature_id), "name": _s(name)} for creature_id, name
+                          in sorted((creatures or {}).items())[:MAX_CREATURES_SHOWN] if _s(creature_id)]}
 
 
 def digest(inputs: Mapping[str, Any], world: Mapping[str, Any]) -> dict[str, Any]:
@@ -102,7 +107,9 @@ def digest(inputs: Mapping[str, Any], world: Mapping[str, Any]) -> dict[str, Any
         "make": int(inputs.get("make") or 0),
         "allowed": {"sells_kind": list(TRADE_KINDS), "value": list(VALUE),
                     "where": [*(_s(_d(row).get("id")) for row in _l(inputs.get("places"))), HOME],
-                    "part_of_day": list(PARTS)},
+                    "part_of_day": list(PARTS),
+                    # what a person's ``hire`` may ask done (guilds-and-fixers.md, 7): a creature beaten
+                    "hire_creatures": [dict(row) for row in map(_d, _l(inputs.get("creatures")))]},
     }
 
 

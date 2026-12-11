@@ -29,6 +29,7 @@ from .published_pressures import derived_pressures
 from .published_world_setup import (derived_behaviour, lore_choices, region_play, session_world_model,
                                     threat_stats)
 from .world_play_sections import (
+    Broker,
     CreaturePlay,
     CreatureStats,
     GoalBeat,
@@ -46,10 +47,11 @@ from .world_play_sections import (
     RoutineStep,
     ShopOffer,
     WorldPressure,
+    group_ids_of,
     parse_play_sections,
     play_sections_document,
 )
-from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.sections import Purse
 
 # A pressure's words name the region dimension it wears down; anything else unsettles who governs.
@@ -254,8 +256,39 @@ def _quests(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]]) -
     return quests
 
 
-def generate_play_sections(revision: Any, *, start_location_id: str = "") -> dict[str, Any]:
-    """A draft of every section from the revision's lore; a section the world already wrote is kept as written."""
+def _brokers(canon: Mapping[str, Any], model: Mapping[str, Any], genre: str) -> tuple[list[dict[str, Any]],
+                                                                                   list[dict[str, Any]]]:
+    """World Forge's broker for a world that wrote none (guilds-and-fixers.md, 16; Q-310): the genre kit's, kept by
+    someone the world's lore places in one of its groups (its membership rows, a group's members or leader, a
+    person's own group), at their place, with that membership written beside it. None when the lore grounds no one
+    in a group: the checker never assumes one, and launch gives the genre's broker then."""
+    from app.apps.rpg.rules.brokers.world import kit_broker
+    from app.apps.rpg.rules.consequences import group_members
+
+    groups, people = group_ids_of(canon), _d(model.get("npcs"))
+    held = dict(group_members({"world_model": dict(model)}))
+    for row in [*_l(canon.get("factions")), *lore_rows(canon, "groups")]:
+        leader = clean_text(_d(row).get("leader"))
+        if leader:
+            held.setdefault(leader, clean_text(_d(row).get("id")))
+    found = sorted((group, npc) for npc, group in held.items() if group in groups and npc in people
+                   and _d(people[npc]).get("dead") is not True)
+    if not found:
+        return [], []
+    group, keeper = found[0]
+    slug = re.sub(r"[^a-z0-9:_.-]+", "-", group.casefold()).strip("-:") or "world"
+    row = kit_broker(genre, f"broker:{slug}", group, keeper, clean_text(_d(people[keeper]).get("location_id")))
+    try:
+        broker = Broker.model_validate(row)
+    except ValidationError:
+        return [], []
+    return ([broker.model_dump(mode="json", exclude_none=True)],
+            [{"group_id": broker.group_id, "members": list(broker.keeper_ids)}])
+
+
+def generate_play_sections(revision: Any, *, start_location_id: str = "", genre: str = "") -> dict[str, Any]:
+    """A draft of every section from the revision's lore; a section the world already wrote is kept as written. A
+    world that wrote no broker is drafted its genre's (``genre``, the world's), when a group of its can keep it."""
     canon = dict(getattr(revision, "canon", None) or {})
     written = play_sections_document(canon)
     authored = set(parse_play_sections(canon)[0].authored)
@@ -276,6 +309,11 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "") -> dic
         "quests": written["quests"] if "quests" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in _quests(canon, places)],
     }
+    # the world's brokers of paid work as written; none written, World Forge drafts its genre's (Q-310)
+    brokers, members = (written["brokers"], []) if written["brokers"] else _brokers(canon, model, genre)
+    draft["brokers"] = brokers
+    # who answers for which group as written (a broker's people among them), and the drafted broker's keeper
+    draft["group_members"] = [*written["group_members"], *members]
     return PlaySectionsDraft.model_validate(draft).model_dump(mode="json", exclude_none=True)
 
 

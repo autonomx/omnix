@@ -205,6 +205,15 @@ CHANGE_SECTIONS: dict[str, str] = {
     "bounty_withdrawn": "law", "person_delivered": "law", "escort_changed": "law", "lock_opened": "law",
     "pocket_tried": "law", "hush_asked": "law", "hush_settled": "law", "hunters_bribed": "law",
     "standing_recovered": "law", "standing_lost": "law", "strongbox_rolled": "law", "strongbox_taken": "law",
+    # brokers of paid work (guilds-and-fixers.md, 15): the brokers section's; a group's new member is the world's
+    **{kind: "brokers" for kind in (
+        "broker_membership_changed", "renown_changed", "promotion_offered", "promotion_withdrawn", "grade_changed",
+        "broker_test_recorded", "board_posted", "board_lapsed", "opportunity_registered", "opportunity_claimed",
+        "opportunities_compacted", "job_taken", "job_taken_by_others", "broker_report_requested", "job_ended",
+        "job_completed", "job_withdrawn", "opportunity_ended", "job_loud", "owed_collected", "job_words_written",
+        "story_prepared", "workers_named", "brief_pending", "brief_lapsed", "brief_refused", "words_refused",
+        "words_due", "push_applied", "subject_closed", "broker_faded")},
+    "group_member_added": "world", "broker_keeper_set": "world",
     "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",
     "dialogue_exchanged": "npcs", "hero_name_heard": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",

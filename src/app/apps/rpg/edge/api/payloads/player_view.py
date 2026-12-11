@@ -48,6 +48,7 @@ def player_session_view(session: Any) -> Any:
         view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
     view["runtime_state"] = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
     view["stories"] = _stories(simulation)
+    view["brokers"] = _brokers(simulation)
     view["here"] = _here(simulation, style)
     view["needs"] = _needs(simulation)
     view["bestiary"] = _bestiary(simulation, style)
@@ -115,6 +116,13 @@ def _redact_quests(view: dict[str, Any]) -> None:
     quest_state = view["simulation_state"].get("quest_state")
     if isinstance(quest_state, Mapping) and isinstance(quest_state.get("quests"), list):
         view["simulation_state"]["quest_state"] = {**quest_state, "quests": public_rows(quest_state["quests"])}
+
+
+def _brokers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The broker cards: the brokers of paid work the hero knows, their board and standing (guilds-and-fixers.md, 17)."""
+    from app.apps.rpg.rules.brokers.view import brokers_view
+
+    return brokers_view(simulation)
 
 
 def _stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

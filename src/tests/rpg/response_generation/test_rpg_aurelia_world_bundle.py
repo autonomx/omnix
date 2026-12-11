@@ -75,18 +75,19 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     assert len(payload.topics) == 11
     assert len(payload.topic_history) == 11
     assert len(payload.map_blueprints) == 7  # with Valecourt's and Cinderhold's (EV-8)
-    # Seven world revisions: as released, as adopted, with the author's routines (play-sections.json), with its gear
+    # Nineteen world revisions: as released, as adopted, with the author's routines (play-sections.json), with its gear
     # and Valecourt's people (now its own topics, as the editor edits them), and with its consequences (EV-1:
     # fact_effects, group_members), then two from its re-export for the main story (main-story.md, Q-122), and three
     # from the re-export that gave Guild Initiation and Moonroot Expedition their own first quests of it (Q-144: as
     # adopted, with the new quests' lore, with their steps), and two from the re-export that gave Liora Fen her author's
     # profile (party.md, 1: as adopted, with the profile), and three from the re-export that gave her leanings and
     # her own story (party.md, 7: as adopted, with its lore, with its steps), and two from the re-export that gave
-    # Starfall its watch (crime-and-law.md, 3: as adopted, with Captain Sunward's row); a map definition and a scenario
+    # Starfall its watch (crime-and-law.md, 3: as adopted, with Captain Sunward's row), and two from the re-export that
+    # gave it the Wayfarers' Guild (guilds-and-fixers.md: as adopted, with the guild); a map definition and a scenario
     # revision belong to one world revision.
-    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 18))
-    assert len(payload.map_definitions) == 119
-    assert len(payload.scenario_revisions) == 51
+    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 20))
+    assert len(payload.map_definitions) == 133
+    assert len(payload.scenario_revisions) == 57
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
     assert len(manifest["factions"]) == 6
     assert len(revision["adventure_seeds"]) == 5
@@ -112,7 +113,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     for row in payload.scenario_revisions:
         newest[row["document"]["scenario_id"]] = max(newest.get(row["document"]["scenario_id"], 0), row["revision"])
     assert {row["document"]["world_revision"] for row in payload.scenario_revisions
-            if row["revision"] == newest[row["document"]["scenario_id"]]} == {17}  # every opening plays the latest
+            if row["revision"] == newest[row["document"]["scenario_id"]]} == {19}  # every opening plays the latest
     assert payload.world_releases[0]["document"]["certification"]["launch_ready"] is True
     assert all(
         row["document"]["compatible_release"] == 1
