@@ -276,10 +276,12 @@ def test_a_secret_or_a_silent_model_falls_back_to_the_plans_own_line(monkeypatch
     leaked = answered(_session(), ORIK, "Tell me about the road")
     assert leaked is not None and leaked.line == "The east road floods after rain." and not leaked.written_by_model
     monkeypatch.setattr(turn_dialogue, "_write_line", lambda plan, exchanges, text, **_: "")
-    silent = answered(_session(), ORIK, "Nice weather")
+    silent = answered(_session(), ORIK, "Nice boots")
     assert silent is not None and silent.line == ""
     assert silent.lines[-1] == "Orik Stonewake considers the question and says nothing useful."
     assert not any(isinstance(change, DialogueExchanged) for change in silent.changes)
+    sky = answered(_session(), ORIK, "Nice weather")  # a local asked about the sky falls back to his word on it
+    assert sky is not None and sky.line.startswith("The weather looks") and not sky.written_by_model
     for raw in ("{}", '{"line": "It floods."}', "<p>It floods.</p>", "...", "42"):  # no words said: no line
         monkeypatch.setattr(turn_dialogue, "_write_line", lambda plan, exchanges, text, raw=raw, **_: raw)
         result = answered(_session(), ORIK, "Tell me about the road")

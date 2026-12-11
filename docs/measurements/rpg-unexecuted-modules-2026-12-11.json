@@ -1,8 +1,8 @@
 {
   "date": "2026-12-11",
   "method": "python scripts/rpg_turn_path.py --write: coverage.py over src/tests/rpg/playthrough, src/tests/characterization/test_rpg_published_world_golden.py; a module is executed when any of its lines ran during the suite",
-  "rpg_modules": 924,
-  "turn_path_modules": 315,
+  "rpg_modules": 934,
+  "turn_path_modules": 317,
   "never_imported": [
     "app.apps.rpg.edge.dialogue_quality_benchmark",
     "app.apps.rpg.edge.hermes.candidate",
@@ -56,6 +56,8 @@
     "app.apps.rpg.genesis.creator.world_snapshot",
     "app.apps.rpg.genesis.forge.async_coordinator",
     "app.apps.rpg.genesis.forge.wizard_world",
+    "app.apps.rpg.genesis.worlds.campaign_images",
+    "app.apps.rpg.genesis.worlds.map_paint",
     "app.apps.rpg.genesis.worlds.world_image_jobs",
     "app.apps.rpg.narration.ai.conversation_gateway",
     "app.apps.rpg.narration.ai.conversation_response_parser",
@@ -112,7 +114,6 @@
     "app.apps.rpg.rules.economy.crafting",
     "app.apps.rpg.rules.economy.menu_catalog",
     "app.apps.rpg.rules.economy.provider_catalog",
-    "app.apps.rpg.rules.forecast",
     "app.apps.rpg.rules.validation.state_hash",
     "app.apps.rpg.session.action_execution",
     "app.apps.rpg.session.combat_intent",
@@ -152,6 +153,7 @@
     "app.apps.rpg.edge.api.feature_routes.rpg_grid_performance_routes",
     "app.apps.rpg.edge.api.feature_routes.rpg_map_editor_routes",
     "app.apps.rpg.edge.api.feature_routes.rpg_observer_routes",
+    "app.apps.rpg.edge.api.feature_routes.rpg_picture_routes",
     "app.apps.rpg.edge.api.feature_routes.rpg_progression_tree_routes",
     "app.apps.rpg.edge.api.feature_routes.rpg_progressive_map_routes",
     "app.apps.rpg.edge.api.feature_routes.rpg_world_authoring_routes",
@@ -374,7 +376,6 @@
     "app.apps.rpg.rules.crime.arrest",
     "app.apps.rpg.rules.crime.bribe",
     "app.apps.rpg.rules.crime.discover",
-    "app.apps.rpg.rules.crime.record",
     "app.apps.rpg.rules.groups",
     "app.apps.rpg.rules.location_registry",
     "app.apps.rpg.rules.party.waiting",
@@ -405,6 +406,7 @@
     "app.apps.rpg.world.map_geometry_patch",
     "app.apps.rpg.world.map_geometry_patch_service",
     "app.apps.rpg.world.map_hierarchy",
+    "app.apps.rpg.world.map_wayside",
     "app.apps.rpg.world.memory.npc_memory_recall"
   ]
 }
