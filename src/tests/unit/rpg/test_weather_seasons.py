@@ -349,3 +349,55 @@ def test_the_opening_region_takes_its_climate_as_every_region_does():
     assert opening_climate(model(**{"place:a": {"controlled": True}}), {}, "region:start") == "controlled"
     assert opening_climate(model(**{"place:a": {}}), {"region_climates": {"region:start": "desert"}},
                            "region:start") == "desert"  # the world's word first
+
+
+def _locals(**more) -> dict:
+    """A shepherd who lives on the moor, a pedlar from the far hills, and a companion of the moor's, all with the hero."""
+    places = {PLACE: {"name": "The moor", "region_id": REGION, "environment": {"exposure": "outdoor"}},
+              "place:far": {"name": "The far hills", "region_id": "region:far"}}
+    simulation = _campaign(places=places, **more)
+    simulation["world_model"]["npcs"] = {
+        "npc:shepherd": {"name": "Wenna", "role": "shepherd", "location_id": PLACE},
+        "npc:pedlar": {"name": "Osk", "role": "pedlar", "location_id": "place:far"},
+        "npc:friend": {"name": "Bryn", "role": "guide", "location_id": PLACE}}
+    simulation["player_state"]["party_state"] = {"companions": [{"npc_id": "npc:friend"}]}
+    return simulation
+
+
+def test_a_local_asked_tells_the_weather_without_a_roll():
+    from app.apps.rpg.rules.dialogue.plan import WEATHER, build_plan, speaker_topics
+
+    simulation = _locals()
+    assert WEATHER in dict(speaker_topics(simulation, "npc:shepherd"))
+    plan = build_plan(simulation, "npc:shepherd", "Will this rain let up?", topics=(WEATHER,))
+    assert plan.weather == forecast.told(simulation, REGION, 600) == "This rain looks set to last the day."
+    assert plan.context()["weather_ahead"] == plan.weather and plan.fallback_line() == plan.weather
+    # Not asked: nothing said of it. Someone from another region, or travelling with the hero, has no local word.
+    assert not build_plan(simulation, "npc:shepherd", "Hello.", topics=()).weather
+    assert "weather_ahead" not in build_plan(simulation, "npc:shepherd", "Hello.").context()
+    for outsider in ("npc:pedlar", "npc:friend"):
+        assert WEATHER not in dict(speaker_topics(simulation, outsider))
+        assert not build_plan(simulation, outsider, "Will it rain?", topics=(WEATHER,)).weather
+
+
+def test_no_local_word_where_the_region_has_no_sky():
+    from app.apps.rpg.rules.dialogue.plan import WEATHER, speaker_topics
+
+    simulation = _locals(environment={"skies": {}, "region_climates": {REGION: "controlled"}})
+    assert WEATHER not in dict(speaker_topics(simulation, "npc:shepherd"))
+
+
+def test_the_play_screen_says_what_the_weather_does_and_why():
+    from app.apps.rpg.world.environment_snapshot import place_snapshot
+
+    storm = _campaign(condition="storm", intensity="heavy")
+    assert place_snapshot(storm)["weather_doing"][:3] == [
+        "Roads take longer (×1.56): the ground is mud and the storm batters you.",
+        "You tire faster (×1.25): you are soaked by the storm.",
+        "A night camped out rests you less (−10): wet without a pitched tent."]
+    calm = _campaign(condition="clear", intensity="light")
+    assert place_snapshot(calm)["weather_doing"] == ["The weather is not holding you back."]
+    storm["campaign_rules"]["settings"]["weather"] = "off"  # the figures are the rules' own, at the setting
+    assert place_snapshot(storm)["weather_doing"] == [
+        "Settings → Weather is Off: the sky slows and tires you not at all."]
+    assert place_snapshot(_with_bunker())["weather_doing"] == ["Enclosed: no weather reaches you here."]

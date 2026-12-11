@@ -156,6 +156,12 @@ def place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | Non
     region = weather.region_of(simulation, place)
     env = weather.environment(simulation)
     reading = weather.here(simulation, place, minute)
+    return {**_place_snapshot(simulation, scene, place, minute, region, env, reading),
+            "weather_doing": weather_doing(simulation, reading)}
+
+
+def _place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | None, place: str, minute: int,
+                    region: str, env: Mapping[str, Any], reading: weather.Weather) -> dict[str, Any]:
     if reading.sky == "none":
         calm = {**{key: value for key, value in env.items() if key not in {"skies", "active_events", "recent_conditions"}},
                 "absolute_minutes": minute, "region_id": region, "active_events": []}
@@ -179,3 +185,59 @@ def place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | Non
     if named:
         synthetic["region_name"] = named
     return derive_environment_snapshot(synthetic, dict(scene or {}))
+
+
+# What the weather does, said (weather-and-seasons.md, 1: the play screen's hover). The words are the reader's; the
+# figures are the rules' own, at the campaign's setting and with what the hero wears and carries.
+_GROUND_WORDS = {"mud": "the ground is mud", "snow": "snow lies on the ground", "deep_snow": "the snow lies deep"}
+_SOAKED_BY = {"rain": "the heavy rain", "storm": "the storm", "snow": "the snow", "blizzard": "the blizzard"}
+_FORAGE_WORDS = {"rich": "the land is rich", "thin": "the land is thin", "scarce": "little grows now"}
+_SEEN_WORDS = {"some": "a little hidden", "deep": "well hidden", "full": "all but unseen"}
+
+
+def _times(amount: int) -> str:
+    return f"×{amount / 100:.2f}".rstrip("0").rstrip(".")
+
+
+def _plus(amount: int) -> str:
+    return f"{'+' if amount > 0 else '−'}{abs(amount)}"
+
+
+def weather_doing(simulation: Mapping[str, Any], reading: weather.Weather) -> list[str]:
+    """What the weather does to the hero where they stand, and why, one sentence a reader: roads, needs, a camp,
+    foraging, and how well hidden the hero is (darkness counted too, since it hides as the weather does)."""
+    if reading.sky == "none":
+        return ["Enclosed: no weather reaches you here."]
+    protects = weather.protection(simulation)
+    thirst, fatigue = weather.needs(simulation, reading, protects)
+    road, camp = weather.road(simulation, reading, protects), weather.camp(simulation, reading, protects)
+    forage, cover = weather.forage(simulation, reading), weather.level(simulation, reading)
+    said: list[str] = []
+    if weather.scale(simulation) == "off":
+        said.append("Settings → Weather is Off: the sky slows and tires you not at all.")
+    if not road.none:
+        why = [_GROUND_WORDS.get(condition, condition) if axis == "ground" else f"the {condition} batters you"
+               for axis, condition, _ in sorted(road.counted, key=lambda row: row[0] != "ground")]
+        said.append(f"Roads take longer ({_times(road.amount)}): {' and '.join(why)}.")
+    if not fatigue.none:
+        why = [f"you are soaked by {_SOAKED_BY.get(condition, condition)}" if axis == "wet" else "you are freezing"
+               for axis, condition, _ in fatigue.counted]
+        said.append(f"You tire faster ({_times(fatigue.amount)}): {' and '.join(why)}.")
+    if not thirst.none:
+        said.append(f"You thirst faster ({_times(thirst.amount)}): the heat.")
+    if not camp.none:
+        why = ["wet without a pitched tent" if axis == "wet" else "freezing without warm clothes"
+               for axis, _, _ in camp.counted]
+        said.append(f"A night camped out rests you less ({_plus(camp.amount)}): {' and '.join(why)}.")
+    if not forage.none:
+        harder = "harder" if forage.amount > 0 else "easier"
+        said.append(f"Foraging is {harder} ({_plus(forage.amount)}): "
+                    f"{_FORAGE_WORDS.get(reading.forage, reading.forage)}.")
+    if cover:
+        level = weather.LEVELS[cover]
+        said.append(f"You are {_SEEN_WORDS.get(level, level)} ({reading.daylight}, {reading.visibility} sight): "
+                    "watchers notice you less, and you notice less.")
+    if not said:
+        said.append("Sheltered: the weather does not reach you here." if reading.sheltered
+                    else "The weather is not holding you back.")
+    return said

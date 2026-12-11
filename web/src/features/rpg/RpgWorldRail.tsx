@@ -244,7 +244,7 @@ export function RpgWorldRail({
         {conditions.length ? (
           <dl className="rpg-here-conditions">
             {conditions.map((row) => (
-              <div className={row.label === 'Hazards' ? 'is-hazard' : undefined} key={row.label}>
+              <div className={row.label === 'Hazards' ? 'is-hazard' : undefined} key={row.label} title={row.hint}>
                 <dt>{row.label}</dt>
                 <dd>{row.value}</dd>
               </div>

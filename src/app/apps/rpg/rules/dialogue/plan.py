@@ -11,6 +11,10 @@ group or person the world names), and the quest step it answers (EV-3). No word 
 Asked for news (``rules/rumours.NEWS``), someone tells the word going about where they are that the hero has not
 heard (EV-4): it is heard, and what its beat set is known.
 
+Asked about the weather (``WEATHER``), a local of the hero's region tells what it will do, without a roll: the words
+a good reading of the sky gives (``rules/forecast.told``; weather-and-seasons.md, 2.8, Q-275). Someone who travels
+with the hero, or lives in another region, has no such word, and a region with no sky has none to give.
+
 What the speaker remembers of the hero reaches the line (``rules/people_memory.recall``, memory.md), with what a
 memory of this line may be about, for the writer's ``REMEMBERS:`` line.
 """
@@ -48,6 +52,7 @@ _GIVES_WORK = re.compile(r"\b(guild|registrar|registry|contracts?|bount(y|ies)|q
                          r"broker|mercenar(y|ies)|wayfarer)\b")
 _DEFEAT = re.compile(r"\b(defeat|slay|kill|hunt|drive off|destroy)\b")
 WORK, WARES = "work", "wares"  # the topics of asking for work, and of asking what they sell and for how much
+WEATHER = "weather"  # the topic of asking a local what the weather will do
 FRIENDLY_TRUST = 50
 
 
@@ -82,6 +87,7 @@ class DialoguePlan:
     step: str = ""  # the quest step the line answers, accepted (EV-3): the exchange carries it to the quest rule
     news: tuple[str, ...] = ()  # the word going about that they tell (EV-4)
     heard: tuple[StateChange, ...] = ()  # and what telling it changes: the rumours heard, their facts known
+    weather: str = ""  # what a local, asked, says the weather will do (rules/forecast.told)
     # Who they are (real-people.md, 1): their bio, temperament in words, interests, values, manner and want.
     person: dict[str, Any] = field(default_factory=dict)
     asking: tuple[dict[str, str], ...] = ()  # what they want first, by subject, with the rules' terms (section 2)
@@ -113,7 +119,7 @@ class DialoguePlan:
             "wants_first": [dict(row) for row in self.asking], "will_not_tell": list(self.refusing),
             "gives_for_what_was_met": list(self.granted),
             "personality": list(self.personality), "goals": list(self.goals), "background": self.background,
-            "may_reveal": list(self.reveals), "news_to_tell": list(self.news),
+            "may_reveal": list(self.reveals), "news_to_tell": list(self.news), "weather_ahead": self.weather,
             "keeps_back_until_trusted": self.held_back, "offers_quest": self.quest_offer,
             "heros_quests": [dict(quest) for quest in self.hero_quests],
             "what_these_words_do": [dict(step) for step in self.settled_now],
@@ -132,6 +138,8 @@ class DialoguePlan:
             return self.reveals[0]
         if self.news:
             return f"Word is, {in_sentence(self.news[0])}"
+        if self.weather:
+            return self.weather
         if self.wares:
             return self.wares_line()
         if self.for_a_price:
@@ -400,6 +408,8 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     found = [(WORK, "work, a job, a task, help they need")]
     if news_here(simulation, routines.hero_location(simulation)):
         found.append((NEWS, "news, rumours, what is going about"))
+    if _local_sky(simulation, speaker_id, npc):
+        found.append((WEATHER, "the weather, what the sky will do"))
     if _l(_d(world.get("offers")).get(speaker_id)):
         found.append((WARES, "what they sell, and its prices"))
         found += [(offer_key(_d(offer)), f"the price of {_s(_d(offer).get('label'))}")
@@ -417,6 +427,30 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     if unresolved_ask(simulation, speaker_id, RECRUIT_SUBJECT).get("status") == "open":  # a check the card aims at it
         found.append((RECRUIT_SUBJECT, "joining the hero's party, on the terms they asked"))
     return found
+
+
+def _local_sky(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[str, Any]) -> str:
+    """The region whose weather ``speaker_id`` knows as a local: the hero's, when they live in it and do not travel
+    with the hero, and it has a sky; else empty."""
+    from app.apps.rpg.rules import weather
+
+    companions = {_s(_d(row).get("npc_id")) for row in
+                  _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))}
+    home = _s(npc.get("location_id"))
+    if not home or speaker_id in companions:
+        return ""
+    region = weather.region_of(simulation, weather.hero_place(simulation))
+    if weather.region_of(simulation, home) != region or weather.climate_of(simulation, region) == weather.CONTROLLED:
+        return ""
+    return region
+
+
+def _weather_ahead(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[str, Any]) -> str:
+    """What a local says the weather will do: a good reading's words, with no roll (Q-275)."""
+    from app.apps.rpg.rules import forecast, weather
+
+    region = _local_sky(simulation, speaker_id, npc)
+    return forecast.told(simulation, region, weather.now(simulation)) if region else ""
 
 
 def stance_toward_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
@@ -538,6 +572,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         memory_subjects=memory_subjects(simulation, speaker_id, topics, secrets),
         player_said=text, step=carried if settled else "",
         news=tuple(news), heard=tuple(heard),
+        weather=_weather_ahead(simulation, speaker_id, npc) if WEATHER in asked and not terms.brushed else "",
         person=_profiles.told(simulation, speaker_id, secrets_kept), asking=tuple(terms.asking),
         refusing=tuple(terms.refusing), withheld=tuple(terms.withheld), granted=tuple(terms.granted),
         ask_changes=tuple(terms.changes), brushed=terms.brushed,
@@ -721,6 +756,6 @@ def line_names_the_wares(plan: DialoguePlan, line: str) -> bool:
     return all(said & {_stem(word) for word in _words(name)} for name in plan.ware_names)
 
 
-__all__ = ["WARES", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
+__all__ = ["WARES", "WEATHER", "WORK", "DialoguePlan", "build_plan", "line_keeps_the_plan", "line_names_a_wrong_price",
            "line_names_the_wares", "names_an_amount", "offer_key",
            "plan_changes", "speaker_topics", "stance_toward_hero"]
