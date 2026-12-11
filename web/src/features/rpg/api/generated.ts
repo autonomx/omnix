@@ -11825,6 +11825,8 @@ export interface components {
         RpgPlaySectionsReadinessView: {
             draft: components["schemas"]["RpgPlaySectionsReadiness"];
             published: components["schemas"]["RpgPlaySectionsReadiness"] | null;
+            /** Systems */
+            systems: components["schemas"]["RpgWorldSystemReadiness"][];
         };
         /** RpgPlaySectionsReference */
         RpgPlaySectionsReference: {
@@ -14620,6 +14622,26 @@ export interface components {
             tone: string;
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * RpgWorldSystemReadiness
+         * @description One game system in a published world: written by its author, inferred at launch, or missing.
+         */
+        RpgWorldSystemReadiness: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "written" | "inferred" | "missing";
+            /**
+             * System
+             * @enum {string}
+             */
+            system: "people" | "companions" | "economy" | "routines" | "knowledge" | "pressures" | "consequences" | "bestiary" | "quests" | "main_story" | "ability_tree" | "atlas";
+            /** Total */
+            total?: number;
+            /** Written */
+            written?: number;
         };
         /** RpgWorldTokenUsage */
         RpgWorldTokenUsage: {

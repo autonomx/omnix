@@ -59936,11 +59936,19 @@
                 "type": "null"
               }
             ]
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/RpgWorldSystemReadiness"
+            },
+            "title": "Systems",
+            "type": "array"
           }
         },
         "required": [
           "published",
-          "draft"
+          "draft",
+          "systems"
         ],
         "title": "RpgPlaySectionsReadinessView",
         "type": "object"
@@ -66662,6 +66670,52 @@
           "updated_at"
         ],
         "title": "RpgWorldSummary",
+        "type": "object"
+      },
+      "RpgWorldSystemReadiness": {
+        "description": "One game system in a published world: written by its author, inferred at launch, or missing.",
+        "properties": {
+          "source": {
+            "enum": [
+              "written",
+              "inferred",
+              "missing"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "system": {
+            "enum": [
+              "people",
+              "companions",
+              "economy",
+              "routines",
+              "knowledge",
+              "pressures",
+              "consequences",
+              "bestiary",
+              "quests",
+              "main_story",
+              "ability_tree",
+              "atlas"
+            ],
+            "title": "System",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "written": {
+            "title": "Written",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "system",
+          "source"
+        ],
+        "title": "RpgWorldSystemReadiness",
         "type": "object"
       },
       "RpgWorldTokenUsage": {

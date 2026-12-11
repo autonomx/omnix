@@ -17,6 +17,12 @@ const OFFER = { offer_key: 'room', service: 'lodging', name: 'A room', descripti
   item_id: '', stock: 6, restock_per_day: 0 };
 const PROVIDER = { provider_id: 'npc:mara', location_id: 'loc:inn', sells: [OFFER], buys: null };
 
+const SYSTEMS = [
+  { system: 'people', source: 'written', written: 2, total: 5 },
+  { system: 'economy', source: 'inferred' },
+  { system: 'main_story', source: 'missing' },
+];
+
 function view(overrides: Record<string, unknown> = {}) {
   return {
     ok: true,
@@ -26,7 +32,7 @@ function view(overrides: Record<string, unknown> = {}) {
     saved: false,
     unpublished: false,
     published_revision: 2,
-    readiness: { published: DERIVED, draft: DERIVED },
+    readiness: { published: DERIVED, draft: DERIVED, systems: SYSTEMS },
     findings: [],
     references: {
       people: [{ id: 'npc:mara', name: 'Mara Vey' }],
@@ -55,12 +61,21 @@ function renderPanel(responses: (url: string, init?: RequestInit) => Response) {
 describe('RpgWorldPlaySectionsPanel', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('says what the published world gives each system, and what it lacks', async () => {
+    renderPanel(() => jsonResponse(view()));
+    const report = await screen.findByRole('region', { name: 'What the world gives each system' });
+    expect(within(report).getByText('1 system has nothing in this world yet; a campaign starts without them.')).toBeInTheDocument();
+    expect(within(report).getByText('People and who they are').nextSibling).toHaveTextContent('Written (2 of 5 written)');
+    expect(within(report).getByText('Sellers and prices').nextSibling).toHaveTextContent('From lore');
+    expect(within(report).getByText('Main story').nextSibling).toHaveTextContent('Missing');
+  });
+
   it('drafts empty sections from the lore, saves with the hash it read, then publishes', async () => {
     const saved = view({ document: { ...EMPTY, economy: { providers: [PROVIDER] } }, content_hash: 'hash-2', saved: true,
-      unpublished: true, readiness: { published: DERIVED, draft: { ...DERIVED, economy: 'authored' } } });
+      unpublished: true, readiness: { published: DERIVED, draft: { ...DERIVED, economy: 'authored' }, systems: SYSTEMS } });
     const calls = renderPanel((url, init) => {
       if (url.endsWith('/draft-from-lore')) return jsonResponse({ ok: true, world_id: 'world:aurelia', document: { ...EMPTY, economy: { providers: [PROVIDER] } } });
-      if (url.endsWith('/publish')) return jsonResponse({ ...saved, unpublished: false, published_revision: 3, readiness: { published: saved.readiness.draft, draft: saved.readiness.draft } });
+      if (url.endsWith('/publish')) return jsonResponse({ ...saved, unpublished: false, published_revision: 3, readiness: { published: saved.readiness.draft, draft: saved.readiness.draft, systems: SYSTEMS } });
       if (init?.method === 'PUT') return jsonResponse(saved);
       return jsonResponse(view());
     });

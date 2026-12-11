@@ -55,6 +55,7 @@ class _Library:
                                                                            "topic_results": library.results})
         monkeypatch.setattr(f"{worlds}.library_service.publish_world_library_generation", record("publish"))
         monkeypatch.setattr(f"{worlds}.generation_acceptance.accept_world_generation_candidates", record("accept"))
+        monkeypatch.setattr(f"{worlds}.generation_retry.retry_failed_world_generation", record("retry"))
         monkeypatch.setattr(f"{worlds}.launch_repair_service.prepare_opening_scenarios_for_launch",
                             record("prepare", lambda: {"prepared": library.prepared}))
         monkeypatch.setattr(f"{worlds}.map_atlas_authoring.make_world_atlas", record("maps", False))
@@ -142,6 +143,27 @@ def test_generation_awaited_then_accepted_published_and_launched_from_the_named_
     step = advance_wizard_world(_contract(), campaign_id=CAMPAIGN, launch=lambda opening: {"opened": opening})
     # A mark that cannot be written never holds up the launch: the world goes on with its derived maps.
     assert step.launched and [name for name, _ in unmarked.calls] == ["prepare"]
+
+
+def test_topics_held_back_by_a_review_are_made_again_once_it_is_accepted(monkeypatch) -> None:
+    results = [{"topic_id": "pressures", "status": "needs_review"}, {"topic_id": "quests", "status": "blocked"},
+               {"topic_id": "opening_scenarios", "status": "blocked"}, {"topic_id": "places", "status": "accepted"}]
+    review = _Library(world={"id": "w"}, review={"status": "approved"}, runs=[{"run_id": "r", "status": "review"}],
+                      results=results)
+    step = _step(review, monkeypatch)
+    # Accepting can't take a topic that has no candidate: the reviewed ones are accepted, the held-back made again.
+    assert (step.stage, step.waiting) == ("generating", True)
+    assert [name for name, _ in review.calls] == ["accept", "retry"]
+    assert review.calls[0][1]["topic_ids"] == ["pressures"]
+    assert review.calls[1][1]["selected_topic_ids"] == ["opening_scenarios", "quests"]
+
+    retried = {"scope": {"retry_of_run_id": "r", "selected_topic_ids": ["opening_scenarios", "quests"]}}
+    again = _Library(world={"id": "w"}, review={"status": "approved"},
+                     runs=[{"run_id": "r2", "status": "review", "context": retried}],
+                     results=[{"topic_id": "quests", "status": "blocked"}, {"topic_id": "places", "status": "accepted"}])
+    with pytest.raises(ValueError, match="wizard_world_generation_blocked:r2:quests"):
+        _step(again, monkeypatch)  # a retry that is blocked again, with nothing new to accept, is not repeated
+    assert again.calls == []
 
 
 def test_a_failed_generation_is_an_error_not_a_campaign_without_a_world(monkeypatch) -> None:
