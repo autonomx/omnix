@@ -1268,6 +1268,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             tried_lines.append("The watch still wants the rest: pay it, or go quietly.")
             report["reason"] = "combat_paid_part"
         else:
+            if _s(combat.get("law")):  # the record paid off: the evidence chest comes back too
+                from app.apps.rpg.rules.crime.dealings import chest_back
+
+                chest, told = chest_back(simulation, _s(combat.get("law")), paid)
+                paid.extend(chest)
+                tried_lines.extend(told)
             combat.update(active=False, ended_reason="paid_toll")
             report["reason"] = "combat_paid_toll"
             ended = "paid"
@@ -1304,8 +1310,11 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         tried, tried_lines = [*tried, *offered.changes], [*tried_lines, *offered.lines]
         due = due_after(simulation, law_id, offered.changes)
         if due <= 0:
+            from app.apps.rpg.rules.crime.dealings import chest_back
+
+            chest, told = chest_back(simulation, law_id, list(offered.changes))
             combat.update(active=False, ended_reason="bribed")
-            tried_lines.append("With nothing more owed, the watch lets you go.")
+            tried, tried_lines = [*tried, *chest], [*tried_lines, "With nothing more owed, the watch lets you go.", *told]
             report["reason"] = "combat_bribed"
             ended = "bribed"
         else:

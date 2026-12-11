@@ -6499,9 +6499,15 @@ export interface components {
         HTTPValidationError: core["schemas"]["HTTPValidationError"];
         /**
          * HeldReturned
-         * @description The evidence chest given back on release.
+         * @description ``law_id``'s things in the evidence chest given back (every law's, when empty): on release, or once that law
+         *     has nothing more against the hero. Another law's stay keeps its own.
          */
         HeldReturned: {
+            /**
+             * Law Id
+             * @default
+             */
+            law_id: string;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -7773,11 +7779,17 @@ export interface components {
         };
         /**
          * ItemsHeld
-         * @description The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``.
+         * @description The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``, each stack
+         *     marked as ``law_id``'s (its ``held_by``).
          */
         ItemsHeld: {
             /** Item Ids */
             item_ids?: string[];
+            /**
+             * Law Id
+             * @default
+             */
+            law_id: string;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

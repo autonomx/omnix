@@ -121,6 +121,15 @@ def reclaimable(simulation: Mapping[str, Any], law_id: str) -> bool:
     return any(_s(row.get(LB.HELD_BY)) == law_id for row in held) and not L.open_offences(simulation, law_id)
 
 
+def chest_back(simulation: Mapping[str, Any], law_id: str,
+               pending: list[StateChange]) -> tuple[list[StateChange], list[str]]:
+    """``law_id``'s evidence chest given back when ``pending`` (a payment or a bribe) leaves that law nothing open
+    against the hero: wherever the record is paid off, at a post or at an arrest."""
+    if not reclaimable(R.applied(simulation, pending), law_id):
+        return [], []
+    return [HeldReturned(law_id=law_id)], ["The watch gives you back your things from the evidence chest."]
+
+
 def _wanted_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Wanted people (section 14): one who yielded taken in, the one taken in handed over at a post of the law, a
     finished one's reward claimed, and the board read at a post."""
@@ -194,10 +203,8 @@ def _pay(simulation: Mapping[str, Any]) -> Dealt:
         return Dealt(lines=[f"Your fines come to {coins(due, simulation)}, more than you can pay."], refused=True)
     changes, lines = paid(after, law_id)
     back = ["The watch takes back what you stole, for its owners."] if restitution else []
-    cleared = R.applied(after, changes)  # nothing more against the hero: the evidence chest comes back too
-    if reclaimable(cleared, law_id):
-        changes = [*changes, HeldReturned(law_id=law_id)]
-        lines = [*lines, "The watch gives you back your things from the evidence chest."]
+    chest, told = chest_back(after, law_id, changes)  # nothing more against the hero: the evidence chest too
+    changes, lines = [*changes, *chest], [*lines, *told]
     return Dealt([*restitution, *changes], [*back, *(line.replace(", and the watch lets you go.", ".")
                                                      for line in lines)], MINUTES)
 
@@ -225,5 +232,5 @@ def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
     return Dealt([*confessed, *changes], [*lines, *said], max(MINUTES, minutes))
 
 
-__all__ = ["ARREST_CHOICES", "CELL_CHOICES", "HUNTER_CHOICES", "POST_CHOICES", "WANTED_CHOICES", "PREFIX", "Dealt", "choice_of", "choices", "deal",
+__all__ = ["ARREST_CHOICES", "CELL_CHOICES", "HUNTER_CHOICES", "POST_CHOICES", "WANTED_CHOICES", "PREFIX", "Dealt", "chest_back", "choice_of", "choices", "deal",
            "reclaimable", "unconfessed"]

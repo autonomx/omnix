@@ -227,14 +227,19 @@ plan left open, it chose this:
   - pending arrests kept per place, coalesced (section 9);
   - the legal status's `standing` renamed `warrant`, apart from the numeric standing (section 8);
   - five scenarios (46 to 50).
-- **Code reviews of the build, seven rounds (2026-12-10 and 11):** every round NOT SATISFIED, each fixed after it
-  (8561185a1a, 70f654db0e, dda455b214, 09ff446c9b, c4317badce, ed0ae8635f, and round 7's commit). Round 5 found one major
+- **Code reviews of the build, eight rounds (2026-12-10 and 11):** rounds 1 to 7 NOT SATISFIED, each fixed after it
+  (8561185a1a, 70f654db0e, dda455b214, 09ff446c9b, c4317badce, ed0ae8635f, ab046ea8bc); round 8 SATISFIED, its
+  points fixed too. Round 5 found one major
   (below) and two minors, all fixed. A verification of round 5's fixes alone (2026-12-11) found all three fixed and
   returned SATISFIED; its one nit (the arrest's opening line naming "pay" to a hero who can't) is fixed too. The
   owner then asked for a sixth round: one major (the evidence chest lost after an escape) and six minor or nit
   findings, all fixed. A seventh, also asked for, confirmed round 6's fixes and found two more majors (another
   law's release gave back the escaped-from law's chest; "Bribe a guard" offered to an empty purse) and one minor
-  (a wanted person dying while escorted blocked every later take-in), all fixed. What they changed, beyond fixing what
+  (a wanted person dying while escorted blocked every later take-in), all fixed. An eighth, also asked for, was
+  SATISFIED; its two minor points and two nits were fixed: the chest comes back wherever the record is paid off
+  (at an arrest, or by a bribe that drops the last charge), restitution does not reach into another law's chest,
+  the hunters' opening line names a bribe only when one is on offer, and the generated API contract was
+  regenerated. What they changed, beyond fixing what
   the plan already said:
   - **"The whole act back"** is all the act took, not all the hero still holds: each act counts what has come back
     (`returned`, by the reducer on `ItemsReturned`), and a thing sold, dropped or given away keeps it from being
@@ -264,8 +269,8 @@ plan left open, it chose this:
     for its lock), as a shut shop is.
   - **Map travel** goes through the law as typed travel does, and is refused in the cells.
   - **The evidence chest after an escape** stays the jailing law's: each stack in it is marked with the law that
-    holds it (`held_by`), and a release gives back only that law's stacks. Paying off that law's record gives them
-    back, and with nothing open against the hero a post of that law offers "Reclaim your things".
+    holds it (`held_by`), and a release gives back only that law's stacks; that law's restitution reaches only its
+    own chest. Paying off that law's record, at a post or at an arrest, gives them back, and with nothing open against the hero a post of that law offers "Reclaim your things".
   - **An escape gets away:** the hero is out of the guard's sight at once (a stop made at the jail), so the watch on
     duty there does not stop them on the next turn.
   - **No choice offered and then refused:** no second escape try in a day; "Pay your fines" only when the hero can;

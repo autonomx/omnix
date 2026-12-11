@@ -27291,8 +27291,13 @@
       },
       "HeldReturned": {
         "additionalProperties": false,
-        "description": "The evidence chest given back on release.",
+        "description": "``law_id``'s things in the evidence chest given back (every law's, when empty): on release, or once that law\nhas nothing more against the hero. Another law's stay keeps its own.",
         "properties": {
+          "law_id": {
+            "default": "",
+            "title": "Law Id",
+            "type": "string"
+          },
           "type": {
             "const": "held_returned",
             "default": "held_returned",
@@ -27301,7 +27306,8 @@
           }
         },
         "required": [
-          "type"
+          "type",
+          "law_id"
         ],
         "title": "HeldReturned",
         "type": "object"
@@ -31937,7 +31943,7 @@
       },
       "ItemsHeld": {
         "additionalProperties": false,
-        "description": "The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``.",
+        "description": "The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``, each stack\nmarked as ``law_id``'s (its ``held_by``).",
         "properties": {
           "item_ids": {
             "items": {
@@ -31945,6 +31951,11 @@
             },
             "title": "Item Ids",
             "type": "array"
+          },
+          "law_id": {
+            "default": "",
+            "title": "Law Id",
+            "type": "string"
           },
           "type": {
             "const": "items_held",
@@ -31954,7 +31965,8 @@
           }
         },
         "required": [
-          "type"
+          "type",
+          "law_id"
         ],
         "title": "ItemsHeld",
         "type": "object"
