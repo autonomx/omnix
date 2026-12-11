@@ -1065,6 +1065,27 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-245 | Catch-up correctness? | n days at once equal n single days, enforced by a test; chance scheduled as dates. | Owner, 2026-12-10. |
 | Q-246 | What population_index means? | A relative 0-100 index, 50 a size's normal; households = the size's base × index / 50. | Owner, 2026-12-10. |
 | Q-247 | The provisions stall's price? | Q-82's never-refuse rule stands; its scarcity markup becomes the market's food (or drink) supply factor, capped at 2.0 for the stall. | Owner, 2026-12-10. |
+| Q-267 | Which systems does the weather touch first? | Needs and camps, roads, foraging and water, who is out on the road, concealment and perception; combat, people and markets later. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-268 | How strong is the weather, and can it hurt? | Gentle at Normal (rates, minutes, targets; no damage, no closed road; a journey never kills, Q-85); Harsh adds exposure: freezing unsheltered without cold protection wears like going without. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-269 | One sky, or one per region? | One continuous timeline per region. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-270 | Existing and new campaigns? | Settings → Weather (Off, Mild, Normal, Harsh); absent reads Off; the wizard sets new games from difficulty. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-271 | Seasonal road closures? | Roads only (`closed_in`), in the one road check, checked as each road is reached; weather never closes a road. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-272 | Does gear protect? | `wet`, `cold`, `footing` when worn; `shelter` when a carried tent is pitched at camp; non-stacking. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-273 | Worlds' calendars and climates? | Yes: authored calendars and climates checked on import; desert, coast, jungle, arctic built in. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-274 | Creatures by season and hour? | Eligibility filters only (`active_seasons`, `active_at`). | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-275 | Reading the sky? | A Wisdom check or a local's word, in words, from the projected timeline; seeded by environment seed, region and front. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-276 | Weather in combat, people and markets? | Not in this plan; asked again after phase 2 is played. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-277 | How do weather effects combine? | The strongest condition per axis counts once; axes combine; a Normal cap per reader. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-278 | Months, seasons and the week? | Season lengths (0 allowed, one non-zero), months `{name, days}`, both summing to the year; days from 1, wrapping; the week the economy's unless a world sets it. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-279 | Weather and camping? | A camp eases 40 fatigue, −10 wet without a pitched tent, −10 freezing without worn cold protection, at least 20 at every setting. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-280 | Water from rain and snow? | Rain caught only into a waterskin, by the share of the hour it rains hard enough; snow melted and boiled by a fire in 30 minutes; Off removes both. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-281 | Continuous timelines at bounded cost? | Anchors and checkpoints caching one canonical timeline; memory per front; no restarts. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-282 | Does Weather Off turn off the calendar? | No: daylight, seasonal roads and creatures and the economy's seasons stay on. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-283 | May the weather be read for future minutes? | Yes, any minute at or after the anchor, pure; only the commit stores. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-284 | Order of combining, capping and scaling? | Strongest per axis, combine, Normal cap, scale by the setting, then absolute limits (camp ≥ 20, roads ≤ ×3, wayside ≥ ×0.25). | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-285 | Which region owns a road's weather? | The road's authored `region_id`, else its destination's region. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-286 | `controlled` for one place? | Yes, per place (sheltered, fixed warmth, no sky, left out of the region's climate) or per region (no timeline). | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
+| Q-287 | Checkpoints and the document hash? | They count; only the commit stores them, one per region the turn was in, at the commit's minute; no read writes. | Owner, 2026-12-11: built on Claude's recommendation (weather-and-seasons.md). |
 
 ## 8. Risks
 
