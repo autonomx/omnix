@@ -1,3 +1,5 @@
+import { creatureLookOf } from './figures/CreatureFigure';
+import type { CreatureLook } from './figures/creatureParts';
 import { recordValue } from './rpgUiRecords';
 import type { RpgSession } from './rpgUiTypes';
 
@@ -15,6 +17,8 @@ export interface RpgBestiaryEntry {
   weakness: string;
   resisted: string[];
   drops: string[];
+  /** How it looks, from what the world says of it (docs/rpg/design/looks.md); null when the view carries none. */
+  look: CreatureLook | null;
 }
 
 function words(value: unknown): string[] {
@@ -46,6 +50,7 @@ export function buildBestiary(session: RpgSession | undefined): RpgBestiaryEntry
       weakness: typeof row.weakness === 'string' ? row.weakness : '',
       resisted: words(row.resisted),
       drops: words(row.drops),
+      look: creatureLookOf(row.look),
     }];
   });
 }

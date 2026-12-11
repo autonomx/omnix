@@ -293,6 +293,27 @@ def world_atlas_preview(world_id: str, map_id: str, *, which: str = "proposal",
     return definition
 
 
+def world_terrain_maps(world_id: str, *, database: Any | None = None) -> dict[str, Any]:
+    """The world and region maps the world's campaigns draw from its adopted atlas (from the lore's plan while none is
+    adopted), each with its size and the terrain rows a painted backdrop is fitted to (maps.md, "Painted maps";
+    Q-302), and the atlas's art style."""
+    from app.apps.rpg.world.map_atlas_assembler import WORLD_MAP_ID, region_map_id
+
+    preview = _preview(world_id, "adopted", database)
+    if preview is None:
+        return {"art_style": "", "maps": []}
+    named = [(WORLD_MAP_ID, "World"), *((region_map_id(region.id), preview.maps.names.region(region.id))
+                                        for region in preview.maps.atlas.regions)]
+    maps: list[dict[str, Any]] = []
+    for map_id, name in named:
+        definition = preview.maps.repository.find(map_id)
+        if definition is None or definition.terrain is None:
+            continue
+        maps.append({"map_id": map_id, "level": definition.level, "name": name, "rows": definition.terrain.rows,
+                     "width": definition.bounds.width, "height": definition.bounds.height})
+    return {"art_style": preview.maps.atlas.art_style, "maps": maps}
+
+
 class InteriorNotInWorld(LookupError):
     """A redesign asked for a map the world's preview does not draw."""
 

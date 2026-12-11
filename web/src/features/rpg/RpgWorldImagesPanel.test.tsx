@@ -74,6 +74,14 @@ describe('RpgWorldImagesPanel', () => {
   beforeEach(() => {
     requests.length = 0;
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      // The section of pictures in play asks its own route (RpgWorldCampaignPictures.test.tsx covers it).
+      if ((input instanceof Request ? input.url : String(input)).includes('/campaign-images')) {
+        return jsonResponse({ ok: true, world_id: 'world:aurelia', mode: 'drawn', waiting: 0, campaigns: [], targets: [] });
+      }
+      // And so does the section of painted maps (RpgWorldMapPaint.test.tsx covers it).
+      if ((input instanceof Request ? input.url : String(input)).includes('/map-paint')) {
+        return jsonResponse({ ok: true, world_id: 'world:aurelia', mode: 'drawn', art_style: 'village', waiting: 0, targets: [], images: {} });
+      }
       const url = String(input);
       requests.push({ url, init });
       if (init?.method === 'POST') {

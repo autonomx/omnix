@@ -170,7 +170,9 @@ def test_a_line_goes_to_the_person_the_player_picked(launch) -> None:
 
     play = launch("starter")  # Bran and Mira in the Rusty Flagon
     here = play.client.get(f"/api/rpg/sessions/{play.session_id}").json()["session"]["here"]
-    assert here["talk_to"] == [{"id": "npc:bran", "name": "Bran"}, {"id": "npc:mira", "name": "Mira"}]
+    assert [{"id": row["id"], "name": row["name"]} for row in here["talk_to"]] == [{"id": "npc:bran", "name": "Bran"},
+                                                                                {"id": "npc:mira", "name": "Mira"}]
+    assert all(row["look"]["outfit"] for row in here["talk_to"])  # each drawn as they look (looks.md)
     remark = {"readings": [{"family": "talk", "confidence": 0.9}]}  # talk, to no one the line names
     play.model.answer(Role.INTENT, remark)
     play.model.answer(Role.DIALOGUE, ("Mira", "Quiet night, for once."))

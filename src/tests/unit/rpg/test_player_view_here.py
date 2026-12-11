@@ -28,8 +28,11 @@ def _campaign() -> dict:
 
 
 def test_here_names_the_people_present_and_the_paths_from_this_place() -> None:
-    assert player_session_view(_campaign())["here"] == {"people": ["Helix"], "talk_to": [{"id": "npc:helix", "name": "Helix"}],
-                                                       "exits": ["Night Market", "Flood Gate"]}  # one each, though listed twice
+    here = player_session_view(_campaign())["here"]
+    looks = [row.pop("look") for row in here["talk_to"]]
+    assert here == {"people": ["Helix"], "talk_to": [{"id": "npc:helix", "name": "Helix"}],
+                    "exits": ["Night Market", "Flood Gate"]}  # one each, though listed twice
+    assert looks[0]["outfit"] == "commoner" and looks[0]["source"] == "derived"  # each person with their look
 
 
 def test_here_carries_no_secret_of_the_world() -> None:

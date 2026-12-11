@@ -881,6 +881,28 @@ describe('createRpgWorkspaceState and the campaign as loaded', () => {
     expect(state.here.talkingWith).toBe('npc:static');
   });
 
+  it('carries the looks the view gives people here and the pack, and none that does not read as one', () => {
+    const state = createRpgWorkspaceState({
+      inventory: { sessions: [listed] },
+      selectedSessionId: 'session:played',
+      selectedSession: {
+        manifest: listed.manifest,
+        state: { player: { inventory: [
+          { item_id: 'gear:sword', name: 'Short Sword', look: { style: 'cyber', kind: 'blade', material: 'chrome', colour: 'teal', glow: 'faint' } },
+          { item_id: 'gear:rock', name: 'Rock', look: { material: 'stone' } },
+        ] } },
+        here: { people: ['Pell', 'Tamsin'], exits: [], talk_to: [
+          { id: 'npc:pell', name: 'Pell', look: { style: 'cyber', outfit: 'fixer', hair_colour: 'blue', build: 'giant' } },
+          { id: 'npc:tamsin', name: 'Tamsin', look: { skin: 'fair' } },
+        ] },
+      },
+    });
+    expect(state.here.talkTo?.[0].look).toMatchObject({ style: 'cyber', outfit: 'fixer', hairColour: 'blue', build: 'average' });
+    expect(state.here.talkTo?.[1].look).toBeUndefined();
+    expect(state.inventoryItems[0].look).toEqual({ style: 'cyber', kind: 'blade', material: 'chrome', colour: 'teal', glow: 'faint' });
+    expect(state.inventoryItems[1].look).toBeUndefined();
+  });
+
   it('keeps what each person here remembers of the hero, and drops a memory with no words', () => {
     const remembers = [{ id: 'memory:9:npc:static:said0', day: 4, text: 'The hero promised to find my brother.', promise: 'open' },
       { id: 'memory:2:npc:static:gift', day: '1', text: 'The hero gave me bread.' }, { id: 'memory:x', day: 2, text: '' }];

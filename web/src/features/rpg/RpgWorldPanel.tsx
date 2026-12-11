@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { PersonBadge } from './figures/PersonBadge';
 import { RpgLorePanel } from './RpgLorePanel';
 import type { RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgWorldRail.css'; // the relationship and condition rows
@@ -59,7 +60,7 @@ export function RpgWorldPanel({ here, npcRelationships, onSelectCommand, partyMe
             <div className="rpg-list-stack">
               {partyMembers.map((member) => (
                 <article className="rpg-list-row" key={member.name}>
-                  <span className="rpg-icon-tile" aria-hidden="true">{member.avatar}</span>
+                  {member.look ? <PersonBadge className="rpg-party-badge" look={member.look} seed={member.npcId ?? member.name} /> : <span className="rpg-icon-tile" aria-hidden="true">{member.avatar}</span>}
                   <div>
                     <strong>{member.name}</strong>
                     <span>{member.role} · {member.hp}</span>

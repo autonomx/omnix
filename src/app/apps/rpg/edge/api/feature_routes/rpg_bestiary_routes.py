@@ -1,9 +1,9 @@
-"""The bestiary's portraits (docs/rpg/design/enemies.md 13 and 13b, Q-201).
+"""The bestiary's designed looks (docs/rpg/design/looks.md, Q-286; enemies.md 13 and 13b, Q-201).
 
-The play screen's Bestiary page reads the creatures met from the player view; their portraits come from here. A
-creature the game master designed gets one drawn by code from the design model's shapes; serving the page claims one
-for each such creature met that has none (off the request: ``creature_portrait_authoring.request_portrait``), and the
-page asks again on the campaign's next revision. A world's own creatures are not drawn here. Only the drawing and its
+The play screen's Bestiary page reads the creatures met, each with the look its words derive, from the player view.
+A creature the game master designed gets a look the design model chose from the parts kit's lists; serving the page
+claims one for each such creature met that has none (off the request: ``creature_portrait_authoring.request_portrait``),
+and the page asks again while one is pending. A world's own creatures are not designed here. Only the look and its
 status are served: never a number or a creature not met.
 """
 from __future__ import annotations
@@ -20,14 +20,14 @@ _ROUTE_SENTINEL = "_omnix_rpg_bestiary_routes_registered"
 
 
 class RpgBestiaryPortrait(BaseModel):
-    """One creature's portrait: ``ready`` with its drawing (a map piece's shapes, four cells square, painted in the
-    art style's materials), or ``pending`` while it is drawn."""
+    """One creature's designed look: ``ready`` with the look (looks.md: names from the art style's lists, which the
+    parts kit draws), or ``pending`` while it is designed."""
 
     model_config = ConfigDict(extra="forbid")
 
     status: Literal["ready", "pending"]
     art_style: str
-    drawing: dict[str, Any] | None = None
+    look: dict[str, Any] | None = None
 
 
 class RpgBestiaryPortraitsResponse(BaseModel):
@@ -38,8 +38,8 @@ class RpgBestiaryPortraitsResponse(BaseModel):
 
 
 def bestiary_portraits(session: Mapping[str, Any], *, request: bool = True) -> dict[str, dict[str, Any]]:
-    """The portraits of the designed creatures the hero has met, by definition id; with ``request``, a portrait is
-    claimed for each that has none and may have one."""
+    """The designed looks of the designed creatures the hero has met, by definition id; with ``request``, a design is
+    claimed for each that has none and may have one. A design stored as shapes before Q-286 is none."""
     from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.foundation.state.sections import MetaSection
@@ -47,6 +47,7 @@ def bestiary_portraits(session: Mapping[str, Any], *, request: bool = True) -> d
         campaign_portraits,
         portrait_status,
         request_portrait,
+        stored_look,
         wants_portrait,
     )
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
@@ -73,9 +74,9 @@ def bestiary_portraits(session: Mapping[str, Any], *, request: bool = True) -> d
             except Exception:  # noqa: BLE001 - asking for a portrait never fails the page it was asked from
                 _LOGGER.warning("rpg_creature_portrait_not_requested creature=%s", key, exc_info=True)
         status = portrait_status(row)
-        if status:
-            found[key] = {"status": status, "art_style": art_style,
-                          "drawing": _d(_d(row).get("portrait")) if status == "ready" else None}
+        look = stored_look(row) if status == "ready" else None
+        if status == "pending" or look is not None:
+            found[key] = {"status": status, "art_style": art_style, "look": look}
     return found
 
 

@@ -26,6 +26,23 @@ describe('RpgCombatSurface', () => {
     expect(wolf).toHaveTextContent('Out of the fight');
   });
 
+  it("draws a creature's card above its name and a person's badge beside theirs", () => {
+    const drawn: RpgFightPreview = { ...fight, fighters: [
+      { ...fight.fighters[0], figure: { kind: 'person', seed: 'player', look: { style: 'village', skin: 'fair', hair: 'short',
+        hairColour: 'brown', beard: 'none', build: 'average', age: 'adult', outfit: 'hunter', colour: 'green', trim: 'gold',
+        headwear: 'none', accessory: 'none' } } },
+      { ...fight.fighters[1], figure: { kind: 'creature', seed: 'creature:wolf', look: { style: 'village', plan: 'quadruped',
+        build: 'lean', size: 'medium', covering: 'fur', pattern: 'none', colours: { base: 'ash', accent: 'gold', eye: 'gold' },
+        head: 'snout', legs: 'paw', tail: 'bushy', wings: 'none', horns: 'none', extras: [], glow: false } } },
+    ] };
+    render(<RpgCombatSurface fight={drawn} />);
+
+    const [hero, wolf] = within(screen.getByRole('list', { name: 'Turn order' })).getAllByRole('listitem');
+    expect(hero.querySelector('.rpg-person-badge svg')).not.toBeNull();
+    expect(wolf.querySelector('.rpg-combatant-figure svg[data-plan="quadruped"]')).not.toBeNull();
+    expect(within(wolf).queryByRole('img', { name: '' })).toBeNull(); // the drawings are hidden; the names say who
+  });
+
   it('is not shown outside a fight', () => {
     const { container } = render(<RpgCombatSurface fight={null} />);
     expect(container).toBeEmptyDOMElement();

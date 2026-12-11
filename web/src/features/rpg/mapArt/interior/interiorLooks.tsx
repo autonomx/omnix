@@ -8,14 +8,17 @@ import { CYBER_INTERIOR_EXTRAS as CX, INTERIOR_EXTRAS, VILLAGE_INTERIOR_EXTRAS a
 const VID = 'rpg-vinterior';
 const CID = 'rpg-cinterior';
 
-// Long boards of a wooden floor: five rows a tile (two cells wide), each with one staggered joint and its own tone.
+// Long boards of a wooden floor: five rows a tile (two cells wide), each with two staggered joints. A row's last board
+// runs on into the next tile as its first (the same tone), so the tiles' edges never line up into a seam.
 const PLANK_ROWS: readonly (readonly [number, string][])[] = [
-  [[0, V.planks.base], [260, V.planks.light]],
-  [[0, V.planks.dark], [120, V.planks.base]],
-  [[0, V.planks.light], [330, V.planks.base]],
-  [[0, V.planks.base], [190, V.planks.dark]],
-  [[0, V.planks.base], [60, V.planks.light]],
+  [[0, V.planks.light], [130, V.planks.base], [260, V.planks.light]],
+  [[0, V.planks.base], [120, V.planks.dark], [290, V.planks.base]],
+  [[0, V.planks.base], [70, V.planks.light], [330, V.planks.base]],
+  [[0, V.planks.dark], [190, V.planks.base], [350, V.planks.dark]],
+  [[0, V.planks.light], [60, V.planks.base], [240, V.planks.light]],
 ];
+/** The joints between boards, two to a row, each with a pair of nails. */
+const PLANK_JOINTS: readonly (readonly [number, number])[] = [[130, 0], [260, 0], [120, 40], [290, 40], [70, 80], [330, 80], [190, 120], [350, 120], [60, 160], [240, 160]];
 
 const villagePatterns = (
   <>
@@ -26,11 +29,11 @@ const villagePatterns = (
       }))}
       <rect fill={V.planks.base} height="200" opacity="0.55" width="400" />
       <path d="M0 0H400M0 40H400M0 80H400M0 120H400M0 160H400" stroke={V.planks.line} strokeOpacity="0.75" strokeWidth="3.5" />
-      <path d="M260 0V40M120 40V80M330 80V120M190 120V160M60 160V200" stroke={V.planks.line} strokeOpacity="0.8" strokeWidth="3" />
+      <path d={PLANK_JOINTS.map(([x, y]) => `M${x} ${y}V${y + 40}`).join('')} stroke={V.planks.line} strokeOpacity="0.8" strokeWidth="3" />
       <path d="M10 20q60 -5 120 1t120 -1M140 60q70 4 140 -1M20 100q80 -4 160 2M200 140q60 4 130 -2M90 180q90 -5 180 1" fill="none" stroke={V.planks.dark} strokeOpacity="0.3" strokeWidth="2.5" />
       <ellipse cx="300" cy="62" fill={V.planks.dark} opacity="0.45" rx="6" ry="3" />
       <ellipse cx="90" cy="142" fill={V.planks.dark} opacity="0.4" rx="5" ry="2.5" />
-      <path d="M254 14v4M266 14v4M114 54v4M126 54v4M324 94v4M336 94v4M184 134v4M196 134v4M54 174v4M66 174v4" stroke={V.metal.dark} strokeLinecap="round" strokeWidth="3" />
+      <path d={PLANK_JOINTS.map(([x, y]) => `M${x - 6} ${y + 14}v4M${x + 6} ${y + 14}v4`).join('')} stroke={V.metal.dark} strokeLinecap="round" strokeWidth="3" />
     </pattern>
     <pattern height="200" id={`${VID}-flags`} patternTransform="scale(1.6)" patternUnits="userSpaceOnUse" width="200">
       <rect fill={V.cobble.dark} height="200" width="200" />
@@ -88,6 +91,7 @@ export const VILLAGE_INTERIOR: InteriorLook = {
   awningAlt: INTERIOR_EXTRAS.cream,
   cloth: [V.awningA.base, V.awningB.base, V.roofMoss.base, V.roofThatch.base, V.roofSlate.base],
   crates: [V.planks, V.timber, { ...V.planks, base: V.planks.light }],
+  dark: VX.dark,
   drink: VX.drink,
   flame: VX.flame,
   floors: { ',': `url(#${VID}-flags)`, '.': `url(#${VID}-planks)`, g: `url(#${VID}-grass)`, k: `url(#${VID}-carpet)`, n: `url(#${VID}-polished)`, r: `url(#${VID}-stone)`, y: `url(#${VID}-yard)` },
@@ -107,7 +111,7 @@ export const VILLAGE_INTERIOR: InteriorLook = {
   wall: V.stone,
   wallTexture: `url(#${VID}-wallstone)`,
   wallTrim: V.timber.base,
-  wear: { color: VX.stain, sheen: null },
+  wear: { color: VX.stain, dust: VX.dust, ember: VX.ember, grime: VX.grime, sheen: null },
   water: V.water.base,
   wood: V.planks,
 };
@@ -189,6 +193,7 @@ export const CYBER_INTERIOR: InteriorLook = {
   awningAlt: CX.awning,
   cloth: [CYBER_NEON[0], CYBER_NEON[1], CYBER_NEON[5], CYBER_NEON[2], CYBER_NEON[3]],
   crates: C.container,
+  dark: CX.dark,
   drink: CYBER_NEON[1],
   flame: CX.flame,
   floors: { ',': `url(#${CID}-tiles)`, '.': `url(#${CID}-panels)`, g: `url(#${CID}-moss)`, k: `url(#${CID}-carpet)`, n: `url(#${CID}-dance)`, r: `url(#${CID}-stone)`, y: `url(#${CID}-yard)` },
@@ -208,7 +213,7 @@ export const CYBER_INTERIOR: InteriorLook = {
   wall: C.concrete,
   wallTexture: `url(#${CID}-wallpanel)`,
   wallTrim: CYBER_NEON[1],
-  wear: { color: CX.puddle, sheen: CX.puddleSheen },
+  wear: { color: CX.puddle, dust: CX.dust, ember: CX.ember, grime: CX.grime, sheen: CX.puddleSheen },
   water: C.canal.light,
   wood: C.metal,
 };

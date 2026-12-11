@@ -1,5 +1,12 @@
 /** The fight as the campaign holds it (its combat state): who stands, at what health, and whose turn it is. */
 
+import { creatureLookOf } from './figures/CreatureFigure';
+import type { CreatureLook } from './figures/creatureParts';
+import { personLookOf, type PersonLook } from './figures/PersonFigure';
+
+/** How a fighter looks (docs/rpg/design/looks.md): a creature's card, or a person's bust; seeded as elsewhere. */
+export type RpgFighterFigure = { kind: 'creature'; look: CreatureLook; seed: string } | { kind: 'person'; look: PersonLook; seed: string };
+
 export interface RpgFighterPreview {
   id: string;
   name: string;
@@ -11,6 +18,7 @@ export interface RpgFighterPreview {
   down: boolean;
   current: boolean;
   conditions: string[];
+  figure?: RpgFighterFigure;
 }
 
 export interface RpgFightPreview {
@@ -27,6 +35,16 @@ function record(value: unknown): Record<string, unknown> {
 
 function number(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function figureOf(id: string, row: Record<string, unknown>): RpgFighterFigure | undefined {
+  if (row.side === 'enemy') {
+    const look = creatureLookOf(row.look);
+    // seeded by its definition, as its bestiary card is, so a creature looks the same in both
+    return look ? { kind: 'creature', look, seed: typeof row.definition_id === 'string' && row.definition_id ? row.definition_id : id } : undefined;
+  }
+  const look = personLookOf(row.look);
+  return look ? { kind: 'person', look, seed: id } : undefined;
 }
 
 /** The fight on, or ``null`` when there is none. ``heroName`` names the hero (the fight calls them "You"). */
@@ -49,8 +67,10 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
     ]
       .map((effect) => String(record(effect).kind ?? record(effect).name ?? (typeof effect === 'string' ? effect : '')))
       .filter(Boolean);
+    const figure = figureOf(id, row);
     return {
       id,
+      ...(figure ? { figure } : {}),
       name: id === 'player' ? heroName || 'You' : String(row.name ?? id),
       side: row.side === 'enemy' ? 'enemy' : 'party',
       hp,

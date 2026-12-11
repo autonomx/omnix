@@ -44,6 +44,13 @@
     touch-action: manipulation;
   }
 
+  .rpg-here-list button:has(.rpg-person-badge) {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.35rem;
+    padding-left: 0.2rem;
+  }
+
   .rpg-here-list button:hover {
     background: color-mix(in srgb, var(--accent-violet-540) 18%, transparent);
   }

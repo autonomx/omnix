@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
 import { fetchRpgAbilityDetails } from './rpgItemApi';
+import { ItemIcon, type ItemLook } from './figures/ItemIcon';
+import { usePicture } from './figures/pictures';
 import { RpgItemPanel } from './RpgItemPanel';
 import type { RpgItemUiAction } from './rpgItemUiState';
 import type { RpgHotbarAbilityPreview } from './rpgUiTypes';
@@ -9,6 +11,15 @@ import type { RpgLoadoutTabsProps } from './RpgLoadoutTabs';
 import { abilityDetail, firstNumber, firstString, formatAbilityCost, recordValue } from './rpgAbilityOverview';
 import type { AbilityOverview, EffectPreview } from './rpgAbilityOverview';
 import './RpgLoadoutPanels.css';
+
+/** An item's icon in its slot: its kind's painted picture in a painted world once one is ready, its drawing otherwise
+ * (docs/rpg/design/looks.md). */
+function SlotFigure({ look }: { look: ItemLook }) {
+  const picture = usePicture(`item:${look.kind}:${look.material}`);
+  return picture
+    ? <img alt="" className="rpg-item-slot-figure" loading="lazy" src={picture} />
+    : <ItemIcon className="rpg-item-slot-figure" label="" look={look} />;
+}
 
 interface LoadoutDetailAction {
   label: string;
@@ -49,7 +60,9 @@ export function InventoryPanel({
               onClick={() => onSelectItem(index)}
               type="button"
             >
-              <span className="rpg-item-slot-icon" aria-hidden="true">{item.icon}</span>
+              <span className="rpg-item-slot-icon" aria-hidden="true">
+                {item.look ? <SlotFigure look={item.look} /> : item.icon}
+              </span>
               <span className="rpg-item-slot-name" aria-hidden="true">{item.label}</span>
               {item.worn ? <small className="rpg-item-worn" aria-hidden="true">Worn</small> : null}
               <small aria-hidden="true">×{item.count}</small>

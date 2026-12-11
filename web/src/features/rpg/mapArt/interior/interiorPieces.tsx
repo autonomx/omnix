@@ -10,7 +10,7 @@ import type { InteriorPiece } from '../interiorScene';
 import type { InteriorLook } from './InteriorArtLayer';
 import { DrawnPieceArt } from './drawnPieces';
 import { OUTDOOR_DRAW } from './outdoorPieces';
-import { boards, cup, inner, neon, pieceKit, plate, slab, type PieceKit } from './pieceKit';
+import { boards, cup, grain, inner, neon, pieceKit, plate, rings, slab, type PieceKit } from './pieceKit';
 
 type Facing = 'down' | 'left' | 'right' | 'up';
 
@@ -28,6 +28,7 @@ function chair(k: PieceKit, px: number, py: number, facing: Facing, key: number)
   return (
     <g key={key}>
       <rect fill={material.base} height={s} rx={s * 0.18} stroke={material.line} strokeWidth={k.line * 0.7} width={s} x={px - s / 2} y={py - s / 2} />
+      <path d={`M${px - s * 0.36} ${py + s * 0.2}V${py - s * 0.36}H${px + s * 0.2}`} fill="none" opacity={0.55} stroke={material.light} strokeLinecap="round" strokeWidth={k.line * 0.6} />
       <rect fill={material.dark} height={backBox.h} rx={back * 0.4} stroke={material.line} strokeWidth={k.line * 0.6} width={backBox.w} x={backBox.x} y={backBox.y} />
     </g>
   );
@@ -60,6 +61,8 @@ function table(k: PieceKit, kind: string): ReactNode {
       {k.look.neon
         ? <rect fill="none" height={top.h - c * 0.12} opacity={0.6} rx={c * 0.03} stroke={k.cloth} strokeWidth={k.line * 0.6} width={top.w - c * 0.12} x={top.x + c * 0.06} y={top.y + c * 0.06} />
         : boards(k, top, k.look.wood)}
+      {grain(k, top, k.look.wood)}
+      {rings(k, top, 3)}
       {things}
       {kind === 'long_table' ? <Candle k={k} x={k.cx} y={k.cy} /> : null}
       {kind === 'desk' ? (
@@ -106,6 +109,8 @@ function counter(k: PieceKit): ReactNode {
     <g>
       {slab(k, k.look.wood, top, c * 0.06)}
       {k.look.neon ? null : boards(k, top, k.look.wood)}
+      {grain(k, top, k.look.wood)}
+      {rings(k, top, 4)}
       {bottles}
       {k.rng.chance(0.8) ? cup(k, across ? top.x + top.w * 0.7 : top.x + top.w * 0.7, across ? top.y + top.h * 0.7 : top.y + top.h * 0.6, 99) : null}
       {neon(k, front)}
@@ -123,6 +128,7 @@ function bench(k: PieceKit, kind: string): ReactNode {
     <g>
       {slab(k, k.look.wood, seat, c * 0.04)}
       {boards(k, seat, k.look.wood, c * 0.18)}
+      {grain(k, seat, k.look.wood)}
       {back ? slab(k, { ...k.look.wood, base: k.look.wood.dark }, back, c * 0.03) : null}
     </g>
   );
@@ -193,6 +199,7 @@ function crates(k: PieceKit): ReactNode {
       out.push(
         <g key={out.length} transform={`rotate(${k.rng.between(-7, 7)} ${ox} ${oy})`}>
           {slab(k, material, box, c * 0.015)}
+          {grain(k, box, material)}
           <rect fill="none" height={s - rim} stroke={material.dark} strokeWidth={rim} width={s - rim} x={box.x + rim / 2} y={box.y + rim / 2} />
           <path d={`M${box.x + rim} ${box.y + s * 0.4}H${box.x + s - rim}M${box.x + rim} ${box.y + s * 0.62}H${box.x + s - rim}`} opacity={0.6} stroke={material.line} strokeWidth={k.line * 0.6} />
           <path d={`M${box.x + rim} ${box.y + s - rim}L${box.x + s - rim} ${box.y + rim}`} stroke={material.dark} strokeLinecap="round" strokeWidth={rim * 0.8} />
@@ -215,6 +222,7 @@ function chest(k: PieceKit): ReactNode {
   return (
     <g>
       {slab(k, k.look.wood, body, c * 0.04)}
+      {grain(k, body, k.look.wood)}
       {band(0.22, 0)}
       {band(0.78, 1)}
       <rect fill={k.look.straw.light} height={c * 0.1} rx={c * 0.02} stroke={k.look.metal.line} strokeWidth={k.line * 0.5} width={c * 0.09} x={cx - c * 0.045} y={across ? body.y + body.h - c * 0.12 : cy - c * 0.05} />
@@ -341,21 +349,33 @@ function throne(k: PieceKit): ReactNode {
   );
 }
 
+/** A barrel from above: the staves' joints around its bulge, two iron hoops with their rivets, and a planked lid. */
 function barrel(k: PieceKit): ReactNode {
   const r = Math.min(k.w, k.h) * 0.4;
-  const lid = r * 0.78;
-  const staves = [-0.5, 0, 0.5].map((t, index) => {
+  const lid = r * 0.72;
+  const { cx, cy } = k;
+  const around = (count: number, draw: (angle: number, index: number) => ReactNode) => Array.from({ length: count }, (_, index) => draw((index / count) * Math.PI * 2, index));
+  const joints = around(14, (angle, index) => (
+    <path d={`M${cx + Math.cos(angle) * lid} ${cy + Math.sin(angle) * lid}L${cx + Math.cos(angle) * r * 0.97} ${cy + Math.sin(angle) * r * 0.97}`} key={index} opacity={0.5} stroke={k.look.wood.line} strokeWidth={k.line * 0.45} />
+  ));
+  const rivets = around(6, (angle, index) => <circle cx={cx + Math.cos(angle + 0.3) * r * 0.86} cy={cy + Math.sin(angle + 0.3) * r * 0.86} fill={k.look.metal.light} key={index} r={k.line * 0.6} />);
+  const planks = [-0.5, 0, 0.5].map((t, index) => {
     const dx = t * lid;
     const half = Math.sqrt(lid * lid - dx * dx);
-    return <path d={`M${k.cx + dx} ${k.cy - half}V${k.cy + half}`} key={index} opacity={0.6} stroke={k.look.wood.dark} strokeWidth={k.line * 0.6} />;
+    return <path d={`M${cx + dx} ${cy - half}V${cy + half}`} key={index} opacity={0.6} stroke={k.look.wood.dark} strokeWidth={k.line * 0.6} />;
   });
   return (
     <g>
-      <circle cx={k.cx} cy={k.cy} fill={k.look.wood.base} r={r} stroke={k.look.wood.line} strokeWidth={k.line} />
-      <circle cx={k.cx} cy={k.cy} fill="none" r={r * 0.9} stroke={k.look.metal.dark} strokeWidth={k.line * 1.4} />
-      <circle cx={k.cx} cy={k.cy} fill={k.look.wood.light} r={lid} />
-      {staves}
-      <circle cx={k.cx} cy={k.cy} fill="none" r={lid} stroke={k.look.metal.base} strokeWidth={k.line} />
+      <circle cx={cx} cy={cy} fill={k.look.wood.base} r={r} stroke={k.look.wood.line} strokeWidth={k.line} />
+      <circle cx={cx + r * 0.08} cy={cy + r * 0.1} fill="none" opacity={0.35} r={r * 0.82} stroke={k.look.wood.dark} strokeWidth={r * 0.2} />
+      {joints}
+      <circle cx={cx} cy={cy} fill="none" r={r * 0.86} stroke={k.look.metal.dark} strokeWidth={k.line * 1.5} />
+      <path d={`M${cx - r * 0.86} ${cy}a${r * 0.86} ${r * 0.86} 0 0 1 ${r * 0.86} ${-r * 0.86}`} fill="none" opacity={0.7} stroke={k.look.metal.light} strokeWidth={k.line * 0.5} />
+      {rivets}
+      <circle cx={cx} cy={cy} fill={k.look.wood.light} r={lid} />
+      {grain(k, { h: lid * 1.4, w: lid * 1.4, x: cx - lid * 0.7, y: cy - lid * 0.7 }, k.look.wood)}
+      {planks}
+      <circle cx={cx} cy={cy} fill="none" r={lid} stroke={k.look.metal.base} strokeWidth={k.line} />
       <circle cx={k.cx + lid * 0.4} cy={k.cy + lid * 0.1} fill={k.look.wood.dark} r={r * 0.07} />
       <path d={`M${k.cx - r * 0.7} ${k.cy - r * 0.3}a${r * 0.75} ${r * 0.75} 0 0 1 ${r * 0.45} ${-r * 0.4}`} fill="none" opacity={0.6} stroke={INTERIOR_EXTRAS.cream} strokeLinecap="round" strokeWidth={k.line} />
     </g>
@@ -396,8 +416,20 @@ function fire(k: PieceKit, kind: string): ReactNode {
     <g>
       {slab(k, material, body, c * 0.06)}
       {stones}
+      {/* Soot blackens the stones nearest the fire. */}
+      {[1, 0.85, 0.7].map((scale) => (
+        <ellipse cx={k.cx} cy={k.cy} fill={k.look.wear.grime} key={scale} opacity={0.12} rx={pit.w * 0.7 * scale} ry={pit.h * 0.78 * scale} />
+      ))}
       <rect fill={material.dark} height={pit.h} rx={c * 0.06} stroke={material.line} strokeWidth={k.line * 0.6} width={pit.w} x={pit.x} y={pit.y} />
+      <rect fill={k.look.wear.grime} height={pit.h * 0.9} opacity={0.5} rx={c * 0.05} width={pit.w * 0.9} x={pit.x + pit.w * 0.05} y={pit.y + pit.h * 0.05} />
+      {Array.from({ length: 7 }, (_, index) => (
+        <circle cx={pit.x + k.rng.between(0.12, 0.88) * pit.w} cy={pit.y + k.rng.between(0.15, 0.85) * pit.h} fill={k.look.wear.dust} key={`ash${index}`} opacity={0.45} r={c * k.rng.between(0.012, 0.025)} />
+      ))}
       <path d={`M${pit.x + pit.w * 0.15} ${pit.y + pit.h * 0.75}L${pit.x + pit.w * 0.85} ${pit.y + pit.h * 0.3}M${pit.x + pit.w * 0.15} ${pit.y + pit.h * 0.3}L${pit.x + pit.w * 0.85} ${pit.y + pit.h * 0.75}`} stroke={k.look.wood.dark} strokeLinecap="round" strokeWidth={c * 0.07} />
+      <path d={`M${pit.x + pit.w * 0.17} ${pit.y + pit.h * 0.71}L${pit.x + pit.w * 0.83} ${pit.y + pit.h * 0.27}`} opacity={0.5} stroke={k.look.wood.base} strokeLinecap="round" strokeWidth={c * 0.018} />
+      {Array.from({ length: 9 }, (_, index) => (
+        <circle cx={pit.x + k.rng.between(0.1, 0.9) * pit.w} cy={pit.y + k.rng.between(0.12, 0.88) * pit.h} fill={k.look.wear.ember} key={`ember${index}`} opacity={k.rng.between(0.6, 1)} r={c * k.rng.between(0.01, 0.022)} />
+      ))}
       <ellipse cx={k.cx} cy={k.cy} fill={k.look.flame} opacity={0.85} rx={pit.w * 0.36} ry={pit.h * 0.34} />
       <ellipse cx={k.cx} cy={k.cy} fill={k.look.glow} rx={pit.w * 0.22} ry={pit.h * 0.2} />
       <ellipse cx={k.cx} cy={k.cy} fill={INTERIOR_EXTRAS.cream} opacity={0.85} rx={pit.w * 0.08} ry={pit.h * 0.08} />

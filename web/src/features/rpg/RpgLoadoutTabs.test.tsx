@@ -108,6 +108,21 @@ describe('RpgLoadoutTabs', () => {
     expect(screen.getByRole('button', { name: 'Torch' })).not.toHaveTextContent('Worn');
   });
 
+  it('draws an item by its look, and keeps the letter mark for one without', () => {
+    renderLoadoutTabs({
+      hotbarAbilities,
+      inventoryItems: [
+        { icon: 'S', count: '1', label: 'Short Sword', look: { style: 'village', kind: 'blade', material: 'steel', colour: 'brown', glow: 'none' } },
+        { icon: 'T', count: '1', label: 'Torch' },
+      ],
+      onSelectCommand: vi.fn(),
+    });
+    expect(screen.getByRole('button', { name: 'Short Sword' }).querySelector('.rpg-item-slot-figure')).not.toBeNull();
+    const torch = screen.getByRole('button', { name: 'Torch' });
+    expect(torch.querySelector('svg')).toBeNull();
+    expect(torch.querySelector('.rpg-item-slot-icon')).toHaveTextContent('T');
+  });
+
   it('opens the character on how the hero stands and switches to growth and hotbar', () => {
     renderLoadoutTabs({ hotbarAbilities, inventoryItems, onSelectCommand: vi.fn(), section: 'character', statusPanel: <p>Level 14 Ranger</p> });
 

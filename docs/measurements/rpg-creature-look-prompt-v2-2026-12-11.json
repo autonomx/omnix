@@ -1,0 +1,425 @@
+[
+ {
+  "name": "Glass Heron",
+  "seconds": 3.4,
+  "route": {
+   "provider": "claude_cli",
+   "model": "claude-sonnet-5-5"
+  },
+  "answer": {
+   "plan": "bird",
+   "build": "wader",
+   "size": "medium",
+   "covering": "glass",
+   "pattern": "veins",
+   "colours": {
+    "base": "frost",
+    "accent": "ember",
+    "eye": "gold"
+   },
+   "head": "beak",
+   "legs": "stilt",
+   "tail": "plume",
+   "wings": "feather",
+   "horns": "none",
+   "extras": [
+    "crest"
+   ],
+   "glow": false,
+   "missing": [
+    "transparency",
+    "light refraction",
+    "long S-curved neck"
+   ]
+  },
+  "kept": {
+   "style": "village",
+   "plan": "bird",
+   "build": "wader",
+   "size": "medium",
+   "covering": "glass",
+   "pattern": "veins",
+   "colours": {
+    "base": "frost",
+    "accent": "ember",
+    "eye": "gold"
+   },
+   "head": "beak",
+   "legs": "stilt",
+   "tail": "plume",
+   "wings": "feather",
+   "horns": "none",
+   "extras": [
+    "crest"
+   ],
+   "glow": false,
+   "source": "designed"
+  },
+  "differs_from_answer": {},
+  "derived": {
+   "style": "village",
+   "plan": "bird",
+   "build": "wader",
+   "size": "medium",
+   "covering": "glass",
+   "pattern": "none",
+   "colours": {
+    "base": "frost",
+    "accent": "teal",
+    "eye": "frost"
+   },
+   "head": "beak",
+   "legs": "stilt",
+   "tail": "plume",
+   "wings": "feather",
+   "horns": "none",
+   "extras": [],
+   "glow": false,
+   "source": "derived"
+  }
+ },
+ {
+  "name": "Moss-backed Tortoise",
+  "seconds": 3.4,
+  "route": {
+   "provider": "claude_cli",
+   "model": "claude-sonnet-5-5"
+  },
+  "answer": {
+   "plan": "quadruped",
+   "build": "squat",
+   "size": "medium",
+   "covering": "scales",
+   "pattern": "patches",
+   "colours": {
+    "base": "olive",
+    "accent": "moss",
+    "eye": "gold"
+   },
+   "head": "blunt",
+   "legs": "stubby",
+   "tail": "stub",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "shell",
+    "moss",
+    "crest"
+   ],
+   "glow": false,
+   "missing": [
+    "ferns growing on shell",
+    "signs of old age"
+   ]
+  },
+  "kept": {
+   "style": "village",
+   "plan": "quadruped",
+   "build": "squat",
+   "size": "medium",
+   "covering": "scales",
+   "pattern": "patches",
+   "colours": {
+    "base": "olive",
+    "accent": "moss",
+    "eye": "gold"
+   },
+   "head": "blunt",
+   "legs": "stubby",
+   "tail": "stub",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "shell",
+    "moss",
+    "crest"
+   ],
+   "glow": false,
+   "source": "designed"
+  },
+  "differs_from_answer": {},
+  "derived": {
+   "style": "village",
+   "plan": "quadruped",
+   "build": "squat",
+   "size": "medium",
+   "covering": "fur",
+   "pattern": "none",
+   "colours": {
+    "base": "moss",
+    "accent": "teal",
+    "eye": "brick"
+   },
+   "head": "blunt",
+   "legs": "stubby",
+   "tail": "stub",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "shell",
+    "moss"
+   ],
+   "glow": false,
+   "source": "derived"
+  }
+ },
+ {
+  "name": "Lantern Angler",
+  "seconds": 2.9,
+  "route": {
+   "provider": "claude_cli",
+   "model": "claude-sonnet-5-5"
+  },
+  "answer": {
+   "plan": "fish",
+   "build": "round",
+   "size": "large",
+   "covering": "scales",
+   "pattern": "speckle",
+   "colours": {
+    "base": "ink",
+    "accent": "teal",
+    "eye": "gold"
+   },
+   "head": "blunt",
+   "legs": "none",
+   "tail": "fin",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "lure",
+    "tentacles",
+    "fangs",
+    "photophores"
+   ],
+   "glow": true,
+   "missing": [
+    "tentacles placed specifically on the jaw",
+    "flooded mine setting"
+   ]
+  },
+  "kept": {
+   "style": "village",
+   "plan": "fish",
+   "build": "round",
+   "size": "large",
+   "covering": "scales",
+   "pattern": "speckle",
+   "colours": {
+    "base": "ink",
+    "accent": "teal",
+    "eye": "gold"
+   },
+   "head": "blunt",
+   "legs": "none",
+   "tail": "fin",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "lure",
+    "tentacles",
+    "fangs",
+    "photophores"
+   ],
+   "glow": true,
+   "source": "designed"
+  },
+  "differs_from_answer": {},
+  "derived": {
+   "style": "village",
+   "plan": "fish",
+   "build": "round",
+   "size": "medium",
+   "covering": "scales",
+   "pattern": "none",
+   "colours": {
+    "base": "olive",
+    "accent": "frost",
+    "eye": "moss"
+   },
+   "head": "round",
+   "legs": "none",
+   "tail": "fin",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "tentacles",
+    "lure",
+    "photophores"
+   ],
+   "glow": true,
+   "source": "derived"
+  }
+ },
+ {
+  "name": "Rust Hound",
+  "seconds": 2.9,
+  "route": {
+   "provider": "claude_cli",
+   "model": "claude-sonnet-5-5"
+  },
+  "answer": {
+   "plan": "quadruped",
+   "build": "lean",
+   "size": "medium",
+   "covering": "metal",
+   "pattern": "patches",
+   "colours": {
+    "base": "rust",
+    "accent": "gunmetal",
+    "eye": "ember"
+   },
+   "head": "snout",
+   "legs": "paw",
+   "tail": "long",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "sensor_eye",
+    "cables",
+    "plating",
+    "glow_eyes"
+   ],
+   "glow": false,
+   "missing": [
+    "scrap-built mismatched parts"
+   ]
+  },
+  "kept": {
+   "style": "cyber",
+   "plan": "quadruped",
+   "build": "lean",
+   "size": "medium",
+   "covering": "metal",
+   "pattern": "patches",
+   "colours": {
+    "base": "rust",
+    "accent": "gunmetal",
+    "eye": "ember"
+   },
+   "head": "snout",
+   "legs": "paw",
+   "tail": "long",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "sensor_eye",
+    "cables",
+    "plating",
+    "glow_eyes"
+   ],
+   "glow": false,
+   "source": "designed"
+  },
+  "differs_from_answer": {},
+  "derived": {
+   "style": "cyber",
+   "plan": "quadruped",
+   "build": "lean",
+   "size": "medium",
+   "covering": "metal",
+   "pattern": "none",
+   "colours": {
+    "base": "brick",
+    "accent": "rust",
+    "eye": "gold"
+   },
+   "head": "snout",
+   "legs": "paw",
+   "tail": "long",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "cables",
+    "sensor_eye"
+   ],
+   "glow": false,
+   "source": "derived"
+  }
+ },
+ {
+  "name": "Neon Wraith",
+  "seconds": 2.8,
+  "route": {
+   "provider": "claude_cli",
+   "model": "claude-sonnet-5-5"
+  },
+  "answer": {
+   "plan": "hover",
+   "build": "wisp",
+   "size": "medium",
+   "covering": "mist",
+   "pattern": "circuit",
+   "colours": {
+    "base": "neon_cyan",
+    "accent": "neon_magenta",
+    "eye": "white"
+   },
+   "head": "skull",
+   "legs": "none",
+   "tail": "none",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "glow_eyes",
+    "photophores",
+    "cables"
+   ],
+   "glow": true,
+   "missing": [
+    "flickering",
+    "holographic glitch distortion",
+    "arcade setting"
+   ]
+  },
+  "kept": {
+   "style": "cyber",
+   "plan": "hover",
+   "build": "wisp",
+   "size": "medium",
+   "covering": "mist",
+   "pattern": "circuit",
+   "colours": {
+    "base": "neon_cyan",
+    "accent": "neon_magenta",
+    "eye": "white"
+   },
+   "head": "skull",
+   "legs": "none",
+   "tail": "none",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "glow_eyes",
+    "photophores",
+    "cables"
+   ],
+   "glow": true,
+   "source": "designed"
+  },
+  "differs_from_answer": {},
+  "derived": {
+   "style": "cyber",
+   "plan": "upright",
+   "build": "thin",
+   "size": "medium",
+   "covering": "mist",
+   "pattern": "none",
+   "colours": {
+    "base": "neon_cyan",
+    "accent": "neon_magenta",
+    "eye": "frost"
+   },
+   "head": "round",
+   "legs": "paw",
+   "tail": "none",
+   "wings": "none",
+   "horns": "none",
+   "extras": [
+    "glow_eyes"
+   ],
+   "glow": true,
+   "source": "derived"
+  }
+ }
+]

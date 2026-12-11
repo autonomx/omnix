@@ -11,6 +11,7 @@ from app.persistence.unit_of_work import unit_of_work
 from .generation_jobs import canonical_hash
 from .library_service import read_world_detail
 from .lifecycle_service import require_world_writable
+from .world_image_bindings import WORLD_OWN_TARGETS
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import stripped_text
 
@@ -756,6 +757,10 @@ def _upsert_targets(
         )
 
 
+# Other kinds of the world's targets (its maps' paint, maps.md "Painted maps") are kept the same way.
+upsert_world_image_targets = _upsert_targets
+
+
 def _job_asset_id(job: Any) -> str | None:
     for ref in getattr(job, "output_refs", ()) or ():
         if not isinstance(ref, Mapping):
@@ -764,6 +769,11 @@ def _job_asset_id(job: Any) -> str | None:
         if asset_id:
             return asset_id
     return None
+
+
+def sync_world_image_jobs(work: Any, context: Any, world_id: str) -> None:
+    """Each of the world's targets (its own and its campaigns') brought up to its latest job's state."""
+    _sync_jobs(work, context, world_id)
 
 
 def _sync_jobs(work: Any, context: Any, world_id: str) -> None:
@@ -853,7 +863,7 @@ def _list_targets(work: Any, context: Any, world_id: str) -> list[dict[str, Any]
         "source_content_hash, status, review_state, suggested_prompt, "
         "active_asset_id, latest_job_id, metadata_jsonb, created_at, updated_at "
         "FROM omnix_rpg_world_image_targets WHERE workspace_id = %s "
-        "AND world_id = %s ORDER BY target_type, role, target_id",
+        f"AND world_id = %s AND {WORLD_OWN_TARGETS} ORDER BY target_type, role, target_id",
         (context.workspace_id, world_id),
     ).fetchall()
     targets = [_target_row(row) for row in rows]
@@ -910,7 +920,10 @@ def generate_world_images(
     style: str = "",
     no_cache: bool = False,
     database: Any | None = None, target_reader: Callable[..., dict[str, Any]] = read_world_image_targets,
+    references: Mapping[str, Sequence[str]] | None = None,
 ) -> dict[str, Any]:
+    """Queue an image job per target asked for. ``references`` gives a target the images it is painted from (a map
+    backdrop's guide, maps.md "Painted maps"); a target whose metadata names a ``paint_size`` is painted at it."""
     from .world_image_jobs import create_world_image_job
 
     materialized = target_reader(world_id, database=database)
@@ -927,7 +940,10 @@ def generate_world_images(
             is_location_map = stripped_text(_record(target.get("metadata")).get("map_level")) == "location"
             # Flux Klein caps requests at 1,048,576 pixels. Keep local maps square
             # at the maximum supported resolution so they remain useful for deep zoom.
-            if is_location_map:
+            paint_size = _record(target.get("metadata")).get("paint_size")
+            if isinstance(paint_size, (list, tuple)) and len(paint_size) == 2:
+                target_width, target_height = int(paint_size[0]), int(paint_size[1])
+            elif is_location_map:
                 target_width, target_height = 1024, 1024
             else:
                 target_width = 1024 if target["role"] in {"banner", "map"} else width
@@ -944,6 +960,8 @@ def generate_world_images(
                     "height": target_height,
                     "style": style,
                     "no_cache": no_cache,
+                    **({"reference_asset_ids": list(references[str(target["target_id"])])}
+                       if references and references.get(str(target["target_id"])) else {}),
                     "metadata": {
                         "world_id": world_id,
                         "target_id": target["target_id"],
