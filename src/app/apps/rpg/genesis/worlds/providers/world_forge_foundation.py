@@ -388,6 +388,24 @@ def _entity_registry_contract(
     )
 
 
+_PROFILE_PROMPT_KEYS = ("profile_id", "display_name", "genre_tags", "aliases", "runtime_capability_defaults")
+
+
+def prompt_campaign_context(campaign_context: Mapping[str, Any]) -> dict[str, Any]:
+    """The run's context as a topic call sends it: the genre profile by its identity only.
+
+    The stored context keeps the whole profile (resolved, and again inside its resolution) for the run's own
+    checks; sent with every call it was about 15,000 tokens a call, every topic's field schema twice, while a
+    call's own topic's fields travel in its ``profile_field_contract``.
+    """
+
+    context = {key: value for key, value in campaign_context.items() if key != "genre_profile_resolution"}
+    profile = campaign_context.get("resolved_genre_profile")
+    if isinstance(profile, Mapping):
+        context["resolved_genre_profile"] = {key: profile[key] for key in _PROFILE_PROMPT_KEYS if key in profile}
+    return context
+
+
 def _payload(
     node: CampaignTopicNode,
     *,
@@ -412,7 +430,7 @@ def _payload(
             "generator_role": node.generator_role,
             "metadata": dict(node.metadata),
         },
-        "campaign_context": dict(campaign_context),
+        "campaign_context": prompt_campaign_context(campaign_context),
         "dependencies": _compact_dependency_topics(dependency_topics),
         "required_output": {
             "topic_id": node.topic_id,
@@ -456,7 +474,7 @@ def _entity_registry_payload(
             "target_count": node.target_count,
             "metadata": dict(node.metadata),
         },
-        "campaign_context": dict(campaign_context),
+        "campaign_context": prompt_campaign_context(campaign_context),
         "dependencies": _compact_dependency_topics(dependency_topics),
         "allocated_entity_ids": list(assigned_entity_ids),
         "required_output": {
@@ -486,10 +504,18 @@ def _compact_entity_reference(row: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+_FACTS_PER_DEPENDENCY = 16
+_FACT_TEXT_LIMIT = 240
+
+
 def _compact_dependency_topics(
     dependency_topics: Mapping[str, GeneratedTopic],
 ) -> dict[str, Any]:
-    """Keep reference identity while excluding long dossiers from later prompts."""
+    """Keep reference identity while excluding long dossiers from later prompts.
+
+    Every entity is kept (its id, name and summary are what a later topic references); facts are capped harder,
+    as each of a topic's calls carries them all: 40 facts of 360 characters were about 4,300 tokens a dependency.
+    """
 
     compact: dict[str, Any] = {}
     for topic_id, topic in sorted(dependency_topics.items()):
@@ -504,13 +530,13 @@ def _compact_dependency_topics(
                     "id": str(row.get("id") or row.get("fact_id") or ""),
                     "content": _compact_text(
                         row.get("content") or row.get("summary"),
-                        limit=360,
+                        limit=_FACT_TEXT_LIMIT,
                     ),
                     "entity_refs": [
                         str(value) for value in row.get("entity_refs") or ()
                     ][:20],
                 }
-                for row in topic.facts[:40]
+                for row in topic.facts[:_FACTS_PER_DEPENDENCY]
             ],
             "relationships": [
                 {
