@@ -993,6 +993,17 @@ def _not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> st
         return f"No {name} is here. It is met in its own lair, or where a quest sends you after it."
     if ecology.lives_at(simulation, definition, here):
         return ""
+    if ecology.lives_at(simulation, definition, here, anytime=True):  # out only in its seasons or hours (2.10)
+        from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
+        from app.apps.rpg.rules.environment.calendar import season_label
+        from app.apps.rpg.rules.weather import environment, season_and_daylight
+
+        seasons, _hours = ecology.active_of(definition)
+        season, daylight = season_and_daylight(simulation, here)
+        calendar = dict(environment(simulation).get("calendar") or {})
+        when = ("in " + " and ".join(season_label(row, calendar).lower() for row in SEASON_ORDER if row in seasons)
+                if seasons and season not in seasons else "by day" if daylight == "night" else "at night")
+        return f"No {name} is about now. It comes out {when}."
     where = ecology.keeps_to(simulation, definition)
     return f"No {name} is here. It keeps to {where}." if where else f"No {name} is here."
 

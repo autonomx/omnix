@@ -265,7 +265,7 @@ def test_published_scenario_launch_creates_bound_campaign_without_world_forge(
     # The opening gets a live environment at its own place, which session reads derive a snapshot from.
     assert "environment_snapshot" not in result["session"]["state"]
     assert result["session"]["state"]["scene"]["environment_context"]["location_label"] == "Rusty Flagon Tavern"
-    assert result["session"]["state"]["world"]["environment"]["active_events"]
+    assert result["session"]["state"]["world"]["environment"]["skies"]  # its region's weather timeline (version 47)
     assert result["session"]["simulation_state"]["current_location_id"] == "rusty_flagon_tavern"
     snapshot = captured["map_instance"]["snapshot"]
     assert snapshot["actors"][0]["actor_id"] == "player:campaign:published"

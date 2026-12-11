@@ -332,7 +332,7 @@ def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str
     changes: list[Any] = []
     taken_coin, taken_goods = 0, []
     for key, row in owed:
-        due, remainder, weeks = credit.owed_now(row, today)
+        due, remainder, weeks = credit.owed_now(row, today, market_trade.week(simulation))
         interest = {"remainder_k": remainder, "weeks": weeks}
         payee = _s(row.get("lender"))
         pay = min(left, due)

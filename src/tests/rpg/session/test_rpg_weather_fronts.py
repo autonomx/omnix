@@ -1,5 +1,5 @@
-from app.apps.rpg.world.climate_profiles import CLIMATE_PROFILES
-from app.apps.rpg.world.environment_weather import generate_weather_event
+from app.apps.rpg.rules.environment.climates import CLIMATE_PROFILES
+from app.apps.rpg.rules.environment.fronts import generate_weather_event
 
 
 def test_weather_front_generation_is_deterministic() -> None:

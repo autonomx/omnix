@@ -561,10 +561,9 @@ class _Day:
 
     def calendar(self, day: int, notable: list[dict[str, Any]]) -> None:
         """The season, the events that begin and end today, a fire's losses and the day's effects."""
-        from app.apps.rpg.foundation.core.seasons import season_id_for_day
+        from app.apps.rpg.foundation.core.seasons import season_on
 
-        per_year = max(6, _int(self.model.get("days_per_year")) or 360)
-        self.season = season_id_for_day(1 + day % per_year, days_per_year=per_year)
+        self.season = season_on(day, self.model)  # the world's own year (weather-and-seasons.md, 2.7)
         kept = _d(self.book.get(_book.EVENTS))
         shortages = {market: _d(_d(row).get("shortage")) for market, row in _d(self.book.get(_book.COUNTERS)).items()}
         begun = _events.scheduled(self.model, kept, day, pressures=self.pressures, activity_k=self.activity_k,
@@ -597,10 +596,13 @@ class _Day:
     def fair(self, day: int, notable: list[dict[str, Any]]) -> None:
         """A fair opening today brings goods not made in its region from outside (section 11): its retail holders
         buy each up to its share, at the wholesale share, within their cash; the coin leaves the world."""
-        per_year = max(6, _int(self.model.get("days_per_year")) or 360)
+        from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
+
+        figures = calendar_figures(self.model)
+        of_year = day_of_year_for(day, days_per_year=figures["days_per_year"], opening_day=figures["opening_day"])[1]
         for fair in _l(self.model.get("fairs")):
             market = _s(_d(fair).get("place"))
-            if market not in self.places or _int(_d(fair).get("day_of_year")) != 1 + day % per_year:
+            if market not in self.places or _int(_d(fair).get("day_of_year")) != of_year:
                 continue
             region = _s(_d(self.places[market]).get("region"))
             near = {_s(_d(self.goods.get(_s(self.profiles[holder].get("makes")))).get("group"))

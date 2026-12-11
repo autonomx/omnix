@@ -103,11 +103,11 @@ def most_lent(simulation: Mapping[str, Any], npc_id: str) -> int:
     return max(0, min(F.share(cash, F.LOAN_SHARE_K), cap))
 
 
-def owed_now(row: Mapping[str, Any], today: int) -> tuple[int, int, int]:
+def owed_now(row: Mapping[str, Any], today: int, week: int = F.WEEK) -> tuple[int, int, int]:
     """A loan's (owed, remainder in thousandths, weeks counted) with its interest added for each whole week from its
     start to ``today``: exact, the thousandths carried."""
     owed, remainder, weeks = _int(row.get("owed")), _int(row.get("remainder_k")), _int(row.get("weeks"))
-    due_weeks = max(0, (today - _int(row.get("start"))) // F.WEEK)
+    due_weeks = max(0, (today - _int(row.get("start"))) // max(1, week))
     while weeks < due_weeks and owed > 0:
         remainder += owed * _int(row.get("rate_k"))
         owed += remainder // F.K
@@ -230,7 +230,7 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
         owing = here or sorted(owing, key=lambda item: (_int(item[1].get("due")), item[0]))
     key, row = owing[0]
     today = market_trade.today(simulation)
-    owed, remainder, weeks = owed_now(row, today)
+    owed, remainder, weeks = owed_now(row, today, market_trade.week(simulation))
     have = purse(simulation)
     pay = min(amount or owed, owed, have)
     if pay <= 0:
@@ -404,7 +404,7 @@ def _hero_owes(simulation: Mapping[str, Any], key: str, row: dict[str, Any], tod
     from app.apps.rpg.foundation.state.changes import RegardChanged
     from app.apps.rpg.rules.economy.trade import coins
 
-    owed, remainder, weeks = owed_now(row, today)
+    owed, remainder, weeks = owed_now(row, today, market_trade.week(simulation))
     row = {**row, "owed": owed, "remainder_k": remainder, "weeks": weeks}
     step = _step(today - _int(row.get("due")))
     if _order(step) <= _order(_s(row.get("told"))):
@@ -438,7 +438,7 @@ def _owed_to_hero(simulation: Mapping[str, Any], key: str, row: dict[str, Any], 
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.interactions.gear_items import make
 
-    owed, remainder, weeks = owed_now(row, today)
+    owed, remainder, weeks = owed_now(row, today, market_trade.week(simulation))
     row = {**row, "owed": owed, "remainder_k": remainder, "weeks": weeks}
     if today < _int(row.get("due")):
         return ([LoanChanged(loan_id=key, record=row)] if _accrued(simulation, key, weeks) else []), []
@@ -532,7 +532,7 @@ def debts_told(simulation: Mapping[str, Any]) -> list[str]:
     for row in loans(simulation).values():
         if _s(row.get("state")) not in (OPEN, DEFAULTED):
             continue
-        owed = owed_now(row, today)[0]
+        owed = owed_now(row, today, market_trade.week(simulation))[0]
         if _s(row.get("borrower")) == HERO:
             out.append(f"You owe {_name(simulation, _s(row.get('lender_id')))} {coins(owed, simulation)}, due day "
                        f"{_int(row.get('due')) + 1}.")

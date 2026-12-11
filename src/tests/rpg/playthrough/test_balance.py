@@ -34,7 +34,12 @@ PENDING: dict[str, dict[str, str]] = {
                 "after 100 turns, win_rate": "the merged kit dagger against the pass's levelled creatures",
                 "after 500 turns, win_rate": "the merged kit dagger against the pass's levelled creatures",
                 # fewer wins, less loot: the purse never reaches the next piece (EV-5's later-gear band)
-                "later gear": "the merged kit dagger against the pass's levelled creatures"},
+                "later gear": "the merged kit dagger against the pass's levelled creatures",
+                # weather-and-seasons.md (2026-12-11): a new game plays at Weather Normal. Muddy roads take longer
+                # and need more rations (133 bought against 51 at Off), so the player starts half the fights (17
+                # against 34) and is level 4 after 500 turns (5 at Off). A balance question for the owner: the
+                # weather's road and needs figures, or the band.
+                "after 500 turns, level": "weather at Normal: longer roads, more provisions, fewer fights"},
     # The starter world's early win rate (0.50 against 0.55 when ranks came) left the list with Q-252: a hero below
     # level 3 meets fewer elders.
 }

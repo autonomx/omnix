@@ -1,0 +1,264 @@
+"""Seasons as content (docs/rpg/design/weather-and-seasons.md, 2.7 to 2.10): a world's calendar and climates,
+``controlled`` places and regions, ``warmth_shift``, seasonal roads, creatures' seasons and hours, and reading the
+sky; the scenarios of section 5 (11 to 13)."""
+from __future__ import annotations
+
+import pytest
+
+from app.apps.rpg.foundation.core.seasons import season_on
+from app.apps.rpg.genesis.worlds.world_bundle_transform import check_world_weather
+from app.apps.rpg.rules import ecology, forecast, weather
+from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules.environment import timeline
+from app.apps.rpg.rules.environment.calendar import CalendarError, derive_calendar_state, world_calendar
+from app.apps.rpg.rules.environment.climates import CLIMATE_PROFILES, ClimateError, world_climates
+from app.apps.rpg.session.turn import travel
+from app.apps.rpg.world.travel_graph import closed_line, road_open, travel_graph_for_state
+
+PLACE, REGION = "place:moor", "region:moor"
+DAY = 1440
+
+
+def _campaign(*, minute: int = 600, condition: str = "rain", intensity: str = "moderate", places: dict | None = None,
+              routes: list | None = None, calendar: dict | None = None, environment: dict | None = None,
+              hero_at: str = PLACE) -> dict:
+    """A hero on a moor under one long front (stored as the region's anchor)."""
+    front = timeline.point(index=0, condition=condition, intensity=intensity, start=0, end=10**7, memory={})
+    return {
+        "campaign_rules": {"settings": {"weather": "normal"}},
+        "environment": {"absolute_minutes": minute, "environment_seed": 7, "weather_since": 0,
+                        "calendar": {"year": 1, "day_of_year": 1, "days_per_year": 360, **(calendar or {})},
+                        "skies": {REGION: {"climate_profile_id": "temperate_hills", "anchor": front,
+                                           "checkpoint": dict(front)}},
+                        **(environment or {})},
+        "world_model": {"locations": places or {PLACE: {"name": "The moor", "region_id": REGION,
+                                                        "environment": {"exposure": "outdoor"}}},
+                        "routes": routes or []},
+        "player_state": {"location_id": hero_at, "level": 1, "inventory_state": {"items": [], "equipment": {}},
+                         "resources": {"hp": {"current": 20, "max": 20}}},
+        "survival": {"hunger": 0, "thirst": 0, "fatigue": 0},
+    }
+
+
+# -- a world's year (2.7, scenario 13) ------------------------------------------------------------------------------
+YEAR_OF_400 = {"days_per_year": 400,
+               "seasons": [{"name": "Thaw", "days": 80}, {"name": "Bloom", "days": 80}, {"name": "High Sun", "days": 80},
+                           {"name": "Harvest", "days": 80}, {"name": "Fall", "days": 80}, {"name": "", "days": 0}],
+               "months": [{"name": f"Moon {index}", "days": 40} for index in range(1, 11)]}
+
+
+def test_a_world_year_derives_its_seasons_from_their_lengths():
+    calendar = world_calendar(YEAR_OF_400)
+    assert calendar["season_days"] == [80, 80, 80, 80, 80, 0]
+    assert calendar["season_names"]["summer"] == "High Sun" and "winter" not in calendar["season_names"]
+    assert [season_on(day, calendar) for day in (0, 79, 80, 399, 400)] == [
+        "early_spring", "early_spring", "spring", "late_autumn", "early_spring"]  # no winter; the year wraps
+    state = derive_calendar_state(85 * DAY, calendar)  # day 86 of the year
+    assert state["season_label"] == "Bloom" and state["date_label"].endswith("Moon 3")
+    assert "days_per_week" not in calendar and F.week(calendar) == F.WEEK  # the week stays unless the world sets it
+    assert F.week({"days_per_week": 5}) == 5
+
+
+def test_a_world_can_open_in_winter():
+    calendar = world_calendar({"opening_day": 331})
+    assert season_on(0, calendar) == "winter" and season_on(30, calendar) == "early_spring"
+
+
+@pytest.mark.parametrize(("raw", "problem"), [
+    ({"days_per_year": 400, "seasons": [{"days": 60}] * 6}, "add up to 360"),
+    ({"seasons": [{"days": 0}] * 6}, "add up to 0"),
+    ({"months": [{"name": "Long", "days": 100}]}, "months: the days add up to 100"),
+    ({"opening_day": 361}, "opening_day"),
+    ({"days_per_week": 0}, "days_per_week"),
+])
+def test_a_calendar_that_does_not_add_up_is_refused_on_import(raw, problem):
+    with pytest.raises(CalendarError, match=problem):
+        world_calendar(raw)
+    with pytest.raises(ValueError, match="world_bundle_calendar_invalid"):
+        check_world_weather({"calendar": raw})
+
+
+# -- climates (2.7) -------------------------------------------------------------------------------------------------
+def _climate(**overrides) -> dict:
+    seasons = ("early_spring", "spring", "summer", "early_autumn", "late_autumn", "winter")
+    return {"temperature_ranges_c": {season: [0, 10] for season in seasons},
+            "sunrise_minutes": {season: 360 for season in seasons}, "sunset_minutes": {season: 1080 for season in seasons},
+            "weather_weights": {season: {"clear": 1.0} for season in seasons}, **overrides}
+
+
+def test_the_new_built_ins_and_a_world_own_climate():
+    assert {"desert", "coast", "jungle", "arctic"} <= set(CLIMATE_PROFILES)
+    own = world_climates({"ashfall": _climate()})
+    assert own["ashfall"]["weather_weights"]["winter"] == {"clear": 1.0}
+    reversed_cold = _climate(temperature_ranges_c={"winter": [10, 0]})
+    with pytest.raises(ClimateError, match="ashfall"):
+        world_climates({"ashfall": reversed_cold})
+    with pytest.raises(ClimateError):
+        world_climates({"desert": _climate()})  # a built-in's id is not a world's to take
+    with pytest.raises(ValueError, match="unknown climate"):
+        check_world_weather({"region_climates": {"region:north": "nowhere"}})
+    check_world_weather({"climates": {"ashfall": _climate()}, "region_climates": {"region:north": "ashfall",
+                                                                                   "region:vault": "controlled"}})
+
+
+def test_a_world_climate_draws_its_own_weather():
+    simulation = _campaign(environment={"climates": {"ashfall": _climate()}, "region_climates": {"region:ash": "ashfall"},
+                                        "skies": {}},
+                           places={"place:ash": {"name": "Ash", "region_id": "region:ash"}}, hero_at="place:ash")
+    assert weather.climate_of(simulation, "region:ash") == "ashfall"
+    days = [weather.here(simulation, "place:ash", minute) for minute in range(0, 20 * DAY, DAY)]
+    # its own weights (clear only; a long drought still breaks in rain, as in every climate) and its own cold
+    assert sum(reading.sky == "clear" for reading in days) > len(days) // 2
+    assert all(reading.temperature_c <= 10 for reading in days)
+
+
+# -- controlled (2.7, scenario 12) ----------------------------------------------------------------------------------
+BUNKER = "place:bunker"
+
+
+def _with_bunker(**more) -> dict:
+    places = {PLACE: {"name": "The moor", "region_id": REGION, "environment": {"exposure": "outdoor"}},
+              BUNKER: {"name": "The bunker", "region_id": REGION, "environment": {"controlled": True}}}
+    return _campaign(places=places, hero_at=BUNKER, **more)
+
+
+def test_a_controlled_place_has_no_weather_and_its_region_keeps_its_own():
+    simulation = _with_bunker(condition="storm", intensity="heavy")
+    inside = weather.here(simulation, BUNKER)
+    outside = weather.here(simulation, PLACE)
+    assert (inside.sky, inside.sheltered, inside.temperature_c, inside.warmth) == ("none", True, 18, "mild")
+    assert outside.sky == "storm"
+    assert all(effect.none for effect in weather.needs(simulation, inside))
+    assert forecast.forecast(simulation).lines == [forecast.NEVER_CHANGES]
+    assert forecast.forecast(simulation).refused
+
+
+def test_a_controlled_place_does_not_count_toward_the_region_climate():
+    places = {"place:dunes": {"region_id": "region:sand", "environment": {"climate_profile_id": "desert"}},
+              "place:vault": {"region_id": "region:sand", "environment": {"climate_profile_id": "controlled"}},
+              "place:vault2": {"region_id": "region:sand", "environment": {"controlled": True}}}
+    assert weather.named_climate(places, "region:sand") == "desert"
+    simulation = _campaign(places=places, environment={"skies": {}}, hero_at="place:dunes")
+    assert weather.climate_of(simulation, "region:sand") == "desert"
+
+
+def test_a_controlled_region_has_no_timeline_and_no_forecast():
+    simulation = _campaign(places={"place:hall": {"name": "Hall", "region_id": "region:deep"}}, hero_at="place:hall",
+                           environment={"region_climates": {"region:deep": "controlled"}})
+    assert weather.climate_of(simulation, "region:deep") == "controlled"
+    assert "region:deep" not in weather.regions_to_keep(simulation)
+    assert weather.here(simulation, "place:hall").sky == "none"
+    assert forecast.forecast(simulation).refused
+    # the calendar runs on: the season still turns in a world without weather
+    assert weather.here(simulation, "place:hall", 200 * DAY).season != weather.here(simulation, "place:hall", 0).season
+
+
+def test_warmth_shift_moves_a_place_one_band():
+    places = {PLACE: {"region_id": REGION}, "place:pass": {"region_id": REGION, "environment": {"warmth_shift": -1}},
+              "place:spring": {"region_id": REGION, "environment": {"warmth_shift": 5}}}
+    simulation = _campaign(places=places)
+    bands = ("freezing", "cold", "mild", "hot")
+    low, high = (weather.here(simulation, place) for place in ("place:pass", "place:spring"))
+    plain = weather.here(simulation, PLACE)
+    assert bands.index(low.warmth) == max(0, bands.index(plain.warmth) - 1)
+    assert bands.index(high.warmth) == min(3, bands.index(plain.warmth) + 1)  # one band at most
+    assert low.temperature_c == plain.temperature_c
+    assert weather.here(simulation, "place:pass", region=REGION).warmth == plain.warmth  # the road is not the pass
+
+
+# -- seasonal roads (2.9, scenario 11) ------------------------------------------------------------------------------
+TOWN, PASS, VALLEY, LONG_WAY = "place:town", "place:pass", "place:valley", "place:long_way"
+WINTER = 300 * DAY  # the first minute of winter on the engine's year (day 301)
+
+
+def _roads(*, minute: int, detour: bool = False, line: str = "") -> dict:
+    places = {place: {"name": place.split(":")[1].replace("_", " ").title(), "region_id": REGION}
+              for place in (TOWN, PASS, VALLEY, LONG_WAY)}
+    routes = [{"from": TOWN, "to": PASS, "travel_time": "4 hours"},
+              {"from": PASS, "to": VALLEY, "travel_time": "4 hours", "closed_in": ["winter"],
+               **({"closed_line": line} if line else {})}]
+    if detour:
+        routes += [{"from": TOWN, "to": LONG_WAY, "travel_time": "1 day"},
+                   {"from": LONG_WAY, "to": VALLEY, "travel_time": "1 day"}]
+    return _campaign(minute=minute, places=places, routes=routes, hero_at=TOWN)
+
+
+def test_a_road_names_the_seasons_it_is_closed():
+    autumn, winter = _roads(minute=WINTER - DAY), _roads(minute=WINTER)
+    graph = travel_graph_for_state(winter)
+    over = next(edge for edge in graph.outgoing(PASS) if edge.to_location == VALLEY)
+    back = next(edge for edge in graph.outgoing(VALLEY) if edge.to_location == PASS)
+    assert road_open(over, autumn) == "" and road_open(over, winter) == "closed:winter" == road_open(back, winter)
+    assert closed_line(over, winter, "Valley") == "The way to Valley is closed until early spring."
+    authored = _roads(minute=WINTER, line="The pass is snowed in until spring.")
+    edge = next(edge for edge in travel_graph_for_state(authored).outgoing(PASS) if edge.to_location == VALLEY)
+    assert closed_line(edge, authored, "Valley") == "The pass is snowed in until spring."
+    off = _roads(minute=WINTER)
+    off["campaign_rules"]["settings"]["weather"] = "off"
+    assert road_open(over, off) == "closed:winter"  # the setting does not open it
+
+
+def test_each_road_is_checked_at_the_minute_it_is_reached():
+    late_autumn = _roads(minute=WINTER - 300)  # five hours before winter: the pass is reached after four
+    graph = travel_graph_for_state(late_autumn)
+    assert travel._way(graph, late_autumn, TOWN, VALLEY) == [PASS, VALLEY]  # planned: open at setting out
+    assert travel._first_road(graph, late_autumn, PASS, VALLEY, WINTER) == ""  # reached in winter: shut
+    assert travel._closed_on_the_way(graph, late_autumn, PASS, VALLEY, WINTER).startswith("The way to Valley is closed")
+    detour = _roads(minute=WINTER, detour=True)
+    assert travel._way(travel_graph_for_state(detour), detour, TOWN, VALLEY) == [LONG_WAY, VALLEY]  # routed around
+
+
+# -- creatures' seasons and hours (2.10) ----------------------------------------------------------------------------
+def test_creatures_are_out_only_in_their_seasons_and_hours():
+    owl = {"active_at": ["night"]}
+    bear = {"active_seasons": ["spring", "summer"]}
+    noon, midnight = _campaign(minute=12 * 60), _campaign(minute=DAY + 30)
+    assert not ecology.lives_at(noon, owl, PLACE) and ecology.lives_at(midnight, owl, PLACE)
+    assert ecology.lives_at(noon, owl, PLACE, anytime=True)  # its habitat is the same; it is only not out
+    assert not ecology.lives_at(noon, bear, PLACE)  # day 0 is early spring
+    assert ecology.lives_at(_campaign(minute=70 * DAY), bear, PLACE)
+    assert ecology.lives_in_region(noon, owl, REGION)  # where it lives is not when it is out
+    assert ecology.lives_at(noon, {}, PLACE)  # neither named: always
+
+
+# -- reading the sky (2.8) ------------------------------------------------------------------------------------------
+def test_reading_the_sky_is_seeded_by_the_coming_front_and_stores_nothing():
+    simulation = _campaign()
+    first, again = forecast.forecast(simulation), forecast.forecast(simulation)
+    assert first == again and first.minutes == forecast.MINUTES and not first.refused
+    assert first.lines[0].startswith("You study the sky (d20 ")
+    assert first.rolls[0]["label"] == "Read the sky" and first.rolls[0]["against"] == 10
+    later = _campaign(minute=900)  # the same front still coming: the same roll
+    assert forecast.forecast(later).rolls[0]["natural"] == first.rolls[0]["natural"]
+
+
+def test_the_answer_is_words_not_figures():
+    simulation = _campaign()  # one front of moderate rain lasting far past tomorrow
+    assert forecast.told(simulation, REGION, 600) == "This rain looks set to last the day."
+    drawn = _campaign(environment={"skies": {}})
+    for minute in range(0, 30 * DAY, DAY // 2):
+        said = forecast.told(drawn, REGION, minute)
+        assert not any(character.isdigit() for character in said), said
+        assert said.endswith("."), said
+
+
+# -- the opening keeps the world's own (2.7) ------------------------------------------------------------------------
+def test_the_opening_environment_keeps_the_world_calendar_and_climates():
+    from app.apps.rpg.world.environment import build_initial_environment_seed_state
+
+    own = world_climates({"ashfall": _climate()})
+    seeded = build_initial_environment_seed_state(
+        campaign_seed=3, campaign_contract={}, location_id="place:ash", location={"time_label": "Day 1 • 08:00"},
+        place_environment={"region_id": "region:ash", "climate_profile_id": "ashfall"},
+        world_calendar=world_calendar({"opening_day": 331, "days_per_week": 5}), climates=own,
+        region_climates={"region:deep": "controlled"})["environment"]
+    assert seeded["calendar"]["opening_day"] == 331 and seeded["calendar"]["days_per_week"] == 5
+    assert seeded["climates"] == own and seeded["region_climates"] == {"region:deep": "controlled"}
+    assert seeded["skies"]["region:ash"]["climate_profile_id"] == "ashfall"
+    plain = build_initial_environment_seed_state(campaign_seed=3, campaign_contract={}, location_id="place:x")
+    assert list(plain["environment"]["calendar"]) == ["year", "day_of_year", "days_per_year"]  # as before
+    assert "climates" not in plain["environment"] and "region_climates" not in plain["environment"]
+    vault = build_initial_environment_seed_state(
+        campaign_seed=3, campaign_contract={}, location_id="place:vault",
+        place_environment={"region_id": "region:deep", "climate_profile_id": "controlled"})["environment"]
+    assert vault["skies"] == {}

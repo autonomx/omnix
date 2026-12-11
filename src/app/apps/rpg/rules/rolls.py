@@ -99,13 +99,32 @@ def check_body_terms(simulation: Mapping[str, Any], kind: str) -> list[dict[str,
         terms += encumbrance_terms(stats)
         if kind == "sneak":
             terms += stealth_terms(stats)
-    return terms
+    return [*terms, *cover_terms(simulation, kind)]
+
+
+COVER_WORDS = ("", "Some cover", "Deep cover", "Full cover")
+SIGHT_WORDS = ("", "Poor light", "Dark", "Can barely see")
+SIGHT_CHECKS = frozenset({"search", "notice"})
+
+
+def cover_terms(simulation: Mapping[str, Any], kind: str) -> list[dict[str, Any]]:
+    """What darkness and the weather do to a check (weather-and-seasons.md, 2.5): a sneak gains cover (+1 to +3);
+    finding things (search, notice) loses sight (-1 to -3). Indoors only darkness counts."""
+    if kind != "sneak" and kind not in SIGHT_CHECKS:
+        return []
+    from app.apps.rpg.rules import weather
+
+    step = weather.level(simulation, weather.here(simulation))
+    if not step:
+        return []
+    return [term(COVER_WORDS[step], step)] if kind == "sneak" else [term(SIGHT_WORDS[step], -step)]
 
 
 __all__ = [
     "BODY_CHECKS",
     "check_body_terms",
     "condition_terms",
+    "cover_terms",
     "d20",
     "encumbrance_terms",
     "fatigue_terms",

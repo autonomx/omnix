@@ -76,13 +76,12 @@ def marked(added: ItemAdded, *, act_id: str, place_id: str, owner_id: str) -> It
 
 def difficulty(simulation: Mapping[str, Any], who: N.Present, *, pocket: bool) -> int:
     """Moderate; +1 per witness beyond the first (at most +4); for a pocket, + the victim's caution - 3, or -4 asleep;
-    -2 at night (section 7). A helping tool's bonus is the check's own (``checks._gear_help``)."""
+    less by the cover, -2 at night (section 7; weather-and-seasons.md, 2.5). A helping tool's bonus is the check's
+    own (``checks._gear_help``)."""
     level = DIFFICULTY + min(MOST_WITNESSES, max(0, len(who.witnesses) - 1))
     if pocket and who.victim:
         level += ASLEEP if who.victim_asleep else N._trait(simulation, who.victim, "caution") - 3
-    if N.is_night(L.now(simulation)):
-        level += NIGHT
-    return level
+    return level + NIGHT * N.cover(simulation) // 2
 
 
 def _name(world: Mapping[str, Any], npc_id: str) -> str:

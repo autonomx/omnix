@@ -109,10 +109,12 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
     for key in ("deprived", "recovering"):
         held = _safe_dict(raw.get(key))
         normalized[key] = {need: _whole(held.get(need)) for need in ("hunger", "thirst")}
+        if _whole(held.get(COLD)):  # Harsh exposure's count (weather-and-seasons.md, 2.3), kept only while it runs
+            normalized[key][COLD] = _whole(held.get(COLD))
     normalized["awake_minutes"] = _whole(raw.get("awake_minutes"))
     normalized["worn"] = {need: {attribute: _whole(points) for attribute, points in _safe_dict(by_need).items()
                                  if _whole(points)}
-                          for need, by_need in _safe_dict(raw.get("worn")).items() if need in ("hunger", "thirst")}
+                          for need, by_need in _safe_dict(raw.get("worn")).items() if need in ("hunger", "thirst", COLD)}
     normalized["worn"] = {need: points for need, points in normalized["worn"].items() if points}
     normalized["effects"] = [{"kind": str(row.get("kind")), "expires_at": _whole(row.get("expires_at")),
                               **({"amount": _whole(row.get("amount"))} if _whole(row.get("amount")) else {})}
@@ -142,6 +144,14 @@ def _whole(value: Any) -> int:
 # it, as changes; the turn's body step, the journey, waiting and sleeping all call it.
 
 NEEDS = ("hunger", "thirst", "fatigue")
+# Harsh exposure (weather-and-seasons.md, 2.3, Q-268): at Harsh, each awake hour freezing in the open without cold
+# protection counts as going without, by its own count kept beside hunger's and thirst's. Every ``EXPOSURE_WEARS`` of
+# it wears a point of Strength and of Constitution (at most ``NEVER_WORN_MOST``; it never drains health, so it never
+# kills); an hour out of the cold ends it, and each ``WARMED_BACK`` out of it brings a point back.
+COLD = "cold"
+EXPOSURE_WEARS = 4 * 60
+WARMED_BACK = 6 * 60
+EXPOSED = frozenset({"awake", "road", "resting"})  # the hours the weather reaches a body; asleep, a rest's own
 WITHOUT = ("hunger", "thirst")  # the needs one can go without; fatigue has its own end (a forced sleep, Q-80)
 HOUR = 60
 DAY = 24 * HOUR
@@ -446,7 +456,7 @@ ROAD_SPARE = 8 * 60
 
 
 def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: str, turn_key: str,
-           segment: str = "", stop_at: str = "", in_fight: bool = False) -> Elapsed:
+           segment: str = "", stop_at: str = "", in_fight: bool = False, under: Any = None) -> Elapsed:
     """``minutes`` of game time from ``now`` on the hero's body, doing ``activity`` (a key of ``RATES``), as changes.
 
     Each hour (or the part left) the needs rise, going without is counted past critical, wears attributes by its
@@ -457,7 +467,11 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     to find food or water where the hero stops: a journey never kills (Q-85); "spent", the forced sleep after a
     journey or where one stopped, as "road", but one at the minute health would start to drain stays there (the hero
     chose no more of the road). In a fight death waits: the count is held a minute short. A death stops the stretch
-    where it falls (``Elapsed.died``)."""
+    where it falls (``Elapsed.died``).
+
+    The weather (weather-and-seasons.md, 2.3): each awake hour reads the sky over ``under`` (``weather.Under``; the
+    hero's place when ``None``) at its own minute: heat raises thirst, wet and cold raise fatigue, by Settings →
+    Weather; at Harsh, freezing in the open counts as exposure (``COLD``)."""
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.foundation.state.changes import (
         AttributesWorn, BodyClocked, EffectEnded, HpChanged, MaximumsChanged, NeedsChanged,
@@ -478,6 +492,13 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
              .get("current") or 0)
     effects = [row for row in survival["effects"] if _timed(row["kind"])]
     awake = int(survival["awake_minutes"])
+    from app.apps.rpg.rules import weather
+
+    weathered = weather.scale(simulation) != "off"
+    harsh = weather.scale(simulation) == "harsh"
+    protects = weather.protection(simulation) if weathered else frozenset()
+    cold, warmed = int(survival["deprived"].get(COLD, 0)), int(survival["recovering"].get(COLD, 0))
+    worn[COLD] = dict(survival["worn"].get(COLD) or {})
     start = dict(bars), dict(without), dict(eased), {need: dict(points) for need, points in worn.items()}, awake
     drained = 0
     ran, stopped, died = 0, "", ""
@@ -507,9 +528,15 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
         sick = any(row["kind"] == "sick" and row["expires_at"] > now + ran for row in effects)
         pressed = strength > 0 and any(bars[need] >= NEED_CRITICAL_AT for need in WITHOUT)
         before = {need: staged(need) for need in WITHOUT}
+        reading = weather.at(simulation, under, now + ran) if weathered and activity in EXPOSED else None
+        skies = dict(zip(("thirst", "fatigue"), weather.needs(simulation, reading, protects))) if reading else {}
+        exposed = (harsh and reading is not None and activity != "resting" and not reading.sheltered
+                   and reading.warmth == "freezing" and "cold" not in protects)
+        cold, warmed, worn[COLD] = _exposure(cold, warmed, worn[COLD], step, exposed)
         for need in NEEDS:
             mult = (FATIGUE_RISE.get(strength, 100) if need == "fatigue" and pressed
                     else EFFECTS["sick"]["rates"].get(need, 100) if sick else 100)
+            mult = skies[need].of(mult) if need in skies else mult
             bars[need] = min(SURVIVAL_MAX, bars[need] + _accrue(
                 rates[need], step, _setting(simulation, need), mult, f"needs.{need}|{turn_key}:{segment}:{ran}"))
         for need in WITHOUT:
@@ -563,10 +590,12 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     rise = {need: bars[need] - start[0][need] for need in NEEDS}
     if any(rise.values()):
         changes.append(NeedsChanged(**rise))
-    if (without, eased, awake) != (start[1], start[2], start[4]):
+    without = {**without, **({COLD: cold} if cold else {})}
+    eased = {**eased, **({COLD: warmed} if warmed else {})}
+    if (without, eased, awake) != (dict(survival["deprived"]), dict(survival["recovering"]), start[4]):
         changes.append(BodyClocked(deprived=without, recovering=eased, awake_minutes=awake))
     worn = {need: points for need, points in worn.items() if points}
-    if worn != {need: points for need, points in start[3].items() if points}:
+    if worn != {need: dict(points) for need, points in survival["worn"].items() if points}:
         changes.append(AttributesWorn(worn=worn))
     if drained:
         changes.append(HpChanged(delta=-drained))
@@ -579,6 +608,23 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
         changes.append(MaximumsChanged(**now_factors))
     changes += members_lived(simulation, minutes=ran, activity=activity, key=f"{turn_key}:{segment}:{now}")
     return Elapsed(changes, ran, stopped, died)
+
+
+def _exposure(cold: int, warmed: int, worn: dict[str, int], step: int, exposed: bool
+              ) -> tuple[int, int, dict[str, int]]:
+    """Harsh exposure over ``step`` minutes (``COLD``): exposed, the count runs and wears Strength and Constitution
+    a point each ``EXPOSURE_WEARS`` (at most ``NEVER_WORN_MOST``); out of the cold, it ends and a worn point comes
+    back each ``WARMED_BACK``."""
+    if exposed:
+        more = (cold + step) // EXPOSURE_WEARS - cold // EXPOSURE_WEARS
+        worn = {attribute: min(NEVER_WORN_MOST, worn.get(attribute, 0) + more)
+                for attribute in STRENGTH_AND_CONSTITUTION} if more > 0 else worn
+        return cold + step, 0, {attribute: points for attribute, points in worn.items() if points}
+    if not worn:
+        return 0, 0, worn
+    back = (warmed + step) // WARMED_BACK - warmed // WARMED_BACK
+    worn = {attribute: points - back for attribute, points in worn.items() if points > back}
+    return 0, (warmed + step) if worn else 0, worn
 
 
 def effect_gained(simulation: Mapping[str, Any], kind: str, *, now: int) -> list[Any]:
@@ -830,6 +876,8 @@ def stages(simulation: Mapping[str, Any]) -> dict[str, int]:
 FORAGE_MINUTES = 90
 FILL_MINUTES = 10
 BOIL_MINUTES = 30
+CATCH_MINUTES = 60  # catching rain (weather-and-seasons.md, 2.3, Q-280): an hour's action with a waterskin
+MELT_MINUTES = 30  # melting snow by a fire, which boils it clean
 FORAGES_A_DAY = 2  # a place searched this often for food (and for water) in a day is searched out until the next
 FORAGED_FOOD = {"item_id": "item:foraged_food", "name": "Foraged food", "category": "food"}
 BUILDINGS = frozenset({"building", "interior", "venue", "room"})
@@ -917,6 +965,10 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
             return Provisioned(lines=["You have no foul water to boil."], refused=True)
         return Provisioned([WaterskinChanged(draughts=skin["draughts"], quality="clean")],
                            ["You make a fire and boil your water clean."], minutes=BOIL_MINUTES)
+    if how == "fill" and water_how != "free":
+        from_sky = _from_the_sky(simulation, here, now=now, has_skin=has_skin)
+        if from_sky is not None:
+            return from_sky
     if how == "fill" or (how == "forage_water" and water_how == "free"):
         if water_how != "free":
             return Provisioned(lines=["There is no water here to fill from; you would have to search for it."],
@@ -943,6 +995,10 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         return Provisioned(lines=[f"You have searched this place for {kind} already today; there is no more to find "
                                   "until tomorrow."], refused=True)
     target = DIFFICULTIES[difficulty] + check_shift(simulation)
+    if kind == "food":  # the season and the recent rain (weather-and-seasons.md, 2.3); Off: none
+        from app.apps.rpg.rules import weather
+
+        target = weather.forage(simulation, weather.here(simulation, here, now)).of(target)
     from app.apps.rpg.rules import rolls
 
     natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}")
@@ -975,6 +1031,42 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         changes += drunk
         said = "and drink what you can, having no waterskin"
     return Provisioned(changes, [f"You search for water ({roll}) {said}."], minutes=FORAGE_MINUTES, rolls=shown)
+
+
+def _from_the_sky(simulation: Mapping[str, Any], here: str, *, now: int, has_skin: bool) -> Provisioned | None:
+    """Water where none is free (weather-and-seasons.md, 2.3, Q-280), or ``None`` when the sky gives none (or
+    Settings → Weather is Off): rain caught into the waterskin over an hour in the open, filling it by the share of
+    that hour it rained hard enough; or snow, where it lies or falls, melted and boiled by a fire in 30 minutes."""
+    from app.apps.rpg.rules import weather
+
+    if weather.scale(simulation) == "off":
+        return None
+    reading = weather.here(simulation, here, now)
+    if reading.sheltered:
+        return None
+    raining = weather.rain_minutes(simulation, reading.region, now, now + 1) > 0
+    if not raining and not weather.snowy(reading):
+        return None
+    if not has_skin:
+        return Provisioned(lines=["You have nothing to catch it in." if raining
+                                  else "You have nothing to melt the snow into."], refused=True)
+    room = WATERSKIN_DRAUGHTS * waterskins(simulation) - body_of(simulation)["waterskin"]["draughts"]
+    if room <= 0:
+        return Provisioned(lines=["Your waterskin is already full."], refused=True)
+    if not raining:
+        return Provisioned(filled(simulation), ["You melt snow by a fire and boil it: your waterskin is full."],
+                           minutes=MELT_MINUTES)
+    caught = weather.rain_minutes(simulation, reading.region, now, now + CATCH_MINUTES)
+    draughts = WATERSKIN_DRAUGHTS * waterskins(simulation) * caught // CATCH_MINUTES
+    topped = filled(simulation, draughts=draughts) if draughts else []
+    if caught >= CATCH_MINUTES:
+        said = "You catch the rain for an hour: your waterskin is full." if not topped or draughts >= room else \
+            "You catch the rain for an hour."
+    else:
+        share = {0: "nothing", 1: "a little"}.get(draughts, f"{draughts} draughts")
+        said = (f"The rain eases after {caught} minutes; you catch {share}." if draughts < room
+                else f"The rain eases after {caught} minutes, but your waterskin is full.")
+    return Provisioned(topped, [said], minutes=CATCH_MINUTES)
 
 
 def graded_items(world_model: Mapping[str, Any]) -> list[dict[str, Any]]:

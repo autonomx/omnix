@@ -193,8 +193,14 @@ def factor_k(target: int, held: int, least: int = FACTOR_MIN_K, most: int = FACT
     return max(least, min(most, isqrt(max(1, target) * K * K // max(held, 1))))
 
 
-def week_of(day: int) -> int:
-    return day // WEEK
+def week(model: Any) -> int:
+    """The world's week in days (weather-and-seasons.md, 2.7): its calendar's ``days_per_week``, else ``WEEK``."""
+    days = model.get("days_per_week") if isinstance(model, dict) else None
+    return days if isinstance(days, int) and not isinstance(days, bool) and days > 0 else WEEK
+
+
+def week_of(day: int, days: int = WEEK) -> int:
+    return day // days
 
 __all__ = ["ARREARS_WEEKS", "BASE", "BOUNTY_AFTER_OFFENCES", "BOUNTY_K", "BUFFER_DAYS", "BULK", "CARAVAN_BULK",
            "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K",
@@ -215,6 +221,6 @@ __all__ = ["ARREARS_WEEKS", "BASE", "BOUNTY_AFTER_OFFENCES", "BOUNTY_K", "BUFFER
            "SHORT_QUEST_PREMIUM_K", "SHORT_QUEST_REGION", "SIZES", "SPOILS_K", "STALL_DRAWS_K", "STALL_FACTOR_CAP_K",
            "STAPLES", "STAPLE_FLOOR_K", "STATION_RENT_K", "STORAGE_FLOOR", "STORAGE_TARGETS", "SURPLUS_K", "TOWNS",
            "TOWN_WARES", "TRADE_BALANCE_K", "TREASURY_RESERVE_DAYS", "TREASURY_START_DAYS", "UPKEEP_WEEK_K", "WAGE_K",
-           "WAGE_SHARE_K", "WAIT_DAYS", "WEEK", "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS",
+           "WAGE_SHARE_K", "WAIT_DAYS", "WEEK", "week", "WHOLESALE_K", "WILL_DAYS_PER_LOSS", "WILL_MEMORY_DAYS",
            "WORKING_DAYS", "WORK_DAY_HOURS", "WORK_HOURS_A_DAY", "WORK_POORLY_K", "WORK_WELL_K", "factor_k", "half_up",
            "share", "week_of"]

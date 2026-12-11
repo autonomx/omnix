@@ -235,6 +235,13 @@ def ecology_of(simulation: Any) -> Any:
     return _kept(simulation, "ecology")
 
 
+def environment_of(simulation: Any) -> Any:
+    """The clock and the skies (weather-and-seasons.md, 2.2 and 3): ``{"absolute_minutes", "calendar",
+    "environment_seed", "region_id", "climate_profile_id", "weather_since", "skies": {region id:
+    {"climate_profile_id", "anchor", "checkpoint"}}, "environment_version"}``. Read through ``rules/weather.py``."""
+    return _kept(simulation, "environment")
+
+
 def interaction_seq_of(runtime: Any) -> Any:
     return _kept(runtime, "interaction_seq")
 

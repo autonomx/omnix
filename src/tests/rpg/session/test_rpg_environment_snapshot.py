@@ -3,6 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 from app.apps.rpg.world.environment import build_initial_environment_seed_state
+from app.apps.rpg.world.environment_snapshot import place_snapshot
 from app.apps.rpg.world.environment_snapshot import derive_environment_snapshot
 
 
@@ -46,7 +47,7 @@ def test_environment_snapshot_is_deterministic_and_not_persisted() -> None:
 
 def test_environment_snapshot_supports_indoor_tavern_during_outdoor_rain() -> None:
     state = _tavern_seed_state()
-    snapshot = derive_environment_snapshot(state["environment"], state["scene_environment_context"])
+    snapshot = place_snapshot({"environment": state["environment"]}, state["scene_environment_context"])
 
     assert snapshot["region_id"] == "market_road"
     assert snapshot["weather"]["condition"] == "rain"
@@ -60,7 +61,7 @@ def test_environment_snapshot_supports_indoor_tavern_during_outdoor_rain() -> No
 
 def test_environment_snapshot_derives_mountain_weather_and_calendar() -> None:
     state = _mountain_seed_state()
-    snapshot = derive_environment_snapshot(state["environment"], state["scene_environment_context"])
+    snapshot = place_snapshot({"environment": state["environment"]}, state["scene_environment_context"])
 
     assert snapshot["climate_profile_id"] == "northern_mountains"
     assert snapshot["calendar"]["day"] == 18

@@ -5,7 +5,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Tuple
+from app.apps.rpg.foundation.core.seasons import season_on
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.environment.calendar import MINUTES_PER_DAY, next_season_outside, season_label
 
 
 @dataclass(frozen=True)
@@ -19,6 +21,8 @@ class TravelEdge:
     blocked_by_flags: Tuple[str, ...] = ()
     travel_time_ticks: int = 1
     difficulty: str = "normal"
+    closed_in: tuple[str, ...] = ()  # the seasons the road is shut (weather-and-seasons.md, 2.9)
+    closed_line: str = ""  # the world's words for it ("The pass is snowed in until spring.")
 
 
 @dataclass
@@ -45,6 +49,8 @@ class TravelGraph:
         travel_time_ticks: int = 1,
         difficulty: str = "normal",
         bidirectional: bool = True,
+        closed_in: Iterable[str] = (),
+        closed_line: str = "",
     ) -> None:
         edge = TravelEdge(
             from_location=from_location,
@@ -56,6 +62,8 @@ class TravelGraph:
             blocked_by_flags=tuple(blocked_by_flags),
             travel_time_ticks=max(1, int(travel_time_ticks or 1)),
             difficulty=difficulty or "normal",
+            closed_in=tuple(closed_in),
+            closed_line=closed_line,
         )
         self.edges.append(edge)
 
@@ -72,6 +80,8 @@ class TravelGraph:
                     blocked_by_flags=tuple(blocked_by_flags),
                     travel_time_ticks=max(1, int(travel_time_ticks or 1)),
                     difficulty=difficulty or "normal",
+                    closed_in=tuple(closed_in),
+                    closed_line=closed_line,
                 )
             )
 
@@ -117,13 +127,52 @@ def _state_flags(state: Mapping[str, Any]) -> set[str]:
     return flags
 
 
-def _edge_is_available(edge: TravelEdge, state: Mapping[str, Any]) -> bool:
+BARRED = "barred"
+
+
+def road_open(edge: TravelEdge, state: Mapping[str, Any], minute: int | None = None, *, seasons: bool = True) -> str:
+    """The one road check (weather-and-seasons.md, 2.9): "" when ``edge`` is open at ``minute`` (the clock's when
+    None), else why: ``barred`` by the world's flags, or ``closed:<season>`` in a season the road names in
+    ``closed_in`` (``seasons`` False leaves seasons out, to find the way a closure blocks). Weather never closes a
+    road; the setting does not change this."""
     flags = _state_flags(state)
-    if any(flag not in flags for flag in edge.required_flags):
-        return False
-    if any(flag in flags for flag in edge.blocked_by_flags):
-        return False
-    return True
+    if any(flag not in flags for flag in edge.required_flags) or any(flag in flags for flag in edge.blocked_by_flags):
+        return BARRED
+    if seasons and edge.closed_in:
+        season = season_on(_minute(state, minute) // MINUTES_PER_DAY, _calendar(state))
+        if season in edge.closed_in:
+            return f"closed:{season}"
+    return ""
+
+
+def closed_line(edge: TravelEdge, state: Mapping[str, Any], name: str, minute: int | None = None) -> str:
+    """What the hero is told of a road shut for the season: the world's own words, else when it opens again."""
+    why = road_open(edge, state, minute)
+    if not why.startswith("closed:"):
+        return ""
+    if edge.closed_line:
+        return edge.closed_line
+    calendar = _calendar(state)
+    opens = next_season_outside(edge.closed_in, why.removeprefix("closed:"), calendar)
+    return (f"The way to {name} is closed until {season_label(opens, calendar).lower()}." if opens
+            else f"The way to {name} is closed.")
+
+
+def _environment(state: Mapping[str, Any]) -> Mapping[str, Any]:
+    environment = _sections.environment_of(state) if isinstance(state, Mapping) else None
+    return environment if isinstance(environment, Mapping) else {}
+
+
+def _calendar(state: Mapping[str, Any]) -> dict[str, Any]:
+    calendar = _environment(state).get("calendar")
+    return dict(calendar) if isinstance(calendar, Mapping) else {}
+
+
+def _minute(state: Mapping[str, Any], minute: int | None) -> int:
+    if minute is not None:
+        return int(minute)
+    clock = _environment(state).get("absolute_minutes")
+    return clock if isinstance(clock, int) and not isinstance(clock, bool) else 0
 
 
 def _world_model(state: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -174,5 +223,7 @@ def travel_graph_for_state(state: Mapping[str, Any]) -> TravelGraph:
                 aliases=[graph.location_name(end).lower()],
                 travel_time_ticks=_travel_ticks(str(route.get("travel_time") or "")),
                 bidirectional=False,
+                closed_in=[str(season) for season in route.get("closed_in") or () if str(season)],
+                closed_line=str(route.get("closed_line") or ""),
             )
     return graph

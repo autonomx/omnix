@@ -189,6 +189,7 @@ def _transform_world_revisions(
             requirements.append(item)
         raw["blueprint_requirements"] = requirements
         raw["content_hash"] = ""
+        check_world_weather(_record(raw.get("canon")))
         document = _with_hash(WorldRevisionDocument.model_validate(raw), "content_hash")
         models[revision] = document
         rows.append(
@@ -200,6 +201,36 @@ def _transform_world_revisions(
             }
         )
     return rows, models
+
+
+def check_world_weather(canon: Mapping[str, Any]) -> None:
+    """A world's own calendar, climates and regions' climates, checked on import (weather-and-seasons.md, 2.7): a
+    calendar that does not add up, a climate not in the built-ins' shape, or a region naming an unknown climate stops
+    the import, every problem named."""
+    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
+    from app.apps.rpg.rules.environment.climates import CLIMATE_PROFILES, CONTROLLED, ClimateError, world_climates
+
+    try:
+        world_calendar(canon.get("calendar"))
+    except CalendarError as exc:
+        raise ValueError(f"world_bundle_calendar_invalid:{exc}") from exc
+    try:
+        own = world_climates(canon.get("climates"))
+    except ClimateError as exc:
+        raise ValueError(f"world_bundle_climates_invalid:{exc}") from exc
+    said = canon.get("region_climates")
+    if said is None:
+        return
+    if not isinstance(said, Mapping):
+        raise ValueError("world_bundle_region_climates_invalid:not an object of {region: climate}")
+    unknown = sorted(f"{region}={climate}" for region, climate in said.items()
+                     if not (climate == CONTROLLED or climate in CLIMATE_PROFILES or climate in own))
+    if unknown:
+        raise ValueError(f"world_bundle_region_climates_invalid:unknown climate {', '.join(unknown)}")
+
+
+def _record(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
 
 
 def _transform_definitions(

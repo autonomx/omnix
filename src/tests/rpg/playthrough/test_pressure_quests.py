@@ -51,6 +51,8 @@ def test_a_side_quest_from_a_pressure_is_offered_done_and_eases_it(launch) -> No
     assert quest["progress"]["stage"] == 1 and quest["objective"] == "Tell Captain Rhea Sunward it is done", quest
 
     play.turn("go to Starfall Village")
+    if "npc:captain-rhea-sunward" not in play.present():  # a muddy road can bring the hero in after her hours
+        play.turn("I wait until morning.")
     purse = play.purse()
     play.turn("I tell Captain Rhea Sunward the wolves are dealt with.")
     assert _quest(play)["status"] == "completed"

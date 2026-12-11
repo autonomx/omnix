@@ -29,7 +29,7 @@ from app.apps.rpg.rules.quest.arrival import arrival_changes
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
-from app.apps.rpg.world.travel_graph import _edge_is_available, travel_graph_for_state
+from app.apps.rpg.world.travel_graph import closed_line, road_open, travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
 
 MINUTES_PER_TICK = 10
@@ -82,11 +82,13 @@ def marching_minutes(road_minutes: int) -> int:
     return max(1, days * (1440 - NIGHT_MINUTES) + min(part, 1440 - NIGHT_MINUTES)) if road_minutes else 0
 
 
-def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, segment: str) -> Walked:
+def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, segment: str,
+         under: Any = None) -> Walked:
     """``march`` minutes of road from ``now``: in stops of at most four hours, eating and drinking from the pack
     before each so no need ends one past warning, and camping a night once the hero has been awake sixteen hours
     while more than four hours of road remain. Stops where the body can go no further (``survival.elapse``'s
-    "road": before health would start to drain, or a minute short of death once it drains): never in a death."""
+    "road": before health would start to drain, or a minute short of death once it drains): never in a death. The
+    sky over ``under`` (``weather.Under``: the road's region) reaches each hour and each camp."""
     from app.apps.rpg.foundation.safe_values import copy_state
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules import survival
@@ -115,12 +117,14 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
         for name, count in ate.items():
             used[name] = used.get(name, 0) + count
         lived = survival.elapse(_d(_sections.simulation_state_of(doc)), now=now + ran, minutes=minutes,
-                                activity=activity, turn_key=turn_key, segment=f"{segment}:{step}", stop_at="road")
+                                activity=activity, turn_key=turn_key, segment=f"{segment}:{step}", stop_at="road",
+                                under=under)
         doc, _ = reduce(doc, lived.changes, owned=True)
         rested: list[StateChange] = []
         if camp and not lived.died:  # a camp cut short gives its share of the night
             share = max(1, lived.minutes * 100 // minutes) if lived.stopped else 100
-            rested = night(_d(_sections.simulation_state_of(doc)), kind="camp", share_of_night=share).changes
+            rested = night(_d(_sections.simulation_state_of(doc)), kind="camp", share_of_night=share, under=under,
+                           minute=now + ran).changes
             doc, _ = reduce(doc, rested, owned=True)
             camps += 1
         changes += [*fed, *lived.changes, *rested]
@@ -145,13 +149,20 @@ def _fill_here(document: Mapping[str, Any], location_id: str) -> list[StateChang
     return survival.filled(simulation) if survival.fills_freely(simulation, location_id) else []
 
 
-def _road_minutes(world_model: Mapping[str, Any], origin: str, target: str) -> int:
+def _route(world_model: Mapping[str, Any], origin: str, target: str) -> dict[str, Any]:
+    """The world's route between two places ({} when it names none)."""
     for route in _l(world_model.get("routes")):
         route = _d(route)
         if {_s(route.get("from")), _s(route.get("to"))} == {origin, target}:
-            match = re.search(r"(\d+)\s*(minute|hour|day)", _s(route.get("travel_time")).lower())
-            if match:
-                return int(match.group(1)) * {"minute": 1, "hour": 60, "day": 1440}[match.group(2)]
+            return route
+    return {}
+
+
+def _road_minutes(world_model: Mapping[str, Any], origin: str, target: str) -> int:
+    route = _route(world_model, origin, target)
+    match = re.search(r"(\d+)\s*(minute|hour|day)", _s(route.get("travel_time")).lower())
+    if match:
+        return int(match.group(1)) * {"minute": 1, "hour": 60, "day": 1440}[match.group(2)]
     return DEFAULT_ROAD_MINUTES
 
 
@@ -159,28 +170,44 @@ def _routes_line(graph: Any, simulation: Mapping[str, Any], current: str) -> str
     spot = wayside_spot(current)
     names = ([graph.location_name(end) for end in spot.ends] if spot is not None else
              [graph.location_name(edge.to_location) for edge in graph.outgoing(current)
-              if _edge_is_available(edge, simulation)])
+              if not road_open(edge, simulation)])
     return ("Available routes: " + ", ".join(names[:4])) if names else "No routes are currently available."
 
 
-def _first_road(graph: Any, simulation: Mapping[str, Any], current: str, target: str) -> str:
-    """The next place on the shortest way from ``current`` to ``target`` by the roads open now; "" when none. From a
-    spot on a road (a journey stopped there), one of the road's two ends: the one with fewer roads on to ``target``,
-    the nearer at a tie."""
+def _first_road(graph: Any, simulation: Mapping[str, Any], current: str, target: str, minute: int | None = None) -> str:
+    """The next place on the shortest way from ``current`` to ``target`` by the roads open at ``minute`` (the clock's
+    when None); "" when none. From a spot on a road (a journey stopped there), one of the road's two ends: the one
+    with fewer roads on to ``target``, the nearer at a tie."""
     spot = wayside_spot(current)
     if spot is None:
-        way = _way(graph, simulation, current, target)
+        way = _way(graph, simulation, current, target, minute)
         return way[0] if way else ""
     if target in spot.ends:
         return target
     ways = [(len(way), spot.along if end == spot.ends[0] else 1 - spot.along, end)
-            for end in spot.ends if (way := _way(graph, simulation, end, target)) is not None]
+            for end in spot.ends if (way := _way(graph, simulation, end, target, minute)) is not None]
     return min(ways)[2] if ways else ""
 
 
-def _way(graph: Any, simulation: Mapping[str, Any], current: str, target: str) -> list[str] | None:
-    """The places on the shortest way from ``current`` to ``target`` by the roads open now (``current`` left out,
-    ``target`` last; [] when they are the same place); ``None`` when there is none."""
+def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, target: str,
+                       minute: int | None = None) -> str:
+    """The line for the road shut for the season that stops the way to ``target`` (weather-and-seasons.md, 2.9): the
+    first such road on the way the seasons alone block; "" when nothing seasonal stands in the way."""
+    starts = wayside_spot(current).ends if wayside_spot(current) is not None else (current,)
+    for start in starts:
+        way = _way(graph, simulation, start, target, minute, seasons=False)
+        for here, there in zip([start, *(way or ())], way or ()):
+            edge = next((edge for edge in graph.outgoing(here) if edge.to_location == there), None)
+            if edge is not None and road_open(edge, simulation, minute):
+                return closed_line(edge, simulation, graph.location_name(there), minute)
+    return ""
+
+
+def _way(graph: Any, simulation: Mapping[str, Any], current: str, target: str, minute: int | None = None, *,
+         seasons: bool = True) -> list[str] | None:
+    """The places on the shortest way from ``current`` to ``target`` by the roads open at ``minute`` (the clock's when
+    None; ``seasons`` False: the seasons' closures left out) (``current`` left out, ``target`` last; [] when they are
+    the same place); ``None`` when there is none."""
     previous: dict[str, str] = {current: ""}
     queue = deque([current])
     while queue:
@@ -192,7 +219,7 @@ def _way(graph: Any, simulation: Mapping[str, Any], current: str, target: str) -
                 place = previous[place]
             return way[::-1]
         for edge in graph.outgoing(place):
-            if edge.to_location not in previous and _edge_is_available(edge, simulation):
+            if edge.to_location not in previous and not road_open(edge, simulation, minute, seasons=seasons):
                 previous[edge.to_location] = place
                 queue.append(edge.to_location)
     return None
@@ -214,12 +241,14 @@ def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer
         return TravelResolution([counted], [f"You are already in {name}. " + _routes_line(graph, simulation, current)],
                                 refused=True)
     edge = next((edge for edge in graph.outgoing(current)
-                 if edge.to_location == target and _edge_is_available(edge, simulation)), None)
+                 if edge.to_location == target and not road_open(edge, simulation)), None)
     spot = wayside_spot(current)  # stopped on a road: its two ends are a road away
     if edge is None and not (spot is not None and target in spot.ends):
         if not _first_road(graph, simulation, current, target):
+            closed = _closed_on_the_way(graph, simulation, current, target)
             return TravelResolution(
-                [counted], [f"No road leads from here to {name}. " + _routes_line(graph, simulation, current)],
+                [counted], [(closed or f"No road leads from here to {name}.") + " "
+                            + _routes_line(graph, simulation, current)],
                 refused=True)
         went = _journey(document, graph, counted, current, target)
     else:
@@ -406,9 +435,15 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
     minutes, here, travelled, passed = 0, current, dict(document), ""
     told = ""
     critical: dict[str, int] = {}
+    setting_out = clock_minute(document)
     for index in range(MOST_ROADS):
-        step = _first_road(graph, _d(_sections.simulation_state_of(travelled)), here, target)
+        # each road again at the minute the hero reaches it: a pass shut for the season stops the way (2.9)
+        on = _d(_sections.simulation_state_of(travelled))
+        step = _first_road(graph, on, here, target, setting_out + minutes)
         if not step:
+            closed = _closed_on_the_way(graph, on, here, target, setting_out + minutes)
+            if index and closed:
+                told = f"You set out for {goal} and stop at {passed}, {_took(minutes)} on. {closed}"
             break
         leg = _leg(travelled, None, here, step, turn_key=str(counted.turn_count), segment=f"road{index}",
                    gone=minutes)
@@ -480,11 +515,18 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
 
     road = slowed(simulation, road)  # a pack animal or a cart slows the way (world-economy.md, 20)
     now = clock_minute(document) + gone  # who is there when the hero arrives, the day gone on by the road's time
+    from app.apps.rpg.rules import weather
+
+    # The road's sky (weather-and-seasons.md, 2.3, Q-296): its own region, else its destination's; its ground and
+    # going, read as the hero sets out, lengthen the way.
+    under = weather.Under(place=target, region=weather.road_region(simulation, _route(world, start_end, target), target))
+    going = weather.road(simulation, weather.at(simulation, under, now), weather.protection(simulation))
+    paced, road = road, going.of(road)
     filled = _fill_here(document, current)
     # a spot's share of the road is its share of the road's march (``along`` is measured so, where the hero stops)
     march = marching_minutes(road) if spot is None else max(1, round(marching_minutes(road) * (1 - start)))
     walked = walk(reduce(dict(document), filled)[0] if filled else document, march=march, now=now,
-                  turn_key=turn_key, segment=segment)
+                  turn_key=turn_key, segment=segment, under=under)
     minutes = walked.minutes
     body = [*filled, *walked.changes]
     passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / MINUTES_PER_TICK)), minutes=minutes)
@@ -508,6 +550,8 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         *quests,
     ]
     changes += _fill_here(reduce(dict(document), changes)[0], target)
+    caught = _rain_on_the_road(reduce(dict(document), changes)[0], under, now, minutes)
+    changes += caught
     from app.apps.rpg.rules.economy.laws import hero_customs
 
     customs, customs_lines = hero_customs(simulation, start_end, target,  # a region's border (world-economy.md, 12)
@@ -516,6 +560,8 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     here = routines.described(simulation, present, now + minutes, since=now, hero_at=target)
     # The place's own description reaches the narrator with the scene (runtime_state.current_scene).
     lines = [f"You travel to {name}; the road takes {_took(minutes)}."]
+    lines += _going_lines(going, paced, road)
+    lines += ["You catch the rain in your waterskin on the way."] if caught else []
     lines += _road_lines(walked)
     lines += customs_lines
     if here:
@@ -564,6 +610,31 @@ def _took(minutes: int) -> str:
     if not days:
         return f"{hours} hours"
     return f"{days} day{'s' if days > 1 else ''}" + (f" and {hours} hour{'s' if hours > 1 else ''}" if hours else "")
+
+
+def _rain_on_the_road(document: Mapping[str, Any], under: Any, now: int, minutes: int) -> list[StateChange]:
+    """A road with an hour or more of rain hard enough to catch fills the waterskin (weather-and-seasons.md, 2.3,
+    Q-280); none with Settings → Weather Off."""
+    from app.apps.rpg.rules import survival, weather
+
+    simulation = _d(_sections.simulation_state_of(document))
+    if (weather.scale(simulation) == "off" or not survival.waterskins(simulation)
+            or weather.rain_minutes(simulation, under.region, now, now + minutes) < survival.CATCH_MINUTES):
+        return []
+    return survival.filled(simulation)
+
+
+_GOING_WORDS = {"mud": "The mud slows you", "snow": "The snow slows you", "deep_snow": "The deep snow slows you",
+                "storm": "The storm slows you", "blizzard": "The blizzard slows you"}
+
+
+def _going_lines(going: Any, paced: int, road: int) -> list[str]:
+    """What the weather did to the road, in words (weather-and-seasons.md, 2.3): its cause and the time it cost."""
+    if going.none or road == paced:
+        return []
+    causes = [_GOING_WORDS[condition] for _axis, condition, _amount in going.counted if condition in _GOING_WORDS]
+    said = " and ".join([causes[0], *(cause[0].lower() + cause[1:] for cause in causes[1:])]) if causes else "The weather slows you"
+    return [f"{said}: the way takes {_took(road)}, not {_took(paced)}."]
 
 
 def _road_lines(walked: Walked) -> list[str]:

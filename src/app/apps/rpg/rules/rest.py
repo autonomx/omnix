@@ -125,6 +125,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
         if to_morning <= LONGEST_NIGHT:
             minutes = max(minutes, to_morning)
     changes, restored = _restored(simulation, kind)
+    camped = _camp_weather(simulation, kind, None)
     if room and not room.get("own"):
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
     if full:
@@ -139,17 +140,41 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
         "camp": f"You make camp and rest through the night ({duration}).",
         "while": f"You rest a while ({duration}).",
     }[kind]
-    lines = [said + (f" It restores {restored} health." if restored else "")]
+    lines = [said + (f" It restores {restored} health." if restored else ""), *camp_lines(camped)]
     return RestOutcome(changes, lines, minutes=minutes, kind=kind)
 
 
-def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 100) -> tuple[list[StateChange], int]:
+def _camp_weather(simulation: Mapping[str, Any], kind: str, under: Any, minute: int | None = None) -> Any:
+    """A camp's weather (weather-and-seasons.md, 2.3, Q-279), read at its start over ``under`` (the hero's place when
+    ``None``): its shift to the fatigue eased; ``None`` for any other rest, or with Settings → Weather Off."""
+    from app.apps.rpg.rules import weather
+
+    if kind != "camp" or weather.scale(simulation) == "off":
+        return None
+    reading = weather.at(simulation, under, weather.now(simulation) if minute is None else minute)
+    return weather.camp(simulation, reading, weather.protection(simulation))
+
+
+def camp_lines(camped: Any) -> list[str]:
+    """What the weather did to a camp, in words: the cause of each axis that counted."""
+    if camped is None or camped.none:
+        return []
+    said = {"wet": "the wet gets into a camp with no tent pitched", "cold": "the cold gets in without warm clothes"}
+    causes = [said[axis] for axis, _condition, _amount in camped.counted if axis in said]
+    return [f"You sleep badly: {' and '.join(causes)}."] if causes else []
+
+
+def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 100, *, under: Any = None,
+              minute: int | None = None) -> tuple[list[StateChange], int]:
     """What a rest of ``kind`` gives back, for ``share_of_night`` percent of it: fatigue (half while going without,
-    needs.md), a share of missing health (none while going without, half while sick), and stamina and mana (in full
-    after a whole night, else by health's share)."""
+    needs.md; a camp's less in the wet and the cold, weather-and-seasons.md 2.3), a share of missing health (none
+    while going without, half while sick), and stamina and mana (in full after a whole night, else by health's
+    share)."""
     from app.apps.rpg.rules import survival
 
     _minutes, fatigue, share, full = RESTS[kind]
+    camped = _camp_weather(simulation, kind, under, minute)
+    fatigue = fatigue - camped.amount if camped is not None else fatigue
     player = _d(_sections.player_state_of(simulation))
     hp = _d(_d(player.get("resources")).get("hp"))
     healing = survival.healing_share(simulation)
@@ -177,14 +202,16 @@ def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 10
 NIGHT_MINUTES = RESTS["camp"][0]
 
 
-def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: int = 100) -> RestOutcome:
+def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: int = 100, under: Any = None,
+          minute: int | None = None) -> RestOutcome:
     """A night's rest where the hero is, for the state as it stands, with no time and no waking place (needs.md): a
     journey's camp, a forced sleep, a sleep cut short (``share_of_night`` percent of it, without a full rest's
-    effects)."""
-    changes, _restored_hp = _restored(simulation, kind, share_of_night)
+    effects). A camp reads the weather over ``under`` (``weather.Under``; the hero's place when ``None``) at
+    ``minute``, its start (now when ``None``)."""
+    changes, _restored_hp = _restored(simulation, kind, share_of_night, under=under, minute=minute)
     if share_of_night >= 100 and RESTS[kind][3]:
         changes.extend(_full_rest(simulation, RESTS[kind][2]))
-    return RestOutcome(changes, [], kind=kind)
+    return RestOutcome(changes, camp_lines(_camp_weather(simulation, kind, under, minute)), kind=kind)
 
 
-__all__ = ["NIGHT_MINUTES", "RESTS", "RestOutcome", "night", "rest"]
+__all__ = ["NIGHT_MINUTES", "RESTS", "RestOutcome", "camp_lines", "night", "rest"]

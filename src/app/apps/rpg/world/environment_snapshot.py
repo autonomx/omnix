@@ -1,20 +1,25 @@
 """Pure Environment 2.0 snapshot derivation helpers."""
 from __future__ import annotations
 
-import hashlib
+from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.world.climate_profiles import resolve_climate_profile
-from app.apps.rpg.world.environment_calendar import derive_calendar_state
-from app.apps.rpg.world.environment_memory import derive_terrain_condition
-from app.apps.rpg.world.environment_signals import derive_environment_signals
+from app.apps.rpg.rules.environment.climates import resolve_climate_profile
+from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+from app.apps.rpg.rules.environment.memory import derive_terrain_condition
+from app.apps.rpg.rules.environment.signals import derive_environment_signals
+from app.apps.rpg.foundation.safe_values import safe_dict, safe_str
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import weather
+from app.apps.rpg.rules.environment.readings import light_level_at, temperature_at
+from app.apps.rpg.rules.environment.timeline import memory_at
 
 EnvironmentSnapshot = dict[str, Any]
 
-TEMP_MODIFIERS = {"clear": 1, "cloudy": 0, "overcast": -1, "rain": -2, "storm": -3, "fog": -1, "snow": -4, "windy": -1}
-INTENSITY_MODIFIERS = {"trace": 0, "light": 0, "moderate": -1, "heavy": -2, "severe": -3}
 WIND_ORDER = ("calm", "light", "moderate", "strong")
 
+# Sky conditions have no strength to speak of: "Clear", never "Heavy Clear".
+_CONDITIONS_WITHOUT_INTENSITY = frozenset({"clear", "cloudy", "overcast", "partly_cloudy"})
 
 def derive_environment_snapshot(environment: dict[str, Any], scene_context: dict[str, Any] | None = None) -> EnvironmentSnapshot:
     env = environment if isinstance(environment, dict) else {}
@@ -28,7 +33,8 @@ def derive_environment_snapshot(environment: dict[str, Any], scene_context: dict
     intensity = str(event.get("intensity") or "light")
     exposure = str(scene.get("exposure") or "outdoor")
     light_level = _derive_light_level(calendar, profile, scene)
-    temperature_c = _derive_temperature_c(profile, calendar, condition, intensity, _coerce_int(env.get("environment_seed"), 0))
+    temperature_c = temperature_at(profile, calendar, condition, intensity, _coerce_int(env.get("environment_seed"), 0),
+                                   region=region_id, front_start=_coerce_int(event.get("started_at_minute"), 0))
     wind = _derive_wind(profile, condition, intensity)
     visibility = _derive_visibility(exposure, condition, intensity, light_level)
     terrain = derive_terrain_condition(condition=condition, recent_conditions=env.get("recent_conditions"), scene_context=scene)
@@ -90,25 +96,6 @@ def _active_weather_event(environment: dict[str, Any]) -> dict[str, Any]:
     return {"type": "weather", "condition": "clear", "intensity": "light"}
 
 
-def _derive_temperature_c(profile: dict[str, Any], calendar: dict[str, Any], condition: str, intensity: str, seed: int) -> int:
-    ranges = raw_temperature_ranges_c if isinstance(raw_temperature_ranges_c := profile.get("temperature_ranges_c"), dict) else {}
-    low, high = _temperature_range(ranges.get(calendar["season_id"]))
-    span = max(1, high - low)
-    offset = _stable_int("temperature", seed, calendar["day"], calendar["minute_of_day"], condition) % (span + 1)
-    hour = calendar["minute_of_day"] // 60
-    diurnal = -2 if hour < 6 else 2 if 12 <= hour <= 16 else 0
-    modifier = TEMP_MODIFIERS.get(condition, 0) + INTENSITY_MODIFIERS.get(intensity, 0)
-    return max(low, min(high, low + offset + diurnal + modifier))
-
-
-def _temperature_range(value: Any) -> tuple[int, int]:
-    if isinstance(value, list | tuple) and len(value) == 2:
-        low, high = value
-        if isinstance(low, int | float) and isinstance(high, int | float) and low <= high:
-            return int(low), int(high)
-    return 0, 20
-
-
 def _derive_wind(profile: dict[str, Any], condition: str, intensity: str) -> str:
     base = str(profile.get("base_wind") or "light")
     index = WIND_ORDER.index(base) if base in WIND_ORDER else 1
@@ -132,19 +119,7 @@ def _derive_light_level(calendar: dict[str, Any], profile: dict[str, Any], scene
         return str(scene["light_override"])
     if scene.get("exposure") == "indoor":
         return "indoor_dim"
-    season = calendar["season_id"]
-    sunrise = _coerce_int(profile.get("sunrise_minutes", {}).get(season), 360)
-    sunset = _coerce_int(profile.get("sunset_minutes", {}).get(season), 1080)
-    minute = calendar["minute_of_day"]
-    if minute < sunrise - 45 or minute > sunset + 45:
-        return "dark"
-    if sunrise - 45 <= minute < sunrise + 45 or sunset - 45 < minute <= sunset + 45:
-        return "dim"
-    return "daylight"
-
-
-# Sky conditions have no strength to speak of: "Clear", never "Heavy Clear".
-_CONDITIONS_WITHOUT_INTENSITY = frozenset({"clear", "cloudy", "overcast", "partly_cloudy"})
+    return light_level_at(calendar, profile)
 
 
 def _weather_label(condition: str, intensity: str) -> str:
@@ -171,7 +146,25 @@ def _coerce_int(value: Any, fallback: int) -> int:
     return fallback
 
 
-def _stable_int(*parts: Any) -> int:
-    text = "|".join(str(part) for part in parts)
-    digest = hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest()
-    return int.from_bytes(digest, "big") & 0x7FFF_FFFF
+def place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | None = None, place: str = "",
+                   minute: int | None = None) -> dict[str, Any]:
+    """The play screen's and narrator's environment snapshot (its existing shape) for the hero's place now, read
+    from the region's timeline: the same front, temperature and ground the rules read."""
+    place = place or weather.hero_place(simulation)
+    minute = weather.now(simulation) if minute is None else int(minute)
+    region = weather.region_of(simulation, place)
+    env = weather.environment(simulation)
+    front = weather.front_at(simulation, region, minute)
+    synthetic = {
+        **{key: value for key, value in env.items() if key not in {"skies", "active_events", "recent_conditions"}},
+        "absolute_minutes": minute, "region_id": region, "climate_profile_id": weather.climate_of(simulation, region),
+        "active_events": [{"type": "weather", "id": f"front_{front['index']}", "condition": front["condition"],
+                           "intensity": front["intensity"], "started_at_minute": front["start"],
+                           "remaining_minutes": max(0, int(front["end"]) - minute), "region_id": region}],
+        "recent_conditions": memory_at(front, minute),
+    }
+    named = safe_str(safe_dict(safe_dict(safe_dict(_sections.world_model_of(simulation)).get("locations")).get(place))
+                     .get("region_name"))
+    if named:
+        synthetic["region_name"] = named
+    return derive_environment_snapshot(synthetic, dict(scene or {}))

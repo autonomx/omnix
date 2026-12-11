@@ -123,6 +123,15 @@ SETTINGS: tuple[Setting, ...] = (
             "How hard customs men and the watch look: how hard it is to slip contraband or undeclared goods past a "
             "customs post.",
             (Option("lax", "Lax", 50), Option("normal", "Normal", 100), Option("strict", "Strict", 150))),
+    # Weather-and-seasons.md, 2.6 (Q-270, Q-282): how much the weather does. Off: described, changing no figure; the
+    # calendar's rules (daylight, seasons) stay on either way. A campaign without it reads Off; a new game takes the
+    # wizard's difficulty (``preset``).
+    Setting("weather", "world", "Weather",
+            "How much the weather does to you: heat, rain and cold on your needs and your camps, mud and snow on the "
+            "roads, foraging by the season, who is out on the road, and how far fog and rain hide you. Off: the "
+            "weather is only described. Darkness and the seasons count either way.",
+            (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
+             Option("harsh", "Harsh", 150)), default="off"),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("traveller_encounters", "world", "Travellers",
@@ -182,11 +191,17 @@ _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "de
 _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activity": "busy"}}
 
 
+# A new game's weather by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
+_WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
+
+
 def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: str = "normal",
-           world_activity: str = "standard") -> dict[str, str]:
-    """The settings a campaign starts with, from the New Game wizard's choices."""
+           world_activity: str = "standard", new_game: bool = False) -> dict[str, str]:
+    """The settings a campaign starts with, from the New Game wizard's choices. ``new_game``: a campaign begun now,
+    which takes its weather from the difficulty (an older campaign given its settings by an upgrade keeps Off)."""
+    weather = {"weather": _WEATHER.get(difficulty, "normal")} if new_game else {}
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
-            **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {})}
+            **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}
 
 
 def _hardcore(simulation: Mapping[str, Any]) -> bool:

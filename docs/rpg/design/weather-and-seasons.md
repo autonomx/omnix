@@ -424,6 +424,31 @@ Each phase starts only when the questions it depends on are settled:
 
      and the cost budget. No rule reads the weather yet: the golden moves only by its document hashes and the
      opening sky.
+
+   **As built (phase 1, 2026-12-11, document version 47).**
+   - **Where it lives.** The rules layer may not import the world layer (AL017), so the pure core moved down:
+     `rules/environment/` holds the climates (`climates.py`, was `world/climate_profiles.py`), the calendar
+     (`calendar.py`), the front generator (`fronts.py`, was `world/environment_weather.py`), the memory
+     (`memory.py`), the long signals (`signals.py`), the timeline (`timeline.py`) and the temperature and light
+     readings (`readings.py`). `rules/weather.py` interprets them. The world layer keeps the clock's advance and the
+     commit's checkpoints (`world/environment_time.py`) and the play screen's snapshot
+     (`world/environment_snapshot.place_snapshot`, built on `weather.front_at`).
+   - **Skies.** `environment.skies.<region>` holds `climate_profile_id`, `anchor` and `checkpoint`;
+     `environment.weather_since` is the minute every anchor not yet stored is drawn at (a pure function of the seed,
+     the region, its climate and that minute, so storing it changes nothing). `active_events`, `recent_conditions`
+     and `event_history` are gone from the environment (the upgrade keeps non-weather events).
+   - **Which regions a commit checkpoints:** every region with a stored sky and the hero's region at the commit
+     (`weather.regions_to_keep`). Roads' regions join in phase 2, when travel reads them. Still gameplay alone.
+   - **The temperature** is seeded per front, not per minute, so it doesn't flicker between reads of one front.
+   - **Cost.** A cold five-year walk takes about 33 ms (the climate is read without a copy, and the walk doesn't
+     re-normalize its own memory). The budget is 40 ms, not the 20 ms first written: one profile lookup and one hash
+     per front leave no more to take out cheaply, and a checkpoint means the walk happens once.
+   - **Deleted:** `rules/runtime_promotions.py` and `narration/presentation/runtime_bridge_n1222.py` (no web
+     renderer read the legacy panel), and `world/environment_regions.py` (no callers).
+   - **The play screen** reads the hero's region's sky (`rpg_session_routes._environment_snapshot_from_state`); a
+     legacy published snapshot is kept as it was.
+   - **Golden:** only the 32 document hashes changed (version 47 and the opening sky); every field and line of prose
+     is as before.
 2. **The readers.** `weather.effect` and Settings → Weather, then:
    - needs and camps, roads with their regions, foraging and water, and who is out on the road;
    - cover and sight with seasonal daylight, which replaces crime's fixed night;
@@ -431,9 +456,80 @@ Each phase starts only when the questions it depends on are settled:
 
    Tests for every axis pair at every setting (2.4), and playthroughs at Normal and at Off. The golden is diffed at
    Normal and its diff explained.
+
+   **As built (phase 2, 2026-12-11; no new document version).**
+   - **Settings → Weather** is a row of the World group (Off, Mild, Normal, Harsh; default Off). A new game takes it
+     from the wizard's difficulty (`settings.preset(new_game=True)`: Story Mild, Normal Normal, Harsh Harsh); a
+     campaign given its settings by the version 22 upgrade keeps Off. A hardcore campaign may only raise it.
+   - **One algorithm**: `weather.effect(simulation, reader, conditions)` with each reader's limits in
+     `weather.READERS` (caps and absolute limits as sizes of the deviation); deviations are scaled toward zero.
+     The readers' conditions are `weather.needs`, `camp`, `road`, `forage` and `wayside`; cover and sight are
+     `weather.level`.
+   - **Needs**: `survival.elapse(..., under=weather.Under(...))` reads the sky at each awake hour's own minute (the
+     hero's place, or a road's region). **Harsh exposure** keeps its own count beside hunger's and thirst's
+     (`survival.COLD`, in `deprived`, `recovering` and `worn`, present only while it runs): every 4 hours freezing
+     in the open without `cold` protection wears a point of Strength and of Constitution (at most 5, never health,
+     so it never kills); each 6 hours out of the cold brings a point back. Sleep and rest count as out of it.
+   - **Camps**: `rest.rest` and `rest.night(under=..., minute=...)` read the camp's start; the line says why ("You
+     sleep badly: the wet gets into a camp with no tent pitched."). The members' relief takes the same shift.
+   - **Roads**: `travel._leg` reads the road's region (the route's `region_id`, else the destination's) as the hero
+     sets out, lengthens the paced (and laden) minutes, walks the road and camps under that sky, and says it ("The
+     mud slows you: the way takes 175 minutes, not 140 minutes.").
+   - **Water** takes no new intent: `fill` where no water is free catches rain (an hour, by the share of it the rain
+     was moderate or heavier, read front by front) or melts and boils snow (30 minutes), in the open with a
+     waterskin. A road with an hour or more of such rain fills the waterskin. Off: neither.
+   - **Who is out**: `wayside.due` and `camp_due` read the sky at the hero's place at the clock's minute (the turn's
+     start; the arrival minute is not passed down).
+   - **Cover and sight**: `rolls.cover_terms` adds cover to a sneak (+1 to +3) and takes sight from a search or a
+     notice (-1 to -3). Crime's watchers (`notice.watched`): some -10 points (the plan's -2 on the d20 scale, as a
+     percent chance), deep halved, full halved and -10; the thief's difficulty falls by the cover level (night -2
+     as before). The fixed 21:00 to 06:00 night is gone from the rules (`notice.is_night` is kept, unused by them).
+   - **Protection**: an item's kinds are its definition's `protects`, else its gear kind's (a cloak keeps off the
+     wet), else words in its name (furs and wool cold, oilskin wet, boots footing, tent shelter). `wet` and `cold`
+     count worn; `footing` and `shelter` count carried, since there is no feet slot and a tent is pitched from the
+     pack. Every provisions stall sells a tent (20 of the world's meals); the version 47 upgrade adds it to the
+     stalls of a running campaign.
+   - **Not built**: the play screen's hover saying what the weather does (the line itself is phase 1's); a road
+     with its own region is not checkpointed by the commit (a cache: only the next walk is longer).
+   - **Golden at Normal** (a new game's weather): the road to Skybridge Pass lies under deep snow, so it takes 480
+     minutes, not 240 ("The deep snow slows you: ..."), with two more draughts from the waterskin and the needs that
+     much higher; the hero reaches Starfall Village four hours later, so other people are about and the pressures
+     stand differently. Nothing else moved.
+   - **Balance at Normal**: Aurelia's reasonable player is level 4 after 500 turns (5 at Off): muddy and snowy roads
+     take longer and need more rations (133 bought against 51), so it starts half the fights. Kept in the balance
+     test's pending list as a question for the owner (the weather's figures, or the band). One playthrough waits for
+     morning when a slow road brings the hero in after the captain's hours.
 3. **Seasons as content.** World calendars (season lengths, months, week, opening day), custom and new built-in
    climates, `controlled` places and regions, `warmth_shift`, seasonal roads in `road_open`, creatures' seasons, and
    reading the sky. The intent prompt learns "read the sky".
+
+   **As built (phase 3, 2026-12-11; no new document version).**
+   - **A world's calendar**: the bundle's canon `calendar`, checked on import (`rules/environment/calendar.world_calendar`,
+     every problem named) and kept in `environment.calendar` at the opening. `foundation/core/seasons` owns the
+     figures (`calendar_figures`, `season_on`, `day_of_year_for`); every reader asks it: the weather, festivals and
+     fairs, season starts, market days, rent, credit, caravans. The week is the economy's 7 unless the world sets
+     `days_per_week` (`figures.week`). A date reads in the world's months, else "Day 41 of the year".
+   - **Climates**: desert, coast, jungle and arctic built in (the World Forge's lands map to them); a world's own
+     `climates` checked on import (`world_climates`) and drawn by the timeline (its fingerprint keys the memo);
+     `region_climates` names a region's climate (or `controlled`) and comes before its places' majority.
+   - **`controlled`**: a place (`environment.controlled`, or its climate `controlled`) reads as sheltered, its
+     authored temperature (18 °C by default), sky "none" and no effects, and leaves its region's climate alone; a
+     region (said so, or all its places) has no timeline. No forecast in either ("The air here never changes.").
+   - **`warmth_shift`**: a place's −1 or +1 band (clamped), on the place only, not on the road.
+   - **Seasonal roads**: a route's `closed_in` seasons and optional `closed_line`. `world/travel_graph.road_open`
+     replaces `_edge_is_available` and answers "" or why (`barred`, `closed:<season>`); the routes listed, the way
+     planned, and each road again at the minute the hero reaches it (`_journey` passes the clock plus the minutes
+     gone) all ask it. A shut road is routed around; when nothing else leads there: "The way to X is closed until
+     early spring." (or the world's own line). The setting never opens one.
+   - **Creatures**: `active_seasons` and `active_at` (day, night; dusk counts as both) filter `ecology.lives_at`
+     (`anytime=True` for where a creature lives at all, used by `lives_in_region`). Asked to fight one that is not
+     out: "No owl is about now. It comes out at night."
+   - **Reading the sky**: `rules/forecast.py`, an explore reading with the `forecast` slot. A Wisdom check with the
+     hero's notice skill against 10 (the check setting's shift added), seeded by
+     `forecast|<environment seed>|<region>|<coming front index>`, 10 minutes, practice on a success; the answer is
+     the first real change within a day, in words ("A storm is likely before morning.", "The rain should ease before
+     nightfall.", "The weather looks settled through tomorrow."). A local's small-talk forecast is not built.
+   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (19).
 
 ## 5. Scenarios (at Normal unless said)
 

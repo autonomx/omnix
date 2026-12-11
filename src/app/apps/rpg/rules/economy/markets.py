@@ -328,13 +328,21 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
                                                  "owner": _book.households_of(sid), "positions": 0,
                                                  "working": sum(row["price"] for _, row in CARRIERS.values())}
     per_year = _days_per_year(simulation)
+    own = _world_calendar(simulation)  # a world's own year (weather-and-seasons.md, 2.7), only when it has one
     for sid in sorted(places):  # a town's weekly market day (section 11): the world's, else from its id
         if places[sid]["size"] in F.TOWNS:
-            places[sid]["market_day"] = _digest(f"market_day|{sid}") % F.WEEK
+            places[sid]["market_day"] = _digest(f"market_day|{sid}") % F.week(own)
     return {"version": VERSION, "goods": dict(sorted(goods.items())), "settlements": places,
             "holders": dict(sorted(holders.items())), "routes": routes, "laws": laws,
             "seasonal": _seasonal(world_model, genre, goods), "days_per_year": per_year,
-            "fairs": _fairs(world_model, places, per_year)}
+            "fairs": _fairs(world_model, places, per_year), **own}
+
+
+def _world_calendar(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The calendar's own figures the economy reads, as a world authored them: its seasons' lengths, its opening day
+    and its week ({} for the engine's year)."""
+    calendar = _d(_d(simulation.get("environment")).get("calendar"))
+    return {key: calendar[key] for key in ("season_days", "opening_day", "days_per_week") if key in calendar}
 
 
 def _digest(seed: str) -> int:

@@ -340,11 +340,15 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
 
     roll = deterministic_roll(f"wayside|{here}|{turn_key}", 1, 100)
     edge, danger = 0, dangerous(simulation, region)
+    from app.apps.rpg.rules import weather
+
+    sky = weather.here(simulation, here) if weather.scale(simulation) != "off" else None  # who is out (2.3)
     laden_k = K + min(K, worth(simulation) * K // LOAD_WORTH_DOUBLES)  # a loaded hero is a target (world-economy.md)
     for kind in KINDS:
         chance = BASE_CHANCE[kind] * amount(simulation, SETTING_OF[kind]) // 100
         chance *= DANGER_WEIGHT if danger and kind in {"hostile", "skirmish"} else 1
         chance = chance * laden_k // K if kind == "hostile" else chance
+        chance = weather.wayside(simulation, sky, kind).of(chance) if sky is not None else chance
         if roll <= edge + chance:
             return next((card for card in cards if _s(card.get("kind")) == kind and _lives_here(simulation, card, here)),
                         None)
@@ -374,6 +378,10 @@ def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] 
         return None
     chance = BASE_CHANCE["hostile"] * amount(simulation, "camp_encounters") // 100 // CAMP_SHARE
     chance *= DANGER_WEIGHT if dangerous(simulation, region) else 1
+    from app.apps.rpg.rules import weather
+
+    if weather.scale(simulation) != "off":  # a storm keeps some bands in (weather-and-seasons.md, 2.3)
+        chance = weather.wayside(simulation, weather.here(simulation, here), "hostile").of(chance)
     return cards[0] if deterministic_roll(f"camp|{here}|{turn_key}", 1, 100) <= chance else None
 
 

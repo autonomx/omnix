@@ -20,7 +20,9 @@ from app.apps.rpg.edge.api.turn_pipeline import execute_foreground_rpg_turn
 from app.apps.rpg.narration.presentation.turn_response import RpgTurnResponse
 from app.apps.rpg.session.ability_coverage import summarize_ability_coverage
 from app.apps.rpg.world.environment_narration import build_environment_narration_contract
-from app.apps.rpg.world.environment_regions import derive_active_region_snapshot
+from app.apps.rpg.world.environment_snapshot import place_snapshot as weather_snapshot
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.genesis.forge.pipeline_adapter import create_new_game_from_genesis_payload
 from app.apps.rpg.session.loadout import RpgLoadoutActionRequest
 from app.apps.rpg.session.new_game import (
@@ -176,6 +178,7 @@ def _ability_coverage_payload(state: dict[str, Any]) -> dict[str, Any]:
 
 def _environment_snapshot_from_state(
     state: dict[str, Any],
+    simulation: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     # Campaigns launched from a published world before it had a live environment kept a fixed opening snapshot;
     # their `world.environment` still belongs to the new-game template (the Rusty Flagon Tavern), so keep it.
@@ -188,17 +191,17 @@ def _environment_snapshot_from_state(
         return dict(legacy_snapshot)
     world_value = state.get("world")
     world = world_value if isinstance(world_value, dict) else {}
-    environment_value = world.get("environment")
-    regions_value = world.get("regions")
-    environment = environment_value if isinstance(environment_value, dict) else None
-    regions = regions_value if isinstance(regions_value, dict) else None
-    if environment is None and regions is None:
-        return None
     scene_value = state.get("scene")
     scene = scene_value if isinstance(scene_value, dict) else {}
     context_value = scene.get("environment_context")
     context = context_value if isinstance(context_value, dict) else {}
-    return derive_active_region_snapshot(world, context)
+    # The hero's place, read from its region's timeline (weather-and-seasons.md, 2.1): the weather the rules read.
+    if isinstance(simulation, dict) and isinstance(_d(simulation.get("environment")).get("skies"), dict):
+        return weather_snapshot(simulation, context)
+    environment = world.get("environment")
+    if isinstance(environment, dict) and isinstance(environment.get("skies"), dict):
+        return weather_snapshot({"environment": environment}, context)
+    return None
 
 
 def _attach_environment_snapshot_to_session(
@@ -209,7 +212,7 @@ def _attach_environment_snapshot_to_session(
     )
     if state is None:
         return session
-    snapshot = _environment_snapshot_from_state(state)
+    snapshot = _environment_snapshot_from_state(state, _sections.simulation_state_of(session))
     if snapshot is not None:
         state["environment_snapshot"] = snapshot
         state["environment_narration_contract"] = (
@@ -352,7 +355,9 @@ def _with_environment_snapshot(
         state = payload["game"]
     if state is None:
         return payload
-    snapshot = _environment_snapshot_from_state(state)
+    snapshot = _environment_snapshot_from_state(
+        state, _sections.simulation_state_of(session) if session else None
+    )
     if snapshot is None:
         return payload
     contract = build_environment_narration_contract(snapshot)

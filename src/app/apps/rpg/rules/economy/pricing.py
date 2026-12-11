@@ -37,9 +37,9 @@ ITEM_PRICES: dict[str, dict[str, int]] = {
 
 # -- staples (docs/rpg/design/needs.md, Q-82): one price source, the world's own meal --------------------------------
 STAPLE_MEAL_COPPER = 6  # a world with no meals of its own (rules/population.py's fallback)
-# Each staple's price as a share (percent) of the meal: a day's ration two meals, a waterskin ten.
+# Each staple's price as a share (percent) of the meal: a day's ration two meals, a waterskin ten, a tent twenty.
 STAPLE_SHARES: dict[str, int] = {"meal": 100, "ration": 200, "snack": 50, "drink": 50, "hearty_meal": 300,
-                                 "waterskin": 1000}
+                                 "waterskin": 1000, "tent": 2000}
 
 
 def _copper(price: object) -> int:

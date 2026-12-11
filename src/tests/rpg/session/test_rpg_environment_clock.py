@@ -1,5 +1,3 @@
-from copy import deepcopy
-
 from app.apps.rpg.world.environment import build_initial_environment_seed_state
 from app.apps.rpg.world.environment_time import DEFAULT_TURN_MINUTES, advance_environment_time
 
@@ -17,17 +15,21 @@ def test_clock_default_step_is_ten_minutes() -> None:
     assert DEFAULT_TURN_MINUTES == 10
 
 
+REGION = {"starting_region": "temperate_hills"}
+
+
 def test_ten_default_steps_advance_one_hundred_minutes() -> None:
     environment = _seed_environment()
-    initial_remaining = environment["active_events"][0]["remaining_minutes"]
+    anchor = environment["skies"]["starting_region"]["anchor"]
 
     for _ in range(10):
-        environment = advance_environment_time(environment)
+        environment = advance_environment_time(environment, regions=REGION)
 
     assert environment["absolute_minutes"] == 580
     assert environment["calendar"] == {"year": 1, "day_of_year": 1, "days_per_year": 360}
-    assert environment["active_events"][0]["remaining_minutes"] == initial_remaining - 100
-    assert environment["recent_conditions"]["rain_minutes_24h"] == 100
+    sky = environment["skies"]["starting_region"]
+    assert sky["anchor"] == anchor  # the anchor never moves
+    assert sky["checkpoint"]["start"] <= 580 < sky["checkpoint"]["end"]  # the front running at the commit's minute
 
 
 def test_same_elapsed_sequence_replays_same_clock_state() -> None:
@@ -35,36 +37,29 @@ def test_same_elapsed_sequence_replays_same_clock_state() -> None:
     second = _seed_environment()
 
     for elapsed_minutes in (10, 10, 20, 5, 45):
-        first = advance_environment_time(first, elapsed_minutes=elapsed_minutes)
-        second = advance_environment_time(second, elapsed_minutes=elapsed_minutes)
+        first = advance_environment_time(first, elapsed_minutes=elapsed_minutes, regions=REGION)
+        second = advance_environment_time(second, elapsed_minutes=elapsed_minutes, regions=REGION)
 
     assert first == second
 
 
-def test_completed_weather_timer_gets_replacement_and_history() -> None:
+def test_a_front_that_ends_is_followed_at_its_own_minute() -> None:
     environment = _seed_environment()
-    original_event = dict(environment["active_events"][0])
-    environment["active_events"][0]["remaining_minutes"] = 10
-    environment["event_history_limit"] = 2
-    environment["event_history"] = [{"id": "old_weather", "type": "weather"}]
+    front = environment["skies"]["starting_region"]["anchor"]
 
-    advanced = advance_environment_time(environment, elapsed_minutes=10)
+    advanced = advance_environment_time(environment, elapsed_minutes=front["end"] - 480 + 10, regions=REGION)
 
-    assert advanced["absolute_minutes"] == 490
-    assert len(advanced["event_history"]) == 2
-    assert advanced["event_history"][-1]["id"] == original_event["id"]
-    assert advanced["event_history"][-1]["ended_at_minute"] == 490
-    assert advanced["active_events"][0]["type"] == "weather"
-    assert advanced["active_events"][0]["started_at_minute"] == 490
-    assert advanced["active_events"][0]["id"] != original_event["id"]
-    assert advanced["active_events"][0]["remaining_minutes"] > 0
+    following = advanced["skies"]["starting_region"]["checkpoint"]
+    assert following["index"] == 1
+    assert following["start"] == front["end"]
+    assert following["memory"]["rain_minutes_24h"] == min(1440, front["end"] - front["start"])
 
 
-def test_completed_weather_timer_replacement_is_deterministic() -> None:
-    environment = _seed_environment()
-    environment["active_events"][0]["remaining_minutes"] = 10
+def test_a_new_regions_sky_is_anchored_where_every_timeline_starts() -> None:
+    environment = advance_environment_time(_seed_environment(), elapsed_minutes=600,
+                                           regions={**REGION, "far_hills": "quarry_hills"})
 
-    first = advance_environment_time(deepcopy(environment), elapsed_minutes=10)
-    second = advance_environment_time(deepcopy(environment), elapsed_minutes=10)
-
-    assert first == second
+    far = environment["skies"]["far_hills"]
+    assert far["climate_profile_id"] == "quarry_hills"
+    assert far["anchor"]["start"] == environment["weather_since"] == 480
+    assert far["checkpoint"]["start"] <= 1080 < far["checkpoint"]["end"]
