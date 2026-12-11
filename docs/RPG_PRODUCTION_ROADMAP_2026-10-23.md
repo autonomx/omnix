@@ -1080,6 +1080,21 @@ Answered by the owner on 2026-10-23: every proposed answer is accepted, with the
 | Q-301 | Painted surfaces? | A fixed list of the ground kinds the packs draw, per art style; tiled mirror-wise as SVG patterns into the drawn shapes, under the drawing's edges, shading and light. | Owner, 2026-12-11. |
 | Q-302 | Painted backdrops? | For the world and region maps, painted from the drawn map as the image model's guide and laid under the drawn roads, places and names; fitted to the terrain they were painted from, so a changed atlas draws the land until painted anew. | Owner, 2026-12-11. |
 | Q-303 | Painted interiors, buildings or sprites? | No: they stay drawn. | Owner, 2026-12-11. |
+| Q-309 | May the hero belong to several brokers (guilds, fixers), and may brokers be rivals? | Yes to both: any number of memberships, except that a broker won't take a member of a rival it names (docs/rpg/design/guilds-and-fixers.md, section 6). | Owner, 2026-12-11. |
+| Q-310 | Must every world have a broker? | Yes: bundles author them, the World Forge writes them, and older campaigns get one on upgrade. | Owner, 2026-12-11. |
+| Q-311 | When the hero's grade falls, can work they have already taken be lost? | Yes: a taken job above what the new grade may take is withdrawn. | Owner, 2026-12-11. |
+| Q-312 | May a world name its own grades, and choose how many? | Yes: the world's labels and count, 3 to 10 grades. | Owner, 2026-12-11. |
+| Q-313 | Does a certified grade fall? | Yes, when renown falls below its floor, by failures and offences; it never fades (guilds-and-fixers.md, section 5). | Owner, 2026-12-11. |
+| Q-314 | Default words and ladders for a world with none? | From the genre kit, engine data that names no world. | Owner, 2026-12-11. |
+| Q-315 | A fee to join, and dues? | A one-time fee where the world says; no recurring dues. | Owner, 2026-12-11. |
+| Q-316 | Who takes jobs the hero leaves? | Anonymous others on a seeded roll; named rival parties later. | Owner, 2026-12-11. |
+| Q-317 | How fast does reputed renown fade? | −1 a week after two weeks without a job, never below the grade's floor by fading alone. | Owner, 2026-12-11. |
+| Q-318 | Promotion tests: at which grades? | Where the world marks them on a certified ladder; the genre default at a third of the way up and at the top. | Owner, 2026-12-11. |
+| Q-319 | Open jobs for non-members? | Yes, the lowest grade's only, from the same opportunities under the same claim and limits. | Owner, 2026-12-11. |
+| Q-320 | Which people's asks become jobs? | Only an ask the person marks public and hireable, with an account that can pay, one open job per ask; never inferred from dialogue. | Owner, 2026-12-11. |
+| Q-321 | A setting for how busy boards are? | No; world activity covers it. | Owner, 2026-12-11. |
+| Q-322 | Do companions earn grades of their own? | Only the broker's own workers do. | Owner, 2026-12-11. |
+| Q-323 | A shortage or haul offered by a trader and listed by a broker? | One opportunity, two doors, one claim: from the trader it is the source's own contract (no membership, cut or renown); through a broker it is that broker's job, with its rules, cut and renown. | Owner, 2026-12-11. |
 
 ## 8. Risks
 
