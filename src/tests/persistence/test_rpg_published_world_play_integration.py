@@ -38,43 +38,32 @@ def _aurelia_bundle() -> bytes:
 
 
 class _ScriptedModel:
-    """Answers each model call by its contract; the dialogue call names the first present NPC."""
+    """Answers each call as the playthrough's scripted model does (``ScriptedRoleModel``, kept in step with the
+    prompts), and names each call it was asked, by its role, for the assertions on which calls a turn makes."""
 
     name = "scripted"
     provider_id = "scripted"
 
     def __init__(self) -> None:
         self.calls: list[str] = []
-        self.present: list[list[str]] = []
-        self.reader = ScriptedRoleModel()  # answers the intent call; its session_id is the campaign played
+        self.reader = ScriptedRoleModel()  # answers every call; its session_id is the campaign played
+
+    @staticmethod
+    def _kind(text: str) -> str:
+        role = classify(text).role
+        if "decide which one present NPC" in text:  # the older speaker router, never made now
+            return "dialogue"
+        if "rpg_narration_candidates_v1" in text:
+            return "narration_candidates"
+        if "materializes durable, player-safe RPG canon" in text:
+            return "canon_dossier"
+        return {Role.INTENT: "intent", Role.DIALOGUE: "dialogue_line",
+                Role.NARRATION: "turn_narration"}.get(role, role.value)
 
     def chat_completion(self, messages, model=None, stream=False, **kwargs):
-        from app.providers.base import ChatResponse
-
         text = "\n".join(str(getattr(message, "content", "")) for message in messages)
-        kind, answer = "unscripted", "{}"
-        call = classify(text)
-        if call.role is Role.INTENT:
-            kind, answer = "intent", json.dumps(self.reader._read_line(call))
-        elif "decide which one present NPC" in text:
-            present = json.loads(text.rsplit("CONTEXT: ", 1)[1]).get("present_npcs") or []
-            self.present.append([str(npc.get("name")) for npc in present])
-            kind = "dialogue"
-            answer = json.dumps({"speaker_id": present[0]["id"] if present else "", "line": "Welcome, traveler."})
-        elif "rpg_narration_candidates_v1" in text:
-            kind = "narration_candidates"
-            narration = {"format_version": "rpg_narration_v2", "narration": "The moment passes.", "action": "You take it in.",
-                         "npc": {"speaker": "", "line": ""}, "reward": None, "followup_hooks": []}
-            answer = json.dumps({"format_version": "rpg_narration_candidates_v1", "primary": narration, "safe_fallback": narration})
-        elif "materializes durable, player-safe RPG canon" in text:
-            kind, answer = "canon_dossier", json.dumps({"entities": [], "documents": [], "facts": [], "relationships": []})
-        elif "Reply as the speaker in the PLAN" in text:  # the dialogue plan's one call for the line (RQ-2.2)
-            kind, answer = "dialogue_line", "Welcome, traveler."
-        elif "CONTEXT:" in text:
-            kind, answer = "turn_narration", "The moment passes."
-        self.calls.append(kind)
-        response = ChatResponse(content=answer, model="scripted")
-        return iter([response]) if stream else response
+        self.calls.append(self._kind(text))
+        return self.reader.chat_completion(messages, model=model, stream=stream, **kwargs)
 
     def supports_streaming(self) -> bool:
         return False
@@ -344,21 +333,23 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
             return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
 
         # Asking a companion to join changes the party.
+        clock = stored()["simulation_state"]["environment"]["absolute_minutes"]
         turn("I ask Liora Fen to join my party as a companion.")
         party = stored()["simulation_state"]["player_state"]["party_state"]["companions"]
         assert [companion["npc_id"] for companion in party] == ["npc:liora-fen"]
         assert public()["turn_count"] == 1  # the companion's turn ends early, and still counts
-        assert stored()["simulation_state"]["survival"]["hunger"] == 1  # and time passes on it
+        # and time passes on it (a need's point at ten minutes is a seeded chance, so the clock is what is checked)
+        assert stored()["simulation_state"]["environment"]["absolute_minutes"] > clock
+        assert stored()["simulation_state"]["survival"]["awake_minutes"] > 0
 
-        # Taking on a quest makes it active.
-        assert quests()["Voices in the Phone"]["status"] == "available"
-        turn("I accept the quest Voices in the Phone.")
-        assert quests()["Voices in the Phone"]["status"] == "active"
+        # Aurelia's main story holds its opening's giverless seed until its act 1 is written (main-story.md, Q-118):
+        # nothing is on offer yet. Taking on a quest is played in the playthrough suite.
+        assert "Voices in the Phone" not in quests()
 
         # Practising a skill earns its experience, on the sheet too.
-        turn("Practice swordsmanship with a careful training drill.")
-        assert stored()["simulation_state"]["player_state"]["skills"]["swordsmanship"]["xp"] == 5  # an hour of practice
-        assert public()["player"]["skills"]["swordsmanship"]["xp"] == 5
+        turn("Practice blades with a careful training drill.")  # Aurelia's blade skill
+        assert stored()["simulation_state"]["player_state"]["skills"]["blades"]["xp"] == 5  # an hour of practice
+        assert public()["player"]["skills"]["blades"]["xp"] == 5
 
         # Reaching the place a quest's step names advances it (Aurelia's first night: the village, then the guild).
         assert quests()["First Night in Aurelia"]["objective"] == "Reach Starfall Village"
@@ -386,10 +377,9 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         turn("I buy a meal from Orik Stonewake.")
         assert copper(public()["player"]["currency"]) < copper(purse)
         assert stored()["simulation_state"]["survival"]["hunger"] < hungry["hunger"]
-        assert public()["turn_count"] == 7
+        assert public()["turn_count"] == 6
         # The narrator is told what the turns did, so it cannot invent otherwise.
-        assert any("You take on the quest Voices in the Phone" in text for text in told)
-        assert any("Your practice earns 5 experience in swordsmanship" in text for text in told)
+        assert any("Your Blades practice grows (5/50)." in text for text in told)
         assert "for A hot meal" in told[-1] and "It eases your hunger." in told[-1]
         # A shop sells this world's goods: the item is in the pack and every copy of the purse agrees, on later
         # turns too. Asking for something general names what is on offer and sells nothing.
@@ -449,7 +439,7 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
             turn("go to Starfall Village")
         assert "The Echo Wolf bars your way" in told[-1], told[-1]
         assert stored()["simulation_state"]["combat_state"]["current_actor_id"] == "player"  # the hero chooses first
-        hunger, calls = stored()["simulation_state"]["survival"]["hunger"], len(model.calls)
+        awake, calls = stored()["simulation_state"]["survival"]["awake_minutes"], len(model.calls)
         turn("I attack the Echo Wolf.")
         assert "You hit the Echo Wolf" in told[-1] or "You miss the Echo Wolf" in told[-1], told[-1]
         combat = stored()["simulation_state"]["combat_state"]
@@ -459,7 +449,8 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         assert "dialogue" not in beat_kinds[-1], beat_kinds[-1]  # a fight is not a conversation
         hero = stored()["simulation_state"]["combat_state"]["participants"]["player"]
         assert public()["player"]["resources"]["hp"]["current"] == hero["hp"]
-        assert stored()["simulation_state"]["survival"]["hunger"] > hunger
+        # the rest of the turn is kept: time passes on the hero (needs rise by the hour, so the clock is checked)
+        assert stored()["simulation_state"]["survival"]["awake_minutes"] > awake
         # Fleeing is the combat rules' too: the turn is counted and the session's own combat stays out of it.
         count = public()["turn_count"]
         turn("I flee from the Echo Wolf.")
