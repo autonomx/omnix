@@ -6,6 +6,7 @@ import {
   type RpgWorldImageTarget,
 } from './api/rpgWorldImageClient';
 import { RpgWorldCampaignPictures } from './RpgWorldCampaignPictures';
+import { RpgWorldMapPaint } from './RpgWorldMapPaint';
 import './RpgWorldImagesPanel.css';
 
 interface RpgWorldImagesPanelProps {
@@ -191,6 +192,7 @@ export function RpgWorldImagesPanel({ worldId }: RpgWorldImagesPanelProps) {
         <span>{targets.length} target{targets.length === 1 ? '' : 's'}</span>
       </div>
       <RpgWorldCampaignPictures worldId={worldId} />
+      <RpgWorldMapPaint worldId={worldId} />
       <div className="rpg-world-images-toolbar">
         <button className="rpg-secondary-button" type="button" disabled={!targets.length || regenerateAllImages.isPending} onClick={() => regenerateAllImages.mutate()}>{regenerateAllImages.isPending ? 'Queuing fresh images...' : 'Regenerate All Images'}</button>
         <button type="button" disabled={!selected.length || generate.isPending} onClick={() => generate.mutate()}>{generate.isPending ? 'Queuing…' : `Generate Selected (${selected.length})`}</button>

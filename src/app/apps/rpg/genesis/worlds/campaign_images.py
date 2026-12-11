@@ -9,7 +9,8 @@ turn or a call (Q-287).
 
 Play asks ``session_images``: in a painted world, the ready images by thing (``creature:{id}``, ``person:{id}``,
 ``item:{kind}:{material}``): the world's own portraits for its own people and creatures, the campaign's targets for the
-rest. A drawn world, or a thing with no ready image, shows its drawing.
+rest; and the world's map paint (``surface:{style}:{name}``, ``backdrop:{map_id}:{terrain_key}``, ``map_paint``). A
+drawn world, or a thing with no ready image, shows its drawing.
 
 "Met" is read from what the campaign keeps: a creature the bestiary has met, a person who remembers the hero or is in
 the party, an item kind and material the hero carries. Only those (Q-289).
@@ -303,9 +304,10 @@ def generate_campaign_images(world_id: str, *, documents: Callable[[str], Any], 
 def _image_key(row: Mapping[str, Any]) -> str:
     """A ready image's thing key, as play asks for it."""
     metadata = row.get("metadata") if isinstance(row.get("metadata"), Mapping) else {}
-    if row.get("campaign_id"):
-        return str(metadata.get("key") or "")
     topic = str(metadata.get("topic_id") or "")
+    # A campaign's own thing, or a map's paint (maps.md, "Painted maps"): the key it was made under.
+    if row.get("campaign_id") or topic in ("surface", "backdrop"):
+        return str(metadata.get("key") or "")
     entity_id = str(row.get("entity_id") or "")
     return {"npcs": f"person:{entity_id}", "monsters": f"creature:{entity_id}"}.get(topic, "")
 

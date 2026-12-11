@@ -246,7 +246,10 @@ function statue(k: PieceKit): ReactNode {
 }
 
 /** The pieces that are round from above: their shadow is too. */
-export const ROUND_PIECES: ReadonlySet<string> = new Set(['boulder', 'campfire', 'column', 'statue', 'tree', 'well']);
+export const ROUND_PIECES: ReadonlySet<string> = new Set(['barrel', 'boulder', 'campfire', 'candles', 'column', 'statue', 'tree', 'well']);
+/** Pieces whose drawing does not fill their cells (a crane's post, a hanging banner, an anvil on its stump, loose
+ * rubble): no shadow is set at the foot of their whole box. */
+export const OPEN_PIECES: ReadonlySet<string> = new Set(['anvil', 'banner', 'crane', 'rubble']);
 
 export const OUTDOOR_DRAW: Record<string, (k: PieceKit) => ReactNode> = {
   boat, boulder, campfire, cart, column, crane, rubble, statue, tent, tree, well,

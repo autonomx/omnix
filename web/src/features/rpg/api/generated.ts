@@ -3120,6 +3120,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/map-paint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Map Paint */
+        get: operations["rpg_world_map_paint_api_rpg_worlds__world_id__map_paint_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/map-paint/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Map Paint Generate */
+        post: operations["rpg_world_map_paint_generate_api_rpg_worlds__world_id__map_paint_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/materialization-jobs": {
         parameters: {
             query?: never;
@@ -11550,6 +11584,74 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** RpgMapPaintGenerateRequest */
+        RpgMapPaintGenerateRequest: {
+            /** Guides */
+            guides?: {
+                [key: string]: string;
+            };
+            /**
+             * Provider Id
+             * @default
+             */
+            provider_id?: string;
+            /** Target Ids */
+            target_ids?: string[];
+        };
+        /** RpgMapPaintResponse */
+        RpgMapPaintResponse: {
+            /** Art Style */
+            art_style: string;
+            /** Images */
+            images: {
+                [key: string]: string;
+            };
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
+            /** Targets */
+            targets: components["schemas"]["RpgMapPaintTarget"][];
+            /** Waiting */
+            waiting: number;
+            /** World Id */
+            world_id: string;
+        };
+        /**
+         * RpgMapPaintTarget
+         * @description A surface (``target_type`` ``surface``, ``entity_id`` its key ``surface:{style}:{name}``) or a backdrop
+         *     (``backdrop``, ``entity_id`` its map); the metadata names it, its key and the size it is painted at.
+         */
+        RpgMapPaintTarget: {
+            /** Active Asset Id */
+            active_asset_id: string | null;
+            /** Entity Id */
+            entity_id: string;
+            /** Latest Job Id */
+            latest_job_id: string | null;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Review State */
+            review_state: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+            /** Suggested Prompt */
+            suggested_prompt: string;
+            /** Target Id */
+            target_id: string;
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "surface" | "backdrop";
+        };
         /** RpgMaterializationJob */
         RpgMaterializationJob: {
             /** Attempt Count */
@@ -12562,7 +12664,8 @@ export interface components {
         /**
          * RpgSessionImagesResponse
          * @description In a painted world, each ready image's asset by thing (``creature:{id}``, ``person:{id}``,
-         *     ``item:{kind}:{material}``); in a drawn one, none.
+         *     ``item:{kind}:{material}``) and the map paint (``surface:{style}:{name}``, ``backdrop:{map_id}:{terrain_key}``);
+         *     in a drawn one, none.
          */
         RpgSessionImagesResponse: {
             /** Images */
@@ -21815,6 +21918,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgMapBlueprintResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_map_paint_api_rpg_worlds__world_id__map_paint_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgMapPaintResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_map_paint_generate_api_rpg_worlds__world_id__map_paint_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgMapPaintGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignImagesGenerateResponse"];
                 };
             };
             /** @description Validation Error */

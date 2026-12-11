@@ -520,6 +520,8 @@
     "GET /api/rpg/worlds/{world_id}/map-blueprints": "rpg",
     "POST /api/rpg/worlds/{world_id}/map-blueprints/materialize": "rpg",
     "POST /api/rpg/worlds/{world_id}/map-blueprints/{map_id}": "rpg",
+    "GET /api/rpg/worlds/{world_id}/map-paint": "rpg",
+    "POST /api/rpg/worlds/{world_id}/map-paint/generate": "rpg",
     "GET /api/rpg/worlds/{world_id}/materialization-jobs": "rpg",
     "POST /api/rpg/worlds/{world_id}/materialization-jobs/schedule": "rpg",
     "PUT /api/rpg/worlds/{world_id}/pictures": "rpg",

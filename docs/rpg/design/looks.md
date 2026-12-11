@@ -73,6 +73,8 @@ Every drawing is deterministic (a redraw's markup is the same) and uses gradient
 - **In play,** a session's images route serves the ready images by thing; the web shows an image where one is ready
   and the world is painted, and the drawing otherwise.
 - Promoting a campaign's target to the world is left for later (Q-291).
+- **Maps** in a painted world take painted surfaces and backdrops under their drawing (maps.md, "Painted maps";
+  Q-300 to Q-303), from the same images route.
 
 ## Phases
 

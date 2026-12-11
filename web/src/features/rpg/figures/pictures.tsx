@@ -32,6 +32,16 @@ export function RpgPicturesProvider({ children, sessionId }: { children: ReactNo
   return <PicturesContext.Provider value={pictures.data ?? NO_PICTURES}>{children}</PicturesContext.Provider>;
 }
 
+/** Given pictures, for a view that is no campaign's: the World Forge's preview of its painted maps. */
+export function RpgPicturesValue({ children, images }: { children: ReactNode; images: Record<string, string> }) {
+  return <PicturesContext.Provider value={images}>{children}</PicturesContext.Provider>;
+}
+
+/** Every painted picture ready, by thing (asset ids): for a drawing that looks up several at once. */
+export function usePictures(): Record<string, string> {
+  return useContext(PicturesContext);
+}
+
 /** The painted picture's address for a thing, when its world is painted and one is ready. */
 export function usePicture(key: string): string | undefined {
   const assetId = useContext(PicturesContext)[key];

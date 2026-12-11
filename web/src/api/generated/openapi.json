@@ -59103,6 +59103,164 @@
         "title": "RpgMapOverlayResponse",
         "type": "object"
       },
+      "RpgMapPaintGenerateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "guides": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Guides",
+            "type": "object"
+          },
+          "provider_id": {
+            "default": "",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "target_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Ids",
+            "type": "array"
+          }
+        },
+        "title": "RpgMapPaintGenerateRequest",
+        "type": "object"
+      },
+      "RpgMapPaintResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "art_style": {
+            "title": "Art Style",
+            "type": "string"
+          },
+          "images": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "object"
+          },
+          "mode": {
+            "enum": [
+              "drawn",
+              "painted"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/RpgMapPaintTarget"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "mode",
+          "art_style",
+          "waiting",
+          "targets",
+          "images"
+        ],
+        "title": "RpgMapPaintResponse",
+        "type": "object"
+      },
+      "RpgMapPaintTarget": {
+        "description": "A surface (``target_type`` ``surface``, ``entity_id`` its key ``surface:{style}:{name}``) or a backdrop\n(``backdrop``, ``entity_id`` its map); the metadata names it, its key and the size it is painted at.",
+        "properties": {
+          "active_asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Asset Id"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "latest_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Job Id"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "review_state": {
+            "title": "Review State",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suggested_prompt": {
+            "title": "Suggested Prompt",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "enum": [
+              "surface",
+              "backdrop"
+            ],
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_type",
+          "entity_id",
+          "role",
+          "status",
+          "review_state",
+          "suggested_prompt",
+          "active_asset_id",
+          "latest_job_id",
+          "metadata"
+        ],
+        "title": "RpgMapPaintTarget",
+        "type": "object"
+      },
       "RpgMaterializationJob": {
         "properties": {
           "attempt_count": {
@@ -61307,7 +61465,7 @@
       },
       "RpgSessionImagesResponse": {
         "additionalProperties": false,
-        "description": "In a painted world, each ready image's asset by thing (``creature:{id}``, ``person:{id}``,\n``item:{kind}:{material}``); in a drawn one, none.",
+        "description": "In a painted world, each ready image's asset by thing (``creature:{id}``, ``person:{id}``,\n``item:{kind}:{material}``) and the map paint (``surface:{style}:{name}``, ``backdrop:{map_id}:{terrain_key}``);\nin a drawn one, none.",
         "properties": {
           "images": {
             "additionalProperties": {
@@ -112562,6 +112720,100 @@
           }
         },
         "summary": "Rpg World Save Map Blueprint"
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-paint": {
+      "get": {
+        "operationId": "rpg_world_map_paint_api_rpg_worlds__world_id__map_paint_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgMapPaintResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Map Paint",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/map-paint/generate": {
+      "post": {
+        "operationId": "rpg_world_map_paint_generate_api_rpg_worlds__world_id__map_paint_generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgMapPaintGenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgCampaignImagesGenerateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Map Paint Generate",
+        "tags": [
+          "rpg-world"
+        ]
       }
     },
     "/api/rpg/worlds/{world_id}/materialization-jobs": {

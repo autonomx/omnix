@@ -163,3 +163,65 @@ def test_a_deleted_campaign_takes_its_targets_with_it(world_campaign) -> None:
             (env.world_id,)).fetchone()[0]
         work.commit()
     assert left == 0
+
+
+def test_the_forge_offers_map_paint_and_play_shows_it_in_a_painted_world(world_campaign, monkeypatch) -> None:
+    """Painted maps (docs/rpg/design/maps.md, "Painted maps"; Q-300 to Q-303): a surface per kind of ground and a
+    backdrop per world and region map, kept out of the world's own images, painted on the owner's word."""
+    from app.apps.rpg.genesis.worlds import campaign_images, map_paint, world_images
+    from app.apps.rpg.genesis.worlds.world_image_bindings import approved_world_asset_bindings
+    from app.persistence.unit_of_work import unit_of_work
+
+    env = world_campaign
+    terrain = {"art_style": "village", "maps": [
+        {"map_id": "world:generated:atlas", "level": "world", "name": "World", "rows": ("~~", "~g"), "width": 2000,
+         "height": 1000}]}
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.map_atlas_authoring.world_terrain_maps",
+                        lambda world_id, database=None: terrain)
+    shown = map_paint.read_map_paint(env.world_id, database=env.database)
+    backdrop = "map:backdrop:world:generated:atlas"
+    assert shown["art_style"] == "village" and shown["images"] == {}
+    assert len(shown["targets"]) == len(map_paint.SURFACES) + 1 and shown["waiting"] == len(shown["targets"])
+    own = world_images.read_world_image_targets(env.world_id, database=env.database)["targets"]
+    assert not [row for row in own if row["target_id"].startswith("map:")]
+
+    # The button paints every surface waiting; a backdrop needs its guide, the drawn map the browser uploaded.
+    created: list[dict] = []
+    ids = iter(range(1, 1000))
+
+    def fake_job(*, owner_id, payload, job_store):
+        created.append(payload)
+        return SimpleNamespace(id=f"job:map:{next(ids)}", status="queued")
+
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.world_image_jobs.create_world_image_job", fake_job)
+    jobs = map_paint.generate_map_paint(env.world_id, database=env.database)["jobs"]
+    assert len(jobs) == len(map_paint.SURFACES) and all(job["target_id"].startswith("map:surface:") for job in jobs)
+    assert {(payload["width"], payload["height"]) for payload in created} == {(512, 512)}
+    with pytest.raises(ValueError, match="map_backdrop_guide_required"):
+        map_paint.generate_map_paint(env.world_id, target_ids=[backdrop], database=env.database)
+    created.clear()
+    map_paint.generate_map_paint(env.world_id, target_ids=[backdrop], guides={backdrop: "asset:guide"},
+                                 database=env.database)
+    assert created[0]["reference_asset_ids"] == ["asset:guide"] and (created[0]["width"], created[0]["height"]) == (1024, 512)
+
+    # Ready paint: play shows it in a painted world, under the keys the drawing asks for; publication binds none.
+    _paint(env, "map:surface:village:sea", "asset:sea")
+    _paint(env, backdrop, "asset:backdrop")
+    document = _document(env.campaign_id, env.world_id)
+    campaign_images.set_picture_mode(env.world_id, "painted", database=env.database)
+    images = campaign_images.session_images(document, database=env.database)["images"]
+    fitted = map_paint.terrain_key(("~~", "~g"))
+    assert images["surface:village:sea"] == "asset:sea"
+    assert images[f"backdrop:world:generated:atlas:{fitted}"] == "asset:backdrop"
+    with unit_of_work(env.database) as work:
+        bound = approved_world_asset_bindings(work, env.context, env.world_id)
+        work.rollback()
+    assert list(bound) == ["entity:npc:bran:portrait"]
+
+    # A changed atlas: the backdrop is out of date, and a region the world no longer has is no longer offered.
+    terrain["maps"] = [{**terrain["maps"][0], "rows": ("~g", "~g")}]
+    again = map_paint.read_map_paint(env.world_id, database=env.database)
+    assert {row["target_id"]: row["status"] for row in again["targets"]}[backdrop] == "stale"
+    assert f"backdrop:world:generated:atlas:{fitted}" not in again["images"]
+    terrain["maps"] = []
+    assert backdrop not in {row["target_id"] for row in map_paint.read_map_paint(env.world_id, database=env.database)["targets"]}

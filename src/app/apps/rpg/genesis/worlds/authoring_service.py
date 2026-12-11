@@ -27,6 +27,7 @@ from .authoring_presentations import (
 from .generation_jobs import WORLD_TOPIC_JOB_TYPE
 from .library_service import read_world_detail
 from .lifecycle_service import require_world_writable
+from .world_image_bindings import WORLD_OWN_TARGETS
 from .world_bundle import RESERVED_WORLD_METADATA_KEYS
 
 
@@ -332,7 +333,7 @@ def _image_section_status(
     with unit_of_work(database) as work:
         rows = work.connection.execute(
             "SELECT status, COUNT(*) FROM omnix_rpg_world_image_targets "
-            "WHERE workspace_id = %s AND world_id = %s AND campaign_id IS NULL GROUP BY status",
+            f"WHERE workspace_id = %s AND world_id = %s AND {WORLD_OWN_TARGETS} GROUP BY status",
             (context.workspace_id, world_id),
         ).fetchall()
         work.rollback()
