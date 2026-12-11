@@ -2418,14 +2418,16 @@ def _law(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
             held.append(_take(items, item_id, _quantity(stack)))
         _write_items(writer, items)
         _unequip_gone(writer)
-        _law_set(writer, lambda section: {**section, _law_book.HELD: held})
+        _law_set(writer, lambda section: {**section, _law_book.HELD: held,
+                                          **({_law_book.HELD_BY: change.law_id} if change.law_id else {})})
     elif isinstance(change, HeldReturned):
         items = _items(writer)
         for stack in _law_section(writer).get(_law_book.HELD) or ():
             if isinstance(stack, dict):
                 _put(items, dict(stack))
         _write_items(writer, items)
-        _law_set(writer, lambda section: {**section, _law_book.HELD: []})
+        _law_set(writer, lambda section: {**{key: value for key, value in section.items()
+                                             if key != _law_book.HELD_BY}, _law_book.HELD: []})
     elif isinstance(change, ItemsReturned):
         _items_returned(writer, change)
     elif isinstance(change, BountyPosted):

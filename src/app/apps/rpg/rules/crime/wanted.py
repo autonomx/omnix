@@ -141,10 +141,11 @@ def _reward(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[StateChang
 
 
 def deliverable(simulation: Mapping[str, Any]) -> str:
-    """The escorted person the hero may hand over here, or ""."""
+    """The escorted person the hero may hand over here, or "": never one who died on the way (their reward, where
+    dead would do, is claimed instead)."""
     held = escort(simulation)
     npc_id, law_id = _s(held.get("npc_id")), _s(held.get("law_id"))
-    return npc_id if npc_id and at_post(simulation, law_id) else ""
+    return npc_id if npc_id and not dead(simulation, npc_id) and at_post(simulation, law_id) else ""
 
 
 def deliver(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]] | None:

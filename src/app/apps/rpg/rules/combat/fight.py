@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import Any, Literal, Mapping
+from typing import Any, Literal, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
@@ -862,9 +862,9 @@ def _defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
 
 
 def _taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
-              ) -> tuple[list[StateChange], int, list[str]]:
+              pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], int, list[str]]:
     """Beaten by the watch (crime-and-law.md, 9, Q-252): never the usual defeat, never dead, in hardcore too. The
-    hero comes round battered in the cells."""
+    hero comes round battered in the cells, sentenced on what the fight's own ``pending`` charges add."""
     from app.apps.rpg.rules.crime.cells import jail
 
     hero = participant(combat, "player")
@@ -877,7 +877,8 @@ def _taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions:
     combat["defeat"] = {"hardcore": False, "taken_in": True, "hp": hp, "max_hp": max_hp, "battered": ["player"]}
     combat["revived"] = {"actor_id": "player", "hp": hp, "max_hp": max_hp}
     hunters = bool(combat.get("hunters"))
-    changes, lines = jail(simulation, _s(combat.get("law")), went_quietly=False, hunters=hunters)
+    changes, lines = jail(simulation, _s(combat.get("law")), went_quietly=False, pending=tuple(pending),
+                          hunters=hunters)
     return changes, MINUTES_PER_TURN, [f"The {'hunters beat' if hunters else 'watch beats'} you down.", *lines]
 
 
@@ -1142,8 +1143,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                         others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
                         toll=toll, left=_d(existing.get("left")), surprised=surprised)
         distance.begin(combat, seen_first=seen_first)
-        if fine and toll > 0:
-            combat["fine"] = True  # the watch's fine, not a band's toll
+        if (fine and toll > 0) or (law and not hunters):
+            combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
         if law:
             combat["law"] = law  # an arrest: its fine is paid through the law (crime-and-law.md, 9)
         if law and not hunters:  # whether the watch will hear the hero out (small offences), and take their coin
@@ -1504,7 +1505,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                            for row in _companions(simulation)
                            if int(participant(combat, _s(row.get("npc_id"))).get("hp") or 0) > 0)]
     elif ended == "defeat" and _s(combat.get("law")):  # beaten by the watch: the cells, never dead (Q-252)
-        after, minutes, taken_lines = _taken_in(simulation, combat, conditions)
+        after, minutes, taken_lines = _taken_in(simulation, combat, conditions, recorded)
     elif ended == "defeat":
         after, minutes = _defeat(simulation, combat, conditions)
         minutes = minutes or MINUTES_PER_TURN

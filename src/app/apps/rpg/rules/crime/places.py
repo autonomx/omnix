@@ -71,6 +71,11 @@ def _building(place: Mapping[str, Any]) -> bool:
     return _s(land_of(place).get("kind")) == "building"
 
 
+def building(world: Mapping[str, Any], place_id: str) -> bool:
+    """Whether the place is a building: a floor someone may own one day, whoever owns it now."""
+    return _building(_place(world, place_id))
+
+
 def access(world: Mapping[str, Any], place_id: str) -> str:
     """The place's access: the world's when it names one of ``ACCESS``, else derived (module docstring)."""
     place = _place(world, place_id)
@@ -273,6 +278,6 @@ def mark(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     return {"access": kind, "shut": not may_be_in(simulation, place_id), "locked": locked(simulation, place_id)}
 
 
-__all__ = ["ACCESS", "access", "described", "group_of_place", "has_strongbox", "home_awake", "hours", "household",
+__all__ = ["ACCESS", "access", "building", "described", "group_of_place", "has_strongbox", "home_awake", "hours", "household",
            "key_for", "let_in", "locked", "mark", "may_be_in", "open_at", "opened_until", "owner_of", "shut",
            "sleepers", "strongbox_id", "strongbox_place", "workers"]

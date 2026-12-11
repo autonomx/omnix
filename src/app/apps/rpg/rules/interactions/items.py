@@ -219,9 +219,13 @@ def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | No
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    # On a floor someone owns, the hero's things stay the hero's (crime-and-law.md, 6).
+    # On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
+    # (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards.
+    from app.apps.rpg.rules.crime.places import building
+
+    kept = bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
     return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location,
-                                    owner="hero" if floor_owner(simulation, location) else ""),
+                                    owner="hero" if kept else ""),
                         *_gone(simulation, item, quantity)],
                        [f"You put down {quantity} {name}; it lies here now." if quantity > 1
                         else f"You put down the {name}; it lies here now."])

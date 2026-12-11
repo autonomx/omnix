@@ -197,7 +197,11 @@ def test_hunters_ride_the_laws_roads_and_bring_the_hero_in() -> None:
     assert combat["active"] is True and combat["law"] == TOWN and combat["hunters"].startswith("bounty:")
     names = dict(dealings.choices(sim))
     assert names["law:go_quietly"] == "Surrender"
-    assert ("law:bribe" in names) == (H.greediest(sim) >= H.GREEDY)
+    # offered only to greedy hunters, and only when the purse holds their price (never offered and then refused)
+    assert ("law:bribe" in names) == (H.greediest(sim) >= H.GREEDY and purse(sim) >= H.price(sim, TOWN))
+    if H.greediest(sim) >= H.GREEDY:
+        rich = _apply(doc, [c.PurseChanged(delta_copper=H.price(sim, TOWN), reason="test", counterparty="mint:test")])
+        assert "law:bribe" in dict(dealings.choices(_sim(rich)))
     assert fight(sim, action="pay", turn_key="t").refused  # hunters ask no toll
     surrendered = fight(sim, action="go_quietly", turn_key="t")
     assert _of(surrendered.changes, c.Jailed) and _of(surrendered.changes, c.BountyPaid)

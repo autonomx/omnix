@@ -20,6 +20,7 @@ ALERTS = "alerts"
 PENDING = "pending_arrests"
 STOPS = "stops"
 HELD = "held"
+HELD_BY = "held_by"  # the law whose evidence chest holds the hero's things
 JAIL = "jail"
 VISIT = "visit"
 WARNED = "warned"
@@ -374,5 +375,5 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
 
 
 __all__ = ["ACTS", "ALERTS", "BOUNTIES", "CASES", "DELIVERED", "ESCORT", "HAULS", "HELD", "HISTORY", "HUNTERS_OFF",
-           "HUSHED", "JAIL", "LOCKS", "LawRefused", "OPEN", "PENDING", "PHASE_PARTS", "POCKETS", "SEQ", "STANDING_LOST",
+           "HELD_BY", "HUSHED", "JAIL", "LOCKS", "LawRefused", "OPEN", "PENDING", "PHASE_PARTS", "POCKETS", "SEQ", "STANDING_LOST",
            "STOPS", "SUMMARIES_KEPT", "VISIT", "WARNED", "act", "apply", "case", "fine_outstanding"]

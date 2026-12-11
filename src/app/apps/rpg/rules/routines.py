@@ -142,7 +142,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
-        if npc_id in party or npc_id == escorted:
+        if npc_id in party or (npc_id == escorted and _d(person).get("dead") is not True):  # the dead follow no one
             found[npc_id] = Whereabouts(here)
             continue
         if delivered.get(npc_id, {}).get("alive") is True:  # in the law's cells from then on

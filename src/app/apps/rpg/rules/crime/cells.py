@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state.changes import (
     PresenceChanged,
     Released,
     StateChange,
+    StopMade,
 )
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
@@ -101,7 +102,7 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
                 for npc in staying]
     changes += [Jailed(law_id=law_id, place_id=jail_id, until=now + hours * 60, went_quietly=went_quietly,
                        escorted_to=jail_id if jail_id != here else "", hours=hours),
-                *([ItemsHeld(item_ids=kept)] if kept else [])]
+                *([ItemsHeld(item_ids=kept, law_id=law_id)] if kept else [])]
     from app.apps.rpg.rules.crime.bounties import closed_by_detention
 
     changes += closed_by_detention(simulation, law_id, hunters=hunters)
@@ -191,7 +192,8 @@ def escape(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> Cells:
     from app.apps.rpg.rules.crime.bounties import after_escape
 
     posted, told = after_escape(simulation, law_id, escaped, place_id=here)  # the pursuit renewed (section 11)
-    return Cells([*tried.changes, Released(law_id=law_id, served=False), *escaped, *posted],
+    away = StopMade(place_id=here, day=day)  # out and away: the watch at the jail doesn't stop them again today
+    return Cells([*tried.changes, Released(law_id=law_id, served=False), *escaped, away, *posted],
                  [*tried.lines, "You are out of the cells and away. Your things stay in the evidence chest, and the "
                   "watch will want you for this.", *told], 10, rolls=tried.rolls)
 

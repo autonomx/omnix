@@ -227,11 +227,12 @@ plan left open, it chose this:
   - pending arrests kept per place, coalesced (section 9);
   - the legal status's `standing` renamed `warrant`, apart from the numeric standing (section 8);
   - five scenarios (46 to 50).
-- **Code reviews of the build, five rounds (2026-12-10 and 11), the most the build allowed:** every round NOT
-  SATISFIED, each fixed after it (8561185a1a, 70f654db0e, dda455b214, 09ff446c9b, and round 5's commit). Round 5
-  found one major (below) and two minors, all fixed; no sixth review round was run. A verification of round 5's
-  fixes alone (2026-12-11) found all three fixed and returned SATISFIED; its one nit (the arrest's opening line
-  naming "pay" to a hero who can't) is fixed too. What they changed, beyond fixing what
+- **Code reviews of the build, six rounds (2026-12-10 and 11):** every round NOT SATISFIED, each fixed after it
+  (8561185a1a, 70f654db0e, dda455b214, 09ff446c9b, c4317badce, and round 6's commit). Round 5 found one major
+  (below) and two minors, all fixed. A verification of round 5's fixes alone (2026-12-11) found all three fixed and
+  returned SATISFIED; its one nit (the arrest's opening line naming "pay" to a hero who can't) is fixed too. The
+  owner then asked for a sixth round: one major (the evidence chest lost after an escape) and six minor or nit
+  findings, all fixed. What they changed, beyond fixing what
   the plan already said:
   - **"The whole act back"** is all the act took, not all the hero still holds: each act counts what has come back
     (`returned`, by the reducer on `ItemsReturned`), and a thing sold, dropped or given away keeps it from being
@@ -260,6 +261,18 @@ plan left open, it chose this:
   - **The door at arrival:** a journey into a shop that will be shut when it gets there is asked first (or refused
     for its lock), as a shut shop is.
   - **Map travel** goes through the law as typed travel does, and is refused in the cells.
+  - **The evidence chest after an escape** stays the jailing law's (`held_by`). Paying off that law's record gives
+    it back, and with nothing open against the hero a post of that law offers "Reclaim your things".
+  - **An escape gets away:** the hero is out of the guard's sight at once (a stop made at the jail), so the watch on
+    duty there does not stop them on the next turn.
+  - **No choice offered and then refused:** no second escape try in a day; "Pay your fines" only when the hero can;
+    the hunters' bribe only when the purse holds their price.
+  - **A hostile watch won't be talked down**, and every arrest's toll, halved or not, is the watch's fine.
+  - **Beaten by the watch:** the sentence counts the charges from that same fight (resisting).
+  - **A wanted person who dies while escorted** is no longer followed or handed over alive; where dead would do,
+    their reward is claimed.
+  - **Things put down in a building** stay the hero's even when nobody owns it yet. A failed escape is not a new
+    "went quietly" deed, and giving back a theft is the party's deed only when members were with the hero at it.
 
 ## 0. Why: what the engine has today
 

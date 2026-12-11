@@ -132,7 +132,8 @@ def paid(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateChange],
 
 
 def talkable(simulation: Mapping[str, Any], law_id: str) -> bool:
-    return all(int(row.get("severity") or 1) <= TALKABLE for row in L.open_offences(simulation, law_id))
+    """Whether the watch will hear the hero out: small offences only, and never a hostile watch (section 8)."""
+    return not hostile(simulation, law_id) and all(int(row.get("severity") or 1) <= TALKABLE for row in L.open_offences(simulation, law_id))
 
 
 def talked_down(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateChange], list[str]]:
