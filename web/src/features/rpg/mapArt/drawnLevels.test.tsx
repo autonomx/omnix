@@ -4,6 +4,8 @@ import type { RpgMapDefinition, RpgMapOverlay } from '../api/rpgMapClient';
 import fixture from './drawnMaps.fixture.json';
 import { gridOutlines } from './gridOutline';
 import { buildInteriorScene, interiorViewBounds } from './interiorScene';
+import { roomDarkness } from './interior/InteriorArtLayer';
+import { OPEN_PIECES } from './interior/outdoorPieces';
 import { MapArtLayer, mapArtPackOf, useKnownOnMap, type MapArtPackId } from './MapArtLayer';
 import { nearestOnPolyline } from './mapArtGeometry';
 import { buildMapArtScene, mapArtRoleOf } from './mapArtScene';
@@ -134,6 +136,60 @@ describe('the drawn interior', () => {
     const view = drawn({ ...definition, objects: odd }, 'cyber');
     expect(view.container.querySelector('[data-interior-piece="constructor"]')).toBeInTheDocument();
     expect(view.container.querySelector('[data-interior-lights] circle[r="NaN"]')).toBeNull();
+  });
+
+  it('cracks only its hard floors, weathers only its walls, and sets every piece on a shadow at its foot', () => {
+    const scene = buildInteriorScene(definition);
+    expect(scene.crackCells.length).toBeGreaterThan(0);
+    expect(scene.crackCells.every(([x, y]) => codeAt(x, y) === ',')).toBe(true);
+    expect(scene.wallCells.length).toBe(rows.join('').split('#').length - 1);
+    expect(scene.wallCells.every(([x, y]) => codeAt(x, y) === '#')).toBe(true);
+    const view = drawn(definition, 'village');
+    expect(view.container.querySelectorAll('[data-interior-ambient] path').length).toBeGreaterThan(0);
+    expect(view.container.querySelectorAll('[data-interior-contact]')).toHaveLength(scene.pieces.filter((piece) => !OPEN_PIECES.has(piece.kind)).length);
+    expect(view.container.querySelectorAll('[data-interior-weathering] ellipse').length).toBeGreaterThan(0);
+    // Every wear patch fades through a gradient the drawing defines.
+    const fills = [...view.container.querySelectorAll('[data-interior-wear] ellipse, [data-interior-weathering] ellipse')]
+      .map((patch) => patch.getAttribute('fill')!).filter((fill) => fill.startsWith('url('));
+    expect(fills.length).toBeGreaterThan(0);
+    for (const fill of new Set(fills)) expect(view.container.querySelector(`radialGradient#${fill.slice(5, -1)}`)).toBeInTheDocument();
+  });
+
+  it('finds the front room the door opens into and the back rooms behind it, and darkens each by its place', () => {
+    const scene = buildInteriorScene(definition);
+    // The tavern: a common room the door opens into, and two back rooms (a kitchen and a cellar) behind its inner wall.
+    expect(scene.rooms.map((room) => room.depth).sort()).toEqual([0, 1, 1]);
+    const front = scene.rooms.find((room) => room.depth === 0)!;
+    expect(front.kinds).toEqual(expect.arrayContaining(['counter', 'hearth', 'table']));
+    const floorCells = rows.join('').split('').filter((code) => code === '.' || code === ',').length;
+    expect(scene.rooms.reduce((sum, room) => sum + room.floorCount, 0)).toBe(floorCells);
+    const back = scene.rooms.filter((room) => room.depth > 0);
+    for (const room of back) expect(roomDarkness(scene, room)).toBeGreaterThan(roomDarkness(scene, front));
+    expect(roomDarkness(scene, front)).toBeGreaterThan(0);
+    expect(roomDarkness(scene, { ...front, kinds: [...front.kinds, 'forge'] })).toBeGreaterThan(roomDarkness(scene, back[0]!));
+    // Open ground is under the sky; a cave, ground closed in by rock, is darker than any room.
+    const port = buildInteriorScene(sites.port);
+    const cave = buildInteriorScene(sites.cave);
+    expect(port.enclosed).toBe(false);
+    expect(cave.enclosed).toBe(true);
+    expect(roomDarkness(port, port.rooms[0]!)).toBe(0);
+    expect(roomDarkness(cave, cave.rooms[0]!)).toBeGreaterThan(roomDarkness(scene, back[0]!));
+  });
+
+  it('lifts the dark at every light, and hangs a lamp only in a dark room with no light of its own', () => {
+    const view = drawn(definition, 'village');
+    const darkness = view.container.querySelector('[data-interior-darkness]')!;
+    expect(darkness.querySelectorAll('path')).toHaveLength(3);
+    const mask = view.container.querySelector(`mask#${darkness.getAttribute('mask')!.slice(5, -1)}`)!;
+    const lights = view.container.querySelectorAll('[data-interior-lights] circle').length;
+    expect(mask.querySelectorAll('circle')).toHaveLength(lights);
+    // The kitchen has its stove; the cellar has none, so it gets a lamp.
+    const lamps = view.container.querySelectorAll('[data-interior-lamps] > g').length;
+    expect(lamps).toBeGreaterThanOrEqual(1);
+    expect(lights).toBe(2 + lamps);
+    const open = drawn(sites.port, 'village');
+    expect(open.container.querySelector('[data-interior-darkness]')).toBeNull();
+    expect(open.container.querySelector('[data-interior-lamps]')).toBeNull();
   });
 
   it('wears the same way every time it is drawn', () => {

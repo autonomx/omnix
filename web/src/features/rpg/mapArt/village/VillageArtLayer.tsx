@@ -2,6 +2,7 @@
 
 import type { RpgMapBounds } from '../../api/rpgMapClient';
 import { ribbonEdges, smoothPath, type ArtPoint } from '../mapArtGeometry';
+import { PAINT_OPACITY, SETTLEMENT_TILE, useMapPaint } from '../mapPaint';
 import type { MapArtBridge, MapArtLot, MapArtScene, MapArtWater } from '../mapArtScene';
 import { VILLAGE_PALETTE as P } from './villagePalette';
 import { VillageSpriteDefs, VillageSpriteShadow, VillageSpriteView } from './villageSprites';
@@ -13,16 +14,20 @@ const ROOF_KEYS = ['roofThatch', 'roofRed', 'roofSlate', 'roofShingle', 'roofDar
 type VillageScene = MapArtScene<VillageBuildingArt>;
 
 export function VillageArtLayer({ scene }: { scene: VillageScene }) {
+  const paint = useMapPaint('village', 'settlement', SETTLEMENT_TILE);
+  const plazaPaint = paint.fill('plaza');
   return (
     <g aria-hidden="true" className="rpg-village-art" data-map-art-pack="village" data-map-layer="map-art" pointerEvents="none">
       <VillageDefs />
-      <Ground scene={scene} />
+      {paint.defs ? <defs>{paint.defs}</defs> : null}
+      <Ground painted={paint.fill('ground')} scene={scene} />
       {scene.lots.map((lot, index) => <Field field={lot} key={index} />)}
       <Tracks scene={scene} />
       {scene.plazas.map((plaza, index) => (
         <g key={index}>
           <circle cx={plaza.x} cy={plaza.y} fill={P.cobble.base} r={plaza.radius} stroke={P.cobble.line} strokeWidth={36} />
           <circle cx={plaza.x} cy={plaza.y} fill="url(#rpg-village-cobbles)" r={plaza.radius - 18} />
+          {plazaPaint ? <circle cx={plaza.x} cy={plaza.y} data-map-paint="surface" fill={plazaPaint} opacity={PAINT_OPACITY} r={plaza.radius - 18} /> : null}
           <circle cx={plaza.x} cy={plaza.y} fill="none" r={plaza.radius - 26} stroke={P.cobble.light} strokeWidth={10} />
         </g>
       ))}
@@ -73,7 +78,7 @@ function VillageDefs() {
   );
 }
 
-function Ground({ scene }: { scene: VillageScene }) {
+function Ground({ painted, scene }: { painted: string | undefined; scene: VillageScene }) {
   const { x, y, width, height } = scene.bounds;
   return (
     <g>
@@ -82,6 +87,7 @@ function Ground({ scene }: { scene: VillageScene }) {
         <ellipse cx={patch.x} cy={patch.y} fill={`url(#rpg-village-patch-${patch.light ? 'light' : 'dark'})`} key={index} rx={patch.rx} ry={patch.ry} />
       ))}
       <rect fill="url(#rpg-village-grass-texture)" height={height} width={width} x={x} y={y} />
+      {painted ? <rect data-map-paint="surface" fill={painted} height={height} opacity={PAINT_OPACITY} width={width} x={x} y={y} /> : null}
     </g>
   );
 }

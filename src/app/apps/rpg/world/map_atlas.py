@@ -397,6 +397,11 @@ def _style(genre: str) -> str:
     return next((style for style, words in _STYLE_WORDS.items() if any(word in text for word in words)), "village")
 
 
+def art_style_of_genre(genre: str) -> str:
+    """The art style a world's genre implies (an atlas's own ``art_style`` wins where there is one)."""
+    return _style(str(genre or ""))
+
+
 def _reading(table: Iterable[tuple[str, tuple[str, ...]]], text: str, fallback: str) -> str:
     folded = text.casefold()
     words = set(re.findall(r"[a-z]+", folded))

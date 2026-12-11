@@ -23,6 +23,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [storytelling.md](storytelling.md) | Storytelling depth: a scene, not a summary (plan, 2026-12-04) | no |
 | [scene-prose.md](scene-prose.md) | Scene prose: a turn reads as one written scene; narrator craft, ambient colour, a person's answer as prose with marked quotes, quotes shown with the speaker's portrait (plan, 2026-12-09; Q-148, Q-149 decided; not built) | no |
 | [maps.md](maps.md) | Maps: world, region, town and interior, drawn in code from a world's atlas (plan, 2026-12-05) | no |
+| [looks.md](looks.md) | How people, creatures and items look: one look record from closed lists, drawn by a parts kit in the world's style or painted by the World Forge, things met in play as campaign targets (plan, 2026-12-11; Q-283 to Q-293 decided; building) | no |
 | [dynamic-quests.md](dynamic-quests.md) | Dynamic quests: a conversation becomes a story quest; quest log management (built 2026-12-06, `80733a77a4`) | no |
 | [director-quests.md](director-quests.md) | Director quests: a player's or author's premise or story becomes a full story quest (plan, 2026-12-06) | no |
 | [designed-voices.md](designed-voices.md) | Designed voices: a character's own voice made from their description by Voice Studio's design engine, castable, kept for the whole world; RPG and Storyteller (plan, 2026-12-09; Q-153 to Q-160 decided, automatic mode on by default; not built) | no |

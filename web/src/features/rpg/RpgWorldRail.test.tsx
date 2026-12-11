@@ -183,6 +183,17 @@ describe('RpgWorldRail', () => {
     expect(onSelectCommand).not.toHaveBeenCalled();
   });
 
+  it('draws a person here by their look beside their name, and only the name without one', () => {
+    const look = { style: 'village', skin: 'olive', hair: 'long', hairColour: 'black', beard: 'none', build: 'average', age: 'adult',
+      outfit: 'smith', colour: 'brown', trim: 'gold', headwear: 'none', accessory: 'hammer' } as const;
+    const here = { people: ['Pell', 'Tamsin'], exits: [], talkTo: [{ id: 'npc:pell', name: 'Pell', look }, { id: 'npc:tamsin', name: 'Tamsin' }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} onPickPerson={vi.fn()} />);
+
+    const people = within(screen.getByRole('group', { name: 'People here' }));
+    expect(people.getByRole('button', { name: 'Pell' }).querySelector('.rpg-person-badge svg')).not.toBeNull();
+    expect(people.getByRole('button', { name: 'Tamsin' }).querySelector('svg')).toBeNull();
+  });
+
   it('lists what a person here remembers of the hero, read-only', () => {
     const here = {
       people: ['Brother Static', 'Nadi Vale'], exits: [],

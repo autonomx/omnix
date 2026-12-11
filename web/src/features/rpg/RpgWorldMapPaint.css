@@ -1,0 +1,79 @@
+@layer features {
+  .rpg-world-map-paint {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 14%, transparent);
+    border-radius: 0.72rem;
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.8rem 0.9rem;
+  }
+
+  .rpg-world-map-paint p {
+    color: var(--fg-slate-730);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+
+  .rpg-world-map-paint-heading {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    justify-content: space-between;
+  }
+
+  .rpg-world-map-paint h3,
+  .rpg-world-map-paint h4 {
+    margin: 0;
+  }
+
+  .rpg-world-map-paint h4 {
+    font-size: 0.85rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .rpg-world-map-paint-list {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rpg-world-map-paint-surfaces {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+
+  .rpg-world-map-paint-list li {
+    align-items: center;
+    display: grid;
+    gap: 0.55rem;
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  }
+
+  .rpg-world-map-paint-list img,
+  .rpg-world-map-paint-blank {
+    aspect-ratio: 1;
+    background: var(--bg-slate-130);
+    border-radius: 0.45rem;
+    display: block;
+    object-fit: cover;
+    width: 2.6rem;
+  }
+
+  .rpg-world-map-paint-list div {
+    display: grid;
+    min-width: 0;
+  }
+
+  .rpg-world-map-paint-list strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rpg-world-map-paint-list small {
+    color: var(--fg-slate-730);
+    font-size: 0.78rem;
+  }
+}

@@ -18,7 +18,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
-from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.changes import HeldReturned, StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 
@@ -27,7 +27,7 @@ CELL_CHOICES = {"wait_day": "Wait out the day", "serve": "Serve the rest", "pick
                 "slip_out": "Slip past the turnkey"}
 ARREST_CHOICES = {"go_quietly": "Go quietly", "bribe": "Bribe a guard"}
 HUNTER_CHOICES = {"go_quietly": "Surrender", "bribe": "Bribe the hunters"}
-POST_CHOICES = {"pay": "Pay your fines", "confess": "Turn yourself in"}
+POST_CHOICES = {"pay": "Pay your fines", "confess": "Turn yourself in", "reclaim": "Reclaim your things"}
 WANTED_CHOICES = {"board": "Read the wanted board", "deliver": "Hand over", "take_in": "Take in", "claim": "Claim the "
                   "reward for"}
 MINUTES = 10
@@ -75,20 +75,26 @@ def unconfessed(simulation: Mapping[str, Any], law_id: str) -> list[dict[str, An
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The ``law`` entities on offer now: (id, name)."""
     from app.apps.rpg.rules.crime import bribe, cells, reach
+    from app.apps.rpg.rules.crime.arrest import can_pay
+    from app.apps.rpg.rules.economy.trade import purse
 
-    if cells.held(simulation):
-        return [(PREFIX + key, name) for key, name in CELL_CHOICES.items()]
+    stay = cells.held(simulation)
+    if stay:  # one escape try a day: once tried, only waiting is on offer
+        tried = int(stay.get("tried_day", -1)) == L.today(simulation)
+        return [(PREFIX + key, name) for key, name in CELL_CHOICES.items()
+                if not (tried and key in {"pick_lock", "slip_out"})]
     law_id, guards = _arrest_law(simulation)
     if law_id and _d(_sections.combat_state_of(simulation)).get("hunters"):  # bounty hunters (section 11)
         from app.apps.rpg.rules.crime import hunters
 
         out = [(PREFIX + "go_quietly", HUNTER_CHOICES["go_quietly"])]
-        if hunters.bribable(simulation, law_id):
+        if hunters.bribable(simulation, law_id) and purse(simulation) >= hunters.price(simulation, law_id):
             out.append((PREFIX + "bribe", HUNTER_CHOICES["bribe"]))
         return out
     if law_id:
         out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"])]
-        if bribe.guard_to_bribe(simulation, law_id, guards) and bribe.offence_to_drop(simulation, law_id):
+        dropped = bribe.offence_to_drop(simulation, law_id)
+        if bribe.guard_to_bribe(simulation, law_id, guards) and dropped and purse(simulation) >= bribe.price(dropped):
             out.append((PREFIX + "bribe", ARREST_CHOICES["bribe"]))
         return out
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
@@ -97,11 +103,31 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     law_id = L.law_at(simulation)
     if not law_id or not reach.here_now(simulation, law_id):
         return out
-    if L.legal_status(simulation, law_id).fine_due > 0:
+    settled = R.applied(simulation, R.settle_property(simulation, law_id=law_id))  # what paying would come to
+    due = L.legal_status(settled, law_id).fine_due
+    if due > 0 and can_pay(settled, law_id, due):
         out.append((PREFIX + "pay", POST_CHOICES["pay"]))
     if unconfessed(simulation, law_id) or L.legal_status(simulation, law_id).warrant == "wanted":
         out.append((PREFIX + "confess", POST_CHOICES["confess"]))
+    if reclaimable(simulation, law_id):
+        out.append((PREFIX + "reclaim", POST_CHOICES["reclaim"]))
     return out
+
+
+def reclaimable(simulation: Mapping[str, Any], law_id: str) -> bool:
+    """Whether the hero may take back their things from ``law_id``'s evidence chest (section 10): it holds some (an
+    escape left them there), and that law has nothing open against the hero now."""
+    held = [_d(row) for row in L.state(simulation).get(LB.HELD) or ()]
+    return any(_s(row.get(LB.HELD_BY)) == law_id for row in held) and not L.open_offences(simulation, law_id)
+
+
+def chest_back(simulation: Mapping[str, Any], law_id: str,
+               pending: list[StateChange]) -> tuple[list[StateChange], list[str]]:
+    """``law_id``'s evidence chest given back when ``pending`` (a payment or a bribe) leaves that law nothing open
+    against the hero: wherever the record is paid off, at a post or at an arrest."""
+    if not reclaimable(R.applied(simulation, pending), law_id):
+        return [], []
+    return [HeldReturned(law_id=law_id)], ["The watch gives you back your things from the evidence chest."]
 
 
 def _wanted_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -156,6 +182,9 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
         return _pay(simulation)
     if choice == "confess":
         return _confess(simulation, turn_key=turn_key)
+    if choice == "reclaim":
+        return Dealt([HeldReturned(law_id=L.law_at(simulation))], ["The watch brings out the evidence chest and gives you back your things."],
+                     MINUTES)
     if choice.partition(":")[0] in {"board", "take_in", "deliver", "claim"}:
         return _wanted_deal(simulation, choice)
     return Dealt(lines=["That is for an arrest."], refused=True)
@@ -174,6 +203,8 @@ def _pay(simulation: Mapping[str, Any]) -> Dealt:
         return Dealt(lines=[f"Your fines come to {coins(due, simulation)}, more than you can pay."], refused=True)
     changes, lines = paid(after, law_id)
     back = ["The watch takes back what you stole, for its owners."] if restitution else []
+    chest, told = chest_back(after, law_id, changes)  # nothing more against the hero: the evidence chest too
+    changes, lines = [*changes, *chest], [*lines, *told]
     return Dealt([*restitution, *changes], [*back, *(line.replace(", and the watch lets you go.", ".")
                                                      for line in lines)], MINUTES)
 
@@ -201,5 +232,5 @@ def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
     return Dealt([*confessed, *changes], [*lines, *said], max(MINUTES, minutes))
 
 
-__all__ = ["ARREST_CHOICES", "CELL_CHOICES", "HUNTER_CHOICES", "POST_CHOICES", "WANTED_CHOICES", "PREFIX", "Dealt", "choice_of", "choices", "deal",
-           "unconfessed"]
+__all__ = ["ARREST_CHOICES", "CELL_CHOICES", "HUNTER_CHOICES", "POST_CHOICES", "WANTED_CHOICES", "PREFIX", "Dealt", "chest_back", "choice_of", "choices", "deal",
+           "reclaimable", "unconfessed"]

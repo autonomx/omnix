@@ -2014,16 +2014,20 @@ class Released(_Change):
 
 
 class ItemsHeld(_Change):
-    """The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``."""
+    """The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``, each stack
+    marked as ``law_id``'s (its ``held_by``)."""
 
     type: Literal["items_held"] = "items_held"
     item_ids: list[str] = Field(default_factory=list)
+    law_id: str = ""
 
 
 class HeldReturned(_Change):
-    """The evidence chest given back on release."""
+    """``law_id``'s things in the evidence chest given back (every law's, when empty): on release, or once that law
+    has nothing more against the hero. Another law's stay keeps its own."""
 
     type: Literal["held_returned"] = "held_returned"
+    law_id: str = ""
 
 
 class ItemsReturned(_Change):

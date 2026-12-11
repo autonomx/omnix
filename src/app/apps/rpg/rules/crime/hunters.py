@@ -141,7 +141,12 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
                    hunters=_s(record.get("bounty_id")))
     if fought is not None and not fought.refused:
         encounter["combat_id"] = _s(_d(_sections.combat_state_of(fought.report)).get("encounter_id"))
-        lines += [*fought.lines, "They will take you to the cells, or you can try to talk, pay or fight your way out."]
+        from app.apps.rpg.rules.economy.trade import purse
+
+        # a bribe named only as the choices will offer it: a greedy one among them, and the purse holds the price
+        bought = max(greed.values(), default=0) >= GREEDY and purse(simulation) >= price(simulation, law_id)
+        lines += [*fought.lines, "They will take you to the cells, or you can try to talk, "
+                  + ("bribe them, or fight your way out." if bought else "or fight your way out.")]
         changes, minutes = list(fought.changes), fought.minutes
     present = routines.present_now(simulation)[1]
     opened: list[StateChange] = [
@@ -167,7 +172,9 @@ def price(simulation: Mapping[str, Any], law_id: str) -> int:
 
 
 def bribable(simulation: Mapping[str, Any], law_id: str) -> bool:
-    return greediest(simulation) >= GREEDY and bool(L.bounty_record(simulation, law_id))
+    from app.apps.rpg.rules.crime.bounties import open_record
+
+    return greediest(simulation) >= GREEDY and bool(open_record(simulation, law_id))
 
 
 def bribe(simulation: Mapping[str, Any], law_id: str) -> Bribed:

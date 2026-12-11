@@ -56,8 +56,15 @@ export const INTERIOR_EXTRAS = {
 
 /** A village building's inside: its wares, bottles, ale and firelight. */
 export const VILLAGE_INTERIOR_EXTRAS = {
+  /** The dark of an unlit room: warm, as a fire-lit house's is. */
+  dark: '#1c0f06',
   drink: '#9a5a22',
+  /** Scuffs and the lighter, worn patches of a floor. */
+  dust: '#f3e2bf',
+  ember: '#ffb347',
   flame: '#ff8a2a',
+  /** The darker patches a floor and walls gather, and a hearth's soot. */
+  grime: '#3b2614',
   glass: ['#5d9a5a', '#7a4a2a', '#4f7fb0', '#b0603a'] as const,
   goods: ['#d9483b', '#f0a030', '#86c23f', '#f2d04a', '#7d4fa0', '#c98b4a'] as const,
   shadow: 'rgba(40, 24, 10, 0.5)',
@@ -67,7 +74,11 @@ export const VILLAGE_INTERIOR_EXTRAS = {
 /** A city building's inside: synthetic wares, lit bottles, puddles and a hot stove. */
 export const CYBER_INTERIOR_EXTRAS = {
   awning: '#2c3050',
+  dark: '#020309',
+  dust: '#8a93b8',
+  ember: '#ff9a4a',
   flame: '#ff5a2f',
+  grime: '#02040a',
   goods: ['#ff2bd6', '#22e6ff', '#ffe14d', '#7dff6a', '#ff7a2f', '#f4f0e6'] as const,
   puddle: '#0b1a2a',
   puddleSheen: '#7ef5ff',

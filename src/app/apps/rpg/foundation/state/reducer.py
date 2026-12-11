@@ -2415,17 +2415,23 @@ def _law(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
             stack = next((item for item in items if _key(item) == item_id), None)
             if stack is None:
                 raise ChangeRejected(f"the pack holds no {item_id}")
-            held.append(_take(items, item_id, _quantity(stack)))
+            taken = _take(items, item_id, _quantity(stack))
+            held.append({**taken, _law_book.HELD_BY: change.law_id} if change.law_id else taken)
         _write_items(writer, items)
         _unequip_gone(writer)
         _law_set(writer, lambda section: {**section, _law_book.HELD: held})
-    elif isinstance(change, HeldReturned):
+    elif isinstance(change, HeldReturned):  # that law's stacks back to the pack; another law's stay in the chest
         items = _items(writer)
+        kept = []
         for stack in _law_section(writer).get(_law_book.HELD) or ():
-            if isinstance(stack, dict):
-                _put(items, dict(stack))
+            if not isinstance(stack, dict):
+                continue
+            if change.law_id and str(stack.get(_law_book.HELD_BY) or "") not in {"", change.law_id}:
+                kept.append(dict(stack))
+            else:
+                _put(items, _unheld(stack))
         _write_items(writer, items)
-        _law_set(writer, lambda section: {**section, _law_book.HELD: []})
+        _law_set(writer, lambda section: {**section, _law_book.HELD: kept})
     elif isinstance(change, ItemsReturned):
         _items_returned(writer, change)
     elif isinstance(change, BountyPosted):
@@ -2469,12 +2475,17 @@ def _as_added(stack: dict[str, Any]) -> dict[str, Any]:
             "fields": {key: value for key, value in stack.items() if key not in _STACK_KEYS | _MARKS}}
 
 
+def _unheld(stack: dict[str, Any]) -> dict[str, Any]:
+    """A stack out of the evidence chest, without the mark of the law that held it."""
+    return {key: value for key, value in stack.items() if key != _law_book.HELD_BY}
+
+
 def _items_returned(writer: _Writer, change: ItemsReturned) -> None:
     """Stolen things given back (crime-and-law.md, section 4): out of the pack (or the evidence chest), each to its
     source. An offer's stock goes back by the ``StockTaken`` beside this change; a pocket's coin by a purse change."""
     if change.from_held:
         held = [dict(row) for row in _law_section(writer).get(_law_book.HELD) or () if isinstance(row, dict)]
-        taken = [_take(held, item_id, change.quantity) for item_id in change.item_ids]
+        taken = [_unheld(_take(held, item_id, change.quantity)) for item_id in change.item_ids]
         _law_set(writer, lambda section: {**section, _law_book.HELD: held})
     else:
         items = _items(writer)

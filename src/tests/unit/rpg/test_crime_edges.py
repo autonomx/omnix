@@ -541,3 +541,283 @@ def copper(doc: dict) -> int:
     from app.apps.rpg.rules.economy.trade import purse
 
     return purse(_sim(doc))
+
+
+def test_an_arrest_names_pay_only_when_the_hero_can_pay() -> None:
+    from app.apps.rpg.rules.combat.exchange_lines import describe_combat_exchange
+
+    from .test_crime_reach import ALDRIC, _arrested, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _wanted(_at_minute(SQUARE, present=(ALDRIC,)))
+    poor, _ = reduce(doc, [c.PurseChanged(delta_copper=-copper(doc), reason="test", counterparty="sink:test")])
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=2000, reason="test", counterparty="mint:test")])
+    for case, named in ((doc, True), (poor, False)):
+        combat = _sim(_arrested(case))["combat_state"]
+        said = " ".join(describe_combat_exchange({"reason": "combat_confronted", "combat_state": combat}))
+        assert ("pay," in said) is named and "go quietly" in said
+
+
+# -- review round 6 ---------------------------------------------------------------------------------------------------
+
+
+def _escaped() -> dict:
+    """Jailed by the town for a theft, then slipped out unseen: the hero's things left in the evidence chest."""
+    from app.apps.rpg.rules.crime import cells
+
+    from .test_crime_reach import ALDRIC, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _wanted(_at_minute(SQUARE, present=(ALDRIC,)))
+    jailed, _ = cells.jail(_sim(doc), TOWN, went_quietly=True)
+    doc, _ = reduce(doc, jailed)
+    _, out = _key(lambda key: cells.escape(_sim(doc), "sneak", turn_key=key),
+                  lambda got: not got.refused and not _of(got.changes, c.Jailed))
+    doc, _ = reduce(doc, out.changes)
+    return doc
+
+
+def test_paying_off_an_escape_gives_back_the_evidence_chest() -> None:
+    from app.apps.rpg.rules.crime import dealings
+
+    doc = _escaped()
+    assert L.state(_sim(doc))[LB.HELD] and all(row[LB.HELD_BY] == TOWN for row in L.state(_sim(doc))[LB.HELD])
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=100000, reason="test", counterparty="mint:test")])
+    assert "law:reclaim" not in dict(dealings.choices(_sim(doc)))  # still wanted: the chest stays
+    paid = dealings.deal(_sim(doc), "law:pay", turn_key="pay")
+    assert not paid.refused and _of(paid.changes, c.HeldReturned)
+    doc, _ = reduce(doc, paid.changes)
+    assert not L.state(_sim(doc)).get(LB.HELD)
+    from app.apps.rpg.rules.interactions.items import inventory_items
+
+    assert not any(LB.HELD_BY in row for row in inventory_items(_sim(doc)))  # back in the pack unmarked
+
+
+def test_a_cleared_record_lets_the_hero_reclaim_the_chest_at_the_post() -> None:
+    from app.apps.rpg.rules.crime import dealings
+
+    doc = _escaped()
+    open_ids = [row["incident_id"] for row in L.open_offences(_sim(doc), TOWN)]
+    doc, _ = reduce(doc, [c.OffenceSettled(law_id=TOWN, incident_ids=open_ids, how="paid")])
+    assert dict(dealings.choices(_sim(doc)))["law:reclaim"] == "Reclaim your things"
+    got = dealings.deal(_sim(doc), "law:reclaim", turn_key="r")
+    assert _of(got.changes, c.HeldReturned)
+    doc, _ = reduce(doc, got.changes)
+    assert "law:reclaim" not in dict(dealings.choices(_sim(doc)))
+
+
+def test_an_escape_is_not_undone_by_the_guard_on_duty_next_turn() -> None:
+    doc = _escaped()
+    assert reach.law_first(_sim(doc), turn_key="next") is None
+
+
+def test_a_failed_escape_leaves_only_waiting_on_offer_that_day() -> None:
+    from app.apps.rpg.rules.crime import cells, dealings
+
+    from .test_crime_reach import ALDRIC, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _wanted(_at_minute(SQUARE, present=(ALDRIC,)))
+    jailed, _ = cells.jail(_sim(doc), TOWN, went_quietly=True)
+    doc, _ = reduce(doc, jailed)
+    assert {"law:pick_lock", "law:slip_out"} <= set(dict(dealings.choices(_sim(doc))))
+    _, out = _key(lambda key: cells.escape(_sim(doc), "sneak", turn_key=key),
+                  lambda got: not got.refused and bool(_of(got.changes, c.Jailed)))
+    doc, _ = reduce(doc, out.changes)
+    offered = set(dict(dealings.choices(_sim(doc))))
+    assert "law:wait_day" in offered and not offered & {"law:pick_lock", "law:slip_out"}
+    from app.apps.rpg.rules.party.deeds import deeds_in
+
+    assert "went_quietly" not in {deed.kind for deed in deeds_in(_sim(doc), out.changes)}  # the stay, not a new one
+
+
+def test_a_hostile_watch_cannot_be_talked_down() -> None:
+    from app.apps.rpg.rules.crime import arrest
+
+    from .test_crime_reach import ALDRIC, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _wanted(_at_minute(SQUARE, present=(ALDRIC,)))
+    assert arrest.talkable(_sim(doc), TOWN)
+    doc, _ = reduce(doc, [c.StandingChanged(group_id=L.group_of(TOWN), delta=-90, source="test")])
+    assert arrest.hostile(_sim(doc), TOWN) and not arrest.talkable(_sim(doc), TOWN)
+
+
+def test_beaten_by_the_watch_is_sentenced_with_the_fights_own_charges(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.crime import cells
+
+    seen: list = []
+    monkeypatch.setattr(cells, "jail", lambda simulation, law_id, **kwargs: (seen.append(kwargs), ([], []))[1])
+    charge = c.OffenceIdentified(law_id=TOWN, incident_id="inc:resist", assessed=50, how="witness")
+    combat = {"law": TOWN, "participants": {"player": {"actor_id": "player", "hp": 0, "max_hp": 20}}}
+    fight._taken_in(_sim(_at(SQUARE)), combat, {}, [charge])
+    assert seen and seen[0]["pending"] == (charge,)
+
+
+def test_a_wanted_person_who_dies_on_the_way_is_not_handed_over_alive() -> None:
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import wanted as W
+
+    from .test_crime_bounties import OUTLAW, _beaten, _outlaw
+    from .test_crime_bounties import _at as _at_hour
+
+    from app.apps.rpg.rules.crime import dealings
+
+    doc = _beaten(_outlaw(_at_hour(SQUARE), alive_only=False))
+    doc, _ = reduce(doc, dealings.deal(_sim(doc), f"law:take_in:{OUTLAW}", turn_key="1").changes)
+    assert W.deliverable(_sim(doc)) == OUTLAW
+    _sim(doc)["world_model"]["npcs"][OUTLAW]["dead"] = True  # died of their wounds on the road
+    assert W.deliverable(_sim(doc)) == "" and W.claimable(_sim(doc)) == [OUTLAW]
+    assert routines.whereabouts(_sim(doc), L.now(_sim(doc)))[OUTLAW].location_id == ""
+
+
+def test_a_thing_put_down_in_an_unowned_building_stays_the_heros() -> None:
+    from app.apps.rpg.rules.interactions.items import drop_item
+
+    haven = "location:market-road:frost-haven"
+    doc = _at(haven)
+    doc, _ = reduce(doc, [c.ItemAdded(item_id="item:cup", name="Cup", fields={})])
+    assert P.building(_sim(doc)["world_model"], haven) and not P.owner_of(_sim(doc)["world_model"], haven)
+    dropped = _of(drop_item(_sim(doc), "item:cup").changes, c.ItemDropped)
+    assert dropped[0].owner == "hero"
+    outside = _at(SQUARE)
+    outside, _ = reduce(outside, [c.ItemAdded(item_id="item:cup", name="Cup", fields={})])
+    assert _of(drop_item(_sim(outside), "item:cup").changes, c.ItemDropped)[0].owner == ""
+
+
+def test_giving_back_a_theft_no_member_saw_is_no_party_deed() -> None:
+    from app.apps.rpg.rules.party.deeds import deeds_in
+
+    doc, (ring, _) = _ring_and_comb()  # an act with no companions on it
+    back = [change for change in _give(doc, ring) if isinstance(change, c.ItemsReturned)]
+    assert back and "returned" not in {deed.kind for deed in deeds_in(_sim(doc), back)}
+
+
+# -- review round 7 ---------------------------------------------------------------------------------------------------
+
+
+def test_another_laws_stay_keeps_the_escaped_from_laws_chest() -> None:
+    from app.apps.rpg.rules.crime import cells
+    from app.apps.rpg.rules.interactions.items import inventory_items
+
+    watch_post = "location:market-road:northern-watch"
+    other = "faction:faction:market-road:northern-watch"
+    doc = _escaped()
+    town_kept = len(L.state(_sim(doc))[LB.HELD])
+    doc, _ = reduce(doc, [c.LocationChanged(location_id=watch_post, location_name="Watch"),
+                          c.PresenceChanged(location_id=watch_post, present_npc_ids=()),
+                          c.ItemAdded(item_id="item:rope", name="Rope", fields={})])
+    incident = "inc:watch:trespass:1"
+    doc, _ = reduce(doc, [R.known(other, incident, "trespass", place_id=watch_post, day=L.today(_sim(doc))),
+                          *R.identify(_sim(doc), law_id=other, incident_id=incident, kind="trespass", how="caught")])
+    jailed, _ = cells.jail(_sim(doc), other, went_quietly=True)
+    doc, _ = reduce(doc, jailed)
+    assert {row[LB.HELD_BY] for row in L.state(_sim(doc))[LB.HELD]} == {TOWN, other}
+    out, _ = cells.released(_sim(doc))
+    doc, _ = reduce(doc, out)
+    chest = L.state(_sim(doc))[LB.HELD]
+    assert len(chest) == town_kept and {row[LB.HELD_BY] for row in chest} == {TOWN}  # the town's stay put
+    assert [row.get("item_id") for row in inventory_items(_sim(doc))] == ["item:rope"]  # the watch's came back
+
+
+def test_a_watch_bribe_is_offered_only_when_the_purse_holds_its_price() -> None:
+    from app.apps.rpg.rules.crime import dealings
+
+    from .test_crime_reach import ALDRIC, _arrested, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _wanted(_at_minute(SQUARE, present=(ALDRIC,)))
+    doc["simulation_state"]["world_model"]["watch"][0]["corrupt"] = True
+    doc = _arrested(doc)
+    assert "law:bribe" in dict(dealings.choices(_sim(doc)))
+    broke, _ = reduce(doc, [c.PurseChanged(delta_copper=-copper(doc), reason="test", counterparty="sink:test")])
+    assert "law:bribe" not in dict(dealings.choices(_sim(broke)))
+
+
+def test_a_wanted_person_who_died_on_the_way_frees_the_hero_to_take_in_another() -> None:
+    import copy
+
+    from app.apps.rpg.rules.crime import dealings, wanted as W
+
+    from .test_crime_bounties import OUTLAW, _beaten, _outlaw
+    from .test_crime_bounties import _at as _at_hour
+
+    doc = _beaten(_outlaw(_at_hour(SQUARE), alive_only=True))
+    doc, _ = reduce(doc, dealings.deal(_sim(doc), f"law:take_in:{OUTLAW}", turn_key="1").changes)
+    world = _sim(doc)["world_model"]
+    world["npcs"][OUTLAW]["dead"] = True  # killed on the road: alive only, so nothing to hand over or claim
+    second = "npc:outlaw2"
+    world["npcs"][second] = {**copy.deepcopy(world["npcs"][OUTLAW]), "id": second, "name": "Rusk", "dead": False}
+    doc, _ = reduce(doc, [c.PresenceChanged(location_id=SQUARE, present_npc_ids=(second,))])
+    doc["simulation_state"]["combat_state"] = {
+        "active": False, "ended_reason": "enemy_side_defeated", "encounter_id": "combat:t2",
+        "participants": {second: {"npc_id": second, "side": "enemy", "kind": "person", "hp": 0, "status": "yielded"}}}
+    assert W.takeable(_sim(doc)) == [second]
+    taken = dealings.deal(_sim(doc), f"law:take_in:{second}", turn_key="2")
+    doc, _ = reduce(doc, taken.changes)
+    assert W.escort(_sim(doc))["npc_id"] == second
+
+
+# -- review round 8 ---------------------------------------------------------------------------------------------------
+
+
+def test_paying_off_the_record_at_an_arrest_gives_back_the_evidence_chest() -> None:
+    from app.apps.rpg.rules.combat.fight import fight
+
+    from .test_crime_reach import ALDRIC
+
+    doc = _escaped()
+    doc["simulation_state"]["environment"]["absolute_minutes"] += 1440  # the next day, back in the square
+    doc, _ = reduce(doc, [c.LocationChanged(location_id=SQUARE, location_name="Square"),
+                          c.PresenceChanged(location_id=SQUARE, present_npc_ids=(ALDRIC,)),
+                          c.PurseChanged(delta_copper=100000, reason="test", counterparty="mint:test")])
+    stopped = reach.law_first(_sim(doc), turn_key="stop")
+    assert stopped is not None
+    doc, _ = reduce(doc, stopped[0])
+    turn = fight(_sim(doc), action="pay", turn_key="pay")
+    assert not turn.refused and _of(turn.changes, c.HeldReturned)
+    doc, _ = reduce(doc, turn.changes)
+    assert not L.open_offences(_sim(doc), TOWN) and not L.state(_sim(doc)).get(LB.HELD)
+
+
+def test_restitution_does_not_reach_into_another_laws_chest() -> None:
+    from app.apps.rpg.rules.crime import cells
+
+    from .test_crime_goods import ACT, _stolen
+    from .test_crime_reach import ALDRIC
+    from .test_crime_reach import _at as _at_minute
+
+    watch_post = "location:market-road:northern-watch"
+    other = "faction:faction:market-road:northern-watch"
+    doc = _stolen(_at_minute(SQUARE, present=(ALDRIC,)))  # a ring stolen under the town's law
+    doc, _ = reduce(doc, [c.LocationChanged(location_id=watch_post, location_name="Watch"),
+                          c.PresenceChanged(location_id=watch_post, present_npc_ids=())])
+    incident = "inc:watch:trespass:1"
+    doc, _ = reduce(doc, [R.known(other, incident, "trespass", place_id=watch_post, day=L.today(_sim(doc))),
+                          *R.identify(_sim(doc), law_id=other, incident_id=incident, kind="trespass", how="caught")])
+    jailed, _ = cells.jail(_sim(doc), other, went_quietly=True)  # the ring into the watch's chest
+    doc, _ = reduce(doc, jailed)
+    assert any(row.get("act_id") == ACT for row in L.state(_sim(doc))[LB.HELD])
+    assert R.stolen_held(_sim(doc), law_id=TOWN) == []  # the town can't take it from the watch's chest
+    assert R.settle_property(_sim(doc), law_id=TOWN) == []
+    doc, _ = reduce(doc, cells.released(_sim(doc))[0])
+    assert [held for _, held in R.stolen_held(_sim(doc), law_id=TOWN)] == [False]  # in the pack again: in reach
+
+
+def test_the_hunters_name_a_bribe_only_when_they_would_take_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.apps.rpg.rules.crime import hunters
+
+    from .test_crime_bounties import _hunted
+
+    doc = _hunted()
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=hunters.price(_sim(doc), TOWN), reason="test",
+                                         counterparty="mint:test")])
+    for greedy, named in ((0, True), (99, False)):  # every hunter greedy enough, then none
+        monkeypatch.setattr(hunters, "GREEDY", greedy)
+        _, lines, _ = hunters.met(_sim(doc), TOWN, turn_key="met")
+        said = " ".join(lines)
+        assert ("bribe them" in said) is named and "pay" not in said
+    monkeypatch.setattr(hunters, "GREEDY", 0)
+    broke, _ = reduce(doc, [c.PurseChanged(delta_copper=-copper(doc), reason="test", counterparty="sink:test")])
+    assert "bribe them" not in " ".join(hunters.met(_sim(broke), TOWN, turn_key="met")[1])

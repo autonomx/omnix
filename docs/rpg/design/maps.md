@@ -24,7 +24,14 @@ on 2026-12-05 (below). Everything else here is a proposal, built in the phases a
   village style and a cyberpunk style so far). Nothing is an image, so a map is drawn the moment it is opened.
   Light falls from the upper left. A room's walls show a lit top and a shaded face and cast a soft shadow, every
   piece of furniture stands on its own shadow, fires (and a city's neon strips) light the floor around them, and the
-  floor wears the same way every time (seeded by the map). What lies on furniture (cups, books, a stall's fruit) is
+  floor wears the same way every time (seeded by the map). The floor darkens along the walls and into the corners, a
+  tight darker shadow sits at each piece's foot, the floor gathers soft darker and paler patches, scuffs and (on tile
+  and stone) cracks, the walls' stones weather, and wooden tops show grain, knots and cup rings (2026-12-10).
+  How dark a room is depends on the place (owner, 2026-12-10): open ground none; the front room a building's door
+  opens into dim and warm; a back room dark, a room with a forge darker; a cave (ground closed in by rock) darkest.
+  The dark is lifted around every light (fires, candles, a city's strips, designed lights), and a dark room with no
+  light of its own gets a lamp or two on its walls, the picture's, never something to use. The client finds the
+  rooms from the grid (cut at the doorways, counted from the door); the engine's room names are not sent. What lies on furniture (cups, books, a stall's fruit) is
   the picture's detail, seeded by the piece; the furniture itself is only ever the engine's. On world and region
   maps, forest, hills, mountains and city cast a shadow, and the edges darken. No blur on those (they are large and
   panned); the room's few blurs are its own, per drawing.
@@ -516,8 +523,40 @@ trail; the land read; the turn's grid). On Aurelia, the halfway stops of its roa
 valley road) and forest; the guild's way to its village is no spot. The published-world golden is unchanged (no
 journey in its scenario stops on the road).
 
+## Painted maps (Q-300 to Q-303, owner 2026-12-11)
+
+The code draws every map, and keeps drawing it: where the land, roads, places, walls and pieces are, their names, the
+fog and the light. A world whose pictures are painted (looks.md, "Painted mode") may also have two kinds of painted
+picture under the drawing. Each is an image target of the world (`genesis/worlds/map_paint.py`), painted only when the
+owner asks in the World Forge's "Painted maps" (on the Images page), never during play: an image model takes more
+memory than play can spare (the owner's reason for keeping maps drawn, 2026-12-10).
+
+- **Surfaces** (Q-301). A fixed list of the kinds of ground the packs draw, by level: on the world and region maps
+  sea, shore, grassland, desert, forest, hills, mountain, tundra, town land, volcanic, swamp and lake; on a town's map
+  its ground and plazas; in a room or site its seven floors, its walls and the ground outside. One target each in the
+  world's art style (`surface:{style}:{name}`), painted 512 pixels square as a seamless texture. The drawing fills the
+  shape with it as an SVG pattern that repeats the picture four times, mirrored, so every edge meets its own
+  reflection and a texture that does not tile cleanly still shows no seam. The paint covers the drawn tone at 85%,
+  so the pack's colours hold a half-painted map together, and the drawing's edges, relief, shadows, wear and room
+  darkness all lie over it as before (`web/src/features/rpg/mapArt/mapPaint.tsx`).
+- **Backdrops** (Q-302). The world map and each region map, painted whole. The World Forge renders the map as play
+  draws it, its land alone (no roads, places, names or vignette: `mapArt/mapGuide.tsx`), uploads it as an image
+  reference, and the image model paints over it (Flux Klein, image to image), keeping every coast, forest, mountain
+  and river where the guide put them. Play lays the backdrop over the map's bounds in place of the drawn land and its
+  symbols, under the drawn roads, places and names. A backdrop is fitted to the terrain it was painted from: its key
+  carries an FNV-1a fingerprint of the map's terrain rows (`backdrop:{map_id}:{terrain_key}`), computed alike by the
+  engine and the web, so when the atlas changes the terrain the backdrop is out of date in the World Forge and play
+  finds none and draws the land again. Its size follows the map's shape, 1024 pixels on the longer side.
+- **Nothing else is painted** (Q-303): buildings, furniture, figures and markers stay drawn, so they keep their
+  places, their light and their reading at every zoom.
+
+Play reads both from `GET /api/rpg/sessions/{id}/images`, with the people, creatures and items. The world's own
+image list, its status count and what publication binds leave map paint out (`WORLD_OWN_TARGETS`); paint for a map
+the world no longer has, or in a style it no longer draws, is no longer offered.
+
 ## Out of scope
 
 - Moving the hero by clicking on the town or interior map outside a fight (the hero's square in a drawn room follows
   the talk; in a fight, moves are the grid's, on the same layout: "One layout", above).
-- Image backgrounds for these levels; the authored world-map image stays available where a world has one.
+- Painted buildings, furniture, figures or markers (Q-303). The authored world-map image stays available where a
+  world has one.

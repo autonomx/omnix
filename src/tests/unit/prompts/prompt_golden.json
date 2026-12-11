@@ -632,8 +632,8 @@
     "version": "24"
   },
   "rpg.worlds_creature_portrait.system": {
-    "sha256": "dfcbbd3fd7d7584588d99b4066359db4225783fa80904931a92caab9860c0ed7",
-    "version": "1"
+    "sha256": "c3775fd71819169693e895b785ffcaf3a5c857a424786c42f000c3efa3e42e48",
+    "version": "2"
   },
   "rpg.worlds_generation_first_pass_provider.authored_registry_system_prompt": {
     "sha256": "f5665ee7a037b9dfbe15cbe15b93f5d70842f50947d76f9d0e33cc4429a4cfce",

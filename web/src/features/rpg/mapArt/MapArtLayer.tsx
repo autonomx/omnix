@@ -8,6 +8,7 @@ import { InteriorArtLayer } from './interior/InteriorArtLayer';
 import { CYBER_INTERIOR, VILLAGE_INTERIOR } from './interior/interiorLooks';
 import { buildInteriorScene, isInteriorArtLevel } from './interiorScene';
 import { buildMapArtScene, isMapArtSupported } from './mapArtScene';
+import { useBackdrop } from './mapPaint';
 import { CYBER_TERRAIN } from './terrain/cyberTerrain';
 import { TerrainArtLayer } from './terrain/TerrainArtLayer';
 import { VILLAGE_TERRAIN } from './terrain/villageTerrain';
@@ -66,9 +67,11 @@ export const MapArtLayer = memo(function MapArtLayer({ definition, knownRouteIds
       ? { level: 'settlement', pack, scene: buildMapArtScene(definition, CYBER_STYLE) } as const
       : { level: 'settlement', pack, scene: buildMapArtScene(definition, VILLAGE_STYLE) } as const;
   }, [definition, pack]);
+  const backdrop = useBackdrop(definition.map_id, drawing.level === 'terrain' ? definition.terrain?.rows : undefined);
   if (drawing.level === 'terrain') {
     return (
       <TerrainArtLayer
+        backdrop={backdrop}
         knownRouteIds={knownRouteIds}
         look={pack === 'cyber' ? CYBER_TERRAIN : VILLAGE_TERRAIN}
         scene={drawing.scene}

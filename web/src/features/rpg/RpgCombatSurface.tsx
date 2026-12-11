@@ -1,8 +1,21 @@
-import type { RpgFightPreview } from './rpgCombatState';
+import { CreatureFigure } from './figures/CreatureFigure';
+import { PersonBadge } from './figures/PersonBadge';
+import { usePicture } from './figures/pictures';
+import type { RpgFighterFigure, RpgFightPreview } from './rpgCombatState';
 import './RpgCombatSurface.css';
 
 interface RpgCombatSurfaceProps {
   fight: RpgFightPreview | null;
+}
+
+/** A creature's card above its name; decoration, as its name says who it is. */
+function FighterCard({ figure }: { figure: Extract<RpgFighterFigure, { kind: 'creature' }> }) {
+  const picture = usePicture(`creature:${figure.seed}`);
+  return (
+    <span aria-hidden="true" className="rpg-combatant-figure">
+      {picture ? <img alt="" loading="lazy" src={picture} /> : <CreatureFigure label="" look={figure.look} seed={figure.seed} />}
+    </span>
+  );
 }
 
 /** The fight on: whose turn it is and how everyone stands. Its moves are the composer's suggestions. */
@@ -24,8 +37,9 @@ export function RpgCombatSurface({ fight }: RpgCombatSurfaceProps) {
             className={`rpg-combatant-card rpg-combatant-${fighter.side === 'enemy' ? 'enemy' : 'ally'}${fighter.down ? ' is-down' : ''}`}
             key={fighter.id}
           >
+            {fighter.figure?.kind === 'creature' ? <FighterCard figure={fighter.figure} /> : null}
             <div>
-              <strong>{fighter.name}</strong>
+              <strong>{fighter.figure?.kind === 'person' ? <PersonBadge look={fighter.figure.look} seed={fighter.figure.seed} /> : null}{fighter.name}</strong>
               <small>{fighter.side === 'enemy' ? 'Foe' : 'Your side'}</small>
             </div>
             <span

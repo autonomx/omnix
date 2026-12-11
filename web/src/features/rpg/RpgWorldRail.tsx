@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgLocalMap } from './rpgLocalMap';
+import { PersonBadge } from './figures/PersonBadge';
 import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
@@ -217,8 +218,9 @@ export function RpgWorldRail({
         <p className="eyebrow">Here</p>
         {here.people.length ? (
           <div role="group" className="rpg-here-list" aria-label="People here">
-            {(here.talkTo?.length ? here.talkTo : here.people.map((name) => ({ id: '', name }))).map(({ id, name }) => (
+            {(here.talkTo?.length ? here.talkTo : here.people.map((name): RpgPersonHerePreview => ({ id: '', name }))).map(({ id, look, name }) => (
               <button key={id || name} onClick={() => (id && onPickPerson ? onPickPerson(id) : onSelectCommand(`I talk to ${name}.`))} title={`Say your next line to ${name}`} type="button">
+                {look ? <PersonBadge look={look} seed={id} /> : null}
                 {name}
               </button>
             ))}

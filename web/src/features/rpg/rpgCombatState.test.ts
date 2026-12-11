@@ -28,6 +28,20 @@ describe('the fight on the play screen', () => {
     expect(fight?.fighters[0]).toMatchObject({ current: true, percent: 40, conditions: ['hindered'] });
   });
 
+  it("carries each fighter's look: a creature's seeded by its definition, as in the bestiary, a person's by their id", () => {
+    const participants = {
+      player: { ...FIGHT.participants.player, look: { style: 'village', outfit: 'hunter' } },
+      'npc:liora-fen': { ...FIGHT.participants['npc:liora-fen'], look: { plan: 'quadruped' } },
+      'enemy:creature-echo-wolf:1': { ...FIGHT.participants['enemy:creature-echo-wolf:1'], definition_id: 'creature:echo-wolf',
+        look: { style: 'village', plan: 'quadruped', build: 'lean' } },
+    };
+    const [wolf, hero, liora] = buildRpgFight(session({ ...FIGHT, participants }), 'Wren')?.fighters ?? [];
+
+    expect(wolf.figure).toMatchObject({ kind: 'creature', seed: 'creature:echo-wolf', look: { plan: 'quadruped', build: 'lean' } });
+    expect(hero.figure).toMatchObject({ kind: 'person', seed: 'player', look: { outfit: 'hunter' } });
+    expect(liora.figure).toBeUndefined(); // a person's slot given no person's look draws nothing
+  });
+
   it('shows one who surrendered, or a member who left the party mid-fight, as out of it', () => {
     const participants = {
       ...FIGHT.participants,

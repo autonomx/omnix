@@ -1,5 +1,6 @@
 // What the play screen's components build on loads before them; RpgWorkspace.css (below) after their own styles.
 import { RpgLoreLinksProvider } from './rpgLoreLinks';
+import { RpgPicturesProvider } from './figures/pictures';
 import './RpgWorkspaceBase.css';
 import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useRef, useState } from 'react';
@@ -478,7 +479,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   };
 
   return (
-    <RpgLoreLinksProvider sessionId={selectedLiveSessionId ?? ''}>
+    <RpgLoreLinksProvider sessionId={selectedLiveSessionId ?? ''}><RpgPicturesProvider sessionId={selectedLiveSessionId ?? ''}>
     <WorkspacePanel labelledBy="module-title" className="rpg-workstation">
       <h2 id="module-title" className="workspace-module-heading">{module.label}</h2>
       <header className="rpg-unified-header" aria-label="Campaign menu header">
@@ -630,6 +631,6 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
         />
       </RpgPlayPanels>
     </WorkspacePanel>
-    </RpgLoreLinksProvider>
+    </RpgPicturesProvider></RpgLoreLinksProvider>
   );
 }

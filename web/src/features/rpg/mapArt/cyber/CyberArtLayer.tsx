@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { RpgMapBounds } from '../../api/rpgMapClient';
 import { nearestOnPolyline, pointAlong, polylineLength, ribbonEdges, smoothPath, type ArtPoint } from '../mapArtGeometry';
 import { createMapArtRng } from '../mapArtRandom';
+import { PAINT_OPACITY, SETTLEMENT_TILE, useMapPaint } from '../mapPaint';
 import type { MapArtBridge, MapArtLot, MapArtScene, MapArtWater } from '../mapArtScene';
 import { Neon } from './cyberBuildings';
 import { CYBER_NEON, CYBER_PALETTE as P } from './cyberPalette';
@@ -16,16 +17,20 @@ type CyberScene = MapArtScene<CyberBuildingArt>;
 const neon = (index: number) => CYBER_NEON[index % CYBER_NEON.length]!;
 
 export function CyberArtLayer({ scene, seed }: { scene: CyberScene; seed: number }) {
+  const paint = useMapPaint('cyber', 'settlement', SETTLEMENT_TILE);
+  const plazaPaint = paint.fill('plaza');
   return (
     <g aria-hidden="true" className="rpg-cyber-art" data-map-art-pack="cyber" data-map-layer="map-art" pointerEvents="none">
       <CyberDefs />
-      <Ground scene={scene} />
+      {paint.defs ? <defs>{paint.defs}</defs> : null}
+      <Ground painted={paint.fill('ground')} scene={scene} />
       {scene.lots.map((lot, index) => <Lot key={index} lot={lot} />)}
       <Streets scene={scene} />
       {scene.plazas.map((plaza, index) => (
         <g key={index}>
           <circle cx={plaza.x} cy={plaza.y} fill={P.sidewalk.dark} r={plaza.radius} stroke={P.sidewalk.line} strokeWidth={24} />
           <circle cx={plaza.x} cy={plaza.y} fill="url(#rpg-cyber-tiles)" r={plaza.radius - 12} />
+          {plazaPaint ? <circle cx={plaza.x} cy={plaza.y} data-map-paint="surface" fill={plazaPaint} opacity={PAINT_OPACITY} r={plaza.radius - 12} /> : null}
           <circle cx={plaza.x} cy={plaza.y} fill="none" opacity={0.25} r={plaza.radius - 40} stroke={neon(5)} strokeWidth={40} />
           <circle cx={plaza.x} cy={plaza.y} fill="none" r={plaza.radius - 40} stroke={neon(5)} strokeWidth={8} />
         </g>
@@ -69,12 +74,13 @@ function CyberDefs() {
   );
 }
 
-function Ground({ scene }: { scene: CyberScene }) {
+function Ground({ painted, scene }: { painted: string | undefined; scene: CyberScene }) {
   const { x, y, width, height } = scene.bounds;
   return (
     <g>
       <rect fill={P.ground.base} height={height} width={width} x={x} y={y} />
       <rect fill="url(#rpg-cyber-slabs)" height={height} width={width} x={x} y={y} />
+      {painted ? <rect data-map-paint="surface" fill={painted} height={height} opacity={PAINT_OPACITY} width={width} x={x} y={y} /> : null}
       {scene.patches.map((patch, index) => (
         <ellipse cx={patch.x} cy={patch.y} fill={`url(#rpg-cyber-${patch.light ? 'sheen' : 'stain'})`} key={index} rx={patch.rx} ry={patch.ry} />
       ))}

@@ -155,7 +155,12 @@ def stolen_held(simulation: Mapping[str, Any], *, law_id: str = "") -> list[tupl
     for row, held in [*((row, False) for row in _pack(simulation)),
                       *((_d(row), True) for row in _l(L.state(simulation).get(LB.HELD)))]:
         act_id = _s(row.get("act_id"))
-        if act_id and act_id in acts and (not law_id or _s(_d(acts[act_id]).get("law_id")) == law_id):
+        if not act_id or act_id not in acts:
+            continue
+        act_law = _s(_d(acts[act_id]).get("law_id"))
+        if held and _s(row.get(LB.HELD_BY)) not in {"", act_law}:  # in another law's chest: out of this law's reach
+            continue
+        if not law_id or act_law == law_id:
             out.append((row, held))
     return out
 

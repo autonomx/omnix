@@ -54,6 +54,18 @@ describe('RpgPlayerRail', () => {
     expect(onSelectCommand).toHaveBeenCalledWith('I rest');
   });
 
+  it('draws a member by their look beside their name, and only the name without one', () => {
+    const look = { style: 'village', skin: 'tan', hair: 'short', hairColour: 'brown', beard: 'full', build: 'broad', age: 'adult',
+      outfit: 'guard', colour: 'red', trim: 'gold', headwear: 'helm', accessory: 'none' } as const;
+    const members = [
+      { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, look, npcId: 'npc:dov' },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100 },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} partyMembers={members} />);
+    expect(screen.getByText('Dov Hale').querySelector('.rpg-person-badge svg')).not.toBeNull();
+    expect(screen.getByText('Ines Okoro').querySelector('svg')).toBeNull();
+  });
+
   it('shows a hireling with their wage and a companion without one (party.md, 1)', () => {
     const members = [
       { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day' },

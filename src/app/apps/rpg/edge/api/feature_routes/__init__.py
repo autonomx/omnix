@@ -10,6 +10,7 @@ from .rpg_debug_routes import (
     register_rpg_debug_routes,
 )
 from .rpg_bestiary_routes import register_rpg_bestiary_routes
+from .rpg_picture_routes import register_rpg_picture_routes
 from .rpg_director_routes import register_rpg_director_routes
 from .rpg_game_master_routes import register_rpg_game_master_routes
 from .rpg_geometry_patch_routes import register_rpg_geometry_patch_routes
@@ -54,6 +55,7 @@ def create_rpg_routes_router(context: FeatureContext) -> APIRouter:
         register_rpg_map_routes,
         register_rpg_progression_tree_routes,
         register_rpg_bestiary_routes,
+        register_rpg_picture_routes,
         register_rpg_world_bundle_routes,
         register_rpg_world_sharing_routes,
         register_rpg_world_routes,

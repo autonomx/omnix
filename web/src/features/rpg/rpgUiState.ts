@@ -8,6 +8,8 @@ import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import { coins } from './rpgCoins';
+import { personLookOf } from './figures/PersonFigure';
+import { itemLookOf } from './figures/ItemIcon';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -455,8 +457,9 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const remembers = buildMemories(recordValue(row)?.remembers);
     const asks = buildAsks(recordValue(row)?.asks);
     const like = buildLike(recordValue(row)?.like);
+    const look = personLookOf(recordValue(row)?.look);
     return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
-      ...(like ? { like } : {}) }] : [];
+      ...(like ? { like } : {}), ...(look ? { look } : {}) }] : [];
   });
   const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
   const talkingWith = talkTo.some((person) => person.id === focus) ? focus : '';
@@ -469,6 +472,11 @@ function needWords(value: unknown): string | undefined {
   if (!words.length) return undefined;
   const said = words.join(', ');
   return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+function partyLook(record: Record<string, unknown>): { look?: RpgPartyMemberPreview['look'] } {
+  const look = personLookOf(record.look);
+  return look ? { look } : {};
 }
 
 function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPreview[] {
@@ -484,7 +492,7 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const hp = readMetric([record, recordValue(record.stats), recordValue(record.resources)], ['hp', 'health'], ['max_hp', 'max_health', 'health_max']);
     const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
     const bond = firstString(record.bond);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}) };
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}), ...partyLook(record) };
   });
 }
 
@@ -563,6 +571,7 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
     const label = firstString(record.name, record.label, record.id) ?? `Item ${index + 1}`;
     const count = firstNumber(record.count, record.quantity, record.qty, record.amount);
     const card = itemCard(record.card);
+    const look = itemLookOf(record.look);
     return {
       icon: iconForInventory(label),
       itemId: firstString(record.item_id, record.id),
@@ -574,6 +583,7 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
       worn: typeof record.worn === 'boolean' ? record.worn : undefined,
       size: itemSize(record),
       ...(card ? { card } : {}),
+      ...(look ? { look } : {}),
     };
   });
 }

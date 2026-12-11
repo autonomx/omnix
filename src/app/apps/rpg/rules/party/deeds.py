@@ -164,16 +164,23 @@ def _crime_deed(simulation: Mapping[str, Any], change: StateChange, add: Any) ->
 
             if class_of_person(simulation, change.victim_id) == "poor":
                 add("theft_poor", change.victim_id)
-    elif isinstance(change, Jailed) and change.went_quietly:
+    elif isinstance(change, Jailed) and change.went_quietly and change.tried_day < 0:  # a failed escape re-jails
         add("went_quietly")
     elif isinstance(change, Released) and change.served:
         add("served")
     elif (isinstance(change, HushSettled) and change.paid) or isinstance(change, (BribeTaken, HuntersBribed)):
         add("bribe")
-    elif isinstance(change, ItemsReturned) and change.by == "hero":
+    elif isinstance(change, ItemsReturned) and change.by == "hero" and _act_seen(simulation, change.act_id):
         add("returned", change.owner_id)
     elif isinstance(change, PersonDelivered) and change.alive:
         add("delivered", change.npc_id)
+
+
+def _act_seen(simulation: Mapping[str, Any], act_id: str) -> bool:
+    """Whether members were with the hero at the act: only then is undoing it the party's deed too."""
+    from app.apps.rpg.foundation.state import law_book as _law_book
+
+    return bool(_l(_law_book.act(_d(_sections.law_of(simulation)), act_id).get("companions")))
 
 
 def witnesses(changes: Sequence[StateChange]) -> set[tuple[str, str]]:

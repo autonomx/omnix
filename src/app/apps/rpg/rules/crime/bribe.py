@@ -60,6 +60,11 @@ def offence_to_drop(simulation: Mapping[str, Any], law_id: str) -> dict[str, Any
     return rows[-1] if rows else {}
 
 
+def price(offence: Mapping[str, Any]) -> int:
+    """What a bribe to drop ``offence`` costs: half what is outstanding on it."""
+    return max(1, LB.fine_outstanding(offence) // 2)
+
+
 def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, turn_key: str) -> Bribe:
     """The hero's bribe at an arrest by ``guard_ids``."""
     from app.apps.rpg.rules import routines
@@ -73,9 +78,9 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
     row = offence_to_drop(simulation, law_id)
     if not row:
         return Bribe(lines=["There is nothing they could let go for coin."], refused=True)
-    price = max(1, LB.fine_outstanding(row) // 2)
-    if purse(simulation) < price:
-        return Bribe(lines=[f"A bribe would take {coins(price, simulation)}, more than you carry."], refused=True)
+    cost = price(row)
+    if purse(simulation) < cost:
+        return Bribe(lines=[f"A bribe would take {coins(cost, simulation)}, more than you carry."], refused=True)
     world = L.world_of(simulation)
     name = _s(_d(_d(world.get("npcs")).get(guard)).get("name")) or guard
     corrupt = L.corrupt(world, law_id)
@@ -86,9 +91,9 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
     if roll >= AGAINST:
         account = (market_trade.household_of_person(simulation, guard, "sink:bribes")
                    if market_trade.active(simulation) else "sink:bribes")
-        return Bribe([PurseChanged(delta_copper=-price, reason="bribe", counterparty=account),
-                      BribeTaken(law_id=law_id, incident_id=incident_id, npc_id=guard, coins=price)],
-                     [f"{name} pockets {coins(price, simulation)} and forgets one of the charges."], taken=True,
+        return Bribe([PurseChanged(delta_copper=-cost, reason="bribe", counterparty=account),
+                      BribeTaken(law_id=law_id, incident_id=incident_id, npc_id=guard, coins=cost)],
+                     [f"{name} pockets {coins(cost, simulation)} and forgets one of the charges."], taken=True,
                      incident_id=incident_id)
     act = ActCommitted(act_id=f"act:{turn_key}:bribery", law_id=law_id, kind="bribery",
                        place_id=routines.hero_location(simulation), victim_id=guard,
@@ -98,4 +103,4 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
                   RegardChanged(npc_id=guard, name=name, delta=REFUSED_REGARD, reason="crime:bribe_refused")],
                  [f"{name} refuses the coin, and adds bribery to the charges."], incident_id=R.incident_of(act.act_id))
 
-__all__ = ["AGAINST", "Bribe", "GREEDY", "bribe", "guard_to_bribe", "offence_to_drop"]
+__all__ = ["AGAINST", "Bribe", "GREEDY", "bribe", "guard_to_bribe", "offence_to_drop", "price"]
