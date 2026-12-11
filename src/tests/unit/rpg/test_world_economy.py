@@ -360,3 +360,4 @@ def test_the_economy_simulation_keeps_every_band_on_the_fixtures_and_scenarios()
     assert reports["no production, little stock"]["shortage_days"] > 0  # each scenario shows its situation
     assert reports["makers without inputs"]["shortage_days"] > 0
     assert reports["fixture aurelia"]["ms_per_day"] < 20  # section 21's budget for a world of Aurelia's size
+    assert reports["crime"]["paid"] > 0  # the law's coin, through arrests paid (crime-and-law.md, section 0c)

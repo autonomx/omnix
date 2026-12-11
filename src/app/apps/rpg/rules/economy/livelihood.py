@@ -198,13 +198,24 @@ def bounty_payer(simulation: Mapping[str, Any], giver: str, amount: int) -> tupl
     levies no tax and so is never broke, the world's. ("", True) where the campaign keeps no
     economy or the giver is in no settlement: the reward is the world's, as before."""
     from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.survival import land_of
 
     if not market_trade.active(simulation):
         return "", True
     world = _d(_sections.world_model_of(simulation))
     location = _s(_d(_d(world.get("npcs")).get(giver)).get("location_id")) or _s(
         _d(_sections.player_state_of(simulation)).get("location_id"))
+    return payer_for_place(simulation, location, amount)
+
+
+def payer_for_place(simulation: Mapping[str, Any], location: str, amount: int) -> tuple[str, bool]:
+    """``bounty_payer``'s rule for a place rather than a giver (crime-and-law.md, 0c): who pays or keeps ``amount``
+    for something at ``location``, and whether it holds it."""
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.survival import land_of
+
+    if not market_trade.active(simulation):
+        return "", True
+    world = _d(_sections.world_model_of(simulation))
     settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
     treasury = _book.treasury_of(settlement) if settlement else ""
     book = market_trade.book_of(simulation)
@@ -230,5 +241,5 @@ def bounty_payer(simulation: Mapping[str, Any], giver: str, amount: int) -> tupl
     return treasury, False
 
 
-__all__ = ["GATHERED_GROUP", "GATHER_SITES", "Outcome", "WORKPLACES", "bounty_payer", "gather", "hourly_k",
+__all__ = ["GATHERED_GROUP", "GATHER_SITES", "Outcome", "WORKPLACES", "bounty_payer", "gather", "hourly_k", "payer_for_place",
            "openings", "work", "worked_today"]

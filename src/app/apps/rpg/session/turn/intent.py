@@ -34,7 +34,7 @@ CLOSE = 0.15  # two readings within this of each other: ask which was meant
 # Each family the pipeline runs, what it means, and the kinds of thing it is aimed at ("" when at nothing).
 FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "look": ("look around, or at something", frozenset({"", "person", "creature", "item", "place"})),
-    "move": ("go to a place", frozenset({"place"})),
+    "move": ("go to a place (check sneak: go in unseen, where the hero may not be)", frozenset({"place"})),
     "talk": ("speak to someone, or ask them something", frozenset({"", "person"})),
     "buy": ("buy something on offer", frozenset({"", "offer", "item"})),
     "sell": ("sell something carried", frozenset({"item"})),
@@ -82,15 +82,24 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                 "one of that side) or someone in trouble, stand aside, try what the situation asks, or go on your way; "
                 "or go around what a companion scouting ahead spotted",
                 frozenset({"", "person"})),
-    "check": ("try something risky: persuade, intimidate, deceive, haggle, sneak, climb, pick a lock, recall "
-              "lore, search, notice", frozenset({"", "person", "creature", "item", "place"})),
-    "pay": ("pay what someone here asks of the hero, aimed at that ask", frozenset({"ask"})),
+    "check": ("try something risky: persuade, intimidate, deceive, haggle, sneak, climb, pick a lock (a place's door "
+              "or a strongbox), recall lore, search, notice", frozenset({"", "person", "creature", "item", "place",
+                                                                      "strongbox"})),
+    "pay": ("pay what someone here asks of the hero, aimed at that ask (a witness's price for keeping quiet is one)",
+            frozenset({"ask"})),
+    "steal": ("steal: pick a person's pocket (aimed at them), take something on offer here without paying (aimed at "
+              "the offer or the thing), take what lies here that is someone else's (aimed at it), or rob a strongbox "
+              "(aimed at it)", frozenset({"person", "offer", "item", "strongbox"})),
+    "law": ("deal with the law, aimed at one of its choices listed in SCENE: pay the fines, turn yourself in, go "
+            "quietly or bribe a guard at an arrest; surrender to or bribe bounty hunters; in the cells, wait out the "
+            "day, serve the rest, pick the lock or slip past the turnkey; read the wanted board, take in a wanted "
+            "person who yielded, hand them over, or claim a reward", frozenset({"law"})),
 }
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "19",
+    "rpg.turn_intent.readings", "23",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -275,6 +284,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *,
             if check not in CHECK_KINDS:
                 continue
             reason = f"check:{check}"
+        elif family == "move" and _s(row.get("check")) == "sneak":  # going in unseen (crime-and-law.md, 6)
+            reason = "check:sneak"
         second = _s(row.get("second_target_id"))
         allowed = {"person", "creature"} if family in {"ability", "order"} else {"person"}
         if second and (kinds.get(second) not in allowed or second not in here):

@@ -190,11 +190,18 @@ def material_state(session: dict[str, Any]) -> dict[str, Any]:
         "npc_health": {str(row.get("id")): int(row.get("health") or 100) for row in sim.get("actor_states") or ()
                        if isinstance(row, dict)},
         "fatigue": int((sim.get("survival") or {}).get("fatigue") or 0),
+        # the law's record of what the hero did (crime-and-law.md): a theft is an act, whatever it gains
+        "acts": {str(key): str((row or {}).get("kind") or "") for key, row in
+                 ((sim.get("law") or {}).get("acts") or {}).items()},
     }
 
 
 def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
+    stolen = [key for key, kind in after.get("acts", {}).items()
+              if key not in before.get("acts", {}) and kind in {"theft", "pickpocket"}]
+    if stolen:
+        found.append({"kind": "stolen", "ids": stolen})
     if after["location"] != before["location"]:
         found.append({"kind": "location", "to": after["location"]})
     if after["combat"] and not before["combat"]:
@@ -239,6 +246,8 @@ def observed_reading(found: list[dict[str, Any]], static: dict[str, Any], sessio
     if not kinds:
         return None
     service = ((session.get("runtime_state") or {}).get("last_turn_contract") or {}).get("service_result") or {}
+    if "stolen" in kinds:  # a theft, whatever it gained or started (an arrest is the watch's, not the hero's)
+        return {"family": "steal", "target_ref": static.get("target_ref")}
     if "location" in kinds:
         # A journey to a place further off arrives on its way there (time.md): the place meant is the one set out for.
         meant = static.get("target_ref") if static.get("family") == "move" else None

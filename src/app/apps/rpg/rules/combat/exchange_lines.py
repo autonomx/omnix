@@ -107,6 +107,11 @@ def describe_combat_exchange(combat_result: dict[str, Any], world_model: Any = N
             # Only passing by (enemies.md, 3): nothing bars the way; the hero may let it go or start a fight.
             lines.append(f"{named} {'crosses' if len(foes) == 1 else 'cross'} your path: let "
                          f"{'it' if len(foes) == 1 else 'them'} pass, or fight.")
+        elif safe_str(combat_state.get("law")) and not combat_state.get("hunters"):  # an arrest (crime-and-law.md, 9)
+            offered = [*(["pay"] if combat_state.get("payable") else []), "go quietly",
+                       *(["talk it down"] if combat_state.get("talkable") and not combat_state.get("warned") else []),
+                       "break away"]
+            lines.append(f"{named} {'bars' if len(foes) == 1 else 'bar'} your way: {', '.join(offered)}, or fight.")
         else:
             lines.append(f"{named} {'bars' if len(foes) == 1 else 'bar'} "
                          "your way: fight, break away, slip past, or talk it down.")

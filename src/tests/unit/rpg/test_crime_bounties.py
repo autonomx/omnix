@@ -1,0 +1,355 @@
+"""Crime and law, phase 4 (docs/rpg/design/crime-and-law.md, sections 11 and 14): bounties on the hero, their reserve
+and how they close, hunters on the road, pardons, and wanted people the hero takes in."""
+from __future__ import annotations
+
+import gzip
+import json
+from pathlib import Path
+
+from app.apps.rpg.foundation.state import changes as c
+from app.apps.rpg.foundation.state import coin_book as book
+from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.crime import bounties as B, cells, dealings, hunters as H, law as L, record as R, wanted as W
+from app.apps.rpg.rules.crime.consequences import crime_consequences
+from app.apps.rpg.rules.crime.tick import law_tick
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.trade import purse
+from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "starter.json.gz"
+SQUARE = "location:market-road:market-square"
+ROAD = "location:market-road:brushland"
+FAR = "location:market-road:the-glimmerdeep"
+TOWN = "faction:faction:market-road:town-council"
+OUTLAW = "npc:outlaw"
+
+
+def _at(place: str = SQUARE, hour: float = 10) -> dict:
+    doc = upcast_campaign_document(json.loads(gzip.decompress(FIXTURE.read_bytes())))
+    doc, _ = reduce(doc, [c.LocationChanged(location_id=place, location_name="Here"),
+                          c.PresenceChanged(location_id=place, present_npc_ids=())])
+    doc["simulation_state"]["environment"]["absolute_minutes"] = int(hour * 60)
+    return doc
+
+
+def _sim(doc: dict) -> dict:
+    return doc["simulation_state"]
+
+
+def _of(changes, kind):
+    return [change for change in changes if isinstance(change, kind)]
+
+
+def _offence(doc: dict, kind: str, n: int, *, value: int = 0, place: str = SQUARE, day: int = 0) -> dict:
+    incident = f"inc:test:{kind}:{n}"
+    sim = _sim(doc)
+    known = R.known(TOWN, incident, kind, place_id=place, value=value, day=day)
+    doc, _ = reduce(doc, [known])
+    doc, _ = reduce(doc, R.identify(_sim(doc), law_id=TOWN, incident_id=incident, kind=kind, how="caught",
+                                    value=value))
+    del sim
+    return doc
+
+
+def _apply(doc: dict, changes) -> dict:
+    doc, _ = reduce(doc, list(changes))
+    return doc
+
+
+def _meal(doc: dict) -> int:
+    return L.meal(_sim(doc))
+
+
+def _balanced(doc: dict) -> bool:
+    sim = _sim(doc)
+    return not market_trade.active(sim) or book.balanced(market_trade.book_of(sim), purse(sim))
+
+
+def _key(attempt, wanted) -> tuple[str, object]:
+    for n in range(1, 400):
+        got = attempt(str(n))
+        if wanted(got):
+            return str(n), got
+    raise AssertionError("no such roll in 400 keys")
+
+
+def test_a_killing_posts_a_bounty_of_a_hundred_meals_reserved_from_the_treasury() -> None:
+    doc = _offence(_at(), "killing", 1)
+    changes, lines = B.postings(_sim(doc))
+    posted = _of(changes, c.BountyPosted)
+    assert len(posted) == 1 and posted[0].amount == B.KILLING_MEALS * _meal(doc)
+    assert posted[0].bounty_id == f"bounty:{TOWN}:0:1" and "price" in lines[0]
+    doc = _apply(doc, changes)
+    record = B.open_record(_sim(doc), TOWN)
+    assert record["amount"] == posted[0].amount and L.legal_status(_sim(doc), TOWN).bounty == "active"
+    assert L.cases(_sim(doc), TOWN)["inc:test:killing:1"]["bounty"] == posted[0].bounty_id
+    assert _balanced(doc)
+    reserve = book.cash_of(market_trade.book_of(_sim(doc)), posted[0].bounty_id)
+    assert not market_trade.active(_sim(doc)) or reserve == posted[0].amount
+    assert B.postings(_sim(doc)) == ([], [])  # one open record; its offences are covered
+
+
+def test_small_offences_wait_until_forty_meals_are_outstanding_then_post_twice_the_fine() -> None:
+    doc = _offence(_at(), "trespass", 1)
+    assert B.postings(_sim(doc)) == ([], [])
+    doc = _offence(doc, "theft", 2, value=30 * _meal(doc))  # 5 meals and twice the value: past 40
+    changes, _ = B.postings(_sim(doc))
+    posted = _of(changes, c.BountyPosted)[0]
+    due = L.fine_due(L.open_offences(_sim(doc), TOWN))
+    assert posted.amount == 2 * due and sorted(posted.incident_ids) == ["inc:test:theft:2", "inc:test:trespass:1"]
+
+
+def test_a_second_offence_open_a_week_and_a_second_smuggling_post_too() -> None:
+    doc = _offence(_offence(_at(), "trespass", 1), "trespass", 2)
+    assert B.postings(_sim(doc)) == ([], [])
+    doc["simulation_state"]["environment"]["absolute_minutes"] += 7 * L.MINUTES_PER_DAY
+    posted = _of(B.postings(_sim(doc))[0], c.BountyPosted)[0]
+    assert posted.amount == B.MIN_MEALS * _meal(doc)  # at least 20 meals
+    smuggled = _offence(_offence(_at(), "smuggling", 1, value=50 * _meal(doc)), "smuggling", 2,
+                        value=10 * _meal(doc))
+    posted = _of(B.postings(_sim(smuggled))[0], c.BountyPosted)[0]
+    assert posted.amount == 60 * _meal(doc)  # the goods' worth
+
+
+def test_a_later_killing_raises_the_bounty_once_and_a_clear_warrant_withdraws_it() -> None:
+    doc = _offence(_at(), "theft", 1, value=20 * _meal(_at()))  # 45 meals owed: a bounty of 90
+    doc = _apply(doc, B.postings(_sim(doc))[0])
+    first = B.open_record(_sim(doc), TOWN)
+    assert first["amount"] == 90 * _meal(doc)
+    doc = _offence(doc, "killing", 2)
+    changes, lines = B.postings(_sim(doc))
+    withdrawn, posted = _of(changes, c.BountyWithdrawn), _of(changes, c.BountyPosted)
+    assert withdrawn[0].how == "raised" and withdrawn[0].bounty_id == first["bounty_id"] and "raised" in lines[0]
+    assert posted[0].amount == B.KILLING_MEALS * _meal(doc) and posted[0].bounty_id.endswith(":2")
+    doc = _apply(doc, changes)
+    doc = _offence(doc, "killing", 3)
+    assert B.postings(_sim(doc)) == ([], [])  # raised once: already a killing's
+    open_ids = [row["incident_id"] for row in L.open_offences(_sim(doc), TOWN)]
+    doc = _apply(doc, [c.OffenceSettled(law_id=TOWN, incident_ids=open_ids, how="pardoned")])
+    changes, _ = B.postings(_sim(doc))
+    assert [(w.how, w.bounty_id) for w in _of(changes, c.BountyWithdrawn)] == [("cleared", posted[0].bounty_id)]
+    doc = _apply(doc, changes)
+    assert not B.open_record(_sim(doc), TOWN) and _balanced(doc)
+    assert not book.part_of(market_trade.book_of(_sim(doc)), posted[0].bounty_id)  # the emptied reserve removed
+
+
+def test_the_tick_posts_and_customs_only_laws_and_the_cells_post_none() -> None:
+    doc = _offence(_at(), "killing", 1)
+    minute = L.now(_sim(doc))
+    changes, told = law_tick(_sim(doc), before=minute, after=minute + 10)
+    assert _of(changes, c.BountyPosted) and any("price" in line for line in told)
+    jailed = _apply(doc, cells.jail(_sim(doc), TOWN, went_quietly=True)[0])
+    assert cells.held(_sim(jailed)) and B.postings(_sim(jailed)) == ([], [])
+
+
+def test_the_first_detention_closes_the_record_paid_to_hunters_or_withdrawn() -> None:
+    doc = _offence(_at(), "killing", 1)
+    doc = _apply(doc, B.postings(_sim(doc))[0])
+    bounty = B.open_record(_sim(doc), TOWN)["bounty_id"]
+    taken, lines = cells.jail(_sim(doc), TOWN, went_quietly=True, hunters=True)
+    assert [p.bounty_id for p in _of(taken, c.BountyPaid)] == [bounty] and "hunters hand you over" in lines[-1]
+    paid = _apply(doc, taken)
+    assert L.bounty_record(_sim(paid), TOWN)["status"] == "paid" and _balanced(paid)
+    assert B.postings(_sim(paid)) == ([], [])  # the killing stays open, covered: no second reward
+    walked, _ = cells.jail(_sim(doc), TOWN, went_quietly=True)
+    assert [(w.how, w.bounty_id) for w in _of(walked, c.BountyWithdrawn)] == [("detained", bounty)]
+    assert _balanced(_apply(doc, walked))
+
+
+def test_an_escape_renews_the_pursuit_at_once() -> None:
+    doc = _offence(_at(), "killing", 1)
+    doc = _apply(doc, B.postings(_sim(doc))[0])
+    doc = _apply(doc, cells.jail(_sim(doc), TOWN, went_quietly=True, hunters=True)[0])
+    key, out = _key(lambda k: cells.escape(_sim(doc), "pick_lock", turn_key=k),
+                    lambda got: any(isinstance(ch, c.Released) and not ch.served for ch in got.changes)
+                    and not any(isinstance(ch, c.Jailed) for ch in got.changes))
+    posted = _of(out.changes, c.BountyPosted)
+    assert len(posted) == 1 and posted[0].amount == B.KILLING_MEALS * _meal(doc)
+    escape = f"inc:act:{key}:escape"
+    assert escape in posted[0].incident_ids and "inc:test:killing:1" in posted[0].incident_ids
+    escaped = _apply(doc, out.changes)
+    assert B.open_record(_sim(escaped), TOWN)["bounty_id"] == posted[0].bounty_id
+
+
+def _hunted(place: str = ROAD) -> dict:
+    doc = _offence(_at(), "killing", 1)
+    doc = _apply(doc, B.postings(_sim(doc))[0])
+    return _apply(doc, [c.LocationChanged(location_id=place, location_name="Here"),
+                        c.PresenceChanged(location_id=place, present_npc_ids=())])
+
+
+def test_hunters_ride_the_laws_roads_and_bring_the_hero_in() -> None:
+    doc = _hunted()
+    assert H.reach(L.world_of(_sim(doc)), TOWN) == {"region:market-road:town", "region:market-road:trade-road"}
+    assert H.chance(_sim(doc), B.KILLING_MEALS * _meal(doc)) == 25
+    key, law_id = _key(lambda k: H.due(_sim(doc), turn_key=k), bool)
+    assert law_id == TOWN
+    assert H.due(_sim(_hunted(FAR)), turn_key=key) == ""  # beyond the law's roads
+    changes, lines, _ = H.met(_sim(doc), TOWN, turn_key=key)
+    opened = _of(changes, c.EncounterOpened)[0]
+    assert opened.encounter["kind"] == H.KIND and opened.encounter["law_id"] == TOWN and "bounty hunters" in lines[0]
+    doc = _apply(doc, changes)
+    sim = _sim(doc)
+    combat = sim["combat_state"]
+    assert combat["active"] is True and combat["law"] == TOWN and combat["hunters"].startswith("bounty:")
+    names = dict(dealings.choices(sim))
+    assert names["law:go_quietly"] == "Surrender"
+    # offered only to greedy hunters, and only when the purse holds their price (never offered and then refused)
+    assert ("law:bribe" in names) == (H.greediest(sim) >= H.GREEDY and purse(sim) >= H.price(sim, TOWN))
+    if H.greediest(sim) >= H.GREEDY:
+        rich = _apply(doc, [c.PurseChanged(delta_copper=H.price(sim, TOWN), reason="test", counterparty="mint:test")])
+        assert "law:bribe" in dict(dealings.choices(_sim(rich)))
+    assert fight(sim, action="pay", turn_key="t").refused  # hunters ask no toll
+    surrendered = fight(sim, action="go_quietly", turn_key="t")
+    assert _of(surrendered.changes, c.Jailed) and _of(surrendered.changes, c.BountyPaid)
+    after = _apply(doc, surrendered.changes)
+    assert L.bounty_record(_sim(after), TOWN)["status"] == "paid" and _balanced(after)
+
+
+def test_hunters_take_a_bribe_from_a_greedy_one_and_leave_the_hero_be_for_a_fortnight() -> None:
+    doc = _hunted()
+    key, _ = _key(lambda k: H.due(_sim(doc), turn_key=k), bool)
+    doc = _apply(doc, H.met(_sim(doc), TOWN, turn_key=key)[0])
+    doc["simulation_state"]["wayside"]["encounter"]["greed"] = {"x": 2}
+    assert fight(_sim(doc), action="bribe", turn_key="t").refused
+    doc["simulation_state"]["wayside"]["encounter"]["greed"] = {"x": 5}
+    doc = _apply(doc, [c.PurseChanged(delta_copper=200 * _meal(doc), reason="test", counterparty="mint:test")])
+    paid = fight(_sim(doc), action="bribe", turn_key="t")
+    assert not paid.refused
+    coin = _of(paid.changes, c.PurseChanged)[0]
+    assert coin.delta_copper == -(B.KILLING_MEALS * _meal(doc) // 2) and coin.counterparty == "sink:bribes"
+    off = _of(paid.changes, c.HuntersBribed)[0]
+    assert off.until == L.now(_sim(doc)) + H.OFF_DAYS * L.MINUTES_PER_DAY
+    after = _apply(doc, paid.changes)
+    assert B.open_record(_sim(after), TOWN)  # the record stands
+    assert all(H.due(_sim(after), turn_key=str(n)) == "" for n in range(60))  # bribed off
+
+
+def test_losing_to_hunters_is_the_cells_and_pays_them() -> None:
+    doc = _hunted()
+    key, _ = _key(lambda k: H.due(_sim(doc), turn_key=k), bool)
+    doc = _apply(doc, H.met(_sim(doc), TOWN, turn_key=key)[0])
+    doc = _apply(doc, [c.HpChanged(delta=-95)])
+    doc["simulation_state"]["combat_state"]["participants"]["player"]["hp"] = 5
+    for n in range(40):
+        turn = fight(_sim(doc), action="defend", turn_key=f"lose:{n}")
+        doc = _apply(doc, turn.changes)
+        if _of(turn.changes, c.Jailed):
+            assert _of(turn.changes, c.BountyPaid) and "hunters beat you down" in " ".join(turn.lines)
+            return
+    raise AssertionError("the hunters never brought the hero down")
+
+
+def _outlaw(doc: dict, *, alive_only: bool, place: str = SQUARE) -> dict:
+    world = _sim(doc)["world_model"]
+    world["npcs"][OUTLAW] = {"id": OUTLAW, "name": "Vell", "role": "outlaw", "description": "A wanted outlaw.",
+                             "location_id": place, "species": "human", "personality": [], "speech_style": "plain",
+                             "goals": [], "relationships": {}, "secrets": [],
+                             "wanted_by": {"law_id": TOWN, "reward_meals": 30, "alive_only": alive_only}}
+    return doc
+
+
+def _beaten(doc: dict) -> dict:
+    """The outlaw yielded in a fight the hero just won, here."""
+    here = routines.hero_location(_sim(doc))
+    doc = _apply(doc, [c.PresenceChanged(location_id=here, present_npc_ids=(OUTLAW,))])
+    doc["simulation_state"]["combat_state"] = {
+        "active": False, "ended_reason": "enemy_side_defeated", "encounter_id": "combat:test",
+        "participants": {OUTLAW: {"npc_id": OUTLAW, "side": "enemy", "kind": "person", "hp": 0,
+                                  "status": "yielded"}}}
+    return doc
+
+
+def test_wanted_people_are_on_the_board_and_fighting_them_is_no_assault() -> None:
+    doc = _outlaw(_at(), alive_only=True)
+    sim = _sim(doc)
+    assert W.wanted(sim) == [OUTLAW] and W.terms(sim, OUTLAW)["reward_meals"] == 30
+    assert dict(dealings.choices(sim))["law:board"] == "Read the wanted board"
+    read = dealings.deal(sim, "law:board", turn_key="1")
+    assert any("Vell" in line and "alive." in line for line in read.lines)
+    from app.apps.rpg.rules.crime.acts import assault, killing
+
+    assert assault(sim, OUTLAW, turn_key="1") == []
+    assert _of(killing(sim, OUTLAW, turn_key="1"), c.ActCommitted)  # alive only: finishing is a killing
+    dead_or_alive = _sim(_outlaw(_at(), alive_only=False))
+    assert killing(dead_or_alive, OUTLAW, turn_key="1") == []
+
+
+def test_a_wanted_person_taken_in_follows_the_hero_to_the_cells_for_the_reward() -> None:
+    doc = _beaten(_outlaw(_at(ROAD), alive_only=True, place=ROAD))
+    offered = dict(dealings.choices(_sim(doc)))
+    assert offered[f"law:take_in:{OUTLAW}"] == "Take in Vell"
+    taken = dealings.deal(_sim(doc), f"law:take_in:{OUTLAW}", turn_key="1")
+    assert _of(taken.changes, c.EscortChanged)[0].npc_id == OUTLAW
+    doc = _apply(doc, taken.changes)
+    assert "law:deliver" not in dict(dealings.choices(_sim(doc)))  # not at a post of the law
+    doc = _apply(doc, [c.LocationChanged(location_id=SQUARE, location_name="Square")])
+    minute = L.now(_sim(doc))
+    assert routines.whereabouts(_sim(doc), minute)[OUTLAW].location_id == SQUARE  # with the hero
+    assert dict(dealings.choices(_sim(doc)))["law:deliver"] == "Hand over Vell"
+    before = purse(_sim(doc))
+    handed = dealings.deal(_sim(doc), "law:deliver", turn_key="2")
+    delivered = _of(handed.changes, c.PersonDelivered)[0]
+    assert (delivered.npc_id, delivered.alive, delivered.place_id) == (OUTLAW, True, SQUARE)
+    doc = _apply(doc, handed.changes)
+    assert purse(_sim(doc)) == before + 30 * _meal(doc) and _balanced(doc)
+    assert not W.escort(_sim(doc)) and W.wanted(_sim(doc)) == []
+    assert routines.whereabouts(_sim(doc), minute)[OUTLAW] == routines.Whereabouts(SQUARE, "held")
+    from app.apps.rpg.rules.quest.progress import _holds
+
+    assert _holds({"deliver_person": OUTLAW}, _sim(doc), handed.changes, {})
+
+
+def test_one_wanted_dead_or_alive_is_claimed_at_a_post_once() -> None:
+    doc = _outlaw(_at(), alive_only=False)
+    doc["simulation_state"]["world_model"]["npcs"][OUTLAW]["dead"] = True
+    assert dict(dealings.choices(_sim(doc)))[f"law:claim:{OUTLAW}"] == "Claim the reward for Vell"
+    claimed = dealings.deal(_sim(doc), f"law:claim:{OUTLAW}", turn_key="1")
+    assert _of(claimed.changes, c.PersonDelivered)[0].alive is False
+    doc = _apply(doc, claimed.changes)
+    assert f"law:claim:{OUTLAW}" not in dict(dealings.choices(_sim(doc)))
+
+
+def test_a_pardon_quest_done_settles_every_open_offence_and_the_bounty_is_withdrawn() -> None:
+    doc = _offence(_offence(_at(), "killing", 1), "theft", 2, value=10)
+    doc = _apply(doc, B.postings(_sim(doc))[0])
+    quest = {"quest_id": "quest:pardon", "title": "A pardon", "status": "active", "pardon": TOWN}
+    doc["simulation_state"].setdefault("quest_state", {}).setdefault("quests", []).append(quest)
+    done = [c.QuestStatusChanged(quest_id="quest:pardon", status="completed")]
+    out, _ = crime_consequences(_sim(doc), done, revision=1)
+    settled = _of(out, c.OffenceSettled)[0]
+    assert settled.how == "pardoned" and sorted(settled.incident_ids) == ["inc:test:killing:1", "inc:test:theft:2"]
+    doc = _apply(doc, out)
+    assert L.legal_status(_sim(doc), TOWN).warrant == "clear"
+    assert _of(B.postings(_sim(doc))[0], c.BountyWithdrawn)[0].how == "cleared"
+    assert LB.OPEN == "open"
+
+
+def test_a_journey_onto_the_laws_road_meets_its_hunters(monkeypatch) -> None:
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    doc = _hunted(SQUARE)
+    northern = "location:market-road:northern-road"
+    monkeypatch.setattr(H, "MOST_CHANCE", 100)
+    monkeypatch.setattr(H, "BASE_CHANCE", 100)
+    went = resolve_turn(PlannedAction(mechanic="travel", target_id=northern), doc, "")
+    opened = _of(went.changes, c.EncounterOpened)
+    assert opened and opened[0].encounter["kind"] == H.KIND
+    after, _ = reduce(doc, went.changes)
+    assert _sim(after)["combat_state"]["hunters"] and routines.hero_location(_sim(after)) == northern
+
+
+def test_publication_checks_a_wanted_persons_terms() -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.genesis.worlds.world_play_sections import _wanted_by_ok
+
+    sections = SimpleNamespace(watch=[SimpleNamespace(group_id="faction:market-road:town-council")])
+    assert _wanted_by_ok({"law_id": TOWN, "reward_meals": 30, "alive_only": False}, sections)
+    assert not _wanted_by_ok({"law_id": TOWN, "reward_meals": 0}, sections)
+    assert not _wanted_by_ok({"law_id": "faction:faction:nobody", "reward_meals": 30}, sections)
+    assert not _wanted_by_ok({"law_id": TOWN, "reward_meals": True}, sections)

@@ -69,11 +69,24 @@ def finish(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tupl
           for other in present if other != npc_id and other not in party and other in people),
     ]
     lines = [f"You finish {name}, who had yielded."]
-    watched = called_watch(simulation, npc_id, turn_key=turn_key, source="finished")
+    from app.apps.rpg.rules.crime.acts import killing
+
+    changes += killing(simulation, npc_id, turn_key=turn_key)  # the crime, where a law holds (crime-and-law.md, 5)
+    from app.apps.rpg.rules.crime.wanted import lawful_target
+
+    if lawful_target(simulation, npc_id, _law_here(simulation)):  # wanted dead or alive here: the watch won't come
+        return changes, lines, FINISH_MINUTES
+    watched = called_watch(simulation, npc_id, turn_key=turn_key, source="finished", pending=tuple(changes))
     if watched is None:
         return changes, lines, FINISH_MINUTES
     more, said, minutes = watched
     return [*changes, *more], [*lines, *said], FINISH_MINUTES + minutes
+
+
+def _law_here(simulation: Mapping[str, Any]) -> str:
+    from app.apps.rpg.rules.crime.law import law_at
+
+    return law_at(simulation)
 
 
 def _witness_regard() -> int:

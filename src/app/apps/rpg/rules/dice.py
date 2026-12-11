@@ -15,6 +15,7 @@ RESULTS = frozenset({"strong", "success", "cost", "failure", "hit", "miss", "cri
 _CHECK_LABELS = {
     "persuade": "Persuade", "intimidate": "Intimidate", "deceive": "Deceive", "haggle": "Haggle", "sneak": "Sneak",
     "climb": "Climb", "pick_lock": "Pick the lock", "recall_lore": "Recall lore", "search": "Search", "notice": "Notice",
+    "steal": "Steal",
 }
 
 

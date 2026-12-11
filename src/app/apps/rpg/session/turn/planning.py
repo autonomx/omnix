@@ -16,12 +16,12 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own"]
+                           "lend", "own", "steal", "law"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
-                             "explore", "provision", "pay", "work", "craft", "lend", "own",
+                             "explore", "provision", "pay", "work", "craft", "lend", "own", "steal",
                              "party", "talk", "ask", "look", "inspect"})
 
 
@@ -40,6 +40,9 @@ class PlannedAction(BaseModel):
     slots: ReadingSlots = NO_SLOTS  # what the rules need of the line besides its target (EV-9)
     confirmed: bool = False  # the player went on when asked first (needs.md): set only by a card or the map, never the model
     for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
+    # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
+    # or a line that says to sneak in); unset, the travel asks first.
+    entering: Literal["", "open", "sneak"] = ""
 
 
 def plan_action(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction | None:
@@ -75,6 +78,21 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             # An augment installed or taken out, or a respec: a service of someone here, for money and time.
             return PlannedAction(mechanic="growth_service", ticks=0, reason="growth_service")
         return PlannedAction(mechanic="grow", ticks=0, reason="growth")  # points spent
+    if reading.family == "law" and reading.target_id.startswith("law:"):
+        # The hero's dealings with the law (crime-and-law.md, 9, 10): at an arrest, going quietly or a bribe is
+        # the fight rule's; else the law rule's (paying, turning oneself in, the cells' choices).
+        choice = reading.target_id.removeprefix("law:")
+        if fighting and choice in {"go_quietly", "bribe"}:
+            return PlannedAction(mechanic="fight", ticks=0, reason=choice)
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="law", target_id=reading.target_id, ticks=0, reason=choice)
+    if not fighting and (reading.family == "steal" or (reading.family == "check" and reading.reason == "check:steal")):
+        # A pocket or a stall (crime-and-law.md, 6 and 7): the crime rules own the try and what it comes to.
+        if not reading.target_id:
+            return PlannedAction(mechanic="clarify", ticks=0, reason="steal_without_target",
+                                 question="What do you want to take, or from whom?")
+        return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):
         # A try decided by a roll (checks.md); in a fight it is no time for it.
         return PlannedAction(mechanic="check", target_id=reading.target_id or "", ticks=1,
@@ -118,7 +136,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         # Asked aloud about a thing: whoever answers it (the grammar's), about it.
         return PlannedAction(mechanic="talk", target_id=reading.second_target_id, ticks=0, reason=reading.reason)
     if reading.family == "move" and reading.target_kind == "place" and reading.target_id:
-        return PlannedAction(mechanic="travel", target_id=reading.target_id, reason=reading.reason)
+        return PlannedAction(mechanic="travel", target_id=reading.target_id, reason=reading.reason,
+                             entering="sneak" if reading.reason == "check:sneak" else "")
     if (reading.family in {"use_item", "drop", "take", "equip", "unequip"} and reading.target_kind == "item"
             and reading.target_id):
         return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reading.reason)

@@ -111,6 +111,13 @@ def world_tick(
         changes.extend(people)
     before = clock_minute(document)
     after = int(_d(sections.get("environment")).get("absolute_minutes") or before)
+    if after > before:  # the law carries out what its witnesses decided, and keeps its week (crime-and-law.md, 7, 8)
+        from app.apps.rpg.rules.crime.tick import law_tick
+
+        kept, told = law_tick(_d(_sections.simulation_state_of(document)), before=before, after=after,
+                               turn=_sections.turn_count_of(document), pending=changes)
+        changes.extend(kept)
+        seen = [*seen, *told]
     if after // routines.MINUTES_PER_DAY > before // routines.MINUTES_PER_DAY:  # a new day: people act on their goals
         beats, told = routines.daily_beats(_d(_sections.simulation_state_of(document)), before=before, after=after)
         changes.extend(beats)

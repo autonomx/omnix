@@ -39,7 +39,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
-                "craft": "craft", "lend": "lend", "own": "own"}
+                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -49,7 +49,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
-           "craft": "commerce", "lend": "commerce", "own": "commerce"}
+           "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -148,6 +148,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
+    from app.apps.rpg.rules.crime.consequences import crime_consequences
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
@@ -204,7 +205,8 @@ def turn_consequences(document: dict[str, Any],
                  credit_turn,
                  # rent run out, upkeep paid or owed (world-economy.md, 19)
                  property_turn,
-                 # the watch collects bounties and unpaid debts where the hero stands (world-economy.md, 15)
+                 # the watch collects smuggling debts and unpaid loans where the hero stands (world-economy.md, 15;
+                 # crime-and-law.md, 0b)
                  law_turn,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
@@ -215,6 +217,8 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: join_consequences(simulation, [*applied, *changes]),
                  # a member's own story (party.md, 7): its steps and ending for their bond, or opened at friend
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
+                 # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
+                 lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),
@@ -712,11 +716,22 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
 def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A journey chosen on the world map: the travel rule's, its lines the game's own; a road that cannot be taken
     refuses the request, with no turn taken."""
-    from app.apps.rpg.session.turn.resolution import journey
+    from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed
     from app.apps.rpg.session.turn.travel import resolve_travel
 
     planned = PlannedAction(mechanic="travel", target_id=_s(action.get("location_id")), reason="map_travel",
                             confirmed=action.get("confirm_supplies") is True)
+    from app.apps.rpg.rules.crime.cells import held
+    from app.apps.rpg.rules.crime.trespass import entry
+
+    if held(_d(_sections.simulation_state_of(session))):  # the cells hold the hero (crime-and-law.md, 10)
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409,
+                "detail": "You are in the cells. Wait out the day, serve the rest, or try to get out."}
+
+    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id)  # crime-and-law.md, 6
+    if door is not None:  # locked, or a place the hero may not be: said in words, not chosen on the map
+        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
     travel = resolve_travel(planned, session)
     if travel.refused and travel.choices:  # asked first (needs.md): the play screen asks, and sends it confirmed
         return {"ok": False, "error": "travel_supplies_confirm", "status_code": 409, "detail": " ".join(travel.lines),
@@ -724,11 +739,22 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
                    if travel.stock.get("ration") or travel.stock.get("waterskin") else {})}
     if travel.refused:
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+
+    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id,
+                 arrives=clock_minute(session) + int(travel.minutes or 0))  # shut by the time the road gets there
+    if door is not None:
+        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
     from dataclasses import replace
 
     from app.apps.rpg.rules.routines import hero_location
 
-    resolution = journey(session, travel, told=False)
+    # A visit left behind ends; the law comes first, as on any turn (an arrest waiting, a stop, a report).
+    resolution = law_around(planned, session, lambda current: trespassed(current, journey(current, travel, told=False),
+                                                                         planned))
+    if resolution is None:  # never: a journey always resolves
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
     ended, _ = reduce(dict(session), resolution.changes)  # where the hero is: arrived, or taken in after a death
     resolution = replace(resolution, action_result={
         "kind": "map_travel", "current_location_id": hero_location(_d(_sections.simulation_state_of(ended))),
@@ -952,6 +978,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
         planned = plan_action(reading, fighting=fighting)
         if planned is not None and card.get("confirm_supplies") is True:  # asked first, the player went on
             planned = planned.model_copy(update={"confirmed": True})
+        if planned is not None and planned.mechanic == "travel" and card.get("enter") in {"open", "sneak"}:
+            planned = planned.model_copy(update={"entering": card["enter"]})  # going in anyway (crime-and-law.md, 6)
         if planned is not None and planned.mechanic == "trade" and _s(card.get("for_journey")):  # stocking up
             planned = planned.model_copy(update={"for_journey": _s(card.get("for_journey"))})
     if not readings or planned is None:

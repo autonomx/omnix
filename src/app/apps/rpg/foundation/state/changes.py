@@ -62,6 +62,7 @@ class ItemDropped(_Change):
     item_id: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1)
     location_id: str = Field(min_length=1)
+    owner: str = ""  # ``hero`` on a floor someone owns: the hero's own, never merged with the owner's (crime-and-law.md, 6)
 
 
 class ItemPickedUp(_Change):
@@ -71,6 +72,9 @@ class ItemPickedUp(_Change):
     item_id: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1)
     location_id: str = Field(min_length=1)
+    owner: str = ""  # which of the floor's rows: the hero's own (``hero``) or the place's (crime-and-law.md, 6)
+    new_item_id: str = ""  # a thing stolen from the floor takes its own id, ``<id>!<act_id>``, and ``marks``
+    marks: dict[str, Any] = Field(default_factory=dict)
 
 
 class ItemEquipped(_Change):
@@ -1109,6 +1113,8 @@ class StockTaken(_Change):
     offer_id: str = Field(min_length=1)
     remaining: int = Field(ge=0)
     day: int = Field(default=0, ge=0)
+    stolen: bool = False  # taken without paying (crime-and-law.md, 6)
+    returned: bool = False  # a stolen thing given back to the offer's count (section 4)
 
 
 class MarketGoodsMoved(_Change):
@@ -1794,6 +1800,372 @@ class ArcSequelAnswered(_Change):
     answer: Literal["begin", "decline"]
 
 
+# -- crime and law (docs/rpg/design/crime-and-law.md): the ``law`` section's changes ------------------------------------
+
+
+class ActCommitted(_Change):
+    """What the hero did that wrongs someone, as it happened (section 4): its kind, place, victim, what was taken and
+    its value, who was present and which companions, each noticer's decision (``{npc_id, decision, due}``, made once
+    from the state before the act, section 7), the action check's band and ``outcome`` (``done`` or ``failed``), the
+    law it fell under ("" for none) and when."""
+
+    type: Literal["act_committed"] = "act_committed"
+    act_id: str = Field(min_length=1)
+    law_id: str = ""
+    kind: str = Field(min_length=1)
+    place_id: str = ""
+    victim_id: str = ""
+    taken: list[dict[str, Any]] = Field(default_factory=list)
+    value: int = Field(default=0, ge=0)
+    present: list[str] = Field(default_factory=list)
+    companions: list[str] = Field(default_factory=list)
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
+    band: str = ""
+    outcome: Literal["done", "failed"] = "done"
+    day: int = Field(default=0, ge=0)
+    minute: int = Field(default=0, ge=0)
+
+
+class ActNoticed(_Change):
+    """Someone who came on an act later (a trespasser found, section 6) noticed it and decided, once."""
+
+    type: Literal["act_noticed"] = "act_noticed"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    decision: str = Field(min_length=1)
+    due: int = Field(default=0, ge=0)
+
+
+class ReportMade(_Change):
+    """A noticer's stored decision to report, carried out (section 7); never decided again."""
+
+    type: Literal["report_made"] = "report_made"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+
+
+class DecisionSetAside(_Change):
+    """A noticer's stored decision that will not be carried out: the victim's own, settled by a return or their ask
+    met (section 4), or a hush paid."""
+
+    type: Literal["decision_set_aside"] = "decision_set_aside"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    why: str = ""
+
+
+class IncidentKnown(_Change):
+    """The law's case (section 4): something it knows happened under it, reported or discovered."""
+
+    type: Literal["incident_known"] = "incident_known"
+    incident_id: str = Field(min_length=1)
+    law_id: str = Field(min_length=1)
+    act_id: str = ""
+    how: Literal["reported", "discovered"] = "reported"
+    kind: str = Field(min_length=1)
+    place_id: str = ""
+    victim_id: str = ""
+    value: int = Field(default=0, ge=0)
+    day: int = Field(default=0, ge=0)
+
+
+class OffenceIdentified(_Change):
+    """An incident the law can put to the hero (section 8): its fine assessed once (and what was paid at once), its
+    severity and the standing it costs, charged by ``record.identify`` as a ``StandingChanged`` beside it."""
+
+    type: Literal["offence_identified"] = "offence_identified"
+    law_id: str = Field(min_length=1)
+    incident_id: str = Field(min_length=1)
+    how: Literal["witness", "recognized", "confessed", "caught"] = "witness"
+    assessed: int = Field(default=0, ge=0)
+    base: int = Field(default=0, ge=0)
+    paid: int = Field(default=0, ge=0)
+    severity: int = Field(default=1, ge=1, le=5)
+    day: int = Field(default=0, ge=0)
+
+
+class FinePaid(_Change):
+    """Part or all of what is outstanding on an offence, paid (its coin moves as a ``PurseChanged``)."""
+
+    type: Literal["fine_paid"] = "fine_paid"
+    law_id: str = Field(min_length=1)
+    incident_id: str = Field(min_length=1)
+    coins: int = Field(ge=1)
+
+
+class FineRemitted(_Change):
+    """An offence's fine lessened: its value part taken off by restitution (section 4), or, ``warning``, half of what
+    was outstanding when the watch was talked down (section 9)."""
+
+    type: Literal["fine_remitted"] = "fine_remitted"
+    law_id: str = Field(min_length=1)
+    incident_id: str = Field(min_length=1)
+    coins: int = Field(ge=0)
+    item_ids: list[str] = Field(default_factory=list)
+    why: Literal["returned", "warning"] = "returned"
+
+
+class OffenceSettled(_Change):
+    """Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned`` or ``cold``."""
+
+    type: Literal["offence_settled"] = "offence_settled"
+    law_id: str = Field(min_length=1)
+    incident_ids: list[str] = Field(min_length=1)
+    how: Literal["paid", "served", "pardoned", "dropped", "returned", "cold"]
+
+
+class BribeTaken(_Change):
+    type: Literal["bribe_taken"] = "bribe_taken"
+    law_id: str = Field(min_length=1)
+    incident_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    coins: int = Field(default=0, ge=0)
+
+
+class CasesCompacted(_Change):
+    """The weekly compaction (section 8): acts dropped, cases summarized, summaries folded into counts, and the day's
+    bookkeeping pruned."""
+
+    type: Literal["cases_compacted"] = "cases_compacted"
+    law_id: str = ""
+    act_ids: list[str] = Field(default_factory=list)
+    incident_ids: list[str] = Field(default_factory=list)
+    summaries: list[dict[str, Any]] = Field(default_factory=list)
+    folded: dict[str, int] = Field(default_factory=dict)
+    day: int = Field(default=0, ge=0)
+
+
+class WatchAlerted(_Change):
+    """A call raised an alert (section 9): who comes, and when they arrive."""
+
+    type: Literal["watch_alerted"] = "watch_alerted"
+    alert_id: str = Field(min_length=1)
+    law_id: str = Field(min_length=1)
+    place_id: str = Field(min_length=1)
+    incident_id: str = ""
+    npc_ids: list[str] = Field(default_factory=list)
+    arrives_at: int = Field(default=0, ge=0)
+
+
+class WatchArrived(_Change):
+    """An alert's guards came to the place with the hero there: a pending arrest, coalesced per place (section 9)."""
+
+    type: Literal["watch_arrived"] = "watch_arrived"
+    alert_id: str = ""
+    law_id: str = Field(min_length=1)
+    place_id: str = Field(min_length=1)
+    npc_ids: list[str] = Field(default_factory=list)
+    incident_ids: list[str] = Field(default_factory=list)
+    since: int = Field(default=0, ge=0)
+
+
+class ArrestOpened(_Change):
+    type: Literal["arrest_opened"] = "arrest_opened"
+    place_id: str = Field(min_length=1)
+
+
+class AlertClosed(_Change):
+    """An alert or a pending arrest that came to nothing: the hero gone, or the guards' day turned."""
+
+    type: Literal["alert_closed"] = "alert_closed"
+    alert_id: str = ""
+    place_id: str = ""
+
+
+class StopMade(_Change):
+    """A wanted hero stopped by the watch at a place, once a day there (section 9)."""
+
+    type: Literal["stop_made"] = "stop_made"
+    place_id: str = Field(min_length=1)
+    day: int = Field(default=0, ge=0)
+
+
+class VisitChanged(_Change):
+    """The hero's visit where they may not be (section 6), or ``None`` when it ends."""
+
+    type: Literal["visit_changed"] = "visit_changed"
+    visit: dict[str, Any] | None = None
+    ended: dict[str, Any] = Field(default_factory=dict)  # the visit that ended, for what its leaving leaves behind
+
+
+class WarnedOff(_Change):
+    type: Literal["warned_off"] = "warned_off"
+    place_id: str = Field(min_length=1)
+    day: int = Field(default=0, ge=0)
+
+
+class Jailed(_Change):
+    """The hero taken to the cells (section 10): moved there, until the minute their time is served."""
+
+    type: Literal["jailed"] = "jailed"
+    law_id: str = Field(min_length=1)
+    place_id: str = Field(min_length=1)
+    until: int = Field(ge=0)
+    went_quietly: bool = False
+    escorted_to: str = ""
+    hours: int = Field(default=0, ge=0)
+    tried_day: int = Field(default=-1, ge=-1)  # the day of the last escape try (one a day)
+
+
+class Released(_Change):
+    type: Literal["released"] = "released"
+    law_id: str = Field(min_length=1)
+    served: bool = True
+
+
+class ItemsHeld(_Change):
+    """The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``, each stack
+    marked as ``law_id``'s (its ``held_by``)."""
+
+    type: Literal["items_held"] = "items_held"
+    item_ids: list[str] = Field(default_factory=list)
+    law_id: str = ""
+
+
+class HeldReturned(_Change):
+    """``law_id``'s things in the evidence chest given back (every law's, when empty): on release, or once that law
+    has nothing more against the hero. Another law's stay keeps its own."""
+
+    type: Literal["held_returned"] = "held_returned"
+    law_id: str = ""
+
+
+class ItemsReturned(_Change):
+    """Stolen things given back to their owner (section 4), each to its source: ``to`` is ``stall`` (a holder's
+    count), ``offer`` (an offer's stock), ``floor``, ``strongbox`` or ``pocket``; ``by`` is ``hero`` (the hero's own
+    giving) or ``law`` (restitution at an arrest or the cells)."""
+
+    type: Literal["items_returned"] = "items_returned"
+    owner_id: str = ""
+    act_id: str = Field(min_length=1)
+    item_ids: list[str] = Field(default_factory=list)
+    quantity: int = Field(default=1, ge=1)
+    to: Literal["stall", "offer", "floor", "strongbox", "pocket"] = "stall"
+    by: Literal["hero", "law"] = "hero"
+    place_id: str = ""
+    target: str = ""  # the holder, the offer, or the strongbox's place
+    market: str = ""
+    definition_id: str = ""
+    from_held: bool = False
+
+
+class BountyPosted(_Change):
+    """The law's reward for whoever brings the hero in (section 11), its reserve moved into ``bounty:<id>``."""
+
+    type: Literal["bounty_posted"] = "bounty_posted"
+    law_id: str = Field(min_length=1)
+    bounty_id: str = Field(min_length=1)
+    amount: int = Field(ge=1)
+    from_account: str = ""
+    day: int = Field(default=0, ge=0)
+    incident_ids: list[str] = Field(default_factory=list)
+
+
+class BountyPaid(_Change):
+    type: Literal["bounty_paid"] = "bounty_paid"
+    law_id: str = Field(min_length=1)
+    bounty_id: str = Field(min_length=1)
+
+
+class BountyWithdrawn(_Change):
+    type: Literal["bounty_withdrawn"] = "bounty_withdrawn"
+    law_id: str = Field(min_length=1)
+    bounty_id: str = Field(min_length=1)
+    how: Literal["cleared", "detained", "raised"] = "cleared"
+
+
+class PersonDelivered(_Change):
+    """A wanted person taken in alive to a post of the law, held in its cells at ``place_id`` from then on; or, where
+    the law wanted them dead or alive, their finishing claimed there (``alive`` false). Section 14."""
+
+    type: Literal["person_delivered"] = "person_delivered"
+    npc_id: str = Field(min_length=1)
+    law_id: str = Field(min_length=1)
+    place_id: str = ""
+    alive: bool = True
+
+
+class EscortChanged(_Change):
+    """A yielded wanted person following the hero to the law (``law.escort``), or no one."""
+
+    type: Literal["escort_changed"] = "escort_changed"
+    npc_id: str = ""
+    law_id: str = ""
+
+
+class LockOpened(_Change):
+    type: Literal["lock_opened"] = "lock_opened"
+    target_id: str = Field(min_length=1)
+    until: int = Field(ge=0)
+
+
+class PocketTried(_Change):
+    type: Literal["pocket_tried"] = "pocket_tried"
+    npc_id: str = Field(min_length=1)
+    day: int = Field(default=0, ge=0)
+
+
+class HushAsked(_Change):
+    """A greedy onlooker's price for keeping quiet (section 7): a fifth of the fine, by the end of ``due_day``."""
+
+    type: Literal["hush_asked"] = "hush_asked"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    coins: int = Field(ge=1)
+    due_day: int = Field(default=0, ge=0)
+
+
+class HushSettled(_Change):
+    type: Literal["hush_settled"] = "hush_settled"
+    act_id: str = Field(min_length=1)
+    npc_id: str = Field(min_length=1)
+    paid: bool = True
+
+
+class HuntersBribed(_Change):
+    type: Literal["hunters_bribed"] = "hunters_bribed"
+    law_id: str = Field(min_length=1)
+    until: int = Field(ge=0)
+
+
+class StandingRecovered(_Change):
+    """A week's recovery of the standing the crimes took (section 8)."""
+
+    type: Literal["standing_recovered"] = "standing_recovered"
+    group_id: str = Field(min_length=1)
+    delta: int = Field(ge=1)
+
+
+class StandingLost(_Change):
+    """What ``identify``'s ``StandingChanged`` actually took after the reducer's clamp (section 8)."""
+
+    type: Literal["standing_lost"] = "standing_lost"
+    group_id: str = Field(min_length=1)
+    delta: int = Field(ge=0)
+
+
+class StrongboxRolled(_Change):
+    """A strongbox filled for the week (section 6): its things, and its coin moved from the owner's account into
+    ``strongbox:<place>``."""
+
+    type: Literal["strongbox_rolled"] = "strongbox_rolled"
+    place_id: str = Field(min_length=1)
+    week: int = Field(default=0, ge=0)
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    coins: int = Field(default=0, ge=0)
+    owner_account: str = ""
+
+
+class StrongboxTaken(_Change):
+    """What the hero took from a strongbox: its things by index, and its coin."""
+
+    type: Literal["strongbox_taken"] = "strongbox_taken"
+    place_id: str = Field(min_length=1)
+    item_indexes: list[int] = Field(default_factory=list)
+    coins: int = Field(default=0, ge=0)
+
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -1821,7 +2193,13 @@ StateChange = Annotated[
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
     | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
-    | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded,
+    | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
+    | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid
+    | FineRemitted | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened
+    | AlertClosed | StopMade | VisitChanged | WarnedOff | Jailed | Released | ItemsHeld | HeldReturned
+    | ItemsReturned | BountyPosted | BountyPaid | BountyWithdrawn | PersonDelivered | EscortChanged | LockOpened
+    | PocketTried | HushAsked | HushSettled | HuntersBribed | StandingRecovered | StandingLost | StrongboxRolled
+    | StrongboxTaken,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

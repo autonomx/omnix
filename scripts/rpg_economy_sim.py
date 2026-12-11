@@ -17,7 +17,9 @@ each built to test one situation, and checks the plan's bands:
   no recipe's output worth more than its inputs at base prices by more than a quarter, at levels 1, 5 and 10;
 - businesses and stakes (section 19): in every fixture market a stall of the hero's, stocked with a good the market
   wants at no margin, and a stake in a seller, run 60 days: coin conserved, the stall sells, its takings a day after
-  its hand and upkeep at most the level 1 quest reward a day, and the stake's dividends a day at most the same.
+  its hand and upkeep at most the level 1 quest reward a day, and the stake's dividends a day at most the same;
+- the law's coin (crime-and-law.md, section 0c): in the starter town, pockets picked and thefts a guard sees arrested
+  and paid, through the reducer: coin conserved after every turn, a pocket at most three meals, a paid arrest clear.
 
 Run: ``python scripts/rpg_economy_sim.py`` (from the repository root, ``src`` on the path), ``--days N`` to shorten.
 Exit 1 when a band is broken. ``run_all`` is what the unit test calls.
@@ -364,6 +366,76 @@ def businesses(days: int = BUSINESS_DAYS) -> dict[str, Any]:
     return {"name": "businesses", "days": days, "stalls": stalls, "broken": broken}
 
 
+CRIME_TRIES = 40
+CRIME_PLACE = "location:market-road:market-square"
+CRIME_VICTIM, CRIME_STALL, CRIME_GUARD = "npc:tomas", "npc:elara:torch", "npc:aldric"
+
+
+def crime(tries: int = CRIME_TRIES) -> dict[str, Any]:
+    """The law's coin (crime-and-law.md, section 0c) on the starter town: pockets picked, and thefts a guard sees
+    arrested and paid, each through the reducer, with the book's equation checked after every turn. A pocket takes
+    at most three meals; a paid arrest leaves the hero clear."""
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.foundation.state.sections import copper_in
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.crime import arrest, law, steal
+    from app.apps.rpg.session.campaign_state import upcast_campaign_document
+
+    raw = json.loads(gzip.decompress((FIXTURES / "starter.json.gz").read_bytes()))
+    broken: list[str] = []
+    counts = {"pockets": 0, "pocketed": 0, "arrests": 0, "paid": 0}
+
+    def at(present: tuple[str, ...], minute: int) -> dict:
+        document = upcast_campaign_document(deepcopy(raw))
+        document, _ = reduce(document, [c.LocationChanged(location_id=CRIME_PLACE, location_name="Here"),
+                                        c.PresenceChanged(location_id=CRIME_PLACE, present_npc_ids=present)])
+        document["simulation_state"]["environment"]["absolute_minutes"] = minute
+        return document
+
+    def balanced(document: dict, what: str) -> None:
+        simulation = document["simulation_state"]
+        if not B.balanced(simulation["world_economy"], copper_in(simulation["player_state"]["currency"])):
+            broken.append(f"conservation: {what}")
+
+    for n in range(tries):
+        document = at((CRIME_VICTIM,), 10 * 60)
+        tried = steal.steal(document["simulation_state"], CRIME_VICTIM, turn_key=f"sim:pocket:{n}")
+        if not tried.refused:
+            counts["pockets"] += 1
+            taken = sum(change.delta_copper for change in tried.changes if isinstance(change, c.PurseChanged))
+            counts["pocketed"] += taken
+            if taken > steal.POCKET_MEALS[1] * law.meal(document["simulation_state"]):
+                broken.append(f"a pocket took {taken}, over three meals")
+            document, _ = reduce(document, tried.changes)
+            balanced(document, f"pocket {n}")
+        document = at(("npc:elara", CRIME_GUARD), 15 * 60)
+        tried = steal.steal(document["simulation_state"], CRIME_STALL, turn_key=f"sim:stall:{n}")
+        if tried.refused or not tried.arrest:
+            continue
+        document, _ = reduce(document, tried.changes)
+        balanced(document, f"theft {n}")
+        law_id = tried.arrest["law_id"]
+        opened = arrest.open_arrest(document["simulation_state"], law_id, tried.arrest["npc_ids"],
+                                    turn_key=f"sim:arrest:{n}")
+        if opened is None:
+            continue
+        counts["arrests"] += 1
+        document, _ = reduce(document, opened[0])
+        balanced(document, f"arrest {n}")
+        paid = fight(document["simulation_state"], action="pay", turn_key=f"sim:pay:{n}")
+        if paid is None or paid.refused:
+            continue
+        document, _ = reduce(document, paid.changes)
+        balanced(document, f"paid {n}")
+        counts["paid"] += 1
+        if law.legal_status(document["simulation_state"], law_id).warrant != "clear":
+            broken.append(f"arrest {n}: paid in full yet not clear")
+    if not counts["pockets"] or not counts["paid"]:
+        broken.append(f"crime: too few runs to judge ({counts})")
+    return {"name": "crime", "tries": tries, **counts, "broken": broken}
+
+
 def run_all(days: int = 360) -> list[dict[str, Any]]:
     reports = []
     for name, (world, book, purse) in _fixtures().items():
@@ -376,6 +448,7 @@ def run_all(days: int = 360) -> list[dict[str, Any]]:
     reports.append(losses_by_danger())
     reports.append(livelihoods())
     reports.append(businesses(min(days, BUSINESS_DAYS)))
+    reports.append(crime())
     return reports
 
 

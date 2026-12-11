@@ -1,0 +1,103 @@
+"""A theft nobody saw, and a killing nobody saw (docs/rpg/design/crime-and-law.md, section 12). Pure.
+
+What the hero did unseen is found later, in the law's tick: a short count, an empty strongbox or a missing floor thing
+when the one robbed (or the place's household) is next there awake; a forced lock when its owner next comes; a
+finished person when anyone's day next brings them there. Each is ``IncidentKnown``, discovered and anonymous: the law
+knows it happened, not who did it, so no warrant and no fine. It keeps the act's own incident id, so a later report or
+recognition identifies the same case. Word of it goes about the place and its settlement, with no name.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime import notice as N
+from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules.crime import record as R
+
+FOUND = frozenset({"theft", "break_in", "killing"})
+WORD = {"theft": "Someone robbed {victim} at {place}, and nobody saw who.",
+        "break_in": "Someone forced a lock at {place}, and nobody saw who.",
+        "killing": "{victim} was found dead at {place}, and nobody saw who did it."}
+FOUND_LINE = {"theft": "{finder} finds something missing, and looks around.",
+              "break_in": "{finder} finds the lock forced.",
+              "killing": "{finder} finds the body."}
+
+
+def _int(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def _finders(world: Mapping[str, Any], act: Mapping[str, Any]) -> list[str]:
+    """Who would find it: for a theft or a forced lock, the one robbed and the place's household; for a killing,
+    anyone (``[]``)."""
+    if _s(act.get("kind")) == "killing":
+        return []
+    victim = _s(act.get("victim_id"))
+    return list(dict.fromkeys([*([victim] if victim else []), *P.household(world, _s(act.get("place_id")))]))
+
+
+def _settlement_places(world: Mapping[str, Any], place_id: str) -> list[str]:
+    settlement = L.settlement_of(world, place_id)
+    if not settlement:
+        return [place_id]
+    return [place_id, *sorted(other for other in _d(world.get("locations"))
+                              if other != place_id and L.settlement_of(world, other) == settlement)]
+
+
+def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pending: Sequence[StateChange] = ()
+                ) -> tuple[list[StateChange], list[str]]:
+    """The tick's part: the hero's unseen acts found by ``after``, each an anonymous incident and a rumour; never one
+    ``pending`` (the tick's earlier steps) already makes known."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.rumours import spread
+
+    section = L.state(simulation)
+    world = L.world_of(simulation)
+    people = _d(world.get("npcs"))
+    party = set(routines.companions(simulation))
+    where: dict[str, Any] | None = None
+    here = routines.hero_location(simulation)
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    known_now, _ = R.pending_cases(pending)
+    for act_id, act in sorted(_d(section.get(LB.ACTS)).items()):
+        act = _d(act)
+        kind, law_id, place = _s(act.get("kind")), _s(act.get("law_id")), _s(act.get("place_id"))
+        if kind not in FOUND or not law_id or not place or act.get("outcome") != "done":
+            continue
+        if (_int(act.get("minute")) >= after or LB.case(section, law_id, R.incident_of(act_id))
+                or R.incident_of(act_id) in known_now):
+            continue
+        if kind == "theft" and not act.get("taken"):
+            continue
+        if any(_s(_d(row).get("npc_id")) == _s(act.get("victim_id")) for row in act.get("decisions") or ()):
+            continue  # the one robbed saw it, and decided what to do about it (section 7)
+        if where is None:
+            where = routines.whereabouts(simulation, after, since=before)
+        wanted = _finders(world, act)
+        dead = _s(act.get("victim_id")) if kind == "killing" else ""
+        finder = next((npc for npc, at in sorted(where.items()) if at.location_id == place and npc in people
+                       and npc not in party and npc != dead and (not wanted or npc in wanted)
+                       and not N.asleep(world, npc, after)), "")
+        if not finder:
+            continue
+        incident = R.incident_of(act_id)
+        changes.append(R.known(law_id, incident, kind, act_id=act_id, how="discovered", place_id=place,
+                               victim_id=_s(act.get("victim_id")), value=_int(act.get("value")),
+                               day=after // L.MINUTES_PER_DAY))
+        names = {"victim": _s(_d(people.get(_s(act.get("victim_id")))).get("name")) or "someone",
+                 "place": _s(_d(_d(world.get("locations")).get(place)).get("name")) or "a place",
+                 "finder": _s(_d(people.get(finder)).get("name")) or "Someone"}
+        changes += spread(f"crime:{incident}", WORD[kind].format(**names), _settlement_places(world, place),
+                          source="crime")
+        if place == here:
+            lines.append(FOUND_LINE[kind].format(**names))
+    return changes, lines
+
+
+__all__ = ["FOUND", "discoveries"]

@@ -200,9 +200,23 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
                if npc_id in present else {}))
     from app.apps.rpg.rules.dialogue.asks import ask_name, unresolved_asks_of
 
+    from app.apps.rpg.rules.crime.hush import hush_id, hush_name, open_hushes
+
     for npc_id in sorted(present):  # what people here ask of the hero, open or met (real-people.md, 2): to pay
         for row in unresolved_asks_of(state, npc_id):
             add(_s(row.get("ask_id")), "ask", ask_name(state, row), True)
+        for row in open_hushes(state, npc_id):  # a witness's price for keeping quiet (crime-and-law.md, 7)
+            add(hush_id(_s(row.get("act_id")), npc_id), "ask", hush_name(state, row), True)
+    from app.apps.rpg.rules.crime.dealings import choices as law_choices
+
+    for law_id, name in law_choices(state):  # what the hero can do with the law now (crime-and-law.md, 9, 10)
+        add(law_id, "law", (name,), True)
+    from app.apps.rpg.rules.crime import places as crime_places
+
+    if location_id and crime_places.has_strongbox(world, location_id):  # a private place's or shop's (section 6)
+        owner = _s(_d(_d(world.get("npcs")).get(crime_places.owner_of(world, location_id))).get("name"))
+        add(crime_places.strongbox_id(location_id), "strongbox",
+            ("strongbox", *((f"{owner}'s strongbox",) if owner else ())), True)
     for creature_id, creature in _d(_d(state.get("campaign_mechanics")).get("creatures")).items():
         # What it is weak to, as names a line may use (EV-2): the reading names the weakness; no words are matched.
         weak = tuple((_s(_d(row).get("trigger_tag")), ", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))))

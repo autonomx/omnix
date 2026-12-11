@@ -14,6 +14,8 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
+from app.apps.rpg.rules.crime import arrest, law as crime_law
+from app.apps.rpg.rules.crime import record
 from app.apps.rpg.rules.economy import carrying, crime, laws, market_trade, quotes, trade
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
@@ -67,11 +69,11 @@ def _with_customs(doc: dict, *, ban_food: bool = False, rate_k: int = 100) -> di
     return doc
 
 
-def _crossing(doc: dict, *, caught: bool) -> tuple[list, list[str]]:
+def _crossing(doc: dict, *, caught: bool, keys: str = "k") -> tuple[list, list[str]]:
     """The customs crossing with the first turn key whose roll is caught (or not)."""
     for n in range(60):
-        changes, lines = laws.hero_customs(doc["simulation_state"], CITY, _away(doc), turn_key=f"k{n}")
-        if any(change.type == "law_recorded" for change in changes) == caught:
+        changes, lines = laws.hero_customs(doc["simulation_state"], CITY, _away(doc), turn_key=f"{keys}{n}")
+        if any(change.type == "offence_identified" for change in changes) == caught:
             return changes, lines
     raise AssertionError("no such roll in 60 keys")
 
@@ -90,30 +92,35 @@ def test_contraband_rides_hidden_and_slips_past_or_is_seized_with_a_fine() -> No
     assert fine.counterparty == laws.treasury_of_faction(FACTION) and "seize" in said[-1]
     after, _ = reduce(doc, caught)
     assert _balanced(after) and carrying.goods_carried(after["simulation_state"]) == []
-    assert crime.law_of(after["simulation_state"])[f"faction:{FACTION}"]["offences"] == 1
+    # one catch, one offence on the customs faction's record (crime-and-law.md, 0b)
+    assert record.count_of(after["simulation_state"], f"faction:{FACTION}", "smuggling") == 1
 
 
-def test_a_second_offence_posts_a_bounty_and_the_watch_collects_it() -> None:
+def test_a_second_catch_owes_the_worth_again_and_the_law_is_paid_it() -> None:
+    law = f"faction:{FACTION}"
     doc = _with_customs(_with_food(_in_city()), ban_food=True)
     doc, _ = reduce(doc, _crossing(doc, caught=True)[0])
     doc = _with_food(doc)
-    changes, said = _crossing(doc, caught=True)
-    assert "bounty" in said[-1]
+    worth = carrying.worth(doc["simulation_state"])
+    changes, said = _crossing(doc, caught=True, keys="j")  # another turn's crossing
+    assert "owe" in said[-1]
     doc, _ = reduce(doc, changes)
-    record = crime.law_of(doc["simulation_state"])[f"faction:{FACTION}"]
-    bounty = record["bounties"][0]["amount"]
-    assert record["offences"] == 2 and bounty > 0
-    assert any("bounty" in line for line in crime.law_told(doc["simulation_state"]))
-    # where the faction keeps the peace, the watch collects it
-    assert crime.law_turn(doc["simulation_state"]) == ([], [])  # the city's watch is not the faction's
-    anchor = CITY
-    doc["simulation_state"]["world_model"].setdefault("watch", []).append({"location_id": anchor, "group_id": FACTION})
+    assert record.count_of(doc["simulation_state"], law, "smuggling") == 2
+    owed = crime_law.fine_due(crime_law.open_offences(doc["simulation_state"], law))
+    assert owed >= F.share(worth, F.BOUNTY_K) > 0
+    assert any("wants you" in line for line in crime.law_told(doc["simulation_state"]))
+    # the watch no longer collects it on its own (phase 2): the hero pays the law, coin then goods (section 9)
+    doc["simulation_state"]["world_model"].setdefault("watch", []).append(
+        {"location_id": CITY, "group_id": FACTION, "npc_ids": [], "jail_id": CITY})
+    assert crime.law_turn(doc["simulation_state"]) == ([], [])
     purse = _purse(doc)
-    made, said = crime.law_turn(doc["simulation_state"])
+    made, said = arrest.paid(doc["simulation_state"], law)
     doc, _ = reduce(doc, made)
-    assert _purse(doc) == purse - min(purse, bounty) and _balanced(doc) and "watch" in said[0]
-    if purse >= bounty:
-        assert crime.law_told(doc["simulation_state"]) == [] and crime.law_turn(doc["simulation_state"]) == ([], [])
+    assert _purse(doc) <= purse and _balanced(doc) and "fines" in said[0]
+    left = crime_law.fine_due(crime_law.open_offences(doc["simulation_state"], law))
+    assert left < owed
+    if not left:
+        assert crime.law_told(doc["simulation_state"]) == []
 
 
 def test_goods_the_purse_cannot_declare_are_smuggled() -> None:
@@ -130,7 +137,7 @@ def test_the_law_setting_sets_the_posts_watch() -> None:
            for n in range(40)]
     strict = [laws.hero_customs(_setting(doc, "law", "strict")["simulation_state"], CITY, _away(doc), turn_key=f"k{n}")
               for n in range(40)]
-    caught = [sum(any(ch.type == "law_recorded" for ch in changes) for changes, _ in runs) for runs in (lax, strict)]
+    caught = [sum(any(ch.type == "offence_identified" for ch in changes) for changes, _ in runs) for runs in (lax, strict)]
     assert caught[0] < caught[1]
 
 

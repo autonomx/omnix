@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 45
+CURRENT_SCHEMA_VERSION = 46
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -621,6 +621,15 @@ def _to_v45_world_economy(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_world_economy(document)
 
 
+def _to_v46_law(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 46 (docs/rpg/design/crime-and-law.md, phase 1): the law's own record, ``simulation_state.law``, with the
+    economy's law records moved in; the bundles' watch rows for running campaigns of them; routine steps' ``state``
+    (``session/upgrades/law.py``)."""
+    from app.apps.rpg.session.upgrades.law import upgrade_law
+
+    return upgrade_law(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -665,6 +674,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (43, _to_v43_gear),
     (44, _to_v44_effect_amounts),
     (45, _to_v45_world_economy),
+    (46, _to_v46_law),
 )
 
 

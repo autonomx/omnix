@@ -134,11 +134,19 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
     here = hero_at or hero_location(simulation)
     scene_at, scene = present_now(simulation)
     in_scene = set(scene) if scene_at and scene_at == here else set()
+    from app.apps.rpg.foundation.state import law_book as _law
+
+    law = _d(_sections.law_of(simulation))
+    escorted = _s(_d(law.get(_law.ESCORT)).get("npc_id"))  # a wanted person taken in follows (crime-and-law.md, 14)
+    delivered = {npc: _d(row) for npc, row in _d(law.get(_law.DELIVERED)).items()}
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
-        if npc_id in party:
+        if npc_id in party or (npc_id == escorted and _d(person).get("dead") is not True):  # the dead follow no one
             found[npc_id] = Whereabouts(here)
+            continue
+        if delivered.get(npc_id, {}).get("alive") is True:  # in the law's cells from then on
+            found[npc_id] = Whereabouts(_s(delivered[npc_id].get("place_id")), "held")
             continue
         if npc_id in left:  # told to wait (party.md, 3): where they were left, whatever their day says
             found[npc_id] = Whereabouts(left[npc_id], "waiting")

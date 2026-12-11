@@ -105,6 +105,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         **({"personal_story": clean_text(entity.get("personal_story"))} if clean_text(entity.get("personal_story")) else {}),
         # Who they are, as the author wrote it (real-people.md, 1): checked at publication, carried to the launch.
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
+        # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
+        **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
     }
 
 

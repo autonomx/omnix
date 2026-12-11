@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import Any, Literal, Mapping
+from typing import Any, Literal, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
@@ -89,7 +89,7 @@ FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing 
 # sneak, parley: before blows are traded, slipping past or talking it down (encounters.md)
 # pay: a hostile band's toll paid before blows are traded (encounters.md, Q-90).
 Action = Literal["attack", "flee", "defend", "ability", "pass", "confront", "sneak", "parley", "pay", "close_in",
-                 "charge", "fall_back"]
+                 "charge", "fall_back", "go_quietly", "bribe"]
 PARLEY_DIFFICULTY = "hard"  # talking a foe down (persuading or intimidating it) is hard (encounters.md)
 
 # A person's fighting numbers by what they do (the world rates its creatures, not its people): combat.md.
@@ -861,6 +861,27 @@ def _defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     return fell.changes, fell.minutes
 
 
+def _taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
+              pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], int, list[str]]:
+    """Beaten by the watch (crime-and-law.md, 9, Q-252): never the usual defeat, never dead, in hardcore too. The
+    hero comes round battered in the cells, sentenced on what the fight's own ``pending`` charges add."""
+    from app.apps.rpg.rules.crime.cells import jail
+
+    hero = participant(combat, "player")
+    max_hp = max(1, int(hero.get("max_hp") or 20))
+    hp = max(1, int(max_hp * DEFEAT_HP_SHARE))
+    hero.update(hp=hp, status="active")
+    rows = conditions.setdefault("player", [])
+    if not any(row.get("kind") == BATTERED for row in rows):
+        rows.append(battered("player"))
+    combat["defeat"] = {"hardcore": False, "taken_in": True, "hp": hp, "max_hp": max_hp, "battered": ["player"]}
+    combat["revived"] = {"actor_id": "player", "hp": hp, "max_hp": max_hp}
+    hunters = bool(combat.get("hunters"))
+    changes, lines = jail(simulation, _s(combat.get("law")), went_quietly=False, pending=tuple(pending),
+                          hunters=hunters)
+    return changes, MINUTES_PER_TURN, [f"The {'hunters beat' if hunters else 'watch beats'} you down.", *lines]
+
+
 def _passing(combat: Mapping[str, Any]) -> bool:
     """Whether every foe is passing by and no blow has been traded: the hero may go on (enemies.md, 3)."""
     foes = living_enemy_ids(combat)
@@ -1050,7 +1071,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
           seen_first: bool = False, on_grid: bool = False,
-          encounter: Mapping[str, Any] | None = None) -> FightTurn | None:
+          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "") -> FightTurn | None:
     """One turn of a fight; ``None`` when the target is neither a creature the world knows nor a person present
     (the older path's).
 
@@ -1062,7 +1083,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
     A threat that went wrong (real-people.md, 4, Q-137) opens a fight two ways: a person who attacks, confronting the
     hero (``started_by_them``: none of the cost of the hero attacking them, which is the hero's alone), and the place's
-    watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so).
+    watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so). An arrest (crime-and-law.md, 9) is
+    such a band of a ``law``: its fine is paid through the law (``rules/crime/arrest.paid``), the watch is talked down
+    only from offences of severity 2 or less, and breaking away or fighting it is ``resisting``, one charge a fight.
 
     An ``encounter`` a rule composed (a road's, a room's, a hunt's: enemies.md 15) starts the fight with its creature
     and what it is doing, or its people; a creature the hero names comes in the encounter composed for it.
@@ -1084,7 +1107,18 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if fighting and action == "pay" and int(existing.get("toll") or 0) <= 0:
         return FightTurn([], ["No one here asks a toll or a fine. Strike, break away, or use something you carry."],
                          refused=True, minutes=0)
-    if fighting and action == "pay" and _carried(simulation) < int(existing.get("toll") or 0):
+    if fighting and action == "pay" and _s(existing.get("law")):  # an arrest's fines (crime-and-law.md, 9)
+        from app.apps.rpg.rules.crime.arrest import can_pay
+
+        from app.apps.rpg.rules.crime.law import legal_status
+
+        owed = legal_status(simulation, _s(existing.get("law"))).fine_due  # the live record: all that pay settles
+        if not can_pay(simulation, _s(existing.get("law")), owed):
+            from app.apps.rpg.rules.economy.trade import coins
+
+            return FightTurn([], [f"The fines come to {coins(owed, simulation)}, more than you can pay here."],
+                             refused=True, minutes=0)
+    elif fighting and action == "pay" and _carried(simulation) < int(existing.get("toll") or 0):
         from app.apps.rpg.rules.economy.trade import coins
 
         return FightTurn([], [f"They want {coins(int(existing['toll']), simulation)}, and you carry "
@@ -1092,6 +1126,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                          refused=True, minutes=0)
     if not fighting and action == "pay":
         return FightTurn([], ["No one here asks a toll."], refused=True, minutes=0)
+    if action in {"go_quietly", "bribe"} and not (fighting and _s(existing.get("law"))):
+        return FightTurn([], ["There is no arrest here."], refused=True, minutes=0)
     if not fighting and encounter and _l(encounter.get("people")):  # a site's last room's keeper (enemies.md, 4)
         here = routines.hero_location(simulation)
         band = tuple(person_in_fight(f"{here}:keeper-{index + 1}", {"name": _s(_d(row).get("name"))},
@@ -1107,8 +1143,17 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                         others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
                         toll=toll, left=_d(existing.get("left")), surprised=surprised)
         distance.begin(combat, seen_first=seen_first)
-        if fine and toll > 0:
-            combat["fine"] = True  # the watch's fine, not a band's toll
+        if (fine and toll > 0) or (law and not hunters):
+            combat["fine"] = True  # the watch's fine, not a band's toll (a talked-down arrest's half too)
+        if law:
+            combat["law"] = law  # an arrest: its fine is paid through the law (crime-and-law.md, 9)
+        if law and not hunters:  # whether the watch will hear the hero out (small offences), and take their coin
+            from app.apps.rpg.rules.crime.arrest import can_pay, talkable
+
+            combat["talkable"] = talkable(simulation, law)
+            combat["payable"] = toll > 0 and can_pay(simulation, law, toll)
+        if law and hunters:
+            combat["hunters"] = hunters  # bounty hunters for the law's open record (crime-and-law.md, 11)
         if room_of:
             combat["room"] = room_of
         report["reason"] = "combat_started"
@@ -1191,7 +1236,17 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         report["reason"] = "combat_confronted"  # the hero's turn is next: fight, break away, slip past, talk
     elif not ended and action == "pay":  # the band's toll paid: it lets the hero pass (Q-90)
         toll = int(combat.get("toll") or 0)
-        if combat.get("fine") is True:  # the watch's fine (Q-137)
+        short = False
+        if _s(combat.get("law")):  # an arrest: the fines paid through the law (crime-and-law.md, 9)
+            from app.apps.rpg.rules.crime.arrest import paid as paid_fines
+
+            settled, said = paid_fines(simulation, _s(combat.get("law")))
+            paid.extend(settled)
+            tried_lines.extend(said)
+            from app.apps.rpg.rules.crime.arrest import due_after
+
+            short = due_after(simulation, _s(combat.get("law")), settled) > 0  # the goods fetched less than owed
+        elif combat.get("fine") is True:  # the watch's fine (Q-137)
             from app.apps.rpg.foundation.state.coin_book import treasury_of
             from app.apps.rpg.rules.economy.market_trade import market_here, payee
 
@@ -1206,18 +1261,97 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
             paid.append(PurseChanged(delta_copper=-toll, reason="toll", counterparty="sink:toll"))  # no treasury yet
             tried_lines.append(f"You pay the toll of {coins(toll, simulation)}, and they let you pass.")
-        combat.update(active=False, ended_reason="paid_toll")
-        report["reason"] = "combat_paid_toll"
-        ended = "paid"
+        if short:  # the goods fetched less than the fines: the arrest stands at what is left (crime-and-law.md, 9)
+            from app.apps.rpg.rules.crime.arrest import due_after
+
+            combat["toll"] = due_after(simulation, _s(combat.get("law")), paid)
+            tried_lines.append("The watch still wants the rest: pay it, or go quietly.")
+            report["reason"] = "combat_paid_part"
+        else:
+            if _s(combat.get("law")):  # the record paid off: the evidence chest comes back too
+                from app.apps.rpg.rules.crime.dealings import chest_back
+
+                chest, told = chest_back(simulation, _s(combat.get("law")), paid)
+                paid.extend(chest)
+                tried_lines.extend(told)
+            combat.update(active=False, ended_reason="paid_toll")
+            report["reason"] = "combat_paid_toll"
+            ended = "paid"
+    elif not ended and action == "go_quietly":  # the cells (crime-and-law.md, 10)
+        from app.apps.rpg.rules.crime.cells import jail
+
+        went, said = jail(simulation, _s(combat.get("law")), went_quietly=True, hunters=bool(combat.get("hunters")))
+        if not went:  # a law with no cells to take the hero to (only an authored world's): nothing to go quietly to
+            return FightTurn([], ["There are no cells to take you to. Pay, talk, break away, or fight."],
+                             refused=True, minutes=0)
+        tried, tried_lines = [*tried, *went], [*tried_lines, *said]
+        combat.update(active=False, ended_reason="went_quietly")
+        report["reason"] = "combat_went_quietly"
+        ended = "went_quietly"
+    elif not ended and action == "bribe" and combat.get("hunters"):  # the hunters paid off (crime-and-law.md, 11)
+        from app.apps.rpg.rules.crime.hunters import bribe as bribe_hunters
+
+        offered_hunters = bribe_hunters(simulation, _s(combat.get("law")))
+        if offered_hunters.refused:
+            return FightTurn([], offered_hunters.lines, refused=True, minutes=0)
+        tried, tried_lines = [*tried, *offered_hunters.changes], [*tried_lines, *offered_hunters.lines]
+        combat.update(active=False, ended_reason="bribed")
+        report["reason"] = "combat_bribed"
+        ended = "bribed"
+    elif not ended and action == "bribe":  # one offence dropped, or bribery added (crime-and-law.md, 9)
+        from app.apps.rpg.rules.crime.arrest import due_after
+        from app.apps.rpg.rules.crime.bribe import bribe
+
+        law_id = _s(combat.get("law"))
+        band_ids = [_s(participant(combat, foe).get("npc_id")) for foe in living_enemy_ids(combat)]
+        offered = bribe(simulation, law_id, [npc for npc in band_ids if npc], turn_key=turn_key)
+        if offered.refused:
+            return FightTurn([], offered.lines, refused=True, minutes=0)
+        tried, tried_lines = [*tried, *offered.changes], [*tried_lines, *offered.lines]
+        due = due_after(simulation, law_id, offered.changes)
+        if due <= 0:
+            from app.apps.rpg.rules.crime.dealings import chest_back
+
+            chest, told = chest_back(simulation, law_id, list(offered.changes))
+            combat.update(active=False, ended_reason="bribed")
+            tried, tried_lines = [*tried, *chest], [*tried_lines, "With nothing more owed, the watch lets you go.", *told]
+            report["reason"] = "combat_bribed"
+            ended = "bribed"
+        else:
+            combat["toll"] = due
+            report["reason"] = "combat_bribe_offered"
+            _advance(combat)
+    elif (not ended and action == "sneak" and _s(combat.get("law")) and not combat.get("hunters")
+          and not _passing(combat)):  # the watch has the hero: no slipping past an arrest (crime-and-law.md, 9)
+        return FightTurn([], ["The watch has its eye on you: there's no slipping past. Pay, go quietly, talk, break "
+                              "away, or fight."], refused=True, minutes=0)
     elif not ended and action in {"sneak", "parley"} and not _passing(combat):  # a passing creature is let pass, below
+        if action == "parley" and _s(combat.get("law")) and not combat.get("hunters"):  # the watch: small offences
+            from app.apps.rpg.rules.crime.arrest import talkable
+
+            if not talkable(simulation, _s(combat.get("law"))):
+                return FightTurn([], ["The watch won't be talked out of this. Pay, break away, or fight."],
+                                 refused=True, minutes=0)
+            if combat.get("warned"):  # one warning an arrest: then half the fine, paid now or the cells
+                return FightTurn([], ["You've had your warning. Pay the fine, or go quietly."], refused=True,
+                                 minutes=0)
         avoided = _avoid(simulation, combat, kind="sneak" if action == "sneak" else parley, turn_key=turn_key)
         if avoided is None:
             foe = _s(participant(combat, living_enemy_ids(combat)[0]).get("name")) or "your foe"
             return FightTurn([], [f"The {foe} will not be talked to."], refused=True, minutes=0)
         tried, tried_lines, ended, checked = avoided
+        warning = ended == "talked_down" and bool(_s(combat.get("law"))) and not combat.get("hunters")
+        if warning:  # a warning and half the fines, paid now or the cells: the arrest stands (crime-and-law.md, 9)
+            from app.apps.rpg.rules.crime.arrest import due_after, talked_down
+
+            warned, said = talked_down(simulation, _s(combat.get("law")))
+            tried, tried_lines = [*tried, *warned], [*tried_lines, *said]
+            combat.pop("ended_reason", None)
+            combat.update(active=True, warned=True, toll=due_after(simulation, _s(combat.get("law")), warned))
+            ended = ""
         rolls.extend(checked)
-        report["reason"] = f"combat_{ended or action + '_failed'}"
-        if not ended:
+        report["reason"] = "combat_warned" if warning else f"combat_{ended or action + '_failed'}"
+        if not ended and not warning:
             _advance(combat)  # the try was the hero's turn
     elif not ended and action == "pass":
         _advance(combat)
@@ -1356,10 +1490,15 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     if not ended:
         later, ended = _until_hero(simulation, combat, conditions)
         report["other_turns"] = later
+    from app.apps.rpg.rules.crime.acts import fight_offences
+
+    recorded.extend(fight_offences(simulation, combat, action=action, report=report, turn_key=turn_key,
+                                   started_by_them=started_by_them, fighting=fighting))
     changes: list[StateChange] = []
     minutes = MINUTES_PER_TURN
     won: list[str] = []
     after: list[StateChange] = []
+    taken_lines: list[str] = []
     if ended == "victory":  # a boss beaten is left no longer
         left = _d(combat.get("left"))
         for row in _d(combat.get("participants")).values():
@@ -1374,6 +1513,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                                          delta=FOUGHT_BESIDE_REGARD, reason="fought_beside")
                            for row in _companions(simulation)
                            if int(participant(combat, _s(row.get("npc_id"))).get("hp") or 0) > 0)]
+    elif ended == "defeat" and _s(combat.get("law")):  # beaten by the watch: the cells, never dead (Q-252)
+        after, minutes, taken_lines = _taken_in(simulation, combat, conditions, recorded)
     elif ended == "defeat":
         after, minutes = _defeat(simulation, combat, conditions)
         minutes = minutes or MINUTES_PER_TURN
@@ -1417,7 +1558,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
-    lines = [*tried_lines, *describe_combat_exchange(report, _sections.world_model_of(simulation)), *came_round, *won, *practice_lines]
+    lines = [*tried_lines, *describe_combat_exchange(report, _sections.world_model_of(simulation)), *came_round, *won, *practice_lines, *taken_lines]
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         lines.insert(len(tried_lines), f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its "

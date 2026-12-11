@@ -556,6 +556,22 @@ class ArcSection(Section):
                    extensions=_split(held, {"threads", "candidates"}))
 
 
+class LawSection(Section):
+    """Crime and law (docs/rpg/design/crime-and-law.md, section 16): the hero's acts with each noticer's decision,
+    each law's cases and history, and the watch's and the cells' bookkeeping."""
+
+    PATHS = (("simulation_state", "law"),)
+
+    acts: dict[str, Any] = Field(default_factory=dict)
+    cases: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LawSection:
+        held = _mapping(read_path(document, ("simulation_state", "law")))
+        return cls(acts=_mapping(held.get("acts")), cases=_mapping(held.get("cases")),
+                   extensions=_split(held, {"acts", "cases"}))
+
+
 class MetaSection(Section):
     PATHS = (("manifest",), ("simulation_state", "rng_seed"), ("simulation_state", "campaign_end"),
              ("simulation_state", "campaign_rules"))
@@ -592,6 +608,7 @@ SECTIONS: dict[str, type[Section]] = {
     "facts": FactsSection,
     "direction": DirectionSection,
     "arc": ArcSection,
+    "law": LawSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

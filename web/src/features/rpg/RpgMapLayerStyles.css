@@ -119,6 +119,15 @@
     fill: var(--accent-violet-570);
   }
 
+  .rpg-map-marker-shut rect {
+    fill: var(--c-red-560);
+  }
+
+  .rpg-map-marker-shut-shackle {
+    stroke: var(--c-red-560);
+    stroke-width: 18;
+  }
+
   .rpg-map-marker-npc circle {
     fill: var(--c-green-650);
   }

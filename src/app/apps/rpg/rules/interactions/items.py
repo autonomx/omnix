@@ -54,6 +54,11 @@ def _pack(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(item) for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))]
 
 
+def inventory_items(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The pack's stacks (copies): the crime rules read stolen things' marks from them (crime-and-law.md, 6)."""
+    return _pack(simulation)
+
+
 def _id(item: Mapping[str, Any]) -> str:
     return _s(item.get("item_id") or item.get("id") or item.get("name"))
 
@@ -214,7 +219,13 @@ def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | No
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location),
+    # On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
+    # (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards.
+    from app.apps.rpg.rules.crime.places import building
+
+    kept = bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
+    return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location,
+                                    owner="hero" if kept else ""),
                         *_gone(simulation, item, quantity)],
                        [f"You put down {quantity} {name}; it lies here now." if quantity > 1
                         else f"You put down the {name}; it lies here now."])
@@ -239,6 +250,12 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
         return ItemOutcome(lines=[f"{person} is not here."], refused=True)
     quantity = _quantity(quantity, everything, _count(item))
     given = f"{quantity} {name}" if quantity > 1 else f"the {name}"
+    if _s(item.get("act_id")):  # a stolen thing given to its owner is a return, not a gift (crime-and-law.md, 4)
+        from app.apps.rpg.rules.crime.record import given_back
+
+        returned = given_back(simulation, {**item, "qty": quantity}, recipient_id)  # as many as were given
+        if returned is not None:
+            return ItemOutcome(returned, [f"You give {given} back to {person}."])
     relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))
     trust = int(relation.get("trust") or relation.get("score") or 0)
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust))
@@ -263,10 +280,27 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
     item = _find(ground, item_id)
     if not item:
         return ItemOutcome(lines=["Nothing by that name lies here to pick up."], refused=True)
+    owner = floor_owner(simulation, location)
+    if owner:  # an owned floor (crime-and-law.md, 6): the hero's own things back freely; the owner's are theirs
+        mine = next((row for row in ground if _id(row) == _id(item) and _s(row.get("owner")) == "hero"), None)
+        if mine is None:
+            return ItemOutcome(lines=[f"The {_s(item.get('name')) or _id(item)} is {owner}'s, not yours."],
+                               refused=True)
+        item = mine
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location)],
+    return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,
+                                     owner=_s(item.get("owner")))],
                        [f"You pick up the {name} and stow it in your pack."])
+
+
+def floor_owner(simulation: Mapping[str, Any], location: str) -> str:
+    """The name of whoever owns what lies on the place's floor (``rules/crime/places.owner_of``), or ""."""
+    from app.apps.rpg.rules.crime.places import owner_of
+
+    world = _d(_sections.world_model_of(simulation))
+    owner = owner_of(world, location)
+    return (_s(_d(_d(world.get("npcs")).get(owner)).get("name")) or owner) if owner else ""
 
 
 def _slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
@@ -417,5 +451,5 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     return (*usable, *wearable, "drop", "sell")
 
 
-__all__ = ["ItemOutcome", "drop_item", "equip_item", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
+__all__ = ["ItemOutcome", "drop_item", "equip_item", "inventory_items", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
            "unequip_item", "use_item", "use_of"]
