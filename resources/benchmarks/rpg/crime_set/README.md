@@ -30,3 +30,15 @@ and a note here.
 
 The eval reads a theft from the law's record (a new `theft` or `pickpocket` act), as it reads a journey from the
 hero's place: before it, a pocket picked scored as practice (a skill rose) and a stall theft as take.
+
+## crime-2.jsonl, 2026-12-11
+
+The same 29 lines with two labels corrected after the first run: the strongbox lines (`crime-0012`, `crime-0013`)
+are not stateful (Aurelia's guild strongbox is locked, so the theft is refused until its lock is picked), and their
+target is the guild, as the catalog names a strongbox by its place. `crime.jsonl` stays as it was run. Both files
+are still pending the owner's spot check.
+
+Run on `crime-2.jsonl`, 2026-12-11 (Haiku low, `docs/measurements/rpg-intent-crime-2-haiku-low-2026-12-11.json`):
+`steal` 13 of 13 with every target right; `move`-sneak 4 of 4; no negative changed anything or read as a deed. Five
+negatives (remarks to no one, and "Mira, keep an eye on your purse") read as a question back or an order rather than
+talk: the general intent grammar's handling of remarks, not crime's.
