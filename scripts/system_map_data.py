@@ -189,7 +189,8 @@ NODES = [
          "Screen observation, attention, commentary and shadow watch for the desktop companion; movie mode hears the shared film and reads its subtitles (movie.py) and folds its story.",
          [A + "apps/desktop_companion/"], feature="desktop-companion", tests=["src/tests/desktop_companion/"]),
     node("rpg", "RPG engine", "apps",
-         "Deterministic RPG. Every state change is a turn through session/turn/run.py: rules are pure and return StateChange; only the reducer mutates; only the turn commit saves. Narrator phrases the committed outcome.",
+         "Deterministic RPG. Every state change is a turn through session/turn/run.py: rules are pure and return StateChange; only the reducer mutates; only the turn commit saves. Narrator phrases the committed outcome. "
+         "Opened up, context by context, in its own map: python scripts/system_map.py --map rpg (docs/architecture/rpg-system-map.html).",
          [A + "apps/rpg/"], feature="rpg",
          key_files=[A + "apps/rpg/session/turn/run.py", A + "apps/rpg/session/turn/planning.py", A + "apps/rpg/foundation/state/changes.py",
                     A + "apps/rpg/foundation/state/reducer.py", A + "apps/rpg/foundation/state/sections.py", A + "apps/rpg/foundation/persistence/document_parts.py",

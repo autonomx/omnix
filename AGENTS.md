@@ -21,6 +21,8 @@ To learn which module owns a file, what it talks to, which invariants and tests 
 
 - `python scripts/system_map.py owner <path>`, `node <id>`, `flow <id>`
 - `python scripts/system_map.py flows`, `nodes`, `search <text>`
+- `--map rpg` before any of these asks the RPG's own map (`docs/architecture/rpg-system-map.*`, data in
+  `scripts/rpg_system_map_data.py`): its contexts, a turn, a launch, the game master, World Forge, step by step
 
 The map is a starting point, not the authority: read the cited files before changing them. Keeping it true is
 part of the change that makes it untrue: when your work moves, renames or reorders what a node's summary, an edge
@@ -69,7 +71,9 @@ For `src/app/platform/agent_runtime`, capability authority, approvals, evidence,
 The RPG lives in `src/app/apps/rpg` (web: `web/src/features/rpg`). Before changing it, read
 `docs/rpg/current-state.md` (where it stands and what is open) and, for a game system, its note in
 `docs/rpg/design/`. `docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md` is the plan and its history: §4 architecture,
-§6 gate set, §7 owner decisions, §11 status log.
+§6 gate set, §7 owner decisions, §11 status log. `python scripts/system_map.py --map rpg owner <path>` names a file's
+node, its invariants and tests; every Python file under `src/app/apps/rpg` must have one, so a new package needs a
+node or a path in `scripts/rpg_system_map_data.py`.
 
 Invariants (most are counted by `scripts/architecture_lint.py` or `scripts/architecture_metrics.py`; keep them at 0):
 
