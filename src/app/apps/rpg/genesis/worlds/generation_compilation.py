@@ -38,6 +38,28 @@ from .graph_audit import GraphAudit
 WorldGenerationCompilationMode = Literal["diagnostic_draft", "certified_release"]
 Report = Mapping[str, Any]
 
+# Audits of how a world reads that no game system plays (Q-308, owner 2026-12-11): the signature vocabularies, the
+# portfolios' variety and prose heuristics. Each still runs and is kept in the certification's ``advisory_audits``;
+# a failure is listed there and blocks nothing. The starting market's canonical vendor too: no system reads
+# ``vendor_inventory_item_ids``; a town's sellers are its population's, stocked from the world's items. References,
+# duplicates, the profile dossier, places reaching each other, the starting area and named claims stay blocking.
+ADVISORY_AUDITS = frozenset({
+    "actor_portfolio",
+    "conflict_portfolio",
+    "countervailing_powers",
+    "economic_scale",
+    "entity_identity_contamination",
+    "information_locality",
+    "local_markets",
+    "local_narrative",
+    "mission_portfolio",
+    "network_constraints",
+    "ordinary_life",
+    "resource_dependencies",
+    "route_effects",
+    "starting_market",
+})
+
 
 @dataclass(frozen=True)
 class WorldGenerationDiagnosticDraft:
@@ -120,15 +142,32 @@ def _reports(topic_rows: list[Mapping[str, Any]], graph: Mapping[str, Any]) -> d
 
 def _require_certified(topic_rows: list[Mapping[str, Any]], graph: Mapping[str, Any]) -> None:
     require_unique_canon_identifiers(topic_rows)
-    for _name, _report, require in _graph_audits():
-        require(topic_rows, graph)
+    for name, _report, require in _graph_audits():
+        if name not in ADVISORY_AUDITS:
+            require(topic_rows, graph)
     require_resolved_objective_named_claims(topic_rows)
+
+
+def _advisory_report(reports: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    """The advisory audits' reports, nested so publication reads no failure in them (it fails a top-level report
+    with ``passed`` false)."""
+    return {
+        "schema_version": "rpg_world_advisory_audits_v1",
+        "failed_report_ids": sorted(name for name, report in reports.items() if not bool(report.get("passed"))),
+        "reports": {name: dict(report) for name, report in reports.items()},
+    }
+
+
+def _split_advisory(reports: dict[str, Any]) -> dict[str, Any]:
+    """Take the advisory audits' reports out of ``reports`` and return them as one advisory report."""
+    return _advisory_report({name: reports.pop(name) for name in sorted(ADVISORY_AUDITS) if name in reports})
 
 
 def _post_normalisation_report(
     reports: Mapping[str, Mapping[str, Any]],
 ) -> dict[str, Any]:
-    failed = sorted(name for name, report in reports.items() if not bool(report.get("passed")))
+    blocking = {name: report for name, report in reports.items() if name not in ADVISORY_AUDITS}
+    failed = sorted(name for name, report in blocking.items() if not bool(report.get("passed")))
     return {
         "schema_version": "rpg_world_post_normalisation_audits_v1",
         "passed": not failed,
@@ -141,7 +180,9 @@ def _post_normalisation_report(
             }
         ] if failed else [],
         "failed_report_ids": failed,
-        "reports": {name: dict(report) for name, report in reports.items()},
+        "reports": {name: dict(report) for name, report in blocking.items()},
+        "advisory_audits": _advisory_report(
+            {name: report for name, report in reports.items() if name in ADVISORY_AUDITS}),
     }
 
 
@@ -206,7 +247,8 @@ def compile_world_generation_artifact(
     if mode not in {"diagnostic_draft", "certified_release"}:
         raise ValueError(f"unsupported_world_generation_compilation_mode:{mode}")
     graph = dict(run.get("graph") or {})
-    reports = _reports(topic_rows, graph)
+    reports: dict[str, Any] = _reports(topic_rows, graph)
+    advisory = _split_advisory(reports)
     finding_policy = finding_waiver_policy_report(_review_rows(run, review_results))
     if mode == "certified_release":
         _require_certified(topic_rows, graph)
@@ -257,6 +299,7 @@ def compile_world_generation_artifact(
         audit_stages=audit_stages,
         finding_policy=finding_policy,
     )
+    certification["advisory_audits"] = advisory
     if mode == "certified_release":
         return WorldGenerationCertifiedArtifact(
             publication=WorldGenerationPublication(
@@ -291,6 +334,7 @@ def compile_world_generation_certified_artifact(**kwargs: Any) -> WorldGeneratio
 
 
 __all__ = [
+    "ADVISORY_AUDITS",
     "WorldGenerationCertifiedArtifact",
     "WorldGenerationCompilationMode",
     "WorldGenerationDiagnosticDraft",

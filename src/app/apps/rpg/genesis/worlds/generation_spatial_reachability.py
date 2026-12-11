@@ -39,6 +39,15 @@ _FORBIDDEN_VALUES = {
         "no_failure",
     },
 }
+# Whether places reach each other blocks publication; how a route's signature reads does not (Q-308): the game
+# draws its roads from the places and regions (lore_sections.lore_routes), and no system reads the signature.
+_BLOCKING_CODES = frozenset({
+    "place_connection_required",
+    "spatial_route_self_reference",
+    "spatial_route_target_unknown",
+    "spatial_graph_disconnected",
+    "spatial_route_count_below_depth_floor",
+})
 _DIVERSITY_COMPONENTS = (
     "travel_time_band",
     "access_mode",
@@ -56,6 +65,10 @@ class SpatialReachabilityIssue:
     message: str
     evidence: Mapping[str, Any]
 
+    @property
+    def blocking(self) -> bool:
+        return self.code in _BLOCKING_CODES
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "code": self.code,
@@ -64,8 +77,8 @@ class SpatialReachabilityIssue:
             "path": self.path,
             "message": self.message,
             "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
+            "severity": "error" if self.blocking else "warning",
+            "blocking": self.blocking,
         }
 
 
@@ -380,7 +393,7 @@ def spatial_reachability_report(
     issues = spatial_reachability_issues(topic_rows, topic_graph)
     return {
         "schema_version": "rpg_world_spatial_reachability_v1",
-        "passed": not issues,
+        "passed": not any(issue.blocking for issue in issues),
         "issues": [issue.as_dict() for issue in issues],
         "checks": {
             "required_domain_count": len(required_domains),
@@ -412,7 +425,7 @@ def require_spatial_reachability(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    issues = spatial_reachability_issues(topic_rows, topic_graph)
+    issues = [issue for issue in spatial_reachability_issues(topic_rows, topic_graph) if issue.blocking]
     if issues:
         raise SpatialReachabilityCompilationError(issues)
     return spatial_reachability_report(topic_rows, topic_graph)

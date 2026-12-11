@@ -473,10 +473,13 @@ def test_diagnostic_compilation_retains_economic_scale_report(
         revision=1,
     )
 
-    report = artifact.certification["economic_scale"]
+    # Advisory (Q-308): kept, and listed as failed, but no requirement of the release.
+    advisory = artifact.certification["advisory_audits"]
+    report = advisory["reports"]["economic_scale"]
     assert report["passed"] is False
-    assert artifact.certification["launch_ready"] is False
-    assert "economic_scale" in artifact.certification["missing_requirements"]
+    assert "economic_scale" in advisory["failed_report_ids"]
+    assert "economic_scale" not in artifact.certification["missing_requirements"]
+    assert "economic_scale" not in artifact.certification
 
 
 def test_publication_transaction_surfaces_economic_scale_failure() -> None:

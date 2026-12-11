@@ -4,7 +4,6 @@ import pytest
 
 from app.apps.rpg.genesis.worlds import generation_compilation
 from app.apps.rpg.genesis.worlds.generation_entity_contamination import (
-    EntityIdentityContaminationCompilationError,
     entity_identity_contamination_issues,
     entity_identity_contamination_report,
 )
@@ -281,7 +280,7 @@ def test_pronoun_sentence_naming_another_entity_is_not_assumed_to_be_self() -> N
     assert report["passed"] is True
 
 
-def test_certified_compilation_fails_before_legacy_compiler(
+def test_certified_compilation_does_not_block_on_this_advisory_audit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     called = False
@@ -305,15 +304,15 @@ def test_certified_compilation_fails_before_legacy_compiler(
         {"id": "ent:actor:elara", "name": "Elara", "goal": "Elara seeks stability."},
     )
 
-    with pytest.raises(EntityIdentityContaminationCompilationError):
-        generation_compilation.compile_world_generation_certified_artifact(
-            run={"run_id": "run:1", "graph": {}},
-            world={"id": "world:1"},
-            topic_rows=rows,
-            revision=1,
-        )
+    artifact = generation_compilation.compile_world_generation_certified_artifact(
+        run={"run_id": "run:1", "graph": {}},
+        world={"id": "world:1"},
+        topic_rows=rows,
+        revision=1,
+    )
 
-    assert called is False
+    assert called is True  # Q-308: advisory, so compilation goes on
+    assert "entity_identity_contamination" in artifact.certification["advisory_audits"]["failed_report_ids"]
 
 
 def test_diagnostic_compilation_retains_contamination_report(
@@ -340,12 +339,13 @@ def test_diagnostic_compilation_retains_contamination_report(
         revision=1,
     )
 
-    report = artifact.certification["entity_identity_contamination"]
+    # Advisory (Q-308): kept, and listed as failed, but no requirement of the release.
+    advisory = artifact.certification["advisory_audits"]
+    report = advisory["reports"]["entity_identity_contamination"]
     assert report["passed"] is False
-    assert artifact.certification["launch_ready"] is False
-    assert "entity_identity_contamination" in artifact.certification[
-        "missing_requirements"
-    ]
+    assert "entity_identity_contamination" in advisory["failed_report_ids"]
+    assert "entity_identity_contamination" not in artifact.certification["missing_requirements"]
+    assert "entity_identity_contamination" not in artifact.certification
 
 
 def test_publication_transaction_surfaces_contamination_failure() -> None:

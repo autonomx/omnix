@@ -52,6 +52,8 @@ def _text(row: Mapping[str, Any], field_id: str) -> str:
 
 def _array(row: Mapping[str, Any], field_id: str) -> tuple[str, ...] | None:
     value = row.get(field_id)
+    if isinstance(value, Mapping):  # a list the model wrote as an object (``{"1": ..., "2": ...}``): its values
+        value = list(value.values())
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
         return None
     return tuple(str(item).strip() for item in value if str(item).strip())

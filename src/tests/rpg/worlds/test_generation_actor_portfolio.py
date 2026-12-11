@@ -310,10 +310,13 @@ def test_diagnostic_compilation_retains_actor_portfolio_report(
         revision=1,
     )
 
-    report = artifact.certification["actor_portfolio"]
+    # Advisory (Q-308): kept, and listed as failed, but no requirement of the release.
+    advisory = artifact.certification["advisory_audits"]
+    report = advisory["reports"]["actor_portfolio"]
     assert report["passed"] is False
-    assert artifact.certification["launch_ready"] is False
-    assert "actor_portfolio" in artifact.certification["missing_requirements"]
+    assert "actor_portfolio" in advisory["failed_report_ids"]
+    assert "actor_portfolio" not in artifact.certification["missing_requirements"]
+    assert "actor_portfolio" not in artifact.certification
 
 
 def test_publication_transaction_surfaces_actor_portfolio_failure() -> None:

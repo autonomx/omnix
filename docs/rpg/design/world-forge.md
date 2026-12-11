@@ -52,6 +52,25 @@ A quick-depth Cyberpunk 2099 run on Haiku 5.5 at low effort, with steps 1 to 3 i
   dossier's fields (appearance, personality, backstory, speech style, goals, motives, secrets), which the people system
   does read. No model-forged world has published; the deterministic test generator writes all of these by construction.
 
+**Q-308, decided 2026-12-11 (the owner took the recommendation).** Built:
+
+- The advisory audits (`generation_compilation.ADVISORY_AUDITS`) still run; their reports are kept under the
+  certification's `advisory_audits`, and a failure there blocks nothing. They are the signature vocabularies (actor,
+  network, resource, economic scale, ordinary life, countervailing powers, local markets, information, local
+  narrative, route effects), the portfolios' variety (conflict, mission) and the identity-leak prose heuristic. The
+  starting market's canonical vendor is advisory too: no system reads `vendor_inventory_item_ids`, and a town's
+  sellers are its population's, stocked from the world's items. Spatial reachability blocks on places reaching each
+  other, and no longer on how a route's signature reads.
+- Two checks that failed every forged world for nothing: the reference closure read a dossier's
+  `presentation_source_fact_ids` and a structured fact's `field_id` as entity ids; named claims read the signatures.
+- The contracts ask for what the systems read: a person's appearance, personality, backstory, speech style, motives
+  and secrets; a group's values; a place's sensory profile; an item's kind and rarity from the gear's closed lists
+  (gear-and-items.md, section 2), so a forged pistol fights as a pistol instead of a curio. A person's goals,
+  factions and known facts, and a group's goals, are read from fields already asked for, not asked twice. A person
+  answers for the first of their groups.
+- A places topic written one place at a time comes back in pieces; its connections are completed as launch joins a
+  world that names no roads: places of a region first, then across, to the depth's floor (`place_connections.py`).
+
 ## Step 4: a forged world plays every system
 
 A world the library makes is lore: setting, places, groups, people, threats, quests, openings. Launch infers how it
@@ -111,4 +130,4 @@ scenarios that today run only on the bundled worlds, so a system that works only
 | Q-305 | Two family members sharing a surname: the cast's registry refuses any shared name word. | Keep refusing in generated casts; an author can name a family by hand. |
 | Q-306 | Should 4c wait for crime, weather and appearance to merge? | Build 4a, 4b and the play-section draft now; each branch's fields when it merges. |
 | Q-307 | The July Cyberpunk 2099 world on live: regenerate it under today's schema, or archive it? | Regenerate its people, groups and places when 4b lands; it is the owner's world. |
-| Q-308 | About 20 of publication's 26 audits fail every model-forged world, most on signature vocabularies no game system reads. Teach the model every vocabulary, or stop those audits blocking publication? | Report the signature audits without blocking (keep duplicates, references, spatial, starter, named claims and the profile dossier blocking), and give the actor, group and place contracts the profile dossier's fields, which the people system reads. Teaching a dozen vocabularies costs prompt tokens on every call for fields nothing plays. |
+| Q-308 | About 20 of publication's 26 audits failed every model-forged world. | **Decided 2026-12-11:** the recommendation (above). |

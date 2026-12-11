@@ -135,21 +135,40 @@ def test_integrated_certificate_is_deterministic() -> None:
     assert first["materialization"]["content_hash"] == second["materialization"]["content_hash"]
 
 
-def test_component_failure_propagates_to_integrated_certificate() -> None:
+def test_starting_market_failure_is_kept_without_failing_the_release() -> None:
     rows = _rows()
     rows[-1]["candidate"]["entities"][0]["vendor_inventory_item_ids"] = []
 
     report = starter_bubble_release_report(rows, _graph())
 
+    # Advisory (Q-308): no system reads a canonical vendor; a town's sellers are its population's.
+    assert report["passed"] is True
+    assert report["materialization"]["component_statuses"]["starting_market"] is False
+
+
+def _failed_topology(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = generation_starter_bubble_release.starter_topology_report
+
+    def failed(*args: object, **kwargs: object) -> dict:
+        return {**dict(original(*args, **kwargs)), "passed": False}
+
+    monkeypatch.setattr(generation_starter_bubble_release, "starter_topology_report", failed)
+
+
+def test_component_failure_propagates_to_integrated_certificate(monkeypatch: pytest.MonkeyPatch) -> None:
+    _failed_topology(monkeypatch)
+
+    report = starter_bubble_release_report(_rows(), _graph())
+
     assert report["passed"] is False
     certificate = report["materialization"]
-    assert certificate["component_statuses"]["starting_market"] is False
+    assert certificate["component_statuses"]["starter_topology"] is False
     issue = next(
         row
         for row in report["issues"]
         if row["code"] == "starter_bubble_release_component_failed"
     )
-    assert "starting_market" in issue["evidence"]["failed_component_ids"]
+    assert issue["evidence"]["failed_component_ids"] == ["starter_topology"]
 
 
 def test_native_simulation_failure_is_blocking(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -220,7 +239,7 @@ def test_certified_compilation_fails_before_legacy_compiler(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     rows = _rows()
-    rows[-1]["candidate"]["entities"][0]["vendor_inventory_item_ids"] = []
+    _failed_topology(monkeypatch)
     called = False
 
     def legacy(**_kwargs: object) -> object:

@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.rules.contracts import without_secrets
+from app.apps.rpg.rules.interactions.gear import KINDS as GEAR_KINDS
 from app.apps.rpg.foundation.safe_values import clean_text
 
 _KINDS = {
@@ -89,6 +90,11 @@ def _role(entity: Mapping[str, Any]) -> str:
     return " ".join(kept[:8])
 
 
+def _group_of(entity: Mapping[str, Any]) -> str:
+    """The group someone answers for: as the editor writes it, else the first of World Forge's ``group_ids``."""
+    return clean_text(entity.get("group_id")) or next(iter(_texts(entity.get("group_ids"))), "")
+
+
 def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")), "role": _role(entity),
@@ -99,7 +105,7 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         "personality": _texts(entity.get("personality")),
         # What else they are called and the group they answer for, as the editor writes them (EV-6).
         **({"aliases": _texts(entity.get("aliases"))} if _texts(entity.get("aliases")) else {}),
-        **({"group_id": clean_text(entity.get("group_id"))} if clean_text(entity.get("group_id")) else {}),
+        **({"group_id": _group_of(entity)} if _group_of(entity) else {}),
         # Whether they may be asked to join, and their own story (party.md, 1 and 7), as the editor writes them.
         **({"recruitable": clean_text(entity.get("recruitable"))} if clean_text(entity.get("recruitable")) else {}),
         **({"personal_story": clean_text(entity.get("personal_story"))} if clean_text(entity.get("personal_story")) else {}),
@@ -139,6 +145,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             "type": clean_text(entity.get("item_type") or entity.get("category") or entity.get("kind")),
             "rarity": clean_text(entity.get("rarity")),
             "effect": clean_text(entity.get("effect") or entity.get("short_summary") or entity.get("description")),
+            # What it plays as, where World Forge chose one from the game's kinds (gear-and-items.md, section 2).
+            **({"kind": clean_text(entity.get("item_kind"))} if clean_text(entity.get("item_kind")) in GEAR_KINDS else {}),
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 

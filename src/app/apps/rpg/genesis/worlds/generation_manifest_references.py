@@ -22,9 +22,13 @@ _IDENTITY_FIELDS = {
     "map_id",
     "slot_id",
     "manifest_slot_id",
+    # A structured fact names the entity field it was compiled from (``actor_ids``), not an entity.
+    "field_id",
 }
 _NON_ENTITY_REFERENCE_FIELDS = {
     "canonical_source_fact_ids",
+    # The structured facts a dossier was rendered from (world_forge_presentation): fact ids, not entities.
+    "presentation_source_fact_ids",
     "source_fact_ids",
     "fact_ids",
     "known_facts",

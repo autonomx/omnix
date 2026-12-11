@@ -15,7 +15,6 @@ from app.apps.rpg.genesis.forge.world_forge_profile_graph import (
 )
 from app.apps.rpg.genesis.worlds import generation_compilation
 from app.apps.rpg.genesis.worlds.generation_mission_portfolio import (
-    MissionPortfolioCompilationError,
     mission_portfolio_issues,
     mission_portfolio_report,
 )
@@ -306,7 +305,7 @@ def test_partial_arc_declaration_is_blocking(
     )
 
 
-def test_certified_compilation_fails_before_legacy_compiler(
+def test_certified_compilation_does_not_block_on_this_advisory_audit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     called = False
@@ -322,15 +321,15 @@ def test_certified_compilation_fails_before_legacy_compiler(
         _compile,
     )
 
-    with pytest.raises(MissionPortfolioCompilationError):
-        generation_compilation.compile_world_generation_certified_artifact(
-            run={"run_id": "run:1", "graph": _graph()},
-            world={"id": "world:1"},
-            topic_rows=[_row("ent:quest:one", "slot:quests:001")],
-            revision=1,
-        )
+    artifact = generation_compilation.compile_world_generation_certified_artifact(
+        run={"run_id": "run:1", "graph": _graph()},
+        world={"id": "world:1"},
+        topic_rows=[_row("ent:quest:one", "slot:quests:001")],
+        revision=1,
+    )
 
-    assert called is False
+    assert called is True  # Q-308: advisory, so compilation goes on
+    assert "mission_portfolio" in artifact.certification["advisory_audits"]["failed_report_ids"]
 
 
 def test_diagnostic_compilation_retains_mission_report(
@@ -349,10 +348,13 @@ def test_diagnostic_compilation_retains_mission_report(
         revision=1,
     )
 
-    report = artifact.certification["mission_portfolio"]
+    # Advisory (Q-308): kept, and listed as failed, but no requirement of the release.
+    advisory = artifact.certification["advisory_audits"]
+    report = advisory["reports"]["mission_portfolio"]
     assert report["passed"] is False
-    assert artifact.certification["launch_ready"] is False
-    assert "mission_portfolio" in artifact.certification["missing_requirements"]
+    assert "mission_portfolio" in advisory["failed_report_ids"]
+    assert "mission_portfolio" not in artifact.certification["missing_requirements"]
+    assert "mission_portfolio" not in artifact.certification
 
 
 def test_publication_transaction_surfaces_mission_report_failure() -> None:

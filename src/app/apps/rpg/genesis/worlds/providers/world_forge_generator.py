@@ -9,6 +9,7 @@ from typing import Any, Callable, Mapping
 
 from app.providers.base import BaseProvider, ChatMessage
 from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
+from app.apps.rpg.genesis.worlds.place_connections import completed_connections
 from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 from app.apps.rpg.genesis.worlds.providers.world_forge_foundation import (
@@ -615,12 +616,18 @@ class ProviderWorldForgeTopicGenerator:
             tuple(dict(row.get("usage") or {}) for row in diagnostics)
         )
         merged = _merged_batch_rows(node.topic_id, values)
+        entities = tuple(row for value in values for row in _model_rows(value.entities))
+        spatial = node.metadata.get("spatial_route_contract")
+        if isinstance(spatial, Mapping):
+            # Places proposed one at a time come back in pieces; they are joined as launch joins them (Q-308).
+            completed, added = completed_connections(entities, int(spatial.get("minimum_route_count") or 0))
+            entities = tuple(completed)
+            if added:
+                provider_provenance["completed_place_connections"] = [list(pair) for pair in added]
         return GeneratedTopic(
             topic_id=node.topic_id,
             documents=merged["documents"],
-            entities=tuple(
-                row for value in values for row in _model_rows(value.entities)
-            ),
+            entities=entities,
             facts=merged["facts"],
             relationships=merged["relationships"],
             knowledge_rules=merged["knowledge_rules"],

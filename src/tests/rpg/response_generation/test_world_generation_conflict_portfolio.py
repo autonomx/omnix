@@ -4,7 +4,6 @@ import pytest
 
 from app.apps.rpg.genesis.worlds import generation_compilation
 from app.apps.rpg.genesis.worlds.generation_conflict_portfolio import (
-    ConflictPortfolioCompilationError,
     conflict_portfolio_issues,
     conflict_portfolio_report,
 )
@@ -263,7 +262,7 @@ def _certification_rows() -> list[dict]:
     ]
 
 
-def test_certified_compilation_fails_before_legacy_compiler(
+def test_certified_compilation_does_not_block_on_this_advisory_audit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     called = False
@@ -278,14 +277,14 @@ def test_certified_compilation_fails_before_legacy_compiler(
         "compile_world_generation_publication",
         _compile,
     )
-    with pytest.raises(ConflictPortfolioCompilationError):
-        generation_compilation.compile_world_generation_certified_artifact(
-            run={"run_id": "run:1", "graph": {}},
-            world={"id": "world:1"},
-            topic_rows=_certification_rows(),
-            revision=1,
-        )
-    assert called is False
+    artifact = generation_compilation.compile_world_generation_certified_artifact(
+        run={"run_id": "run:1", "graph": {}},
+        world={"id": "world:1"},
+        topic_rows=_certification_rows(),
+        revision=1,
+    )
+    assert called is True  # Q-308: advisory, so compilation goes on
+    assert "conflict_portfolio" in artifact.certification["advisory_audits"]["failed_report_ids"]
 
 
 def test_diagnostic_compilation_retains_conflict_report(
@@ -302,10 +301,13 @@ def test_diagnostic_compilation_retains_conflict_report(
         topic_rows=_certification_rows(),
         revision=1,
     )
-    report = artifact.certification["conflict_portfolio"]
+    # Advisory (Q-308): kept, and listed as failed, but no requirement of the release.
+    advisory = artifact.certification["advisory_audits"]
+    report = advisory["reports"]["conflict_portfolio"]
     assert report["passed"] is False
-    assert artifact.certification["launch_ready"] is False
-    assert "conflict_portfolio" in artifact.certification["missing_requirements"]
+    assert "conflict_portfolio" in advisory["failed_report_ids"]
+    assert "conflict_portfolio" not in artifact.certification["missing_requirements"]
+    assert "conflict_portfolio" not in artifact.certification
 
 
 def test_publication_transaction_surfaces_conflict_failure() -> None:

@@ -226,7 +226,8 @@ def _walk_strings(value: Any, *, path: str) -> Iterable[tuple[str, str]]:
     if isinstance(value, Mapping):
         for key, item in value.items():
             field = str(key)
-            if field in _SUBJECTIVE_FIELDS or field == "dossier":
+            # A signature is a closed-vocabulary profile no system reads (Q-308), not a claim about the world.
+            if field in _SUBJECTIVE_FIELDS or field == "dossier" or field.endswith("_signature"):
                 continue
             yield from _walk_strings(item, path=f"{path}/{field}")
         return
