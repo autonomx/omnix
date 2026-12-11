@@ -11,6 +11,7 @@ from app.apps.rpg.genesis.worlds.generation_first_pass_provider import (
     _authored_registry_system_prompt,
     _identity_contract,
     _strict_registry_contract,
+    names_people,
 )
 from app.apps.rpg.genesis.worlds.providers.world_forge import (
     WorldForgeEntityRegistryItem,
@@ -61,6 +62,7 @@ class StructuredRegistryRecoveryMixin:
         contract = _strict_registry_contract(
             node.topic_id,
             expected_entity_ids=ids,
+            distinct_person_names=names_people(node),
         )
         max_tokens = min(self.config.max_tokens, 2048)
         outcome, raw_text = self._provider_call(

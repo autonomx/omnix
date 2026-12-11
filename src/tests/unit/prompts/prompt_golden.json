@@ -640,8 +640,8 @@
     "version": "1"
   },
   "rpg.worlds_generation_first_pass_provider.authored_system_prompt": {
-    "sha256": "815b3b1fc836beb3d6ac1d94a10b325eb861939d092473c38a9a3576a42246b3",
-    "version": "1"
+    "sha256": "a2da849fd29ca70cb831f324ef79949a15ba1710c6583dce687f75d650979ca9",
+    "version": "2"
   },
   "rpg.worlds_generation_first_pass_provider.targeted_instruction": {
     "sha256": "b9e4e58ff92403a891f4cb4a9da415ccd5206175664e32058b69b720d9dd13ea",
@@ -684,8 +684,8 @@
     "version": "1"
   },
   "rpg.worlds_providers_world_forge_foundation.prompt": {
-    "sha256": "837e2d0200716fcd75c73ce34370cfc48ed98e3c79622ac51d4f108212fd3cf6",
-    "version": "1"
+    "sha256": "33b54100c1c4f441c18de9cc5095ec4bfdaf221ab20cb3bc0e88d7731bead972",
+    "version": "2"
   },
   "rpg.worlds_providers_world_forge_foundation.system_prompt": {
     "sha256": "52ef2753dda739e188a1e051cef15650f00ff1e1ad4f9cd8d3f44c30987feaf0",
