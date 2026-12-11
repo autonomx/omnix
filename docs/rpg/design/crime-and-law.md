@@ -229,7 +229,9 @@ plan left open, it chose this:
   - five scenarios (46 to 50).
 - **Code reviews of the build, five rounds (2026-12-10 and 11), the most the build allowed:** every round NOT
   SATISFIED, each fixed after it (8561185a1a, 70f654db0e, dda455b214, 09ff446c9b, and round 5's commit). Round 5
-  found one major (below) and two minors, all fixed; no sixth review was run. What they changed, beyond fixing what
+  found one major (below) and two minors, all fixed; no sixth review round was run. A verification of round 5's
+  fixes alone (2026-12-11) found all three fixed and returned SATISFIED; its one nit (the arrest's opening line
+  naming "pay" to a hero who can't) is fixed too. What they changed, beyond fixing what
   the plan already said:
   - **"The whole act back"** is all the act took, not all the hero still holds: each act counts what has come back
     (`returned`, by the reducer on `ItemsReturned`), and a thing sold, dropped or given away keeps it from being

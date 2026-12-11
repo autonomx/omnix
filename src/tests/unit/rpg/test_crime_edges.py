@@ -541,3 +541,18 @@ def copper(doc: dict) -> int:
     from app.apps.rpg.rules.economy.trade import purse
 
     return purse(_sim(doc))
+
+
+def test_an_arrest_names_pay_only_when_the_hero_can_pay() -> None:
+    from app.apps.rpg.rules.combat.exchange_lines import describe_combat_exchange
+
+    from .test_crime_reach import ALDRIC, _arrested, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _wanted(_at_minute(SQUARE, present=(ALDRIC,)))
+    poor, _ = reduce(doc, [c.PurseChanged(delta_copper=-copper(doc), reason="test", counterparty="sink:test")])
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=2000, reason="test", counterparty="mint:test")])
+    for case, named in ((doc, True), (poor, False)):
+        combat = _sim(_arrested(case))["combat_state"]
+        said = " ".join(describe_combat_exchange({"reason": "combat_confronted", "combat_state": combat}))
+        assert ("pay," in said) is named and "go quietly" in said

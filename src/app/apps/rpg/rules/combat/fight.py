@@ -1146,10 +1146,11 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["fine"] = True  # the watch's fine, not a band's toll
         if law:
             combat["law"] = law  # an arrest: its fine is paid through the law (crime-and-law.md, 9)
-        if law and not hunters:  # whether the watch will hear the hero out (small offences only)
-            from app.apps.rpg.rules.crime.arrest import talkable
+        if law and not hunters:  # whether the watch will hear the hero out (small offences), and take their coin
+            from app.apps.rpg.rules.crime.arrest import can_pay, talkable
 
             combat["talkable"] = talkable(simulation, law)
+            combat["payable"] = toll > 0 and can_pay(simulation, law, toll)
         if law and hunters:
             combat["hunters"] = hunters  # bounty hunters for the law's open record (crime-and-law.md, 11)
         if room_of:
