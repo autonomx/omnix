@@ -488,6 +488,7 @@ def test_every_ride_on_a_road_is_checked_again_after_one_is_left(monkeypatch) ->
     assert [(rides.place_of(row)[0], row.get("broken")) for row in rows] == [("parked", True), ("parked", True)]
     assert after["simulation_state"]["player_state"]["location_id"] == "far"
     assert sum("breaks down on the road to Far" in line for line in went.lines) == 2
+    assert sum("does repairs could mend it" in line for line in went.lines) == 1
 
 
 def test_the_ledger_clears_nights_before_the_days_charged() -> None:

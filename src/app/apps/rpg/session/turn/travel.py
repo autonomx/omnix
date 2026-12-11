@@ -1123,8 +1123,9 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
         pieces.append(replace(walked, changes=[*walked.changes, *fuel, *parked]))
         stopped = "breaks down" if broke else "runs dry"
         said = len(lines)
+        mend = "Someone in a town who does repairs could mend it and have it brought in."
         lines += [f"The {name} {stopped} on the road to {goal}; you leave it there.",
-                  *(["Someone in a town who does repairs could mend it and have it brought in."] if broke else [])]
+                  *([mend] if broke and mend not in lines else [])]  # said once for a road's breakdowns
         doc = reduce(dict(doc), pieces[-1].changes)[0]
         on = _d(_sections.simulation_state_of(doc))
         again = _assignment(on, current, Choice(walk=choice.walk))
