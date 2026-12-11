@@ -293,6 +293,11 @@ def test_the_narrators_market_claims_are_checked_by_the_good_named() -> None:
         "cloth is not short here", "salt is not short here"]
     for denied in ("Cloth is no longer scarce at the market.", "The merchant is not short of cloth."):
         assert story.wrong_claims(denied, words) == [], denied
+    contrast = {"short": ["cloth"], "plenty": ["grain"], "steady": ["bread"]}
+    for right in ("The stalls are short of cloth, plenty of grain.", "The stalls are short of cloth and plenty of grain."):
+        assert story.wrong_claims(right, contrast) == [], right
+    assert story.wrong_claims("Bread is scarce at the stalls, and the baker won't say why.", contrast) == [
+        "bread is not short here"]
     for ordinary in ("You are running low on food here.", "You are in want of water; the well here is dry.",
                      "Your pack's food is running low, and the stalls are closing.",
                      "Here, the townsfolk have plenty to say about the grain."):

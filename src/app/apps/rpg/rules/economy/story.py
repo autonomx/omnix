@@ -206,7 +206,10 @@ def market_words(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 # bread" claim nothing of the market.
 _SCARCE = re.compile(r"\b(scarce|shortage|hard to (?:find|come by)|sold out|none to be had|in short supply)\b", re.I)
 _PLENTY = re.compile(r"\b(a glut|cheap)\b", re.I)
-_BEFORE = r"(?:[\w']+,?\s+){0,4}"  # a few words between ("short of good dry timber", "of salt, cloth and wine")
+_CUES = (r"scarce|shortage|hard|sold|none|short|running|want|plenty|plentiful|abundan\w*|piled|overflowing|"
+         r"cheap|glut")
+# a few words between ("short of good dry timber", "of salt, cloth and wine"), never past another claim's word
+_BEFORE = rf"(?:(?!(?:{_CUES})\b)[\w']+,?\s+){{0,4}}"
 _SCARCE_THERE = (r"\b(?:short of|want of|running (?:low|out|short) (?:on|of))\s+" + _BEFORE + "{good}\\b",
                  r"\b{good}\s+(?:is|are|was|were)\s+running (?:low|out|short)\b")
 _PLENTY_THERE = (r"\b(?:plenty of|abundance of|overflowing with|piled high with)\s+" + _BEFORE + "{good}\\b",
@@ -215,7 +218,8 @@ _MARKET = re.compile(r"\b(markets?|stalls?|prices?|sellers?|merchants?|traders?|
                      r"to be had)\b", re.I)
 _OWNED = r"\b(?:your|my|his|her|their|our|its)\s+(?:[\w']+\s+)?"
 _CLAUSE = re.compile(r";|,?\s+\b(?:but|while|whereas|though|although|yet)\b", re.I)  # where one claim gives way
-_NEGATED = re.compile(r"\b(?:no longer|not|never|hardly|nor)\b|n't\b", re.I)  # "no longer scarce" is no claim of it
+# a claim denied or ended ("no longer scarce", "not short of cloth") is none; "the baker won't say why" denies nothing
+_NEGATED = re.compile(rf"(?:\b(?:no longer|not|never|hardly|nor)\b|n't)\s+(?:[\w']+\s+){{0,3}}(?:{_CUES})\b", re.I)
 _CLAIMS = re.compile(r"\b(?:is|are|was|were|seems?|looks?)\b", re.I)  # a piece that says something of its own
 
 
@@ -224,7 +228,7 @@ def _says(patterns: tuple[str, str], good: str, text: str) -> bool:
 
 
 def _says_something(piece: str) -> bool:
-    return bool(_CLAIMS.search(piece) or _SCARCE.search(piece) or _PLENTY.search(piece))
+    return bool(_CLAIMS.search(piece) or re.search(rf"\b(?:{_CUES})\b", piece))
 
 
 def _clauses(sentence: str, known: set[str]) -> list[str]:

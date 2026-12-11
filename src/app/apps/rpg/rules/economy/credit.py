@@ -116,9 +116,9 @@ def owed_now(row: Mapping[str, Any], today: int) -> tuple[int, int, int]:
     return owed, remainder, max(weeks, due_weeks)
 
 
-# the whole debt, said as the whole of what is named ("half of what I owe" is not)
-_WHOLE = re.compile(r"(?:all|all of it|everything|in full|the whole(?: debt| lot| of it)?|the lot|the debt|every coin|"
-                    r"(?:all |all of |everything )?(?:what|that) i owe)", re.I)
+# a part of a debt named in words ("half of what I owe"): asked again; any other words for a repayment ("everything I
+# owe him", "the full amount") are the whole of it
+_PART = re.compile(r"\b(?:half|part|some|little|bit|third|quarter|most|portion|few|fraction|share)\b", re.I)
 
 
 def _money(simulation: Mapping[str, Any], text: str) -> int:
@@ -155,7 +155,7 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     if not market_trade.active(simulation):
         return Outcome(lines=["Nobody lends or borrows coin here."], refused=True)
     amount = _money(simulation, money)
-    whole = action == "repay" and bool(_WHOLE.fullmatch(money.strip(" .!").casefold()))  # "in full": the whole debt
+    whole = action == "repay" and not _PART.search(money)  # "everything I owe him": the whole debt
     if money.strip() and amount <= 0 and not whole:  # an amount named but not read: never move what was not asked
         from app.apps.rpg.rules.economy.currency import say
 

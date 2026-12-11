@@ -1392,7 +1392,8 @@ Q-46 to Q-48).
      is cheap, cloth scarce"). Words that could mean the hero's own needs ("running low", "plenty") count only next
      to the good ("short of cloth", "grain is running low") in a sentence about the market (its stalls, prices,
      sellers), and a good named as someone's own ("your food", "your pack's food") is not the market's. A list
-     is one claim ("short of salt, cloth and wine"), and a denied or ended one ("no longer scarce") is none.
+     is one claim ("short of salt, cloth and wine"), a word reaches no good past another claim's ("short of cloth,
+     plenty of grain"), and a denied or ended one ("no longer scarce") is none.
    - Where it differs from the text above:
      - seasons swing gently (above), and no stores or granaries carry a harvest over;
      - a shortage quest is offered only in the short market itself, not on the hero's known roads;
@@ -1418,8 +1419,8 @@ Q-46 to Q-48).
    - **Asking, not assuming:** the hero names what they borrow (the lender says how much they would lend), and whom
      they borrow from or repay when more than one could be meant: repaying, the lender here when one is, else the
      debt due soonest. An amount named but not read as coin ("some coins", "half of what I owe") is asked again,
-     never read as nothing or everything. Repaying with no amount, or the whole of it named ("in full", "what I
-     owe"), repays the whole debt.
+     never read as nothing or everything. Repaying with no amount, or in words that name no part of it ("in full",
+     "everything I owe him"), repays the whole debt.
    - **Interest** is added each whole week exactly: its thousandths are kept as the loan's remainder and its whole
      coins added to what is owed (section 4).
    - **Late** (`credit_turn`, a consequence step), each step told once:
@@ -1492,7 +1493,7 @@ Q-46 to Q-48).
      - prices scale with the market's wage, not its size and class, and the only charges are upkeep and the sales
        tax;
      - stakes are in sellers only, not caravans.
-   - Known limits, after five rounds of code review:
+   - Known limits, after six rounds of code review:
      - cashing one of two stakes in the same seller at a loss leaves the other's high-water mark where it was, so
        the other reads the drop's recovery as gain (a change type that moves another stake's mark would fix it);
      - marks recorded before review round 2 counted the stakes' capital (only campaigns made on this branch);
