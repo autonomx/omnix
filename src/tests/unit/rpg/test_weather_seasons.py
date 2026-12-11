@@ -451,6 +451,20 @@ def test_the_hover_reads_each_road_under_the_sky_travel_walks_it():
     assert weather.road_out(storm, ridge, "place:ridge", 600)[1].none  # as travel reads it
     assert place_snapshot(storm)["weather_doing"][0] == (
         "The road to The fold takes longer (×1.56): the ground is mud and the storm batters you.")
+    storm["world_model"]["locations"]["place:barn"] = {"name": "The barn", "region_id": REGION}
+    storm["world_model"]["routes"].append({"from": PLACE, "to": "place:barn"})  # ties the fold's road
+    assert place_snapshot(storm)["weather_doing"][0] == ("The road to The fold is among the slowest (×1.56): the "
+                                                         "ground is mud and the storm batters you; 1 other road is "
+                                                         "slowed too.")
+    from app.apps.rpg.world.travel_graph import road_open, travel_graph_for_state
+
+    closed = _with_roads("storm", "heavy")  # a road closed for the season, or to nowhere, is no road out
+    closed["world_model"]["routes"][1]["closed_in"] = ["early_spring"]  # day 1 of the year
+    closed["world_model"]["routes"].append({"from": PLACE, "to": "place:nowhere"})
+    ridge_edge = next(edge for edge in travel_graph_for_state(closed).outgoing(PLACE) if edge.to_location == "place:ridge")
+    assert road_open(ridge_edge, closed).startswith("closed:")
+    assert place_snapshot(closed)["weather_doing"][0] == (
+        "The road to The fold takes longer (×1.56): the ground is mud and the storm batters you.")
     snow = _with_roads("snow", "heavy")  # deep snow; boots walk it a band lighter, and say so
     snow["player_state"]["inventory_state"]["items"] = [{"item_id": "boots", "name": "boots"}]
     assert place_snapshot(snow)["weather_doing"][0] == (
