@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     DialogueExchanged,
     FactSet,
     ItemRemoved,
+    PersonDelivered,
     QuestProgressed,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -107,6 +108,9 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         return any(isinstance(change, ItemRemoved) and _s(condition["give"]) in {change.definition_id, change.item_id}
                    and change.to_npc
                    and (not target or change.to_npc == target) for change in applied)
+    if condition.get("deliver_person"):  # a wanted person taken in to the law, or claimed (crime-and-law.md, 14)
+        return any(isinstance(change, PersonDelivered) and change.npc_id == _s(condition["deliver_person"])
+                   for change in applied)
     if condition.get("fact"):  # a world fact holds a value (true when none is named)
         wanted = condition.get("value", True)
         return _d(_d(_sections.world_facts_of(simulation)).get(_s(condition["fact"]))).get("value") == wanted

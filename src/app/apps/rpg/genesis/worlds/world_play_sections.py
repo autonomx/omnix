@@ -969,12 +969,31 @@ def _people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, n
             found.append(f"play_section_bad_recruitable:characters:{character.get('id')}:{recruitable}")
         if own and own not in quest_ids:  # party.md, 7: one of the world's quests
             found.append(f"play_section_unknown_quest:characters:{character.get('id')}:{own}")
+        wanted_by = character.get("wanted_by")
+        if wanted_by is not None and not _wanted_by_ok(wanted_by, sections):  # crime-and-law.md, 14
+            found.append(f"play_section_bad_wanted_by:characters:{character.get('id')}")
         if character.get("profile") is None:
             continue
         _, reason = checked_profile(_mapping(character.get("profile")), world, world_secrets)
         if reason:
             found.append(f"play_section_bad_profile:characters:{character.get('id')}:{reason}")
+    laws = {f"faction:{row.group_id}" for row in sections.watch if row.group_id}
+    for quest in _rows(_mapping(canon).get("quests")):  # a pardon quest names a law with a watch (crime-and-law.md, 11)
+        pardon = _mapping(quest).get("pardon")
+        if pardon is not None and pardon not in laws:
+            found.append(f"play_section_bad_pardon:quests:{_s_id(quest)}")
     return found
+
+
+def _wanted_by_ok(value: Any, sections: WorldPlaySections) -> bool:
+    """A person's ``wanted_by``: a law with a watch row (``faction:<group>``), a reward of 1 to 500 meals, and
+    whether only alive will do."""
+    if not isinstance(value, Mapping):
+        return False
+    laws = {f"faction:{row.group_id}" for row in sections.watch if row.group_id}
+    reward = value.get("reward_meals")
+    return (value.get("law_id") in laws and isinstance(reward, int) and not isinstance(reward, bool)
+            and 1 <= reward <= 500 and isinstance(value.get("alive_only", True), bool))
 
 
 def authorship(sections: WorldPlaySections) -> dict[str, str]:

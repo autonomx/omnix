@@ -2071,11 +2071,14 @@ class BountyWithdrawn(_Change):
 
 
 class PersonDelivered(_Change):
-    """A wanted person taken in alive to a post of the law (section 14)."""
+    """A wanted person taken in alive to a post of the law, held in its cells at ``place_id`` from then on; or, where
+    the law wanted them dead or alive, their finishing claimed there (``alive`` false). Section 14."""
 
     type: Literal["person_delivered"] = "person_delivered"
     npc_id: str = Field(min_length=1)
     law_id: str = Field(min_length=1)
+    place_id: str = ""
+    alive: bool = True
 
 
 class EscortChanged(_Change):

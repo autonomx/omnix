@@ -24,6 +24,8 @@ from app.apps.rpg.foundation.state.changes import (
     ActNoticed,
     ItemsReturned,
     MemoryNoted,
+    OffenceSettled,
+    QuestStatusChanged,
     RegardChanged,
     StateChange,
     VisitChanged,
@@ -132,6 +134,8 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                 note(asked, WARNED_OFF, f"I had to send the hero out of {place or 'my place'}.", victim=True)
                 out.append(RegardChanged(npc_id=asked, name=name_of(asked), delta=WARNED_REGARD,
                                          reason="crime:warned_off"))
+        elif isinstance(change, QuestStatusChanged) and change.status == "completed":
+            out += pardoned(simulation, change.quest_id)
         elif isinstance(change, ItemsReturned) and change.by == "hero" and change.owner_id in people:
             act = LB.act(L.state(simulation), change.act_id)
             note(change.owner_id, RETURNED, "The hero gave back what they had stolen from me.", victim=True)
@@ -139,6 +143,24 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                 out.append(RegardChanged(npc_id=change.owner_id, name=name_of(change.owner_id), delta=RETURN_REGARD,
                                          reason="crime:returned"))
     return out, []
+
+
+def pardon_of(simulation: Mapping[str, Any], quest_id: str) -> str:
+    """The law a quest's completion pardons (its row's ``pardon``, section 11), or ""."""
+    from app.apps.rpg.foundation.state import access as _sections
+
+    for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
+        if _s(row.get("quest_id") or row.get("id")) == quest_id:
+            law_id = _s(row.get("pardon"))
+            return law_id if law_id in L.watch_laws(L.world_of(simulation)) else ""
+    return ""
+
+
+def pardoned(simulation: Mapping[str, Any], quest_id: str) -> list[StateChange]:
+    """A pardon quest done: every open offence of its law settled ``pardoned``; the tick then withdraws its bounty."""
+    law_id = pardon_of(simulation, quest_id)
+    settled = [_s(row.get("incident_id")) for row in L.open_offences(simulation, law_id)] if law_id else []
+    return [OffenceSettled(law_id=law_id, incident_ids=settled, how="pardoned")] if settled else []
 
 
 def deeds_of(applied: Sequence[StateChange]) -> list[tuple[str, str]]:

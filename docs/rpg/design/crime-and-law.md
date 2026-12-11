@@ -1,6 +1,6 @@
 # Crime and law: wrongs the hero can do, people who see them, and a law that answers
 
-Status: **seventh draft, frozen 2026-12-10; phases 1 to 3 built 2026-12-10** (branch `rpg-crime`; see "As built" below). The owner asked for it on 2026-12-10, from a gap
+Status: **seventh draft, frozen 2026-12-10; all five phases built 2026-12-10** (branch `rpg-crime`; see "As built" below). The owner asked for it on 2026-12-10, from a gap
 in the plans: memory.md says "the engine has no theft", and party.md leaves theft out. Real people, their memory and
 companions' judgement have no wrongs to react to. Companions judge the hero's deeds, but the hero can't do the most
 common morally grey one. The owner questions are Q-248 to Q-266 (section 18), each with Claude's recommendation.
@@ -85,6 +85,42 @@ plan left open, it chose this:
     household, a killing by anyone who comes; a theft the victim saw is theirs to act on and is never "found".
   - **The town map** marks a home, a shut shop or a restricted place with a padlock ("Private", "Shut, locked").
     The interior's drawn door does not change.
+- **Phase 4 (bounties), 2026-12-10.** No new document version: the bounty records, `hunters_off`, `escort` and
+  `delivered` were already parts of the `law` section (version 46). `PersonDelivered` gained `place_id` (the cells)
+  and `alive`; `delivered` keeps `{law_id, place_id, alive}` per person.
+  - **Where the code lives:** `rules/crime/bounties.py` (posting, raising, closing, the escape's renewal),
+    `hunters.py` (the road meeting, its band, the bribe), `wanted.py` (the board, taking in, handing over, claiming);
+    the fight's hunters branches in `rules/combat/fight.py`; the pardon in `rules/crime/consequences.py`.
+  - **Posting runs in the law tick** on the state before the tick, so an offence identified by that tick's own
+    reports posts on the next turn. Never while the hero is in the cells. A law with an open record and no open
+    offence withdraws it (`cleared`) the same way, on the next tick after the warrant clears.
+  - **Detention** closes the record inside `cells.jail`, so every way into the cells (going quietly, a lost fight,
+    turning oneself in, surrendering to hunters) closes it once.
+  - **Hunters** are met on arriving where no one lives in a region the law's watch keeps or the next along a road,
+    before the road's own encounters; the chance is 5 in a hundred and one more per 5 meals of the bounty, at most
+    30. Their band is a hostile encounter of kind `bounty_hunters`, drawn from no deck; the strangers' names are the
+    code's ("The scarred hunter"), and each has a seeded greed kept on the encounter, not a profile. Their fight is
+    an arrest fight (`combat.law`) marked `combat.hunters`, so going quietly, breaking away and fighting work as with
+    the watch; talking them down remits nothing; paying is refused (no toll); bribing them needs greed 4.
+  - **Pardons are authored only:** a world's quest with `pardon: <law id>` (checked at publication) settles every
+    open offence `pardoned` when it completes. The game master's pardon quests, and the "neutral standing or better"
+    gate on offering one, are not built.
+  - **Wanted people are authored only:** a character's `wanted_by` (checked at publication) is carried to the
+    campaign. The game master's proposals are not built. Hand-over and claims happen at a post: a jail of the law, or
+    where its guard is on duty. A broke treasury asks the hero to come back. A quest asks for it with the condition
+    `deliver_person` (`rules/quest/progress.py`); story packages and director quests don't offer it yet.
+  - **Finishing someone wanted dead or alive** under the law at the place is no killing, and the watch is not called.
+    Fighting anyone a law still wants is no assault.
+- **Phase 5 (stolen goods), 2026-12-10.** No new document version (`rules/crime/goods.py`).
+  - **Known to a market** for a thing the hero stole (its `act_id`): the act fell under the law where the hero
+    stands, the law knows the incident, and word has had time to come from the case's place. `crime.theft_known`
+    reads this for such things; others keep the economy's rule.
+  - **An honest seller** offered such a thing refuses it and reports it (the case identified `recognized`, if it
+    wasn't). That works with or without the world's economy; a fence still buys it at 40%.
+  - **The owner** offered their own thing knows it and won't buy it; it goes on the record the same way. An owner who
+    is awake where the hero is, and sees the thing worn or wielded, knows it too (the law's tick). "At their place" is
+    read as wherever they are with the hero.
+  - **Restitution destinations** (stall, offer, floor, strongbox, pocket) were built with phases 1 and 3.
 
 **Reviews so far:**
 

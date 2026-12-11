@@ -71,7 +71,13 @@ def _banned_entering(model: Mapping[str, Any], market: str, region: str, definit
 
 
 def theft_known(simulation: Mapping[str, Any], item: Mapping[str, Any], market: str) -> bool:
-    """Whether word of an item's theft has reached ``market``: the settlement it was taken from, and its region."""
+    """Whether word of an item's theft has reached ``market``: for a thing the hero stole (its ``act_id``), as the law
+    knows it where the hero stands (crime-and-law.md, 14); else the settlement it was taken from, and its region."""
+    if _s(item.get("act_id")):
+        from app.apps.rpg.rules import routines
+        from app.apps.rpg.rules.crime.goods import known_at
+
+        return known_at(simulation, item, routines.hero_location(simulation))
     taken = _s(item.get("stolen_from"))
     if not taken or not market:
         return False
@@ -116,7 +122,7 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     fences = fences_here(simulation)
     fence = buyer_id if buyer_id in fences else (fences[0] if fences and not buyer_id and (outlawed or known) else "")
     if not fence:
-        if known:
+        if known and not _s(item.get("act_id")):  # a thing the hero stole: the seller reports it (trade.sell)
             return TradeOutcome(lines=[f"No honest dealer here will touch the {name}: word of its theft has gone "
                                        f"round."], refused=True, kind="refused")
         return None

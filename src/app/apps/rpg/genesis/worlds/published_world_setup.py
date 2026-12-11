@@ -396,6 +396,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "recruitable": clean_text(character.get("recruitable")) if clean_text(character.get("recruitable"))
                 in RECRUITABLE else "",
                 "personal_story": clean_text(character.get("personal_story")),
+                # the law that wants them, and its reward (crime-and-law.md, 14)
+                "wanted_by": dict(_mapping(character.get("wanted_by"))),
             }.items() if value},
         }
     # Who they are, as the author wrote it (real-people.md, 1), kept only as publication checks it: a profile that
@@ -991,7 +993,8 @@ def world_quest_row(quest: Mapping[str, Any], start: str, *, hook: str = "") -> 
         # The player starts at the opening's place, so a quest that names it has already been there.
         "visited_locations": [start] if start in places else [],
         # A quest of steps, its deadline and who gave it, and its kind (an intro, a finale), as the world wrote them.
-        **{key: quest[key] for key in ("steps", "deadline_hours", "giver_id", "tier", "sets", "requires", "forbids")
+        **{key: quest[key] for key in ("steps", "deadline_hours", "giver_id", "tier", "sets", "requires", "forbids",
+                                       "pardon")  # a pardon quest's law (crime-and-law.md, 11)
            if quest.get(key)},
         **({"objective": _to_the_hero(clean_text(_mapping(quest["steps"][0]).get("summary")) or clean_text(quest.get("objective")))}
            if quest.get("steps") else {}),

@@ -876,8 +876,9 @@ def _taken_in(simulation: Mapping[str, Any], combat: dict[str, Any], conditions:
         rows.append(battered("player"))
     combat["defeat"] = {"hardcore": False, "taken_in": True, "hp": hp, "max_hp": max_hp, "battered": ["player"]}
     combat["revived"] = {"actor_id": "player", "hp": hp, "max_hp": max_hp}
-    changes, lines = jail(simulation, _s(combat.get("law")), went_quietly=False)
-    return changes, MINUTES_PER_TURN, ["The watch beats you down.", *lines]
+    hunters = bool(combat.get("hunters"))
+    changes, lines = jail(simulation, _s(combat.get("law")), went_quietly=False, hunters=hunters)
+    return changes, MINUTES_PER_TURN, [f"The {'hunters beat' if hunters else 'watch beats'} you down.", *lines]
 
 
 def _passing(combat: Mapping[str, Any]) -> bool:
@@ -1069,7 +1070,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
           toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
           seen_first: bool = False, on_grid: bool = False,
-          encounter: Mapping[str, Any] | None = None, law: str = "") -> FightTurn | None:
+          encounter: Mapping[str, Any] | None = None, law: str = "", hunters: str = "") -> FightTurn | None:
     """One turn of a fight; ``None`` when the target is neither a creature the world knows nor a person present
     (the older path's).
 
@@ -1142,6 +1143,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["fine"] = True  # the watch's fine, not a band's toll
         if law:
             combat["law"] = law  # an arrest: its fine is paid through the law (crime-and-law.md, 9)
+        if law and hunters:
+            combat["hunters"] = hunters  # bounty hunters for the law's open record (crime-and-law.md, 11)
         if room_of:
             combat["room"] = room_of
         report["reason"] = "combat_started"
@@ -1251,11 +1254,21 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     elif not ended and action == "go_quietly":  # the cells (crime-and-law.md, 10)
         from app.apps.rpg.rules.crime.cells import jail
 
-        went, said = jail(simulation, _s(combat.get("law")), went_quietly=True)
+        went, said = jail(simulation, _s(combat.get("law")), went_quietly=True, hunters=bool(combat.get("hunters")))
         tried, tried_lines = [*tried, *went], [*tried_lines, *said]
         combat.update(active=False, ended_reason="went_quietly")
         report["reason"] = "combat_went_quietly"
         ended = "went_quietly"
+    elif not ended and action == "bribe" and combat.get("hunters"):  # the hunters paid off (crime-and-law.md, 11)
+        from app.apps.rpg.rules.crime.hunters import bribe as bribe_hunters
+
+        offered_hunters = bribe_hunters(simulation, _s(combat.get("law")))
+        if offered_hunters.refused:
+            return FightTurn([], offered_hunters.lines, refused=True, minutes=0)
+        tried, tried_lines = [*tried, *offered_hunters.changes], [*tried_lines, *offered_hunters.lines]
+        combat.update(active=False, ended_reason="bribed")
+        report["reason"] = "combat_bribed"
+        ended = "bribed"
     elif not ended and action == "bribe":  # one offence dropped, or bribery added (crime-and-law.md, 9)
         from app.apps.rpg.rules.crime.arrest import due_after
         from app.apps.rpg.rules.crime.bribe import bribe
@@ -1277,7 +1290,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             report["reason"] = "combat_bribe_offered"
             _advance(combat)
     elif not ended and action in {"sneak", "parley"} and not _passing(combat):  # a passing creature is let pass, below
-        if action == "parley" and _s(combat.get("law")):  # the watch is talked down from small offences only
+        if action == "parley" and _s(combat.get("law")) and not combat.get("hunters"):  # the watch: small offences
             from app.apps.rpg.rules.crime.arrest import talkable
 
             if not talkable(simulation, _s(combat.get("law"))):
@@ -1288,7 +1301,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             foe = _s(participant(combat, living_enemy_ids(combat)[0]).get("name")) or "your foe"
             return FightTurn([], [f"The {foe} will not be talked to."], refused=True, minutes=0)
         tried, tried_lines, ended, checked = avoided
-        if ended == "talked_down" and _s(combat.get("law")):  # a warning, and half the fines (crime-and-law.md, 9)
+        if ended == "talked_down" and _s(combat.get("law")) and not combat.get("hunters"):  # a warning, half the fines
             from app.apps.rpg.rules.crime.arrest import talked_down
 
             warned, said = talked_down(simulation, _s(combat.get("law")))

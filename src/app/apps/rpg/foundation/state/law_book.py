@@ -333,7 +333,10 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
             out.pop(ESCORT, None)
         return out
     if kind == "person_delivered":
-        out = _with(section, DELIVERED, change.npc_id, change.law_id)
+        if _d(section.get(DELIVERED)).get(change.npc_id):
+            raise LawRefused(f"{change.npc_id} has been delivered already")
+        out = _with(section, DELIVERED, change.npc_id, {"law_id": change.law_id, "place_id": change.place_id,
+                                                         "alive": change.alive})
         if _d(out.get(ESCORT)).get("npc_id") == change.npc_id:
             out.pop(ESCORT, None)
         return out

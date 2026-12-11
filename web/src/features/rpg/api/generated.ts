@@ -8945,13 +8945,24 @@ export interface components {
         };
         /**
          * PersonDelivered
-         * @description A wanted person taken in alive to a post of the law (section 14).
+         * @description A wanted person taken in alive to a post of the law, held in its cells at ``place_id`` from then on; or, where
+         *     the law wanted them dead or alive, their finishing claimed there (``alive`` false). Section 14.
          */
         PersonDelivered: {
+            /**
+             * Alive
+             * @default true
+             */
+            alive: boolean;
             /** Law Id */
             law_id: string;
             /** Npc Id */
             npc_id: string;
+            /**
+             * Place Id
+             * @default
+             */
+            place_id: string;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

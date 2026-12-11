@@ -1948,11 +1948,12 @@ def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
     if isinstance(held, dict) and held:
         raise ChangeRejected("a wayside encounter is under way already")
     region, card_id = str(encounter.get("region_id") or ""), str(encounter.get("card_id") or "")
-    deck = [dict(row) for row in writer.get(_WAYSIDE + ("deck", region)) or () if isinstance(row, dict)]
-    if not any(row.get("card_id") == card_id for row in deck):
-        raise ChangeRejected(f"the wayside card {card_id or '?'} is not in {region or '?'}'s deck")
-    writer.set(_WAYSIDE + ("deck", region), [row for row in deck if row.get("card_id") != card_id])
-    writer.set(_WAYSIDE + ("drawn", region), int(writer.get(_WAYSIDE + ("drawn", region)) or 0) + 1)
+    if encounter.get("kind") != "bounty_hunters":  # hunters are the law's, drawn from no deck (crime-and-law.md, 11)
+        deck = [dict(row) for row in writer.get(_WAYSIDE + ("deck", region)) or () if isinstance(row, dict)]
+        if not any(row.get("card_id") == card_id for row in deck):
+            raise ChangeRejected(f"the wayside card {card_id or '?'} is not in {region or '?'}'s deck")
+        writer.set(_WAYSIDE + ("deck", region), [row for row in deck if row.get("card_id") != card_id])
+        writer.set(_WAYSIDE + ("drawn", region), int(writer.get(_WAYSIDE + ("drawn", region)) or 0) + 1)
     for made in change.people:
         npc = dict(made.get("npc") or {})
         npc_id = str(npc.get("id") or "")

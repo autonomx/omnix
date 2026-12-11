@@ -46,7 +46,10 @@ def assault(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> lis
     """The hero attacked a person of the world, outside any fight: an ``assault`` where a law holds. A guard of the
     law who saw it identifies it at once; a call does too (the arrest comes with the law's reach, phase 2)."""
     from app.apps.rpg.rules.crime.steal import react
+    from app.apps.rpg.rules.crime.wanted import wanted_at_all
 
+    if wanted_at_all(simulation, npc_id):  # a law wants them: no assault to bring them down (section 14)
+        return []
     act, decisions = seen_by_all(simulation, kind="assault", victim_id=npc_id, turn_key=turn_key, n=0)
     if not act.law_id:
         return []
@@ -57,7 +60,11 @@ def assault(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> lis
 def killing(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> list[StateChange]:
     """The hero finished a yielded person: a ``killing``; where a law holds and anyone saw it, reported at once (a
     killing is never kept quiet, section 5)."""
+    from app.apps.rpg.rules.crime.wanted import lawful_target
+
     act, _ = seen_by_all(simulation, kind="killing", victim_id=npc_id, turn_key=turn_key, n=1)
+    if lawful_target(simulation, npc_id, act.law_id):  # wanted dead or alive by the law here (section 14)
+        return []
     if not act.law_id:
         return []
     decisions = [{**row, "decision": "arrest" if row.get("decision") == "arrest" else "report_later",

@@ -46620,8 +46620,13 @@
       },
       "PersonDelivered": {
         "additionalProperties": false,
-        "description": "A wanted person taken in alive to a post of the law (section 14).",
+        "description": "A wanted person taken in alive to a post of the law, held in its cells at ``place_id`` from then on; or, where\nthe law wanted them dead or alive, their finishing claimed there (``alive`` false). Section 14.",
         "properties": {
+          "alive": {
+            "default": true,
+            "title": "Alive",
+            "type": "boolean"
+          },
           "law_id": {
             "minLength": 1,
             "title": "Law Id",
@@ -46630,6 +46635,11 @@
           "npc_id": {
             "minLength": 1,
             "title": "Npc Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
             "type": "string"
           },
           "type": {
@@ -46642,7 +46652,9 @@
         "required": [
           "npc_id",
           "law_id",
-          "type"
+          "type",
+          "place_id",
+          "alive"
         ],
         "title": "PersonDelivered",
         "type": "object"

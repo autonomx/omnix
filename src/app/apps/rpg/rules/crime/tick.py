@@ -137,9 +137,9 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
              ) -> tuple[list[StateChange], list[str]]:
     """The law's tick, from ``before`` to ``after`` (campaign minutes), on turn ``turn``: a stay in the cells served
     out, the watch's alerts arriving (it opens nothing: the arrest waits for the hero's turn), those who come on the
-    hero where they may not be, the hero's unseen acts found, decisions due, and on a week's turn recovery and
-    compaction."""
-    from app.apps.rpg.rules.crime import cells, discover, reach, trespass
+    hero where they may not be, the hero's unseen acts found, decisions due, bounties posted, raised or withdrawn,
+    and on a week's turn recovery and compaction."""
+    from app.apps.rpg.rules.crime import bounties, cells, discover, goods, reach, trespass
 
     if not L.state(simulation):
         return [], []
@@ -155,6 +155,11 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     found, said = discover.discoveries(simulation, before=before, after=after)
     changes, told = [*changes, *found], [*told, *said]
     changes += due_reports(simulation, after=after)
+    if not stay:  # owners who see their stolen things on the hero (section 14), with what this tick records
+        known, said = goods.seen_worn(simulation, pending=changes)
+        changes, told = [*changes, *known], [*told, *said]
+    posted, said = bounties.postings(simulation)
+    changes, told = [*changes, *posted], [*told, *said]
     week_before = before // L.MINUTES_PER_DAY // WEEK_DAYS
     week_after = after // L.MINUTES_PER_DAY // WEEK_DAYS
     if week_after > week_before:  # a week turned: its reports first, then the week's bookkeeping

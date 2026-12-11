@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     CompanionOrdered,
+    EscortChanged,
     HeldReturned,
     ItemsHeld,
     ItemsReturned,
@@ -66,11 +67,12 @@ def sentence_hours(simulation: Mapping[str, Any], law_id: str, due: int, escort_
     return min(MAX_DAYS * 24, max(MIN_HOURS, hours))
 
 
-def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pending: tuple[StateChange, ...] = ()
-         ) -> tuple[list[StateChange], list[str]]:
-    """Taken to the cells by ``law_id``'s watch: restitution first, then the sentence from what is still owed, the
-    hero moved to the jail (by escort when the row has none), their things in the evidence chest, and companions
-    left waiting where they were. ([], []) when the law has no jail."""
+def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pending: tuple[StateChange, ...] = (),
+         hunters: bool = False) -> tuple[list[StateChange], list[str]]:
+    """Taken to the cells by ``law_id``'s watch (or brought in by its ``hunters``): restitution first, then the
+    sentence from what is still owed, the hero moved to the jail (by escort when the row has none), their things in
+    the evidence chest, and companions left waiting where they were; the law's open bounty closed, paid to the hunters
+    who brought them in or withdrawn (section 11). ([], []) when the law has no jail."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.arrest import due_after
 
@@ -100,6 +102,11 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     changes += [Jailed(law_id=law_id, place_id=jail_id, until=now + hours * 60, went_quietly=went_quietly,
                        escorted_to=jail_id if jail_id != here else "", hours=hours),
                 *([ItemsHeld(item_ids=kept)] if kept else [])]
+    from app.apps.rpg.rules.crime.bounties import closed_by_detention
+
+    changes += closed_by_detention(simulation, law_id, hunters=hunters)
+    if _d(L.state(simulation).get(LB.ESCORT)):  # one the hero was taking in goes free (section 14)
+        changes.append(EscortChanged())
     if jail_id != here:
         changes += [LocationChanged(location_id=jail_id, location_name=place),
                     PresenceChanged(location_id=jail_id, present_npc_ids=[])]
@@ -107,7 +114,8 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     told = " and ".join(part for part in (f"{days} day{'s' if days != 1 else ''}" if days else "",
                                           f"{rest} hour{'s' if rest != 1 else ''}" if rest else "") if part)
     lines = ["The watch takes back what you stole, for its owners."] if restitution else []
-    lines.append(f"The watch takes you to the cells at {place}" + (" under escort" if jail_id != here else "")
+    lines.append(("The hunters hand you over, and the watch takes you" if hunters else "The watch takes you")
+                 + f" to the cells at {place}" + (" under escort" if jail_id != here else "")
                  + f": {told}. Your things go into the evidence chest.")
     if staying:
         lines.append("Your companions wait where you were taken.")
@@ -180,9 +188,12 @@ def escape(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> Cells:
                        companions=routines.with_hero(simulation), band=tried.band, outcome="done", day=day,
                        minute=L.now(simulation) % DAY)
     escaped = [act, *R.reported(simulation, act.model_dump(), how="caught")]
-    return Cells([*tried.changes, Released(law_id=law_id, served=False), *escaped],
+    from app.apps.rpg.rules.crime.bounties import after_escape
+
+    posted, told = after_escape(simulation, law_id, escaped, place_id=here)  # the pursuit renewed (section 11)
+    return Cells([*tried.changes, Released(law_id=law_id, served=False), *escaped, *posted],
                  [*tried.lines, "You are out of the cells and away. Your things stay in the evidence chest, and the "
-                  "watch will want you for this."], 10, rolls=tried.rolls)
+                  "watch will want you for this.", *told], 10, rolls=tried.rolls)
 
 
 __all__ = ["Cells", "ESCAPE_DIFFICULTY", "KILLING_DAYS", "MAX_DAYS", "MIN_HOURS", "escape", "held", "jail",

@@ -172,7 +172,7 @@ def _crime_deed(simulation: Mapping[str, Any], change: StateChange, add: Any) ->
         add("bribe")
     elif isinstance(change, ItemsReturned) and change.by == "hero":
         add("returned", change.owner_id)
-    elif isinstance(change, PersonDelivered):
+    elif isinstance(change, PersonDelivered) and change.alive:
         add("delivered", change.npc_id)
 
 

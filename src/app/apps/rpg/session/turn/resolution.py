@@ -230,6 +230,14 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     room = room_encounter(arrived_at)
     road = {} if room else road_encounter(arrived_at, turn_key=turn_key)
     encounter = room or road
+    if not encounter:  # bounty hunters on the hero's trail come for them first (crime-and-law.md, 11)
+        from app.apps.rpg.rules.crime import hunters
+
+        hunted = hunters.due(arrived_at, turn_key=turn_key)
+        if hunted:
+            left, left_lines = wayside.passed(arrived_at)
+            opened, said, minutes = hunters.met(arrived_at, hunted, turn_key=turn_key)
+            return [*changes, *left, *opened], [*lines, *left_lines, *said], minutes, rolls
     # The road's creature, as a scout sees it and the hero meets it on going on (composed then, for the place).
     road_foe = _s(_d(next(iter(_l(road.get("members"))), {})).get("definition_id"))
     card = None if encounter else wayside.due(arrived_at, turn_key=turn_key)

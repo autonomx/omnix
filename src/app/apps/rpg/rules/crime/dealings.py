@@ -26,7 +26,10 @@ PREFIX = "law:"
 CELL_CHOICES = {"wait_day": "Wait out the day", "serve": "Serve the rest", "pick_lock": "Pick the cell's lock",
                 "slip_out": "Slip past the turnkey"}
 ARREST_CHOICES = {"go_quietly": "Go quietly", "bribe": "Bribe a guard"}
+HUNTER_CHOICES = {"go_quietly": "Surrender", "bribe": "Bribe the hunters"}
 POST_CHOICES = {"pay": "Pay your fines", "confess": "Turn yourself in"}
+WANTED_CHOICES = {"board": "Read the wanted board", "deliver": "Hand over", "take_in": "Take in", "claim": "Claim the "
+                  "reward for"}
 MINUTES = 10
 
 
@@ -76,6 +79,13 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     if cells.held(simulation):
         return [(PREFIX + key, name) for key, name in CELL_CHOICES.items()]
     law_id, guards = _arrest_law(simulation)
+    if law_id and _d(_sections.combat_state_of(simulation)).get("hunters"):  # bounty hunters (section 11)
+        from app.apps.rpg.rules.crime import hunters
+
+        out = [(PREFIX + "go_quietly", HUNTER_CHOICES["go_quietly"])]
+        if hunters.bribable(simulation, law_id):
+            out.append((PREFIX + "bribe", HUNTER_CHOICES["bribe"]))
+        return out
     if law_id:
         out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"])]
         if bribe.guard_to_bribe(simulation, law_id, guards) and bribe.offence_to_drop(simulation, law_id):
@@ -83,15 +93,49 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         return out
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return []
+    out = _wanted_choices(simulation)
     law_id = L.law_at(simulation)
     if not law_id or not reach.here_now(simulation, law_id):
-        return []
-    out = []
+        return out
     if L.legal_status(simulation, law_id).fine_due > 0:
         out.append((PREFIX + "pay", POST_CHOICES["pay"]))
     if unconfessed(simulation, law_id) or L.legal_status(simulation, law_id).warrant == "wanted":
         out.append((PREFIX + "confess", POST_CHOICES["confess"]))
     return out
+
+
+def _wanted_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """Wanted people (section 14): one who yielded taken in, the one taken in handed over at a post of the law, a
+    finished one's reward claimed, and the board read at a post."""
+    from app.apps.rpg.rules.crime import wanted
+
+    def name(npc_id: str) -> str:
+        return _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or npc_id
+
+    out = [(f"{PREFIX}take_in:{npc}", f"{WANTED_CHOICES['take_in']} {name(npc)}") for npc in wanted.takeable(simulation)]
+    handing = wanted.deliverable(simulation)
+    if handing:
+        out.append((PREFIX + "deliver", f"{WANTED_CHOICES['deliver']} {name(handing)}"))
+    out += [(f"{PREFIX}claim:{npc}", f"{WANTED_CHOICES['claim']} {name(npc)}") for npc in wanted.claimable(simulation)]
+    law_id = L.law_at(simulation)
+    if law_id and wanted.at_post(simulation, law_id) and wanted.wanted(simulation, law_id):
+        out.append((PREFIX + "board", WANTED_CHOICES["board"]))
+    return out
+
+
+def _wanted_deal(simulation: Mapping[str, Any], choice: str) -> Dealt:
+    from app.apps.rpg.rules.crime import wanted
+
+    if choice == "board":
+        return Dealt([], wanted.board(simulation), 1)
+    kind, _, npc_id = choice.partition(":")
+    if kind == "take_in":
+        changes, lines = wanted.take_in(simulation, npc_id)
+        return Dealt(changes, lines, MINUTES)
+    done = wanted.deliver(simulation) if kind == "deliver" else wanted.claim(simulation, npc_id)
+    if done is None:
+        return Dealt(lines=["The treasury here can't pay the reward just now. Come back another day."], refused=True)
+    return Dealt(done[0], done[1], MINUTES)
 
 
 def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dealt:
@@ -112,6 +156,8 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
         return _pay(simulation)
     if choice == "confess":
         return _confess(simulation, turn_key=turn_key)
+    if choice.partition(":")[0] in {"board", "take_in", "deliver", "claim"}:
+        return _wanted_deal(simulation, choice)
     return Dealt(lines=["That is for an arrest."], refused=True)
 
 
@@ -149,5 +195,5 @@ def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
     return Dealt([*confessed, *changes], [*lines, *said], max(MINUTES, minutes))
 
 
-__all__ = ["ARREST_CHOICES", "CELL_CHOICES", "POST_CHOICES", "PREFIX", "Dealt", "choice_of", "choices", "deal",
+__all__ = ["ARREST_CHOICES", "CELL_CHOICES", "HUNTER_CHOICES", "POST_CHOICES", "WANTED_CHOICES", "PREFIX", "Dealt", "choice_of", "choices", "deal",
            "unconfessed"]
