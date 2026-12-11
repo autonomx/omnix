@@ -22,6 +22,7 @@ from app.apps.rpg.rules.intent.reading import (  # noqa: F401 - the reading's ty
     EntityKind,
     Family,
     IntentCandidate,
+    ReadingSlots,
     SceneEntity,
     SceneView,
 )
@@ -515,6 +516,15 @@ def _parse_clause(  # noqa: C901 - one rule table
         return _candidate("wait", None, 0.85, "waits")
     if _has(words, "take me to", "bring me to", "lead me to", "guide me to") and _first(words, scene, "place"):
         return _candidate("move", _first(words, scene, "place"), 0.8, "asks_to_be_led")
+    # A romance with a person (party.md, 10): asking for more, or ending it; before parting ways with the party.
+    if _has(words, "court you", "court me", "be mine", "marry me", "my vow", "be my partner") and _first(
+            words, scene, "person"):
+        return _candidate("party", _first(words, scene, "person"), 0.85, "romance_ask",
+                          slots=ReadingSlots(romance="ask"))
+    if _has(words, "break it off", "end it between us", "it's over between us", "end what is between us") and _first(
+            words, scene, "person"):
+        return _candidate("party", _first(words, scene, "person"), 0.85, "romance_part",
+                          slots=ReadingSlots(romance="part"))
     if _has(words, "leave the party", "leave my party", "leave the group", "part ways", "go your own way", "dismiss"):
         return _candidate("party", _first(words, scene, "person"), 0.85, "party_leave")
     if _has(words, "join my party", "join the party", "join me", "come with me", "travel with me", "recruit"):
@@ -545,7 +555,11 @@ def _parse_clause(  # noqa: C901 - one rule table
                 return _candidate("inspect", hit, 0.85, "asks_appearance")
         return _ask(words, scene, _addressed(words, scene), raw or original)
 
-    if _has(words, "run away", "flee", "escape", "retreat", "get away", "fall back", "run for it"):
+    if _has(words, "fall back", "pull back", "step back"):  # still fighting, out of reach (combat.md, part 3)
+        return _candidate("attack", None, 0.9, "falls_back")
+    if _has(words, "close in", "close on", "step up to"):
+        return _candidate("attack", _first(words, scene, "creature", "person"), 0.9, "closes_in")
+    if _has(words, "run away", "flee", "escape", "retreat", "get away", "run for it"):
         return _candidate("flee", None, 0.9, "flees")
     if _has(words, "defend", "block", "parry", "brace", "defensive", "raise my guard", "guard myself",
             "take cover", "shield myself", "on guard"):

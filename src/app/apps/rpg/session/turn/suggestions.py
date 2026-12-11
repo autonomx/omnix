@@ -48,7 +48,7 @@ def _place_ids(simulation: Mapping[str, Any]) -> dict[str, str]:
 
 def _people_here(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    party = set(routines.companions(simulation))
+    party = set(routines.with_hero(simulation))  # a member waiting here is someone to talk to (party.md, 3)
     return [(npc_id, _s(_d(people.get(npc_id)).get("name"))) for npc_id in routines.present_now(simulation)[1]
             if npc_id not in party and _s(_d(people.get(npc_id)).get("name"))]
 
@@ -86,7 +86,7 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
     offered.append(card("Defend", "I defend myself.", "defend"))
     if not any(foe.get("no_escape") for foe in foes):
         offered.append(card("Break away", "I break away and flee.", "flee"))
-    for npc_id in routines.companions(simulation)[:1]:
+    for npc_id in routines.with_hero(simulation)[:1]:
         name = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
         offered += [card(f"{name}: guard me", f"{name}, guard me.", "order", npc_id, order="guard"),
                     card(f"{name}: flank it", f"{name}, flank it.", "order", npc_id, order="flank")]
@@ -109,6 +109,14 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     to try or leave, or travellers to leave to their road."""
     from app.apps.rpg.rules import wayside
 
+    from app.apps.rpg.rules.party.scouting import spotted
+
+    seen = spotted(simulation)
+    if seen:  # what a scout spotted ahead (party.md, 3): meet it, go around it, or wait for it to move on
+        what = _s(seen.get("what")) or "it"
+        return [card("Go on", f"I go on and meet {what}.", "wayside", wayside="go_on"),
+                card("Go around", f"I go around {what} by a longer way.", "wayside", wayside="go_around"),
+                card("Wait for it to move on", "I wait an hour for it to move on.", "wait", wait_minutes=60)]
     encounter = wayside.encounter_of(simulation)
     if not encounter or _s(encounter.get("place")) != routines.hero_location(simulation):
         return []
@@ -156,7 +164,7 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
 
     choices = growth_choices(document)
     if not choices:
-        return []
+        return _member_growth(document)
     simulation = _d(_sections.simulation_state_of(document))
     player = _d(_sections.player_state_of(simulation))
     tree = _d(_d(document.get("state")).get("ability_tree"))
@@ -176,7 +184,41 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
         name = _s(_d(abilities.get(choice.partition(":")[2])).get("name"))
         if name:
             offered.append(card(f"Grow: learn {name}", f"learn {name}", "grow", choice=choice, group="more"))
-    return offered[:2]
+    return offered[:2] + _member_growth(document)
+
+
+def _ultimatum(simulation: Mapping[str, Any]) -> list[Suggestion]:
+    """The open "Her or me" (party.md, 8): keep one, keep the other, or refuse to choose."""
+    from app.apps.rpg.rules.party.members import active_members
+    from app.apps.rpg.rules.party.pairs import ultimatum
+
+    open_ = ultimatum(simulation)
+    names = {_s(row.get("npc_id")): _s(row.get("name")) or _s(row.get("npc_id")) for row in active_members(simulation)}
+    maker, rival = _s(open_.get("npc_id")), _s(open_.get("rival_id"))
+    if maker not in names or rival not in names:
+        return []
+    return [card(f"Keep {names[maker]}", f"I keep {names[maker]}.", "party", maker, ultimatum="keep", group="story"),
+            card(f"Keep {names[rival]}", f"I keep {names[rival]}.", "party", rival, ultimatum="keep", group="story"),
+            card("Refuse to choose", "I won't choose between you.", "party", maker, ultimatum="refuse", group="story")]
+
+
+def _member_growth(document: Mapping[str, Any]) -> list[Suggestion]:
+    """A member's waiting pick (party.md, 5): the first such member's own choice by their leanings, and letting them
+    choose from now on."""
+    from app.apps.rpg.rules.party.members import active_members
+    from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
+    from app.apps.rpg.foundation.state.member_path import picks_waiting
+
+    simulation = _d(_sections.simulation_state_of(document))
+    row = next((row for row in active_members(simulation) if picks_waiting(row)), None)
+    if row is None:
+        return []
+    npc_id, name = _s(row.get("npc_id")), _s(row.get("name")) or _s(row.get("npc_id"))
+    words = PICK_WORDS[their_pick(simulation, row)]
+    return [card(f"{name}: {words}", f"{name} learns {words}", "grow", choice=f"{CHOICE}:{npc_id}:"
+                 f"{their_pick(simulation, row)}", group="more"),
+            card(f"Let {name} choose", f"let {name} choose what to learn", "grow", choice=f"{CHOICE}:{npc_id}:let",
+                 group="more")]
 
 
 def _held(simulation: Mapping[str, Any]) -> dict[str, str]:
@@ -290,7 +332,8 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return [*_fight(simulation)[:MAX_SUGGESTIONS], *_ready_abilities(document), *standing_cards(True)]
     people = _people_here(simulation)
-    offered = _wayside(simulation)  # the road's encounter first: it is what stands before the hero
+    offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
+    offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     offered += _growth(document)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).

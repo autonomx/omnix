@@ -199,6 +199,44 @@ def _setting(simulation: Mapping[str, Any], key: str) -> int:
     return amount(simulation, key)
 
 
+def member_bodies(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, int]]]:
+    """The members travelling with the hero, by id and name, with their needs (party.md, 4); none while the
+    campaign's needs are off. One told to wait elsewhere takes nothing from the pack and is fed where they wait."""
+    from app.apps.rpg.rules.party.members import active_members
+
+    if body_of(simulation).get("enabled") is False:
+        return []
+    bodies = []
+    for row in active_members(simulation):
+        npc_id = str(row.get("npc_id") or "")
+        needs = _safe_dict(row.get("needs"))
+        if npc_id:
+            bodies.append((npc_id, str(row.get("name") or npc_id), {need: _clamp_need(needs.get(need)) for need in NEEDS}))
+    return bodies
+
+
+def at_worst(row: Mapping[str, Any]) -> bool:
+    """Whether a member has a need at its worst (critical): they fight at -1 and lose bond each day (party.md, 4)."""
+    needs = _safe_dict(row.get("needs"))
+    return any(_clamp_need(needs.get(need)) >= NEED_CRITICAL_AT for need in NEEDS)
+
+
+def members_lived(simulation: Mapping[str, Any], *, minutes: int, activity: str, key: str) -> list[Any]:
+    """The members' bodies carried along the hero's ``minutes`` (party.md, 4): their needs rise at the hero's rates
+    for ``activity``, a fraction seeded by ``key``, never past the most; nothing is counted going without, so a member
+    never dies of it, and never stops the hero's stretch."""
+    from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
+
+    rates = RATES.get(activity, RATES["awake"])
+    changes: list[Any] = []
+    for npc_id, _name, needs in member_bodies(simulation):
+        rise = {need: min(SURVIVAL_MAX - needs[need], _accrue(rates[need], minutes, _setting(simulation, need), 100,
+                                                            f"member.{need}|{npc_id}|{key}")) for need in NEEDS}
+        if any(rise.values()):
+            changes.append(MemberNeedsChanged(npc_id=npc_id, **rise))
+    return changes
+
+
 def going_without(simulation: Mapping[str, Any]) -> int:
     """The strength of going without's effects (Off 0, Mild 50, Normal 100, Harsh 150)."""
     return _setting(simulation, "going_without")
@@ -244,7 +282,9 @@ def effective_attribute(simulation: Mapping[str, Any], attribute: str) -> int:
 
 
 def attribute_modifier(simulation: Mapping[str, Any], attribute: str) -> int:
-    return (effective_attribute(simulation, attribute) - 10) // 2
+    from app.apps.rpg.rules.rolls import modifier
+
+    return modifier(effective_attribute(simulation, attribute))
 
 
 def fatigue_penalty(simulation: Mapping[str, Any]) -> int:
@@ -473,6 +513,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     now_factors = factors({"worn": worn, "effects": kept})
     if now_factors != was_factors:
         changes.append(MaximumsChanged(**now_factors))
+    changes += members_lived(simulation, minutes=ran, activity=activity, key=f"{turn_key}:{segment}:{now}")
     return Elapsed(changes, ran, stopped, died)
 
 
@@ -629,12 +670,15 @@ def _edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, An
 
 
 def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, now: int,
-               roll_key: str) -> tuple[list[Any], dict[str, int]]:
+               roll_key: str, hero: bool = True, fed_members: list[tuple[str, str]] | None = None
+               ) -> tuple[list[Any], dict[str, int]]:
     """On a journey (needs.md): before a stretch of ``minutes``, the hero eats and drinks from the pack only as much as
     keeps each need's projected value at its end below warning, as far as the pack allows; the waterskin before cups.
-    The changes, and what was eaten and drunk by name."""
+    The members with the hero then do the same (party.md, 4); with ``hero`` False, only they do (a turn's time in
+    town, where the hero eats by choice), each meal added to ``fed_members`` as (who, what). The changes, and what was
+    eaten and drunk by name."""
     from app.apps.rpg.foundation.state.access import world_model_of
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, WaterskinChanged
+    from app.apps.rpg.foundation.state.changes import ItemRemoved, MemberNeedsChanged, WaterskinChanged
     from app.apps.rpg.foundation.state.reducer import reduce
 
     # Eating changes the hero, never the world: the trial document leaves the world model out (it is the bulk of a
@@ -645,7 +689,7 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
     owned = False
     changes: list[Any] = []
     used: dict[str, int] = {}
-    for need in WITHOUT:
+    for need in WITHOUT if hero else ():
         for _ in range(20):  # a stretch is at most a few hours: a handful of meals at most
             sim = {**simulation, **simulation_state_of(document)}
             if body_of(sim)[need] + _expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
@@ -667,6 +711,34 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
             owned = True  # the first reduce made the copy this one owns
             changes += [*taken, *eased]
             used[name] = used.get(name, 0) + 1
+    # Then each member with the hero eats and drinks from the same pack by the same rule (party.md, 4), after the
+    # hero: food that keeps their needs below warning, the waterskin before cups. No well-fed meal or sickness.
+    for npc_id, member_name, _needs in member_bodies(simulation):
+        for need in WITHOUT:
+            for _ in range(20):
+                sim = {**simulation, **simulation_state_of(document)}
+                now_needs = next((body for body_id, _n, body in member_bodies(sim) if body_id == npc_id), {})
+                if not now_needs or now_needs[need] + _expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
+                    break
+                draught = waterskin_draught(sim) if need == "thirst" else {}
+                if draught:
+                    skin = body_of(sim)["waterskin"]
+                    taken = [WaterskinChanged(draughts=skin["draughts"] - 1, quality=skin["quality"])]
+                    fed, name = draught, "waterskin"
+                else:
+                    choice = _edible(sim, need)
+                    if not choice:
+                        break
+                    item, fed = choice[0]
+                    key = str(item.get("item_id") or item.get("id") or "")
+                    taken, name = [ItemRemoved(item_id=key, quantity=1)], str(item.get("name") or key)
+                eased = [MemberNeedsChanged.model_validate({"npc_id": npc_id, need: -int(fed["points"])})]
+                document, _ = reduce(document, [*taken, *eased], owned=owned)
+                owned = True
+                changes += [*taken, *eased]
+                used[name] = used.get(name, 0) + 1
+                if fed_members is not None:
+                    fed_members.append((member_name, name))
     return changes, used
 
 
@@ -764,7 +836,6 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
     from app.apps.rpg.foundation.state.changes import Foraged, ItemAdded, WaterskinChanged
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.settings import check_shift
 
     here = routines.hero_location(simulation)
@@ -802,14 +873,17 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         return Provisioned(lines=[f"You have searched this place for {kind} already today; there is no more to find "
                                   "until tomorrow."], refused=True)
     target = DIFFICULTIES[difficulty] + check_shift(simulation)
-    natural = deterministic_roll(f"forage.{kind}|{turn_key}|{here}", 1, 20)
-    bonus = attribute_modifier(simulation, "wisdom")
+    from app.apps.rpg.rules import rolls
+
+    natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}")
+    terms = [rolls.term("Wisdom", attribute_modifier(simulation, "wisdom"))]
+    bonus = rolls.total(terms)
     total = natural + bonus
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
     changes: list[Any] = [Foraged(location_id=here, day=day, kind=kind)]
     found = total >= target or natural == 20
     shown = (die("Forage for food" if kind == "food" else "Search for water", natural, bonus=bonus, against=target,
-                 result="success" if found else "failure", chosen=True),)
+                 result="success" if found else "failure", chosen=True, terms=terms),)
     if not found:
         return Provisioned(changes, [f"You search for {kind} ({roll}) and find none."], minutes=FORAGE_MINUTES,
                            rolls=shown)

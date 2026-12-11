@@ -79,15 +79,17 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     # and Valecourt's people (now its own topics, as the editor edits them), and with its consequences (EV-1:
     # fact_effects, group_members), then two from its re-export for the main story (main-story.md, Q-122), and three
     # from the re-export that gave Guild Initiation and Moonroot Expedition their own first quests of it (Q-144: as
-    # adopted, with the new quests' lore, with their steps); a map definition and a scenario revision belong to one
-    # world revision.
-    assert [row["revision"] for row in payload.world_revisions] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    assert len(payload.map_definitions) == 70
-    assert len(payload.scenario_revisions) == 30
+    # adopted, with the new quests' lore, with their steps), and two from the re-export that gave Liora Fen her author's
+    # profile (party.md, 1: as adopted, with the profile), and three from the re-export that gave her leanings and
+    # her own story (party.md, 7: as adopted, with its lore, with its steps); a map definition and a scenario
+    # revision belong to one world revision.
+    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 16))
+    assert len(payload.map_definitions) == 105
+    assert len(payload.scenario_revisions) == 45
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
     assert len(manifest["factions"]) == 6
     assert len(revision["adventure_seeds"]) == 5
-    assert len(quest_topic["content"]["quests"]) == 8  # with the two openings' own first quests (Q-144)
+    assert len(quest_topic["content"]["quests"]) == 9  # with the two openings' own first quests (Q-144) and Liora's own
 
     map_ids = {row["map_id"] for row in payload.map_definitions}
     assert map_ids == {
@@ -109,7 +111,7 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     for row in payload.scenario_revisions:
         newest[row["document"]["scenario_id"]] = max(newest.get(row["document"]["scenario_id"], 0), row["revision"])
     assert {row["document"]["world_revision"] for row in payload.scenario_revisions
-            if row["revision"] == newest[row["document"]["scenario_id"]]} == {10}  # every opening plays the latest
+            if row["revision"] == newest[row["document"]["scenario_id"]]} == {15}  # every opening plays the latest
     assert payload.world_releases[0]["document"]["certification"]["launch_ready"] is True
     assert all(
         row["document"]["compatible_release"] == 1

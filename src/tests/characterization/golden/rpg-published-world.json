@@ -1,6 +1,6 @@
 {
   "opening": {
-    "document_hash": "sha256:beabbea0e2d6581538243e5317ea3a682888cc81970af0d5a2ca33cc72ac15ab",
+    "document_hash": "sha256:8b173b3f29caba41e22b482433bd34df39bf89ed0b8517986b42e8236a9edfba",
     "facts": {
       "combat": {
         "active": false,
@@ -89,7 +89,7 @@
   "turns": [
     {
       "changes": {},
-      "document_hash": "sha256:e9f51b65240e6989e271d4afbcb3657625450403b4c97cf369eee2be7cac3adf",
+      "document_hash": "sha256:94c4d97fb483acfdf5cd9e51df6a18abc7884ea27ba492a65691185496a5bbb8",
       "facts": {
         "combat": {
           "active": false,
@@ -238,7 +238,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:eca4fd0bca2c5e46bf02d16e1bd38a782f68cc1e162fbe845588aab31d15225c",
+      "document_hash": "sha256:2b836f47208c36d20a482d46c05425b62b761b9a28bfc88fe675c6856631b153",
       "facts": {
         "combat": {
           "active": false,
@@ -398,7 +398,7 @@
           "hunger": 1
         }
       },
-      "document_hash": "sha256:6d248c92001890b76104aea5f9600ebce41f635e7aeb285a1acae9897fa9aab5",
+      "document_hash": "sha256:98ae987bde14e1447528d5fffbbf953b4b062bb4747451628e7067fc10ebac71",
       "facts": {
         "combat": {
           "active": false,
@@ -505,10 +505,12 @@
         "simulation_state/environment",
         "simulation_state/npc_index",
         "simulation_state/player_state",
+        "simulation_state/relationship_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
         "state/party",
+        "state/relationships",
         "state/turn_count",
         "state/world"
       ],
@@ -516,8 +518,8 @@
         "changed_domains": [
           "time",
           "party",
-          "survival",
           "npcs",
+          "survival",
           "world",
           "narrative"
         ],
@@ -527,8 +529,8 @@
           "changed_domains": [
             "time",
             "party",
-            "survival",
             "npcs",
+            "survival",
             "world",
             "narrative"
           ],
@@ -548,7 +550,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:bee358b7b49f2e0a7a7c0356a83c1a0b7fb0c43e96f9f6f442e59a119c6e8ca6",
+      "document_hash": "sha256:0a3a69f56a24aa0ae0c630cecb1cf277f20382b76d13bc28c9247bbb01e595ef",
       "facts": {
         "combat": {
           "active": false,
@@ -690,7 +692,7 @@
           "thirst": 4
         }
       },
-      "document_hash": "sha256:ecf29be843bc1de1537dc3036918cf740247e73b493eb6d4f5f3c0693ad71c75",
+      "document_hash": "sha256:42698f3ec1dbb09ebeefc303c132727b37a7f88966b6e9a0566f578f4859a751",
       "facts": {
         "combat": {
           "active": false,
@@ -821,6 +823,7 @@
           "time",
           "player",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -832,6 +835,7 @@
             "time",
             "player",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -870,7 +874,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:10468f8fcac20c5b6260e70e7a12d2d83d24e4057ee2c1fbda7195136fe8ade0",
+      "document_hash": "sha256:1217145819576d8847488f4ec5abb502e597ff3636687b5e7585a6cc31c49d91",
       "facts": {
         "combat": {
           "active": false,
@@ -1016,6 +1020,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "player",
@@ -1031,6 +1036,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "player",
@@ -1061,7 +1067,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:806ac0f963de516294d9f119246e8fa5a9c66f2c5ba60ae88357d6d3da4f5bd5",
+      "document_hash": "sha256:6d6324800ed3013a97aa78a73a2895a5a1f6d02360f884544089c69ce465782c",
       "facts": {
         "combat": {
           "active": false,
@@ -1178,6 +1184,7 @@
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
         "simulation_state/merchant_state",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "simulation_state/travel_state",
@@ -1191,6 +1198,7 @@
           "knowledge",
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -1201,6 +1209,7 @@
             "knowledge",
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -1224,7 +1233,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:f4d28ef73cfae6cbd6c01135c2247cc0fabfb6f083aecb0236293e797bdc3f04",
+      "document_hash": "sha256:39d19f86013cdeff14a6288ff77600ab193eeaa66e3218843a507bee214b556e",
       "facts": {
         "combat": {
           "active": false,
@@ -1336,6 +1345,7 @@
         "simulation_state/dialogue",
         "simulation_state/environment",
         "simulation_state/hero_knowledge",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -1349,6 +1359,7 @@
           "time",
           "npcs",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -1361,6 +1372,7 @@
             "time",
             "npcs",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -1386,7 +1398,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:696b0e0bf71f9fe9a7d8af1370aa01a4e4eb6a3223a91bd712f2508bb566f881",
+      "document_hash": "sha256:697be3c77e692d19ac36648d0f253365d97f6b776b0ee4826429c48da6d9862d",
       "facts": {
         "combat": {
           "active": false,
@@ -1498,6 +1510,7 @@
         "runtime_state/state_revision",
         "simulation_state/dialogue",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -1510,6 +1523,7 @@
           "time",
           "npcs",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -1521,6 +1535,7 @@
             "time",
             "npcs",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -1545,7 +1560,7 @@
         },
         "purse_copper": -36
       },
-      "document_hash": "sha256:ba3e09fb6397067ea89deadd9528549e2828fd98bea250da91d9b93956f1c064",
+      "document_hash": "sha256:f6ed228865c255decd6622ed5e74c181735ba823aba1a5957c73c8be5e83c836",
       "facts": {
         "combat": {
           "active": false,
@@ -1714,7 +1729,7 @@
         },
         "purse_copper": 5
       },
-      "document_hash": "sha256:bd09b00b829cbd5e9818d10b184e89b828767da3db7c0a99ea6db8d445e8738b",
+      "document_hash": "sha256:f9d5d2d50060b7d9d040f345bcc89d712d414cb3dcb26518650bf5eb6d3a0785",
       "facts": {
         "combat": {
           "active": false,
@@ -1868,7 +1883,7 @@
           "Lantern Bread": -1
         }
       },
-      "document_hash": "sha256:62d492d98c39570f7a33a9d5e1b10f1827426c1bcf86cecd3dee06d16e882e2b",
+      "document_hash": "sha256:f036d2b890dda92c5437ec40376e46d7507362e5f95c36d40f6266856d599dec",
       "facts": {
         "combat": {
           "active": false,
@@ -2028,7 +2043,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:1c8ce83b57f556c8c41c2cad7f1d8012c1765401f3eb747d76aa5ca4187ba60e",
+      "document_hash": "sha256:8c8a1d9240a9f8db61351b10358d3204e8e48a47be1bbe6bde83b73dab85c8d9",
       "facts": {
         "combat": {
           "active": false,
@@ -2169,6 +2184,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "player",
@@ -2182,6 +2198,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "player",
@@ -2209,7 +2226,7 @@
           "fatigue": 1
         }
       },
-      "document_hash": "sha256:1217e8b38c3e4a627f90a98679e5a97fa52a3de46ee3ef87833bda4e07dcb124",
+      "document_hash": "sha256:cf7224c22ce6cebe0c0cc91fb277104e5de558261e83d070e6fe9784139499a8",
       "facts": {
         "combat": {
           "active": false,
@@ -2315,6 +2332,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -2325,6 +2343,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -2334,6 +2353,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -2370,7 +2390,7 @@
           "thirst": 1
         }
       },
-      "document_hash": "sha256:4b2f714f70be389419bff8c091a328abe011d1a1f1b6c3c90d947e6a69d194a2",
+      "document_hash": "sha256:d477514f40c2769544f8d88f2d73f8e8400a329de230f78cb899854f40b6d074",
       "facts": {
         "combat": {
           "active": false,
@@ -2509,6 +2529,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "world",
@@ -2520,6 +2541,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "world",
@@ -2545,7 +2567,7 @@
           "Lantern Bread": 1
         }
       },
-      "document_hash": "sha256:83d5714c8b74afe70d804fa85f45b88a9a46ddedac5543be4bd6a23144b0f8ab",
+      "document_hash": "sha256:72b23fc5d8bcdd2cf9eb11ba59d3134e1cd5d64ced2846e8bfdef2b490fd3754",
       "facts": {
         "combat": {
           "active": false,
@@ -2693,7 +2715,7 @@
           "hunger": -6
         }
       },
-      "document_hash": "sha256:70f8d31ab231da41faee53113626815d67ea0530234bdddefa1317199b5a4781",
+      "document_hash": "sha256:53355f242f8864a9dc711ff8f1b9f955548edfdfb1dc150b36f07903eb3359d1",
       "facts": {
         "combat": {
           "active": false,
@@ -2855,7 +2877,7 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:6256f055df72d922f73aecf135d635cfa27fade9da8715a8efe004396027d6f8",
+      "document_hash": "sha256:43b32cbcf7dbb991dc5f3f907a2b5386d82f59bc45053ec5fefd085164df107c",
       "facts": {
         "combat": {
           "active": false,
@@ -3024,7 +3046,7 @@
           "thirst": 17
         }
       },
-      "document_hash": "sha256:859613c7263fed0603c158775cb88b3f7ced4f6db29b7a333e3a0f7a8a2063bb",
+      "document_hash": "sha256:cacc6a66e6263edb6898f71d56e1b0fcf959b2d92b4a8c9fdc79fba9cbeb7f73",
       "facts": {
         "combat": {
           "active": false,
@@ -3156,6 +3178,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "economy",
           "player",
           "npcs",
@@ -3168,6 +3191,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "economy",
             "player",
             "npcs",
@@ -3196,7 +3220,7 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:fe81383d950e6eb76b3a592a042d2c76607bbc4c587081f7e795ced02cabf10e",
+      "document_hash": "sha256:1b2afb791a00f4957c45197f8ed297b57532d71640ecedcb7fcf8466291b5a4d",
       "facts": {
         "combat": {
           "active": false,
@@ -3301,6 +3325,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -3311,6 +3336,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -3320,6 +3346,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],
@@ -3343,7 +3370,7 @@
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 10,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 100
           }
         },
@@ -3362,13 +3389,13 @@
           "thirst": 23
         }
       },
-      "document_hash": "sha256:beb626f720da1606d20de9fbd425415c1ae3c0dfded47487bd5d410a15d5b02f",
+      "document_hash": "sha256:0b812c00e28f3970a82e929f38ee7d2bbffb0f7ed1e08334f91f6da7d8144172",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
             "enemy:creature-echo-wolf:1": 10,
-            "npc:liora-fen": 100,
+            "npc:liora-fen": 16,
             "player": 100
           }
         },
@@ -3517,6 +3544,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "player",
@@ -3533,6 +3561,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "player",
@@ -3561,20 +3590,20 @@
       "changes": {
         "combat": {
           "participants": {
-            "enemy:creature-echo-wolf:1": 9,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 10,
+            "npc:liora-fen": 16,
             "player": 99
           }
         },
         "hp": -1
       },
-      "document_hash": "sha256:0461503f57cbb4149285614ad6479f563bb0ec1d3250ce2075a86b473a2b21c7",
+      "document_hash": "sha256:1741a1d91816478f9d97ef2984b0414615df739f714f0cfcbc13c0290b0dc415",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 9,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 10,
+            "npc:liora-fen": 16,
             "player": 99
           }
         },
@@ -3727,13 +3756,13 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:b2acdbd9b50641bdee450a391067099b0438942c60d6bc38a6f99532610e99eb",
+      "document_hash": "sha256:a0f433c3a6ccc014dc1a5b7cf95e8151fde0f775ecc5f6b9c059156897230179",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 9,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 10,
+            "npc:liora-fen": 16,
             "player": 99
           }
         },
@@ -3852,8 +3881,8 @@
       "changes": {
         "combat": {
           "participants": {
-            "enemy:creature-echo-wolf:1": 8,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 9,
+            "npc:liora-fen": 16,
             "player": 96
           }
         },
@@ -3865,13 +3894,13 @@
           }
         }
       },
-      "document_hash": "sha256:039cbea0d2b58ce17c3f41728ac844e24a30787f62850cb09a01afa9abf0487e",
+      "document_hash": "sha256:44c3e76ab1f0cfb9cb047d3d1b115ec35c5c1a43414d7bba27afc08ca3dda6a6",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 8,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 9,
+            "npc:liora-fen": 16,
             "player": 96
           }
         },
@@ -4020,8 +4049,8 @@
       "changes": {
         "combat": {
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4033,13 +4062,13 @@
           }
         }
       },
-      "document_hash": "sha256:c82bc2c48ddcf48e1a95e371c970daecfb574a4af53d6f653c010f25086c906d",
+      "document_hash": "sha256:2878b11a5f577452bb028c1e0ffe6b332ec490e2a9aa632341661d226a91d296",
       "facts": {
         "combat": {
           "active": true,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4190,13 +4219,13 @@
           "active": false
         }
       },
-      "document_hash": "sha256:c09441aa5c6faca8565b492b01aa91c3e0069dd6355ce26b6cfd9c25284bd9d6",
+      "document_hash": "sha256:4d40cc9cacae7408278c6acacf2385b0238d516795ee25b5d39c4bd4d5dd4aa0",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4299,6 +4328,7 @@
         "runtime_state/state_revision",
         "simulation_state/combat_state",
         "simulation_state/environment",
+        "simulation_state/people_memory",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -4311,6 +4341,7 @@
           "combat",
           "survival",
           "world",
+          "npcs",
           "narrative"
         ],
         "source": "narrative_engine_resolved_turn_v1",
@@ -4321,6 +4352,7 @@
             "combat",
             "survival",
             "world",
+            "npcs",
             "narrative"
           ],
           "revision": 26
@@ -4344,13 +4376,13 @@
           "Healing Potion": -1
         }
       },
-      "document_hash": "sha256:2692ba3d8eebf3b769ecacaef70a2462becf076f184646fdaac20553230afea1",
+      "document_hash": "sha256:a30bf07c11a389932723d0c91cf06cbd25b3a01b751b3f6395309016f538ab25",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4492,13 +4524,13 @@
     },
     {
       "changes": {},
-      "document_hash": "sha256:9b7aea195163f4d3a12d71db89dc2cd34dc66913475e3a4d879fa843c51270dc",
+      "document_hash": "sha256:a4966c3c1cd9f0a81b4db8ad4a03b7150d4f1f51800c3302680518bdde954a87",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4645,13 +4677,13 @@
           "thirst": -4
         }
       },
-      "document_hash": "sha256:e82979cc13442e0eb9debd674d40312f4a1e63f3c6e85ffa89c8ef911c91cf28",
+      "document_hash": "sha256:df88b576f17017bca589aa9190dcfc5c4928c996acde68606f26de58c9fcd487",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4796,6 +4828,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "world",
@@ -4807,6 +4840,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "world",
@@ -4847,13 +4881,13 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:9e82e246c28285de2015edf091e1a5c68ddb3b9c1b0464f92241e547d410cc8b",
+      "document_hash": "sha256:39d9472f1a1d7d587c5ca64374d47edda67617be7ff892c04924fe461ef8ebed",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -4997,6 +5031,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "location",
           "npcs",
           "world",
@@ -5009,6 +5044,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "location",
             "npcs",
             "world",
@@ -5037,13 +5073,13 @@
           "thirst": 2
         }
       },
-      "document_hash": "sha256:d3c3334678668a9e463854bd90defe81f5d7661c47e6b30175f1461a07c40a43",
+      "document_hash": "sha256:279471b9eed8d4baa5a44cfdb95c6eb460c0d2a618075d78c4f6b1b8006835cd",
       "facts": {
         "combat": {
           "active": false,
           "participants": {
-            "enemy:creature-echo-wolf:1": 5,
-            "npc:liora-fen": 100,
+            "enemy:creature-echo-wolf:1": 6,
+            "npc:liora-fen": 16,
             "player": 92
           }
         },
@@ -5144,6 +5180,7 @@
         "runtime_state/recent_interactions",
         "runtime_state/state_revision",
         "simulation_state/environment",
+        "simulation_state/player_state",
         "simulation_state/survival",
         "simulation_state/tick",
         "state/current_turn",
@@ -5154,6 +5191,7 @@
         "changed_domains": [
           "time",
           "survival",
+          "party",
           "world",
           "narrative"
         ],
@@ -5163,6 +5201,7 @@
           "changed_domains": [
             "time",
             "survival",
+            "party",
             "world",
             "narrative"
           ],

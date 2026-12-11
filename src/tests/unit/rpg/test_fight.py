@@ -20,7 +20,9 @@ from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.session.turn.planning import plan_action
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 
+# Fearless, so it fights to the end and these tests read its experience and drops (combat.md, part 2: morale).
 RAT = {"definition_id": "creature:rat", "name": "Rat", "level": 1, "hp": 3, "defense": 1, "damage_min": 1,
+       "behaviour": "fearless",
        "damage_max": 1, "xp_value": 90, "loot": [{"item_id": "item:tail", "chance": 1.0, "quantity": 2}]}
 # A foe the hero cannot hurt and who barely hurts back: a fight that goes on.
 TROLL = {"definition_id": "creature:troll", "name": "Troll", "level": 3, "hp": 400, "defense": 45, "damage_min": 1,
@@ -217,7 +219,7 @@ def test_battered_takes_two_off_the_attack_roll() -> None:
     fresh, _ = _against_the_troll()
     battered = deepcopy(fresh)
     battered["simulation_state"]["player_state"]["conditions"] = [
-        {"kind": "battered", "attack_penalty": 2, "check_penalty": 2, "until": "full_rest", "actor_id": "player"}]
+        {"kind": "battered", "attack_penalty": 2, "until": "full_rest", "actor_id": "player"}]
     blows = [_log(fight(document["simulation_state"], action="attack", target_ref="troll", turn_key="1"),
                   "attack", "player")[-1] for document in (fresh, battered)]
     assert blows[1]["condition_penalty"] == 2 and blows[1]["attack_total"] == blows[0]["attack_total"] - 2

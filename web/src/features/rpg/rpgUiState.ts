@@ -6,6 +6,7 @@ import { compactTimestamp, emptyHeroStats, emptyStat, firstArray, firstNumber, f
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import { coins } from './rpgCoins';
 
 export interface RpgWorkspaceState {
   heroSummary: RpgHeroSummaryPreview;
@@ -452,6 +453,14 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
   return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith };
 }
 
+/** A member's needs in words ("Hungry, weary"), as the party card shows them (party.md, 4). */
+function needWords(value: unknown): string | undefined {
+  const words = Array.isArray(value) ? value.filter((word): word is string => typeof word === 'string' && word.length > 0) : [];
+  if (!words.length) return undefined;
+  const said = words.join(', ');
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPreview[] {
   if (!session) return partyMembers;
   const roots = getSessionRecords(session);
@@ -463,7 +472,9 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
     const level = firstNumber(record.level, record.lv);
     const role = firstString(record.role, record.class, record.archetype, record.type) ?? 'Companion';
     const hp = readMetric([record, recordValue(record.stats), recordValue(record.resources)], ['hp', 'health'], ['max_hp', 'max_health', 'health_max']);
-    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50 };
+    const wage = firstString(record.kind) === 'hireling' ? firstNumber(record.wage) : undefined;
+    const bond = firstString(record.bond);
+    return { avatar: initialFor(name), name, role: [level !== undefined ? `Lv. ${level}` : undefined, role].filter(Boolean).join(' '), hp: hp ? metricLabel(hp.current, hp.max) : 'HP unknown', percent: hp ? metricPercent(hp.current, hp.max) : 50, ...(wage ? { wage: `${coins(wage)} a day` } : {}), ...(bond ? { bond: bond.charAt(0).toUpperCase() + bond.slice(1) } : {}), ...(firstString(record.romance) ? { romance: firstString(record.romance) } : {}), ...(record.offer === true ? { offer: true } : {}), ...(typeof record.waiting === 'string' && record.waiting ? { waiting: record.waiting } : {}), ...(hp && hp.current <= 0 ? { down: true } : {}), ...(needWords(record.body) ? { body: needWords(record.body) } : {}), ...(firstString(record.npc_id) ? { npcId: firstString(record.npc_id) } : {}), ...((firstNumber(record.learn) ?? 0) > 0 ? { learn: firstNumber(record.learn) } : {}), ...(partyGear(record.gear).length ? { gear: partyGear(record.gear) } : {}) };
   });
 }
 
@@ -674,7 +685,11 @@ function buildNpcRelationships(session: RpgSession | undefined): RpgNpcRelations
     const name = firstString(record.name, record.npc, record.character, record.id, record.label) ?? `NPC ${index + 1}`;
     const score = relationshipScore(firstNumber(record.score, record.affinity, record.trust, record.value, record.relationship, record.standing_score));
     const stance = firstString(record.stance, record.status, record.relationship_label, record.label) ?? stanceForScore(score);
-    return { name, stance, score };
+    return {
+      name, stance, score,
+      ...(record.member === true ? { member: true } : {}),
+      ...(record.dead === true ? { dead: true } : {}),
+    };
   });
 }
 
@@ -727,4 +742,14 @@ function jobErrorDetail(job: RpgJob): string | undefined {
     stageError?.message,
     stageError?.code,
   );
+}
+
+/** A member's gear as the card shows it (party.md, 5): each slot's thing, and whether the hero lent it. */
+function partyGear(value: unknown): Array<{ slot: string; name: string; lent: boolean }> {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row) => {
+    const record = recordValue(row);
+    const name = firstString(record?.name);
+    return record && name ? [{ slot: firstString(record.slot) ?? '', name, lent: record.lent === true }] : [];
+  });
 }

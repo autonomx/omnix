@@ -50,6 +50,13 @@ class NarrationReference(_Frozen):
     speaker_ids: tuple[str, ...] = ()
 
 
+class DiceTerm(_Frozen):
+    """One thing a roll's bonus is made of, as its die names it ("Dexterity +2", "+1 Ines"; ``rules/rolls.py``)."""
+
+    label: str
+    value: int
+
+
 class DiceRoll(_Frozen):
     """One of the hero's rolls as its die shows it (dice.md, ``rules/dice.py``): what it was for, the die's range, the
     natural roll, the bonus, the total, what it was against and the result. ``chosen`` marks the roll of the hero's
@@ -65,6 +72,7 @@ class DiceRoll(_Frozen):
     against_label: str = ""
     result: Literal["strong", "success", "cost", "failure", "hit", "miss", "critical", ""] = ""
     chosen: bool = False
+    terms: tuple[DiceTerm, ...] = ()
 
 
 class PresentationHints(_Frozen):

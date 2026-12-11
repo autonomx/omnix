@@ -84,4 +84,17 @@ describe('RpgLinkedText and the lore entry', () => {
     expect(panel).toHaveTextContent('equipment');
     expect(asked).toContain('/api/rpg/sessions/campaign:test/items/item:coldcase/description');
   });
+
+  it('finds names in a text the turn gave no links for, never in a piece of one it did (scene-prose.md, 3)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ ok: true, session_id: 'campaign:test', entries: LINKABLE }), { status: 200 })));
+    render(
+      <RpgLoreLinksProvider sessionId="campaign:test">
+        <p data-testid="searched"><RpgLinkedText text="Liora waits." /></p>
+        <p data-testid="given"><RpgLinkedText text="Liora waits." spans={[]} search={false} /></p>
+      </RpgLoreLinksProvider>,
+    );
+    await waitFor(() => expect(within(screen.getByTestId('searched')).getByRole('button')).toBeInTheDocument());
+    expect(within(screen.getByTestId('given')).queryByRole('button')).toBeNull();
+  });
 });

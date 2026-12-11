@@ -1,0 +1,200 @@
+"""Whom each side strikes (combat.md, "Planned: combat depth", part 1): a foe's tactics, chosen at each of its turns
+from the fight as it stands (no roll; ties by id); a party member's role, from their calling and weapon, with orders
+first; and one guard rule for both sides. Pure: it reads and returns; the fight writes what it decides.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Mapping
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
+
+TACTICS = ("nearest", "weakest", "caster", "protect", "pack", "avenge")
+# what a creature's name and traits say of how it picks its prey, when its author named no tactics (first fit wins)
+_TACTIC_WORDS = (
+    ("pack", frozenset({"wolf", "wolves", "hound", "hounds", "jackal", "jackals", "hyena", "hyenas", "rat", "rats"})),
+    ("caster", frozenset({"witch", "mage", "sorcerer", "shaman", "warlock", "wraith"})),
+    ("protect", frozenset({"guardian", "sentinel", "warden", "bodyguard"})),
+    ("weakest", frozenset({"assassin", "stalker", "lurker", "spider", "ambusher"})),
+)
+ROLES = ("front", "ranged", "support", "protector", "keeps_back")
+_PROTECTOR_WORDS = frozenset({"guard", "bodyguard", "knight", "warden", "sentry", "watchman", "sentinel", "paladin"})
+HURT_SHARE = 0.5  # below half health a member is the one a protector guards (combat.md, part 1)
+_BLOWS = frozenset({"attack", "parting_blow"})
+
+
+def tactics_of(row: Mapping[str, Any]) -> str:
+    """A foe's tactics: its author's, else a person's by their calling (a fighter goes for the weakest), else what its
+    name and traits say, else ``nearest``."""
+    own = _s(row.get("tactics"))
+    if own in TACTICS:
+        return own
+    if _s(row.get("kind")) == "person":
+        return "weakest" if "fighter" in _l(row.get("tags")) else "nearest"
+    lore = " ".join([_s(row.get("name")), *map(_s, _l(row.get("traits")))]).casefold()
+    words = set(re.findall(r"[a-z]+", lore))
+    return next((tactics for tactics, cues in _TACTIC_WORDS if words & cues), "nearest")
+
+
+def _rows(combat: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {_s(actor_id): _d(row) for actor_id, row in _d(combat.get("participants")).items()}
+
+
+def _initiative(combat: Mapping[str, Any]) -> list[str]:
+    order = [_s(_d(row).get("actor_id")) for row in _l(combat.get("initiative_order"))]
+    return [*order, *sorted(actor for actor in _rows(combat) if actor not in order)]
+
+
+def _out(row: Mapping[str, Any]) -> bool:
+    return _s(row.get("status") or "active") != "active" or int(row.get("hp") or 0) <= 0
+
+
+def _share(row: Mapping[str, Any]) -> float:
+    return int(row.get("hp") or 0) / max(1, int(row.get("max_hp") or 1))
+
+
+def leader(combat: Mapping[str, Any], side: str = "enemy") -> str:
+    """A side's leader: the one its encounter marked ``leads``, else a definition marked ``leader``, else the side's
+    highest level (ties by id); a side of one has none."""
+    rows = sorted((actor, row) for actor, row in _rows(combat).items() if _s(row.get("side")) == side)
+    if len(rows) < 2:
+        return ""
+    for mark in ("leads", "leader"):
+        marked = next((actor for actor, row in rows if row.get(mark) is True), "")
+        if marked:
+            return marked
+    return min(rows, key=lambda pair: (-int(pair[1].get("level") or 1), pair[0]))[0]
+
+
+def _blows(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [_d(entry) for entry in _l(combat.get("combat_log")) if _s(_d(entry).get("kind")) in _BLOWS]
+
+
+def last_striker(combat: Mapping[str, Any], *, at: set[str], side: str) -> str:
+    """Who of ``side``, still standing, last struck one of ``at``."""
+    rows = _rows(combat)
+    for blow in reversed(_blows(combat)):
+        actor = _s(blow.get("actor_id"))
+        if _s(blow.get("target_id")) in at and _s(rows.get(actor, {}).get("side")) == side and not _out(rows[actor]):
+            return actor
+    return ""
+
+
+def _caster(combat: Mapping[str, Any], actor_id: str) -> str:
+    """The party member who used an ability or a heal since ``actor_id``'s last turn, the latest of them."""
+    log = [_d(entry) for entry in _l(combat.get("combat_log"))]
+    since = max((index for index, entry in enumerate(log) if _s(entry.get("actor_id")) == actor_id), default=-1)
+    party = set(living_party_ids(dict(combat)))
+    return next((_s(entry.get("actor_id")) for entry in reversed(log[since + 1:])
+                 if _s(entry.get("kind")) in {"ability", "heal"} and _s(entry.get("actor_id")) in party), "")
+
+
+def foe_target(combat: Mapping[str, Any], actor_id: str, *, _seen: frozenset[str] = frozenset()) -> str:
+    """Whom a foe strikes this turn, by its tactics (combat.md, part 1)."""
+    party = living_party_ids(dict(combat))
+    if not party:
+        return ""
+    rows, actor = _rows(combat), participant(dict(combat), actor_id)
+    tactics = tactics_of(actor)
+    chosen = ""
+    if tactics == "weakest":
+        chosen = min(party, key=lambda member: (_share(rows[member]), member))
+    elif tactics == "caster":
+        chosen = _caster(combat, actor_id)
+    elif tactics == "protect":
+        ward = leader(combat, "enemy")
+        chosen = last_striker(combat, at={ward}, side="party") if ward and ward != actor_id else ""
+    elif tactics == "avenge":
+        chosen = last_striker(combat, at={foe for foe, row in rows.items() if _s(row.get("side")) == "enemy"},
+                              side="party")
+    elif tactics == "pack":
+        kind = _s(actor.get("definition_id"))
+        first = next((foe for foe in living_enemy_ids(dict(combat)) if _s(rows[foe].get("definition_id")) == kind), "")
+        if first and first != actor_id and first not in _seen:
+            chosen = foe_target(combat, first, _seen=_seen | {actor_id})
+    if chosen in party:
+        return chosen
+    beside = [member for member in map(_s, _l(actor.get("engaged"))) if member in party]
+    return beside[0] if beside else party[0]  # nearest: one beside it (combat.md, part 3), else the first standing
+
+
+def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
+    """The one guard rule (combat.md, part 1): someone on the target's own side who guards it takes the blow, the
+    first in initiative order; a companion by their ``guards``, a foe whose tactics are ``protect`` for its leader.
+    No one down, fled or yielded guards; the caller redirects at most once."""
+    rows = _rows(combat)
+    side = _s(rows.get(target_id, {}).get("side"))
+    ward_of_foes = leader(combat, "enemy") if side == "enemy" else ""
+    for actor in _initiative(combat):
+        row = rows.get(actor, {})
+        if actor == target_id or not row or _s(row.get("side")) != side or _out(row):
+            continue
+        if side == "party" and _s(row.get("guards")) == target_id:
+            return actor
+        if side == "enemy" and target_id == ward_of_foes and tactics_of(row) == "protect":
+            return actor
+    return ""
+
+
+def member_role(person: Mapping[str, Any], *, ranged: bool, heals: bool, numbers_rank: str) -> str:
+    """A member's role (combat.md, part 1), derived each turn: one holding a heal supports, a ranged weapon shoots,
+    a guarding calling protects, a fighting or hardy one fronts, anyone else keeps back."""
+    words = set(re.findall(r"[a-z]+", _s(person.get("role")).casefold()))
+    if heals:
+        return "support"
+    if ranged:
+        return "ranged"
+    if words & _PROTECTOR_WORDS:
+        return "protector"
+    return "front" if numbers_rank in {"fighter", "hardy"} else "keeps_back"
+
+
+def most_hurt(combat: Mapping[str, Any], *, below: float = 1.0, but: str = "") -> str:
+    """The party member standing with the lowest share of health (below ``below``), ties by id."""
+    rows = _rows(combat)
+    hurt = [member for member in living_party_ids(dict(combat)) if member != but and _share(rows[member]) < below]
+    return min(hurt, key=lambda member: (_share(rows[member]), member)) if hurt else ""
+
+
+def heros_target(combat: Mapping[str, Any]) -> str:
+    """The foe the hero last struck, still standing."""
+    standing = set(living_enemy_ids(dict(combat)))
+    return next((_s(blow.get("target_id")) for blow in reversed(_blows(combat))
+                 if _s(blow.get("actor_id")) == "player" and _s(blow.get("target_id")) in standing), "")
+
+
+def member_target(combat: dict[str, Any], actor_id: str, role: str) -> str:
+    """Whom a member strikes this turn by their role, after their orders; "" when they hold back and defend. A
+    protector's ward is set on them here (``guards``), as an order's is."""
+    actor = participant(combat, actor_id)
+    foes = living_enemy_ids(combat)
+    if not foes:
+        return ""
+    aimed = _s(actor.get("strike_at"))
+    if aimed in foes:  # a foe named for this one's blow (party.md, 3)
+        return aimed
+    rows = _rows(combat)
+    if actor.get("ordered_guard") is not True and role == "protector":
+        actor["guards"] = most_hurt(combat, below=HURT_SHARE, but=actor_id) or (
+            "player" if actor_id != "player" else "")
+    ward = _s(actor.get("guards"))
+    if ward:  # a guard strikes whoever attacks the one they guard
+        attacker = last_striker(combat, at={ward}, side="enemy")
+        if attacker:
+            return attacker
+    if role == "ranged":
+        return min(foes, key=lambda foe: (int(rows[foe].get("hp") or 0), foe))
+    if role == "keeps_back":
+        actor["guarding"] = True  # they defend, and strike only a foe that came for them
+        return last_striker(combat, at={actor_id}, side="enemy")
+    if role == "front":
+        hurt = most_hurt(combat)
+        attacker = last_striker(combat, at={hurt}, side="enemy") if hurt else ""
+        if attacker:
+            return attacker
+    return heros_target(combat) or foes[0]
+
+
+__all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "guard_of", "heros_target", "last_striker", "leader",
+           "member_role", "member_target", "most_hurt", "tactics_of"]

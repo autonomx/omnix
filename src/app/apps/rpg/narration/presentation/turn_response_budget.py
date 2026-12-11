@@ -217,21 +217,29 @@ def _compact_outcome(value: Any) -> dict[str, Any]:
 def _compact_visible_response(value: Any) -> dict[str, Any]:
     visible = _dict(value)
     narration = _truncate_utf8(visible.get("narration"), 8_000)
+    links = _dict(visible.get("links"))
+    raw_message_links = links.get("messages") if isinstance(links.get("messages"), list) else []
     messages: list[dict[str, Any]] = []
+    message_links: list[list[dict[str, Any]]] = []
     raw_messages = visible.get("messages")
     if isinstance(raw_messages, list):
-        for raw in raw_messages[:8]:
+        for index, raw in enumerate(raw_messages[:8]):
             message = _dict(raw)
+            text = _truncate_utf8(message.get("text"), 4_000)
             bounded = _drop_empty(
                 {
                     "kind": _truncate_utf8(message.get("kind"), 64),
                     "speaker_id": _truncate_utf8(message.get("speaker_id"), 256),
                     "speaker": _truncate_utf8(message.get("speaker"), 128),
-                    "text": _truncate_utf8(message.get("text"), 4_000),
+                    "text": text,
+                    # Words told inside the scene (scene-prose.md, 2): shown there, never as a second line.
+                    "in_scene": True if message.get("in_scene") is True else None,
                 }
             )
             if bounded:
                 messages.append(bounded)
+                row = raw_message_links[index] if index < len(raw_message_links) else None
+                message_links.append(_spans_kept(row, message.get("text"), text, "entry_id"))
     plain_text = _truncate_utf8(visible.get("plain_text"), 12_000)
     if not plain_text:
         paragraphs = [narration] if narration else []
@@ -252,8 +260,37 @@ def _compact_visible_response(value: Any) -> dict[str, Any]:
             "narration": narration,
             "messages": messages,
             "plain_text": plain_text,
+            # Where its quotes are and whose, and the names that open their lore (scene-prose.md, 3; EV-12, EV-13):
+            # small, and the play screen reads them, so a shortened reply still shows the scene as told.
+            "voices": _drop_empty({"narration": _spans_kept(
+                _dict(visible.get("voices")).get("narration"), visible.get("narration"), narration, "speaker_id")}),
+            "links": _drop_empty({
+                "narration": _spans_kept(links.get("narration"), visible.get("narration"), narration, "entry_id"),
+                "messages": message_links if any(message_links) else [],
+            }),
         }
     )
+
+
+_SPANS_KEPT = 64
+
+
+def _spans_kept(raw: Any, original: Any, shown: str, owner: str) -> list[dict[str, Any]]:
+    """The spans (``{owner, "start", "end"}``, code-point offsets into ``original``) still covering the same words in
+    ``shown``, the text as the shortened reply carries it (stripped, maybe cut): a span past the cut is dropped."""
+    text = str(original) if original is not None else ""
+    lead = len(text) - len(text.lstrip())
+    kept: list[dict[str, Any]] = []
+    for span in raw if isinstance(raw, list) else []:
+        if len(kept) >= _SPANS_KEPT or not isinstance(span, dict):
+            continue
+        start, end = span.get("start"), span.get("end")
+        if not (isinstance(start, int) and isinstance(end, int)) or isinstance(start, bool) or isinstance(end, bool):
+            continue
+        start, end = start - lead, end - lead
+        if 0 <= start < end <= len(shown) and shown[start:end] == text[start + lead:end + lead]:
+            kept.append({owner: _truncate_utf8(span.get(owner), 256), "start": start, "end": end})
+    return kept
 
 
 def _compact_state(value: Any) -> dict[str, Any]:

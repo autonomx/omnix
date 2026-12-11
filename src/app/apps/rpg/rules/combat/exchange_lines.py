@@ -30,8 +30,11 @@ def _blow(combat_state: dict[str, Any], attack: dict[str, Any]) -> str:
     left = safe_int(attack.get("target_hp_after"), 0)
     most = safe_int(participant(combat_state, target_id).get("max_hp"), 0)
     if attack.get("defeated"):
-        # A person beaten gives up the fight; a creature falls.
-        end = "yields" if safe_str(participant(combat_state, target_id).get("kind")) == "person" else "falls"
+        # A person beaten gives up the fight; a creature falls; one of the hero's party falls unconscious
+        # (party.md, 4).
+        struck = participant(combat_state, target_id)
+        end = ("falls unconscious" if target_id != "player" and safe_str(struck.get("side")) == "party"
+               else "yields" if safe_str(struck.get("kind")) == "person" else "falls")
         return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)}, and {target} {end}."
     return f"{actor} {verb} {target} for {safe_int(attack.get('damage_applied'), 0)} ({left} of {most} left)."
 
@@ -41,7 +44,23 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     kind = safe_str(entry.get("kind"))
     who = _name(combat_state, safe_str(entry.get("actor_id")), subject=True)
     if kind == "foe_flee":
-        return f"{who} breaks away and flees." if entry.get("escaped") else f"{who} tries to flee, but cannot get clear."
+        if entry.get("escaped"):
+            return f"{who} breaks away and flees."
+        return f"{who} tries to flee, but cannot get clear{', and turns at bay' if entry.get('cornered') else ''}."
+    if kind == "nerve":  # a nerve test, as the log has it (combat.md, part 2): never the narrator's own
+        person = safe_str(participant(combat_state, safe_str(entry.get("actor_id"))).get("kind")) == "person"
+        if entry.get("held"):
+            return f"{who} holds {'firm' if person else 'its ground'}."
+        return f"{who} throws down their weapon and yields." if person else f"{who} loses its nerve."
+    if kind == "engage":  # one closes on another (combat.md, part 3)
+        target = _name(combat_state, safe_str(entry.get("target_id")), subject=False)
+        if entry.get("charge"):
+            return f"{who} {'charge' if who == 'You' else 'charges'} {target}."
+        return f"{who} {'close' if who == 'You' else 'closes'} on {target}."
+    if kind == "fall_back":
+        return "You fall back together, out of reach."
+    if kind == "target":  # a foe's tactics turn it on someone new (combat.md, part 1)
+        return f"{who} turns on {_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
     if kind == "foe_call":
         if safe_str(entry.get("ally_id")):
             return f"{who} calls for help, and {_name(combat_state, safe_str(entry.get('ally_id')), subject=False)} joins the fight."
@@ -102,14 +121,18 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
         lines.append(f"You try to break away, but {foe_names or 'your foe'} cuts you off.")
     elif reason == "combat_defended":
         lines.append("You raise your guard.")
+    elif reason == "combat_fell_back":  # the parting blows first, then the party clear of every foe
+        lines.extend(_blow(combat_state, safe_dict(blow)) for blow in safe_list(combat_result.get("parting_blows")))
     elif reason == "combat_ability":
         lines.append(f"You use {safe_str(combat_result.get('ability')) or 'an ability'}.")
         if safe_int(combat_result.get("healed"), 0) > 0:
             lines.append(f"You recover {safe_int(combat_result.get('healed'), 0)} health.")
         if safe_str(combat_result.get("hindered_id")):
             lines.append(f"{_name(combat_state, safe_str(combat_result.get('hindered_id')), subject=True)} is hindered.")
+    lines.extend(_act(combat_state, safe_dict(entry)) for entry in safe_list(combat_result.get("moved")))
     if combat_result.get("hit") is not None:
         lines.append(_blow(combat_state, combat_result))
+    lines.extend(_act(combat_state, safe_dict(entry)) for entry in safe_list(combat_result.get("hero_after")))
     lines.extend(_act(combat_state, safe_dict(attack)) for attack in safe_list(combat_result.get("other_turns")))
     attacks = [
         *safe_list(combat_result.get("earlier_turns")),

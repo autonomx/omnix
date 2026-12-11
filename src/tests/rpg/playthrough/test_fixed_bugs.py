@@ -138,7 +138,8 @@ def test_trade_keeps_one_purse_and_sells_only_what_the_world_offers(play) -> Non
     assert play.purse() == purse - 36 + 15 + 5
     play.turn("go to Wayfarers' Guild")  # First Night in Aurelia pays 20 silver and the Wayfarer Sigil
     play.turn("I ask Miri Kestrel to register me with the guild.")
-    play.turn("I ask Miri Kestrel to join my party.")  # its last step: a first companion
+    play.turn("I ask Miri Kestrel to join my party.")  # its last step: a first companion, who asks a wage
+    play.turn("I pay Miri Kestrel.")
     play.turn("go to Starfall Village")
     reward = play.purse()
     play.turn("I sell my Wayfarer Sigil to Brindle Gearwing.")
@@ -169,6 +170,10 @@ def test_a_worlds_creatures_fight_blow_by_blow_with_companions(play) -> None:
     play.turn("I attack the echo wolf with my dagger.")
     told = play.model.told()
     assert "The fight begins: you against the Echo Wolf." in told
+    # Liora is not yet beside the wolf: her first turn closes on it (combat.md, part 3), and she strikes after.
+    assert "Liora Fen closes on the Echo Wolf" in told, told
+    play.turn("attack")
+    told = play.model.told()
     assert "Liora Fen misses the Echo Wolf" in told or "Liora Fen hits the Echo Wolf" in told, told
     assert clock_minute(play.stored()) > clock  # needs rise by the hour from it (needs.md), not by the turn
     hero = play.combat()["participants"]["player"]

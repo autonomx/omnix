@@ -71,7 +71,7 @@ class ReadingSlots(BaseModel):
     tomorrow: bool = False  # that hour tomorrow, whatever the hour now
     rest: RestKind | None = None
     status: tuple[StatusTopic, ...] = ()
-    order: str = ""  # a companion's order, one of ``rules/player/requests.ORDERS``
+    order: str = ""  # a companion's order, one of ``rules/party/orders.ORDERS``
     parting: bool = False  # a party reading that parts ways with the companion
     choice: str = ""  # growth (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>", "install:<augment>",
     # "remove:<augment>" or "respec"
@@ -86,8 +86,17 @@ class ReadingSlots(BaseModel):
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil"] = ""
     # What the hero does about an encounter on the road (encounters.md): pays a band's toll, helps a side or someone in
-    # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way.
-    wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on"] = ""
+    # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way; or goes around what
+    # a scout spotted ahead (party.md, 3).
+    wayside: Literal["", "pay", "help", "stand_aside", "try", "go_on", "go_around"] = ""
+    # How the hero moves in a fight (combat.md, part 3): closes on a foe without a blow, charges it, or falls back with
+    # the party, still fighting. Unset is a plain blow or a shot.
+    fight_move: Literal["", "close_in", "charge", "fall_back"] = ""
+    # The hero's answer to "Her or me" (party.md, 8), aimed at a member: keep them, or refuse to choose.
+    ultimatum: Literal["", "keep", "refuse"] = ""
+    # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,
+    # or a vow), or ends it. Code decides what the ask comes to.
+    romance: Literal["", "ask", "part"] = ""
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

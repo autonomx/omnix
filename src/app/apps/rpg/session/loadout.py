@@ -21,6 +21,8 @@ LoadoutActionKind = Literal[
     "grow",
     "assign_hotbar",
     "remove_hotbar",
+    "hand",
+    "take_back",
 ]
 
 
@@ -30,7 +32,7 @@ class RpgLoadoutActionRequest(BaseModel):
     ability_id: str | None = None
     ability_name: str | None = None
     hotbar_slot: str | int | None = None
-    target: str | None = None
+    target: str | None = None  # an ability's target, or the member a thing is handed to or taken back from
     # The growth tree's choice (ability-trees.md): "skill:<id>", "ability:<id>", "attribute:<name>",
     # "install:<augment>", "remove:<augment>" or "respec".
     choice: str | None = None

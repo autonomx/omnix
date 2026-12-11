@@ -10,6 +10,7 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
 
+from app.apps.rpg.foundation.state.bond import tier
 from app.apps.rpg.rules.player.growth import seat_state, world_tree
 
 from .author_stories import fold_author_stories
@@ -44,6 +45,7 @@ def _record(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
 
+LAUNCH_TRUST = 50  # a launch member's bond when the opening names none (party.md, 2)
 _BIBLE_PROJECTION_KEYS = (
     "documents",
     "entities",
@@ -202,21 +204,44 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
         player_state.update(level=level, xp=0, xp_to_next=100 * level)
     party = [str(npc_id) for npc_id in resources.get("party") or () if str(npc_id) in npcs]
     if party:
+        from app.apps.rpg.rules.combat.fight import member_health, member_level
+        from app.apps.rpg.rules.party.members import limit
+
         location_id = str(scenario.starting_location_id)
+        # A launch's members join as companions, with no ask (party.md, 1); their bond is the relation row's trust,
+        # one store (party.md, 2): 50 unless the opening's standing says otherwise. Those past the party's size wait
+        # at the start (party.md, 3).
+        size = limit(simulation)
+        health = {npc_id: member_health(_record(npcs[npc_id]), member_level(int(player_state.get("level") or 1)))
+                  for npc_id in party}  # their calling's health, at the hero's level less one (party.md, 4)
+        place = str(_record(_record(_record(simulation.get("world_model")).get("locations")).get(location_id))
+                    .get("name") or location_id)
+        waits = {npc_id: {"waiting_at": location_id, "waiting_since": 0} for npc_id in party[size:]}
         player_state["party_state"] = {
-            **_record(player_state.get("party_state")), "max_size": max(3, len(party)),
+            **{key: value for key, value in _record(player_state.get("party_state")).items() if key != "max_size"},
             "companions": [{"npc_id": npc_id, "name": str(_record(npcs[npc_id]).get("name") or npc_id),
-                            "role": str(_record(npcs[npc_id]).get("role") or "companion"), "hp": 100, "max_hp": 100,
+                            "role": str(_record(npcs[npc_id]).get("role") or "companion"), "hp": health[npc_id],
+                            "max_hp": health[npc_id], "level": member_level(int(player_state.get("level") or 1)),
                             "status": "active", "follow_mode": "following_player", "location_id": location_id,
-                            "trust": standing.get(npc_id, 50)} for npc_id in party],
+                            "kind": "companion", "wage": 0, "joined_for": "", "joined_at": 0, "warned_at": 0,
+                            "offer_made": False, **waits.get(npc_id, {})} for npc_id in party],
         }
+        standing = {**{npc_id: LAUNCH_TRUST for npc_id in party}, **standing}
         state["party"] = [{"name": str(_record(npcs[npc_id]).get("name") or npc_id),
-                           "class": str(_record(npcs[npc_id]).get("role") or "companion")} for npc_id in party]
+                           "class": str(_record(npcs[npc_id]).get("role") or "companion"), "kind": "companion",
+                           "bond": tier(int(standing[npc_id])), **({"waiting": place} if npc_id in waits else {})}
+                          for npc_id in party]
     if standing:
+        from app.apps.rpg.foundation.state.affection import romance_default
+
         simulation["relationship_state"] = {**_record(simulation.get("relationship_state")),
-                                            **{npc_id: {"trust": trust} for npc_id, trust in standing.items()}}
+                                            **{npc_id: {"trust": trust, "history": [], "affection": 0,
+                                                        "romance": romance_default()}  # party.md, 10
+                                               for npc_id, trust in standing.items()}}
+        # a member's standing in their bond's words, the number hidden (party.md, 2)
         state["relationships"] = [{"name": str(_record(npcs[npc_id]).get("name") or npc_id),
-                                   "stance": "Ally" if npc_id in party else "Neutral", "score": trust}
+                                   **({"stance": tier(int(trust)).capitalize(), "member": True} if npc_id in party
+                                      else {"stance": "Neutral", "score": trust})}
                                   for npc_id, trust in standing.items()]
     simulation["player_state"] = player_state
     session["simulation_state"] = simulation

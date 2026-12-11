@@ -67,6 +67,25 @@ export interface RpgPartyMemberPreview {
   role: string;
   hp: string;
   percent: number;
+  /** A hireling's wage ("3 silver a day", party.md, 1); none for a companion. */
+  wage?: string;
+  /** Their bond with the hero in words ("Friend"), never the number (party.md, 2). */
+  bond?: string;
+  romance?: string;  // where a romance with the hero stands, in words (party.md, 10)
+  /** A hireling's offer to stay without pay, waiting for the hero's word (party.md, 2). */
+  offer?: boolean;
+  /** Where a member told to wait is waiting, by name (party.md, 3); none for one travelling with the hero. */
+  waiting?: string;
+  /** Brought to 0 health: unconscious until the fight ends (party.md, 4). */
+  down?: boolean;
+  /** Their needs in words when pressing ("Hungry, weary"), never numbers (party.md, 4). */
+  body?: string;
+  /** Their id, for an action about them (a path pick). */
+  npcId?: string;
+  /** Path picks waiting on their card (party.md, 5); none when nothing waits or they choose their own. */
+  learn?: number;
+  /** What they wear or wield, and whether it is the hero's, lent (party.md, 5). */
+  gear?: Array<{ slot: string; name: string; lent: boolean }>;
 }
 
 export interface RpgQuestPreview {
@@ -225,6 +244,10 @@ export interface RpgNpcRelationshipPreview {
   name: string;
   stance: string;
   score: number;
+  /** A party member: the stance is their bond's tier, and the number is not shown (party.md, 2). */
+  member?: boolean;
+  /** Killed by the hero after yielding (party.md, 2, Q-182): shown dead, with no standing. */
+  dead?: boolean;
 }
 
 export interface RpgJobCardPreview {
@@ -280,6 +303,8 @@ export interface RpgStoryMessagePreview {
   speakerId?: string;
   /** The quotes inside a narration and who speaks each (EV-13). */
   voices?: { speaker_id: string; start: number; end: number }[];
+  /** The names of those who speak inside a narration, by id (scene-prose.md, 3): their answer is told in it. */
+  quoteNames?: Record<string, string>;
   /** The names in the text that open their lore (EV-12), as the turn's final text gave them. */
   links?: { entry_id: string; start: number; end: number }[];
   /** The hero's rolls this turn, as dice (dice.md, Q-123). */
@@ -301,6 +326,14 @@ export interface RpgDiceRollPreview {
   /** A check's band (strong, success, cost, failure) or a blow's (hit, miss, critical); empty for none. */
   result?: string;
   chosen?: boolean;
+  /** What the bonus is made of, by name ("Dexterity +2", "Ines +1"); only the terms that add something. */
+  terms?: RpgDiceTerm[];
+}
+
+/** One named part of a roll's bonus (the shared rules core, ``rules/rolls.py``). */
+export interface RpgDiceTerm {
+  label: string;
+  value: number;
 }
 
 /** What is about to be rolled, before the roll (Q-126): never the roll itself. */
@@ -311,6 +344,7 @@ export interface RpgRollOfferPreview {
   bonus: number;
   against?: number | null;
   against_label?: string;
+  terms?: RpgDiceTerm[];
   /** What Roll sends: the player's line and the card that plays it. */
   command: string;
   card: Record<string, unknown>;

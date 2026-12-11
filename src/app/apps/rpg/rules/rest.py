@@ -11,15 +11,17 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
+    CompanionHpChanged,
     ConditionsChanged,
     HpChanged,
+    MemberNeedsChanged,
     NeedsChanged,
     ResourcesChanged,
     RestTaken,
     ServiceUsed,
     StateChange,
 )
-from app.apps.rpg.rules.combat.stakes import BATTERED, WOUND_RESTS, WOUNDED, conditions
+from app.apps.rpg.rules.combat.stakes import BATTERED, WOUND_RESTS, WOUNDED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.wording import in_sentence
 
@@ -64,11 +66,14 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> list[str]:
     return lines
 
 
-def _full_rest(simulation: Mapping[str, Any]) -> list[StateChange]:
-    """Each of the party: battered ends, and a wound is a night nearer healing."""
+def _full_rest(simulation: Mapping[str, Any], share: float = 0.0) -> list[StateChange]:
+    """Each of the party: battered ends, and a wound is a night nearer healing; the members get back ``share`` of
+    their missing health, as the hero does, half while wounded (party.md, 4)."""
     player = _d(_sections.player_state_of(simulation))
-    party = [("player", player), *((_s(_d(row).get("npc_id")), _d(row))
-                                   for row in _l(_d(_sections.party_state_of(player)).get("companions")) if _d(row).get("npc_id"))]
+    from app.apps.rpg.rules.party.members import active_members
+
+    # The members resting with the hero; one told to wait rests where they are, at each day's start (party.md, 3).
+    party = [("player", player), *((_s(row.get("npc_id")), row) for row in active_members(simulation) if row.get("npc_id"))]
     changes: list[StateChange] = []
     for actor_id, actor in party:
         held = conditions(actor)
@@ -84,6 +89,11 @@ def _full_rest(simulation: Mapping[str, Any]) -> list[StateChange]:
             kept.append(condition)
         if kept != held:
             changes.append(ConditionsChanged(actor_id=actor_id, conditions=tuple(kept)))
+        if actor_id != "player" and actor.get("max_hp") is not None:
+            most, now = int(actor.get("max_hp") or 0), int(actor.get("hp") or 0)
+            back = healing(dict(simulation), actor_id, int((most - now) * share))
+            if back > 0:
+                changes.append(CompanionHpChanged(npc_id=actor_id, hp=min(most, now + back)))
     return changes
 
 
@@ -114,7 +124,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
     if full:
         changes.append(RestTaken(location_id=location))
-        changes.extend(_full_rest(simulation))
+        changes.extend(_full_rest(simulation, share))
     hours = round(minutes / 60)
     duration = f"{hours} hour{'s' if hours != 1 else ''}"
     said = {
@@ -150,6 +160,11 @@ def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 10
             for name, pool in pools.items()}
     if back["stamina"] > 0 or back["mana"] > 0:
         changes.append(ResourcesChanged(stamina=back["stamina"], mana=back["mana"], reason="rest"))
+    for npc_id, _name, needs in survival.member_bodies(simulation):  # the members resting with the hero (party.md, 4)
+        relief = fatigue * share_of_night // 100
+        relief = relief // 2 if any(needs[need] >= survival.NEED_CRITICAL_AT for need in survival.WITHOUT) else relief
+        if max(relief, -needs["fatigue"]) < 0:
+            changes.append(MemberNeedsChanged(npc_id=npc_id, fatigue=max(relief, -needs["fatigue"])))
     return changes, restored
 
 
@@ -162,7 +177,7 @@ def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: 
     effects)."""
     changes, _restored_hp = _restored(simulation, kind, share_of_night)
     if share_of_night >= 100 and RESTS[kind][3]:
-        changes.extend(_full_rest(simulation))
+        changes.extend(_full_rest(simulation, RESTS[kind][2]))
     return RestOutcome(changes, [], kind=kind)
 
 

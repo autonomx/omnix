@@ -20,9 +20,17 @@ def test_companion_joins_and_follows(launch, world) -> None:
     name, npc_id, travel = COMPANION[world]
     clock = clock_minute(play.stored())
     play.turn(f"I ask {name} to join my party as a companion.")
-    assert play.party() == [npc_id]
-    assert play.turn_count() == 1
-    assert clock_minute(play.stored()) > clock  # the joining turn passes time too (needs rise by its hours)
+    assert clock_minute(play.stored()) > clock  # the asking turn passes time too (needs rise by its hours)
+    if world != "aurelia":  # a stranger asks terms (party.md, 1): paying the first day's wage brings them, hired
+        assert play.party() == []
+        (ask,) = [row for row in play.stored()["simulation_state"]["npc_asks"].values() if row["npc_id"] == npc_id]
+        assert (ask["kind"], ask["status"], ask["ways"]["coin"]) == ("recruit", "open", ask["ways"]["wage"])
+        purse = play.purse()
+        play.turn(f"I pay {name}.")
+        assert play.purse() == purse - ask["ways"]["wage"]
+        (member,) = play.player_state()["party_state"]["companions"]
+        assert (member["kind"], member["wage"]) == ("hireling", ask["ways"]["wage"])
+    assert play.party() == [npc_id]  # Liora is willing, and comes free (her author's profile)
     play.turn(travel)
     assert npc_id in play.present()  # a companion goes where the hero goes
     assert play.party() == [npc_id]
@@ -38,6 +46,14 @@ def test_companion_takes_a_command_and_leaves(launch, world) -> None:
     play.turn("I tell Liora Fen to leave the party.")
     assert play.party() == []
     assert play.location() == "location:aurelia:arrival-grove"
+
+
+def _paid_to_join(play, name: str) -> int:
+    """The hero pays ``name`` the wage they asked to join; the wage paid."""
+    (ask,) = [row for row in play.stored()["simulation_state"]["npc_asks"].values()
+              if row["kind"] == "recruit" and row["status"] == "open"]
+    play.turn(f"I pay {name}.")
+    return int(ask["ways"]["wage"])
 
 
 @pytest.mark.parametrize("world", in_worlds("aurelia"))
@@ -58,9 +74,11 @@ def test_quest_from_offer_to_reward(launch, world) -> None:
     play.turn("go to Wayfarers' Guild")
     play.turn("I ask Miri Kestrel to register me with the guild.")
     assert play.quests()["First Night in Aurelia"]["objective"] == "Choose a first companion"
-    play.turn("I ask Miri Kestrel to join my party.")
+    play.turn("I ask Miri Kestrel to join my party.")  # the registrar asks a wage (party.md, 1)
+    assert play.quests()["First Night in Aurelia"]["status"] == "active"
+    wage = _paid_to_join(play, "Miri Kestrel")  # she joins on the turn she is paid, and the step sees her
     assert play.quests()["First Night in Aurelia"]["status"] == "completed"
-    assert play.purse() == purse + 200  # 20 silver
+    assert play.purse() == purse + 200 - wage  # 20 silver
     assert play.inventory()["Wayfarer Sigil"] == 1
     assert "Quest complete: First Night in Aurelia. You receive 20 silver, Wayfarer Sigil." in play.model.told()
     shown = play.public()["player"]["currency"]
@@ -68,7 +86,7 @@ def test_quest_from_offer_to_reward(launch, world) -> None:
 
     play.turn("look around")
     assert play.quests()["First Night in Aurelia"]["status"] == "completed"  # and stays completed
-    assert play.purse() == purse + 200
+    assert play.purse() == purse + 200 - wage
 
 
 @pytest.mark.parametrize("world", in_worlds("aurelia"))
@@ -117,17 +135,27 @@ def test_vesper_last_call_opening_eases_a_new_player_in(launch) -> None:
 
     play.turn("I ask Brother Static how things are going.")  # small talk is not the errand
     assert play.quests()["A Clean Signal"]["objective"] == "Show Brother Static the glitching licence"
-    # He answers as a small scene (storytelling.md, 1): what he does is the narrator's, his words are his.
-    play.model.answer(Role.DIALOGUE, ("Brother Static", 'Brother Static sets down his rag and tilts the licence '
-                                     'under the bar light: "Dead frame. Oren Pike at the night market can burn you a '
-                                     'clean one."'))
+    # He answers as one scene (scene-prose.md, 2): what he does between his words stays, and every quote is his.
+    scene = ('Brother Static sets down his rag and tilts the licence under the bar light. "Dead frame," he says, '
+             'tapping the glass. "Oren Pike at the night market can burn you a clean one."')
+    words = "Dead frame, Oren Pike at the night market can burn you a clean one."
+    play.model.answer(Role.DIALOGUE, ("Brother Static", scene))
     answered = play.turn("I ask Brother Static to look at my glitching day licence.")
     play.model.answers.pop(Role.DIALOGUE)  # a conversation under way writes his reply beside the reading too (EV-9)
     shown = answered["visible_response"]
-    assert shown["narration"] == "Brother Static sets down his rag and tilts the licence under the bar light."
-    said = [(message["kind"], message["text"]) for message in shown["messages"]]
-    assert said[0] == ("npc_dialogue", "Dead frame. Oren Pike at the night market can burn you a clean one."), said
-    assert all(kind == "narration" for kind, _ in said[1:]), said  # what it led to is the narrator's, not his
+    assert shown["narration"] == scene
+    quoted = [(span["speaker_id"], scene[span["start"]:span["end"]]) for span in shown["voices"]["narration"]]
+    assert quoted == [("ent:actors:brother-static", '"Dead frame,"'),
+                      ("ent:actors:brother-static", '"Oren Pike at the night market can burn you a clean one."')]
+    said = [(message["kind"], message["text"], message.get("in_scene")) for message in shown["messages"]]
+    assert said[0] == ("npc_dialogue", words, True), said  # his words, shown inside the scene
+    assert all(kind == "narration" for kind, _, _ in said[1:]), said  # what it led to is the narrator's, not his
+    assert shown["plain_text"].startswith(scene) and f'"{words}"' not in shown["plain_text"]
+    # What a reload shows (version 30): the stored row holds the scene, its quotes and his words.
+    row = play.stored()["runtime_state"]["recent_interactions"][-1]
+    assert row["visible_response"]["narration"] == scene
+    assert row["visible_response"]["voices"] == shown["voices"]
+    assert row["npc_line"] == words and row["visible_response"]["messages"][0]["in_scene"] is True
     # The step done and the next are the What changed card's, not the story's (storytelling.md, 4).
     assert "Next:" not in shown["plain_text"], shown
     facts = [fact["text"] for fact in answered["outcome"]["presentation"]["facts"]]

@@ -467,6 +467,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     isApplyingLoadoutAction: loadoutActionMutation.isPending,
     onApplyLoadoutAction: applyLoadoutAction,
     onSelectCommand: selectCommand,
+    partyMembers,
     // A typed turn from the pack (selling): the story is where its outcome shows.
     onSubmitCommand: (command: string) => {
       setOpenPanel(null);
@@ -516,6 +517,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             heroSummary={heroSummary}
             onOpenLevelChoice={() => openPanelAt('character', { character: 'abilities' })}
             onOpenQuests={() => openPanelAt('journal', { journal: 'quests' })}
+            onApplyLoadoutAction={selectedLiveSessionId ? applyLoadoutAction : undefined}
             onSelectCommand={selectCommand}
             partyMembers={partyMembers}
             survival={survival}

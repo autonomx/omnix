@@ -50,6 +50,7 @@ def test_a_creature_that_flees_when_hurt_gets_away_and_the_fight_yields_nothing(
 
 def test_a_creature_that_calls_allies_does_once_and_its_ally_joins(monkeypatch) -> None:
     monkeypatch.setattr(fight_rule, "CALL_CHANCE", 100)  # answered, for the test (the chance is seeded, even)
+    monkeypatch.setattr(fight_rule.nerve, "tested", lambda combat: [])  # both fight to the end (morale is tested apart)
     document, turns = _play(_with(BRUTE), "brute")
     joined = [line for turn in turns for line in turn.lines if "calls for help" in line]
     assert joined == ["The Brute calls for help, and the Brute joins the fight."]  # once, not by the ally too

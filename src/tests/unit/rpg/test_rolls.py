@@ -1,0 +1,71 @@
+"""The shared rules core (party.md build step C, Q-185): one modifier formula, one d20, a body's penalties read in one
+place, and every roll's bonus as named terms the dice show."""
+from __future__ import annotations
+
+import pytest
+
+from app.apps.rpg.rules import rolls
+from app.apps.rpg.rules.checks import _terms, check
+from app.apps.rpg.rules.combat import fight
+from app.apps.rpg.rules.combat.stakes import battered
+from app.apps.rpg.rules.player import progression
+
+
+def _simulation() -> dict:
+    from tests.unit.rpg.test_trade_rule import _campaign
+
+    return _campaign()["simulation_state"]
+
+
+@pytest.mark.parametrize("score, expected", [(None, 0), (1, -5), (9, -1), (10, 0), (11, 0), (12, 1), (18, 4)])
+def test_one_modifier_formula(score, expected) -> None:
+    assert rolls.modifier(score) == expected == progression.modifier(score)
+
+
+def test_a_disadvantaged_d20_is_the_lower_of_two_seeded_rolls() -> None:
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+
+    assert rolls.d20("a") == deterministic_roll("a", 1, 20)
+    assert rolls.d20("a", disadvantage_seed="b") == min(deterministic_roll("a", 1, 20), deterministic_roll("b", 1, 20))
+
+
+def test_a_checks_bonus_is_the_sum_of_the_terms_its_die_shows() -> None:
+    simulation = _simulation()
+    done = check(simulation, "climb", turn_key="7")
+    (shown,) = done.rolls
+    terms, _skill = _terms(simulation, "climb", "", "")
+    assert shown["bonus"] == rolls.total(terms) == done.record["bonus"]
+    assert shown["terms"] == rolls.shown(terms)
+
+
+def test_a_condition_counts_against_checks_and_battered_no_longer_writes_a_check_penalty() -> None:
+    simulation = _simulation()
+    simulation["player_state"]["conditions"] = [battered("player")]
+    assert "check_penalty" not in battered("player")
+    terms, _skill = _terms(simulation, "persuade", "", "")
+    assert {"label": "Battered", "value": -2} in terms
+
+
+def test_a_load_weighs_on_the_bodys_checks_and_armour_on_sneaking_only(monkeypatch) -> None:
+    simulation = _simulation()
+    monkeypatch.setattr(rolls, "hero_stats", lambda _simulation: {"encumbrance_penalty": 3, "stealth_penalty": 2})
+    labels = {kind: {row["label"]: row["value"] for row in _terms(simulation, kind, "", "")[0]}
+              for kind in ("sneak", "climb", "pick_lock", "persuade", "recall_lore")}
+    assert labels["sneak"]["Load"] == -3 and labels["sneak"]["Armour"] == -2
+    assert labels["climb"]["Load"] == -3 and "Armour" not in labels["climb"]
+    assert labels["pick_lock"]["Load"] == -3
+    assert "Load" not in labels["persuade"] and "Load" not in labels["recall_lore"]
+
+
+def test_the_heros_accuracy_is_the_sum_of_its_terms() -> None:
+    simulation = _simulation()
+    combat = {"participants": {"player": {"actor_id": "player", "side": "party"},
+                               "enemy:x": {"actor_id": "enemy:x", "side": "enemy", "hp": 9, "max_hp": 9, "defense": 30}},
+              "encounter_id": "e"}
+    numbers = fight._numbers(simulation, combat, "player")
+    terms = fight._hero_accuracy_terms(simulation, rolls.hero_stats(simulation))
+    assert numbers["accuracy_bonus"] == rolls.total(terms)
+    blow = fight._strike(simulation, combat, {"player": [battered("player")]}, "player", "enemy:x")
+    assert blow["attack_total"] - blow["attack_roll"] == numbers["accuracy_bonus"] - numbers["encumbrance_penalty"] - 2
+    assert blow["condition_penalty"] == 2
+    assert {"label": "Battered", "value": -2} in blow["dice"][0]["terms"]

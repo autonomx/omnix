@@ -166,8 +166,9 @@ def writer_payload(
         ),
         "beats": beats,
         "forbidden_rules": [
-            "Do not add speakers, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
-            "Use only each beat's approved_evidence for that beat; never move narrator-only or another speaker's private evidence into dialogue.",
+            "Do not add speakers, people, creatures, places, exits, dangers, things the hero could take or use, facts, outcomes, state changes, or secrets outside approved beats and evidence.",
+            "Use only each beat's approved_evidence for that beat's facts; never move narrator-only or another speaker's private evidence into dialogue.",
+            "Ambient detail (light, weather, sound, smell, temperature, texture, a comparison) and ordinary set dressing (furniture, tools, containers, decorations a place like this holds) that fit the place and the moment may colour any block; set dressing is scenery, never handed to the hero or made a clue, reward, weapon, obstacle or exit, and neither asserts anything the game tracks or is a claim.",
             "Retell approved_evidence in your own words; never copy its sentences or phrases.",
             "List every factual assertion in that block's claims array with supporting evidence IDs and authority.",
             "Do not choose an action for the player.",
@@ -188,10 +189,77 @@ def writer_payload(
         payload["forbidden_rules"].append(
             "known_stories is only what the hero already knows of their stories: let it colour the telling, never "
             "state it as a fact of the scene or in a claim, and never tell more of a story than it says.")
+    # The scene so far and the moment (scene-prose.md, 1): presentation context for continuity and ambient detail,
+    # never a claim; scene_so_far is kept out of the request's identity (idempotent_service).
+    if not dialogue_contract:
+        so_far = [str(text) for text in request.metadata.get("scene_so_far") or () if str(text).strip()]
+        if so_far:
+            payload["scene_so_far"] = so_far
+        moment = request.metadata.get("moment")
+        if isinstance(moment, Mapping) and moment:
+            payload["moment"] = {str(key): value for key, value in moment.items()}
+        # The party's members who did not react this turn (party.md, 8): described, never quoted; the validator
+        # checks it (``quiet_member_quoted``).
+        quiet = [str(npc_id) for npc_id in request.metadata.get("quiet_members") or () if str(npc_id)]
+        if quiet:
+            payload["quiet_members"] = quiet
+            payload["forbidden_rules"].append(
+                "quiet_members are the hero's companions who did not react this turn: describe them only by what the "
+                "evidence holds, and never quote them or give them words.")
+        romances = [dict(row) for row in request.metadata.get("member_romances") or () if isinstance(row, Mapping)]
+        if romances:
+            payload["member_romances"] = romances
+            payload["forbidden_rules"].append(
+                "member_romances say where a companion's romance with the hero stands: never claim a stage, a vow or "
+                "a break they do not hold.")
+        reaction = request.metadata.get("member_reaction")
+        if isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("scene"):
+            payload["member_romance"] = {"speaker_id": str(reaction["speaker_id"]), "stage": str(reaction["scene"]),
+                                         "about": str(reaction.get("about") or "")}
+            payload["forbidden_rules"].append(
+                "member_romance is a quiet romance scene between the hero and this companion, at the stage it names "
+                "(courting, together, or committed by a vow) and as its about says: write it about closeness, trust "
+                "and what is between them, never bodies; any intimacy fades to black. Give the companion one to three "
+                "short marked quotes in their own manner; the hero is described, never quoted. Add no fact, promise, "
+                "secret or stage the evidence does not hold.")
+        elif isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("with_id"):
+            payload["member_banter"] = {"speaker_id": str(reaction["speaker_id"]),
+                                        "with_id": str(reaction["with_id"]), "about": str(reaction.get("about") or "")}
+            payload["forbidden_rules"].append(
+                "member_banter is two companions talking among themselves, as its about says: give them two to four "
+                "short marked quotes between them, in their own manners, adding no fact, promise or secret the "
+                "evidence does not hold; the hero is described, never quoted.")
+        elif isinstance(reaction, Mapping) and reaction.get("speaker_id") and reaction.get("about"):
+            payload["member_interjection"] = {"speaker_id": str(reaction["speaker_id"]),
+                                              "about": str(reaction.get("about") or "")}
+            payload["forbidden_rules"].append(
+                "member_interjection is a companion speaking up about what its about says: give them one short "
+                "marked quote about it, in their own manner, adding no fact the evidence does not hold.")
+        elif isinstance(reaction, Mapping) and reaction.get("speaker_id"):
+            payload["member_reaction"] = {"speaker_id": str(reaction["speaker_id"]),
+                                          "reaction": str(reaction.get("reaction") or "")}
+            payload["forbidden_rules"].append(
+                "member_reaction is a companion's reaction to what the hero just did, as the outcome tells it: give "
+                "them one short marked quote that approves or objects as it says, in their own manner, and nothing "
+                "more than the outcome holds.")
     revision = request.metadata.get("narrative_revision_feedback")
     if isinstance(revision, Mapping) and revision:
         payload["revision_feedback"] = dict(revision)
     return payload
+
+
+def _quote_marks(row: Mapping[str, Any], text: str) -> dict[str, Any]:
+    """The block's marked quotes (``narrative_provider._unmarked``: who speaks each and where), kept as its
+    ``quotes`` for the validator and the projection (scene-prose.md, 2); one outside the text is dropped."""
+    marks = row.get("quote_marks")
+    quotes = [
+        {"speaker_id": clean_text(mark.get("speaker_id")), "start": mark["start"], "end": mark["end"]}
+        for mark in (marks if isinstance(marks, list) else ())
+        if isinstance(mark, Mapping) and clean_text(mark.get("speaker_id"))
+        and isinstance(mark.get("start"), int) and isinstance(mark.get("end"), int)
+        and 0 <= mark["start"] < mark["end"] <= len(text)
+    ]
+    return {"quotes": quotes} if quotes else {}
 
 
 def _mapping(value: Any) -> Mapping[str, Any]:
@@ -292,6 +360,7 @@ def parse_structured_blocks(
                     "writer_contract": "structured_v3",
                     "evidence_scope": str(beat.metadata.get("evidence_scope") or "player"),
                     "claim_source": "provider" if claims else "pending_inference",
+                    **_quote_marks(row, text),
                 },
             )
         )

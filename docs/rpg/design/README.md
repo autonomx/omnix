@@ -21,6 +21,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [world-forge-campaigns.md](world-forge-campaigns.md) | RQ-2.8 A World Forge campaign plays from a world | yes |
 | [world-authoring.md](world-authoring.md) | RQ-4.1 An author writes how a world plays | yes |
 | [storytelling.md](storytelling.md) | Storytelling depth: a scene, not a summary (plan, 2026-12-04) | no |
+| [scene-prose.md](scene-prose.md) | Scene prose: a turn reads as one written scene; narrator craft, ambient colour, a person's answer as prose with marked quotes, quotes shown with the speaker's portrait (plan, 2026-12-09; Q-148, Q-149 decided; not built) | no |
 | [maps.md](maps.md) | Maps: world, region, town and interior, drawn in code from a world's atlas (plan, 2026-12-05) | no |
 | [dynamic-quests.md](dynamic-quests.md) | Dynamic quests: a conversation becomes a story quest; quest log management (built 2026-12-06, `80733a77a4`) | no |
 | [director-quests.md](director-quests.md) | Director quests: a player's or author's premise or story becomes a full story quest (plan, 2026-12-06) | no |
@@ -38,6 +39,7 @@ mechanic (§4.3) returns `StateChange` values; the narrator only phrases the out
 | [dice.md](dice.md) | Dice on screen: the hero's rolls shown as dice, offered before the roll and rolled by the player's click (built 2026-12-08 on branch `rpg-dice`, merged to main 2026-12-09; Q-123 to Q-127) | no |
 | [real-people.md](real-people.md) | Real people: everyone has a bio and a personality; nobody helps a stranger for nothing; asks, arranged quest steps, a hidden personality on the person's card (plan, 2026-12-08; Q-131 to Q-143 decided; agent-reviewed against the code in 8 rounds, satisfied (the last two on the asks' paths); three forwarded reviews taken; not built) | no |
 | [item-descriptions.md](item-descriptions.md) | Item descriptions: a thing that came with none is described once for its world by the default chat model, on its lore or inventory card (built 2026-12-08, uncommitted; Q-129) | no |
+| [party.md](party.md) | The party: companions join only if willing (or for a wage), judge the hero's deeds by their leanings, carry orders that matter on the road, grow, have needs, speak unasked, have their own stories, and can leave or (in hardcore) die and romance (plan, 2026-12-10; Q-161 to Q-181 decided, family deferred to its own note; agent-reviewed against the code in 3 rounds, SATISFIED; Q-182 to Q-185 decided; no open questions) | no |
 
 ## Note template
 

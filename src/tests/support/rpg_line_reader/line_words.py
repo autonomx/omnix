@@ -411,7 +411,11 @@ def with_slots(reading: IntentCandidate, text: str, document: Mapping[str, Any],
     elif family in {"drop", "give", "take"}:
         slots = read_count(text)
     elif family == "attack":
-        slots = {"weakness": read_weakness(simulation, _s(reading.target_id), text)}
+        said = text.casefold()
+        move = ("fall_back" if any(words in said for words in ("fall back", "pull back", "step back"))
+                else "close_in" if any(words in said for words in ("close in", "close on", "step up to"))
+                else "charge" if re.search(r"\bcharge\b", said) else "")
+        slots = {"weakness": read_weakness(simulation, _s(reading.target_id), text), "fight_move": move}
     elif family in {"talk", "ask", "decline"} and speaker_id:
         slots = {"topics": read_topics(simulation, speaker_id, text), "step": read_step(simulation, speaker_id, text)}
     slots = {key: value for key, value in slots.items() if value not in (None, "", ())}

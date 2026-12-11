@@ -54,10 +54,7 @@ def ensure_player_state(simulation_state: Dict[str, Any]) -> Dict[str, Any]:
         "last_loot": [],
     })
 
-    player_state.setdefault("party_state", {
-        "companions": [],
-        "max_size": 3,
-    })
+    player_state.setdefault("party_state", {"companions": []})  # the size limit is a setting (party.md, 3)
 
     # Phase 18.3A — progression, equipment, and action fields
     player_state = ensure_player_progression_state(player_state)

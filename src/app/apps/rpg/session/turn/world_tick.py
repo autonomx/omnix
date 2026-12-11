@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.arc.clock import arc_day
+from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.contracts import scaled_by_setting
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
@@ -116,6 +117,10 @@ def world_tick(
         revision = int(_sections.state_revision_of(_sections.runtime_state_of(document)) or 0)
         days, told = arc_day(_d(_sections.simulation_state_of(document)), before=before, after=after, revision=revision)
         changes.extend(days)
+        seen = [*seen, *told]
+        # and the party's day: hirelings' wages (party.md, 1 and 4)
+        upkeep, told = party_upkeep(_d(_sections.simulation_state_of(document)), before=before, after=after)
+        changes.extend(upkeep)
         seen = [*seen, *told]
     receipt: dict[str, Any] = {}
     runtime: dict[str, Any] = {}

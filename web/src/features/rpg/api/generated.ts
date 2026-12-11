@@ -3737,6 +3737,31 @@ export interface components {
         };
         /** AccountResponse */
         AccountResponse: core["schemas"]["AccountResponse"];
+        /**
+         * AffectionChanged
+         * @description How drawn someone is to the hero moved (party.md, 10), 0 to 100, beside their trust and apart from it, for a
+         *     ``reason`` (its source, which the day's caps count): kept on the relation row with the romance's last moves.
+         */
+        AffectionChanged: {
+            /** Day */
+            day: number;
+            /** Delta */
+            delta: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "affection_changed";
+        };
         /** AlpacaIexCredentialStatus */
         AlpacaIexCredentialStatus: core["schemas"]["AlpacaIexCredentialStatus"];
         /** AlpacaIexCredentialUpdate */
@@ -4295,7 +4320,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "fact" | "way";
+            kind: "fact" | "way" | "recruit";
             /**
              * Made At
              * @default 0
@@ -4740,6 +4765,90 @@ export interface components {
             type: "combatant_hp_changed";
         };
         /**
+         * CompanionDied
+         * @description A member down when a fight ended, dead of it (party.md, 4, Q-183): the ``mortal_wound`` roll, only where
+         *     companions can die. They leave the party as one who leaves does (what the hero lent comes back to the pack) and
+         *     are dead in the world, nowhere from now on.
+         */
+        CompanionDied: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_died";
+        };
+        /**
+         * CompanionEquipped
+         * @description One of a carried thing handed to a member to wear or wield (party.md, 5): it leaves the pack for their
+         *     ``slot``, marked the hero's (``owner``). What the slot held goes back to the pack if it was the hero's, else
+         *     stays with them, put away. Not a gift: no gift memory and no bond.
+         */
+        CompanionEquipped: {
+            /** Item Id */
+            item_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "weapon" | "armour" | "trinket";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_equipped";
+        };
+        /**
+         * CompanionFlagged
+         * @description A member's bond flags (party.md, 2): ``warned_at``, the turn they warned the hero (set; ``unwarned`` clears it,
+         *     back at ease); ``offer_made``, a hireling's offer to stay without pay (made, or withdrawn below friend). A field
+         *     left at None stays as it was.
+         */
+        CompanionFlagged: {
+            /** Npc Id */
+            npc_id: string;
+            /** Offer Made */
+            offer_made?: boolean | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_flagged";
+            /**
+             * Unwarned
+             * @default false
+             */
+            unwarned: boolean;
+            /** Warned At */
+            warned_at?: number | null;
+        };
+        /**
+         * CompanionGearReturned
+         * @description What a member wears in ``slot`` taken back: the hero's goes back into the pack (party.md, 5).
+         */
+        CompanionGearReturned: {
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "weapon" | "armour" | "trinket";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_gear_returned";
+        };
+        /**
          * CompanionHpChanged
          * @description A companion's health, as a fight leaves it.
          */
@@ -4754,8 +4863,44 @@ export interface components {
              */
             type: "companion_hp_changed";
         };
-        /** CompanionJoined */
+        /**
+         * CompanionJoined
+         * @description Someone joins the party (party.md, 1): as a ``companion`` or a ``hireling`` at ``wage`` copper a day, for a
+         *     quest (``joined_for``) or for themselves, at the campaign minute ``joined_at``; ``limit``: the party's size, which
+         *     the reducer holds the party to (from the rule that decided the join, the one source).
+         */
         CompanionJoined: {
+            /**
+             * Joined At
+             * @default 0
+             */
+            joined_at: number;
+            /**
+             * Joined For
+             * @default
+             */
+            joined_for: string;
+            /**
+             * Kind
+             * @default companion
+             * @enum {string}
+             */
+            kind: "companion" | "hireling";
+            /**
+             * Level
+             * @default 1
+             */
+            level: number;
+            /**
+             * Limit
+             * @default 3
+             */
+            limit: number;
+            /**
+             * Max Hp
+             * @default 100
+             */
+            max_hp: number;
             /** Name */
             name: string;
             /** Npc Id */
@@ -4770,11 +4915,50 @@ export interface components {
              * @enum {string}
              */
             type: "companion_joined";
+            /**
+             * Wage
+             * @default 0
+             */
+            wage: number;
         };
-        /** CompanionLeft */
-        CompanionLeft: {
+        /**
+         * CompanionKindChanged
+         * @description A hireling who stays without pay, as a companion (party.md, 2: the offer, accepted).
+         */
+        CompanionKindChanged: {
+            /**
+             * Kind
+             * @default companion
+             * @enum {string}
+             */
+            kind: "companion" | "hireling";
             /** Npc Id */
             npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_kind_changed";
+        };
+        /**
+         * CompanionLeft
+         * @description A member leaves (party.md, 6) for ``reason``, going home to ``home_id`` (their routine's place, or where they
+         *     joined).
+         */
+        CompanionLeft: {
+            /**
+             * Home Id
+             * @default
+             */
+            home_id: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Reason
+             * @default dismissed
+             * @enum {string}
+             */
+            reason: "dismissed" | "bond" | "unpaid" | "breaking_deed" | "story_done" | "their_story" | "rival" | "heartbreak" | "died";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -4782,8 +4966,29 @@ export interface components {
             type: "companion_left";
         };
         /**
+         * CompanionLevelled
+         * @description A member's level follows the hero's (party.md, 5): their new ``level`` and most health; what they have of it
+         *     rises by as much as the most did.
+         */
+        CompanionLevelled: {
+            /** Level */
+            level: number;
+            /** Max Hp */
+            max_hp: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_levelled";
+        };
+        /**
          * CompanionOrdered
-         * @description A standing order a companion keeps until given another: keep watch, stay here, follow.
+         * @description A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a
+         *     ``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count
+         *     (party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the
+         *     foe for their next blow, one turn, and keeps their standing order (an empty target clears it).
          */
         CompanionOrdered: {
             /** Npc Id */
@@ -4791,15 +4996,106 @@ export interface components {
             /** Order */
             order: string;
             /**
+             * Since
+             * @default 0
+             */
+            since: number;
+            /**
              * Stance
              * @default
              */
             stance: string;
             /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "companion_ordered";
+            /**
+             * Waiting At
+             * @default
+             */
+            waiting_at: string;
+        };
+        /**
+         * CompanionPaid
+         * @description A hireling's wage for a day, paid at its start (party.md, 1 and 4); the coin is the purse's own change.
+         */
+        CompanionPaid: {
+            /** Copper */
+            copper: number;
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_paid";
+        };
+        /**
+         * CompanionPicked
+         * @description A member's pick on their companion path (party.md, 5) at a path level they have reached: +1 to hit, +2 most
+         *     health (what they have rises with it, unless they are down) or +1 on the checks they help with. ``by`` "them" is
+         *     a pick they made themselves, and from then on they choose their own.
+         */
+        CompanionPicked: {
+            /**
+             * By
+             * @default player
+             * @enum {string}
+             */
+            by: "player" | "them";
+            /** Level */
+            level: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Pick
+             * @enum {string}
+             */
+            pick: "hit" | "health" | "check";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_picked";
+        };
+        /**
+         * CompanionReturned
+         * @description A member who was waiting comes with the hero again (party.md, 3), within the active ``limit`` the rule read.
+         */
+        CompanionReturned: {
+            /** Limit */
+            limit: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_returned";
+        };
+        /**
+         * CompanionWageMissed
+         * @description A hireling's wage the purse could not cover at a day's start: the first is a warning, the second they leave
+         *     over (party.md, 6, ``unpaid``).
+         */
+        CompanionWageMissed: {
+            /** Day */
+            day: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "companion_wage_missed";
         };
         /** CompatibilityHandoffPayload */
         CompatibilityHandoffPayload: core["schemas"]["CompatibilityHandoffPayload"];
@@ -4995,6 +5291,11 @@ export interface components {
          */
         DialogueExchanged: {
             /**
+             * Manner
+             * @default
+             */
+            manner: string;
+            /**
              * Name
              * @default
              */
@@ -5066,8 +5367,23 @@ export interface components {
              * @enum {string}
              */
             result: "strong" | "success" | "cost" | "failure" | "hit" | "miss" | "critical" | "";
+            /**
+             * Terms
+             * @default []
+             */
+            terms: components["schemas"]["DiceTerm"][];
             /** Total */
             total: number;
+        };
+        /**
+         * DiceTerm
+         * @description One thing a roll's bonus is made of, as its die names it ("Dexterity +2", "+1 Ines"; ``rules/rolls.py``).
+         */
+        DiceTerm: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
         };
         /**
          * DirectionAnswered
@@ -5245,6 +5561,54 @@ export interface components {
              * @enum {string}
              */
             type: "encounter_opened";
+        };
+        /**
+         * EncounterSpotted
+         * @description What a member scouting ahead spotted waiting where the hero has come (party.md, 3), before it started: a road
+         *     creature (``foe``) or a wayside card (``card_id``), named ``what``, seen at the campaign minute ``at`` after a road
+         *     of ``minutes``. An empty ``place`` clears it (met, gone around, or moved on).
+         */
+        EncounterSpotted: {
+            /**
+             * At
+             * @default 0
+             */
+            at: number;
+            /**
+             * Came From
+             * @default
+             */
+            came_from: string;
+            /**
+             * Card Id
+             * @default
+             */
+            card_id: string;
+            /**
+             * Foe
+             * @default
+             */
+            foe: string;
+            /**
+             * Minutes
+             * @default 0
+             */
+            minutes: number;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "encounter_spotted";
+            /**
+             * What
+             * @default
+             */
+            what: string;
         };
         /**
          * EntryMet
@@ -6734,7 +7098,8 @@ export interface components {
         /**
          * LeadNoted
          * @description A conversation that may become a story (dynamic-quests.md, 1): the hero pledged help on a speaker's topic, or
-         *     heard a hook. Kept in the direction section until a story job's package uses it, or it lapses.
+         *     heard a hook; or a member at ``friend`` is owed their own story (``personal``, party.md, 7). Kept in the direction
+         *     section until a story job's package uses it, or it lapses.
          */
         LeadNoted: {
             /**
@@ -6742,7 +7107,7 @@ export interface components {
              * @default pledge
              * @enum {string}
              */
-            kind: "pledge" | "reveal";
+            kind: "pledge" | "reveal" | "personal";
             /** Lead Id */
             lead_id: string;
             /** Minute */
@@ -7140,6 +7505,35 @@ export interface components {
             type: "maximums_changed";
         };
         /**
+         * MemberNeedsChanged
+         * @description A party member's hunger, thirst and fatigue (party.md, 4): their body, carried along the hero's time, eating
+         *     from the hero's pack and resting with them; each kept from 0 to 100. A member never dies of it (Q-168).
+         */
+        MemberNeedsChanged: {
+            /**
+             * Fatigue
+             * @default 0
+             */
+            fatigue: number;
+            /**
+             * Hunger
+             * @default 0
+             */
+            hunger: number;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Thirst
+             * @default 0
+             */
+            thirst: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "member_needs_changed";
+        };
+        /**
          * MemoryNoted
          * @description Something one of the world's people remembers of the hero (docs/rpg/design/memory.md): it replaces the memory
          *     they keep of the same kind, subject and event, and their list is then cut to ``keep`` (the campaign's memories
@@ -7378,6 +7772,83 @@ export interface components {
          * @description One bundle on this machine: what it installs and whether it can run here.
          */
         PackVerdict: core["schemas"]["PackVerdict"];
+        /**
+         * PairRegardChanged
+         * @description What two members now make of each other (party.md, 8): their pair's regard, -50 to 50, after a deed they
+         *     judged alike or apart; ``first`` and ``second`` in order.
+         */
+        PairRegardChanged: {
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
+            /**
+             * Delta
+             * @default 0
+             */
+            delta: number;
+            /** First */
+            first: string;
+            /** Regard */
+            regard: number;
+            /** Second */
+            second: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pair_regard_changed";
+        };
+        /**
+         * PartyReacted
+         * @description The turn's one member who speaks (party.md, 2 and 8): a reaction to a deed (who, to what, approving or not), or
+         *     an interjection (``about``: what gives them cause, as the narrator is told it; ``remarked``: the cause's key, kept
+         *     on their row so it is spoken of once); ``npc_id`` empty clears the last turn's. The narration may quote only this
+         *     member of the party this turn.
+         */
+        PartyReacted: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Approves
+             * @default false
+             */
+            approves: boolean;
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
+            /**
+             * Npc Id
+             * @default
+             */
+            npc_id: string;
+            /**
+             * Remarked
+             * @default
+             */
+            remarked: string;
+            /**
+             * Scene
+             * @default
+             */
+            scene: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "party_reacted";
+            /**
+             * With Id
+             * @default
+             */
+            with_id: string;
+        };
         /** PasswordChangeRequest */
         PasswordChangeRequest: core["schemas"]["PasswordChangeRequest"];
         /** PasswordChangeResponse */
@@ -7399,6 +7870,25 @@ export interface components {
              * @enum {string}
              */
             type: "person_deepened";
+        };
+        /**
+         * PersonFinished
+         * @description A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they
+         *     are dead, and nowhere from now on (``routines.whereabouts``).
+         */
+        PersonFinished: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person_finished";
         };
         /**
          * PersonProfiled
@@ -7824,6 +8314,24 @@ export interface components {
              */
             why: string;
         };
+        /**
+         * ProfileExtended
+         * @description Fields a person's profile was written without (their leanings), from the world's store, once (party.md, State:
+         *     ``profile_extension``). Kept beside the profile in the campaign; an author's values always win.
+         */
+        ProfileExtended: {
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            };
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "profile_extended";
+        };
         /** PromptRenderRequest */
         PromptRenderRequest: core["schemas"]["PromptRenderRequest"];
         /** PromptTemplate */
@@ -8209,11 +8717,23 @@ export interface components {
         RedirectUrlResponse: core["schemas"]["RedirectUrlResponse"];
         /**
          * RegardChanged
-         * @description How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100.
+         * @description How far someone trusts the hero moved (an attack, seen or suffered), from -100 to 100. A member's move for a deed
+         *     they saw names the deed and the leaning that judged it (party.md, 2); the reducer keeps the last moves on the
+         *     relation row, for the party tab to say why.
          */
         RegardChanged: {
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
             /** Delta */
             delta: number;
+            /**
+             * Leaning
+             * @default
+             */
+            leaning: string;
             /**
              * Name
              * @default
@@ -8347,6 +8867,86 @@ export interface components {
              */
             items: number;
             xp: components["schemas"]["Band"];
+        };
+        /**
+         * RomanceEnded
+         * @description A romance with the hero ended (party.md, 10, Q-180), by the hero or by them, for a ``reason``: the stage goes
+         *     back to none, and it cannot start again until ``until`` (a day).
+         */
+        RomanceEnded: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "hero" | "them";
+            /** Day */
+            day: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "romance_ended";
+            /** Until */
+            until: number;
+        };
+        /**
+         * RomanceScene
+         * @description A romance scene between the hero and ``npc_id`` at camp, for ``stage`` (party.md, 10): had once a stage.
+         */
+        RomanceScene: {
+            /** Day */
+            day: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "none" | "interested" | "courting" | "together" | "committed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "romance_scene";
+        };
+        /**
+         * RomanceStageChanged
+         * @description A romance with the hero moved to a stage (party.md, 10), only ever by code.
+         */
+        RomanceStageChanged: {
+            /** Day */
+            day: number;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "none" | "interested" | "courting" | "together" | "committed";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "romance_stage_changed";
         };
         /**
          * RoomCleared
@@ -9688,7 +10288,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "use" | "equip" | "unequip" | "drop" | "use_ability" | "hotbar" | "unlock_ability" | "grow" | "assign_hotbar" | "remove_hotbar";
+            action: "use" | "equip" | "unequip" | "drop" | "use_ability" | "hotbar" | "unlock_ability" | "grow" | "assign_hotbar" | "remove_hotbar" | "hand" | "take_back";
             /** Choice */
             choice?: string | null;
             /** Hotbar Slot */
@@ -14148,7 +14748,7 @@ export interface components {
              * Applied Changes
              * @default []
              */
-            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"])[];
+            applied_changes: (components["schemas"]["PurseChanged"] | components["schemas"]["ItemAdded"] | components["schemas"]["ItemRemoved"] | components["schemas"]["ItemDropped"] | components["schemas"]["ItemPickedUp"] | components["schemas"]["ItemEquipped"] | components["schemas"]["ItemUnequipped"] | components["schemas"]["HpChanged"] | components["schemas"]["ExperienceGained"] | components["schemas"]["SkillProgressed"] | components["schemas"]["LocationChanged"] | components["schemas"]["PresenceChanged"] | components["schemas"]["TimeAdvanced"] | components["schemas"]["TurnCounted"] | components["schemas"]["NeedsChanged"] | components["schemas"]["NeedsSet"] | components["schemas"]["BodyClocked"] | components["schemas"]["AttributesWorn"] | components["schemas"]["MaximumsChanged"] | components["schemas"]["EffectGained"] | components["schemas"]["EffectEnded"] | components["schemas"]["Foraged"] | components["schemas"]["WaterskinChanged"] | components["schemas"]["QuestStatusChanged"] | components["schemas"]["QuestPlaceReached"] | components["schemas"]["CompanionJoined"] | components["schemas"]["CompanionLeft"] | components["schemas"]["CompanionDied"] | components["schemas"]["CompanionPaid"] | components["schemas"]["CompanionWageMissed"] | components["schemas"]["CompanionFlagged"] | components["schemas"]["CompanionKindChanged"] | components["schemas"]["PartyReacted"] | components["schemas"]["PairRegardChanged"] | components["schemas"]["UltimatumOpened"] | components["schemas"]["UltimatumAnswered"] | components["schemas"]["PersonFinished"] | components["schemas"]["YieldedSettled"] | components["schemas"]["CompanionReturned"] | components["schemas"]["MemberNeedsChanged"] | components["schemas"]["EncounterSpotted"] | components["schemas"]["CompanionLevelled"] | components["schemas"]["CompanionPicked"] | components["schemas"]["CompanionEquipped"] | components["schemas"]["CompanionGearReturned"] | components["schemas"]["CombatStarted"] | components["schemas"]["CombatantHpChanged"] | components["schemas"]["CombatEnded"] | components["schemas"]["WorldTicked"] | components["schemas"]["JournalWritten"] | components["schemas"]["ServiceReserved"] | components["schemas"]["StockTaken"] | components["schemas"]["TradeRemembered"] | components["schemas"]["MemoryNoted"] | components["schemas"]["ConditionsChanged"] | components["schemas"]["RestTaken"] | components["schemas"]["ServiceUsed"] | components["schemas"]["CompanionOrdered"] | components["schemas"]["DialogueExchanged"] | components["schemas"]["HeroNameHeard"] | components["schemas"]["KnowledgeShared"] | components["schemas"]["QuestOffered"] | components["schemas"]["CombatAdvanced"] | components["schemas"]["CompanionHpChanged"] | components["schemas"]["LevelReached"] | components["schemas"]["DefeatRecorded"] | components["schemas"]["CampaignEnded"] | components["schemas"]["WhereaboutsChanged"] | components["schemas"]["RegardChanged"] | components["schemas"]["AffectionChanged"] | components["schemas"]["RomanceStageChanged"] | components["schemas"]["RomanceScene"] | components["schemas"]["RomanceEnded"] | components["schemas"]["ResourcesChanged"] | components["schemas"]["AbilityUsed"] | components["schemas"]["HotbarChanged"] | components["schemas"]["MapStateProjected"] | components["schemas"]["InteractionRecorded"] | components["schemas"]["InteractionsReplayed"] | components["schemas"]["LifecycleRecorded"] | components["schemas"]["InteractionPresented"] | components["schemas"]["CheckResolved"] | components["schemas"]["PointsSpent"] | components["schemas"]["RevisionRestored"] | components["schemas"]["QuestStepCompleted"] | components["schemas"]["QuestProgressed"] | components["schemas"]["PressuresMoved"] | components["schemas"]["LocalMapEntered"] | components["schemas"]["EntryMet"] | components["schemas"]["FactSet"] | components["schemas"]["FactLearned"] | components["schemas"]["StandingChanged"] | components["schemas"]["PhaseEntered"] | components["schemas"]["GuardSet"] | components["schemas"]["DirectionTracked"] | components["schemas"]["PreferenceNoted"] | components["schemas"]["BeatAdvanced"] | components["schemas"]["RumourSpread"] | components["schemas"]["RumourHeard"] | components["schemas"]["InventionAdded"] | components["schemas"]["AreaDetailed"] | components["schemas"]["SiteFound"] | components["schemas"]["RoomCleared"] | components["schemas"]["ItemImproved"] | components["schemas"]["QuestArchived"] | components["schemas"]["LeadNoted"] | components["schemas"]["LeadUsed"] | components["schemas"]["QuestAdded"] | components["schemas"]["QuestChapterAdded"] | components["schemas"]["SecretAdded"] | components["schemas"]["SecretRevealed"] | components["schemas"]["GoalAdded"] | components["schemas"]["KnowledgeAdded"] | components["schemas"]["FactEffectsAdded"] | components["schemas"]["PopulationFolded"] | components["schemas"]["PersonDeepened"] | components["schemas"]["PersonProfiled"] | components["schemas"]["ProfileExtended"] | components["schemas"]["AskMade"] | components["schemas"]["AskMet"] | components["schemas"]["AskGranted"] | components["schemas"]["AskClosed"] | components["schemas"]["MannerLanded"] | components["schemas"]["ThreatAnswered"] | components["schemas"]["ConversationEnded"] | components["schemas"]["PointsRefunded"] | components["schemas"]["AugmentInstalled"] | components["schemas"]["AugmentRemoved"] | components["schemas"]["SettingsChanged"] | components["schemas"]["DirectionGiven"] | components["schemas"]["DirectionWithdrawn"] | components["schemas"]["DirectionAnswered"] | components["schemas"]["WaysideCardAdded"] | components["schemas"]["EncounterOpened"] | components["schemas"]["EncounterAdvanced"] | components["schemas"]["EncounterEnded"] | components["schemas"]["ArcStarted"] | components["schemas"]["ArcFormed"] | components["schemas"]["ArcActLinked"] | components["schemas"]["ArcRevealed"] | components["schemas"]["ArcRetitled"] | components["schemas"]["ArcProgressed"] | components["schemas"]["ArcGroundChanged"] | components["schemas"]["ArcRecorded"] | components["schemas"]["ArcJobWanted"] | components["schemas"]["ArcWoven"] | components["schemas"]["ArcCrossed"] | components["schemas"]["ArcMerged"] | components["schemas"]["ArcCandidateKept"] | components["schemas"]["ArcCandidateDropped"] | components["schemas"]["ArcStalled"] | components["schemas"]["ArcResumed"] | components["schemas"]["ArcDormant"] | components["schemas"]["ArcWoke"] | components["schemas"]["ArcFaded"] | components["schemas"]["ArcEnded"] | components["schemas"]["ArcSequelOffered"] | components["schemas"]["ArcSequelAnswered"])[];
             /** Dialogue Plan */
             dialogue_plan?: {
                 [key: string]: unknown;
@@ -14196,6 +14796,54 @@ export interface components {
             world_events: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * UltimatumAnswered
+         * @description The ultimatum closed: who the hero kept ("" for none: refused, or it lapsed) and who leaves ("" when it closed
+         *     because one of them had already gone). The leaving itself is its own ``CompanionLeft``.
+         */
+        UltimatumAnswered: {
+            /**
+             * Kept
+             * @default
+             */
+            kept: string;
+            /**
+             * Leaving
+             * @default
+             */
+            leaving: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ultimatum_answered";
+        };
+        /**
+         * UltimatumOpened
+         * @description "Her or me" (party.md, 8): ``npc_id`` tells the hero to choose between them and ``rival_id``, until the next
+         *     rest.
+         */
+        UltimatumOpened: {
+            /**
+             * Deed
+             * @default
+             */
+            deed: string;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * Opened At
+             * @default 0
+             */
+            opened_at: number;
+            /** Rival Id */
+            rival_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ultimatum_opened";
         };
         /**
          * UpgradeRecipe
@@ -14398,6 +15046,25 @@ export interface components {
              * @enum {string}
              */
             type: "world_ticked";
+        };
+        /**
+         * YieldedSettled
+         * @description What became of a person who yielded in the fight just won (Q-182): finished, or let go (the default, when a
+         *     later turn does anything else). Kept on the fight's record, so each is settled once.
+         */
+        YieldedSettled: {
+            /**
+             * Finished
+             * @default false
+             */
+            finished: boolean;
+            /** Npc Id */
+            npc_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "yielded_settled";
         };
     };
     responses: never;

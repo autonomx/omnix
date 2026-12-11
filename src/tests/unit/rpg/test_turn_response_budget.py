@@ -53,3 +53,36 @@ def test_the_last_resort_fallback_still_carries_the_outcome() -> None:
     kept = enforce_turn_response_budget(reply, max_bytes=30_000)
     assert kept["response_budget"]["fallback"] is True and encoded_size_bytes(kept) <= 30_000
     assert TurnOutcome.model_validate(kept["outcome"]).presentation.suggestions == SUGGESTIONS
+
+
+def test_a_shortened_reply_keeps_a_scenes_quotes_its_links_and_the_words_told_in_it() -> None:
+    """A talk turn's reply over its budget (its canonical response and projections are the bulk) still shows the
+    scene as told (scene-prose.md, 2 and 3): the words inside it, never as a second line; its quotes; its links."""
+    scene = 'Static looks up. "Mm, a blur," he says. "See Oren Pike." He waits.'
+    reply = _reply(60_000)
+    reply["visible_response"] = {
+        "narration": scene, "plain_text": scene,
+        "messages": [{"kind": "npc_dialogue", "speaker_id": "npc:static", "speaker": "Brother Static",
+                      "text": "Mm, a blur, See Oren Pike.", "in_scene": True}],
+        "voices": {"narration": [{"speaker_id": "npc:static", "start": 17, "end": 30},
+                                 {"speaker_id": "npc:static", "start": 40, "end": 56},
+                                 {"speaker_id": "npc:static", "start": 60, "end": 900}]},
+        "links": {"narration": [{"entry_id": "npc:oren", "start": 45, "end": 54}],
+                  "messages": [[{"entry_id": "npc:oren", "start": 16, "end": 25}]]},
+    }
+    shortened = enforce_turn_response_budget(reply)
+    assert shortened["response_budget"]["compacted"] is True and encoded_size_bytes(shortened) <= 50_000
+    visible = shortened["visible_response"]
+    assert visible["messages"][0]["in_scene"] is True
+    assert [scene[span["start"]:span["end"]] for span in visible["voices"]["narration"]] == [
+        '"Mm, a blur,"', '"See Oren Pike."']  # a span past the text is dropped
+    assert scene[45:54] == "Oren Pike" and visible["links"]["narration"] == [
+        {"entry_id": "npc:oren", "start": 45, "end": 54}]
+    assert visible["links"]["messages"] == [[{"entry_id": "npc:oren", "start": 16, "end": 25}]]
+    # A cut narration keeps only the spans before the cut.
+    long_scene = scene + " " + "x" * 9_000
+    reply["visible_response"] = {**reply["visible_response"], "narration": long_scene, "voices": {"narration": [
+        {"speaker_id": "npc:static", "start": 17, "end": 30}, {"speaker_id": "npc:static", "start": 8_500, "end": 8_600}]}}
+    cut = enforce_turn_response_budget(reply)["visible_response"]
+    assert cut["narration"].endswith("...") and cut["voices"]["narration"] == [
+        {"speaker_id": "npc:static", "start": 17, "end": 30}]

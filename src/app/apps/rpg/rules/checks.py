@@ -19,8 +19,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import routines, survival
-from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+from app.apps.rpg.rules import rolls, routines, survival
 from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
@@ -80,20 +79,31 @@ def _difficulty(record: Mapping[str, Any], kind: str) -> int:
     return DIFFICULTIES.get(_s(value).casefold().replace(" ", "_"), DIFFICULTIES["moderate"])
 
 
-def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id: str) -> tuple[int, str]:
+def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id: str) -> tuple[list[dict[str, Any]], str]:
+    """What the roll adds, term by term (``rules/rolls.py``): the skill, the attribute, the situation, what the
+    hero's body takes (conditions, fatigue; a load on the body's checks, armour on sneaking, Q-185), and the party's
+    help (party.md, 3)."""
     player = _d(_sections.player_state_of(simulation))
     attribute = _RESTS_ON[kind]
     skills = _d(player.get("skills"))
     skill = growth_tree.check_skill(skills, kind)
     rank = growth_tree.hero_effects(_d(skills.get(skill))).get("check", 0) if skill else 0
-    modifier = survival.attribute_modifier(simulation, attribute)  # worn points and effects included (needs.md)
-    situation = 0
+    terms = [rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill", rank),
+             # worn points and effects included (needs.md)
+             rolls.term(attribute.capitalize(), survival.attribute_modifier(simulation, attribute))]
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
         trust = int(_d(_d(simulation.get("relationship_state")).get(target_id)).get("trust") or 0)
-        situation = 2 if trust >= 50 else -2 if trust < 0 else 0
-    situation -= sum(int(_d(row).get("attack_penalty") or 0) for row in _l(player.get("conditions")))
-    situation -= survival.fatigue_penalty(simulation)  # Q-80: an exhausted hero does worse at everything
-    return rank + modifier + situation, skill
+        terms.append(rolls.term("Trusts you" if trust >= 50 else "Wary of you", 2 if trust >= 50 else -2 if trust < 0 else 0))
+    from app.apps.rpg.rules.party.callings import help_terms
+
+    # the members with the hero whose calling fits the check, and one scouting ahead (party.md, 3)
+    return [*terms, *rolls.check_body_terms(simulation, kind), *help_terms(simulation, kind, target_id)], skill
+
+
+def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id: str) -> tuple[int, str]:
+    """The roll's bonus (the sum of its terms) and the skill that covers the check."""
+    terms, skill = _terms(simulation, kind, target_kind, target_id)
+    return rolls.total(terms), skill
 
 
 def _retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str) -> bool:
@@ -135,6 +145,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
                 "deceive": (f"{name} believes you completely.", f"{name} believes you.",
                             f"{name} believes you, for now.", f"{name} sees through the lie.")}[kind]
         line = said[("strong", "success", "cost", "failure").index(band)]
+        if kind == "persuade" and delta > 0 and target_id in routines.companions(simulation):
+            delta = 0  # a member gives anyway (Q-138): persuading them is no way to bond (party.md, 2)
         return ([regard(target_id, delta, f"{kind}:{band}")] if delta else []), [line], 0
     if kind in {"persuade", "intimidate", "deceive"}:  # a creature that speaks, talked to (encounters.md)
         return [], [f"The {name} gives way." if won else f"The {name} is not swayed."], 0
@@ -187,8 +199,9 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     worth = _difficulty(record, kind) if difficulty is None else int(difficulty)  # what a success pays by
     difficulty = (worth + (RETRY_PENALTY if _retried(simulation, kind, target_id, here) else 0)
                   + check_shift(simulation))  # the campaign's check difficulty (settings.md)
-    bonus, skill = _bonus(simulation, kind, target_kind, target_id)
-    natural = deterministic_roll(f"check.{kind}.{target_id or here}.{turn_key}", 1, 20)
+    terms, skill = _terms(simulation, kind, target_kind, target_id)
+    bonus = rolls.total(terms)
+    natural = rolls.d20(f"check.{kind}.{target_id or here}.{turn_key}")
     total = natural + bonus
     margin = total - difficulty
     band = _band(margin, natural)

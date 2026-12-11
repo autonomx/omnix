@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 NEEDS = ("information", "work", "access", "item")
 NEEDS_WEIGHT = {"information": 2, "work": 2, "access": 3, "item": 3}
-MARKS = ("needs", "weight", "arranged", "sent_by", "gives", "price", "concerns")
+MARKS = ("needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "joins")  # joins: party.md, 1
 _RUNNING = frozenset({"active", "inactive"})
 
 
@@ -162,6 +162,9 @@ def marks_problem(step: Mapping[str, Any], index: int, conditions: list[Mapping[
             return "an item way gives no item of the world"
         if marks.get("arranged") is not True and not _price_copper(marks.get("price")):
             return "an item way has no price"
+    joins = _s(marks.get("joins"))  # a story recruit (party.md, 1): one of the world's people
+    if joins and joins not in people:
+        return "joins names no person of the world"
     sender = _s(marks.get("sent_by"))
     if sender and sender not in people:
         return "sent_by names no person of the world"

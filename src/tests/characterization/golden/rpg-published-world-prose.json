@@ -10,11 +10,11 @@
     },
     {
       "blocks": [
-        "dialogue|npc:liora-fen|Welcome, traveler."
+        "dialogue|npc:liora-fen|\"Welcome, traveler.\""
       ],
       "step": "I greet Liora Fen and ask her where I am",
       "told": "",
-      "visible": "Liora Fen: \"Welcome, traveler.\""
+      "visible": "\"Welcome, traveler.\""
     },
     {
       "blocks": [
@@ -59,19 +59,19 @@
     },
     {
       "blocks": [
-        "dialogue|npc:orik-stonewake|Welcome, traveler."
+        "dialogue|npc:orik-stonewake|\"Welcome, traveler.\""
       ],
       "step": "I ask Orik Stonewake what he thinks of the newcomers.",
       "told": "",
-      "visible": "Orik Stonewake: \"Welcome, traveler.\""
+      "visible": "\"Welcome, traveler.\""
     },
     {
       "blocks": [
-        "dialogue|npc:brindle-gearwing|Welcome, traveler."
+        "dialogue|npc:brindle-gearwing|\"Welcome, traveler.\""
       ],
       "step": "I ask Brindle Gearwing what a Healing Potion costs.",
       "told": "",
-      "visible": "Brindle Gearwing: \"Welcome, traveler.\""
+      "visible": "\"Welcome, traveler.\""
     },
     {
       "blocks": [
@@ -171,30 +171,30 @@
     },
     {
       "blocks": [
-        "action||You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left)."
+        "action||You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left). You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left). You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left).",
-      "visible": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen hits the Echo Wolf for 1 (9 of 10 left)."
+      "told": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf. You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf. You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf.",
+      "visible": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf."
     },
     {
       "step": "tactical_move [9, 6]"
     },
     {
       "blocks": [
-        "action||You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
+        "action||You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100).",
-      "visible": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
+      "told": "You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100).",
+      "visible": "You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
     },
     {
       "blocks": [
-        "action||You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100)."
+        "action||You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100)."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100).",
-      "visible": "You hit the Echo Wolf for 1 (7 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (5 of 10 left). Your Archery practice grows (10/100)."
+      "told": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100).",
+      "visible": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100)."
     },
     {
       "blocks": [
@@ -223,14 +223,14 @@
     {
       "blocks": [],
       "step": "go to Starfall Village",
-      "told": "Starfall Village. Starfall Village, in Starfall March: frontier farms, gate scars, and multicultural trade. You travel to Starfall Village; the road takes 240 minutes. From your pack: waterskin x1. Here: Miri Kestrel (asleep in a rented room above the Lantern Below), Orik Stonewake (asleep behind the bar), Brindle Gearwing (asleep among half-built gadgets), Captain Rhea Sunward (keeping the night watch at the village gate), Liora Fen. Word comes: Restlessness in the Memory Loom stirs again. Word comes: Unrest in the Meridian Heartland stirs again. You travel to Starfall Village; the road takes 240 minutes. From your pack: waterskin x1. Here: Miri Kestrel (asleep in a rented room above the Lantern Below), Orik Stonewake (asleep behind the bar), Brindle Gearwing (asleep among half-built gadgets), Captain Rhea Sunward (keeping the night watch at the village gate), Liora Fen. Word comes: Restlessness in the Memory Loom stirs again. Word comes: Unrest in the Meridian Heartland stirs again.",
-      "visible": "Starfall Village. Starfall Village, in Starfall March: frontier farms, gate scars, and multicultural trade.\n\nYou travel to Starfall Village; the road takes 240 minutes. From your pack: waterskin x1. Here: Miri Kestrel (asleep in a rented room above the Lantern Below), Orik Stonewake (asleep behind the bar), Brindle Gearwing (asleep among half-built gadgets), Captain Rhea Sunward (keeping the night watch at the village gate), Liora Fen. Word comes: Restlessness in the Memory Loom stirs again. Word comes: Unrest in the Meridian Heartland stirs again."
+      "told": "Starfall Village. Starfall Village, in Starfall March: frontier farms, gate scars, and multicultural trade. You travel to Starfall Village; the road takes 240 minutes. From your pack: waterskin x2. Here: Miri Kestrel (asleep in a rented room above the Lantern Below), Orik Stonewake (asleep behind the bar), Brindle Gearwing (asleep among half-built gadgets), Captain Rhea Sunward (keeping the night watch at the village gate), Liora Fen. Word comes: Restlessness in the Memory Loom stirs again. Word comes: Unrest in the Meridian Heartland stirs again. You travel to Starfall Village; the road takes 240 minutes. From your pack: waterskin x2. Here: Miri Kestrel (asleep in a rented room above the Lantern Below), Orik Stonewake (asleep behind the bar), Brindle Gearwing (asleep among half-built gadgets), Captain Rhea Sunward (keeping the night watch at the village gate), Liora Fen. Word comes: Restlessness in the Memory Loom stirs again. Word comes: Unrest in the Meridian Heartland stirs again.",
+      "visible": "Starfall Village. Starfall Village, in Starfall March: frontier farms, gate scars, and multicultural trade.\n\nYou travel to Starfall Village; the road takes 240 minutes. From your pack: waterskin x2. Here: Miri Kestrel (asleep in a rented room above the Lantern Below), Orik Stonewake (asleep behind the bar), Brindle Gearwing (asleep among half-built gadgets), Captain Rhea Sunward (keeping the night watch at the village gate), Liora Fen. Word comes: Restlessness in the Memory Loom stirs again. Word comes: Unrest in the Meridian Heartland stirs again."
     },
     {
       "blocks": [],
       "step": "go to Starfall Grove",
-      "told": "Starfall Grove. Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade. You travel to Starfall Grove; the road takes 20 minutes. Here: Naia of the Open Hand (standing barefoot where the old gate flickers), Liora Fen. You travel to Starfall Grove; the road takes 20 minutes. Here: Naia of the Open Hand (standing barefoot where the old gate flickers), Liora Fen.",
-      "visible": "Starfall Grove. Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.\n\nYou travel to Starfall Grove; the road takes 20 minutes. Here: Naia of the Open Hand (standing barefoot where the old gate flickers), Liora Fen."
+      "told": "Starfall Grove. Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade. You travel to Starfall Grove; the road takes 20 minutes. Here: Naia of the Open Hand (standing barefoot where the old gate flickers), Liora Fen. Liora Fen has something to say about this place. You travel to Starfall Grove; the road takes 20 minutes. Here: Naia of the Open Hand (standing barefoot where the old gate flickers), Liora Fen. Liora Fen has something to say about this place.",
+      "visible": "Starfall Grove. Starfall Grove, in Starfall March: frontier farms, gate scars, and multicultural trade.\n\nYou travel to Starfall Grove; the road takes 20 minutes. Here: Naia of the Open Hand (standing barefoot where the old gate flickers), Liora Fen. Liora Fen has something to say about this place."
     },
     {
       "blocks": [

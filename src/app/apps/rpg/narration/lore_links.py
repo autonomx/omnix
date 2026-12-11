@@ -33,7 +33,10 @@ _TITLES = frozenset({"captain", "lady", "lord", "master", "mistress", "sister", 
                      "the", "of"})
 _MARKS: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("RPG_LORE_MARKS", default=())
 # A quote inside narration, marked with its speaker (EV-13): ``<<speaker id|the quote>>``, spoken in their voice.
-QUOTE = re.compile(r"<<([^<>|]{1,200})\|([^<>]{1,600})>>")
+# Its quote holds a person's longest line (``turn/dialogue.MAX_LINE``, 800) with its quotation marks.
+QUOTE = re.compile(r"<<([^<>|]{1,200})\|([^<>]{1,802})>>")
+# A double-quoted part of a person's answer, quotation marks included: every one is theirs (scene-prose.md, 2).
+_SPOKEN = re.compile('["“][^"“”]+["”]')
 _OPEN_QUOTE = re.compile(r"<<[^>]*$")
 _QUOTES: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("RPG_QUOTE_MARKS", default=())
 
@@ -78,15 +81,58 @@ def taken_quotes() -> tuple[tuple[str, str], ...]:
     return quotes
 
 
+def quiet_members(simulation: Mapping[str, Any]) -> list[str]:
+    """The party's members who may not be quoted this turn (party.md, 8): every one but the member whose reaction the
+    turn committed. They may still be described, by what the turn committed."""
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    reaction = _d(party.get("reaction"))
+    speaking = {_s(reaction.get("npc_id")), _s(reaction.get("with_id"))}  # banter: the two talking
+    return sorted({_s(_d(row).get("npc_id")) for row in _l(party.get("companions"))} - speaking - {""})
+
+
+def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """The member whose reaction the turn committed, for the narrator to phrase as their marked quote (party.md, 8):
+    who, and whether they approve or object; never the leaning or the number behind it. Empty on a quiet turn."""
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    reaction = _d(party.get("reaction"))
+    speaker = _s(reaction.get("npc_id"))
+    if not speaker:
+        return {}
+    if _s(reaction.get("scene")):  # a romance scene with the hero (party.md, 10): the stage, never a number
+        return {"speaker_id": speaker, "scene": _s(reaction.get("scene")), "about": _s(reaction.get("about"))}
+    if _s(reaction.get("with_id")):  # banter: the two talking, and how
+        return {"speaker_id": speaker, "with_id": _s(reaction.get("with_id")), "about": _s(reaction.get("about"))}
+    if _s(reaction.get("about")):  # an interjection: what gives them cause, never the trigger's rule
+        return {"speaker_id": speaker, "about": _s(reaction.get("about"))}
+    return {"speaker_id": speaker, "reaction": "approves" if reaction.get("approves") else "objects"}
+
+
+def member_romances(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
+    """Where each member's romance with the hero stands, in words (party.md, 10), for the narrator: no number, and no
+    stage, vow or break beyond it."""
+    from app.apps.rpg.rules.party.romance import told
+
+    party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
+    rows = [(_s(_d(row).get("npc_id")), told(simulation, _s(_d(row).get("npc_id")))) for row in _l(party.get("companions"))]
+    return [{"npc_id": npc_id, "between_them": words} for npc_id, words in rows if npc_id and words]
+
+
+def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
+    """Who may be quoted in the narration: those in the scene and those the hero has spoken with, but the party's
+    quiet members; a quote marked to anyone else is read in the narrator's voice."""
+    present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
+    spoken = _d(_d(simulation.get("dialogue")).get("exchanges"))
+    return sorted({str(npc_id) for npc_id in [*present, *spoken] if npc_id} - set(quiet_members(simulation)))
+
+
 def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
     """Where a quote inside ``text`` is spoken in its speaker's voice (EV-13): ``{"speaker_id", "start", "end"}``,
     kept only for someone who is in the scene or has spoken before; the rest is the narrator's."""
-    present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
-    spoken = set(_d(_d(simulation.get("dialogue")).get("exchanges")))
+    here = quote_speakers(simulation)
     found: list[dict[str, Any]] = []
     at = 0
     for speaker, quote in quotes:
-        if speaker not in present | spoken or not quote:
+        if speaker not in here or not quote:
             continue
         start = text.find(quote, at)
         if start < 0:
@@ -94,6 +140,14 @@ def voices(text: str, simulation: Mapping[str, Any], quotes: Iterable[tuple[str,
         found.append({"speaker_id": speaker, "start": start, "end": start + len(quote)})
         at = start + len(quote)
     return found
+
+
+def spoken_spans(scene: str, speaker_id: str) -> list[dict[str, Any]]:
+    """Where each quoted part of a person's answer is in ``scene``, all theirs (scene-prose.md, 2): the code's
+    marking, never the model's. Python string indices (code points), as ``voices`` counts them."""
+    if not speaker_id:
+        return []
+    return [{"speaker_id": speaker_id, "start": match.start(), "end": match.end()} for match in _SPOKEN.finditer(scene)]
 
 
 def _names(row: Mapping[str, Any], family: str = "") -> list[str]:
@@ -176,8 +230,16 @@ def with_links(visible: Mapping[str, Any], document: Mapping[str, Any] | None) -
     if not isinstance(document, Mapping):
         return dict(visible)
     simulation = _d(_sections.simulation_state_of(document))
+    # Spans the turn already holds (a person's answer, marked by the code, and the writer's marks placed where each
+    # was written; scene-prose.md, 2) are its quotes. Only a response holding none has its noted marks found by their
+    # words, which could pick the same words said earlier (by the hero, say). The marks are taken either way, so one
+    # response's never reach the next.
+    held = [dict(span) for span in _l(_d(visible.get("voices")).get("narration")) if isinstance(span, Mapping)]
+    noted = taken_quotes()
+    found = [] if held else voices(_s(visible.get("narration")), simulation, noted)
+    merged = {(span.get("start"), span.get("end")): span for span in [*held, *found]}
     return {**dict(visible), "links": visible_links(visible, simulation, taken()),
-            "voices": {"narration": voices(_s(visible.get("narration")), simulation, taken_quotes())}}
+            "voices": {"narration": sorted(merged.values(), key=lambda span: int(span.get("start") or 0))}}
 
 
 def heard_of_now(links: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[str]:
@@ -282,5 +344,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

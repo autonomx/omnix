@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 29
+CURRENT_SCHEMA_VERSION = 37
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -491,6 +491,71 @@ def _to_v29_real_people(document: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _to_v30_scene_prose(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 30 (docs/rpg/design/scene-prose.md, Q-149): a turn may now hold a person's answer as one scene, its
+    quotes' places (``visible_response.voices``), its words as a message shown inside it (``in_scene``) and its
+    canonical block's ``scene``, ``quotes`` and ``words``. Nothing older changes: a turn told before keeps its
+    narrator action and its spoken line apart, and every reader takes both."""
+    return document
+
+
+def _to_v31_party_joining(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 31 (docs/rpg/design/party.md, step 1): members have a kind (companion or hireling), a wage, the quest
+    they joined for and when; every member a campaign has becomes a companion, and a member row's own trust moves to
+    the relation row (``upgrades/party_joining.py``)."""
+    from app.apps.rpg.session.upgrades.party_joining import upgrade_party_joining
+
+    return upgrade_party_joining(document)
+
+
+def _to_v32_party_bond(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 32 (docs/rpg/design/party.md, step 2): a member's bond flags (no warning, no offer) and each relation
+    row's trust history, empty (``upgrades/party_bond.py``)."""
+    from app.apps.rpg.session.upgrades.party_bond import upgrade_party_bond
+
+    return upgrade_party_bond(document)
+
+
+def _to_v36_party_voice(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 36 (docs/rpg/design/party.md, step 5): each pair of members has its regard, from their leanings
+    (``upgrades/party_voice.py``)."""
+    from app.apps.rpg.session.upgrades.party_voice import upgrade_party_voice
+
+    return upgrade_party_voice(document)
+
+
+def _to_v37_romance(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 37 (docs/rpg/design/party.md, step 8): every relation row has affection 0 and no romance
+    (``upgrades/romance.py``)."""
+    from app.apps.rpg.session.upgrades.romance import upgrade_romance
+
+    return upgrade_romance(document)
+
+
+def _to_v35_fight_distance(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 35 (docs/rpg/design/combat.md, part 3): an open fight's foes stand beside every party member standing
+    (``upgrades/fight_distance.py``)."""
+    from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
+
+    return upgrade_fight_distance(document)
+
+
+def _to_v34_party_growth(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 34 (docs/rpg/design/party.md, step 4): each member has a level, the hero's less one
+    (``upgrades/party_growth.py``)."""
+    from app.apps.rpg.session.upgrades.party_growth import upgrade_party_growth
+
+    return upgrade_party_growth(document)
+
+
+def _to_v33_party_road(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 33 (docs/rpg/design/party.md, step 3): the party's size is a setting, ``party_size``; ``max_size``
+    moves into the settings when it differs from 3, and is dropped (``upgrades/party_road.py``)."""
+    from app.apps.rpg.session.upgrades.party_road import upgrade_party_road
+
+    return upgrade_party_road(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -519,6 +584,14 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (27, _to_v27_arc),
     (28, _to_v28_hero_name),
     (29, _to_v29_real_people),
+    (30, _to_v30_scene_prose),
+    (31, _to_v31_party_joining),
+    (32, _to_v32_party_bond),
+    (33, _to_v33_party_road),
+    (34, _to_v34_party_growth),
+    (35, _to_v35_fight_distance),
+    (36, _to_v36_party_voice),
+    (37, _to_v37_romance),
 )
 
 

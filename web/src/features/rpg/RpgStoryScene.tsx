@@ -8,7 +8,9 @@ import {
   useLatestRpgTurnDiagnostics,
 } from './rpgTurnDiagnostics';
 import { storyMessageIdentity, useRpgTurnUiMessages } from './rpgTurnUiStore';
-import { RpgLinkedText, useRpgLoreLinks } from './rpgLoreLinks';
+import { useRpgLoreLinks } from './rpgLoreLinks';
+import { RpgSceneText } from './RpgSceneText';
+import { speakerLabel } from './rpgUiRecords';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
@@ -153,7 +155,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
                     ))}
                   </ul>
                 ) : (
-                  <p><RpgLinkedText spans={message.links} text={message.text} /></p>
+                  <p><RpgSceneText text={message.text} links={message.links} voices={message.voices} names={quoteNamer(message)} /></p>
                 )}
               </div>
             </article>
@@ -252,6 +254,11 @@ function isSpeakable(message: RpgStoryMessagePreview): boolean {
 /** A line's spoken blocks: the narrator's voice for a line that names no speaker (a notice, the plain account). */
 function spokenBlocks(message: RpgStoryMessagePreview): ReturnType<typeof narrationBlocks> {
   return narrationBlocks(message.text, message.voices, message.speakerId || 'narrator');
+}
+
+/** Who speaks a quote inside a line (scene-prose.md, 3): the name their answer came with, else their id's words. */
+function quoteNamer(message: RpgStoryMessagePreview): (speakerId: string) => string {
+  return (speakerId) => message.quoteNames?.[speakerId] ?? speakerLabel(speakerId);
 }
 
 /** What names a line while it is read, so its button and its place in the story show it. */

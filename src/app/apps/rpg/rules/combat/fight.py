@@ -22,7 +22,9 @@ from typing import Any, Literal, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     CombatAdvanced,
+    CompanionDied,
     CompanionHpChanged,
+    CompanionOrdered,
     ConditionsChanged,
     HpChanged,
     ItemAdded,
@@ -32,7 +34,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import rolls, routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
@@ -62,7 +64,10 @@ from app.apps.rpg.rules.combat.stakes import (
     setback,
 )
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
-from app.apps.rpg.rules.survival import attribute_modifier, fatigue_penalty
+from app.apps.rpg.rules.survival import attribute_modifier
+from app.apps.rpg.rules.party.paths import hit_bonus
+from app.apps.rpg.rules.combat.tactics import foe_target, guard_of, member_role, member_target
+from app.apps.rpg.rules.combat import distance, nerve
 from app.apps.rpg.foundation.state import access as _sections
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
@@ -79,7 +84,8 @@ FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing 
 # confront: a foe comes at the hero (the road's danger), and the fight stands at the hero's turn;
 # sneak, parley: before blows are traded, slipping past or talking it down (encounters.md)
 # pay: a hostile band's toll paid before blows are traded (encounters.md, Q-90).
-Action = Literal["attack", "flee", "defend", "ability", "pass", "confront", "sneak", "parley", "pay"]
+Action = Literal["attack", "flee", "defend", "ability", "pass", "confront", "sneak", "parley", "pay", "close_in",
+                 "charge", "fall_back"]
 PARLEY_DIFFICULTY = "hard"  # talking a foe down (persuading or intimidating it) is hard (encounters.md)
 
 # A person's fighting numbers by what they do (the world rates its creatures, not its people): combat.md.
@@ -124,7 +130,10 @@ def _hero_hp(simulation: Mapping[str, Any]) -> tuple[int, int]:
 
 
 def _companions(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(row) for row in _l(_d(_sections.party_state_of(_player(simulation))).get("companions")) if _s(_d(row).get("npc_id"))]
+    """The members with the hero: one told to wait elsewhere is not in the fight (party.md, 3)."""
+    from app.apps.rpg.rules.party.members import active_members
+
+    return [row for row in active_members(simulation) if _s(row.get("npc_id"))]
 
 
 def _conditions(simulation: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
@@ -146,19 +155,47 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
                "accuracy_bonus": int(stats.get("accuracy_bonus") or 0),
                "encumbrance_penalty": int(stats.get("encumbrance_penalty") or 0)}
     if actor_id == "player":  # the hero's level, attributes and weapon's skill count, not their gear alone (progression.md)
-        strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+        strength = _modifier(simulation, "strength")
         trained = _skill_effects(simulation, _weapon_skill(simulation))
         harder = max(0, strength) + trained.get("damage", 0)
-        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + (_level(simulation) - 1) // 3 + max(0, strength, dexterity)
-                       + trained.get("hit", 0),
+        numbers.update(accuracy_bonus=rolls.total(_hero_accuracy_terms(simulation, stats)),
                        damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
                        critical=trained.get("critical", 0))
     elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
+        from app.apps.rpg.rules.party.members import member
+        from app.apps.rpg.rules.survival import at_worst
+
         calling = _calling_numbers(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(actor_id)))
-        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"],
+        row_of = member(simulation, actor_id) or {}
+        worst = MEMBER_AT_WORST if at_worst(row_of) else 0  # party.md, 4
+        levels = (max(1, int(row_of.get("level") or 1)) - 1) // MEMBER_HIT_EVERY  # party.md, 5: as the hero's
+        levels += hit_bonus(row_of)  # and their path's hit picks
+        numbers.update(accuracy_bonus=numbers["accuracy_bonus"] + calling["accuracy_bonus"] - worst + levels,
                        damage_min=max(numbers["damage_min"], calling["damage_min"]),
                        damage_max=max(numbers["damage_max"], calling["damage_max"]))
     return numbers
+
+
+def _worn_armor(companion: Mapping[str, Any]) -> int:
+    """The armour a member wears (party.md, 5), from their own things; reading it writes nothing."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+
+    inventory = _d(companion.get("inventory"))
+    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
+    return sum(int(_d(item_equipment(held[_s(item_id)]).get("stats")).get("armor") or 0)
+               for item_id in _d(inventory.get("equipment")).values() if _s(item_id) in held)
+
+
+def _hero_accuracy_terms(simulation: Mapping[str, Any], stats: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The hero's accuracy, term by term (``rules/rolls.py``): their gear, their level, the better of strength and
+    dexterity (never below 0), and their weapon skill's ranks."""
+    strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+    skill = _weapon_skill(simulation)
+    return [rolls.term("Weapon", int(stats.get("accuracy_bonus") or 0)),
+            rolls.term("Level", (_level(simulation) - 1) // 3),
+            rolls.term("Strength" if strength >= dexterity else "Dexterity", max(0, strength, dexterity)),
+            rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill",
+                       _skill_effects(simulation, skill).get("hit", 0))]
 
 
 def _skills(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -183,6 +220,22 @@ def _calling_numbers(person: Mapping[str, Any]) -> dict[str, int]:
     """Someone's fighting numbers by what they do (a guard fights as a fighter, a guide as the hardy)."""
     words = set(_s(f"{person.get('role')} {person.get('name')}").casefold().replace("-", " ").split())
     return _PERSON_NUMBERS["fighter" if words & _FIGHTER_WORDS else "hardy" if words & _HARDY_WORDS else "townsfolk"]
+
+
+MEMBER_HP_PER_LEVEL = 2  # a member's health for each level past their calling's own (party.md, 5)
+MEMBER_AT_WORST = 1  # a member with a need at its worst strikes this much less true (party.md, 4)
+MEMBER_HIT_EVERY = 3  # a member strikes 1 truer for each this many levels above the first (party.md, 5)
+
+
+def member_level(hero_level: int) -> int:
+    """A member's level: one behind the hero's (party.md, 5), never below the first."""
+    return max(1, int(hero_level or 1) - 1)
+
+
+def member_health(person: Mapping[str, Any], level: int) -> int:
+    """A member's most health (party.md, 4): their calling's, and 2 more for each level past the calling's own."""
+    numbers = _calling_numbers(person)
+    return numbers["hp"] + MEMBER_HP_PER_LEVEL * max(0, int(level or 1) - numbers["level"])
 
 
 def _level(simulation: Mapping[str, Any]) -> int:
@@ -230,30 +283,39 @@ def _person_foe(npc_id: str, person: Mapping[str, Any], *, rank: str = "", side:
     numbers = _PERSON_NUMBERS[rank] if rank in _PERSON_NUMBERS else _calling_numbers(person)
     rank = next(name for name, row in _PERSON_NUMBERS.items() if row is numbers)
     return {"actor_id": npc_id, "enemy_id": npc_id, "npc_id": npc_id, "definition_id": npc_id, "kind": "person",
-            "name": _s(person.get("name")) or npc_id, "side": side, "max_hp": numbers["hp"], "tags": [rank],
-            **numbers}
+            "name": _s(person.get("name")) or npc_id, "side": side, "max_hp": numbers["hp"],
+            "tags": [rank, *(["ranged"] if distance.ranged_foe(person) else [])], **numbers}
 
 
 person_in_fight = _person_foe  # the wayside rule's strangers in a fight (rules/wayside.py)
 
 
 def _stances(simulation: Mapping[str, Any], participants: dict[str, dict[str, Any]]) -> None:
-    """A companion's standing order in a fight (EV-2): guarding the hero takes the blows aimed at them; flanking
-    strikes truer."""
+    """A companion's standing order in a fight (EV-2): guarding the hero, or the one of the party they were told to
+    guard (party.md, 3), takes the blows aimed at them; flanking strikes truer; a foe named for their next blow is
+    struck this turn (``strike_at``, one turn)."""
     for companion in _companions(simulation):
         row = participants.get(_s(companion.get("npc_id")))
         if not row:
             continue
         stance = _s(companion.get("stance"))
-        row.pop("guards", None) if row.get("guards") == "player" and stance != "guard" else None
         if stance == "guard":
-            row["guards"] = "player"
+            ward = _s(companion.get("guards"))
+            row["guards"] = ward if ward and ward in participants and ward != _s(companion.get("npc_id")) else "player"
+            row["ordered_guard"] = True  # the order names the ward; their role does not move it (combat.md, part 1)
+        elif row.pop("ordered_guard", None):
+            row.pop("guards", None)
         row["flanking"] = stance == "flank"
+        aimed = _s(companion.get("strike_at"))
+        if aimed and _s(_d(participants.get(aimed)).get("side")) == "enemy" and int(_d(participants.get(aimed)).get("hp") or 0) > 0:
+            row["strike_at"] = aimed
+        else:
+            row.pop("strike_at", None)
 
 
 def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str, confronted: bool = False,
            left: Mapping[str, Any] | None = None, others: tuple[dict[str, Any], ...] = (),
-           allies: tuple[dict[str, Any], ...] = (), toll: int = 0) -> dict[str, Any]:
+           allies: tuple[dict[str, Any], ...] = (), toll: int = 0, surprised: bool = False) -> dict[str, Any]:
     """A fight begins, in its initiative order; a foe that bars the hero's way (``confronted``) waits on them; a boss
     left in an earlier fight comes back as the hero left it, less what it regained (``left``, EV-2). A band comes
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
@@ -272,8 +334,9 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
         participants[npc_id] = {
             "actor_id": npc_id, "side": "party", "name": _s(companion.get("name")) or npc_id,
             "hp": int(raw_hp if (raw_hp := companion.get("hp")) is not None else maximum), "max_hp": maximum,
-            "armor": calling["armor"], "defense": calling["defense"], "initiative_bonus": calling["initiative_bonus"],
-            "status": "active", "status_effects": []}
+            "armor": max(calling["armor"], _worn_armor(companion)),  # party.md, 5: what the hero handed them
+            "defense": calling["defense"], "initiative_bonus": calling["initiative_bonus"],
+            "status": "active", "status_effects": [], "member": True}
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
     participants[_s(enemy["actor_id"])] = {**enemy, "status_effects": []}
@@ -282,7 +345,9 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     _stances(simulation, participants)
     encounter_id = f"enc:{_s(enemy.get('definition_id'))}:{turn_key}"
     order = build_initiative_order(encounter_id=encounter_id, participants=participants)
-    if _s(enemy.get("behaviour")) == "ambushes":  # it strikes first in the first round
+    if surprised:  # the party caught asleep (Q-184): the foes strike first in the first round
+        order.sort(key=lambda row: _s(participants.get(_s(_d(row).get("actor_id")), {}).get("side")) != "enemy")
+    elif _s(enemy.get("behaviour")) == "ambushes":  # it strikes first in the first round
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != _s(enemy["actor_id"]))
     elif confronted:  # it has not struck: the hero chooses first (fight, break away, slip past, talk)
         order.sort(key=lambda row: _s(_d(row).get("actor_id")) != "player")
@@ -299,29 +364,32 @@ def _initiative_dice(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 # -- the blows ----------------------------------------------------------------------------------------------------------
-def _penalty(conditions: Mapping[str, list[dict[str, Any]]], actor_id: str) -> int:
-    return sum(int(row.get("attack_penalty") or 0) for row in conditions.get(actor_id, ()))
-
-
 def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
             actor_id: str, target_id: str, *, kind: str = "attack", disadvantage: bool = False,
-            cover: int = 0, sharper: int = 0, harder: int = 0) -> dict[str, Any]:
+            cover: int = 0, sharper: int = 0, harder: int = 0, ranged: bool = False) -> dict[str, Any]:
     """One blow, applied to the combat section (and a heavy one's wound to ``conditions``); an ability's blow is
-    ``sharper`` (to hit) and ``harder`` (its damage)."""
-    guard = _guard_of(combat, target_id)
+    ``sharper`` (to hit) and ``harder`` (its damage). A ``ranged`` blow by one engaged with a foe is less true
+    (combat.md, part 3)."""
+    guard = guard_of(combat, target_id)  # the one guard rule, either side (combat.md, part 1)
     if guard and kind in {"attack", "parting_blow"}:
         target_id = guard  # the guard takes the blow aimed at the one guarded
     numbers = _numbers(simulation, combat, actor_id)
     flank = FLANK_BONUS if participant(combat, actor_id).get("flanking") else 0
-    numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + flank,
+    pressed = distance.ENGAGED_SHOT if ranged and distance.engaged_with(combat, actor_id) else 0
+    numbers = {**numbers, "accuracy_bonus": numbers["accuracy_bonus"] + sharper + flank + pressed,
                "damage_min": numbers["damage_min"] + harder, "damage_max": numbers["damage_max"] + harder}
     target = participant(combat, target_id)
-    roll = deterministic_roll(combat_seed(combat, kind, actor_id, target_id), 1, 20)
-    if disadvantage:
-        roll = min(roll, deterministic_roll(combat_seed(combat, kind, actor_id, target_id, 2), 1, 20))
-    penalty = _penalty(conditions, actor_id) + (fatigue_penalty(simulation) if actor_id == "player" else 0)  # Q-80
-    total = roll + numbers["accuracy_bonus"] - numbers["encumbrance_penalty"] - penalty
-    defense = int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
+    roll = rolls.d20(combat_seed(combat, kind, actor_id, target_id),
+                     disadvantage_seed=combat_seed(combat, kind, actor_id, target_id, 2) if disadvantage else "")
+    body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
+    penalty = -rolls.total(body)
+    terms = [*(_hero_accuracy_terms(simulation, rolls.hero_stats(simulation)) if actor_id == "player"
+               else [rolls.term("Accuracy", numbers["accuracy_bonus"] - sharper - flank - pressed)]),
+             rolls.term("Ability", sharper), rolls.term("Flanking", flank), rolls.term("Engaged", pressed),
+             *rolls.encumbrance_terms(numbers), *body]
+    total = roll + rolls.total(terms)
+    defense = (int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
+               - (distance.CHARGE_DEFENCE if target.get("charging") else 0))
     # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
     # and the blow adds its weapon's most.
     critical = bool(numbers.get("critical")) and roll >= 20 - int(numbers.get("critical") or 0)
@@ -361,7 +429,8 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
     combat.setdefault("combat_log", []).append({"kind": kind, "round": int(combat.get("round") or 1), **blow})
     if actor_id == "player":  # the hero's blow as its dice show it (dice.md): the attack, and its damage when it lands
         shown = [die(f"Attack · {_s(target.get('name')) or 'the foe'}", roll, bonus=total - roll, against=defense,
-                     against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True)]
+                     against_label="Defense", result="critical" if critical else "hit" if hit else "miss", chosen=True,
+                     terms=terms)]
         if hit:
             shown.append(die("Damage", rolled - (numbers["damage_max"] if critical else 0),
                              bonus=numbers["damage_max"] if critical else 0,
@@ -376,18 +445,9 @@ FLANK_BONUS = 2  # a companion ordered to flank strikes truer (EV-2)
 WEAKNESS_DAMAGE = 4  # a weakness that hurts more: what it adds to the blow
 
 
-def _guard_of(combat: Mapping[str, Any], target_id: str) -> str:
-    """The party member standing guard over ``target_id``, when one stands (EV-2)."""
-    return next((actor for actor in living_party_ids(dict(combat)) if actor != target_id
-                 and _s(participant(dict(combat), actor).get("guards")) == target_id), "")
-
-
 def _weapon_material(simulation: Mapping[str, Any]) -> str:
     """What the hero's weapon is made of, as its author says (``equipment.material``), for what resists it."""
-    player = _player(simulation)
-    store = _d(_sections.inventory_state_of(player))
-    worn = _s(_d(store.get("equipment")).get("main_hand"))
-    item = next((_d(row) for row in _l(store.get("items")) if _s(_d(row).get("item_id")) == worn and worn), {})
+    item = distance.hero_weapon(simulation)
     return _s(_d(item.get("equipment")).get("material") or _d(item.get("fields")).get("material")).casefold()
 
 
@@ -452,7 +512,8 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: st
     behaviour = _s(actor.get("behaviour"))
     hp, most = int(actor.get("hp") or 0), max(1, int(actor.get("max_hp") or 1))
     entry: dict[str, Any] | None = None
-    if behaviour == "flees_when_hurt" and hp < most * FLEE_SHARE and not actor.get("tried_to_flee"):
+    if (behaviour == "flees_when_hurt" and hp < most * nerve.flee_share(actor, FLEE_SHARE)
+            and not actor.get("tried_to_flee")):  # by its rank, else 30% (enemies.md section 8)
         actor["tried_to_flee"] = True
         roll = deterministic_roll(combat_seed(combat, "flee", actor_id), 1, 20)
         bar = 10 + 2 * max([int(participant(combat, ally).get("initiative_bonus") or 0)
@@ -482,10 +543,11 @@ def _behaves(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: st
 
 
 def _settle(combat: dict[str, Any]) -> str:
-    """Whether the fight is over: '' while both sides stand; the foes gone without one falling is no victory."""
+    """Whether the fight is over: '' while both sides stand. No foe still fighting: a victory if one fell or
+    yielded (combat.md, 2: experience only for the creatures down), else the foes fled."""
     if not living_enemy_ids(combat):
-        if not any(_s(_d(row).get("side")) == "enemy" and int(_d(row).get("hp") or 0) <= 0
-                   for row in _d(combat.get("participants")).values()):
+        foes = [_d(row) for row in _d(combat.get("participants")).values() if _s(_d(row).get("side")) == "enemy"]
+        if not any(int(row.get("hp") or 0) <= 0 or _s(row.get("status")) == "yielded" for row in foes):
             combat.update(active=False, ended_reason="enemy_fled")
             return "foe_fled"
         combat.update(active=False, ended_reason="enemy_side_defeated")
@@ -506,13 +568,40 @@ def _until_hero(simulation: Mapping[str, Any], combat: dict[str, Any], condition
         actor = participant(combat, actor_id)
         stunned = _s(combat.pop("pending_skip_turn_actor_id", "")) == actor_id
         standing = _s(actor.get("status") or "active") == "active" and int(actor.get("hp") or 0) > 0
-        target_id = _target_of(combat, actor_id)
-        if standing and not stunned and target_id:
-            acted = _behaves(simulation, combat, actor_id) if _s(actor.get("side")) == "enemy" else None
-            blows.append(acted or _strike(simulation, combat, conditions, actor_id, target_id))
+        role = _role(simulation, actor_id) if standing and _s(actor.get("side")) == "party" else ""
+        if _s(actor.get("side")) == "party":  # a member by their role, after their orders (combat.md, part 1)
+            actor.pop("guarding", None)
+            target_id = member_target(combat, actor_id, role) if standing else ""
+            if role == "keeps_back" and target_id and not distance.engaged(combat, actor_id, target_id):
+                target_id = ""  # they strike only a foe beside them (combat.md, part 3)
+        else:
+            target_id = _target_of(combat, actor_id)
+            if standing and target_id and _s(actor.get("aim")) != target_id:
+                if _s(actor.get("side")) == "enemy" and (actor.get("aim") or target_id != "player"):
+                    turned = {"kind": "target", "round": int(combat.get("round") or 1), "actor_id": actor_id,
+                              "target_id": target_id}  # "the wolves turn on Ines" (combat.md, the narrator)
+                    combat.setdefault("combat_log", []).append(turned)
+                    if not stunned:
+                        blows.append(turned)
+                actor["aim"] = target_id
+        if standing and not stunned and actor.get("breaking"):  # its nerve broke: it tries to flee (combat.md, 2)
+            blows.append(nerve.flee(combat, actor_id, unengaged=not distance.engaged_with(combat, actor_id)))
+            blows.extend(nerve.tested(combat))
             ended = _settle(combat)
             if ended:
                 return blows, ended
+        elif standing and not stunned and target_id:
+            acted = _behaves(simulation, combat, actor_id) if _s(actor.get("side")) == "enemy" else None
+            shoots = role == "ranged" if role else _s(actor.get("side")) == "enemy" and distance.ranged_foe(actor)
+            if acted is None and not shoots and not distance.engaged(combat, actor_id, target_id):
+                # Reaching its target takes the turn; a foe leaves any other engagement (combat.md, part 3).
+                blows.append(distance.engage(combat, actor_id, target_id, only=_s(actor.get("side")) == "enemy"))
+            else:
+                blows.append(acted or _strike(simulation, combat, conditions, actor_id, target_id, ranged=shoots))
+                blows.extend(nerve.tested(combat))  # right after the blow, before the next one acts
+                ended = _settle(combat)
+                if ended:
+                    return blows, ended
         hindered = _d(actor.get("hindered"))
         if hindered:  # an ability's hindrance wears off with the turns it lasts
             left = int(hindered.get("turns") or 0) - 1
@@ -532,14 +621,85 @@ def _target_of(combat: dict[str, Any], actor_id: str) -> str:
         foes = living_actor_ids(combat, "enemy")
         if allies and actor_id in foes and foes.index(actor_id) % 2 == 1:
             return allies[0]
+        return foe_target(combat, actor_id)  # by its tactics, chosen at each of its turns (combat.md, part 1)
+    aimed = _s(participant(combat, actor_id).get("strike_at"))
+    if aimed and aimed in living_enemy_ids(combat):  # the foe the hero named for this one's blow (party.md, 3)
+        return aimed
     return default_target_for_actor(combat, actor_id)
 
 
+def _role(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """A member's role this turn (combat.md, part 1): from their calling and the weapon they hold. Holding a heal
+    (support) waits for abilities on the companion path."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+    from app.apps.rpg.rules.party.members import member
+
+    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
+    numbers = _calling_numbers(person)
+    rank = next(name for name, row in _PERSON_NUMBERS.items() if row is numbers)
+    inventory = _d(_d(member(simulation, npc_id)).get("inventory"))
+    held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
+    weapon = held.get(_s(_d(inventory.get("equipment")).get("weapon")), {})
+    tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()
+    ranged = "ranged" in tags or bool(set(_s(weapon.get("name")).casefold().split()) & {"bow", "crossbow", "sling"})
+    return member_role({**person, "role": person.get("role") or ""}, ranged=ranged, heals=False, numbers_rank=rank)
+
+
+def _hero_shoots(simulation: Mapping[str, Any], ability: FightEffect | None = None) -> bool:
+    """Whether the hero's blow is ranged (combat.md, part 3): an ability's own reach, else the weapon in hand's."""
+    if ability is not None and ability.reach:
+        return ability.reach == "ranged"
+    return distance.ranged_item(distance.hero_weapon(simulation))
+
+
+def _heros_default(combat: dict[str, Any], *, shoots: bool) -> str:
+    """The foe the hero's blow goes to when they name none: one beside them for a melee blow, else the first."""
+    beside = distance.engaged_with(combat, "player")
+    return beside[0] if beside and not shoots else default_target_for_actor(combat, "player")
+
+
+def _called(combat: Mapping[str, Any], actor_id: str) -> str:
+    row = participant(dict(combat), actor_id)
+    name = _s(row.get("name")) or "your foe"
+    return name if _s(row.get("kind")) == "person" or name.casefold().startswith("the ") else f"the {name}"
+
+
+def _out_of_reach(simulation: Mapping[str, Any], combat: dict[str, Any], *, action: str, target_ref: str,
+                  shoots: bool, strikes: bool) -> str:
+    """Why the hero's move can't be made as the fight stands (combat.md, part 3), in the game's words; "" when it
+    can."""
+    beside = distance.engaged_with(combat, "player")
+    named = _named(combat, target_ref)
+    if action == "fall_back":
+        return "" if distance.parted(combat) else "No foe stands beside any of you: there is nothing to fall back from."
+    if action == "close_in":
+        target = named or next((foe for foe in living_enemy_ids(combat) if foe not in beside), "")
+        if not target:
+            return "You already stand beside every foe here: strike, or use something you carry."
+        return f"You already stand beside {_called(combat, target)}: strike it." if target in beside else ""
+    if action == "charge":
+        return "You can't charge with a weapon that shoots: close in, or shoot." if shoots else ""
+    if action not in {"attack", "ability"} or (action == "ability" and not strikes) or shoots:
+        return ""
+    if not named and not beside:
+        return "No foe stands within your reach: close in on one, charge it, or use something you carry."
+    if named and named not in beside:
+        name = _called(combat, named)
+        return f"{name[:1].upper()}{name[1:]} is not within your reach: close in on it, or charge it."
+    return ""
+
+
 def _party_as_it_stands(simulation: Mapping[str, Any], combat: dict[str, Any]) -> dict[str, Any]:
-    """The party's health is the party's: what healed or hurt them between blows (a potion) holds in the fight."""
+    """The party's health is the party's: what healed or hurt them between blows (a potion) holds in the fight. A
+    member who left the party since the last blow (a deed they would not stand, their bond, heartbreak) is out of
+    it: they fight no more, for the hero or anyone."""
     hero = participant(combat, "player")
     if hero:
         hero["hp"] = min(int(hero.get("max_hp") or 0) or _hero_hp(simulation)[1], _hero_hp(simulation)[0])
+    travelling = {_s(row.get("npc_id")) for row in _companions(simulation)}
+    for actor_id, row in _d(combat.get("participants")).items():
+        if _d(row).get("member") is True and actor_id not in travelling and _s(_d(row).get("status")) == "active":
+            row["status"] = "left"
     for companion in _companions(simulation):
         row = participant(combat, _s(companion.get("npc_id")))
         if row and companion.get("hp") is not None:
@@ -598,6 +758,57 @@ def _carried(simulation: Mapping[str, Any]) -> int:
 def _copper(purse: Any) -> int:
     purse = _d(purse)
     return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
+
+
+MORTAL_DIE = 10
+SURVIVES_ON = {"win": 3, "flee": 6, "loss": 6}  # on a d10: a win kills 1 in 5, a flight or a loss 1 in 2 (Q-183)
+
+
+def _come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
+                ended: str, rolls: list[dict[str, Any]]) -> tuple[list[str], list[StateChange]]:
+    """The members down when a fight ends (party.md, 4). Where companions can die (Q-183), each first gets the seeded
+    ``mortal_wound`` roll, shown as a die: one who fails it dies (``CompanionDied``), and one who lives through a
+    flight was left behind and waits at the fight's place. The rest come round at 1 health, ``wounded`` after a win or
+    a flight (carried off with the party) and battered after a loss (the defeat's own condition). None after a
+    hardcore loss, which ends the campaign. Returns what is told and the deaths and waits, which go after the
+    fight's own changes."""
+    from app.apps.rpg.rules.party.orders import ORDERS
+    from app.apps.rpg.rules.settings import companions_can_die
+
+    if _d(combat.get("defeat")).get("hardcore"):
+        return [], []
+    lines: list[str] = []
+    after: list[StateChange] = []
+    mortal = companions_can_die(simulation)
+    outcome = "loss" if ended == "defeat" else "flee" if ended == "fled" else "win"
+    for companion in _companions(simulation):
+        npc_id = _s(companion.get("npc_id"))
+        row = participant(combat, npc_id)
+        if not row or int(row.get("hp") or 0) > 0:
+            continue
+        name = _s(companion.get("name")) or npc_id
+        if mortal:
+            roll = deterministic_roll(combat_seed(combat, "mortal_wound", npc_id), 1, MORTAL_DIE)
+            lives = roll >= SURVIVES_ON[outcome]
+            rolls.append(die(f"Mortal wound · {name}", roll, against=SURVIVES_ON[outcome], against_label="Lives on",
+                             result="success" if lives else "failure", high=MORTAL_DIE))
+            if not lives:
+                after.append(CompanionDied(npc_id=npc_id, name=name))
+                lines.append(f"{name} does not get up again.")
+                continue
+            if outcome == "flee":
+                after.append(CompanionOrdered(npc_id=npc_id, order=ORDERS["stay"], stance="stay",
+                                              waiting_at=routines.hero_location(simulation),
+                                              since=routines.clock(simulation)))
+                lines.append(f"{name} was left behind, alive, and waits here to be found.")
+        row.update(hp=1)
+        if ended != "defeat":
+            rows = conditions.setdefault(npc_id, [])
+            if not any(held.get("kind") == WOUNDED for held in rows):
+                rows.append({"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5,
+                             "rests_left": WOUND_RESTS, "until": "healed", "source": "down", "actor_id": npc_id})
+        lines.append(f"{name} comes round, {'battered' if ended == 'defeat' else 'wounded'}.")
+    return lines, after
 
 
 def _defeat(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: dict[str, list[dict[str, Any]]],
@@ -688,7 +899,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
           cover: int = 0, ability: FightEffect | None = None, ability_name: str = "",
           parley: Literal["persuade", "intimidate"] = "persuade", weakness: str = "",
           band: tuple[dict[str, Any], ...] = (), allies: tuple[dict[str, Any], ...] = (),
-          toll: int = 0, started_by_them: bool = False, fine: bool = False) -> FightTurn | None:
+          toll: int = 0, started_by_them: bool = False, fine: bool = False, surprised: bool = False,
+          seen_first: bool = False, on_grid: bool = False) -> FightTurn | None:
     """One turn of a fight; ``None`` when the target is neither a creature the world knows nor a person present
     (the older path's).
 
@@ -700,7 +912,11 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
 
     A threat that went wrong (real-people.md, 4, Q-137) opens a fight two ways: a person who attacks, confronting the
     hero (``started_by_them``: none of the cost of the hero attacking them, which is the hero's alone), and the place's
-    watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so)."""
+    watch, called as a band whose toll is a ``fine`` (paid as a fine, and said so).
+
+    Distance (combat.md, part 3): a party that saw the foe first (``seen_first``) starts with no one engaged; the
+    hero may ``close_in`` on a foe, ``charge`` it, or ``fall_back`` with the party; a melee blow at a foe not beside
+    the hero is refused and takes no turn, except on the local map's grid (``on_grid``), which measures reach itself."""
     existing = _d(_sections.combat_state_of(simulation))
     fighting = existing.get("active") is True
     conditions = _conditions(simulation)
@@ -719,10 +935,16 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
                          refused=True, minutes=0)
     if not fighting and action == "pay":
         return FightTurn([], ["No one here asks a toll."], refused=True, minutes=0)
+    if not fighting and action == "fall_back":
+        return FightTurn([], ["There is no fight to fall back from."], refused=True, minutes=0)
+    if not fighting and action in {"close_in", "charge"}:
+        action = "attack"  # going for a foe not yet fought opens the fight on it
+    shoots = _hero_shoots(simulation, ability if action == "ability" else None)
     if not fighting and band:  # a wayside encounter's band, with those beside the hero (encounters.md)
-        combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront",
+        combat = _start(simulation, dict(band[0]), turn_key=turn_key, confronted=action == "confront" and not surprised,
                         others=tuple(dict(row) for row in band[1:]), allies=tuple(dict(row) for row in allies),
-                        toll=toll, left=_d(existing.get("left")))
+                        toll=toll, left=_d(existing.get("left")), surprised=surprised)
+        distance.begin(combat, seen_first=seen_first)
         if fine and toll > 0:
             combat["fine"] = True  # the watch's fine, not a band's toll
         report["reason"] = "combat_started"
@@ -730,6 +952,13 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if action in {"flee", "defend", "sneak", "parley"}:
             return FightTurn([], [f"There is no fight to {'flee from' if action == 'flee' else 'guard against'}."],
                              refused=True, minutes=0)
+        if action == "attack":  # someone who yielded, named after the fight: finished, as asked (Q-182)
+            from app.apps.rpg.rules.combat.yielded import finish, yielded
+
+            beaten = _person(simulation, target_ref)[0]
+            if beaten and beaten in yielded(simulation):
+                changes, lines, minutes = finish(simulation, beaten, turn_key=turn_key)
+                return FightTurn(changes, lines, minutes=minutes, report={"reason": "finished"})
         enemy = instantiate_campaign_creature(simulation, target_ref)
         if enemy is not None and not _met_here(simulation, enemy):  # a wolf is met on the road, not in the guild hall
             return FightTurn([], [f"No {enemy['name']} is here. The world's creatures keep to the wild, where no one "
@@ -757,6 +986,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         if kept is not None:  # a boss left in an earlier fight: as the hero left it, less what it regained
             enemy = {**enemy, "hp": max(1, min(int(enemy.get("max_hp") or 1), int(kept)))}
         combat = _start(simulation, enemy, turn_key=turn_key, confronted=action == "confront", left=left)
+        distance.begin(combat, seen_first=seen_first,
+                       opened_on=_s(enemy["actor_id"]) if action in {"attack", "ability"} and not shoots else "")
         report["reason"] = "combat_started"
     else:
         combat = _party_as_it_stands(simulation, deepcopy(existing))
@@ -766,6 +997,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     earlier, ended = _until_hero(simulation, combat, conditions)
     report["earlier_turns"] = earlier
     participant(combat, "player").pop("guarding", None)  # a raised guard lasts until the hero's next turn
+    participant(combat, "player").pop("charging", None)  # and so does a charge's opening
+    if fighting and not ended and not on_grid:
+        out_of_reach = _out_of_reach(simulation, combat, action=action, target_ref=target_ref, shoots=shoots,
+                                     strikes=ability is not None and ability.strikes)
+        if out_of_reach:  # a blow the hero can't land is refused, and takes no turn (combat.md, part 3)
+            return FightTurn([], [out_of_reach], refused=True, minutes=0)
     tried: list[StateChange] = []
     tried_lines: list[str] = []
     paid: list[StateChange] = []
@@ -807,10 +1044,27 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             participant(combat, "player")["guarding"] = True
             report["reason"] = "combat_defended"
         _advance(combat)
+    elif not ended and action == "close_in":
+        beside = distance.engaged_with(combat, "player")
+        target_id = _named(combat, target_ref) or next((foe for foe in living_enemy_ids(combat) if foe not in beside), "")
+        report.update(reason="combat_closed_in", moved=[distance.engage(combat, "player", target_id)])
+        _advance(combat)
+    elif not ended and action == "fall_back":  # the party together; each foe beside one strikes as they go
+        for foe_id, member_id in distance.parted(combat):
+            if int(participant(combat, member_id).get("hp") or 0) > 0:
+                report["parting_blows"].append({**_strike(simulation, combat, conditions, foe_id, member_id,
+                                                          kind="parting_blow", disadvantage=True), "parting_blow": True})
+        report.update(reason="combat_fell_back", moved=[distance.fall_back(combat)])
+        report["hero_after"] = nerve.tested(combat)
+        ended = _settle(combat)
+        if not ended:
+            _advance(combat)
     elif not ended and action == "ability":
         effect = ability or FightEffect()
-        target_id = _named(combat, target_ref) or default_target_for_actor(combat, "player")
+        target_id = _named(combat, target_ref) or _heros_default(combat, shoots=shoots)
         report.update(ability=ability_name, opening=report.get("reason") == "combat_started")
+        combat.setdefault("combat_log", []).append({"kind": "ability", "round": int(combat.get("round") or 1),
+                                                    "actor_id": "player", "ability": ability_name})
         if effect.heal:
             hero = participant(combat, "player")
             before = int(hero.get("hp") or 0)
@@ -820,19 +1074,29 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             participant(combat, target_id)["hindered"] = {"accuracy": effect.hinder, "turns": effect.hinder_turns}
             report["hindered_id"] = target_id
         if effect.strikes and target_id:
+            if on_grid and not shoots and not distance.engaged(combat, "player", target_id):
+                distance.engage(combat, "player", target_id)  # on the grid, in reach is beside
             report.update(_strike(simulation, combat, conditions, "player", target_id, cover=cover,
-                                  sharper=effect.accuracy_bonus, harder=effect.damage_bonus))
+                                  sharper=effect.accuracy_bonus, harder=effect.damage_bonus, ranged=shoots))
             rolls.extend(report.pop("dice", ()))
         report["reason"] = "combat_ability"
+        report["hero_after"] = nerve.tested(combat)
         ended = _settle(combat)
         if not ended:
             _advance(combat)
-    elif not ended and action == "attack":
-        target_id = _named(combat, target_ref) or default_target_for_actor(combat, "player")
+    elif not ended and action in {"attack", "charge"}:
+        target_id = _named(combat, target_ref) or _heros_default(combat, shoots=shoots and action != "charge")
+        charged = action == "charge" and not distance.engaged(combat, "player", target_id)
+        if charged:  # closing and striking in one: harder, and open to a blow until the hero's next turn
+            report["moved"] = [{**distance.engage(combat, "player", target_id), "charge": True}]
+            participant(combat, "player")["charging"] = True
+        elif on_grid and not shoots and not distance.engaged(combat, "player", target_id):
+            distance.engage(combat, "player", target_id)  # on the grid, in reach is beside
         used = _weakness(combat, target_id, weakness)
         weak_effect = _s(used.get("effect")) or "stun" if used else ""
         blow = _strike(simulation, combat, conditions, "player", target_id, cover=cover,
-                       harder=WEAKNESS_DAMAGE if weak_effect == "damage" else 0)
+                       harder=(WEAKNESS_DAMAGE if weak_effect == "damage" else 0)
+                       + (distance.CHARGE_DAMAGE if charged else 0), ranged=shoots and not charged)
         if used and blow["hit"] and int(participant(combat, target_id).get("hp") or 0) > 0:
             struck = participant(combat, target_id)
             if weak_effect == "morale" and not struck.get("boss"):
@@ -847,6 +1111,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         report.update(blow, reason=report.get("reason") or ("combat_defeat_resolved" if blow["defeated"]
                                                             else "combat_attack_resolved"))
         rolls.extend(report.pop("dice", ()))
+        report["hero_after"] = nerve.tested(combat)  # the blow may have tested the foes' nerve (combat.md, 2)
         ended = _settle(combat)
         if not ended:
             _advance(combat)
@@ -859,7 +1124,8 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         hero = participant(combat, "player")
         foe_ids = living_enemy_ids(combat)
         roll = deterministic_roll(combat_seed(combat, "flee", "player"), 1, 20)
-        total = roll + int(hero.get("initiative_bonus") or 0)
+        beside = distance.parted(combat)
+        total = roll + int(hero.get("initiative_bonus") or 0) + (0 if beside else distance.UNENGAGED_BREAK)
         bar = 10 + 2 * max([int(participant(combat, foe).get("initiative_bonus") or 0) for foe in foe_ids] or [0])
         # Guardians never leave their post: from them the hero walks away, unpursued (encounters.md).
         unpursued = bool(foe_ids) and all(_s(participant(combat, foe).get("behaviour")) == "guards" for foe in foe_ids)
@@ -871,10 +1137,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         rolls.append(die("Break away", roll, bonus=total - roll, against=bar, against_label="Needed",
                          result="success" if escaped else "failure", chosen=True))
         if escaped:
-            for foe_id in [] if unpursued else foe_ids:
+            for foe_id, member_id in [] if unpursued else beside:
                 if int(participant(combat, "player").get("hp") or 0) <= 0:
                     break
-                report["parting_blows"].append({**_strike(simulation, combat, conditions, foe_id, "player",
+                if int(participant(combat, member_id).get("hp") or 0) <= 0:
+                    continue
+                report["parting_blows"].append({**_strike(simulation, combat, conditions, foe_id, member_id,
                                                           kind="parting_blow", disadvantage=True), "parting_blow": True})
             ended = _settle(combat) if not living_party_ids(combat) else "fled"
             if ended == "fled":
@@ -904,6 +1172,7 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
     elif ended == "defeat":
         after, minutes = _defeat(simulation, combat, conditions)
         minutes = minutes or MINUTES_PER_TURN
+    came_round, mortal = _come_round(simulation, combat, conditions, ended, rolls) if ended else ([], [])
     changes.append(CombatAdvanced(combat_state=combat))
     changes.extend(guards)
     changes.extend(PhaseEntered(actor_id=_s(row.get("actor_id")), phase=int(row.get("phase") or 1),
@@ -918,20 +1187,30 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         row = participant(combat, npc_id)
         if row and int(row.get("hp") or 0) != int(raw_hp if (raw_hp := companion.get("hp")) is not None else row.get("max_hp") or 0):
             changes.append(CompanionHpChanged(npc_id=npc_id, hp=max(0, int(row.get("hp") or 0))))
+        if _s(companion.get("strike_at")):  # a foe named for their next blow: one turn, now spent (party.md, 3)
+            row.pop("strike_at", None) if row else None
+            changes.append(CompanionOrdered(npc_id=npc_id, order="strike at", stance="strike"))
     conditions_before = _conditions(simulation)
     changes.extend(ConditionsChanged(actor_id=actor_id, conditions=tuple(rows))
                    for actor_id, rows in conditions.items() if rows != conditions_before.get(actor_id, []))
     changes.extend(after)
+    changes.extend(mortal)  # after the members' health: one who died leaves the party last
     changes.extend(regard)
     changes.extend(paid)
     changes.extend(tried)
-    practised, practice_lines = _practice(simulation, action, report)
+    practised, practice_lines = _practice(simulation, "attack" if action == "charge" else action, report)
     changes.extend(practised)
     report["combat_state"] = combat
+    for entry in map(_d, _l(combat.get("combat_log"))[log_start:]):  # each nerve test, as its die shows it (dice.md)
+        if entry.get("kind") == "nerve":
+            rolls.append(die(f"Nerve · {_s(participant(combat, _s(entry.get('actor_id'))).get('name')) or 'a foe'}",
+                             int(entry.get("roll") or 0), bonus=int(entry.get("bonus") or 0),
+                             against=int(entry.get("needed") or 0), against_label="Needed",
+                             result="success" if entry.get("held") else "failure"))
     report["rolls"] = rolls
     if action == "pass" and report.get("reason") is None:
         report["reason"] = "combat_turn_passed"
-    lines = [*tried_lines, *describe_combat_exchange(report), *spoils, *practice_lines]
+    lines = [*tried_lines, *describe_combat_exchange(report), *came_round, *spoils, *practice_lines]
     if report.get("weakness"):  # its weakness, used: told before the rest of the exchange
         used = report["weakness"]
         lines.insert(len(tried_lines), f"The {used['name']} {_WEAKNESS_TOLD[used['effect']]}: {used['weakness']} is its "

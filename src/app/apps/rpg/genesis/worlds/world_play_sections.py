@@ -750,6 +750,10 @@ def play_section_findings(
     return tuple(sorted(set((*findings, *unknown))))
 
 
+def _s_id(row: Any) -> str:
+    return str(_mapping(row).get("id") or "").strip()
+
+
 def _people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, npc_ids: set[str], item_ids: set[str],
                      group_ids: set[str], location_ids: set[str]) -> list[str]:
     """What is wrong with the real people's marks (real-people.md, 1 and 3): a way's marks by the rule a package's
@@ -792,7 +796,13 @@ def _people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, n
     # A profile names no secret of the world's, anyone's (as the fold checks a written one), not only its own person's.
     world_secrets = [secret for character in characters for secret in _rows(character.get("secrets"))
                      if isinstance(secret, str)]
+    quest_ids = {_s_id(row) for row in _rows(_mapping(canon).get("quests"))} - {""}
     for character in characters:
+        recruitable, own = str(character.get("recruitable") or "").strip(), str(character.get("personal_story") or "").strip()
+        if recruitable and recruitable not in ("never", "story"):  # party.md, 1
+            found.append(f"play_section_bad_recruitable:characters:{character.get('id')}:{recruitable}")
+        if own and own not in quest_ids:  # party.md, 7: one of the world's quests
+            found.append(f"play_section_unknown_quest:characters:{character.get('id')}:{own}")
         if character.get("profile") is None:
             continue
         _, reason = checked_profile(_mapping(character.get("profile")), world, world_secrets)

@@ -29,9 +29,19 @@ def _metadata(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
 
+_PRESENTATION_CONTEXT = frozenset({"scene_so_far", "moment", "quote_speakers", "quiet_members",
+                                   "member_reaction", "member_romances"})
+
+
 def _request_identity_hash(request: TurnPresentationRequest) -> str:
     payload = request.as_dict()
     payload.pop("delivery_mode", None)
+    # Presentation context read from the campaign as it stands when the narration is written (scene-prose.md): the
+    # scene so far (an earlier turn may finish narrating after this one began), the moment and who may be quoted
+    # (a re-narration may read a later campaign). A replay that reads them differently is the same request.
+    metadata = payload.get("metadata")
+    if isinstance(metadata, dict):
+        payload["metadata"] = {key: value for key, value in metadata.items() if key not in _PRESENTATION_CONTEXT}
     return stable_hash(payload)
 
 

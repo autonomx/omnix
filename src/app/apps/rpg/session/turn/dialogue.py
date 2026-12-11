@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import DialogueExchanged, StateChange
+from app.apps.rpg.foundation.state.changes import MANNERS, DialogueExchanged, StateChange
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_data
@@ -34,12 +34,19 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "24",
-    "Answer as the speaker in the PLAN, a person first and their work second, as a small scene at the LENGTH below: "
-    "first, in the present tense and the "
-    "third person, what they do as they answer (a gesture, a look, what their hands are busy with, the room around "
-    "them; their hands hold their own things or the place's, never a thing the hero asks after or the story speaks "
-    "of unless the PLAN puts it with them), then the words they say, in double quotes, in their voice and stance. After the words, three last lines "
+    "rpg.ai_compact_dialogue.plan", "26",
+    "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
+    "LENGTH below, in the present tense and the third person: what they do as they answer, the words they say in "
+    "double quotes, in their voice and stance, and what they do between or after them, as it comes (a gesture, a "
+    "look, what their hands are busy with, the room around them). Every double-quoted part is their words; quote "
+    "anyone else they repeat in single quotes. Their gestures are small and show what they feel without naming it; "
+    "their hands hold their own things or the place's, never a thing the hero asks after or the story speaks "
+    "of unless the PLAN puts it with them, and they do nothing with consequences (leave, attack, give or take) the "
+    "PLAN does not hold. The scene may carry ambient detail (light, sound, smell, warmth) and ordinary set dressing "
+    "(furniture, tools, the clutter of their work) that fit the place and the hour: scenery for their hands, never "
+    "handed to the hero or made a clue, reward, weapon or way out, and adding no person or danger. It reacts to what the hero just did and said, and ends on an "
+    "open moment from the scene (they wait on the hero's answer, a look, a thing half said), never on something "
+    "new. Prefer one or two concrete details to adjectives, and avoid stock phrases. After the scene, three last lines "
     "and nothing more. First: " + "OFFERS: {{\"offers\": [{{\"thing\": \"...\", \"holds\": 0}}]}}" + ", listing each thing "
     "what they do or say offers the hero, hands over, sets out or serves for them, invites them to take, eat, "
     "drink or use, or lets them take, eat, drink or keep what they reach for: a few words for it, and holds, its number in holds_to_offer, or 0 when it is none of them (an "
@@ -70,7 +77,9 @@ _LINE_PROMPT = prompt_template(
     "gladly or grudgingly, as they are, in this line, and ask nothing more for it: it is paid. "
     "When brushes_the_hero_off is set, they will not talk to the hero today: "
     "a short brush-off, nothing more. right_now is how they are at the moment (busy, at ease, worried): let it show. "
-    "how_the_hero_came_across is how the hero's manner just landed with them: let them answer it. When "
+    "how_the_hero_came_across is how the hero's manner just landed with them: let them answer it. "
+    "between_them_and_the_hero is where a romance with the hero stands: let it show in how they are with the hero, "
+    "and go no further than it says (no new feelings declared, no vow, no ending it does not name). When "
     "expects_the_hero_sent_by names someone, that person sent the hero: they expect the hero and don't ask who they "
     "are, though what wants_first holds still stands. Share what "
     "may_reveal holds, offer what offers_quest holds, and name each of wares with its price as written, only "
@@ -101,8 +110,9 @@ _LINE_PROMPT = prompt_template(
     "background or say they do not know. In PLAYER, words in quotation marks are the hero's own, said to them word "
     "for word, and the rest is what the hero does as they say them: answer the words, and never repeat or reword "
     "them. This is one scene, going on: answer in light of this_scene (what was "
-    "just said here, to them and to others present), earlier_with_them and just_happened, in its mood, and repeat "
-    "none of it: no phrase, gesture, image or saying of theirs again. " + WORLD_DATA_RULE
+    "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
+    "turns here as the hero saw them told), in its mood, and repeat none of it: no phrase, gesture, image, detail "
+    "or saying of theirs again. " + WORLD_DATA_RULE
     + "\nLENGTH: {v1}\nPLAYER: {v0}{v2}\nPLAN: ",
 )
 # A line that cannot stand as written is asked for once more, told why; the answer is never sent back (it may hold
@@ -153,14 +163,18 @@ class DialogueResolution:
     speaker_name: str
     line: str
     written_by_model: bool
-    action: str = ""  # what they do as they answer, told by the narrator before their words (storytelling.md, 1)
+    # The answer as one scene (scene-prose.md, 2): what they do and their words in double quotes, as written; every
+    # quoted part is theirs. ``line`` is their words alone, which the rules read.
+    scene: str = ""
     replies: tuple[str, ...] = ()  # what the hero might say next, as the rules offer it (rules/dialogue/replies.py)
 
 
 def _clean(raw: Any, speaker: str) -> str:
-    from app.apps.rpg.narration.lore_links import note
+    from app.apps.rpg.narration.lore_links import QUOTE, note
 
-    line = note(_s(raw)).strip()  # a lore mark is noted for the links, never kept (EV-12)
+    # A quote mark the model wrote is taken out unnoted: the code marks a person's quotes, all theirs (scene-prose.md,
+    # 2), so the model never picks a quote's speaker. A lore mark is noted for the links, never kept (EV-12).
+    line = note(QUOTE.sub(lambda match: match.group(2), _s(raw))).strip()
     line = re.sub(rf"^\s*{re.escape(speaker)}\s*:\s*", "", line, flags=re.IGNORECASE).strip()
     if line[:1] in "{[<" or not re.search(r"[^\W\d_]", line):
         return ""  # JSON, markup or no words at all is no line: the plan's own answers
@@ -168,18 +182,25 @@ def _clean(raw: Any, speaker: str) -> str:
 
 
 def _scene(written: str) -> tuple[str, str]:
-    """What they do and what they say, from the answer written as a small scene: the action is what comes before
-    the first quote, the words are the quoted parts (what sits between them, "she adds", is dropped). An answer with
-    no quotes is all words, as the plan's own line and an older model's are."""
+    """The answer as one scene and their words alone (scene-prose.md, 2): the scene is what they do and say as
+    written, nothing between or after the quotes dropped; the words are the double-quoted parts joined. An answer with
+    no quotes is all words, as the plan's own line and an older model's are: its scene is that line, quoted."""
+    written = written.replace("*", "").strip()
     if written.count('"') % 2 or written.count("“") > written.count("”"):
-        written += '"'  # cut off inside their words (the token budget): what they said so far is still theirs
+        # Cut off inside their words (the token budget): what they said so far is still theirs, its quote closed
+        # within the scene's length.
+        written = written[: MAX_SCENE - 1]
+        written += '"' if written.count('"') % 2 else "”" if written.count("“") > written.count("”") else ""
     quoted = [part.strip() for part in _QUOTED.findall(written) if part.strip()]
     if not quoted:
-        return "", written.strip().strip('"“”').strip()[:MAX_LINE]
-    action = written[: _QUOTED.search(written).start()].replace("*", "").strip().rstrip(":,;—- ").strip()
-    if action and action[-1] not in ".!?…":
-        action += "."
-    return (action if re.search(r"[^\W\d_]", action) else ""), " ".join(quoted).rstrip(",;: ")[:MAX_LINE]
+        words = written.strip('"“”').strip()[:MAX_LINE]
+        return quoted_scene(words), words
+    return written[:MAX_SCENE], " ".join(quoted).rstrip(",;: ")[:MAX_LINE]
+
+
+def quoted_scene(words: str) -> str:
+    """A line of words alone (the plan's own, an older model's) as a scene: the words, in double quotes."""
+    return f'"{words}"' if words else ""
 
 
 def _write_line(plan: DialoguePlan, scene: Mapping[str, Any], text: str, *, held: bool = False,
@@ -348,7 +369,14 @@ def hold_reply(session: Mapping[str, Any], text: str, *, addressee: str = "") ->
 def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], plan: DialoguePlan,
                     hero: Mapping[str, str]) -> dict[str, Any]:
     """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128)."""
+    from app.apps.rpg.session.scene_telling import scene_so_far
+
     scene = scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id)
+    # The last turns as they were told, gestures and all (scene-prose.md, 1): the exchanges keep only the words, so
+    # without it a gesture or image is used again on the next line. Presentation only, read from what is stored.
+    told = scene_so_far(session, "")
+    if told:
+        scene = {**scene, "scene_so_far": told}
     name = _s(hero.get("name"))
     return scene if not name or plan.hero.get("name") else unnamed(scene, name)
 
@@ -407,7 +435,9 @@ def _fault(plan: DialoguePlan, written: str, words: str,
     if not (line_keeps_the_plan(plan, words) and line_keeps_the_plan(plan, written)):
         return "kept", ()
     told = (json.dumps(dict(scene), ensure_ascii=False, default=str),) if scene else ()  # what was said before
-    if line_names_a_wrong_price(plan, words, also=told):  # no coin amount but one the writer was told
+    # The whole scene is shown, gestures between the quotes too (scene-prose.md, 2): no coin amount anywhere in it
+    # but one the writer was told.
+    if line_names_a_wrong_price(plan, written, also=told):
         return "price", ()
     beyond = offered_beyond(reading, holdings(plan)) if reading is not None else ()
     if beyond:
@@ -421,7 +451,7 @@ class _Answer:
     proposes the speaker remember (``rules/people_memory.remembered`` decides) and its ``REPLIES:`` line, what the hero
     might say next (``rules/dialogue/replies.py`` decides)."""
 
-    action: str = ""
+    scene: str = ""
     words: str = ""
     shown: bool = False
     proposed: tuple[dict[str, Any], ...] = ()
@@ -443,9 +473,9 @@ def _answer(plan: DialoguePlan, scene: Mapping[str, Any], text: str, first: str 
         rest, proposed = _remembers_split(rest)
         answer, reading = _offers_split(rest)
         written = _clean(answer, plan.speaker_name)
-        action, words = _scene(written)
+        scene_text, words = _scene(written)
         fault, beyond = _fault(plan, written, words, reading, scene)
-        tries.append((fault, _Answer(action, words, True, tuple(proposed or ()), offered_replies(plan, replies, text))))
+        tries.append((fault, _Answer(scene_text, words, True, tuple(proposed or ()), offered_replies(plan, replies, text))))
         if not fault:
             break
     for allowed in ("", "wares", "offers"):
@@ -473,9 +503,10 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     scene = _scene_as_known(simulation, session, plan, hero)
     taken, held = take_held_reply(plan)  # written beside the intent call for this same plan (EV-9)
     shown = _answer(plan, scene, text, held if taken else _write_line(plan, scene, text))
-    keeps, line, action, proposed = shown.shown, shown.words, shown.action, list(shown.proposed)
+    keeps, line, scene_text, proposed = shown.shown, shown.words, shown.scene, list(shown.proposed)
     if not keeps:  # the plan's own line: nothing proposed with it, and no replies
-        line, action, proposed = plan.fallback_line(), "", []
+        line, proposed = plan.fallback_line(), []
+        scene_text = quoted_scene(line)
     told = [f"{plan.speaker_name} answers ({plan.stance})."]
     if plan.brushed:
         told.append("They will not talk with the hero today.")
@@ -497,12 +528,14 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
         return DialogueResolution([*plan_changes(plan), *([heard] if heard else [])], [*told, plan.fallback_beat()],
                                   speaker_id, plan.speaker_name, "", written_by_model=False)
     changes = [*plan_changes(plan), DialogueExchanged(npc_id=speaker_id, name=plan.speaker_name, player_line=text[:500],
-                                                      npc_line=line, step=plan.step), *([heard] if heard else [])]
+                                                      npc_line=line, step=plan.step,
+                                                      manner=manner if manner in MANNERS else ""),
+               *([heard] if heard else [])]
     # What the speaker will remember of the exchange, as the writer proposed it and the rules decide (memory.md).
     changes += remembered(simulation, speaker_id, proposed, about=plan.memory_subjects, secrets=plan.secrets,
                           said=text[:500],
                           revision=revision)
-    return DialogueResolution(changes, told, speaker_id, plan.speaker_name, line, written_by_model=keeps, action=action,
+    return DialogueResolution(changes, told, speaker_id, plan.speaker_name, line, written_by_model=keeps, scene=scene_text,
                               replies=shown.replies if keeps else ())
 
 

@@ -54,6 +54,60 @@ describe('RpgPlayerRail', () => {
     expect(onSelectCommand).toHaveBeenCalledWith('I rest');
   });
 
+  it('shows a hireling with their wage and a companion without one (party.md, 1)', () => {
+    const members = [
+      { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day' },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100 },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} partyMembers={members} />);
+    expect(screen.getByLabelText('Hireling, paid 3 silver a day')).toHaveTextContent('Hireling · 3 silver a day');
+    expect(screen.getAllByText(/Hireling/)).toHaveLength(1);
+  });
+
+  it("shows a member's bond in words and a hireling's offer to stay unpaid, taken up by the join line (party.md, 2)", () => {
+    const onSelectCommand = vi.fn();
+    const members = [
+      { avatar: 'D', name: 'Dov Hale', role: 'guide', hp: 'HP 20 / 20', percent: 100, wage: '3 silver a day', bond: 'Friend', offer: true, romance: 'Drawn to you. They\'d want to be the only one.' },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, bond: 'Strained', waiting: 'Mill' },
+      { avatar: 'K', name: 'Kit', role: 'scout', hp: 'HP 0 / 12', percent: 0, down: true, body: 'Starving' },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onSelectCommand={onSelectCommand} partyMembers={members} />);
+    expect(screen.getByText('Waiting at Mill')).toBeInTheDocument();  // told to wait (party.md, 3)
+    expect(screen.getByText('Unconscious')).toBeInTheDocument();  // brought to 0 (party.md, 4)
+    expect(screen.getByText('Starving')).toBeInTheDocument();  // their needs in words
+    expect(screen.getByText('Friend')).toBeInTheDocument();
+    expect(screen.getByText('Strained')).toBeInTheDocument();
+    expect(screen.getByText("Drawn to you. They'd want to be the only one.")).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /unpaid/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Dov Hale on, unpaid' }));
+    expect(onSelectCommand).toHaveBeenCalledWith('I ask Dov Hale to join my party.');
+  });
+
+  it("offers a member's waiting path pick on their card, sent as a grow action (party.md, 5)", () => {
+    const onApplyLoadoutAction = vi.fn();
+    const members = [
+      { avatar: 'D', name: 'Dace', role: 'Lv. 3 guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace', learn: 1 },
+      { avatar: 'I', name: 'Ines Okoro', role: 'scout', hp: 'HP 18 / 18', percent: 100, npcId: 'npc:ines' },
+    ];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction} partyMembers={members} />);
+    expect(screen.getAllByRole('group', { name: /has something to learn/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: '+1 to hit' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'grow', choice: 'member:npc:dace:hit', ability_name: 'Dace learns +1 to hit' });
+    fireEvent.click(screen.getByRole('button', { name: 'Let them choose' }));
+    expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'member:npc:dace:let', ability_name: 'I let Dace choose what to learn' });
+  });
+
+  it("shows what a member wears, and takes back what the hero lent them (party.md, 5)", () => {
+    const onApplyLoadoutAction = vi.fn();
+    const members = [{ avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace',
+      gear: [{ slot: 'armour', name: 'Old Coat', lent: false }, { slot: 'weapon', name: 'Iron Sword', lent: true }] }];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction} partyMembers={members} />);
+    expect(screen.getByText('Old Coat')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Take back' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Take back' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'take_back', item_name: 'Iron Sword', target: 'npc:dace' });
+  });
+
   it('opens a goal in place to show the quest whole, then the quest log from it; no party card without a party', () => {
     const onOpenQuests = vi.fn();
     renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenQuests={onOpenQuests} partyMembers={[]} />);

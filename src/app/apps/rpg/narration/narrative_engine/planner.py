@@ -290,7 +290,10 @@ def _action_beats(
                 BeatPurpose.CONSEQUENCE,
                 evidence_refs=authoritative_refs,
                 claim_refs=claims,
-                instructions="Present the immediate consequence and current actionable situation using only resolved facts.",
+                instructions=(
+                    "Present the immediate consequence and the situation it leaves, its facts only the resolved ones; "
+                    "how it looks, sounds and feels may be told in ambient detail."
+                ),
                 evidence_scope="player",
                 required=False,  # it cites the action's own facts: when it would only restate them, it is left out
             )
@@ -302,7 +305,10 @@ def _action_beats(
                 BeatKind.CHOICE,
                 BeatPurpose.OFFERED_CHOICE,
                 evidence_refs=authoritative_refs,
-                instructions="Offer a grounded next option only when useful; preserve player agency.",
+                instructions=(
+                    "End on an open moment from what is already in the scene (someone waiting on the hero, a look, "
+                    "a consequence becoming clear), never something new; never choose for the player."
+                ),
                 evidence_scope="player",
                 required=False,
             )

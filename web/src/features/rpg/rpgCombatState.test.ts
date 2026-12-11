@@ -28,7 +28,22 @@ describe('the fight on the play screen', () => {
     expect(fight?.fighters[0]).toMatchObject({ current: true, percent: 40, conditions: ['hindered'] });
   });
 
-  it('shows no fight when none is on', () => {
+  it('shows one who surrendered, or a member who left the party mid-fight, as out of it', () => {
+    const participants = {
+      ...FIGHT.participants,
+      'npc:liora-fen': { side: 'party', name: 'Liora Fen', hp: 12, max_hp: 16, status: 'left' },
+      'enemy:creature-echo-wolf:1': { side: 'enemy', name: 'Echo Wolf', hp: 4, max_hp: 10, status: 'yielded' },
+    };
+    const fight = buildRpgFight(session({ ...FIGHT, participants }), 'Wren');
+
+    expect(fight?.fighters.map((fighter) => [fighter.name, fighter.down])).toEqual([
+      ['Echo Wolf', true],
+      ['Wren', false],
+      ['Liora Fen', true],
+    ]);
+  });
+
+    it('shows no fight when none is on', () => {
     expect(buildRpgFight(session({ ...FIGHT, active: false }), 'Wren')).toBeNull();
     expect(buildRpgFight(undefined, 'Wren')).toBeNull();
   });

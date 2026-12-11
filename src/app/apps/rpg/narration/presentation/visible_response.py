@@ -151,12 +151,15 @@ def _canonical_visible_response(
                     or None,
                     "speaker": speaker or "NPC",
                     "text": _normalize_dialogue_quotes(line),
+                    # Their words told inside the scene (scene-prose.md, 2): shown there, never as a second line.
+                    **({"in_scene": True} if item.get("in_scene") is True else {}),
                 }
             )
         paragraphs = [narration] if narration else []
         paragraphs.extend(
             message["text"] if message["kind"] == "narration" else f'{message["speaker"]}: "{message["text"]}"'
             for message in messages
+            if not message.get("in_scene")
         )
         if not paragraphs:
             continue
@@ -169,12 +172,14 @@ def _canonical_visible_response(
                 "speaker": first["speaker"],
                 "line": first["text"],
             }
+        voices = _dict(canonical.get("voices"))  # where the scene's quotes are, and whose (EV-13, scene-prose.md)
         return {
             "format_version": _FORMAT_VERSION,
             "narration": narration,
             "messages": messages,
             "plain_text": _dedupe_paragraphs(paragraphs),
             "npc": npc,
+            **({"voices": deepcopy(voices)} if voices and narration else {}),
         }
     return {}
 

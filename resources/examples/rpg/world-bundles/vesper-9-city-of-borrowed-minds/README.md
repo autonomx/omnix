@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `a53e2a0cf36c94fc8fd04ee28457469ba98282e42db5ef5fdd786aa4ebcda59a`
+Bundle SHA-256: `d70477157d9506307f14d65fa5b153d0b2e3405bc555732312beb22aa4436b68`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -42,6 +42,9 @@ Three files beside the catalogue are applied when the bundle is built (`material
   in hand; Mara keeping the coldcase and Tamsin running the trace in Borrowed Face are work they ask something for.
   People's profiles are written for the world when they are first met. The other sections are still inferred from
   the lore.
+  Ines Okoro's own story (`personal_story`, `docs/rpg/design/party.md`, 7) is *The Okoro Debt*: what Helix holds
+  over her sister, read from the account on Halcyon Memory Clinic's billing floor. Offered once she counts the hero a
+  friend, and written for the owner's review.
 - `main-story.json`: the world's main story, "Whose Yesterday", written into the world's metadata
   (`docs/rpg/design/main-story-sample-vesper.md`): Helix Meridian's Continuity Board behind it, A Clean Signal as its
   prologue at the Undertone, each other opening's own first quest (`openings`, Q-144: A Day for a Bunk for Borrowed

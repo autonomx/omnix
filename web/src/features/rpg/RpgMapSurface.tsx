@@ -18,6 +18,7 @@ import { useMapPeople } from './RpgMapPeople';
 import { RpgMapViewportSurface } from './RpgMapViewportSurface';
 import './RpgMapSurface.css';
 import { isRedesignableInterior, RpgInteriorRedesign } from './RpgInteriorRedesign';
+import { coins } from './rpgCoins';
 
 interface RpgMapSurfaceProps {
   mapId: string;
@@ -375,11 +376,6 @@ export function RpgMapSuppliesQuestion({ onBuyAndGo, onGoAnyway, onStay, questio
       </div>
     </div>
   );
-}
-
-function coins(copper: number): string {
-  const parts = [[Math.floor(copper / 100), 'gold'], [Math.floor(copper / 10) % 10, 'silver'], [copper % 10, 'copper']] as const;
-  return parts.filter(([amount]) => amount).map(([amount, coin]) => `${amount} ${coin}`).join(', ') || 'nothing';
 }
 
 function MapStateMessage({ compact = false, detail, title, tone = 'neutral' }: { compact?: boolean; detail: string; title: string; tone?: 'neutral' | 'warning' | 'error' }) {

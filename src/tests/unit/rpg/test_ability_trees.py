@@ -199,12 +199,14 @@ def test_a_critical_rank_makes_a_natural_19_a_hit_that_adds_the_weapons_most() -
     combat = {"participants": {"player": {"actor_id": "player", "side": "party"},
                                "enemy:x": {"actor_id": "enemy:x", "side": "enemy", "hp": 99, "max_hp": 99,
                                            "defense": 99, "armor": 0}}, "encounter_id": "e"}
-    original = fight.deterministic_roll
-    try:
-        fight.deterministic_roll = lambda seed, low, high: 19 if high == 20 else low
+    from app.apps.rpg.rules.combat import runtime_core
+
+    original, core = fight.deterministic_roll, runtime_core.deterministic_roll
+    try:  # the blow's d20 comes through the shared rules core (rules/rolls.py), its damage through the fight
+        fight.deterministic_roll = runtime_core.deterministic_roll = lambda seed, low, high: 19 if high == 20 else low
         blow = fight._strike(simulation, combat, {}, "player", "enemy:x")
     finally:
-        fight.deterministic_roll = original
+        fight.deterministic_roll, runtime_core.deterministic_roll = original, core
     numbers = fight._numbers(simulation, combat, "player")
     assert numbers["critical"] == 1 and blow["hit"] and blow.get("critical")
     assert blow["damage_applied"] == numbers["damage_min"] + numbers["damage_max"]

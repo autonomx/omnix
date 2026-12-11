@@ -59,6 +59,8 @@ FOLD_IN_OWNERS: dict[str, str] = {
     "gm_arc_start": "app.apps.rpg.rules.arc.acts:fold_start",
     "gm_thread_grow": "app.apps.rpg.rules.arc.growth:fold_grow",
     "person_profile": "app.apps.rpg.rules.dialogue.profiles:fold_person_profile",  # real-people.md, 1
+    # the fields a profile was written without, its leanings (party.md, State)
+    "profile_extension": "app.apps.rpg.rules.dialogue.profiles:fold_profile_extension",
 }
 # A turn folds in at most this many of an area's entries, places first, then people, then the rest (EV-10); the
 # others stay pending for the turns after.
