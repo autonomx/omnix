@@ -489,7 +489,7 @@ Each phase starts only when the questions it depends on are settled:
      count worn; `footing` and `shelter` count carried, since there is no feet slot and a tent is pitched from the
      pack. Every provisions stall sells a tent (20 of the world's meals); the version 47 upgrade adds it to the
      stalls of a running campaign.
-   - **Not built**: the play screen's hover saying what the weather does (the line itself is phase 1's); a road
+   - **Not built**: (the play screen's hover came after the reviews; see phase 3's last bullets) a road
      with its own region is not checkpointed by the commit (a cache: only the next walk is longer).
    - **Golden at Normal** (a new game's weather): the road to Skybridge Pass lies under deep snow, so it takes 480
      minutes, not 240 ("The deep snow slows you: ..."), with two more draughts from the waterskin and the needs that
@@ -528,7 +528,7 @@ Each phase starts only when the questions it depends on are settled:
      hero's notice skill against 10 (the check setting's shift added), seeded by
      `forecast|<environment seed>|<region>|<coming front index>`, 10 minutes, practice on a success; the answer is
      the first real change within a day, in words ("A storm is likely before morning.", "The rain should ease before
-     nightfall.", "The weather looks settled through tomorrow."). A local's small-talk forecast is not built.
+     nightfall.", "The weather looks settled through tomorrow."). A local's word came after the reviews (below).
    - **After review round 1**: the economy is founded on the opening's clock (the world's own year and week); the
      opening region takes its climate through `weather.climate_of`, as every other region does (its land, its
      controlled places); a hero stopped on a road (`wayside:` spot, grammar now in `foundation/core/wayside_spots`)
@@ -541,7 +541,22 @@ Each phase starts only when the questions it depends on are settled:
      stopped on it stands under its nearer end's (the spot does not record which way the hero was going; the map
      places a spot by its nearer end too). A road that should keep one sky both ways names its `region_id`. The
      narrator is told a controlled place has no weather ("None (enclosed …)"), not that it is untracked.
-   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (27).
+   - **A local's word** (after the reviews, 2026-12-11): the dialogue topic `weather`, offered by a local of the
+     hero's region (they live in it and do not travel with the hero) where the region has a sky. Asked, the plan's
+     `weather_ahead` is `forecast.told` for the hero's region now, with no roll; the line's writer says it in the
+     speaker's words, no surer, sooner or worse (dialogue prompt v27), and the plan's own line says it when the model
+     cannot. Only when asked: no one volunteers the weather.
+   - **The play screen's hover** (after the reviews, 2026-12-11): the environment snapshot (built on read, never
+     stored) carries `weather_doing`, one sentence a reader from the rules' own figures at the campaign's setting and
+     with the hero's protection: "Roads take longer (×1.56): the ground is mud and the storm batters you.", "You
+     tire faster (×1.25): you are soaked by the storm.", "A night camped out rests you less (−10): wet without a
+     pitched tent.", foraging, and how well hidden the hero is (darkness too). The rail's Weather row shows it on
+     hover; the World panel's conditions show it under the row.
+   - **The model gate** (2026-12-11, Haiku low, `resources/benchmarks/rpg/weather_set/`): 5 of 8 lines that read the
+     sky ran on the `forecast` slot; two bare questions in a market with people in earshot were asked back, and one
+     went to the local there as talk about the weather. 5 of 5 locals asked about the weather ran as talk with the
+     topic `weather`, aimed right; no negative read the sky.
+   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (30); `web/src/features/rpg/rpgUiState.environment.test.ts`.
 
 ## 5. Scenarios (at Normal unless said)
 
