@@ -26,6 +26,7 @@ from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_dossiers import dossier_prompt_contract
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 from app.apps.rpg.genesis.worlds.providers.world_forge import WorldForgeTopicResponse
+from app.apps.rpg.genesis.worlds.providers.world_forge_foundation import topic_member_ids
 from app.apps.rpg.genesis.worlds.generation_prose_references import render_prose_references
 from app.apps.rpg.genesis.worlds.generation_contract_receipt import (
     RECEIPT_SCHEMA_VERSION,
@@ -225,7 +226,7 @@ def _dependency_ids(
         )
         for domain_id, topic in dependencies.items()
     }
-    by_domain[node.topic_id] = own_ids
+    by_domain[node.topic_id] = topic_member_ids(node, own_ids)
     all_ids = frozenset(entity_id for values in by_domain.values() for entity_id in values)
     return all_ids, by_domain
 

@@ -12,6 +12,7 @@ from app.providers.structured import StructuredOutputGateway, StructuredRetryBud
 from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 from app.apps.rpg.genesis.worlds.providers.world_forge_foundation import (
+    TOPIC_REGISTRY_KEY,
     WorldForgeEntityRegistryItem,
     WorldForgeEntityRegistryResponse,
     WorldForgeProviderConfig,
@@ -190,8 +191,13 @@ class ProviderWorldForgeTopicGenerator:
             registry_slots[entity_id].model_dump(mode="python")
             for entity_id in assigned_entity_ids
         )
+        registry = [  # the whole topic's names, so a batch can reference the entities beside its own
+            {key: str(getattr(slot, key, "") or "") for key in ("id", "name", "role")}
+            for slot in registry_slots.values()
+        ]
         return self._generate_response(
-            replace(node, target_count=requested_count),
+            replace(node, target_count=requested_count,
+                    metadata={**dict(node.metadata), TOPIC_REGISTRY_KEY: registry}),
             seed=seed + batch_index,
             campaign_context=campaign_context,
             dependency_topics=dependency_topics,

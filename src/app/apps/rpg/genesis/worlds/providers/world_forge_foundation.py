@@ -388,6 +388,19 @@ def _entity_registry_contract(
     )
 
 
+TOPIC_REGISTRY_KEY = "topic_entity_registry"
+
+
+def topic_member_ids(node: CampaignTopicNode, own_ids: tuple[str, ...]) -> tuple[str, ...]:
+    """The ids a call may reference in its own topic: its own, and in a batch every entity the topic's registry has
+    already named (a place connects to other places, a group is constrained by other groups). A batch allowed only
+    its own id left those required lists empty."""
+
+    registry = node.metadata.get(TOPIC_REGISTRY_KEY) or ()
+    siblings = tuple(str(row.get("id") or "") for row in registry if isinstance(row, Mapping) and row.get("id"))
+    return tuple(dict.fromkeys((*own_ids, *siblings)))
+
+
 _PROFILE_PROMPT_KEYS = ("profile_id", "display_name", "genre_tags", "aliases", "runtime_capability_defaults")
 
 

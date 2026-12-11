@@ -39,6 +39,7 @@ from app.apps.rpg.genesis.worlds.providers.world_forge import (
     _token_estimate,
     _topic_contract,
 )
+from app.apps.rpg.genesis.worlds.providers.world_forge_foundation import topic_member_ids
 from app.prompts import prompt_template
 from app.providers.catalog import provider_id_of
 from app.providers.llm_admission import llm_admission
@@ -98,7 +99,7 @@ def _allocated_reference_ids(
         )
         for domain_id, topic in dependencies.items()
     }
-    by_domain[node.topic_id] = own_ids
+    by_domain[node.topic_id] = topic_member_ids(node, own_ids)
     return {
         str(definition.get("field_id") or ""): tuple(
             dict.fromkeys(

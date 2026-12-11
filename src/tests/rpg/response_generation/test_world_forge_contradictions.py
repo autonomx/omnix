@@ -105,3 +105,34 @@ def test_explicit_wrong_reference_in_prose_is_reported_and_retried() -> None:
     ]
     assert len(contradiction_issues) == 3
     assert all(issue.field == "entities" for issue in contradiction_issues)
+
+
+@pytest.mark.parametrize(("paragraph", "contradicts"), [
+    ("Ada keeps the beacon lit through every storm surge.", False),
+    ("Ada reports every night to place:wrong.", True),
+])
+def test_a_dossiers_related_entities_are_not_its_prose(paragraph: str, contradicts: bool) -> None:
+    """A dossier relates to more than one field names: its related list never reads as a contradiction."""
+    node = CampaignTopicNode(
+        topic_id="actors", title="Actors", category="domain", dependencies=("places",),
+        metadata={"entity_kind": "actor", "field_definitions": [
+            {"field_id": "name", "value_type": "string", "required": True},
+            {"field_id": "location_id", "value_type": "entity_ref", "required": True,
+             "allowed_target_domains": ["places"]},
+        ]},
+    )
+    places = GeneratedTopic(topic_id="places", entities=(
+        {"id": "place:right", "kind": "place", "name": "Right Harbor"},
+        {"id": "place:wrong", "kind": "place", "name": "Wrong Harbor"},
+    ))
+    topic = GeneratedTopic(topic_id="actors", entities=({
+        "id": "actor:ada", "kind": "actor", "name": "Ada", "location_id": "place:right",
+        "short_summary": "Ada keeps the eastern beacon.",
+        "dossier": {"schema_version": "rpg_world_entity_dossier_v1",
+                    "sections": [{"id": "overview", "title": "Overview", "paragraphs": [paragraph]}],
+                    "related_entity_ids": ["place:right", "place:wrong"]},
+    },), provenance={"generator": "structured_world_forge_provider_v1"})
+
+    report = audit_presentation_contradictions(node, compile_structured_entity_facts(node, topic, {"places": places}))
+
+    assert [item.source for item in report.contradictions] == (["entity.dossier"] if contradicts else [])
