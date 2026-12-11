@@ -134,6 +134,12 @@ def publication_review_report(
     by_topic = {str(row.get("topic_id") or ""): row for row in results}
     authoring = {str(row.get("topic_id") or ""): row for row in topics}
     decisions = _review_decisions(run)
+    # How the topics a retry carried over were decided in the runs before it (generation_retry._pin_parent_run).
+    inherited = {
+        str(key): dict(row)
+        for key, row in dict(dict(run.get("lineage") or {}).get("inherited_review_decisions") or {}).items()
+        if isinstance(row, Mapping)
+    }
 
     missing = [topic_id for topic_id in targets if topic_id not in by_topic]
     replaced = {
@@ -220,7 +226,7 @@ def publication_review_report(
             current_hash = str(current.get("content_hash") or "") if current else ""
             stored_hash = stored_hashes.get(dependency_id, "")
             acceptable_hashes = {current_hash} if current_hash else set()
-            dependency_decision = decisions.get(dependency_id, {})
+            dependency_decision = decisions.get(dependency_id) or inherited.get(dependency_id, {})
             decision_kind = str(dependency_decision.get("decision") or "")
             # Accepting a reviewed candidate unedited only stamps its acceptance on it: the dependant was written
             # from the same content, under the hash the candidate had before the stamp.

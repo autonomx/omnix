@@ -32,6 +32,36 @@ from app.apps.rpg.genesis.worlds.providers.world_forge_foundation import (
 from app.providers.llm_admission import llm_admission
 
 
+
+# What a topic's materializer numbers per call (``generation_contract_bundle``): family, id key, prefix. Facts come
+# first, so a knowledge rule's evidence can follow its fact.
+_BATCH_NUMBERED = (("facts", "id", "fact"), ("relationships", "id", "rel"), ("documents", "document_id", "doc"),
+                   ("knowledge_rules", "id", "kr"), ("story_threads", "id", "thread"))
+
+
+def _merged_batch_rows(
+    topic_id: str, values: tuple[WorldForgeTopicResponse, ...]
+) -> dict[str, tuple[Mapping[str, Any], ...]]:
+    """A topic's rows from its entity batches. Each batch is materialized on its own and numbers its facts,
+    relationships, documents, knowledge rules and story threads from 001, so merged they are numbered again across
+    the topic (a knowledge rule's evidence follows its fact); one batch keeps its own."""
+    if len(values) == 1:
+        return {family: _model_rows(getattr(values[0], family)) for family, _, _ in _BATCH_NUMBERED}
+    merged: dict[str, list[Mapping[str, Any]]] = {family: [] for family, _, _ in _BATCH_NUMBERED}
+    for value in values:
+        fact_ids: dict[str, str] = {}
+        for family, key, prefix in _BATCH_NUMBERED:
+            for row in _model_rows(getattr(value, family)):
+                renumbered = dict(row)
+                number = f"{prefix}:{topic_id}:{len(merged[family]) + 1:03d}"
+                if family == "facts":
+                    fact_ids[str(row.get(key) or "")] = number
+                if family == "knowledge_rules" and row.get("evidence_id"):
+                    renumbered["evidence_id"] = fact_ids.get(str(row["evidence_id"]), "")
+                renumbered[key] = number
+                merged[family].append(renumbered)
+    return {family: tuple(rows) for family, rows in merged.items()}
+
 class ProviderWorldForgeTopicGenerator:
     """Generate one validated canon topic through a request-local gateway."""
 
@@ -584,24 +614,17 @@ class ProviderWorldForgeTopicGenerator:
         usage = self._aggregate_usage(
             tuple(dict(row.get("usage") or {}) for row in diagnostics)
         )
+        merged = _merged_batch_rows(node.topic_id, values)
         return GeneratedTopic(
             topic_id=node.topic_id,
-            documents=tuple(
-                row for value in values for row in _model_rows(value.documents)
-            ),
+            documents=merged["documents"],
             entities=tuple(
                 row for value in values for row in _model_rows(value.entities)
             ),
-            facts=tuple(row for value in values for row in _model_rows(value.facts)),
-            relationships=tuple(
-                row for value in values for row in _model_rows(value.relationships)
-            ),
-            knowledge_rules=tuple(
-                row for value in values for row in _model_rows(value.knowledge_rules)
-            ),
-            story_threads=tuple(
-                row for value in values for row in _model_rows(value.story_threads)
-            ),
+            facts=merged["facts"],
+            relationships=merged["relationships"],
+            knowledge_rules=merged["knowledge_rules"],
+            story_threads=merged["story_threads"],
             provenance={
                 **provider_provenance,
                 "generator": "structured_world_forge_provider_v1",

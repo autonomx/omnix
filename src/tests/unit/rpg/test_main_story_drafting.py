@@ -1,0 +1,51 @@
+"""A forged world's main story drafted from its lore (genesis/worlds/main_story_drafting.py; world-forge.md, 4b)."""
+from __future__ import annotations
+
+import json
+
+from app.apps.rpg.genesis.worlds.main_story_drafting import REPAIRS, draft_main_story, story_digest
+
+CANON = {
+    "characters": [{"id": "npc:sabeth", "name": "Sabeth Oduya", "biography": "An inspector copying ledgers.",
+                    "secrets": ["She keeps a second set of copies."]}],
+    "groups": [{"id": "group:consortium", "name": "Charter Holding Consortium", "summary": "Holds the charters."}],
+    "quests": [{"id": "quest:ledgers", "name": "The Revoked Ledgers", "summary": "Find who lost their passes."}],
+}
+STORY = {"title": "The Charter Ledgers", "premise": "The Consortium rewrites who may live in the Spire.",
+         "question": "Will the revoked be named before the audit closes?",
+         "force": {"id": "group:consortium", "aims": "Full tier enforcement", "hidden_aims": "Erase the uprising"},
+         "opening": ["quest:ledgers"], "epic_facts": []}
+
+
+def test_the_digest_offers_what_a_story_may_name_and_no_secret() -> None:
+    digest = story_digest({"title": "Neon", "genre": "cyberpunk", "tone": "tense"}, CANON, "A city of spires.")
+    assert {row["id"] for row in digest["forces"]} == {"npc:sabeth", "group:consortium"}
+    assert digest["quests"] == [{"id": "quest:ledgers", "title": "The Revoked Ledgers",
+                                 "summary": "Find who lost their passes."}]
+    assert "second set" not in json.dumps(digest)  # a speaker's secrets are never sent to the model
+
+
+def test_a_story_that_names_what_the_world_lacks_is_sent_back_with_the_reason() -> None:
+    asked: list[list[dict[str, str]]] = []
+
+    def drafter(conversation):
+        asked.append(list(conversation))
+        if len(asked) == 1:
+            return {**STORY, "force": {"id": "group:nobody"}, "_route": {"provider": "claude_cli", "model": "haiku"}}
+        return STORY
+
+    drafted = draft_main_story({"forces": []}, CANON, drafter=drafter)
+    assert drafted["story"]["force"]["id"] == "group:consortium" and drafted["repairs"] == 1
+    assert drafted["route"] == {"provider": "claude_cli", "model": "haiku"}
+    assert "group:nobody" in asked[1][-1]["content"]  # the repair names what the check refused
+
+
+def test_a_story_that_never_fits_leaves_the_world_without_one() -> None:
+    calls = []
+
+    def drafter(conversation):
+        calls.append(1)
+        return {**STORY, "opening": ["quest:none"]}
+
+    drafted = draft_main_story({}, CANON, drafter=drafter)
+    assert drafted["story"] is None and "opening quest" in drafted["refused"] and len(calls) == 1 + REPAIRS
