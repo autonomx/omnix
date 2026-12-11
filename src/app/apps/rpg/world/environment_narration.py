@@ -57,6 +57,8 @@ def environment_narration_prompt_block(snapshot: dict[str, Any] | None) -> str:
 
 
 def _weather_label(snapshot: dict[str, Any]) -> str:
+    if snapshot.get("climate_profile_id") == "controlled":  # no sky here (weather-and-seasons.md, 2.7)
+        return "None (enclosed; no sky, wind or rain here)"
     display = raw_display if isinstance(raw_display := snapshot.get("display"), dict) else {}
     if display.get("weather"):
         return str(display["weather"])

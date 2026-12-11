@@ -335,3 +335,17 @@ def test_sneaking_into_a_property_counts_the_cover_once():
     alone = N.Present()
     assert S.difficulty(midnight, alone, pocket=False, covered=False) == S.DIFFICULTY  # the check's own term counts it
     assert S.difficulty(midnight, alone, pocket=False) < S.DIFFICULTY  # a theft's steal check has no cover term
+
+
+def test_the_opening_region_takes_its_climate_as_every_region_does():
+    from app.apps.rpg.genesis.worlds.published_launch import opening_climate
+
+    def model(**environments) -> dict:
+        return {"locations": {place: {"region_id": "region:start", "land": {"terrain": "snow"}, "environment": env}
+                              for place, env in environments.items()}}
+
+    assert opening_climate(model(**{"place:a": {}}), {}, "region:start") == "arctic"  # its land's
+    assert opening_climate(model(**{"place:a": {"climate_profile_id": "coast"}}), {}, "region:start") == "coast"
+    assert opening_climate(model(**{"place:a": {"controlled": True}}), {}, "region:start") == "controlled"
+    assert opening_climate(model(**{"place:a": {}}), {"region_climates": {"region:start": "desert"}},
+                           "region:start") == "desert"  # the world's word first

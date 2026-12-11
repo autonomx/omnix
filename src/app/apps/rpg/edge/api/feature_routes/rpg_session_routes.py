@@ -196,7 +196,7 @@ def _environment_snapshot_from_state(
     context_value = scene.get("environment_context")
     context = context_value if isinstance(context_value, dict) else {}
     # The hero's place, read from its region's timeline (weather-and-seasons.md, 2.1): the weather the rules read.
-    if isinstance(simulation, dict) and isinstance(_d(simulation.get("environment")).get("skies"), dict):
+    if isinstance(simulation, dict) and isinstance(_d(_sections.environment_of(simulation)).get("skies"), dict):
         return weather_snapshot(simulation, context)
     environment = world.get("environment")
     if isinstance(environment, dict) and isinstance(environment.get("skies"), dict):

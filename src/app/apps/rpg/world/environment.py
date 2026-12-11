@@ -73,7 +73,7 @@ def build_initial_environment_seed_state(
         anchor = anchored(seed=environment_seed, region=region_id, climate=climate_profile_id, calendar=calendar,
                           minute=absolute_minutes, condition=weather_condition, memory=_RECENT_CONDITION_DEFAULTS,
                           climates=climates or None)
-        skies = {region_id: {"climate_profile_id": climate_profile_id, "anchor": anchor, "checkpoint": dict(anchor)}}
+        skies = {region_id: {"anchor": anchor, "checkpoint": dict(anchor), "climate_profile_id": climate_profile_id}}
     own = {key: value for key, value in (("climates", climates), ("region_climates", region_climates)) if value}
     environment = {
         "environment_version": ENVIRONMENT_VERSION,

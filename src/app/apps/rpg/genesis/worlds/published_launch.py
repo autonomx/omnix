@@ -132,6 +132,17 @@ def _resources_from_kit(resources: Mapping[str, Any], kit: Mapping[str, Any]) ->
     return result
 
 
+def opening_climate(world_model: Mapping[str, Any], canon: Mapping[str, Any], region: str) -> str:
+    """The opening region's climate, as every other region takes its own (weather-and-seasons.md, 2.2 and 2.7): the
+    world's word for it, its places' (``controlled`` when every one is), its land's, else the engine's own."""
+    from app.apps.rpg.rules.environment.climates import world_climates
+    from app.apps.rpg.rules.weather import climate_of
+
+    return climate_of({"world_model": dict(world_model), "environment": {
+        "climates": dict(world_climates(canon.get("climates"))),
+        "region_climates": _record(canon.get("region_climates"))}}, region)
+
+
 def _opening_environment(
     session: Mapping[str, Any],
     *,
@@ -373,15 +384,8 @@ def _apply_published_opening_state(
         "detail": description,
         "kind": "published_opening",
     }
-    from app.apps.rpg.rules.environment.climates import world_climates
-    from app.apps.rpg.rules.weather import climate_of
-
     canon = _record(getattr(revision, "canon", None))
-    # The opening's region takes its climate as every other region does (2.2, 2.7): the world's word for it, its
-    # places' (``controlled`` when every one is), its land's, else the engine's own.
-    region_climate = climate_of({"world_model": world_model, "environment": {
-        "climates": dict(world_climates(canon.get("climates"))),
-        "region_climates": _record(canon.get("region_climates"))}}, str(location.get("region_id") or ""))
+    region_climate = opening_climate(world_model, canon, str(location.get("region_id") or ""))
     environment, scene_context = _opening_environment(
         session, location_id=location_id, location=location, location_name=location_name, epoch=epoch,
         region_climate=region_climate, canon=canon,

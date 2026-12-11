@@ -537,7 +537,11 @@ Each phase starts only when the questions it depends on are settled:
      `closed_in`, `closed_line` and `region_id` reach the campaign (`published_world_setup._road_weather`) and
      `closed_in` is checked on import (`world_bundle_roads_invalid`); a trespass sneak counts the cover once (its
      check's own term); a storm already blowing "should worsen".
-   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (26).
+   - **After review round 2**: a road without its own region is walked under its destination's sky, but a hero
+     stopped on it stands under its nearer end's (the spot does not record which way the hero was going; the map
+     places a spot by its nearer end too). A road that should keep one sky both ways names its `region_id`. The
+     narrator is told a controlled place has no weather ("None (enclosed …)"), not that it is untracked.
+   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (27).
 
 ## 5. Scenarios (at Normal unless said)
 
