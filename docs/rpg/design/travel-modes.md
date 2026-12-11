@@ -1,11 +1,13 @@
 # Travel modes: each world's own rides, hired passage, and roads that are not all the same
 
-Status: **sixth draft, 2026-12-11; not built.** The owner asked to explore it on 2026-12-11, from a gap no note
+Status: **seventh draft, 2026-12-11; architecture approved by the owner's third forwarded review; not built.** The owner asked to explore it on 2026-12-11, from a gap no note
 covered: travel is the most common action in play and the slowest (route autoplay p50 12-14 s, `current-state.md`),
 and the hero can only walk. The owner added the same day that different world types have different kinds of ride: a
 horse and a stagecoach in one world, a motorbike and a maglev in another. So the rules know rides only by what they do
 (section 3), and each world, or its era's kit, says what they are. Two forwarded owner reviews shaped the second and
-third drafts; an agent code review (rounds 1 to 4 of its own, 2026-12-11, round 4 SATISFIED) shaped the fourth to sixth (section 24). The owner questions
+third drafts; an agent code review (rounds 1 to 4 of its own, 2026-12-11, round 4 SATISFIED) shaped the fourth to
+sixth (section 24); a third forwarded owner review approved the architecture and asked for the corrections in the
+seventh (section 23). The architecture is frozen: what remains are corrections, not new systems. The owner questions
 are Q-324 to Q-337 (section 25), each with Claude's recommendation. Arithmetic, rounding and tie-breaking are
 engineering contracts in the plan, not owner questions. Every number is a first value for the playthrough and balance
 suites to tune.
@@ -175,7 +177,12 @@ passengers besides. A `pack` ride has no seat and no rider: it is led (section 6
 | `storage` | `stable`, `park` or `none` (a bicycle by a door): which settlement fee keeps it overnight (section 9) |
 | `sheltered` | whether its operator and passengers are out of the weather (a closed car: yes; a horse, a cart: no) |
 
-A track's pace is `min(pace × 1.35, max(pace, 1.0))`: slower than the road, never faster.
+A track's pace is `min(pace × 1.35, max(pace, 1.0))`: slower than the road, never faster. A track's `travel_time` is
+already its time on foot, so the track takes away a ride's advantage over walking, up to walking's pace, and nothing
+more: a ride at or slower than walking (a pack animal at ×1.1) is unchanged on it. This is intended.
+
+A ride's `seats` are its passengers' places, whatever its role: a `mount` with one seat carries one companion behind
+its rider.
 
 **Role bands** (first values). Money is in **meals**, the world's `pricing.median_meal`, turned into whole copper when
 the definitions are resolved into the campaign (section 3, end):
@@ -222,7 +229,7 @@ can run on several ways.
 | `pace` | inside its role's band |
 | `runs_at_night` | whether it travels through the night |
 | `capacity` | how many people it takes on one service, the hero included |
-| `berths` | sleeping places on one service (0 for none) |
+| `berths` | sleeping places on one service (0 for none), never more than `capacity` |
 | `fare` | per person, per walking hour of the journey (section 10), in meals |
 | `ride_fare_k` | a ride's fare per unit of `size`, as a share of `fare`; absent, it takes no rides |
 | `ride_space` | the total `size` of rides it takes on one service |
@@ -316,10 +323,13 @@ What the era changes is what the player meets, not how the rules work:
 - **Rides stay out of buildings and rooms.** A ride goes on an edge only when neither end is a building (`land.kind` in
   `survival.BUILDINGS`) or a site's room below its entrance (`land.site`). Going into one, the party's rides **wait at
   the door**: at the outer end (the street or square, the site's entrance), without asking. This is the one exception to
-  "a ride is never left silently" (section 6), and the turn's lines say where they wait. They are parked there
-  meanwhile (section 9), and come along again whenever the party is at that place and moves on by an edge they can
-  take. If the party leaves the building by a way that does not pass that place, the rides stay parked there, and the
-  turn says so ("Your horse is still in the square.").
+  "a ride is never left silently" (section 6), and the turn's lines say where they wait. Their place is then
+  `waiting` at that place (section 9), not `with_party` and not `parked`: `rides_with_party` does not count them while
+  the party is inside. A journey that starts inside walks out to the place where they wait; there they join the
+  assignment, and the search (below) starts from that place with them. A waiting ride also rejoins whenever the party
+  is at its place and moves on by an edge it can take. Rejoining at a door asks no money: a storage debt goes with the
+  ride, as it does for a ride with the party (section 9). If the party leaves the building by a way that does not
+  pass that place, the rides stay waiting there, and the turn says so ("Your horse is still in the square.").
 
 ### An edge's time, one formula
 
@@ -354,10 +364,18 @@ marches 1920 minutes against walking's 2880); that is the intended consequence o
 
 ### The quickest way
 
-- **The search** (Q-332) is a deterministic shortest-time search over the edges the party's assignment can take
-  (section 6), each costed by the formula above at the minute the party would reach it, projected from the turn's
-  clock. It compares **marched minutes** (`marching_minutes` of each edge, summed), the quantity `walk` covers; camps
-  follow from it. Ties go to fewer edges, then to the route ids in order, compared as a sequence.
+- **The search** (Q-332) minimises **the projected arrival minute**: the elapsed time the cards show, camps
+  included, not only the minutes on the move. It is a deterministic search over the edges the party's assignment can
+  take (section 6). Its state at a place is a **label**: the projected minute and the hero's awake minutes on reaching
+  it. An edge from a label is costed by the formula above at the label's minute, marched (`marching_minutes`), and
+  stepped by `walk`'s own stop-and-camp rule (a camp of `NIGHT_MINUTES` once awake `CAMP_AFTER` with more than
+  `LAST_PUSH` of the edge left), which gives the next label. Meals add no time (`walk` eats between stops). The search
+  keeps at each place every label no other beats on both minute and awake minutes, so it is exact for that rule and
+  needs no general simulation. Ties on the arrival minute go to fewer awake minutes, then fewer edges, then the route
+  ids in order, compared as a sequence.
+- **What the projection leaves out.** The body's own state (a spent body that camps early, `survival.going_without`),
+  supplies and fuel are not projected: supplies and fuel are checked by the asked-first rules (sections 6, 8). So the
+  journey can arrive later than the card said only where the body gives out, which the card cannot know.
 - **Re-planned at each place, as today.** `_journey` keeps calling the search before each edge; a road closed by season
   since the last place is routed around, or stops the journey there as a barred road does now.
 - **Memoised within a turn** (the search, the edge formula's weather reads), since the cards estimate every means and
@@ -375,13 +393,18 @@ Every member needs a way to travel. The hero's ride is not the party's.
 **The order of deciding:**
 
 1. **The assignment**, from the rides with the party, before any way is searched:
-   - the hero operates their fastest ride by road pace, unless told to walk (Q-331);
+   - the hero operates the ride the action names (`ride_id`, section 11: "take the horse"), else their fastest ride
+     by road pace, unless told to walk (Q-331); a named ride that is not with the party, or cannot be operated by the
+     hero (a `pack` ride), is refused with the reason;
    - each companion, in the party's order, takes the first that applies: a free seat in a ride already assigned (the
      hero's first, then others in assignment order); a ride with the party that no one operates (a spare horse: the
      companion rides it; a spare vehicle: the companion drives it); else they walk;
    - each `pack` ride is led by a mounted member if there is one, at its `led_pace` if it has one; otherwise led on foot
      at its `pace`;
-   - seats are given in that order; berths aboard a line too (hero first, then the party's order).
+   - seats are given in that order; berths aboard a line too (hero first, then the party's order);
+   - a `wagon` or `vehicle` with the party that no one is left to operate (the hero chose the horse, and no companion
+     is free for the car) would be left: the journey is **asked first** ("No one is left to drive the car: leave it
+     here?"), under the rule that a ride is never left silently.
 2. **The search** (section 5) over the edges every member's means can take: the walkers' `road` and `track`, each
    ride's `ways` (the intersection). The pace on an edge is the slowest member's on that edge's way (Q-327).
 3. **The comparison.** The search is also run for the party all on foot, leading every `pack` ride and leaving every
@@ -417,9 +440,9 @@ the weather's wet and cold axes apply (weather 2.3). They do not decide each oth
 | Situation | Movement | Body activity (Q-336) | Fuel | Rest |
 |-----------|----------|-----------------------|------|------|
 | Walking, leading a pack animal | moving | `road` | — | — |
-| Riding a `mount` | moving | `road` | if powered, burned | — |
+| Riding a `mount`, as its rider or as the passenger behind | moving | `road` | if powered, burned | — |
 | Driving a `vehicle` or `wagon` | moving | `awake` | if powered, burned | — |
-| A passenger in a moving ride or line | moving | `awake` | — | — |
+| A passenger in a moving `wagon`, `vehicle` or line | moving | `awake` | — | — |
 | Asleep on a moving line (a night ship) | moving | `asleep` | — | `room` in a berth, else `camp` |
 | Waiting for a departure, a stop's dwell, a cab | still | `awake` | — | — |
 | Camping, or asleep at a stop | still | `asleep` | — | `camp`, or `room` if lodged |
@@ -446,9 +469,20 @@ the weather's wet and cold axes apply (weather 2.3). They do not decide each oth
   journeys. Fuel is a function of the total operated minutes alone: a test runs the same total split one, two and three
   ways and gets the same units. (A journey's operated minutes can differ by the per-edge rounding of section 5, at most
   a minute an edge; that is the minutes' contract, not the fuel's.)
+- **The tank's count.** `fuel_units` counts the units not yet used up, the one being run included; when
+  `fuel_minutes_used` reaches `hours_per_unit × 60`, `fuel_units` falls by one and the minutes over carry into the
+  next unit. With `fuel_units` at 0 the tank is empty and `fuel_minutes_used` is 0: the last unit's last minute is the
+  last minute the ride runs, and minutes over are not carried into nothing. A save and load keeps both numbers.
 - **Running low is asked first**, as a pack that will not see the hero through is (`travel._asked_first`: "Fill up
-  here" / "Go on anyway"). Going on, the journey stops at the wayside spot (on its route) where the tank empties; the
-  ride is parked there (section 9); the party goes on by its new assignment, or waits.
+  here" / "Go on anyway"). The card says what going on means ("The bike runs dry near the ford; you walk on from
+  there").
+- **Running dry goes on in the same turn.** At the minute the tank empties, the edge is split there: the ride is
+  parked at the wayside spot on its route at that share along it (section 9), a span ends, the assignment is made
+  again without that ride (section 6), and the journey goes on from the spot by the new assignment, with a new span,
+  under the same turn's rules: the roads already begun count toward `MOST_ROADS` (the split edge counts once),
+  encounters, customs, the body and arrivals as on any journey. The spot is passed, not arrived at: no wayside roll
+  there. If the new assignment cannot take the party on (a ride left with no one to operate it), the journey stops at
+  the spot and asks first, as section 6 does. Where no ride is left, the party walks on.
 - **Tank fuel is not the household staple.** It is an offer at the fuel stall with its own stock (section 15), never
   the `fuel` good households make and use. Two ways to buy it:
   - **into a tank**: one purchase into a named ride's tank, up to `tank`; the purse pays, the offer's stock goes down,
@@ -458,19 +492,25 @@ the weather's wet and cold axes apply (weather 2.3). They do not decide each oth
 
 ## 9. Where rides are, feed and storage
 
-**One row per ride.** A purchase of N rides makes N rows, each with a deterministic id (`carry:<ride id>:<n>`). Hiring
+**One row per ride.** A purchase of N rides makes N rows, each with a deterministic id (`carry:<ride id>:<n>`), where
+`n` comes from one counter per campaign (`next_ride_number`, kept beside the rows): it only ever rises, is taken
+once for each row made (bought, hired or split by the upgrade), and is never reused after a ride is sold, let go or
+returned. Hiring
 keeps today's rule: one hired ride of each kind at a time (`trade.py`), one row. The version's upgrade splits today's rows of quantity above 1 the same way. One accessor,
 `rides_with_party(simulation)`, is what capacity, pace, the assignment and the play screen read; selling, giving or
 dropping a ride is refused unless it is with the party and the hero is where the buyer is. The animal seller's buy-back
 of `mount` rows reads the same accessor.
 
-**Every ride has a place.** A ride row keeps `place`: `with_party`, or the `location_id` it is parked at (a settlement's
-street or square, a site's entrance, a wayside spot on its route).
+**Every ride has a place.** A ride row keeps `place`: `with_party`; `parked` at a `location_id` (a settlement's street
+or square, a site's entrance, a wayside spot on its route), by the player's choice or where it ran dry; or `waiting`
+at a `location_id`, at the door of a building or a site the party went into (section 5).
 
 - **With the party:** it counts for pace and cargo.
-- **Parked:** it counts for nothing until the hero is at its place and takes it back ("Take your horse from the stable"),
-  or the party leaves a building by an edge it can take (section 5). A powered ride that ran dry stays at its wayside
-  spot.
+- **Parked:** it counts for nothing until the hero is at its place and takes it back ("Take your horse from the
+  stable"), a `ride` act that pays any storage owed there first. A powered ride that ran dry stays at its wayside spot.
+- **Waiting:** it counts for nothing while the party is inside, and rejoins by itself when the party moves on from its
+  place by an edge it can take (section 5), asking no money. Overnight in a settlement it owes storage as a parked
+  ride does.
 - **Aboard a line**, a ride is with the party for the turn of the ride; every ride turn ends (arrival, night stop, event,
   hold) with the party's rides with the party where the hero is. So no ride is stored "aboard".
 - **Rides that cannot come aboard** are parked at the boarding stop before the line leaves (section 10).
@@ -490,7 +530,7 @@ storage, so nothing is charged twice.
 - **Feed** is an owned animal's, every day, wherever it is: paid for the day's night place, to the settlement's food
   holder, or to the road's sink (`upkeep_on_the_road`) for a night on the road, at a site or aboard. A hired animal's
   feed is in its hire, as now.
-- **Storage** is the settlement's, for a ride kept overnight in a settlement, parked or with the party, by its
+- **Storage** is the settlement's, for a ride kept overnight in a settlement, parked, waiting or with the party, by its
   `storage` kind (`stable`, `park`; `none` pays nothing): the settlement's fee (the world's, else the kit's), paid to
   the same food holder. There is none at a site or a wayside spot. Hired rides owe storage like owned ones.
 - **Order.** In each day: hirelings' wages first (as now), then feed, ride by ride in row-id order, then storage in the
@@ -502,7 +542,9 @@ storage, so nothing is charged twice.
   owed to the settlement where it was incurred (`storage_owed` is a map, settlement → copper; a ride can owe in several
   towns). Each debt is paid, in full or not at all, first among that ride's charges at
   the next night the ride spends in that settlement, or when the hero takes it back from parking there (taking it back
-  needs the purse to cover it; otherwise the card says how much is owed), or from the proceeds when it is sold there. A
+  needs the purse to cover it; otherwise the card says how much is owed), or when it is sold there: the debt is paid
+first from the proceeds, the purse paying what the proceeds do not, and a sale that the two together cannot cover is
+refused with the amount owed. A
   ride with the party leaves town with its debt; nothing is refused for it. No coin moves until it is paid, so the book
   stays conserved. Storage owed is never counted as unfed. Running campaigns' legacy carriers now pay storage in town
   where today they pay only upkeep; the golden names that change. A debt **lapses**, no coin moving, when the ride is
@@ -523,20 +565,25 @@ A scheduled line's `services` lists its departures:
 | `every_days`, `first_day` | it runs on campaign days where `(day − first_day) mod every_days = 0`: 1 daily, 7 weekly |
 | `calls` | for each stop, the published minutes after `departs` it arrives and leaves |
 
-**Published times are the world's.** `calls`, when not authored, are computed once, at resolution (section 3), from the
-legs' **unpaced** route minutes × the line's pace, + 10 minutes at each stop, half up. The campaign's time pace and the
+**Published times are the world's.** `calls`, when not authored, are computed once, at resolution (section 3), edge by
+edge: each route of a leg takes `max(1, half_up(route_minutes × line pace, K))` of its **unpaced** minutes (its
+**published edge time**, kept with the leg); a leg is the sum of its edges; each stop adds 10 minutes. The campaign's time pace and the
 weather do not touch them, so a setting changed in play never moves a timetable or an open trip. Calls may pass
 midnight and span days. A line that does not run at night travels only between 06:00 and 20:00 (`DAY_LINE_HOURS`,
 first values): it is laid out to stop at a stop for the night (validated); computed calls push a leg that would end
 after 20:00 to leave that stop at 06:00 the next morning, the published call then reading that time. A day line's leg
 longer than the 14-hour window is refused by world validation. "The next morning's departure" from a night stop is
 always that stop's published leaving call for the next day. A **service instance**
-is one departure: line, direction, day, minute.
+is one departure: line, direction, day, minute. World validation refuses two services of one line that would give the
+same instance (the same direction and departure minute on a day both run).
 
-**Actual times.** A line's leg takes its published minutes × `ground_k` × `going_k` for the leg's way (section 5's
-table), `half_up(…, K²)`, at least 1. The trip keeps the instance's `delay_minutes`: the sum over the legs travelled of (actual − published),
-plus the minutes of an event or a hold. A call's actual time is its published time plus the delay so far. Cards for
-boarding show the published timetable; cards for an open trip show published plus the current delay.
+**Actual times, edge by edge.** A leg's actual time is the sum of its edges' times, each by section 5's one formula
+with the line's pace as `means_k`, `pace_setting_k` at `K` (lines ignore the time pace), and `ground_k` and `going_k`
+for that edge's way and region at the minute the line sets out on that edge; each edge is rounded once, at least 1.
+There is no second calculation for lines: a leg crossing a muddy region and a dry one is slowed on the muddy edge
+only. The trip keeps the instance's `delay_minutes`: the sum over the edges travelled of (actual − published edge
+time), plus the minutes of an event or a hold. A call's actual time is its published time plus the delay so far. Cards
+for boarding show the published timetable; cards for an open trip show published plus the current delay.
 
 ### The trip
 
@@ -552,8 +599,9 @@ Boarding opens a trip in the `passage` section (at most one open):
 | `delay_minutes` | the instance's delay so far |
 | `next_departure` | the actual minute the trip next leaves from `at` |
 | `heads`, `rides`, `berths` | the members and ride ids aboard, and who has a berth |
-| `event` | decided at boarding: none, or its kind and position; once it has happened, `resolved` and the people it made |
-| `paid`, `fare_minutes` | the fare paid and the walking minutes it paid for (for a refund of the unused share) |
+| `event` | decided at boarding: none, or its kind and position; once it has happened, the people it made; once over, `resolved_at` (below) |
+| `paid`, `meals_paid` | the fare paid, and what the line's holder paid out of it for meals included (step 5) |
+| `fare_minutes`, `fare_minutes_travelled` | the unpaced walking minutes the fare paid for, and those travelled so far: each edge's unpaced walking minutes are added when the line finishes that edge (a trip is held or given up only at a stop, so no part of an edge is ever counted) |
 
 The play screen shows the trip as a ticket. The trip continues from what it stored, never from the boarding stop.
 
@@ -579,7 +627,7 @@ The play screen shows the trip as a ticket. The trip continues from what it stor
    the leg's minute (`laws.hero_customs`), as on foot.
 5. **Needs aboard.** Meals from the pack as on foot; where the fare includes `meals`, the line serves them at the body's
    meal times with the same effect as an inn's meal service, and the cost (each meal at the world's meal) is paid in
-   coin by the line's holder to the home settlement's food holder at boarding.
+   coin by the line's holder to the home settlement's food holder at boarding, and kept as the trip's `meals_paid`.
 6. **A night stop.** A day line reaching its night stop ends the turn there: the trip is `overnight` and its
    `next_departure` is the next morning's. The card "Sleep at the inn and go on with the coach" is one turn: the hero
    lodges, waking at the departure, and boards. The room is the hero's if they hold one there; otherwise the card is
@@ -592,10 +640,12 @@ The play screen shows the trip as a ticket. The trip continues from what it stor
 7. **The event**, if one was decided and is a hold-up, happens at its stored position: the trip is `interrupted` there
    and the turn ends; the event is resolved once (below); "Rejoin the coach" goes on from that position with the same
    instance, its delay counted. (The fellow passenger interrupts nothing; below.)
-8. **Seasonal closures on the way.** Each leg is checked with `road_open` when the line sets out on it. A leg under way
-   is finished. If the next leg is closed by season, the line stops at the stop before it and the trip is `held`: the
-   turn ends there, the trip and its fare kept. When the leg opens, "Go on" boards the first instance through that stop,
-   the same trip. **Weather never holds or cancels a line** (weather Q-271): storms only slow the legs whose way going
+8. **Seasonal closures on the way, only ever at a stop.** When the line is about to leave a stop, its next leg is
+   checked as a whole: every edge of it with `road_open`, at the minute the line would reach that edge. If any is
+   closed by season, the line does not leave: the trip is `held` at that stop, the turn ends there, the trip and its
+   fare kept. A leg under way is always finished, so a line never stops between its stops, and a place it only passes
+   is never where a trip waits. When the leg opens, "Go on" boards the first instance through that stop, the same
+   trip. **Weather never holds or cancels a line** (weather Q-271): storms only slow the legs whose way going
    applies to.
 9. **The arrival** is as on foot: who is there, quests, a first visit's experience.
 
@@ -616,29 +666,49 @@ act (`go_on`, `rejoin`) first checks the trip against the turn's clock and refus
 | Trip | Closes when | Refund | The party's rides |
 |------|-------------|--------|-------------------|
 | `overnight` | the clock is past `next_departure` and the hero has not boarded | none: passage is bought again | with the party, as they are |
-| `interrupted` | the event is resolved and 30 minutes have passed without "Rejoin", or the hero leaves the spot (a hold-up is only ever on a walkable leg, so the spot can always be walked from) | none | with the party, as they are |
-| `held` | the hero gives it up, or leaves the stop by any other means | the unused share: `half_up(paid × (fare_minutes − walking minutes travelled) ÷ fare_minutes)`, never above what the line's holder has | with the party, as they are |
+| `interrupted` | the clock is past the event's `resolved_at` + 30 minutes without "Rejoin", or the hero leaves the spot (a hold-up is only ever on a walkable leg, so the spot can always be walked from) | none | with the party, as they are |
+| `held` | the hero gives it up, or leaves the stop by any other means | the unused share of what the line kept: `half_up((paid − meals_paid) × (fare_minutes − fare_minutes_travelled) ÷ fare_minutes)`, at least 0 | with the party, as they are |
 | any | the hero is defeated (the setback may move the hero), or boards another line | none | with the party, as they are |
 | any | the trip reaches `to` | — | with the party at `to` |
 
-Since every ride turn ends with the party's rides with the party, a closed trip never strands a ride.
+Since every ride turn ends with the party's rides with the party, a closed trip never strands a ride. A closed trip is
+gone: the ticket leaves the play screen, and no card offers "Go on" or "Rejoin" for it again; going on is a new
+boarding and a new fare.
+
+**The refund is always there.** A `line:` holder is inert (section 15): it receives fares and pays only that trip's
+meals and its refund. The hero has at most one open trip, so the holder always holds `paid − meals_paid` of it and
+never needs to reserve funds; the refund never exceeds that, and a test pins that it is never capped. Meals cost more
+than the fare only on a badly authored line: world validation refuses a line whose meals for its longest journey cost
+more than that journey's fare for one person.
 
 ### One event at most, by the ride's length
 
 Decided once at boarding. Only two kinds can happen: **hostile** (a hold-up) and **traveller** (a fellow passenger).
-Each kind's chance is its wayside chance (`wayside.BASE_CHANCE`, at the campaign's encounter settings) for each started
-4 hours of the ride's moving time, capped at three times. The hostile chance is × (1 − `guards`), × the danger weight of
-the most dangerous region crossed, and × the wayside's laden weighting (a hero carrying goods of worth is a target), as
-on foot. **A hold-up happens only on a walkable leg** (a `road` or `track` route), so the party can always walk on
-from where it stopped: the hostile chance counts only the ride's moving time on walkable legs, and a ride with none
-(a ferry, a sea voyage, a train, a flight) has no hold-up. `passage|<trip_id>|kind` decides which kind, if any;
-`passage|<trip_id>|position` decides where (for a hold-up, a walkable leg, its route and the share along it). A long coach or caravan ride is more exposed to a
-hold-up than a short one; any ride's length raises its chance of a fellow passenger. Once resolved, it never happens again on that trip.
+**A hold-up happens only on a walkable leg** (a `road` or `track` route), so the party can always walk on from where
+it stopped. The decision, in thousandths (`K`):
+
+1. **The hostile chance** `p_h`: the wayside hostile chance (`wayside.BASE_CHANCE`, at the campaign's encounter
+   settings) for each started 4 hours of the ride's moving time on **eligible edges** (walkable edges in a region
+   whose deck holds a usable hostile card), capped at three times; × (1 − `guards`), × the danger weight of the most
+   dangerous region those edges cross, × the wayside's laden weighting (a hero carrying goods of worth is a target),
+   as on foot. It is 0 when there is no eligible edge (a ferry, a sea voyage, a train, a flight, or no band in the
+   regions crossed).
+2. **The traveller chance** `p_t`: the wayside traveller chance for each started 4 hours of the ride's **whole**
+   moving time, capped at three times; 0 when the destination region's deck has no traveller card.
+3. **One roll for one event.** If `p_h + p_t` exceeds `K`, both are scaled down in proportion so they sum to `K`.
+   One seeded roll `u` in `[0, K)`, `passage|<trip_id>|kind`: `u < p_h` is a hold-up, `u < p_h + p_t` a fellow
+   passenger, else nothing. There is never a second chance on the same trip.
+4. **Where**, for a hold-up only: a separate roll, `passage|<trip_id>|position`, picks an eligible edge and the share
+   along it, weighted by moving minutes, so where it happens never changes whether it does; the band is drawn from
+   that edge's region's deck.
+
+A long coach or caravan ride is more exposed to a hold-up than a short one; any ride's length raises its chance of a
+fellow passenger; a short maglev ride has almost no event. Once resolved, it never happens again on that trip.
 
 The first version adds what the rules need for these two, and nothing else (Q-337):
 
-- **A hold-up** is a new wayside shape, `holdup`, owned by `wayside`. The band is drawn from the region's deck as a
-  hostile card is now; **if the deck has none, there is no event**. The line's guards are made as people only when the
+- **A hold-up** is a new wayside shape, `holdup`, owned by `wayside`. The band is drawn from the chosen edge's region's
+  deck as a hostile card is now (step 4 above; an edge whose deck has none is never chosen). The line's guards are made as people only when the
   hold-up happens, `max(1, half_up(guards × 4))` of them, the way wayside strangers are; they are kept on the trip's
   event record and are never `kept` by the wayside's rule, so they leave the world when the hold-up's encounter ends
   (`wayside.end`, when the hero rejoins or leaves the spot). Unlike `hostile`, a hold-up **opens no fight at once**: it
@@ -652,6 +722,16 @@ The first version adds what the rules need for these two, and nothing else (Q-33
 
   Rejoining the coach or walking away **before choosing** is standing aside, with the same seeded roll, as leaving a
   skirmish unjoined is now (`wayside.settle`).
+
+  **When a hold-up is over, and who says so.** The `wayside` rule owns the end of every encounter, and so of a
+  hold-up: one function of it ends a hold-up and, with the changes that end any encounter (`wayside.end`), emits
+  `TripEventResolved` (trip id, `resolved_at`), which writes the `passage` section (in `CHANGE_WRITES`). It is reached
+  two ways, both already wayside's: `wayside.settle`, the turn consequence that ends an encounter once its choice is
+  made, its fight is over or the hero has left its place; and `wayside.passed`, which a `travel` act calls first when
+  it moves the hero on, so a "Rejoin" before choosing settles the hold-up as stood aside before the coach goes on.
+  `resolved_at` is the minute the encounter ended: the turn's clock plus the minutes gone when it ended (for `help`,
+  the end of the fight's last turn, so a long fight is not counted against the 30 minutes). Nothing else writes it;
+  the `passage` tick only reads it.
 - **A fellow passenger** interrupts nothing. They are met **on arrival at the destination stop**: a wayside traveller
   from the destination region's deck (**none if the deck has none**), made as a campaign person when the hero arrives,
   with the encounter's place there, getting off with the hero. Their encounter is opened before the arrival's
@@ -668,8 +748,9 @@ The first version adds what the rules need for these two, and nothing else (Q-33
 - **Cards:** the choices of section 1. Own means show the formula's estimate (section 5); lines show their timetable
   (section 10). A refused means says why (a track, a water route, a seasonal closure, no fuel, too little coin, no room
   for the horse, goods that will not fit if a ride is left).
-- **One action for typed and map travel.** The structured travel action gains a **means**: `walk`, `own` (the default
-  assignment), or a line with its destination stop. Map travel (`rpg_map_routes._map_travel_turn`) sends the means the
+- **One action for typed and map travel.** The structured travel action gains a **means**: `walk`; `own`, with an
+  optional `ride_id` naming the ride the hero operates ("Ride your horse" and "Drive your car" are two cards, two
+  actions; absent, the fastest, section 6); or a line with its destination stop. Map travel (`rpg_map_routes._map_travel_turn`) sends the means the
   player chose from the same cards; typed travel's reading becomes the same action. One travel rule resolves both; the
   map has no travel of its own. Its supplies check (409 `travel_supplies_confirm`) counts the means' own time, meals and
   fuel.
@@ -680,7 +761,7 @@ The first version adds what the rules need for these two, and nothing else (Q-33
 
 | Act | Mechanic (owner) | Action fields (`PlannedAction`) | Change types | Sections written |
 |-----|------------------|---------------------------------|--------------|------------------|
-| Travel on foot or by own means | `travel` | `target_id`, `means` (`walk` / `own`) | as now, plus `RideMoved` (place), `RideFuelUsed`, `RideNightsNoted` | player, inventory |
+| Travel on foot or by own means | `travel` | `target_id`, `means` (`walk` / `own`), `ride_id` (optional, with `own`: the ride the hero operates) | as now, plus `RideMoved` (place), `RideFuelUsed`, `RideNightsNoted` | player, inventory |
 | Board a line, go on, rejoin, call a cab | `travel` | `target_id`, `means` (`line`), `line_id`, `stop_id`, `trip_act` (`board` / `go_on` / `rejoin` / `call`) | `TripOpened`, `TripMoved`, `TripClosed`, `PurseChanged`, `RideMoved`, `RideNightsNoted` | passage, player, inventory, world economy |
 | Give up a held trip | `travel` | `trip_act` (`give_up`) | `TripClosed`, `PurseChanged` (refund) | passage, world economy |
 | Park, take back (paying storage owed) | `ride` (new) | `ride_id`, `ride_act` (`park` / `take`) | `RideMoved`, `PurseChanged` | inventory, world economy |
@@ -690,8 +771,11 @@ The first version adds what the rules need for these two, and nothing else (Q-33
 | A trip's lapse | `passage` tick (`TICK_OWNERS`) | — | `TripClosed`, `PurseChanged` (a held trip's refund) | passage, world economy |
 | Feed and storage | the world tick's carrying (`carrying.daily`, as now) | — | `PurseChanged`, `RideMarked` (`unfed_days`, `storage_owed`, nights cleared), `ItemRemoved` (an animal let go) | inventory, world economy |
 | A hold-up's choices | `wayside` (its existing act family) | `reason` (`pay` / `stand_aside` / `help`), as wayside choices are now | as wayside acts now; `help` opens a fight (then the `fight` mechanic's) | as now |
+| A hold-up's end | `wayside` (`settle`, its turn consequence in `CONSEQUENCE_OWNERS`; `passed`, called by a `travel` act) | — | as an encounter's end now, plus `TripEventResolved` | as now, plus passage |
 
-`PlannedAction` gains `means`, `line_id`, `stop_id`, `trip_act`, `ride_id`, `ride_act` and `days`. Each new change type
+`PlannedAction` gains `means`, `line_id`, `stop_id`, `trip_act`, `ride_id`, `ride_act` and `days`. `ride_id` means
+one thing for both mechanics: the ride the act is about (the one the hero operates on a journey, or the one parked,
+taken, filled or extended). Each new change type
 goes into `CHANGE_WRITES` with its sections; each new mechanic into `PipelineMechanic` and `MECHANIC_OWNERS`; the
 `passage` tick into `TICK_OWNERS`.
 
@@ -719,7 +803,8 @@ the law upgrade does (`session/upgrades/law.py`).
 | Tank fuel's name and supply | the world model's economy | from the bundle, or the kit |
 | Sellers of rides and tank fuel offers | the world economy's markets | derived as markets are now (section 15) |
 | Lines' holders | the book | opened through the mint (section 15) |
-| A ride the hero has | a carrier row per ride: its ride id, `place`, `fuel_units`, `fuel_minutes_used`, `unfed_days`, `storage_owed` (settlement → copper), `nights`, `hired_until` | today's pack animal and cart rows become `pack_animal` and `cart` rides, `with_party`; rows of quantity above 1 split into one row each |
+| A ride the hero has | a carrier row per ride: its ride id, `place` (`with_party`, `parked` or `waiting`, with a `location_id`), `fuel_units`, `fuel_minutes_used`, `unfed_days`, `storage_owed` (settlement → copper), `nights`, `hired_until` | today's pack animal and cart rows become `pack_animal` and `cart` rides, `with_party`; rows of quantity above 1 split into one row each |
+| The ride counter | `next_ride_number`, beside the carrier rows | one past the rows the upgrade made |
 | Wayside spot ids | everywhere in the document a place id is stored: the hero's `location_id`, people's `location_id`, visited places, presence, the hero's knowledge, encounters, parked rides | each mapped to the same spot on the first route between its places (the build lists every place-id field and the upgrade's test covers each) |
 | The open trip | a new `passage` section of `simulation_state`, named in `sections.py` and `access.py` | empty |
 
@@ -745,7 +830,12 @@ fallback on each store it reads.
 
 A ride row names its ride by id; its figures are read from the campaign's resolved definitions, not copied into the
 row. New change types: `RideMoved`, `RideFuelUsed`, `RideFuelAdded`, `RideNightsNoted`, `RideMarked`,
-`RideHireExtended`, `TripOpened`, `TripMoved`, `TripClosed` (section 12).
+`RideHireExtended`, `TripOpened`, `TripMoved`, `TripEventResolved`, `TripClosed` (section 12).
+
+**The resolved definitions are the campaign's.** A ride's figures, a line's, the storage fees and the era are read
+from what was resolved into the world model, the world's own overrides included, never from the engine's kit at
+play time. A persistence test changes a kit's figure and the world's override after launch, saves and loads, and finds
+the campaign's figures unchanged.
 
 ## 15. Money
 
@@ -765,7 +855,7 @@ row. New change types: `RideMoved`, `RideFuelUsed`, `RideFuelAdded`, `RideNights
 - **The animal seller's working figure** (`markets.py`, its `working` stock value) sums the seller's own ride offers
   instead of `CARRIERS`.
 - **Fares** go to the line's holder. **Meals** included in a fare are paid by the line's holder to its home's food
-  holder. **Refunds** come from the line's holder and are capped at what it holds.
+  holder. **Refunds** come from the line's holder, which always holds them (section 10).
 - **Feed and storage** go where the night is spent (section 9).
 - **Hauling:** faster carriage shortens goods' time on the road; where the economy's spoiling reaches carried goods,
   speed sells. A caravan or a van is the trader's ride. The balance simulation's player learns to ride and take lines.
@@ -807,12 +897,12 @@ travel turns where lines are taken, less road time where rides are, no slower tu
 | `world/travel_graph.py` | change the builder: route id, ways, minutes, `one_way`, flags and `closed_in` passed through, parallel routes kept |
 | the spot grammar (`world/map_wayside.py` today; `foundation/core/wayside_spots` after the weather merge) | route-qualified spot ids; `wayside_place` by route id; a spot's region from its route's `region_id` (the weather lane's "nearer end's region" then reads the route) |
 | the weather lane's `road_open` | the one open-check, with ways and `requires` |
-| `session/turn/travel.py` | the order of reductions, arrivals, encounters, needs and customs; spans for every minute; the edge formula; the assignment; `_leg` and `_first_road` from a route-qualified spot; the clock as turn start plus minutes gone |
+| `session/turn/travel.py` | the order of reductions, arrivals, encounters, needs and customs; spans for every minute; the edge formula; the elapsed-time search with its labels; the assignment, the named ride, rides waiting at doors; going on after running dry; `_leg` and `_first_road` from a route-qualified spot; the clock as turn start plus minutes gone |
 | `rules/survival.py` | an activity and shelter per body in `elapse`, `members_lived` and `provisions` |
 | `rules/economy/carrying.py` | rides' rows, places and `rides_with_party`; pace from the assignment instead of `slows_k`; the night ledger in `daily`; feed, storage and unfed days |
 | `rules/economy/markets.py`, `trade.py` | resolved ride definitions instead of `CARRIERS`; one row per ride bought; sellers by kind; tank fuel offers by supply |
 | `rules/player/player_progression_state.py` | `genre_kind` derived from the one genre table, its results unchanged |
-| `rules/wayside.py` | the `holdup` shape; guards outside `kept`; a passenger met at a destination stop |
+| `rules/wayside.py` | the `holdup` shape; guards outside `kept`; a hold-up's end emitting `TripEventResolved` from `settle` and `passed`; a passenger met at a destination stop |
 | `session/turn/resolution.py`, `body.py`, `run.py` | keep `stepped`: a journey or ride reports every span it stepped |
 | `session/turn/planning.py` | the new `PlannedAction` fields; the `ride` mechanic |
 | `rpg_map_routes.py` | send the chosen means in the structured action; no map-only travel |
@@ -825,8 +915,9 @@ Phase 1 lands in four steps, each with its own gate; phase 2 after them.
 
 **1a. The graph and the search.**
 - Published bundles' walking journeys keep their ways, or each changed way is named; the synthetic graph shows the
-  quickest way beats the fewest roads; parallel routes are both offered; flags reach the edges; route-qualified spots
-  (old ids mapped by the upgrade); `road_open` the one check.
+  quickest way beats the fewest roads; a way with a little less marching that forces one more camp loses to one that
+  arrives sooner; equal arrivals break ties in the stated order; parallel routes are both offered; flags reach the
+  edges; route-qualified spots (old ids mapped by the upgrade); `road_open` the one check.
 
 **1b. Rides as rows, their definitions and places.**
 - One row per ride (old rows split); legacy rides keep today's figures in copper; kit rides priced from the world's
@@ -835,31 +926,43 @@ Phase 1 lands in four steps, each with its own gate; phase 2 after them.
   running campaign.
 
 **1c. The party's means.**
-- Every member has an assignment; the intersection of ways; the comparison with walking; a ride left only by choice;
-  goods must fit; rides wait at buildings' and sites' doors; per-member activity and shelter (walking and riding a mount
-  at `road`, driving and passengers at `awake`); the means in one structured action, typed and map alike; the intent
-  gate.
+- Every member has an assignment; the named ride is the one the hero operates, typed and map alike; the intersection
+  of ways; the comparison with walking; a ride left only by choice (a vehicle no one is free to drive is asked first);
+  goods must fit; rides wait at buildings' and sites' doors, are not counted while the party is inside, and rejoin
+  without asking for money; per-member activity and shelter (walking, riding a mount and riding behind its rider at
+  `road`, driving and passengers in a wagon, vehicle or line at `awake`); the means in one structured action, typed
+  and map alike; the intent gate.
 
 **1d. Fuel, feed and storage.**
 - Fuel the same for the same operated minutes, the partial unit surviving save and load; tank fuel into a tank never
   also in the pack; supply `none` means no offer, and household fuel unchanged (the coin bands pass); the night ledger
   charges each night once and to the right place; unpaid feed lets an animal go after two days; unpaid storage never
-  lets a ride go; hire extension asked first.
+  lets a ride go; a sale pays a storage debt first or is refused; ride numbers never repeat across buying, selling and
+  buying again; hire extension asked first; running dry goes on in the same turn by the new assignment, within
+  `MOST_ROADS`, walking when no ride is left; an empty tank is `fuel_units` 0 with `fuel_minutes_used` 0 after a save
+  and load.
 
 **Phase 2 (hired passage).**
 - Daily and weekly services, both directions, across midnight and several days; computed calls unaffected by the time
   pace; capacity, berths, cargo and ride-space limits; fares reckoned once and rounded once; boarding at or before the
-  departure minute; customs along the line; a missed morning departure loses the trip; an interrupted trip lapses after
-  30 minutes; a held trip refunds its unused share, capped by the line's holder; a lost or abandoned trip does not;
-  trips resume from their stored position; events never repeat; guards leave when the hold-up ends; hold-ups only on walkable legs; an empty deck means
-  no hold-up; the passenger met at the destination; sleeping aboard while moving; the trip survives save and load.
+  departure minute; customs along the line; a missed morning departure loses the trip and its ticket; an interrupted
+  trip lapses 30 minutes after `resolved_at`, a long fight not counted; `TripEventResolved` only from the wayside's end
+  of a hold-up; a held trip refunds the unused share of `paid − meals_paid` by `fare_minutes_travelled`, after a save
+  and load, never capped; a lost or abandoned trip does not; a leg crossing two regions is slowed edge by edge, and its
+  delay is the edges' sum; a seasonal closure anywhere on the next leg holds the trip at the stop before it, never
+  between stops; trips resume from their stored position; events never repeat; the kind roll's three outcomes at
+  their proportions, scaled when the chances sum past one; guards leave when the hold-up ends; hold-ups only on
+  eligible edges; an empty deck means no hold-up; the passenger met at the destination; sleeping aboard while moving;
+  the trip survives save and load.
 
 **Throughout.**
 - **Rules:** the RPG Python suites; the playthrough suite with the scenarios below; the published-world golden, every
   diff explained.
 - **World validation:** every ride and line inside its role's bands; every `water`, `rail` and `air` route used by a
   line; each line's legs continuous, in its direction (`one_way`), and each edge allowing one of its ways; every day
-  line laid out to stop for the night; each era's kit passes the same checks.
+  line laid out to stop for the night; `berths` no more than `capacity`; no two services giving the same instance; a
+  line's meals for its longest journey costing no more than that journey's fare for one; each era's kit passes the
+  same checks; the resolved definitions survive a kit change (section 14).
 - **Intent gate:** a travel-modes set across eras (walk, ride, drive, a named line, a line by role, a cab, "not the
   coach", "I don't want to ride"), Haiku low. Target: means read right wherever named; no passage bought unasked.
 - **Narration:** a ride's claims pass the claims check; rides are named in the world's words, not another era's (no
@@ -892,7 +995,10 @@ Graph, search and rides:
     the party rides on.
 12. Fuel: the same operated minutes, split one, two and three ways, use the same units; the partial minutes survive a
     save and load.
-13. Running dry: asked first; the bike is parked at its wayside spot; coming back to it later, it is there.
+13. Running dry: asked first; going on, the bike is parked at its wayside spot mid-road, and in the same turn the
+    assignment is made again in section 6's order without the bike (the hero on the horse, a companion in its seat,
+    the rest on foot), and the party goes on at walking pace; with no ride left, the party walks on; coming back to the
+    bike later, it is there.
 14. Tank fuel into the tank: not in the pack; a `none` settlement has no tank fuel; household fuel prices unchanged.
 15. A journey with nights on the road and one in town: feed to the road's sink and the town's food holder, storage only
     in town, each night once.
@@ -922,6 +1028,14 @@ Hired passage:
 30. World validation refuses a water route with no line, a line whose legs break or run against a one-way route, and a
     figure outside its band.
 31. Map travel sends the chosen means; it resolves exactly as the typed choice does.
+32. A hero with a horse, a motorbike and a car: "Take the horse to Millbrook" and the "Ride your horse" card both
+    send the horse's `ride_id`; the car, with no one free to drive it, is asked about first.
+33. A way with slightly less marching but one more camp loses to the way that arrives sooner; the card's time is the
+    arrival.
+34. A coach leg over a muddy region and a dry one: only the muddy edge is slower, and the delay is the sum.
+35. A held coach given up after a save and load: the refund is the unused share of what the line kept, by the minutes
+    travelled.
+36. A hold-up the hero helps to fight for several turns: the 30 minutes to rejoin start when the fight ends.
 
 ## 21. Out of scope
 
@@ -939,6 +1053,10 @@ Hired passage:
 - A travel turn's seconds (section 16): their own item.
 
 ## 22. Phases
+
+**Before 1a:** the weather lane merged to main (1a builds on its `road_open`, ground and going, and replaces its
+road-minutes calculation in `_leg`), and the owner's answers to the questions 1a settles: Q-329 (unsaid is a road)
+and Q-332 (the soonest arrival). The rest are needed by the step that builds them.
 
 1. **Routes and own rides**, in four steps with the gates of section 19: **1a** the graph, the edge formula, `road_open`
    and the search, landed with walking alone; **1b** rides as rows, eras and kits resolved into the campaign, legacy
@@ -974,6 +1092,26 @@ golden; trips held and resumed from their stored position; a missed morning depa
 actual times; fuel scarcity as supply; storage apart from feed; the Forge's `way` and `required_access`; event keys
 apart; guards bounded; the builder's flags and parallel routes; map travel's means; cab range in hops; ordered legs;
 the resolved kit kept; a hire is a campaign day; quest stops chosen before boarding; the phase gates.
+
+**Owner's forwarded review, round 3 (2026-12-11): architecture approved; taken in the seventh draft.** The sixth
+draft judged a credible implementation specification; scope frozen ("resist adding further systems"), no further
+agent rounds. Corrections taken, none adding a system:
+
+- The hero's ride by name: `ride_id` on the travel action, the same for typed and map travel; a vehicle no one is left
+  to drive asked first (sections 6, 11, 12).
+- Line times edge by edge through section 5's one formula, delays summed; seasonal closures met only at a stop, the
+  next leg checked whole before leaving it (section 10).
+- The search minimises the projected arrival, camps included, with labels of minute and awake minutes; what it leaves
+  out said (section 5).
+- `fare_minutes_travelled` and `meals_paid` kept on the trip; the refund from them, never capped (section 10).
+- A hold-up's end owned by the wayside, `TripEventResolved` with `resolved_at` at the fight's end (sections 10, 12).
+- Running dry goes on in the same turn by a new assignment and span, within `MOST_ROADS` (section 8).
+- A passenger behind a mount's rider at `road` (section 7); seats the same field for every role (section 3).
+- Smaller: the track rule's intent (section 3); one roll for one event, chances scaled when they sum past one, the
+  place on a separate roll (section 10); a closed trip's ticket gone (section 10); `berths` within `capacity`,
+  unique instances, meals within the fare (sections 3, 10, 19); a ride counter that only rises (section 9); a sale
+  paying storage first (section 9); the empty tank's count (section 8); the resolved definitions pinned by a
+  persistence test (section 14); rides waiting at a door as their own place, rejoining without paying (sections 5, 9).
 
 ## 24. Agent code review
 
@@ -1066,10 +1204,11 @@ the qualifications now in the plan.
 - **Q-329. Worlds that say nothing about routes.** Every route is a road, and no lines? *Recommend: yes.*
 - **Q-330. A night aboard.** A berth is a night in a room (fatigue eased 60); without one, a camp (40)?
   *Recommend: yes.*
-- **Q-331. The means chosen unasked.** The hero rides or drives the fastest ride they have, unless told to walk; passage
+- **Q-331. The means chosen unasked.** The hero rides or drives the fastest ride they have, unless told to walk or
+  which ride to take; passage
   is never bought unasked, only offered beside it? *Recommend: yes.*
-- **Q-332. The quickest way, not the fewest roads.** A deterministic shortest-time search, weather included, for every
-  member's means? *Recommend: yes.* A changed way on a published bundle is named in the commit, not avoided.
+- **Q-332. The quickest way, not the fewest roads.** A deterministic search for the soonest arrival, camps and weather
+  included, for every member's means? *Recommend: yes.* A changed way on a published bundle is named in the commit, not avoided.
 - **Q-333. World types as eras.** Five eras with engine kits; a world's era from its explicit era, then its period, then
   its genre (one classifier with `genre_kind`), then `pre_industrial`; a world may rename, add or remove rides inside
   the bands? *Recommend: yes.* Shared with the guilds plan's genre kit (Q-314) if both are built: one era list.
@@ -1078,9 +1217,10 @@ the qualifications now in the plan.
   *Recommend: yes.*
 - **Q-335. Bounded figures.** A world sets a ride's and a line's figures only inside its role's bands, money in the
   world's meals? *Recommend: yes.*
-- **Q-336. How tiring each means is.** Walking and riding a mount use the body's `road` rates; driving, sitting in a ride
-  or a line use `awake` rates; sleeping aboard is `asleep` while the line moves; inside a closed ride or line the weather's
+- **Q-336. How tiring each means is.** Walking and riding a mount (as its rider or behind them) use the body's `road`
+  rates; driving, sitting in a wagon, a vehicle or a line use `awake` rates; sleeping aboard is `asleep` while the line moves; inside a closed ride or line the weather's
   wet and cold do not reach the body? *Recommend: yes.*
 - **Q-337. Line events in the first version.** A new `holdup` wayside shape (pay, stand aside on a seeded roll at the
-  guards' share, or help the guards as allies), the guards made only when it happens and gone when it ends, only on walkable legs, no
-  hold-up when the region has no band; and a fellow passenger met at the destination; nothing else? *Recommend: yes.*
+  guards' share, or help the guards as allies), the guards made only when it happens and gone when it ends, only on
+  walkable legs, no hold-up when the region has no band; and a fellow passenger met at the destination; at most one of
+  the two, on one roll; nothing else? *Recommend: yes.*
