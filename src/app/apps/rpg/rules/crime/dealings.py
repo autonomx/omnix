@@ -93,7 +93,8 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         return out
     if law_id:
         out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"])]
-        if bribe.guard_to_bribe(simulation, law_id, guards) and bribe.offence_to_drop(simulation, law_id):
+        dropped = bribe.offence_to_drop(simulation, law_id)
+        if bribe.guard_to_bribe(simulation, law_id, guards) and dropped and purse(simulation) >= bribe.price(dropped):
             out.append((PREFIX + "bribe", ARREST_CHOICES["bribe"]))
         return out
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
@@ -114,11 +115,10 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 
 def reclaimable(simulation: Mapping[str, Any], law_id: str) -> bool:
-    """Whether the hero may take back their things from ``law_id``'s evidence chest (section 10): the chest is that
-    law's (an escape left them there), and it has nothing open against the hero now."""
-    section = L.state(simulation)
-    return (bool(section.get(LB.HELD)) and _s(section.get(LB.HELD_BY)) == law_id
-            and not L.open_offences(simulation, law_id))
+    """Whether the hero may take back their things from ``law_id``'s evidence chest (section 10): it holds some (an
+    escape left them there), and that law has nothing open against the hero now."""
+    held = [_d(row) for row in L.state(simulation).get(LB.HELD) or ()]
+    return any(_s(row.get(LB.HELD_BY)) == law_id for row in held) and not L.open_offences(simulation, law_id)
 
 
 def _wanted_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
@@ -174,7 +174,7 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
     if choice == "confess":
         return _confess(simulation, turn_key=turn_key)
     if choice == "reclaim":
-        return Dealt([HeldReturned()], ["The watch brings out the evidence chest and gives you back your things."],
+        return Dealt([HeldReturned(law_id=L.law_at(simulation))], ["The watch brings out the evidence chest and gives you back your things."],
                      MINUTES)
     if choice.partition(":")[0] in {"board", "take_in", "deliver", "claim"}:
         return _wanted_deal(simulation, choice)
@@ -196,7 +196,7 @@ def _pay(simulation: Mapping[str, Any]) -> Dealt:
     back = ["The watch takes back what you stole, for its owners."] if restitution else []
     cleared = R.applied(after, changes)  # nothing more against the hero: the evidence chest comes back too
     if reclaimable(cleared, law_id):
-        changes = [*changes, HeldReturned()]
+        changes = [*changes, HeldReturned(law_id=law_id)]
         lines = [*lines, "The watch gives you back your things from the evidence chest."]
     return Dealt([*restitution, *changes], [*back, *(line.replace(", and the watch lets you go.", ".")
                                                      for line in lines)], MINUTES)

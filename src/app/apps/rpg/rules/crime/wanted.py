@@ -112,7 +112,8 @@ def takeable(simulation: Mapping[str, Any]) -> list[str]:
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.combat.yielded import yielded
 
-    if escort(simulation):
+    following = _s(escort(simulation).get("npc_id"))
+    if following and not dead(simulation, following):  # one at a time; one who died on the way follows no one
         return []
     present = set(routines.present_now(simulation)[1])
     return [npc for npc in yielded(simulation) if terms(simulation, npc) and npc in wanted(simulation) and npc in present]

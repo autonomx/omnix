@@ -167,7 +167,9 @@ def price(simulation: Mapping[str, Any], law_id: str) -> int:
 
 
 def bribable(simulation: Mapping[str, Any], law_id: str) -> bool:
-    return greediest(simulation) >= GREEDY and bool(L.bounty_record(simulation, law_id))
+    from app.apps.rpg.rules.crime.bounties import open_record
+
+    return greediest(simulation) >= GREEDY and bool(open_record(simulation, law_id))
 
 
 def bribe(simulation: Mapping[str, Any], law_id: str) -> Bribed:

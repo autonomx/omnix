@@ -134,7 +134,7 @@ def released(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str
     changes: list[StateChange] = []
     if settled:
         changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="served"))  # type: ignore[arg-type]
-    changes += [Released(law_id=law_id, served=True), HeldReturned()]
+    changes += [Released(law_id=law_id, served=True), HeldReturned(law_id=law_id)]  # this law's things only
     return changes, ["Your time is served. The turnkey gives you back your things and lets you out."]
 
 
