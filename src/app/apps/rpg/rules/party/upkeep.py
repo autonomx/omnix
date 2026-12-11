@@ -35,6 +35,7 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
     """Wages for each day from the one after ``before`` to the one ``after`` is in (campaign minutes)."""
     from app.apps.rpg.rules import routines, survival
     from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.market_trade import household_of_person
     from app.apps.rpg.rules.party.join import home
 
     changes: list[StateChange] = []
@@ -53,9 +54,11 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
             if money >= pay:
                 money -= pay
                 missed[npc_id] = 0
-                changes += [PurseChanged(delta_copper=-pay, reason=f"{WAGE_REASON}{npc_id}"),
+                # the wage goes to the hireling's own account or household (world-economy.md, 4)
+                payee = household_of_person(simulation, npc_id, "sink:wages")
+                changes += [PurseChanged(delta_copper=-pay, reason=f"{WAGE_REASON}{npc_id}", counterparty=payee),
                             CompanionPaid(npc_id=npc_id, copper=pay, day=day)]
-                lines.append(f"You pay {name} their wage of {coins(pay)}.")
+                lines.append(f"You pay {name} their wage of {coins(pay, simulation)}.")
                 continue
             missed[npc_id] += 1
             changes += [CompanionWageMissed(npc_id=npc_id, day=day),
@@ -65,7 +68,7 @@ def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> t
                 lines.append(f"{name} leaves your party: their wage has gone unpaid.")
                 gone.add(npc_id)
             else:
-                lines.append(f"{name} warns you: their wage of {coins(pay)} is unpaid, and they won't go another "
+                lines.append(f"{name} warns you: their wage of {coins(pay, simulation)} is unpaid, and they won't go another "
                              "day without it.")
         for row in active_members(simulation):  # going without, with the hero (party.md, 4)
             npc_id = _s(row.get("npc_id"))

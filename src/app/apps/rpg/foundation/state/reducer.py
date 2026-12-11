@@ -15,6 +15,8 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
+from . import coin_book as _book
+from .sections import Purse, copper_in
 
 from .bond import HISTORY_KEPT, tier
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, STAGE_WORDS, affection_held, romance_default, romance_held
@@ -79,6 +81,18 @@ from .changes import (
     ThreatAnswered,
     ConversationEnded,
     PopulationFolded,
+    MarketGoodsMoved,
+    EconomyAdvanced,
+    HolderOpened,
+    CaravanSpared,
+    LicenceBought,
+    WorkDone,
+    ContractTaken,
+    ContractSettled,
+    EconomicEventStarted,
+    HoldingChanged,
+    LawRecorded,
+    LoanChanged,
     WaysideCardAdded,
     EncounterOpened,
     EcologyAdvanced,
@@ -283,12 +297,11 @@ class _Writer:
 
 
 def _copper(purse: Any) -> int:
-    purse = purse if isinstance(purse, dict) else {}
-    return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
+    return copper_in(purse)
 
 
 def _purse(copper: int) -> dict[str, int]:
-    return {"gold": copper // 100, "silver": copper // 10 % 10, "copper": copper % 10}
+    return Purse.of_copper(copper).model_dump()
 
 
 def _items(writer: _Writer) -> list[dict[str, Any]]:
@@ -488,6 +501,143 @@ def _move_hero(writer: _Writer, change: LocationChanged) -> None:
             "region_id": str(place.get("region_id") or context.get("region_id") or "")})
 
 
+_ECONOMY = ("simulation_state", "world_economy")
+
+
+def _book_moved(writer: _Writer, step) -> None:
+    """The world economy's section after ``step`` (``coin_book``); nothing in a campaign that keeps none."""
+    book = writer.get(_ECONOMY)
+    if not isinstance(book, dict):
+        return
+    try:
+        writer.set(_ECONOMY, step(book))
+    except _book.BookRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+def _goods_moved(book: dict[str, Any], change: MarketGoodsMoved) -> dict[str, Any]:
+    for row in change.transfers:
+        book = _book.transfer(book, str(row.get("from") or ""), str(row.get("to") or ""), int(row.get("amount") or 0))
+    for row in change.moves:
+        book = _book.move_goods(book, str(row.get("holder") or ""), str(row.get("market") or ""),
+                                str(row.get("definition") or ""), int(row.get("delta") or 0))
+    for holder, keeps in change.keeps.items():
+        row = _book.record(book, holder)
+        if _book.part_of(book, holder) != _book.HOLDERS:
+            raise ChangeRejected(f"no holder {holder}")
+        book = _book.with_record(book, _book.HOLDERS, holder, {**row, _book.KEEPS: dict(sorted(keeps.items()))})
+    return book
+
+
+def _holder_opened(book: dict[str, Any], change: HolderOpened) -> dict[str, Any]:
+    if _book.part_of(book, change.holder_id):
+        raise ChangeRejected(f"{change.holder_id} already has an account")
+    book = _book.with_record(book, _book.HOLDERS, change.holder_id, {**change.holder, _book.CASH: 0})
+    return _book.transfer(book, change.funded_by, change.holder_id, change.amount) if change.amount else book
+
+
+def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, Any]:
+    row = (book.get(_book.CARAVANS) or {}).get(change.caravan_id)
+    if not isinstance(row, dict) or row.get("state") not in {"travelling", "waiting", "returning"}:
+        raise ChangeRejected(f"{change.caravan_id} is not on the road")
+    return _book.with_record(book, _book.CARAVANS, change.caravan_id, {**row, "loss_day": None, "wait_loss": None,
+                                                                         "spared": True})
+
+
+def _event_started(book: dict[str, Any], change: EconomicEventStarted) -> dict[str, Any]:
+    events = dict(book.get(_book.EVENTS) or {})
+    if change.event_id in events:
+        raise ChangeRejected(f"{change.event_id} is already kept")
+    events[change.event_id] = copy_state(change.event)
+    return {**book, _book.EVENTS: dict(sorted(events.items()))}
+
+
+def _licence_bought(book: dict[str, Any], change: LicenceBought) -> dict[str, Any]:
+    held = [str(sid) for sid in book.get(_book.LICENCES) or () if isinstance(sid, str)]
+    if change.settlement_id in held:
+        raise ChangeRejected(f"the hero already holds {change.settlement_id}'s licence")
+    return {**book, _book.LICENCES: sorted([*held, change.settlement_id])}
+
+
+def _work_done(book: dict[str, Any], change: WorkDone) -> dict[str, Any]:
+    record = book.get(_book.WORK) if isinstance(book.get(_book.WORK), dict) else {}
+    hours = dict(record.get("hours") or {}) if record.get("day") == change.day else {}
+    hours[change.employer_id] = int(hours.get(change.employer_id) or 0) + change.hours
+    return {**book, _book.WORK: {"day": change.day, "hours": dict(sorted(hours.items()))}}
+
+
+def _contract_taken(book: dict[str, Any], change: ContractTaken) -> dict[str, Any]:
+    if _book.part_of(book, change.contract_id):
+        raise ChangeRejected(f"{change.contract_id} is already taken")
+    return _book.with_record(book, _book.CONTRACTS, change.contract_id,
+                             {**change.record, _book.CASH: 0, "state": "open"})
+
+
+def _contract_settled(book: dict[str, Any], change: ContractSettled) -> dict[str, Any]:
+    row = (book.get(_book.CONTRACTS) or {}).get(change.contract_id)
+    if not isinstance(row, dict) or row.get("state") != "open":
+        raise ChangeRejected(f"{change.contract_id} is not an open contract")
+    if change.outcome == "forfeit":  # the deposit to the goods' owner
+        book = _book.transfer(book, change.contract_id, str(row.get("owner") or ""), int(row.get(_book.CASH) or 0))
+        row = (book.get(_book.CONTRACTS) or {}).get(change.contract_id)
+    return _book.with_record(book, _book.CONTRACTS, change.contract_id, {**row, "state": change.outcome})
+
+
+_ENDED = {"repaid", "seized", "ended", "sold"}
+
+
+def _loan_changed(book: dict[str, Any], change: LoanChanged) -> dict[str, Any]:
+    loans = dict(book.get(_book.LOANS) or {})
+    if str((loans.get(change.loan_id) or {}).get("state") or "") in _ENDED:
+        raise ChangeRejected(f"{change.loan_id} has ended")
+    loans[change.loan_id] = copy_state(change.record)
+    return {**book, _book.LOANS: dict(sorted(loans.items()))}
+
+
+def _holding_changed(book: dict[str, Any], change: HoldingChanged) -> dict[str, Any]:
+    holdings = dict(book.get(_book.HOLDINGS) or {})
+    if str((holdings.get(change.holding_id) or {}).get("state") or "") in _ENDED:
+        raise ChangeRejected(f"{change.holding_id} has ended")
+    holdings[change.holding_id] = copy_state(change.record)
+    out = {**book, _book.HOLDINGS: dict(sorted(holdings.items()))}
+    if change.profile is not None:  # a business's holder (its deals and margin)
+        business = str(change.record.get("business") or "")
+        row = (book.get(_book.HOLDERS) or {}).get(business)
+        if not isinstance(row, dict):
+            raise ChangeRejected(f"{business or 'the holding'} keeps no business")
+        out = _book.with_record(out, _book.HOLDERS, business, {**row, "profile": copy_state(change.profile)})
+    return out
+
+
+def _law_recorded(book: dict[str, Any], change: LawRecorded) -> dict[str, Any]:
+    law = dict(book.get(_book.LAW) or {})
+    law[change.scope] = copy_state(change.record)
+    return {**book, _book.LAW: dict(sorted(law.items()))}
+
+
+def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
+    book = writer.get(_ECONOMY)
+    if not isinstance(book, dict):
+        raise ChangeRejected("this campaign keeps no world economy")
+    last = book.get(_book.LAST_DAY)
+    if not isinstance(last, int) or change.from_day != last + 1:
+        raise ChangeRejected(f"the economy stands at day {last}: day {change.from_day} is not the next")
+    out = dict(book)
+    for part, rows in ((_book.HOLDERS, change.holders), (_book.HOUSEHOLDS, change.households),
+                       (_book.TREASURIES, change.treasuries), (_book.CONTRACTS, change.contracts)):
+        if rows:
+            out[part] = {**(book.get(part) if isinstance(book.get(part), dict) else {}), **copy_state(rows)}
+    if change.caravans is not None:
+        out[_book.CARAVANS] = copy_state(change.caravans)
+    if change.events is not None:
+        out[_book.EVENTS] = copy_state(change.events)
+    out[_book.COUNTERS] = copy_state(change.counters)
+    out[_book.LEDGER] = copy_state(change.ledger)
+    out[_book.NOTABLE] = copy_state(change.notable)
+    out[_book.LAST_DAY] = change.to_day
+    writer.set(_ECONOMY, out)
+
+
 def _world_places(writer: _Writer) -> dict[str, Any]:
     places = writer.get(("simulation_state", "world_model", "locations"))
     return places if isinstance(places, dict) else {}
@@ -505,6 +655,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
             raise ChangeRejected(f"the purse cannot pay {-change.delta_copper} copper")
         for path in (_PLAYER + ("currency",), _STORE + ("currency",), ("state", "player", "currency")):
             writer.set(path, _purse(total))
+        if change.counterparty and change.counterparty != _book.DIFF:
+            _book_moved(writer, lambda book: _book.transfer(book, change.counterparty, _book.HERO, change.delta_copper))
     elif isinstance(change, ItemAdded):
         items = _items(writer)
         _put(items, {**change.fields, "item_id": change.item_id, "name": change.name, "qty": change.quantity,
@@ -729,6 +881,30 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
     elif isinstance(change, StockTaken):
         writer.set(("simulation_state", "trade", "stock", change.offer_id), {"remaining": change.remaining,
                                                                             "day": change.day})
+    elif isinstance(change, MarketGoodsMoved):
+        _book_moved(writer, lambda book: _goods_moved(book, change))
+    elif isinstance(change, EconomyAdvanced):
+        _economy_advanced(writer, change)
+    elif isinstance(change, HolderOpened):
+        _book_moved(writer, lambda book: _holder_opened(book, change))
+    elif isinstance(change, CaravanSpared):
+        _book_moved(writer, lambda book: _caravan_spared(book, change))
+    elif isinstance(change, LicenceBought):
+        _book_moved(writer, lambda book: _licence_bought(book, change))
+    elif isinstance(change, WorkDone):
+        _book_moved(writer, lambda book: _work_done(book, change))
+    elif isinstance(change, ContractTaken):
+        _book_moved(writer, lambda book: _contract_taken(book, change))
+    elif isinstance(change, ContractSettled):
+        _book_moved(writer, lambda book: _contract_settled(book, change))
+    elif isinstance(change, EconomicEventStarted):
+        _book_moved(writer, lambda book: _event_started(book, change))
+    elif isinstance(change, LoanChanged):
+        _book_moved(writer, lambda book: _loan_changed(book, change))
+    elif isinstance(change, HoldingChanged):
+        _book_moved(writer, lambda book: _holding_changed(book, change))
+    elif isinstance(change, LawRecorded):
+        _book_moved(writer, lambda book: _law_recorded(book, change))
     elif isinstance(change, TradeRemembered):
         ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
         ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,
@@ -1562,7 +1738,7 @@ def _body(writer: _Writer, change: Any) -> None:
     elif isinstance(change, Foraged):
         searched = {place: dict(row) for place, row in dict(survival.get("foraged") or {}).items()
                     if isinstance(row, dict) and row.get("day") == change.day}  # older days' searches go
-        row = searched.get(change.location_id, {"day": change.day, "food": 0, "water": 0})
+        row = searched.get(change.location_id, {"day": change.day, "food": 0, "water": 0})  # materials: section 13
         row[change.kind] = int(row.get(change.kind) or 0) + 1
         searched[change.location_id] = row
         survival["foraged"] = searched

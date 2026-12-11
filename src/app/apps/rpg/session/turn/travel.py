@@ -285,7 +285,7 @@ def _asked_first(document: Mapping[str, Any], went: TravelResolution, goal: str,
                                if count)
             from app.apps.rpg.rules.economy.trade import coins
 
-            buy = card(f"Buy what the road needs: {bought}, {coins(stock['copper'])}",
+            buy = card(f"Buy what the road needs: {bought}, {coins(stock['copper'], simulation)}",
                        f"buy what the road to {goal} needs", "buy")
             cards.insert(0, buy.model_copy(update={"action": {**buy.action, "for_journey": went.target}}))
     return TravelResolution([counted], [told], refused=True, choices=tuple(cards), target=went.target,
@@ -476,6 +476,9 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         start_end = spot.ends[1] if target == spot.ends[0] else spot.ends[0]
         start = spot.along if start_end == spot.ends[0] else 1 - spot.along
     road = paced_minutes(simulation, _road_minutes(world, start_end, target))  # at the time pace (settings.md)
+    from app.apps.rpg.rules.economy.carrying import slowed
+
+    road = slowed(simulation, road)  # a pack animal or a cart slows the way (world-economy.md, 20)
     now = clock_minute(document) + gone  # who is there when the hero arrives, the day gone on by the road's time
     filled = _fill_here(document, current)
     # a spot's share of the road is its share of the road's march (``along`` is measured so, where the hero stops)
@@ -505,10 +508,16 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         *quests,
     ]
     changes += _fill_here(reduce(dict(document), changes)[0], target)
+    from app.apps.rpg.rules.economy.laws import hero_customs
+
+    customs, customs_lines = hero_customs(simulation, start_end, target,  # a region's border (world-economy.md, 12)
+                                          turn_key=f"{turn_key}:{segment}")
+    changes += customs
     here = routines.described(simulation, present, now + minutes, since=now, hero_at=target)
     # The place's own description reaches the narrator with the scene (runtime_state.current_scene).
     lines = [f"You travel to {name}; the road takes {_took(minutes)}."]
     lines += _road_lines(walked)
+    lines += customs_lines
     if here:
         lines.append(f"Here: {', '.join(here)}.")
     from app.apps.rpg.rules.population import crowd_line

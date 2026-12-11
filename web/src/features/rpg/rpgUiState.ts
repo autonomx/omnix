@@ -255,13 +255,18 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const xpCurrent = firstNumber(player.xp, player.experience, stats?.xp, resources?.xp);
   const xpLabel = xpMetric ? metricLabel(xpMetric.current, xpMetric.max) : xpCurrent !== undefined ? formatNumber(xpCurrent) : NOT_TRACKED;
   const xpPercent = xpMetric ? metricPercent(xpMetric.current, xpMetric.max) : 0;
-  const gold = formatCurrency(player.currency, player.gold, player.money, resources?.gold, resources?.currency);
+  // The server says the purse in the world's money (world-economy.md, 3): "1 gold, 5 silver", "150 credits".
+  const gold = firstString(recordValue(session?.purse)?.said) ?? formatCurrency(player.currency, player.gold, player.money, resources?.gold, resources?.currency);
   const pointsWaiting = firstNumber(player.unspent_points) ?? 0;
   const gearSheet = buildGearSheet(session);
+  const carried = recordValue(recordValue(session?.purse)?.load);
+  const bulk = firstNumber(carried?.bulk);
+  const capacity = firstNumber(carried?.capacity);
+  const load = bulk !== undefined && capacity !== undefined ? `${bulk} / ${capacity}` : undefined;
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
     origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
-    ...(gearSheet ? { gearSheet } : {}),
+    ...(gearSheet ? { gearSheet } : {}), ...(load ? { load } : {}),
   };
 }
 

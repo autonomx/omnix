@@ -124,6 +124,11 @@ def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
     return int(relation.get("trust") or relation.get("score") or 0)
 
 
+def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
+    """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
+    return _trust(simulation, npc_id)
+
+
 def _standing_points(simulation: Mapping[str, Any], npc_id: str) -> int:
     from app.apps.rpg.rules.consequences import standing_band, standing_with
 
@@ -295,12 +300,20 @@ def check_difficulty(simulation: Mapping[str, Any], npc_id: str, subject: Subjec
     return _step(base, steps)
 
 
-def coin_amount(simulation: Mapping[str, Any], subject: Subject, profile: Profile) -> int:
-    """The coin they ask, in copper: the world's meal, times the weight, times greed / 3, rounded up, at least 1."""
+def coin_amount(simulation: Mapping[str, Any], subject: Subject, profile: Profile, npc_id: str = "") -> int:
+    """The coin they ask, in copper: the world's meal, times the weight, times greed / 3, rounded up, at least 1;
+    at their wealth class's level where the world keeps an economy (world-economy.md, 16: a rich person's favour
+    costs more, a poor one's less)."""
+    from app.apps.rpg.rules.economy import figures as economy_figures, market_trade
     from app.apps.rpg.rules.economy.pricing import median_meal
 
     meal = median_meal(_d(_sections.world_model_of(simulation)))
-    return max(1, math.ceil(meal * subject.weight * profile.trait("greed") / 3))
+    asked = max(1, math.ceil(meal * subject.weight * profile.trait("greed") / 3))
+    if not market_trade.active(simulation):
+        return asked
+    level = economy_figures.SERVICE_LEVEL_K.get(market_trade.class_of_person(simulation, npc_id),
+                                                economy_figures.K)
+    return asked if level == economy_figures.K else max(1, economy_figures.half_up(asked * level, economy_figures.K))
 
 
 def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile: Profile | None = None) -> dict[str, Any]:
@@ -318,9 +331,9 @@ def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile:
     found: dict[str, Any] = {}
     if subject.kind == "way":
         found["coin"] = subject.price_copper if subject.item and subject.price_copper else coin_amount(
-            simulation, subject, profile)
+            simulation, subject, profile, npc_id)
     elif profile.trait("greed") >= 2:
-        found["coin"] = coin_amount(simulation, subject, profile)
+        found["coin"] = coin_amount(simulation, subject, profile, npc_id)
     found["checks"] = {kind: check_difficulty(simulation, npc_id, subject, kind, profile) for kind in TALK_CHECKS}
     sold = subject.kind == "way" and bool(subject.item and subject.price_copper)  # the coin is the item's own price
     if found.get("coin") and not sold and sells(simulation, npc_id):  # buying first (version 2): at least the coin

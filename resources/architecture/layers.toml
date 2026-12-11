@@ -69,6 +69,14 @@ names = ["Rusty Flagon", "Frosted Flagon", "Glimmerdeep", "Frostpine", "Frost Ha
          "loc_patrol", "rusty_flagon", "npc_innkeeper", "npc_merchant", "npc_guard_captain", "glimmerdeep_pass",
          "market_district", "northern_road", "old_quarry"]
 
+# World economy, section 3: a world names its own money; the engine says amounts through rules/economy/currency.py.
+# AL022 counts strings in these contexts that write a coin word (a string that is only the word, an internal encoding
+# key, does not count). The baseline holds today's counts and only shrinks.
+[rpg_coin_words]
+contexts = ["rules", "world", "session", "narration", "edge"]
+words = ["gold", "silver", "copper"]
+allow = ["rules.economy.currency"]
+
 [production]
 entrypoints = ["src/__init__.py", "src/launch.py", "src/main.py", "src/services/stt/nemotron_eou_stt_server.py", "src/services/stt/parakeet_stt_runtime.py", "src/services/stt/parakeet_stt_server.py", "src/services/tts/tts_server.py", "src/sitecustomize.py", "src/usercustomize.py"]
 

@@ -1,11 +1,12 @@
 import type { RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
-import { CHECK_KINDS, CONDITION_SUBJECTS, type NameOf, type PlayField, type PlayRow, type PlayRows, type RefKind } from './rpgPlaySectionFields';
+import { CHECK_KINDS, CONDITION_SUBJECTS, priceTotal, storedPrice, type CoinUnit, type NameOf, type PlayField, type PlayRow, type PlayRows, type RefKind } from './rpgPlaySectionFields';
 
 /** A play section's rows as a form (RQ-4.1): each row a collapsible card of its fields; lists within lists. */
 
 interface FormContext {
   refs: RpgPlaySectionsReferences;
   name: NameOf;
+  coins?: CoinUnit[] | null;  // the world's own money; prices are written in it and stored as internal units
 }
 
 const REF_LABELS: Record<RefKind, string> = {
@@ -102,13 +103,32 @@ function SubjectInput({ kind, value, onChange, context }: { kind: unknown; value
   return <RefSelect field={{ key: 'subject', label: REF_LABELS[refs], kind: 'ref', refs: [refs] }} value={current} onChange={onChange} context={context} />;
 }
 
-function PriceInput({ value, onChange, nullable }: { value: unknown; onChange: (next: PlayRow | null) => void; nullable?: boolean }) {
+function PriceInput({ value, onChange, nullable, coins }: { value: unknown; onChange: (next: PlayRow | null) => void; nullable?: boolean; coins?: CoinUnit[] | null }) {
   if (value === null || value === undefined) {
     return nullable
       ? <button className="rpg-secondary-button" type="button" onClick={() => onChange({ gold: 0, silver: 1, copper: 0 })}>Set a price</button>
       : null;
   }
   const price = value as PlayRow;
+  if (coins && coins.length) {
+    // A world with money of its own (world-economy.md, 3): the author writes the price in its coins, saved as the total.
+    let left = priceTotal(price);
+    const amounts = coins.map((coin) => { const amount = Math.floor(left / coin.worth); left -= amount * coin.worth; return amount; });
+    return (
+      <span className="rpg-play-price">
+        {coins.map((coin, index) => (
+          <label key={coin.id}>
+            <input min={0} type="number" value={amounts[index]} onChange={(event) => {
+              const next = amounts.map((amount, at) => (at === index ? Number(numberOr(event.currentTarget.value, false)) : amount));
+              onChange(storedPrice(next.reduce((sum, amount, at) => sum + amount * coins[at].worth, 0)));
+            }} />
+            <span>{coin.plural}</span>
+          </label>
+        ))}
+        {nullable ? <button className="rpg-secondary-button" type="button" onClick={() => onChange(null)}>No price</button> : null}
+      </span>
+    );
+  }
   return (
     <span className="rpg-play-price">
       {(['gold', 'silver', 'copper'] as const).map((coin) => (
@@ -170,7 +190,7 @@ function FieldInput({ field, value, row, onChange, context }: {
     case 'bool':
       return <input checked={value === true} type="checkbox" onChange={(event) => onChange(event.currentTarget.checked)} />;
     case 'price':
-      return <PriceInput nullable={field.nullable} value={value} onChange={onChange} />;
+      return <PriceInput nullable={field.nullable} value={value} onChange={onChange} coins={context.coins} />;
     case 'lever':
       return <LeverInput value={value} onChange={onChange} context={context} />;
     case 'subject':

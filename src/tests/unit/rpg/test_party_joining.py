@@ -147,7 +147,7 @@ def test_a_willing_greedy_person_asks_a_wage_that_a_harder_check_waives() -> Non
     assert joining.recruits_met(opened, [_check(made.ask_id, band="failure")]) == ([], [])
     # Paid instead: a hireling at the wage.
     paid = pay_ask(opened, made.ask_id)
-    assert paid.changes == [PurseChanged(delta_copper=-30, reason=f"ask:{made.ask_id}")]
+    assert paid.changes == [PurseChanged(delta_copper=-30, reason=f"ask:{made.ask_id}", counterparty="sink:ask")]
     changes, lines = joining.recruits_met(_applied(opened, paid.changes), paid.changes)
     assert [(change.kind, change.wage) for change in changes if isinstance(change, CompanionJoined)] == [("hireling", 30)]
     assert lines == ["Dov Hale joins your party for a wage."]

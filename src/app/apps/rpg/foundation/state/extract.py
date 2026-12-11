@@ -135,7 +135,7 @@ def changes_between(before_document: Mapping[str, Any], after_document: Mapping[
     purse_before = before.inventory.purse.total_copper if before.inventory.purse else 0
     purse_after = after.inventory.purse.total_copper if after.inventory.purse else 0
     if after.inventory.purse is not None and purse_after != purse_before:
-        changes.append(PurseChanged(delta_copper=purse_after - purse_before))
+        changes.append(PurseChanged(delta_copper=purse_after - purse_before, counterparty="diff"))  # display only
     changes.extend(_item_changes(before, after))
     if after.player.hp is not None and before.player.hp is not None and after.player.hp != before.player.hp:
         changes.append(HpChanged(delta=after.player.hp - before.player.hp))
@@ -191,7 +191,11 @@ CHANGE_SECTIONS: dict[str, str] = {
     "companion_equipped": "party", "companion_gear_returned": "party",
     "combat_started": "combat", "combatant_hp_changed": "combat", "combat_ended": "combat",
     "world_ticked": "world", "journal_written": "narrative", "service_reserved": "economy",
-    "stock_taken": "economy", "trade_remembered": "economy", "conditions_changed": "player",
+    "stock_taken": "economy", "trade_remembered": "economy", "market_goods_moved": "economy",
+    "economy_advanced": "economy", "holder_opened": "economy", "caravan_spared": "economy", "licence_bought": "economy", "work_done": "economy", "contract_taken": "economy",
+    "contract_settled": "economy", "economic_event_started": "economy",
+    "loan_changed": "economy", "holding_changed": "economy", "law_recorded": "economy",
+    "conditions_changed": "player",
     "rest_taken": "player", "service_used": "economy", "companion_ordered": "party",
     "dialogue_exchanged": "npcs", "hero_name_heard": "npcs", "knowledge_shared": "npcs", "memory_noted": "npcs", "quest_offered": "quests",
     "combat_advanced": "combat", "companion_hp_changed": "party", "level_reached": "player",

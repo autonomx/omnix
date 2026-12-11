@@ -59,6 +59,9 @@ class Resolution:
     rolls: tuple[dict[str, Any], ...] = ()
 
 
+DEALING_MINUTES = 10  # borrowing, renting, stocking a stall: a short while (world-economy.md)
+
+
 def next_turn(document: Mapping[str, Any]) -> TurnCounted:
     """The turn being played: the one after those the campaign has counted."""
     return TurnCounted(turn_count=_sections.turn_count_of(document) + 1)
@@ -487,6 +490,28 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return Resolution(timed_changes(session, searched.changes, searched.minutes), searched.lines,
                           minutes=searched.minutes, needs="standard_turn", told=bool(searched.changes), paced=True,
                           rolls=searched.rolls)
+    if mechanic in {"work", "craft"}:  # a livelihood (rules/economy/livelihood.py, crafting.py; world-economy.md)
+        from app.apps.rpg.rules.economy import crafting, livelihood
+
+        turn = str(next_turn(session).turn_count)
+        done = (livelihood.work(simulation, slots.quantity, turn_key=turn) if mechanic == "work"
+                else crafting.craft(simulation, planned.target_id, turn_key=turn))
+        if done.refused:
+            return Resolution([next_turn(session)], done.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
+                          needs="standard_turn", rolls=done.rolls)
+    if mechanic in {"lend", "own"}:  # credit, property and business (rules/economy/credit.py, property.py)
+        from app.apps.rpg.rules.economy import credit, property as holdings
+
+        done = (credit.act(simulation, slots.finance, target_id=planned.target_id or "", money=slots.money,
+                           days=slots.quantity) if mechanic == "lend"
+                else holdings.act(simulation, slots.holding, target_id=planned.target_id or "", money=slots.money,
+                                  quantity=slots.quantity, everything=slots.everything))
+        if done.refused:
+            return Resolution([next_turn(session)], done.lines, refused=True, told=False)
+        minutes = max(done.minutes, DEALING_MINUTES)
+        return Resolution(timed_changes(session, done.changes, minutes), done.lines, minutes=minutes,
+                          needs="standard_turn")
     if mechanic == "provision":  # foraging, filling, boiling (rules/survival.py, needs.md)
         from app.apps.rpg.rules import survival
         from app.apps.rpg.session.turn.world_tick import clock_minute

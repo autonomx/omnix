@@ -343,6 +343,16 @@ describe('rpg UI state', () => {
       'Without food: weakening', 'Weakened: strength −2', 'Exhausted: −1 to every check and attack']);
   });
 
+  it('says the purse in the world money and the trade goods carried (world-economy.md, 3 and 20)', () => {
+    const session = { manifest: { session_id: 'trader', title: 'Trader' }, state: { world: {}, scene: {}, player: { name: 'Ana' } },
+      purse: { total: 250, said: '250 credits', load: { bulk: 3, capacity: 10 } } };
+    const state = createRpgWorkspaceState({
+      inventory: { sessions: [session] }, jobs: fixture({ jobs: [], has_more: false }),
+      selectedSessionId: 'trader', selectedSession: session,
+    } as unknown as Parameters<typeof createRpgWorkspaceState>[0]);
+    expect(state.heroSummary).toMatchObject({ gold: '250 credits', load: '3 / 10' });
+  });
+
   it('hydrates a bounded session summary from the selected session detail', () => {
     const state = createRpgWorkspaceState({
       inventory: {

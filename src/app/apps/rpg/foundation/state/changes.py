@@ -17,11 +17,16 @@ class _Change(BaseModel):
 
 
 class PurseChanged(_Change):
-    """Coin gained (positive) or spent (negative), in copper."""
+    """Coin gained (positive) or spent (negative), in the smallest unit, and the other side of it
+    (docs/rpg/design/world-economy.md, section 4): an account of the world's economy (a holder, a market's households,
+    a treasury), whose cash moves the other way; or a named source (``mint:<source>``) or sink (``sink:<name>``), or
+    ``outside``. ``diff`` marks a change read from a document's difference for display, never reduced into the
+    ledger. Every rule that makes one names it."""
 
     type: Literal["purse_changed"] = "purse_changed"
     delta_copper: int
     reason: str = ""
+    counterparty: str = ""
 
 
 class ItemAdded(_Change):
@@ -224,7 +229,7 @@ class Foraged(_Change):
     type: Literal["foraged"] = "foraged"
     location_id: str = Field(min_length=1)
     day: int = Field(ge=0)
-    kind: Literal["food", "water"]
+    kind: Literal["food", "water", "materials"]  # materials: gathered at a site (world-economy.md, 13)
 
 
 class WaterskinChanged(_Change):
@@ -1106,6 +1111,138 @@ class StockTaken(_Change):
     day: int = Field(default=0, ge=0)
 
 
+class MarketGoodsMoved(_Change):
+    """Trade goods moved by the hero's trade (world-economy.md, sections 5 and 9): each ``moves`` row a holder's count
+    of a definition in a market (``holder``, ``market``, ``definition``, ``delta``); each ``transfers`` row coin from
+    one account (or a named source) to another (or a sink, or ``outside``), in order (``from``, ``to``, ``amount``,
+    ``why``); ``keeps`` the provisions stall's remainders in thousandths, by holder and group, as they are left."""
+
+    type: Literal["market_goods_moved"] = "market_goods_moved"
+    moves: list[dict[str, Any]] = Field(default_factory=list)
+    transfers: list[dict[str, Any]] = Field(default_factory=list)
+    keeps: dict[str, dict[str, int]] = Field(default_factory=dict)
+
+
+class EconomyAdvanced(_Change):
+    """The world's economy moved on by the days ``from_day`` to ``to_day`` (world-economy.md, sections 8 and 21): the
+    records that changed, whole (holders, households, treasuries; the caravans part whole when any changed), the
+    counters, the ledger and the notable moves as they are left. Refused unless ``from_day`` is the day after the last one advanced."""
+
+    type: Literal["economy_advanced"] = "economy_advanced"
+    from_day: int = Field(ge=0)
+    to_day: int = Field(ge=0)
+    holders: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    households: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    treasuries: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    caravans: dict[str, dict[str, Any]] | None = None  # the caravans as they are left, whole, when any changed
+    events: dict[str, dict[str, Any]] | None = None  # the economic events as they are left, whole, when any changed
+    contracts: dict[str, dict[str, Any]] = Field(default_factory=dict)  # those a day moved: stakes' dividends (19)
+    counters: dict[str, Any] = Field(default_factory=dict)
+    ledger: dict[str, Any] = Field(default_factory=dict)
+    notable: list[dict[str, Any]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "EconomyAdvanced":
+        if self.to_day < self.from_day:
+            raise ValueError("an economy advances forward")
+        return self
+
+
+class HolderOpened(_Change):
+    """A made or invented seller's account opened (world-economy.md, section 5): its holder record, and its starting
+    cash moved from its market's households (``funded_by``), never made."""
+
+    type: Literal["holder_opened"] = "holder_opened"
+    holder_id: str = Field(min_length=1)
+    holder: dict[str, Any] = Field(default_factory=dict)
+    funded_by: str = ""
+    amount: int = Field(default=0, ge=0)
+
+
+class CaravanSpared(_Change):
+    """A caravan the hero saved on the road (world-economy.md, section 10): the loss scheduled for it no longer falls.
+    Refused for a caravan no longer under way."""
+
+    type: Literal["caravan_spared"] = "caravan_spared"
+    caravan_id: str = Field(min_length=1)
+
+
+class EconomicEventStarted(_Change):
+    """An economic event the game master proposed, checked by code (world-economy.md, sections 11 and 17): kept in
+    the book's ``events`` (``kind``, ``scope``, ``place``, ``start``, ``end``, ``source``), run by the economy's day
+    from its start. Refused when its id is kept already."""
+
+    type: Literal["economic_event_started"] = "economic_event_started"
+    event_id: str = Field(min_length=1)
+    event: dict[str, Any]
+
+
+class LicenceBought(_Change):
+    """The hero bought a market's licence (world-economy.md, section 12): trading its goods there no longer asks for
+    one. The fee is the ``PurseChanged`` beside it, paid to the market's treasury."""
+
+    type: Literal["licence_bought"] = "licence_bought"
+    settlement_id: str = Field(min_length=1)
+
+
+class WorkDone(_Change):
+    """Hours of paid work for an employer (world-economy.md, section 13), counted for the day; the wage is the
+    ``PurseChanged`` beside it, paid from the employer's account."""
+
+    type: Literal["work_done"] = "work_done"
+    employer_id: str = Field(min_length=1)
+    hours: int = Field(ge=1, le=24)
+    day: int = Field(ge=0)
+
+
+class ContractTaken(_Change):
+    """A hauling contract taken (section 13): its account opened to hold the hero's deposit (the ``PurseChanged``
+    after it), its terms kept with it (``record``: owner, buyer, markets, definition, units, deposit, fee, quest)."""
+
+    type: Literal["contract_taken"] = "contract_taken"
+    contract_id: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+
+
+class ContractSettled(_Change):
+    """A hauling contract ended: ``delivered`` (its deposit back to the hero, the ``PurseChanged`` beside it) or
+    ``forfeit`` (its deposit to the goods' owner). Refused for one already ended."""
+
+    type: Literal["contract_settled"] = "contract_settled"
+    contract_id: str = Field(min_length=1)
+    outcome: Literal["delivered", "forfeit"]
+
+
+class LoanChanged(_Change):
+    """A loan opened, repaid in part or whole, its interest added, a notice told, or ended (world-economy.md, section
+    18): its record whole (lender, borrower, what is owed, the interest's remainder, rate, due day, state, the late
+    steps told). The coin that moves with it is the ``PurseChanged`` beside it. Refused for a loan already ended."""
+
+    type: Literal["loan_changed"] = "loan_changed"
+    loan_id: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+
+
+class HoldingChanged(_Change):
+    """A holding the hero rents, owns or holds a stake in (world-economy.md, section 19), its record whole: rented,
+    bought, paid for, stocked, sold, given up or seized. ``profile``: a business's holder profile set with it (what it
+    deals in, its margin). Refused for a holding already ended."""
+
+    type: Literal["holding_changed"] = "holding_changed"
+    holding_id: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+    profile: dict[str, Any] | None = None
+
+
+class LawRecorded(_Change):
+    """The hero's standing with a law (world-economy.md, section 15), by its scope (``faction:<id>``), its record
+    whole: the offences counted and the bounties posted, as they now stand."""
+
+    type: Literal["law_recorded"] = "law_recorded"
+    scope: str = Field(min_length=1)
+    record: dict[str, Any] = Field(default_factory=dict)
+
+
 class TradeRemembered(_Change):
     """A trade in the campaign's ledger, which the trader's later dialogue can recall."""
 
@@ -1682,7 +1819,9 @@ StateChange = Annotated[
     | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded | EcologyAdvanced
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
-    | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered,
+    | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
+    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
+    | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

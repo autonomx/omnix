@@ -37,6 +37,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     FactSet,
+    MarketGoodsMoved,
     QuestOffered,
     QuestStatusChanged,
     QuestStepCompleted,
@@ -46,6 +47,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     standing_band,
     StockTaken,
+    TradeRemembered,
 )
 
 if TYPE_CHECKING:
@@ -220,13 +222,29 @@ def _used_waivers(simulation: Mapping[str, Any], applied: Sequence[StateChange])
     offers = {_s(_d(offer).get("offer_id")): (str(provider), _d(offer))
               for provider, rows in _d(_d(_sections.world_model_of(simulation)).get("offers")).items()
               for offer in _l(rows)}
-    used: list[FactSet] = []
+    taken: list[tuple[str, dict[str, Any]]] = []
     for change in applied:
         if isinstance(change, (ServiceReserved, StockTaken)) and change.offer_id in offers:
             provider, offer = offers[change.offer_id]
-            key = _s(offer.get("offer_key")) or change.offer_id.rsplit(":", 1)[-1]
-            if waived(simulation, provider, key) and not _lasting_waiver(simulation, provider, key)                     and all(fact.fact_id != _waiver_fact(provider, key) for fact in used):
-                used.append(FactSet(fact_id=_waiver_fact(provider, key), value=True, source="waiver"))
+            taken.append((provider, {**offer, "offer_key": _s(offer.get("offer_key"))
+                                     or change.offer_id.rsplit(":", 1)[-1]}))
+    # a market good given free (world-economy.md, section 9): a holder's goods moved to the hero for nothing
+    given = {change.provider_id for change in applied
+             if isinstance(change, TradeRemembered) and change.deal == "bought" and change.copper == 0}
+    for change in applied:
+        for move in change.moves if isinstance(change, MarketGoodsMoved) else []:
+            move = _d(move)
+            holder, definition = _s(move.get("holder")), _s(move.get("definition"))
+            if holder in given and int(move.get("delta") or 0) < 0:
+                taken += [(holder, _d(offer)) for offer in _l(_d(_d(_sections.world_model_of(simulation))
+                                                                 .get("offers")).get(holder))
+                          if _s(_d(offer).get("market_good")) == definition]
+    used: list[FactSet] = []
+    for provider, offer in taken:
+        key = _s(offer.get("offer_key"))
+        if key and waived(simulation, provider, key) and not _lasting_waiver(simulation, provider, key) \
+                and all(fact.fact_id != _waiver_fact(provider, key) for fact in used):
+            used.append(FactSet(fact_id=_waiver_fact(provider, key), value=True, source="waiver"))
     return used
 
 

@@ -3,6 +3,7 @@ what is worn, the sheet's totals and their sources, lines that name an item's ra
 narrator's gear claims checked by subject (Q-14)."""
 from __future__ import annotations
 
+from app.apps.rpg.rules.combat.spoils import spoils as won_spoils
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.narration.narrative_engine.validation import _unsupported_material
@@ -105,7 +106,7 @@ def test_lines_name_rarity_when_uncommon_or_better() -> None:
 
 
 def test_a_loot_line_names_the_drops_rarity() -> None:
-    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.combat import spoils as fight  # spoils reads the definition (enemies.md, 11)
 
     document = _aurelia()
     simulation = document["simulation_state"]
@@ -118,7 +119,7 @@ def test_a_loot_line_names_the_drops_rarity() -> None:
         combat = {"encounter_id": "e", "participants": {"wolf": {"actor_id": "wolf", "side": "enemy", "kind": "beast",
                                                                  "hp": 0, "name": "the wolf", "level": 2,
                                                                  "definition_id": "wolf"}}}
-        _, lines = fight._spoils(simulation, combat)
+        _, lines = won_spoils(simulation, combat)[:2]
     finally:
         fight.campaign_creature_definition = original
     assert any(line.startswith("You take Fang Blade (rare blade; keen: accuracy +1") for line in lines)

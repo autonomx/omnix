@@ -146,7 +146,8 @@ def test_paying_meets_the_ask_and_the_next_line_grants_it() -> None:
     held = _apply(simulation, plan_changes(plan))
     ask_id = asks.payable_asks(held, PELL)[0]["ask_id"]
     paid = pay_ask(held, ask_id)
-    assert not paid.refused and paid.changes == [PurseChanged(delta_copper=-18, reason=f"ask:{ask_id}")]
+    assert not paid.refused and paid.changes == [PurseChanged(delta_copper=-18, reason=f"ask:{ask_id}",
+                                                                     counterparty="sink:ask")]
     after = _apply(held, paid.changes)
     met, _ = asks.ask_consequences(after, paid.changes, revision=8)
     assert [type(change) for change in met] == [AskMet]

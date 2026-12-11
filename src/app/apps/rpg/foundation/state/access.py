@@ -57,6 +57,12 @@ def economy_state_of(simulation: Any) -> Any:
     return _kept(simulation, "economy_state")
 
 
+def world_economy_of(simulation: Any) -> Any:
+    """The world's economy as it runs (docs/rpg/design/world-economy.md, section 23): its accounts, stock, counters
+    and ledger. Apart from ``economy_state``, the setup data the world tick replaces whole."""
+    return _kept(simulation, "world_economy")
+
+
 def travel_state_of(simulation: Any) -> Any:
     return _kept(simulation, "travel_state")
 
@@ -74,7 +80,7 @@ ACCESSORS = {
     "simulation_state": simulation_state_of, "runtime_state": runtime_state_of, "player_state": player_state_of,
     "world_model": world_model_of, "npc_index": npc_index_of, "present_npc_state": present_npc_state_of,
     "quest_state": quest_state_of, "combat_state": combat_state_of, "survival": survival_of,
-    "economy_state": economy_state_of, "travel_state": travel_state_of, "inventory_state": inventory_state_of,
+    "economy_state": economy_state_of, "world_economy": world_economy_of, "travel_state": travel_state_of, "inventory_state": inventory_state_of,
     "party_state": party_state_of,
 }
 
@@ -279,7 +285,7 @@ FIELD_ACCESSORS = {
 __all__ = [
     "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
-    "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "exploration_of", "goal_state_of", "group_standing_of",
+    "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "goal_state_of", "group_standing_of",
     "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",
     "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",

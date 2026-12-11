@@ -47,6 +47,7 @@ def player_session_view(session: Any) -> Any:
     view["needs"] = _needs(simulation)
     view["bestiary"] = _bestiary(simulation)
     view["gear_sheet"] = _gear_sheet(simulation)
+    view["purse"] = _purse(simulation)
     return view
 
 
@@ -79,6 +80,20 @@ def _bestiary(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             "resisted": [_s(row) for row in _l(entry.get("resisted"))],
             "drops": [_s(row) for row in _l(entry.get("drops"))]})
     return sorted(rows, key=lambda row: row["name"].casefold())
+
+
+def _purse(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The hero's coin as the play screen says it, in the world's money (world-economy.md, 3)."""
+    from app.apps.rpg.rules.economy.trade import coins, purse
+
+    from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules.economy.market_trade import active, today
+
+    total = purse(simulation)
+    said: dict[str, Any] = {"total": total, "said": coins(total, simulation)}
+    if active(simulation):  # the trade goods carried, and how much the hero can carry (world-economy.md, 20)
+        said["load"] = {"bulk": carrying.load(simulation), "capacity": carrying.capacity(simulation, today(simulation))}
+    return said
 
 
 def _redact_quests(view: dict[str, Any]) -> None:
@@ -140,15 +155,15 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
         ask: dict[str, Any] = {"id": str(row.get("ask_id") or ""), "about": str(row.get("about") or ""),
                                "status": str(row.get("status") or "")}
         if row.get("status") == "open":
-            ask["terms"] = asking.describe(row)
+            ask["terms"] = asking.describe(row, simulation)
             if coin:
-                ask["price"] = coins(coin)
-                ask["pay_command"] = f"I pay {asking.person_name(simulation, npc_id) or 'them'} {coins(coin)}"
+                ask["price"] = coins(coin, simulation)
+                ask["pay_command"] = f"I pay {asking.person_name(simulation, npc_id) or 'them'} {coins(coin, simulation)}"
                 ask["pay_card"] = {"family": "pay", "target_id": ask["id"]}  # the reading the button plays
                 if purse(simulation) < coin:
                     ask["cannot_pay"] = "You don't have enough coin."
             if int(ways.get("buy") or 0) > 0:  # buying first (version 2)
-                ask["buy"] = coins(int(ways["buy"]))
+                ask["buy"] = coins(int(ways["buy"]), simulation)
             favour = ways.get("favour") if isinstance(ways.get("favour"), Mapping) else {}
             if favour.get("name"):  # a favour (version 2): the Give button when the hero carries it
                 ask["bring"] = str(favour["name"])

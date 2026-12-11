@@ -17,6 +17,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import copper_in
+from app.apps.rpg.rules.economy import currency as _currency
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
@@ -68,8 +70,17 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
     if _limited(quest) and _active_stories(quests) >= MAX_ACTIVE_STORIES:
         return RequestOutcome(lines=[_STORY_LIMIT], refused=True, minutes=0)
     objective = _s(quest.get("objective"))
-    return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active")],
-                          [f"You take on the quest {title}" + (f": {objective}." if objective else ".")])
+    taken: list[StateChange] = []
+    said: list[str] = []
+    if isinstance(quest.get("haul"), Mapping):  # a hauling contract: its surety and load (world-economy.md, 13)
+        from app.apps.rpg.rules.economy.hauling import taken as haul_taken
+
+        taken, why = haul_taken(simulation, quest)
+        if not taken:
+            return RequestOutcome(lines=[why], refused=True, minutes=0)
+        said = [why]
+    return RequestOutcome([QuestStatusChanged(quest_id=_quest_id(quest), status="active"), *taken],
+                          [f"You take on the quest {title}" + (f": {objective}." if objective else "."), *said])
 
 
 MAX_ACTIVE_STORIES = 2  # story quests under way at once (dynamic-quests.md, 6); inactive ones do not count
@@ -178,9 +189,9 @@ def _count(item: Mapping[str, Any]) -> int:
     return int(item.get("qty") or item.get("quantity") or 1)
 
 
-def _coins(currency: Mapping[str, Any]) -> str:
-    coins = [f"{int(currency.get(coin) or 0)} {coin}" for coin in ("gold", "silver", "copper") if int(currency.get(coin) or 0)]
-    return ", ".join(coins) or "no coin"
+def _coins(purse: Mapping[str, Any], simulation: Mapping[str, Any]) -> str:
+    total = copper_in(purse)
+    return _currency.say(_sections.world_model_of(simulation), total) if total > 0 else "no coin"
 
 
 def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> RequestOutcome:
@@ -206,7 +217,11 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = ()) -> Reque
         items = [_d(item) for item in _l(store.get("items")) if _d(item).get("name")]
         carried = ", ".join(f"{_count(item)} {item['name']}" if _count(item) > 1 else _s(item["name"]) for item in items)
         lines.append(f"You carry {carried or 'nothing'}; your purse holds "
-                     f"{_coins(_d(store.get('currency') or player.get('currency')))}.")
+                     f"{_coins(_d(store.get('currency') or player.get('currency')), simulation)}.")
+        from app.apps.rpg.rules.economy import credit, crime, property as holdings
+
+        lines += [*credit.debts_told(simulation), *holdings.holdings_told(simulation),  # world-economy.md, 18, 19
+                  *crime.law_told(simulation)]  # and 15
     if "quests" in topics:
         quests = _quests(simulation)
         active = [f"{_s(quest.get('title'))} ({_s(quest.get('objective'))})" if quest.get("objective") else _s(quest.get("title"))

@@ -63,7 +63,7 @@ def _pays_for_nothing(plan: DialoguePlan, reply: str) -> bool:
     asked about, a priced fact), a reply names no other price; where it prices nothing, a reply offers no coin."""
     if plan.asking or plan.wares or plan.for_a_price:
         return line_names_a_wrong_price(plan, reply)
-    return bool(_PAYING.search(reply)) or names_an_amount(reply)
+    return bool(_PAYING.search(reply)) or names_an_amount(reply, plan.coins)
 
 
 def _tidy(text: str) -> str:

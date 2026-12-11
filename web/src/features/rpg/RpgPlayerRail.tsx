@@ -82,7 +82,12 @@ export function RpgPlayerRail({
             </span>
           </div>
         </div>
-        <p className="rpg-hero-coin"><span>Gold</span> <strong>{heroSummary.gold}</strong></p>
+        <p className="rpg-hero-coin"><span>Purse</span> <strong>{heroSummary.gold}</strong></p>
+        {heroSummary.load ? (
+          <p className="rpg-hero-coin" title="Trade goods carried, in bulk: a pack animal or a cart carries more">
+            <span>Load</span> <strong>{heroSummary.load}</strong>
+          </p>
+        ) : null}
         {heroSummary.pointsWaiting > 0 ? (
           <button className="rpg-level-choice-button" disabled={!onOpenLevelChoice} onClick={onOpenLevelChoice} type="button">
             {heroSummary.pointsWaiting === 1 ? '1 point to spend' : `${heroSummary.pointsWaiting} points to spend`}

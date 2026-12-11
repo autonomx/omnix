@@ -5,6 +5,7 @@ from typing import Any
 
 from app.apps.rpg.rules.combat.runtime_core import participant, safe_dict, safe_int, safe_list, safe_str
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.economy import currency
 
 
 def _name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) -> str:
@@ -68,7 +69,7 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
     return _blow(combat_state, entry)
 
 
-def _defeat_lines(defeat: dict[str, Any], foes: str) -> list[str]:
+def _defeat_lines(defeat: dict[str, Any], foes: str, world_model: Any = None) -> list[str]:
     """What a lost fight cost, as facts the narrator may not soften (RQ-5.1)."""
     by = " and ".join(name if name.casefold().startswith(("the ", "your ")) else f"the {name}"
                       for name in map(safe_str, safe_list(defeat.get("defeated_by"))) if name) or foes or "your foe"
@@ -80,7 +81,7 @@ def _defeat_lines(defeat: dict[str, Any], foes: str) -> list[str]:
         f"({safe_int(defeat.get('hp'), 1)} of {safe_int(defeat.get('max_hp'), 1)} left)."
     ]
     if safe_int(defeat.get("coin_lost_copper"), 0) > 0:
-        lines.append(f"Your purse is lighter by {safe_int(defeat.get('coin_lost_copper'), 0)} copper.")
+        lines.append(f"Your purse is lighter by {currency.say(world_model, safe_int(defeat.get('coin_lost_copper'), 0))}.")
     if safe_dict(defeat.get("item_lost")):
         lines.append(f"Your {safe_str(safe_dict(defeat.get('item_lost')).get('name'))} is gone.")
     return lines
@@ -90,7 +91,7 @@ _DOING = {"hunting": "hunting", "defending": "guarding its ground", "protecting_
           "scavenging": "scavenging", "passing": "passing by"}
 
 
-def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
+def describe_combat_exchange(combat_result: dict[str, Any], world_model: Any = None) -> list[str]:
     """The blows struck this turn, in the order they fell, and how the fight stands after them."""
     combat_result = safe_dict(combat_result)
     combat_state = safe_dict(_sections.combat_state_of(combat_result))
@@ -179,7 +180,7 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
     elif combat_state.get("active") is not True and ended == "let_pass":
         lines.append(f"You let {foe_names or 'it'} pass and go on your way; no blow was struck.")
     elif combat_state.get("active") is not True and ended == "party_side_defeated":
-        lines.extend(_defeat_lines(safe_dict(combat_state.get("defeat")), foe_names))
+        lines.extend(_defeat_lines(safe_dict(combat_state.get("defeat")), foe_names, world_model))
     return lines
 
 

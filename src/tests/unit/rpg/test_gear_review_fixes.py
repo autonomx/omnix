@@ -7,6 +7,7 @@ import gzip
 import json
 from copy import deepcopy
 
+from app.apps.rpg.rules.combat.spoils import spoils as won_spoils
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.interactions.gear_items import derived
@@ -16,7 +17,7 @@ from tests.unit.rpg.test_gear_properties import _wearing
 
 
 def test_three_wolves_each_drop_their_pelt() -> None:
-    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.combat import spoils as fight  # spoils reads the definition (enemies.md, 11)
 
     simulation = _aurelia()["simulation_state"]
     row = {"id": "item:pelt", "name": "Wolf Pelt", "type": "material"}
@@ -28,7 +29,7 @@ def test_three_wolves_each_drop_their_pelt() -> None:
         combat = {"encounter_id": "e", "participants": {
             f"wolf-{index}": {"actor_id": f"wolf-{index}", "side": "enemy", "kind": "beast", "hp": 0,
                               "name": f"wolf {index}", "level": 1, "definition_id": "wolf"} for index in range(3)}}
-        changes, lines = fight._spoils(simulation, combat)
+        changes, lines = won_spoils(simulation, combat)[:2]
     finally:
         fight.campaign_creature_definition = original
     assert len([change for change in changes if isinstance(change, c.ItemAdded)]) == 3
@@ -36,7 +37,7 @@ def test_three_wolves_each_drop_their_pelt() -> None:
 
 
 def test_a_plain_unique_drops_once_in_a_fight() -> None:
-    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.combat import spoils as fight  # spoils reads the definition (enemies.md, 11)
 
     simulation = _aurelia()["simulation_state"]
     row = {"id": "item:fang", "name": "Alpha Fang", "type": "trophy", "rarity": "unique"}
@@ -48,7 +49,7 @@ def test_a_plain_unique_drops_once_in_a_fight() -> None:
         combat = {"encounter_id": "e", "participants": {
             f"wolf-{index}": {"actor_id": f"wolf-{index}", "side": "enemy", "kind": "beast", "hp": 0,
                               "name": f"wolf {index}", "level": 1, "definition_id": "wolf"} for index in range(2)}}
-        changes, _ = fight._spoils(simulation, combat)
+        changes, _ = won_spoils(simulation, combat)[:2]
     finally:
         fight.campaign_creature_definition = original
     assert len([change for change in changes if isinstance(change, c.ItemAdded)]) == 1
@@ -61,7 +62,7 @@ def _fang(campaign: dict) -> None:
 
 
 def _wolf_fight(simulation: dict, encounter: str, *, quantity: int = 1) -> list:
-    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.combat import spoils as fight  # spoils reads the definition (enemies.md, 11)
 
     definition = {"definition_id": "wolf", "loot": [{"item_id": "item:fang", "chance": 1.0, "quantity": quantity}]}
     original = fight.campaign_creature_definition
@@ -70,7 +71,7 @@ def _wolf_fight(simulation: dict, encounter: str, *, quantity: int = 1) -> list:
         combat = {"encounter_id": encounter, "participants": {"wolf": {
             "actor_id": "wolf", "side": "enemy", "kind": "beast", "hp": 0, "name": "wolf", "level": 1,
             "definition_id": "wolf"}}}
-        return fight._spoils(simulation, combat)[0]
+        return won_spoils(simulation, combat)[:2][0]
     finally:
         fight.campaign_creature_definition = original
 

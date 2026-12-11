@@ -107,7 +107,7 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
     total = _copper(store.get("currency") or player.get("currency"))
     lost = max(1, int(total * DEFEAT_PURSE_SHARE)) if total > 0 else 0
     if lost:
-        changes.append(PurseChanged(delta_copper=-lost, reason="defeat"))
+        changes.append(PurseChanged(delta_copper=-lost, reason="defeat", counterparty="sink:defeat"))
     item_lost: dict[str, str] = {}
     if deterministic_rng("defeat.item_loss", defeats - 1).random() < DEFEAT_ITEM_LOSS_CHANCE:
         worn = {safe_str(item_id) for item_id in safe_dict(store.get("equipment")).values() if safe_str(item_id)}

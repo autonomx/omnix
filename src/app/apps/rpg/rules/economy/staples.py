@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.economy.pricing import staple_price
 from app.apps.rpg.rules.survival import FORAGED_FOOD, LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
 
@@ -50,7 +51,7 @@ def is_stall(provider_id: str) -> bool:
 
 
 def _coins(total: int) -> dict[str, int]:
-    return {"gold": total // 100, "silver": total // 10 % 10, "copper": total % 10}
+    return Purse.of_copper(total).model_dump()
 
 
 def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:

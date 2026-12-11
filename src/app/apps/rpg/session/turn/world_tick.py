@@ -22,6 +22,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.arc.clock import arc_day
 from app.apps.rpg.rules.party.upkeep import party_upkeep
+from app.apps.rpg.rules.economy import carrying
+from app.apps.rpg.rules.economy.world import economy_day
 from app.apps.rpg.rules.contracts import scaled_by_setting
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
@@ -122,6 +124,16 @@ def world_tick(
         upkeep, told = party_upkeep(_d(_sections.simulation_state_of(document)), before=before, after=after)
         changes.extend(upkeep)
         seen = [*seen, *told]
+        # and every market advances, each day crossed (world-economy.md, 8 and 21), and the hero's animals are kept
+        market_days, told = economy_day(_d(_sections.simulation_state_of(document)), before=before, after=after)
+        changes.extend(market_days)
+        seen = [*seen, *told]
+        if market_days:
+            first = int(getattr(market_days[0], "from_day", 0))
+            kept, told = carrying.daily(_d(_sections.simulation_state_of(document)), from_day=first,
+                                        to_day=after // routines.MINUTES_PER_DAY)
+            changes.extend(kept)
+            seen = [*seen, *told]
     receipt: dict[str, Any] = {}
     runtime: dict[str, Any] = {}
     events: list[str] = []

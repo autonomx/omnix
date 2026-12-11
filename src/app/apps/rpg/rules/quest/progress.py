@@ -87,10 +87,12 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         return any(isinstance(change, DialogueExchanged) and change.npc_id == _s(condition["talk"])
                    and (not (about or gated) or change.step == address)
                    for change in applied)
-    if condition.get("hold"):
+    if condition.get("hold"):  # ``count``: so many of it at least (a hauled load, world-economy.md 13)
         wanted = _s(condition["hold"])
-        return any(wanted in {definition_id_of(_d(item)), _s(_d(item).get("item_id") or _d(item).get("id"))}
-                   for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items")))
+        held = sum(max(1, int(_d(item).get("qty") or _d(item).get("quantity") or 1))
+                   for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
+                   if wanted in {definition_id_of(_d(item)), _s(_d(item).get("item_id") or _d(item).get("id"))})
+        return held >= max(1, int(condition.get("count") or 1))
     if condition.get("defeat"):
         return counts.get(_s(condition["defeat"]), 0) >= max(1, int(condition.get("count") or 1))
     if condition.get("companion"):

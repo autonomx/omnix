@@ -27,7 +27,7 @@ def resolve_trade(document: Mapping[str, Any], target_id: str, party_id: str = "
     """The trade the reading names (the offer or thing, and the seller or buyer, by id), or ``None`` in a world
     without an economy section (the older path's)."""
     simulation = _d(_sections.simulation_state_of(document))
-    outcome = sell(simulation, target_id, party_id) if selling else buy(simulation, target_id, party_id, quantity)
+    outcome = sell(simulation, target_id, party_id, quantity) if selling else buy(simulation, target_id, party_id, quantity)
     if outcome is None:
         return None
     counted = TurnCounted(turn_count=_sections.turn_count_of(document) + 1)

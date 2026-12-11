@@ -19,22 +19,40 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.interactions.gear_cards import named as named_item
+from app.apps.rpg.rules.economy import currency as _currency
 
-_COINS = {"gold": 100, "silver": 10, "copper": 1}
 
 
-def _reward_coins(quest: Mapping[str, Any]) -> dict[str, int]:
-    """The coin a quest pays: what its ``rewards`` lines name ("5 silver"), and the ``reward`` a story, act, director
-    or invented quest stores (``{"xp", "currency"}``)."""
-    coins = {"gold": 0, "silver": 0, "copper": 0}
-    for reward in (_s(reward) for reward in _l(quest.get("rewards"))):
-        for amount, coin in re.findall(r"(\d+)\s*(gold|silver|copper)", reward.lower()):
-            coins[coin] += int(amount)
+def _said(simulation_state: Mapping[str, Any], total: int) -> str:
+    return _currency.say(_sections.world_model_of(simulation_state), total)
+
+
+def _reward_coins(simulation_state: Mapping[str, Any], quest: Mapping[str, Any]) -> int:
+    """The coin a quest pays, in internal units: what its ``rewards`` lines name in the world's money ("5 silver",
+    "50 credits"), and the ``reward`` a story, act, director or invented quest stores (``{"xp", "currency"}``)."""
+    coins = _currency.units(_sections.world_model_of(simulation_state))
+    named = sum(amount for reward in _l(quest.get("rewards")) for _, _, amount in _currency.runs_in(coins, _s(reward)))
     stored = Purse.read(_d(_d(quest.get("reward")).get("currency")))
-    if stored is not None and stored.total_copper > 0:
-        for coin, amount in Purse.of_copper(stored.total_copper).model_dump().items():
-            coins[coin] += amount
-    return coins
+    return named + (stored.total_copper if stored is not None else 0)
+
+
+def _reward_paid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], copper: int, title: str,
+                 spent: dict[str, int] | None = None) -> list[PurseChanged]:
+    """A quest's coin reward, from its giver's account for a game-written quest, the rest minted (world-economy.md,
+    section 4); ``spent``, what the step's other rewards took from each account."""
+    from app.apps.rpg.rules.economy.market_trade import reward_paid
+
+    return [PurseChanged(delta_copper=amount, reason=f"quest reward: {title}", counterparty=account)
+            for account, amount in reward_paid(simulation_state, quest, copper, spent)]
+
+
+def _unpaid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], asked: int, paid: int) -> str:
+    """What to say of a bounty its treasury could not pay in full ("" when it paid, or it is no bounty)."""
+    if not _s(quest.get("payer")) or paid >= asked:
+        return ""
+    if paid <= 0:
+        return " The treasury that posted the bounty has no coin to pay it."
+    return f" The treasury that posted the bounty can pay only {_said(simulation_state, paid)} of it."
 
 
 def _reward_xp(quest: Mapping[str, Any]) -> int:
@@ -71,26 +89,40 @@ def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewar
 
 
 def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], *,
-                  given: set[str] | None = None) -> tuple[list[StateChange], str]:
+                  given: set[str] | None = None, spent: dict[str, int] | None = None) -> tuple[list[StateChange], str]:
     """A completed quest's rewards (its coin, items and experience: what it names, else 50 for each of its steps or
     places, progression.md), and how to say what the hero receives; ``given``, the uniques other quests gave in the
     same step (a unique is made once)."""
     from app.apps.rpg.rules.player import progression
 
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
-    coins = _reward_coins(quest)
+    copper = _reward_coins(simulation_state, quest)
     changes: list[StateChange] = []
-    copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
-    if copper:
-        changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {_s(quest.get('title'))}"))
+    asked = copper
+    paid = _reward_paid(simulation_state, quest, copper, _s(quest.get("title")), spent)
+    changes += paid
+    copper = sum(change.delta_copper for change in paid)  # a bounty pays what its treasury holds
+    unpaid = _unpaid(simulation_state, quest, asked, copper)
+    hauled = ""
+    if isinstance(quest.get("haul"), Mapping):  # a hauling contract delivered (world-economy.md, 13)
+        from app.apps.rpg.rules.economy.hauling import delivered
+
+        settled, hauled = delivered(simulation_state, quest)
+        changes += settled
+    elif isinstance(quest.get("shortage"), Mapping):  # goods brought to a market short of them (world-economy.md, 17)
+        from app.apps.rpg.rules.economy.story import supplied
+
+        settled, hauled = supplied(simulation_state, quest)
+        changes += settled
     items = _reward_items(simulation_state, quest, rewards, given)
     changes.extend(items)
     named = _reward_xp(quest)
     stages = len(_l(quest.get("steps"))) or len(_l(quest.get("locations")))
     gained, xp_lines = progression.gain(simulation_state, named or progression.QUEST_STEP_XP * max(1, stages))
-    received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount),
+    received = [*([_said(simulation_state, copper)] if copper > 0 else []),
                 *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
-    said = " ".join([*([f"You receive {', '.join(received)}."] if received else []), *xp_lines])
+    said = " ".join([*([hauled] if hauled else []), *([f"You receive {', '.join(received)}."] if received else []),
+                     *([unpaid.strip()] if unpaid else []), *xp_lines])
     return [*changes, *gained], said
 
 
@@ -102,6 +134,7 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
 
     earned = discovery_xp
     given: set[str] = set()  # the uniques the quests ending here give: two naming one, the first gives it
+    spent: dict[str, int] = {}  # what the rewards paid here took from each account
     changes: list[StateChange] = []
     lines: list[str] = []
     for quest in _l(_d(_sections.quest_state_of(simulation_state)).get("quests")):
@@ -120,15 +153,17 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
             from app.apps.rpg.rules.quest.progress import giver_thanks
 
             changes.extend(giver_thanks(simulation_state, quest))
-            coins = _reward_coins(quest)
-            copper = sum(amount * _COINS[coin] for coin, amount in coins.items())
-            if copper:
-                changes.append(PurseChanged(delta_copper=copper, reason=f"quest reward: {title}"))
+            copper = _reward_coins(simulation_state, quest)
+            asked = copper
+            paid = _reward_paid(simulation_state, quest, copper, title, spent)
+            changes += paid
+            copper = sum(change.delta_copper for change in paid)  # a bounty pays what its treasury holds
             items = _reward_items(simulation_state, quest, rewards, given)
             changes.extend(items)
-            received = [*(f"{amount} {coin}" for coin, amount in coins.items() if amount),
-                *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
-            lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else ""))
+            received = [*([_said(simulation_state, copper)] if copper > 0 else []),
+                        *(named_item(item.name, item.gear) for item in items)]  # its rarity and what it gives (gear 9)
+            lines.append(f"Quest complete: {title}." + (f" You receive {', '.join(received)}." if received else "")
+                         + _unpaid(simulation_state, quest, asked, copper))
             # The experience the quest names, else QUEST_STEP_XP (50) for each of its places (progression.md).
             named = _reward_xp(quest)
             earned += named or progression.QUEST_STEP_XP * max(1, len(places))
@@ -141,7 +176,8 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
 def rewarder(simulation_state: Mapping[str, Any]):
     """``quest_rewards`` for one step's quests: a unique two of them name is given by the first."""
     given: set[str] = set()
-    return lambda quest: quest_rewards(simulation_state, quest, given=given)
+    spent: dict[str, int] = {}  # what the step's rewards took from each account (two bounties of one treasury)
+    return lambda quest: quest_rewards(simulation_state, quest, given=given, spent=spent)
 
 
 __all__ = ["arrival_changes", "quest_rewards", "rewarder"]

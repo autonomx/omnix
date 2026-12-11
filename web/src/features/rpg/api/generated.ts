@@ -5314,6 +5314,23 @@ export interface components {
              */
             xp_value: number;
         };
+        /**
+         * CurrencyUnitPlay
+         * @description One of the world's coins (world-economy.md, 3): its name and plural, and its worth in internal units.
+         */
+        CurrencyUnitPlay: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Plural
+             * @default
+             */
+            plural: string;
+            /** Worth */
+            worth: number;
+        };
         /** DefaultChoice */
         DefaultChoice: core["schemas"]["DefaultChoice"];
         /** DefaultModels */
@@ -5577,6 +5594,7 @@ export interface components {
         };
         /** EconomyDraft */
         EconomyDraft: {
+            currency?: components["schemas"]["WorldCurrency"] | null;
             /**
              * Providers
              * @default []
@@ -15151,6 +15169,15 @@ export interface components {
         WorkerHealthSummary: core["schemas"]["WorkerHealthSummary"];
         /** WorkerPayloadPolicy */
         WorkerPayloadPolicy: core["schemas"]["WorkerPayloadPolicy"];
+        /**
+         * WorldCurrency
+         * @description What the world calls its money: one to three coins, the smallest worth 1. Prices stay stored as internal units;
+         *     this only names them.
+         */
+        WorldCurrency: {
+            /** Units */
+            units: components["schemas"]["CurrencyUnitPlay"][];
+        };
         /** WorldPressure */
         WorldPressure: {
             /**

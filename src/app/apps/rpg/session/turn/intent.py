@@ -61,8 +61,23 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
              "install or remove an augment or to retrain the hero (respec)", frozenset({""})),
     "explore": ("search the area around for what is hidden, explore the land, go deeper in; or hunt for a creature "
                 "to fight (hunt), aimed at it when the line names one", frozenset({"", "creature"})),
-    "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, or boil "
-                  "water clean", frozenset({""})),
+    "provision": ("look for food or water in the wild (hunt, fish, gather, find a stream), fill a waterskin, boil "
+                  "water clean, or gather materials at a mine or in a forest (dig ore, cut wood) to sell or craft with",
+                  frozenset({""})),
+    "work": ("work for pay here: take on hands' work, a few hours' labour or a day's (quantity: the hours)",
+             frozenset({""})),
+    "craft": ("make an item from the trade goods the hero carries, at a forge, workbench or table here: aimed at the "
+              "thing to make (an offer here like it, or a thing carried)", frozenset({"item", "offer"})),
+    "lend": ("borrow money from a lender here (aimed at them), pay a debt back, or lend money to someone here (aimed "
+             "at them); finance says which, money the amount the line names, quantity the days of a loan the hero "
+             "makes", frozenset({"", "person"})),
+    "own": ("property and business: rent a room by the week or a house by the month (a night's bed is bought from the "
+            "innkeeper: buy), buy a house, stall or workshop, stock the hero's stall with "
+            "goods carried (aimed at them), set its margin (quantity: the percent), draw its takings, sell a holding or "
+            "give up a rented one, "
+            "keep something carried at the hero's room or house or fetch it back (aimed at it), put money into a "
+            "seller here (stake, aimed at them) or cash a stake; holding says which, money the amount",
+            frozenset({"", "item", "person", "offer"})),
     "wayside": ("deal with an encounter on the road: pay the toll a band asks, help one side of a fight here (aimed at "
                 "one of that side) or someone in trouble, stand aside, try what the situation asks, or go on your way; "
                 "or go around what a companion scouting ahead spotted",
@@ -75,7 +90,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "18",
+    "rpg.turn_intent.readings", "19",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -90,7 +105,7 @@ _PROMPT = prompt_template(
     "about: their topics in SCENE, or a place, group, person or thing in SCENE), step (from the person's steps in "
     "SCENE, only when the line plainly does what that step asks), pledge (true only when the hero plainly promises "
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "
-    "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill or boil, for "
+    "target's weaknesses in SCENE, when an attack uses it), and provision (forage_food, forage_water, fill, boil or gather, for "
     "the provision family), and hunt (true: the hero hunts or lures out a creature to fight, for the explore family; "
     "hunting for food is provision), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
@@ -101,7 +116,11 @@ _PROMPT = prompt_template(
     "reading aimed at a person: ask is the hero asking them for more between them, to court them or to make a vow "
     "(\"will you be mine?\", \"marry me\"); part is the hero ending a romance with them; a flirt is talk with a "
     "manner, never romance), "
-    "and manner "
+    "and finance "
+    "(borrow, repay or lend, for lend), holding (rent_room, rent_house, buy_house, buy_stall, buy_workshop, stock, "
+    "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
+    "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
+    "and coin), and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out). A check to "
     "persuade, intimidate or deceive a person is aimed at them, with the topics or step it is about when the line "

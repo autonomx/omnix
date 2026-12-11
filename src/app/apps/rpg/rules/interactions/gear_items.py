@@ -17,9 +17,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemAdded
+from app.apps.rpg.foundation.state.sections import COIN_WORTH, copper_in
 from app.apps.rpg.rules.interactions import gear
 
-COPPER = {"gold": 100, "silver": 10, "copper": 1}
+COPPER = COIN_WORTH
 STAPLE_IDS = ("item:ration", "item:snack", "item:waterskin")
 # What a pack row keeps of its definition beside the snapshot: a description, food's and drink's size and quality.
 KEPT_FIELDS = ("description", "kcal", "ml", "quality", "augment_id")
@@ -28,7 +29,7 @@ KEPT_FIELDS = ("description", "kcal", "ml", "quality", "augment_id")
 def copper_of(price: Any) -> int:
     if isinstance(price, (int, float)) and not isinstance(price, bool):
         return max(0, int(price))
-    return sum(int(_d(price).get(coin) or 0) * value for coin, value in COPPER.items())
+    return copper_in(price)
 
 
 def _world(holder: Mapping[str, Any]) -> dict[str, Any]:

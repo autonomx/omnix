@@ -18,6 +18,8 @@ from typing import Any, Iterable, Mapping
 
 from .lore_sections import joined_routes, lore_location_rows, lore_routes, lore_rows
 from .world_play_sections import CreaturePlay, ProviderEconomy, ShopOffer, authorship, parse_play_sections
+from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.economy.currency import parse_units, runs_in
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 
@@ -216,8 +218,13 @@ def _role_services(role: str) -> list[str]:
     return services
 
 
-def _price(text: str, fallback: dict[str, int]) -> dict[str, int]:
-    """A price from the world's own wording ("5 silver/night", "8 copper"), else ``fallback``."""
+def _price(text: str, fallback: dict[str, int], canon: Mapping[str, Any] | None = None) -> dict[str, int]:
+    """A price from the world's own wording ("5 silver/night", "8 copper", "40 credits" where the world counts in
+    credits), else ``fallback``."""
+    coins = parse_units(_mapping(_mapping(canon).get("economy")).get("currency"))
+    if coins is not None:
+        total = sum(amount for _, _, amount in runs_in(coins, text))
+        return Purse.of_copper(total).model_dump() if total else dict(fallback)
     price = {"gold": 0, "silver": 0, "copper": 0}
     for amount, coin in re.findall(r"(\d+)\s*(gold|silver|copper)", text.casefold()):
         price[coin] += int(amount)
@@ -228,7 +235,7 @@ def _typical_price(canon: Mapping[str, Any], keywords: tuple[str, ...], fallback
     prices = _mapping(_mapping(canon.get("economy")).get("typical_prices"))
     for key, value in prices.items():
         if any(keyword in str(key).casefold() for keyword in keywords):
-            return _price(str(value), fallback)
+            return _price(str(value), fallback, canon)
     return dict(fallback)
 
 
@@ -281,7 +288,7 @@ def _service_offers(canon: Mapping[str, Any], provider: Mapping[str, Any]) -> li
         potion = _mapping(_mapping(canon.get("economy")).get("typical_prices")).get("healing_potion")
         if potion:
             offers.append(_offer(provider, "shop_goods", "healing-potion", "Healing Potion", "Restores health.",
-                                 _price(str(potion), {"silver": 3}),
+                                 _price(str(potion), {"silver": 3}, canon),
                                  {"items_added": [{"item_id": "healing_potion", "name": "Healing Potion", "quantity": 1,
                                                    "type": "potion", "description": "restores health"}]}, stock=3))
     if "repair" in kinds:
@@ -527,6 +534,15 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"budgets": [row.model_dump(mode="json") for row in sections.budgets]} if sections.budgets else {}),
         # Who keeps the peace where (real-people.md, 4): whom a threatened person may call.
         **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
+        # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.
+        **({"currency": sections.currency.model_dump(mode="json")} if sections.currency else {}),
+        # Its laws over trade (world-economy.md, 12); a world that writes none taxes its towns' markets.
+        **({"economy_laws": [row.model_dump(mode="json", exclude_defaults=True) for row in sections.laws]}
+           if sections.laws else {}),
+        # Its seasonal goods and its fairs (world-economy.md, 11); a world that writes none takes the defaults.
+        **({"economy_seasonal": list(sections.seasonal)} if sections.seasonal is not None else {}),
+        **({"economy_fairs": [row.model_dump(mode="json") for row in sections.fairs]}
+           if sections.fairs is not None else {}),
         # The game master's palette (EV-0, EV-10): what its areas hold and favour, as its author wrote it.
         **({"gm_guide": dict(_mapping(canon.get("gm_guide")))} if _mapping(canon.get("gm_guide")) else {}),
         # How its regions play (enemies.md, 7 and 10): an author's danger band and master, by region.

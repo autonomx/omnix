@@ -44,6 +44,7 @@ from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
+from app.apps.rpg.rules.economy.currency import MOST_UNITS, parse_units
 from app.apps.rpg.rules.quest.marks import way_marks
 
 from .lore_sections import lore_rows
@@ -66,6 +67,50 @@ class Price(_Section):
     def _not_free(self) -> "Price":
         if not (self.gold or self.silver or self.copper):
             raise ValueError("price_must_not_be_zero")
+        return self
+
+
+class CurrencyUnitPlay(_Section):
+    """One of the world's coins (world-economy.md, 3): its name and plural, and its worth in internal units."""
+
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    plural: str = Field(default="", max_length=40)
+    worth: int = Field(ge=1)
+
+
+class WorldCurrency(_Section):
+    """What the world calls its money: one to three coins, the smallest worth 1. Prices stay stored as internal units;
+    this only names them."""
+
+    units: tuple[CurrencyUnitPlay, ...] = Field(min_length=1, max_length=MOST_UNITS)
+
+    @model_validator(mode="after")
+    def _a_valid_set(self) -> "WorldCurrency":
+        if parse_units(self.model_dump(mode="json")) is None:
+            raise ValueError("currency_units_invalid")
+        return self
+
+
+class EconomyLaw(_Section):
+    """One of the world's laws over trade (world-economy.md, section 12; ``rules/economy/laws.py`` checks it against
+    the markets at launch): where it holds (a settlement's ``place`` or a ``region``) and what it names."""
+
+    id: str = Field(default="", max_length=120)
+    kind: Literal["market_tax", "customs", "licence", "ban", "embargo", "monopoly"]
+    place: str = Field(default="", max_length=200)
+    region: str = Field(default="", max_length=200)
+    rate: float = Field(default=0, ge=0, le=0.5)
+    price: int = Field(default=0, ge=0)
+    group: str = Field(default="", max_length=40)
+    definition: str = Field(default="", max_length=200)
+    faction: str = Field(default="", max_length=200)
+    holder: str = Field(default="", max_length=200)
+
+    @model_validator(mode="after")
+    def _somewhere(self) -> "EconomyLaw":
+        if not (self.place or self.region):
+            raise ValueError("law_needs_place_or_region")
         return self
 
 
@@ -505,8 +550,24 @@ class Watch(_Section):
     group_id: str = ""
 
 
+class EconomyFair(_Section):
+    """A fair of the world's (world-economy.md, section 11): where, the day of the year it opens and its days."""
+
+    place: str = Field(min_length=1, max_length=200)
+    day_of_year: int = Field(ge=1, le=1000)
+    days: int = Field(default=3, ge=1, le=7)
+
+
+ECONOMY_GROUPS = ("food", "drink", "fuel", "cloth", "metal", "timber", "stone", "tools", "arms", "armour", "medicine",
+                  "luxury", "livestock", "materials")
+
+
 class WorldPlaySections(_Section):
+    currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
+    laws: tuple[EconomyLaw, ...] = ()
+    seasonal: tuple[str, ...] | None = None  # the groups made by the seasons; None: the genre's default
+    fairs: tuple[EconomyFair, ...] | None = None  # None: two a year in each city
     routines: tuple[NpcRoutine, ...] = ()
     knowledge: tuple[NpcKnowledge, ...] = ()
     pressures: tuple[WorldPressure, ...] = ()
@@ -653,10 +714,28 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
                 findings.append(f"play_section_invalid:{section}[{index}]:{_error_code(error)}")
         return tuple(result)
 
+    currency = _mapping(canon.get("economy")).get("currency")
+    if isinstance(currency, Mapping) and "units" in currency:  # the lore's words about money are no section
+        try:
+            parsed["currency"] = WorldCurrency.model_validate(currency)
+            authored.append("currency")
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:economy.currency:{_error_code(error)}")
     providers = _rows(_mapping(canon.get("economy")).get("providers"))
     if providers:
         parsed["providers"] = parse("economy.providers", ProviderEconomy, providers)
         authored.append("economy")
+    laws = _rows(_mapping(canon.get("economy")).get("laws"))
+    if laws:
+        parsed["laws"] = parse("economy.laws", EconomyLaw, laws)
+    seasonal = _mapping(canon.get("economy")).get("seasonal")
+    if isinstance(seasonal, list):  # world-economy.md, 11: [] is a world without seasons
+        unknown = [str(group) for group in seasonal if str(group) not in ECONOMY_GROUPS]
+        findings += [f"play_section_invalid:economy.seasonal:{group[:40]}" for group in unknown]
+        parsed["seasonal"] = tuple(str(group) for group in seasonal if str(group) in ECONOMY_GROUPS)
+    fairs = _mapping(canon.get("economy")).get("fairs")
+    if isinstance(fairs, list):
+        parsed["fairs"] = parse("economy.fairs", EconomyFair, _rows(fairs))
     for section, model in (("routines", NpcRoutine), ("knowledge", NpcKnowledge), ("pressures", WorldPressure)):
         rows = _rows(canon.get(section))
         if rows:
@@ -879,6 +958,7 @@ def authorship(sections: WorldPlaySections) -> dict[str, str]:
 
 
 class EconomyDraft(_Section):
+    currency: WorldCurrency | None = None
     providers: tuple[ProviderEconomy, ...] = ()
 
 
@@ -956,7 +1036,8 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
             except ValidationError:
                 continue
     return {
-        "economy": {"providers": [_dump(row) for row in sections.providers]},
+        "economy": {**({"currency": _dump(sections.currency)} if sections.currency else {}),
+                    "providers": [_dump(row) for row in sections.providers]},
         "routines": [_dump(row) for row in sections.routines],
         "knowledge": [_dump(row) for row in sections.knowledge],
         "pressures": [_dump(row) for row in sections.pressures],
@@ -972,7 +1053,10 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
     """``canon`` with the author's sections in place of its own: a section the draft leaves empty is removed (played
     from the lore), and each creature keeps its lore with the draft's numbers, behaviour and loot beside it."""
     canon = dict(canon)
-    economy = {key: value for key, value in _mapping(canon.get("economy")).items() if key != "providers"}
+    economy = {key: value for key, value in _mapping(canon.get("economy")).items()
+               if key != "providers" and not (key == "currency" and isinstance(value, Mapping) and "units" in value)}
+    if draft.economy.currency is not None:
+        economy["currency"] = _dump(draft.economy.currency)
     if draft.economy.providers:
         economy["providers"] = [_dump(row) for row in draft.economy.providers]
     if economy:
@@ -1024,6 +1108,7 @@ __all__ = [
     "CreaturePlay",
     "CreatureStats",
     "EconomyDraft",
+    "EconomyLaw",
     "KnowledgeFact",
     "NpcGoal",
     "NpcKnowledge",

@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 44
+CURRENT_SCHEMA_VERSION = 45
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -612,6 +612,15 @@ def _to_v44_effect_amounts(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_effect_amounts(document)
 
 
+def _to_v45_world_economy(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 45 (docs/rpg/design/world-economy.md, phase 2): the world's economy, derived from its world model:
+    ``world_model.economy``, the derived goods, carriers, market stalls and animal sellers, and
+    ``simulation_state.world_economy`` (``session/upgrades/world_economy.py``)."""
+    from app.apps.rpg.session.upgrades.world_economy import upgrade_world_economy
+
+    return upgrade_world_economy(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -655,6 +664,7 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (42, _to_v42_loot),
     (43, _to_v43_gear),
     (44, _to_v44_effect_amounts),
+    (45, _to_v45_world_economy),
 )
 
 

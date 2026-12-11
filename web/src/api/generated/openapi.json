@@ -15483,6 +15483,43 @@
         "title": "CurrencyRateResponse",
         "type": "object"
       },
+      "CurrencyUnitPlay": {
+        "additionalProperties": false,
+        "description": "One of the world's coins (world-economy.md, 3): its name and plural, and its worth in internal units.",
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "plural": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Plural",
+            "type": "string"
+          },
+          "worth": {
+            "minimum": 1,
+            "title": "Worth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "worth",
+          "plural"
+        ],
+        "title": "CurrencyUnitPlay",
+        "type": "object"
+      },
       "DailyProspectiveScorecard": {
         "additionalProperties": false,
         "properties": {
@@ -19164,6 +19201,16 @@
       "EconomyDraft": {
         "additionalProperties": false,
         "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorldCurrency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "providers": {
             "default": [],
             "items": {
@@ -86648,6 +86695,26 @@
           "forbidden_paths"
         ],
         "title": "WorkspaceSpec",
+        "type": "object"
+      },
+      "WorldCurrency": {
+        "additionalProperties": false,
+        "description": "What the world calls its money: one to three coins, the smallest worth 1. Prices stay stored as internal units;\nthis only names them.",
+        "properties": {
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyUnitPlay"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "units"
+        ],
+        "title": "WorldCurrency",
         "type": "object"
       },
       "WorldPressure": {

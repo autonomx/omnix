@@ -93,6 +93,20 @@ def test_a_waiver_is_given_once() -> None:
     assert rule.waived(after["simulation_state"], "npc:orik", "night") == ""
 
 
+
+def test_a_market_good_given_free_uses_its_waiver() -> None:
+    document = _document([{"waive": {"provider": "holder:v:food", "offer": "bread", "why": "a welcome"}}])
+    simulation = document["simulation_state"]
+    simulation["world_model"]["offers"] = {"holder:v:food": [{"offer_id": "holder:v:food:bread", "offer_key": "bread",
+                                                              "label": "Bread", "market_good": "goods:food"}]}
+    given = [c.MarketGoodsMoved(moves=[{"holder": "holder:v:food", "market": "v", "definition": "goods:food",
+                                        "delta": -1}]),
+             c.TradeRemembered(provider_id="holder:v:food", deal="bought", what="Bread", copper=0)]
+    made, _ = rule.consequences(simulation, given)
+    assert [change.fact_id for change in made if isinstance(change, c.FactSet)] == ["waived:holder:v:food:bread"]
+    paid = [given[0], c.TradeRemembered(provider_id="holder:v:food", deal="bought", what="Bread", copper=3)]
+    assert not [change for change in rule.consequences(simulation, paid)[0] if isinstance(change, c.FactSet)]
+
 def test_group_standing_shapes_the_stance_of_its_members() -> None:
     after, _, _ = _decided(_document([{"when": {"engine": "broken"}, "standing": {"group": CROWN, "delta": -60}}]), 1)
     assert rule.standing_with(after["simulation_state"], "npc:princess") == (CROWN, -60)

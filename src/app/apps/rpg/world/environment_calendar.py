@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from typing import Any
 
-DEFAULT_DAYS_PER_YEAR = 360
+from app.apps.rpg.foundation.core.seasons import DEFAULT_DAYS_PER_YEAR, season_id_for_day
+
 MINUTES_PER_DAY = 1440
 
-SEASON_ORDER = ("early_spring", "spring", "summer", "early_autumn", "late_autumn", "winter")
 SEASON_LABELS = {
     "early_spring": "Early Spring",
     "spring": "Spring",
@@ -47,15 +47,6 @@ def derive_calendar_state(absolute_minutes: int, calendar: dict[str, Any] | None
         "day_label": f"Day {day}",
         "time_label": _time_label(day, minute_of_day),
     }
-
-
-def season_id_for_day(day_of_year: int, *, days_per_year: int = DEFAULT_DAYS_PER_YEAR) -> str:
-    """Return the derived season id for a day in the configured year."""
-
-    normalized_day = 1 + ((max(1, int(day_of_year)) - 1) % max(1, int(days_per_year)))
-    segment_size = max(1, int(days_per_year) // len(SEASON_ORDER))
-    segment_index = min(len(SEASON_ORDER) - 1, (normalized_day - 1) // segment_size)
-    return SEASON_ORDER[segment_index]
 
 
 def _days_per_year(calendar: dict[str, Any] | None) -> int:

@@ -14,6 +14,7 @@ import math
 import re
 from typing import Any, Callable, Mapping, Sequence
 
+from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
 from app.apps.rpg.rules import routines
@@ -24,7 +25,7 @@ from app.apps.rpg.foundation.state import access as _sections
 # The causal runtime's pull: (the runtime, each pressure's pull) -> (the runtime as it leaves it, its event or None).
 Pull = Callable[[Mapping[str, Any], Mapping[str, float]], tuple[dict[str, Any], Any]]
 PRESSURE_QUEST_SEVERITY = 60.0
-PRESSURE_QUEST_REWARD = "10 silver"
+PRESSURE_QUEST_REWARD = 100  # a pressure quest pays this, in internal units (10 silver where coins are medieval)
 PRESSURE_QUEST_EVERY = 24 * 60  # the world's troubles raise a new side quest a day after the last ended, at most
 HUNT_EASES = 20.0  # a pressure quest's hunt pushes its pressure back by at least this much
 _UNIQUE = {"boss", "legendary", "mythic", "extreme", "deadly"}  # a world's boss is no side quest's quarry
@@ -220,6 +221,8 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     """A side quest a high pressure raises: offered by a fitting person who is with the hero, one from the world's
     pressures open at a time and at most one a day, the pressure of the hero's region first, else the most severe
     elsewhere."""
+    from app.apps.rpg.rules.economy.livelihood import bounty_payer
+
     runtime = _runtime(simulation)
     world_model = _d(_sections.world_model_of(simulation))
     location = routines.hero_location(simulation)
@@ -264,6 +267,11 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
         if not hunts:
             continue
         giver = fitting[0]
+        # A bounty is paid by the treasury of the settlement offering it: one that can't pay offers none
+        # (world-economy.md, 13).
+        payer, can_pay = bounty_payer(simulation, giver, PRESSURE_QUEST_REWARD)
+        if not can_pay:
+            return [], []
         lever, creature = (weaker or hunts)[-1]
         creature_id = _s(lever["action"]).partition(":")[2]
         count = min(3, max(1, math.ceil(HUNT_EASES / abs(_amount(lever)))))
@@ -277,9 +285,9 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
                  {"id": "report", "summary": f"Tell {giver_name} it is done", "all_of": [{"talk": giver}]}]
         offer = QuestOffered(quest_id=quest_id, npc_id=giver, quest={
             "id": quest_id, "quest_id": quest_id, "title": title, "status": "available", "tier": "side",
-            "objective": steps[0]["summary"], "hook": _s(pressure.get("summary")), "rewards": [PRESSURE_QUEST_REWARD],
+            "objective": steps[0]["summary"], "hook": _s(pressure.get("summary")), "rewards": [_currency.say(_sections.world_model_of(simulation), PRESSURE_QUEST_REWARD)],
             "locations": [], "visited_locations": [], "steps": steps, "giver_id": giver, "pressure_id": pressure_id,
-            "offered_at_minute": now, "source": "pressure"})
+            "offered_at_minute": now, "source": "pressure", **({"payer": payer} if payer else {})})
         return [offer], [f'{giver_name} asks for your help: "{title}". {steps[0]["summary"]}.']
     return [], []
 

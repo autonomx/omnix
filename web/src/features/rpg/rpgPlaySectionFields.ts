@@ -7,7 +7,7 @@ import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgW
  */
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
-export type PlaySectionId = 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
+export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
   | 'fact_effects';
 export type NameOf = (id: unknown) => string;
 
@@ -42,6 +42,45 @@ export interface PlaySection {
 }
 
 const HOURS = { min: 0, max: 24, step: 1 };
+
+/** One of the world's coins (world-economy.md, section 3): what it is called and what it is worth. */
+export interface CoinUnit { id: string; name: string; plural: string; worth: number }
+
+/** The world's coins, largest first, when its draft names a valid set (else the usual gold, silver and copper). */
+export function worldCoins(draft: RpgPlaySectionsDraft | null | undefined): CoinUnit[] | null {
+  const rows = (draft?.economy as { currency?: { units?: unknown } } | undefined)?.currency?.units;
+  if (!Array.isArray(rows) || rows.length < 1 || rows.length > 3) return null;
+  const coins = rows.map((row) => ({
+    id: String((row as PlayRow).id ?? ''), name: String((row as PlayRow).name ?? ''),
+    plural: String((row as PlayRow).plural || (row as PlayRow).name || ''), worth: Number((row as PlayRow).worth ?? 0),
+  })).sort((a, b) => b.worth - a.worth);
+  const worths = new Set(coins.map((coin) => coin.worth));
+  if (coins.some((coin) => !coin.id || !coin.name || !Number.isInteger(coin.worth) || coin.worth < 1)) return null;
+  if (worths.size !== coins.length || coins[coins.length - 1].worth !== 1) return null;
+  return coins;
+}
+
+/** Internal units as the stored encoding: gold, silver and copper at 100/10/1, whatever the world calls them. */
+export function storedPrice(total: number): { gold: number; silver: number; copper: number } {
+  const whole = Math.max(0, Math.floor(total));
+  return { gold: Math.floor(whole / 100), silver: Math.floor(whole / 10) % 10, copper: whole % 10 };
+}
+
+export function priceTotal(price: PlayRow): number {
+  return Number(price.gold ?? 0) * 100 + Number(price.silver ?? 0) * 10 + Number(price.copper ?? 0);
+}
+
+const COINS: PlayRows = {
+  fields: [
+    { key: 'id', label: 'Id', kind: 'text' },
+    { key: 'name', label: 'Name (one)', kind: 'text' },
+    { key: 'plural', label: 'Name (many)', kind: 'text' },
+    { key: 'worth', label: 'Worth (in the smallest coin)', kind: 'number', min: 1 },
+  ],
+  blank: (siblings) => ({ id: nextId('coin', siblings, 'id'), name: '', plural: '', worth: siblings.length ? 10 : 1 }),
+  title: (row) => text(row.plural, text(row.name, 'A coin')),
+  add: 'Add a coin',
+};
 
 function nextId(prefix: string, siblings: PlayRow[], key: string): string {
   const taken = new Set(siblings.map((row) => String(row[key] ?? '')));
@@ -453,6 +492,16 @@ function rowsOf(value: unknown): PlayRow[] {
 }
 
 export const PLAY_SECTIONS: PlaySection[] = [
+  {
+    id: 'currency', label: 'Money', summary: 'What the world calls its money: one to three coins, the smallest worth 1. Empty: gold, silver and copper.',
+    rows: COINS,
+    read: (draft) => rowsOf((draft.economy as { currency?: { units?: unknown } } | undefined)?.currency?.units),
+    write: (draft, rows) => {
+      const { currency: _dropped, ...economy } = (draft.economy ?? {}) as Record<string, unknown>;
+      void _dropped;
+      return { ...draft, economy: (rows.length ? { ...economy, currency: { units: rows } } : economy) as never };
+    },
+  },
   {
     id: 'economy', label: 'Economy', summary: 'Who sells what, at what price and stock, and what they buy back.',
     rows: PROVIDERS,

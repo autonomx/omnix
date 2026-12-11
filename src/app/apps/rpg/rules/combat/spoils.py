@@ -77,10 +77,10 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
                      f"from {source}.")
     copper = round(copper * GROUP_FACTOR[min(len(fallen), len(GROUP_FACTOR) - 1)])  # one encounter's coin
     if copper > 0:
-        changes.append(PurseChanged(delta_copper=copper, reason="loot"))
+        changes.append(PurseChanged(delta_copper=copper, reason="loot", counterparty="mint:loot"))
         from app.apps.rpg.rules.economy.trade import coins
 
-        lines.append(f"You find {coins(copper)} on the fallen.")
+        lines.append(f"You find {coins(copper, simulation)} on the fallen.")
     return changes, lines, drops
 
 

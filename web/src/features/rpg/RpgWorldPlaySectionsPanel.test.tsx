@@ -138,6 +138,40 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(saved.steps[0].ways[0].conditions[0]).toMatchObject({ kind: 'check', subject: 'persuade' });
   });
 
+  it("writes prices in the world's own coins and saves them as the internal total (world-economy.md, 3)", async () => {
+    const credits = { units: [{ id: 'credit', name: 'credit', plural: 'credits', worth: 1 }] };
+    const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view({
+      document: { ...EMPTY, economy: { currency: credits, providers: [PROVIDER] } },
+    }))));
+    await screen.findByRole('heading', { name: 'How It Plays' });
+    fireEvent.click(screen.getByRole('tab', { name: /Economy/ }));
+    const price = screen.getByRole('group', { name: 'Price' });
+    const amount = within(price).getByRole('spinbutton') as HTMLInputElement;
+    expect(amount.value).toBe('50');  // 5 silver is 50 internal units: 50 credits
+    expect(within(price).getByText('credits')).toBeInTheDocument();
+    fireEvent.change(amount, { target: { value: '125' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText(/Saved with the world/);
+    const put = calls.find((call) => call.init?.method === 'PUT');
+    const saved = JSON.parse(String(put?.init?.body)).document.economy;
+    expect(saved.currency).toEqual(credits);
+    expect(saved.providers[0].sells[0].price).toEqual({ gold: 1, silver: 2, copper: 5 });
+  });
+
+  it('names the money in its own section, and an empty one leaves gold, silver and copper', async () => {
+    const calls = renderPanel((_url, init) => (init?.method === 'PUT' ? jsonResponse(view()) : jsonResponse(view())));
+    await screen.findByRole('heading', { name: 'How It Plays' });
+    fireEvent.click(screen.getByRole('tab', { name: /Money/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a coin' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name (one)' }), { target: { value: 'credit' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name (many)' }), { target: { value: 'credits' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText(/Saved with the world/);
+    const put = calls.find((call) => call.init?.method === 'PUT');
+    expect(JSON.parse(String(put?.init?.body)).document.economy.currency).toEqual(
+      { units: [{ id: 'coin-1', name: 'credit', plural: 'credits', worth: 1 }] });
+  });
+
   it("switches the game master's stories for the world's new campaigns", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(view())));
     const switched: boolean[] = [];

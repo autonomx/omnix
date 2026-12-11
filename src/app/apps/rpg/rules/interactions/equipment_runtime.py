@@ -61,6 +61,18 @@ def gear_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str,
                          gear_items.band_of(simulation))
 
 
+def item_equipment(item: Mapping[str, Any], wearer_level: int = 0) -> dict[str, Any]:
+    """A carried thing's fighting block from its snapshot (gear-and-items.md, 5), for rules that read one piece: its
+    handling as ``tags`` and its table's numbers for ``wearer_level`` (its own level when not given), its kind's reach
+    among them. Empty for a thing with no snapshot."""
+    snap = _d(item.get("gear"))
+    if not _s(snap.get("kind")):
+        return {}
+    level = wearer_level or max(1, int(snap.get("level") or 1))
+    return {"tags": [_s(word) for word in _l(snap.get("handling"))],
+            "stats": {"range": gear.kind_of(_s(snap["kind"])).range, **gear.row_for(snap, level)}}
+
+
 def worn_pieces(simulation: Mapping[str, Any], actor_id: str = "player", *,
                 worn: Mapping[str, str] | None = None) -> list[dict[str, Any]]:
     """Each worn piece: its slot, id, definition, name, kind, handling and the numbers it gives the wearer now;
@@ -143,5 +155,5 @@ def reserve(simulation: Mapping[str, Any], actor_id: str = "player", *,
     return dict(project_equipment_stats(simulation, actor_id=actor_id, worn=worn)["reserve"])
 
 
-__all__ = ["BARE_HANDS", "FOCUS_MANA", "TOOL_HELPS", "check_bonus", "gear_of", "project_equipment_stats", "reserve",
+__all__ = ["BARE_HANDS", "FOCUS_MANA", "TOOL_HELPS", "check_bonus", "gear_of", "item_equipment", "project_equipment_stats", "reserve",
            "tool_help", "worn_pieces"]

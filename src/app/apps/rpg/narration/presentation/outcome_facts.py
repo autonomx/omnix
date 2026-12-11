@@ -30,6 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.economy import currency
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
                    "fight"]
@@ -66,11 +67,8 @@ class OutcomeFact(BaseModel):
     tone: Tone = "neutral"
 
 
-def _coins(copper: int) -> str:
-    gold, rest = divmod(abs(copper), 100)
-    silver, left = divmod(rest, 10)
-    return ", ".join(f"{amount} {coin}" for amount, coin in ((gold, "gold"), (silver, "silver"), (left, "copper"))
-                     if amount) or "0 copper"
+def _coins(copper: int, world_model: Any) -> str:
+    return currency.say(world_model, abs(copper))
 
 
 def _quest_titles(document: Mapping[str, Any]) -> dict[str, str]:
@@ -91,6 +89,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
     """The turn's facts for the outcome card, in the order the rules made them."""
     document = _d(document)
     titles, items = _quest_titles(document), _item_names(document)
+    world = _sections.world_model_of(_d(_sections.simulation_state_of(document)))
     # A game master's story never offered (dynamic-quests.md, 4) is not shown, even as it expires; its offer is the
     # offer's own fact.
     stories = {_s(_d(row).get("quest_id")): _d(row) for row in _l(_d(_sections.quest_state_of(
@@ -106,7 +105,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
     for change in changes:
         if isinstance(change, PurseChanged) and change.delta_copper:
             gained = change.delta_copper > 0
-            facts.append(OutcomeFact(kind="coin", text=f"{'+' if gained else '-'}{_coins(change.delta_copper)}",
+            facts.append(OutcomeFact(kind="coin", text=f"{'+' if gained else '-'}{_coins(change.delta_copper, world)}",
                                      tone="gain" if gained else "loss"))
         elif isinstance(change, ItemAdded):
             facts.append(OutcomeFact(kind="item", text=f"+{change.name}" + (f" x{change.quantity}" if change.quantity > 1 else ""),

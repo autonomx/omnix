@@ -2021,6 +2021,24 @@
       "symbol": "_KEPT_LOCK",
       "category": "cache",
       "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/narration/narrative_engine/validation.py",
+      "symbol": "_amount_with.__cache__",
+      "category": "cache",
+      "reason": "The amount-of-coin pattern for a world's coin words, a pure function of its argument; it carries no state. Bounded, expiring, explicitly invalidatable.",
+      "max_entries": 32,
+      "ttl_seconds": 3600.0,
+      "invalidation": "_amount_with.cache_clear"
+    },
+    {
+      "path": "src/app/apps/rpg/rules/economy/currency.py",
+      "symbol": "_amount_pattern.__cache__",
+      "category": "cache",
+      "reason": "The pattern that reads amounts in a world's coins, a pure function of its coins; it carries no state. Bounded, expiring, explicitly invalidatable.",
+      "max_entries": 64,
+      "ttl_seconds": 3600.0,
+      "invalidation": "_amount_pattern.cache_clear"
     }
   ]
 }

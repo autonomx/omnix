@@ -335,11 +335,16 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     cards = usable(simulation, region)
     if not cards:
         return None
+    from app.apps.rpg.rules.economy.carrying import worth
+    from app.apps.rpg.rules.economy.figures import K, LOAD_WORTH_DOUBLES
+
     roll = deterministic_roll(f"wayside|{here}|{turn_key}", 1, 100)
     edge, danger = 0, dangerous(simulation, region)
+    laden_k = K + min(K, worth(simulation) * K // LOAD_WORTH_DOUBLES)  # a loaded hero is a target (world-economy.md)
     for kind in KINDS:
         chance = BASE_CHANCE[kind] * amount(simulation, SETTING_OF[kind]) // 100
         chance *= DANGER_WEIGHT if danger and kind in {"hostile", "skirmish"} else 1
+        chance = chance * laden_k // K if kind == "hostile" else chance
         if roll <= edge + chance:
             return next((card for card in cards if _s(card.get("kind")) == kind and _lives_here(simulation, card, here)),
                         None)
@@ -373,13 +378,14 @@ def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] 
 
 
 def toll_for(simulation: Mapping[str, Any]) -> int:
-    """What a band asks to let the hero pass (Q-90): a fifth of their purse, within two and forty of the world's
-    meals."""
+    """What a band asks to let the hero pass (Q-90): a fifth of their purse and of the trade goods' worth they carry,
+    within two and forty of the world's meals."""
+    from app.apps.rpg.rules.economy.carrying import worth
     from app.apps.rpg.rules.economy.pricing import staple_price
     from app.apps.rpg.rules.economy.trade import purse
 
     meal = staple_price(_sections.world_model_of(simulation) or {}, "meal")
-    return max(meal * TOLL_MEALS[0], min(meal * TOLL_MEALS[1], purse(simulation) // TOLL_SHARE))
+    return max(meal * TOLL_MEALS[0], min(meal * TOLL_MEALS[1], (purse(simulation) + worth(simulation)) // TOLL_SHARE))
 
 
 def band_rank(level: int) -> str:
@@ -459,6 +465,10 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         **{key: _s(card.get(key)) for key in ("faction_id", "pressure_id") if _s(card.get(key))}}
     present = routines.present_now(simulation)[1]
     lines = [_s(card.get("told"))]
+    caravan = _caravan_side(simulation, sides, encounter["region_id"])
+    if caravan:
+        encounter["caravan"] = caravan
+        lines.append(caravan.pop("told"))
     changes: list[StateChange] = []
     minutes = 0
     if shape == "hostile" and persons:
@@ -470,12 +480,34 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
                     seen_first=seen_first)
         if met is not None and not met.refused:
             encounter["combat_id"] = _s(_d(met.report.get("combat_state")).get("encounter_id"))
-            lines += [*([f"They want {toll} copper to let you pass."] if toll else []), *met.lines]
+            from app.apps.rpg.rules.economy.trade import coins
+
+            lines += [*([f"They want {coins(toll, simulation)} to let you pass."] if toll else []), *met.lines]
             changes, minutes = list(met.changes), met.minutes
     opened: list[StateChange] = [
         EncounterOpened(encounter=encounter, people=people),
         PresenceChanged(location_id=here, present_npc_ids=tuple(dict.fromkeys([*present, *encounter["strangers"]])))]
     return [*opened, *changes], [line for line in lines if line], minutes
+
+
+def _caravan_side(simulation: Mapping[str, Any], sides: Sequence[Mapping[str, Any]], region: str) -> dict[str, Any]:
+    """Others' fight of people against creatures, on a road a caravan of the world's economy travels today: the
+    people are that caravan (world-economy.md, section 10), with its real load and destination. {} otherwise."""
+    from app.apps.rpg.rules.economy.caravans import on_the_road
+
+    people = [index for index, side in enumerate(sides) if _l(side.get("strangers"))]
+    if len(sides) != 2 or len(people) != 1 or not _s(sides[1 - people[0]].get("creature_id")):
+        return {}
+    caravan_id, row = on_the_road(simulation, region)
+    if not caravan_id:
+        return {}
+    world = _d(_sections.world_model_of(simulation))
+    names = {**{key: _s(_d(value).get("name")) for key, value in _d(world.get("item_definitions")).items()},
+             **{_s(_d(item).get("id")): _s(_d(item).get("name")) for item in _l(world.get("items"))}}
+    goods = [names.get(key) or key for key in sorted(_d(row.get("load")))]
+    bound = _s(_d(_d(world.get("locations")).get(_s(row.get("destination")))).get("name"))
+    told = f"They are a caravan{f' bound for {bound}' if bound else ''}, carrying {', '.join(goods).lower()}."
+    return {"caravan_id": caravan_id, "side": people[0], "told": told}
 
 
 # -- the hero's choices --------------------------------------------------------------------------------------------------
@@ -734,6 +766,13 @@ def settle(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tup
             lines += said
         encounter = {**encounter, "helped": list(dict.fromkeys([*_l(encounter.get("helped")), *helped]))}
         changes.append(EncounterAdvanced(encounter=encounter))
+        caravan = _d(encounter.get("caravan"))
+        if caravan and caravan.get("side") == int(encounter["joined"]):
+            from app.apps.rpg.rules.economy.caravans import rescued
+
+            saved, said = rescued(simulation, _s(caravan.get("caravan_id")))
+            changes += saved
+            lines += said
     if left and not fight_over and _s(encounter.get("shape")) == "skirmish" and encounter.get("joined") is None:
         regard, said = _stood_aside(simulation, encounter, turn_key=_s(encounter.get("encounter_id")))
         changes += regard

@@ -15,12 +15,13 @@ from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, Reading
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
-                           "settings", "provision", "wayside", "story_arc", "romance"]
+                           "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
+                           "lend", "own"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
-                             "explore", "provision", "pay",
+                             "explore", "provision", "pay", "work", "craft", "lend", "own",
                              "party", "talk", "ask", "look", "inspect"})
 
 
@@ -160,6 +161,23 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         # a hunt for a creature to fight, the one named if any (enemies.md, 15, Q-193)
         return PlannedAction(mechanic="explore", target_id=reading.target_id if reading.target_kind == "creature" else "",
                              ticks=0, reason="hunt")
+    if reading.family == "work":  # paid work here (world-economy.md, 13): the hours, when the line says
+        return PlannedAction(mechanic="work", ticks=0, reason=reading.reason)
+    if reading.family == "craft":  # an item made from trade goods carried (world-economy.md, 14)
+        if not reading.target_id:
+            return PlannedAction(mechanic="clarify", ticks=0, reason="craft_without_target",
+                                 question="What do you want to make?")
+        return PlannedAction(mechanic="craft", target_id=reading.target_id, ticks=0, reason=reading.reason)
+    if reading.family == "lend":  # borrowing, repaying, lending (world-economy.md, 18)
+        if not reading.slots.finance:
+            return PlannedAction(mechanic="clarify", ticks=0, reason="lend_without_kind",
+                                 question="Do you want to borrow, repay a debt, or lend money?")
+        return PlannedAction(mechanic="lend", target_id=reading.target_id, ticks=0, reason=reading.reason)
+    if reading.family == "own":  # property, business and stakes (world-economy.md, 19)
+        if not reading.slots.holding:
+            return PlannedAction(mechanic="clarify", ticks=0, reason="own_without_kind",
+                                 question="Do you want to rent, buy, stock or sell property, or take a stake?")
+        return PlannedAction(mechanic="own", target_id=reading.target_id, ticks=0, reason=reading.reason)
     if reading.family == "explore":  # a search of the area for what is hidden (EV-10)
         return PlannedAction(mechanic="explore", ticks=0, reason=reading.reason)
     return None

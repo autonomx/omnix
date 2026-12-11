@@ -669,6 +669,68 @@ Raised in review on 2026-10-26; none is a work package yet.
   narration gate (a 120-turn pilot on Haiku low passed: no failed
   turn, no material-claim repair; `rpg-narration-gear-pilot-2026-12-10.json`), the grid's reach and
   armour caps (party step D), loot (enemies' loot step).
+- **World economy.** Planned on 2026-12-10 (`design/world-economy.md`; Q-224 to Q-247 decided, agent-reviewed):
+  the world's coin held in accounts and moved only by transfer, item-level stock in markets, households, wages and
+  demand, prices from stock, then roads, law, livelihoods, events, credit and crime in eight phases. Building on
+  branch `rpg-economy` (worktree `omnix-economy`, from `rpg-gear`). Phase 1 built 2026-12-10: each world names its
+  money (`economy.currency`; Vesper-9 counts in credits), said and read in its words, lint AL022. Phase 2 built
+  2026-12-10 (document version 33): the book (`simulation_state.world_economy`) with conserved coin, every
+  `PurseChanged` naming its counterparty, markets derived at launch and by the upgrade, the day's making, wages,
+  demand and spoiling, integer prices from stock, carrying limits with pack animals and carts to buy or hire, the
+  purse's load on the play screen; the balance simulation (`scripts/rpg_economy_sim.py`) passes every band.
+  Golden re-recorded: the document carries the book and market providers, and the two turns that cross a day patch
+  `world_economy`; narration and outcomes unchanged.
+  Phase 3 built 2026-12-10: routes between markets from the world's roads, their danger and closure read from the
+  world each turn, caravans with scheduled losses, waiting and turning back, owners' will, villages feeding towns,
+  goods received by route within what a market's trade pays for, a caravan set upon met on the road and saved, a
+  loaded hero as a target. Golden re-recorded (document hashes only).
+  Phase 4 built 2026-12-10: the world's laws over trade (`economy.laws`; a 5% market tax in towns and cities by
+  default), the tax on every retail sale passed to the market's treasury, treasuries employing a watch and spending
+  over their reserve on repairs and on caravans' guards, customs on caravans and on the hero entering a region,
+  bans, monopolies, embargoes, and the market's licence bought with the first trade (`LicenceBought`). A fix to
+  phase 2 found by the production golden: a market's stalls and animal seller stood anywhere in their settlement, so
+  "buy a drink" in an inn bought a cask of the market's; they now stand at the market place (`stands`), and the
+  derived drink and medicine goods are named as wares ("Cask of drink", "Crate of medicine"). Published golden
+  re-recorded (document hashes only); the production-turn golden, stale on the base branch from the scene-prose
+  speech marking, re-recorded as rpg-gear did (d514ec946f).
+  Phase 5 built 2026-12-10: work for a market's makers and its treasury at the market's wage (`work`, 10 paid hours
+  a day), gathering materials at a mine or forest (`provision` `gather`), bounties paid by the settlement's treasury
+  (none offered when it can't pay), hauling contracts offered by a market's merchant for a neighbour's shortage
+  (surety at the ceiling bid, kept by a contract account; fee and surety on delivery, forfeit to the seller), and
+  crafting from carried goods at a rented forge, workbench, apothecary's table or hearth (`craft`; a recipe needing
+  a group no market trades is refused). New changes `WorkDone`, `ContractTaken`, `ContractSettled`; intent prompt
+  v13. Gates: RPG unit suite, the non-database goldens, ruff, lint, the economy simulation (new livelihood bands).
+  Not yet run: the PostgreSQL-backed playthrough and goldens (Docker's engine was down) and the intent model gate.
+  Phase 6 built 2026-12-10: the living economy. Seasonal goods made at a season's (gentle) share, towns' market
+  days drawing their villages' surplus, fairs buying from outside, and economic events (ten kinds, from seasons,
+  grave pressures, long shortages and the game master's `gm_economic_event`, one a week) with bounded effects on
+  making, demand, tax, stock and borders; the Economy activity setting. The game master, story, director and
+  story-thread writers hear the region's economy as facts (prompt versions bumped); shortage quests (one a region,
+  two in all, a week's cooldown); caravans carry price news, told in listings with its age; the narrator's scarcity
+  and plenty claims are checked against the market. New change `EconomicEventStarted`. Gates as phase 5's, and
+  since then the PostgreSQL-backed playthrough (passed) and goldens: the published-world golden lost a village's
+  bounty (its treasury held nothing), so a bounty falls back to a treasury nearby, then the world's for a settlement
+  that levies no tax; the golden was re-recorded (document hashes only). The model gates wait for the last phase.
+  Phase 7 built 2026-12-10: credit and property. Loans from the moneylenders, guild factors and priests present
+  (rate by kind and trust, a quarter of their coin and five quest rewards at most, due in 28 days, interest weekly
+  and exact), late steps told once each (due, notices at 7 and 14 days, collectors at 21, seizure at 28 of coin,
+  goods carried and holdings), and loans the hero makes, repaid when due (`lend`). Rooms and houses rented, houses,
+  stalls and workshops bought with weekly upkeep (four weeks unpaid and the council takes it). A room or house is a
+  bed and storage, a workshop or hearth rent-free. A stall is a business the hero stocks that sells in the day's
+  demand, pays its hand and upkeep, and reports its sales when drawn; stakes in sellers pay dividends above a
+  high-water mark (`own`). New changes `LoanChanged`, `HoldingChanged`; intent prompt v14. Gates: RPG unit suite,
+  the non-database goldens, ruff, lint, the economy simulation (a business scenario).
+  Phase 8 built 2026-12-10: crime and class. Contraband and goods the purse can't declare ride hidden past a
+  customs post (a Dexterity check against the Law setting's watch); caught, they are seized with a fine, and a
+  second offence posts the faction's bounty. The watch collects bounties and debts left unpaid to a lender of the
+  settlement. Fences (by role) buy contraband and stolen goods at 40% of their worth; honest sellers refuse a
+  known theft. A person's class sets the coin they ask. New Settings rows Trade margins and Law. New change
+  `LawRecorded`. No theft mechanic and no black-market sellers yet.
+  Code review, seven agent rounds (2026-12-10), each fixed with tests: coin conservation and the book's
+  counterparties, a stall's hand and upkeep owed past its coin (covered by its owner, settled at sale, four weeks
+  uncovered and the council takes it), stakes' marks net of capital, borrowing, repaying and selling that ask
+  rather than assume (intent prompt v15), spoken amounts ("twenty five hundred gold"), and market claims read by
+  clause and only in a market's context. Known limits are listed in the plan's phase 7.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

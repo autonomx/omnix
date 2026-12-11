@@ -519,6 +519,14 @@ def _apply_published_opening_state(
     if drops:
         model = _record(simulation.get("world_model"))
         simulation["world_model"] = {**model, "item_definitions": {**_record(model.get("item_definitions")), **drops}}
+    # The world's economy, founded from its world model (world-economy.md, phase 2): its markets, their stalls and
+    # stock, every account's starting coin; the hero's purse the ledger's base. The upgrade founds it the same way.
+    from app.apps.rpg.foundation.state.sections import copper_in
+    from app.apps.rpg.rules.economy.markets import founded
+
+    simulation["world_model"], simulation["world_economy"] = founded(
+        _record(simulation.get("world_model")), simulation, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
+        purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
     session["simulation_state"] = simulation
 
 

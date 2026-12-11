@@ -97,7 +97,7 @@ def test_a_lost_fight_is_a_setback_where_the_hero_last_rested() -> None:
     assert turn.ended == "defeat" and turn.minutes == 8 * 60
     assert DefeatRecorded(defeats=1) in turn.changes
     assert LocationChanged(location_id="loc:inn", location_name="The Inn") in turn.changes
-    assert PurseChanged(delta_copper=-20, reason="defeat") in turn.changes
+    assert PurseChanged(delta_copper=-20, reason="defeat", counterparty="sink:defeat") in turn.changes
     hero = document["simulation_state"]["player_state"]
     assert hero["location_id"] == "loc:inn" and hero["resources"]["hp"]["current"] == 12  # a quarter of 50
     assert [row["kind"] for row in hero["conditions"]] == ["battered"]

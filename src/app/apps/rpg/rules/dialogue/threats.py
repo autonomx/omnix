@@ -136,7 +136,7 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     if met is None or met.refused:
         return None
     reported = [StandingChanged(group_id=group, delta=REPORTED, source=source)] if group else []
-    return [*reported, *met.changes], [f"They want a fine of {coins(fine)}.", *met.lines], met.minutes
+    return [*reported, *met.changes], [f"They want a fine of {coins(fine, simulation)}.", *met.lines], met.minutes
 
 
 __all__ = ["REPORTED", "WARNING", "answer_threat", "called_watch", "reaction_of", "sets_off", "watch_on_duty", "watch_row"]

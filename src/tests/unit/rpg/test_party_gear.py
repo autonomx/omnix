@@ -12,7 +12,9 @@ from tests.unit.rpg.test_wayside_encounters import _sim
 
 SWORD = {"item_id": "item:iron_sword", "name": "Iron Sword", "qty": 1, "category": "weapon"}
 MAIL = {"item_id": "item:chain_mail", "name": "Chain Mail", "qty": 2, "category": "armor",
-        "equipment": {"slot": "body", "stats": {"armor": 3}}}
+        "equipment": {"slot": "body", "stats": {"armor": 3}},
+        "gear": {"definition_id": "def:chain_mail", "kind": "medium_armour", "slot": "body",  # its snapshot (v43)
+                 "table": [{"from": 1, "to": 20, "stats": {"armor": 3}}]}}
 BREAD = {"item_id": "item:bread", "name": "Bread", "qty": 1, "category": "food"}
 AMULET = {"item_id": "item:amulet", "name": "Bone Amulet", "qty": 1, "category": "trinket"}
 

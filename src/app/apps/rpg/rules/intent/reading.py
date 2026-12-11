@@ -19,7 +19,7 @@ Family = Literal[
     "look", "inspect", "move", "talk", "ask", "decline", "buy", "sell", "attack", "flee", "defend",
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
-    "wayside", "pay",
+    "wayside", "pay", "work", "craft", "lend", "own",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask"]
 
@@ -84,7 +84,7 @@ class ReadingSlots(BaseModel):
     quest_action: Literal["", "inactive", "active", "abandon", "archive", "restore", "decline"] = ""
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
-    provision: Literal["", "forage_food", "forage_water", "fill", "boil"] = ""
+    provision: Literal["", "forage_food", "forage_water", "fill", "boil", "gather"] = ""
     # The hero hunts for a creature to fight (enemies.md, 15, Q-193): an explore reading, aimed at the creature when
     # the line names one. Hunting for food is provisioning, not this.
     hunt: bool = False
@@ -100,6 +100,13 @@ class ReadingSlots(BaseModel):
     # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,
     # or a vow), or ends it. Code decides what the ask comes to.
     romance: Literal["", "ask", "part"] = ""
+    # Money (world-economy.md, 18 and 19): what the hero does with credit, with property, and the amount the line
+    # names, as said ("50 silver"); code reads the amount in the world's money.
+    finance: Literal["", "borrow", "repay", "lend"] = ""
+    holding: Literal["", "rent_room", "rent_house", "buy_house", "buy_stall", "buy_workshop", "stock", "margin", "draw",
+                     "sell", "sell_room", "sell_house", "sell_stall", "sell_workshop", "store", "fetch", "stake",
+                     "cash_stake"] = ""
+    money: str = Field(default="", max_length=60)
     # How the hero says a talk line (real-people.md, 4, version 2): one approach of this list; unset is plain. Code
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",

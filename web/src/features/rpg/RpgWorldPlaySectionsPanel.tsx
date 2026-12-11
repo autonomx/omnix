@@ -9,7 +9,7 @@ import {
 import { PlaySectionRows } from './RpgPlaySectionForm';
 import { RpgWorldPopulationPanel, type RpgPopulationSettings } from './RpgWorldPopulationPanel';
 import { RpgWorldStoriesPanel } from './RpgWorldStoriesPanel';
-import { PLAY_SECTIONS, describeFinding, type NameOf, type PlaySectionId } from './rpgPlaySectionFields';
+import { PLAY_SECTIONS, describeFinding, worldCoins, type NameOf, type PlaySectionId } from './rpgPlaySectionFields';
 import './RpgWorldPlaySections.css';
 
 /**
@@ -120,7 +120,7 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
   const busy = save.isPending || publish.isPending || fromLore.isPending;
   const neverPublished = view.published_revision === null;
   const section = PLAY_SECTIONS.find((candidate) => candidate.id === active) ?? PLAY_SECTIONS[0];
-  const context = { refs: view.references, name };
+  const context = { refs: view.references, name, coins: worldCoins(draft) };
   const status = dirty ? 'Unsaved changes' : view.unpublished ? 'Saved, not yet published' : view.saved ? 'Published' : 'As published';
 
   return (
@@ -173,7 +173,7 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
         {PLAY_SECTIONS.map((candidate) => (
           <button aria-selected={candidate.id === section.id} className={candidate.id === section.id ? 'is-active' : ''} key={candidate.id} role="tab" type="button" onClick={() => setActive(candidate.id)}>
             <strong>{candidate.label}</strong>
-            <small>{candidate.read(draft).length ? `${candidate.read(draft).length} written` : 'From lore'} · published: {sourceLabel(view.readiness.published?.[candidate.id])}</small>
+            <small>{candidate.read(draft).length ? `${candidate.read(draft).length} written` : 'From lore'} · published: {sourceLabel((view.readiness.published as Record<string, 'derived' | 'authored'> | undefined)?.[candidate.id === 'currency' ? 'economy' : candidate.id])}</small>
           </button>
         ))}
       </div>

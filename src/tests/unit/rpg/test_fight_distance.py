@@ -17,7 +17,8 @@ TROLL = {"definition_id": "creature:troll", "name": "Troll", "level": 3, "hp": 4
 BOW = {"item_id": "item:bow", "name": "Hunting Bow", "definition_id": "def:hunting_bow", "tags": ["weapon", "ranged"],
        "equipment": {"slot": "main_hand", "stats": {"damage_min": 1, "damage_max": 6, "accuracy_bonus": 1, "range": 4}}}
 SPEAR = {"item_id": "item:spear", "name": "Ash Spear", "equipment": {"slot": "main_hand", "stats": {
-    "damage_min": 1, "damage_max": 6, "range": 2}}}
+    "damage_min": 1, "damage_max": 6, "range": 2}}, "gear": {"definition_id": "def:ash_spear", "kind": "polearm",
+    "slot": "main_hand", "table": [{"from": 1, "to": 20, "stats": {"damage_min": 1, "damage_max": 6}}]}}
 
 
 def _document(*, items: tuple[dict[str, Any], ...] = (), wielding: str = "") -> dict[str, Any]:

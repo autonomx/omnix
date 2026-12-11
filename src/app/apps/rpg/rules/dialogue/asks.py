@@ -150,16 +150,16 @@ def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mappin
                     expires_at=end_of_day if subject.kind in {"fact", "recruit"} else None)]
 
 
-def describe(row: Mapping[str, Any]) -> str:
+def describe(row: Mapping[str, Any], simulation: Any = None) -> str:
     """An ask's terms in words, for the narrator, the line's writer and the card: "4 silver, or convince them"."""
     from app.apps.rpg.rules.economy.trade import coins
 
     ways = _d(row.get("ways"))
     said = []
     if int(ways.get("coin") or 0) > 0:
-        said.append(coins(int(ways["coin"])))
+        said.append(coins(int(ways["coin"]), simulation))
     if int(ways.get("buy") or 0) > 0:
-        said.append(f"buying {coins(int(ways['buy']))} of their goods")
+        said.append(f"buying {coins(int(ways['buy']), simulation)} of their goods")
     if _s(_d(ways.get("favour")).get("name")):
         said.append(f"bringing them {_s(_d(ways['favour']).get('name'))}")
     if _d(ways.get("checks")):
