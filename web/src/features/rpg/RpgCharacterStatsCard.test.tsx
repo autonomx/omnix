@@ -17,6 +17,17 @@ describe('RpgCharacterStatsCard', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();  // no points wait
   });
 
+  it('shows the totals fights and checks use, and where each comes from', () => {
+    const gearSheet = {
+      fights: [{ label: 'accuracy', total: '3', from: [{ name: 'Iron Dagger', amount: '+1' }, { name: 'dexterity', amount: '+2' }] }],
+      checks: [{ label: 'sneak checks', total: '+1', from: [{ name: 'Cloak of the Owl', amount: '+2' }, { name: 'armour', amount: '-1' }] }],
+    };
+    render(<RpgCharacterStatsCard hero={{ attributes, pointsWaiting: 0, gearSheet }} />);
+
+    expect(screen.getByLabelText('accuracy 3: Iron Dagger +1, dexterity +2')).toBeInTheDocument();
+    expect(screen.getByLabelText("Gear's help with checks")).toHaveTextContent('sneak checks+1Cloak of the Owl +2, armour -1');
+  });
+
   it('says where waiting points are spent', () => {
     render(<RpgCharacterStatsCard hero={{ attributes, pointsWaiting: 2 }} />);
 

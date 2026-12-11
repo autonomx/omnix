@@ -99,6 +99,18 @@ def derived(level: int) -> LevelBudget:
                        danger=Band(low=0, high=round(35 * level + 40)))
 
 
+# The bonus band (gear-and-items.md section 4): the most any one bonus from a property or an authored block adds at
+# a level, to a combat stat (accuracy, defence, initiative) or to a check. A kind's own numbers (a shield's defence,
+# section 2) and a boost's amount (section 8's table) are their own. Fixed, not authored: a world's table does not
+# move it.
+BONUS_BASE = {"combat": 1, "checks": 2}
+
+
+def bonus_most(level: int, kind: str = "combat") -> int:
+    """The bonus band's top at ``level`` for ``kind`` (combat: 1 + level // 4; checks: 2 + level // 4)."""
+    return BONUS_BASE.get(kind, 1) + max(1, min(MAX_LEVEL, int(level))) // 4
+
+
 def budget(simulation: Mapping[str, Any], level: int) -> LevelBudget:
     """The world's row for ``level`` (its ``budgets`` play section, kept in the world model), else the derived one."""
     rows = [_d(row) for row in _l(_d(_sections.world_model_of(simulation)).get("budgets"))]
@@ -157,5 +169,5 @@ def area_budget(simulation: Mapping[str, Any], area_id: str) -> dict[str, int]:
     return counts
 
 
-__all__ = ["AREA_COUNTS", "AREA_KINDS", "Band", "GROUP_SHARE", "LevelBudget", "SITE_ROOMS", "area_budget", "budget",
+__all__ = ["AREA_COUNTS", "AREA_KINDS", "Band", "GROUP_SHARE", "LevelBudget", "SITE_ROOMS", "area_budget", "BONUS_BASE", "bonus_most", "budget",
            "creature_findings", "danger", "derived", "encounter_fits"]

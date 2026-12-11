@@ -134,8 +134,9 @@ def test_trade_keeps_one_purse_and_sells_only_what_the_world_offers(play) -> Non
     play.turn("I sell my Healing Potion to Brindle Gearwing.")
     assert play.purse() == purse - 36 + 15  # bought at 30 and the roads' fifth, sold back at half the list price
     play.turn("I sell my Iron Dagger to Brindle Gearwing.")
-    assert "You sell the Iron Dagger to Brindle Gearwing for 5 copper." in play.model.told()
-    assert play.purse() == purse - 36 + 15 + 5
+    # the kit dagger is a made knife (gear-and-items.md): it sells by its value, not the old catalog's
+    assert "You sell the Iron Dagger to Brindle Gearwing for 4 silver." in play.model.told()
+    assert play.purse() == purse - 36 + 15 + 40
     play.turn("go to Wayfarers' Guild")  # First Night in Aurelia pays 20 silver and the Wayfarer Sigil
     play.turn("I ask Miri Kestrel to register me with the guild.")
     play.turn("I ask Miri Kestrel to join my party.")  # its last step: a first companion, who asks a wage

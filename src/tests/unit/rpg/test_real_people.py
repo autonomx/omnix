@@ -669,6 +669,20 @@ def test_the_ask_card_carries_readings_the_card_turn_accepts() -> None:
     assert valid_readings([{**ask["convince_cards"]["persuade"], "confidence": 1.0}], scene)[0].slots.topics == (DEPOT,)
 
 
+def test_the_give_button_finds_a_favour_held_as_an_instance() -> None:
+    # A used-up thing or a piece of gear is held as an instance of its definition (gear-and-items.md section 3): the
+    # button gives the row the hero holds.
+    from app.apps.rpg.edge.api.payloads.player_view import _asks
+
+    simulation = _simulation(profile={**_profile(), "favour_item": "item:stim"})
+    simulation["world_model"]["items"] = [{"id": "item:stim", "name": "stim patch"}]
+    held = _apply(simulation, plan_changes(build_plan(simulation, PELL, "The depot?", topics=(DEPOT,), revision=7)))
+    held["player_state"]["inventory_state"]["items"] = [
+        {"item_id": "item:stim~0a1b2c3d4e5f", "definition_id": "item:stim", "name": "stim patch", "quantity": 1}]
+    ask = _asks(held, PELL)["asks"][0]
+    assert ask["give_card"] == {"family": "give", "target_id": "item:stim~0a1b2c3d4e5f", "second_target_id": PELL}
+
+
 def test_buying_other_wares_never_stands_in_for_an_items_own_price() -> None:
     from app.apps.rpg.rules.quest.marks import open_way
 

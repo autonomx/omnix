@@ -23,6 +23,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
     ArcActLinked,
     ArcCrossed,
@@ -37,6 +38,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.arc import threads as _threads
 from app.apps.rpg.rules.quest import story as _story
 
@@ -254,7 +256,7 @@ def _routes(package: _ActPackage, stages: Sequence[Mapping[str, Any]], entries: 
     simulation = package.simulation
     lying = {change.entry_id for change in entries if change.family == "item" and _s(change.play.get("location_id"))}
     own_items = {change.entry_id for change in entries if change.family == "item"}
-    pack = {_s(_d(item).get("item_id") or _d(item).get("id"))
+    pack = {definition_id_of(_d(item))  # by what each was made from (gear-and-items.md section 3)
             for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))}
     where = _whereabouts(simulation, entries)
     held = {fact: _d(row).get("value") for fact, row in package.held.items()}
@@ -771,7 +773,7 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
              **({"dormant_until": dormant} if dormant else {}), **({"returning": back} if back else {}),
              "locations": places,
              "place_names": {entry_id: name for entry_id, name in names.items() if name},
-             "reward": {"xp": xp, "currency": {"gold": 0, "silver": copper // 100, "copper": copper % 100}}}
+             "reward": {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}}
     source = {"quest_id": quest_id, "thread_id": thread_id}
     changes: list[StateChange] = []
     for change in entries:

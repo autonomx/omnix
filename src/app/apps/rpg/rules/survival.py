@@ -114,7 +114,8 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
                                  if _whole(points)}
                           for need, by_need in _safe_dict(raw.get("worn")).items() if need in ("hunger", "thirst")}
     normalized["worn"] = {need: points for need, points in normalized["worn"].items() if points}
-    normalized["effects"] = [{"kind": str(row.get("kind")), "expires_at": _whole(row.get("expires_at"))}
+    normalized["effects"] = [{"kind": str(row.get("kind")), "expires_at": _whole(row.get("expires_at")),
+                              **({"amount": _whole(row.get("amount"))} if _whole(row.get("amount")) else {})}
                              for row in raw.get("effects") or () if isinstance(row, Mapping) and row.get("kind")]
     normalized["foraged"] = {str(place): {"day": _whole(row.get("day")), "food": _whole(row.get("food")),
                                           "water": _whole(row.get("water"))}
@@ -184,6 +185,48 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "rates": {"thirst": 150}, "healing": 50},
 }
 WELL_FED = ("well_fed", "well_fed_fine")
+
+# A boost (gear-and-items.md section 8): ``boost:<check kind or stat>`` with an amount, for an hour on the campaign
+# clock; a family beside ``EFFECTS``, kept, ended and listed like them, which attributes and factors ignore.
+BOOST = "boost:"
+BOOST_MINUTES = HOUR
+
+
+def is_boost(kind: Any) -> bool:
+    return isinstance(kind, str) and kind.startswith(BOOST) and len(kind) > len(BOOST)
+
+
+def _timed(kind: Any) -> bool:
+    """An effect the body keeps and ends by its time: needs.md's, and boosts."""
+    return kind in EFFECTS or is_boost(kind)
+
+
+def boost(simulation: Mapping[str, Any], target: str, now: int | None = None) -> int:
+    """The running boost to ``target`` (a check kind, ``accuracy`` or ``defense``) at ``now`` (the campaign clock's
+    minute when not given); 0 with none."""
+    if now is None:
+        from app.apps.rpg.rules.routines import clock
+
+        now = clock(simulation)
+    return max([int(row.get("amount") or 0) for row in body_of(simulation)["effects"]
+                if row["kind"] == f"{BOOST}{target}" and row["expires_at"] > now] or [0])
+
+
+def boost_gained(simulation: Mapping[str, Any], target: str, amount: int, *, now: int) -> list[Any]:
+    """A boost begun at ``now``, replacing a weaker one to the same target; nothing when the one running is as strong."""
+    from app.apps.rpg.foundation.state.changes import EffectGained
+
+    if amount <= 0 or boost(simulation, target, now) >= amount:
+        return []
+    return [EffectGained(kind=f"{BOOST}{target}", expires_at=now + BOOST_MINUTES, amount=amount)]
+
+
+def effect_label(row: Mapping[str, Any]) -> str:
+    """How a running effect is named on the play screen."""
+    kind = str(row.get("kind") or "")
+    if is_boost(kind):
+        return f"{kind.removeprefix(BOOST).replace('_', ' ').capitalize()} +{int(row.get('amount') or 0)}"
+    return str(EFFECTS.get(kind, {}).get("label") or kind)
 
 
 def body_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -258,7 +301,7 @@ def span(simulation: Mapping[str, Any], need: str) -> tuple[int, bool]:
 def effects_now(simulation: Mapping[str, Any], now: int | None = None) -> list[dict[str, Any]]:
     """The hero's timed effects still running at ``now`` (all of them when ``now`` is not given)."""
     return [row for row in body_of(simulation)["effects"]
-            if row["kind"] in EFFECTS and (now is None or row["expires_at"] > now)]
+            if _timed(row["kind"]) and (now is None or row["expires_at"] > now)]
 
 
 def worn_points(survival: Mapping[str, Any]) -> dict[str, int]:
@@ -315,10 +358,28 @@ def rest_relief(simulation: Mapping[str, Any], fatigue: int) -> int:
     return fatigue // 2 if deprived(simulation) else fatigue
 
 
-def factors(survival: Mapping[str, Any]) -> dict[str, int]:
-    """Each pool's factor in hundredths: worn Constitution takes a share, effects add (needs.md)."""
+def stale_factors(target: Mapping[str, int], simulation: Mapping[str, Any]) -> bool:
+    """Whether a stored pool's factor differs from ``target``: worn gear's ``reserve`` that no change has yet set (a
+    piece sold while worn, a campaign upgraded wearing a ring of reserve) is set by the next change that looks."""
+    from app.apps.rpg.foundation.state import access as _sections
+
+    resources = _safe_dict(_safe_dict(_sections.player_state_of(simulation)).get("resources"))
+    return any(int(_safe_dict(resources[pool]).get("factor") or 100) != int(target.get(pool, 100))
+               for pool in ("hp", "stamina", "mana") if isinstance(resources.get(pool), Mapping))
+
+
+def factors(survival: Mapping[str, Any], simulation: Mapping[str, Any], *,
+            worn: Mapping[str, str] | None = None) -> dict[str, int]:
+    """Each pool's factor in hundredths: worn Constitution takes a share, effects add (needs.md), and so does the worn
+    gear's ``reserve`` (gear-and-items.md section 5), read from ``simulation``, which every caller passes (``worn``:
+    the slots as an equip or a removal would leave them)."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import reserve
+
     lost = worn_points(survival).get("constitution", 0)
     added: dict[str, int] = {"hp": 0, "stamina": 0, "mana": 0}
+    for pool, share in reserve(simulation, worn=worn).items():
+        if pool in added:
+            added[pool] += int(share)
     for row in survival.get("effects") or ():
         for pool, share in EFFECTS.get(_safe_dict(row).get("kind"), {}).get("maximums", {}).items():
             added[pool] += int(share)
@@ -412,7 +473,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     spans = {need: span(simulation, need) for need in WITHOUT}
     hp = int(_safe_dict(_safe_dict(_safe_dict(_sections.player_state_of(simulation)).get("resources")).get("hp"))
              .get("current") or 0)
-    effects = [row for row in survival["effects"] if row["kind"] in EFFECTS]
+    effects = [row for row in survival["effects"] if _timed(row["kind"])]
     awake = int(survival["awake_minutes"])
     start = dict(bars), dict(without), dict(eased), {need: dict(points) for need, points in worn.items()}, awake
     drained = 0
@@ -509,9 +570,9 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     ended = [row["kind"] for row in effects if row["expires_at"] <= now + ran]
     changes.extend(EffectEnded(kind=kind) for kind in ended)
     kept = [row for row in effects if row["kind"] not in ended]
-    was_factors = factors(survival)
-    now_factors = factors({"worn": worn, "effects": kept})
-    if now_factors != was_factors:
+    was_factors = factors(survival, simulation)
+    now_factors = factors({"worn": worn, "effects": kept}, simulation)
+    if now_factors != was_factors or stale_factors(now_factors, simulation):
         changes.append(MaximumsChanged(**now_factors))
     changes += members_lived(simulation, minutes=ran, activity=activity, key=f"{turn_key}:{segment}:{now}")
     return Elapsed(changes, ran, stopped, died)
@@ -537,8 +598,8 @@ def effect_gained(simulation: Mapping[str, Any], kind: str, *, now: int) -> list
     effects = [row for row in effects if row["kind"] != kind]
     row = {"kind": kind, "expires_at": now + int(EFFECTS[kind]["minutes"])}
     changes.append(EffectGained(**row))
-    new = factors({"worn": survival["worn"], "effects": [*effects, row]})
-    if new != factors(survival):
+    new = factors({"worn": survival["worn"], "effects": [*effects, row]}, simulation)
+    if new != factors(survival, simulation):
         changes.append(MaximumsChanged(**new))
     return changes
 
@@ -562,14 +623,15 @@ def item_kind(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     world = {str(_safe_dict(row).get("id") or ""): _safe_dict(row)
              for row in _safe_dict(_sections.world_model_of(simulation)).get("items") or ()}
     own = str(item.get("category") or item.get("type") or "").casefold()
-    key = str(item.get("item_id") or item.get("id") or "")
+    key = str(item.get("definition_id") or item.get("item_id") or item.get("id") or "")
     return own or str(world.get(key, {}).get("type") or "").casefold()
 
 
 def _world_item(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.foundation.state import access as _sections
 
-    key = str(item.get("item_id") or item.get("id") or "")
+    # By what it was made from (gear-and-items.md section 3), and the row's own id for a thing made before.
+    key = str(item.get("definition_id") or item.get("item_id") or item.get("id") or "")
     return next((_safe_dict(row) for row in _safe_dict(_sections.world_model_of(simulation)).get("items") or ()
                  if str(_safe_dict(row).get("id") or "") == key), {})
 
@@ -833,7 +895,7 @@ def forage_table(place: Mapping[str, Any]) -> tuple[str, str, str]:
 def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: int) -> Provisioned:
     """Foraging for food or water (a seeded Wisdom check, 90 minutes, twice a day a place for each), filling the
     waterskin where water is free (10 minutes), or boiling its water clean (30 minutes)."""
-    from app.apps.rpg.foundation.state.changes import Foraged, ItemAdded, WaterskinChanged
+    from app.apps.rpg.foundation.state.changes import Foraged, WaterskinChanged
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.settings import check_shift
@@ -888,7 +950,11 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         return Provisioned(changes, [f"You search for {kind} ({roll}) and find none."], minutes=FORAGE_MINUTES,
                            rolls=shown)
     if kind == "food":
-        changes.append(ItemAdded(**FORAGED_FOOD, fields={"kcal": SIZES_KCAL["meal"], "quality": "plain"}))
+        from app.apps.rpg.rules.interactions.gear_items import make
+
+        changes.append(make(simulation, FORAGED_FOOD["item_id"], fallback={
+            "name": FORAGED_FOOD["name"], "type": FORAGED_FOOD["category"]},
+            fields={"kcal": SIZES_KCAL["meal"], "quality": "plain"}))
         return Provisioned(changes, [f"You search for food ({roll}) and find enough for a meal."],
                            minutes=FORAGE_MINUTES, rolls=shown)
     if has_skin:

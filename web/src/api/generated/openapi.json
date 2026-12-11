@@ -19206,6 +19206,13 @@
         "additionalProperties": false,
         "description": "A timed effect on the hero (well fed, sick; needs.md) until ``expires_at`` on the campaign clock; one of a kind,\nso gaining one again replaces it.",
         "properties": {
+          "amount": {
+            "default": 0,
+            "maximum": 50,
+            "minimum": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
           "expires_at": {
             "minimum": 0,
             "title": "Expires At",
@@ -19226,7 +19233,8 @@
         "required": [
           "kind",
           "expires_at",
-          "type"
+          "type",
+          "amount"
         ],
         "title": "EffectGained",
         "type": "object"
@@ -30476,11 +30484,16 @@
       },
       "ItemAdded": {
         "additionalProperties": false,
-        "description": "Stacks into the pack: onto the stack with the same item id, else a new stack.",
+        "description": "Stacks into the pack: onto the stack with the same item id, else a new stack. An instance carries its\ndefinition's id and its snapshot (``gear``, gear-and-items.md section 10); ``made`` when it is made now (a\npurchase, a drop, a reward), not moved, so a unique is recorded as made.",
         "properties": {
           "category": {
             "default": "",
             "title": "Category",
+            "type": "string"
+          },
+          "definition_id": {
+            "default": "",
+            "title": "Definition Id",
             "type": "string"
           },
           "fields": {
@@ -30488,10 +30501,20 @@
             "title": "Fields",
             "type": "object"
           },
+          "gear": {
+            "additionalProperties": true,
+            "title": "Gear",
+            "type": "object"
+          },
           "item_id": {
             "minLength": 1,
             "title": "Item Id",
             "type": "string"
+          },
+          "made": {
+            "default": false,
+            "title": "Made",
+            "type": "boolean"
           },
           "name": {
             "minLength": 1,
@@ -30516,7 +30539,9 @@
           "name",
           "type",
           "quantity",
-          "category"
+          "category",
+          "definition_id",
+          "made"
         ],
         "title": "ItemAdded",
         "type": "object"
@@ -30620,24 +30645,22 @@
       },
       "ItemImproved": {
         "additionalProperties": false,
-        "description": "A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): its tier\nand the numbers it fights with now.",
+        "description": "A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): one is\ntaken from the stack ``item_id`` and made again as a new instance (``new_item_id``, its snapshot ``gear``), worn\nwhere the piece was worn; the rest of the stack stays as it was (gear-and-items.md section 3).",
         "properties": {
+          "gear": {
+            "additionalProperties": true,
+            "title": "Gear",
+            "type": "object"
+          },
           "item_id": {
             "minLength": 1,
             "title": "Item Id",
             "type": "string"
           },
-          "slot": {
-            "default": "",
-            "title": "Slot",
+          "new_item_id": {
+            "minLength": 1,
+            "title": "New Item Id",
             "type": "string"
-          },
-          "stats": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Stats",
-            "type": "object"
           },
           "tier": {
             "maximum": 5,
@@ -30655,8 +30678,8 @@
         "required": [
           "item_id",
           "tier",
-          "type",
-          "slot"
+          "new_item_id",
+          "type"
         ],
         "title": "ItemImproved",
         "type": "object"
@@ -30701,6 +30724,11 @@
         "additionalProperties": false,
         "description": "Taken from the pack's stack (used, sold, given); the stack goes when it is empty.",
         "properties": {
+          "definition_id": {
+            "default": "",
+            "title": "Definition Id",
+            "type": "string"
+          },
           "item_id": {
             "minLength": 1,
             "title": "Item Id",
@@ -30728,7 +30756,8 @@
           "item_id",
           "type",
           "quantity",
-          "to_npc"
+          "to_npc",
+          "definition_id"
         ],
         "title": "ItemRemoved",
         "type": "object"

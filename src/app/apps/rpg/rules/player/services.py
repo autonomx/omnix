@@ -93,11 +93,20 @@ def price_to_install(tree: Mapping[str, Any], augment: Mapping[str, Any]) -> int
     return max(1, int(augment.get("value") or 0) // _tree.INSTALL_PRICE_SHARE)
 
 
+def _definition_of(player: Mapping[str, Any], item_id: str) -> str:
+    """What the carried row ``item_id`` was made from (gear-and-items.md section 3)."""
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+
+    return next((definition_id_of(row) for row in map(_d, _l(_d(_sections.inventory_state_of(player)).get("items")))
+                 if _s(row.get("item_id")) == item_id), item_id)
+
+
 def _carried(player: Mapping[str, Any], augment_id: str, name: str) -> str:
     """The item id of the augment's item in the pack, or ""."""
     for row in map(_d, _l(_d(_sections.inventory_state_of(player)).get("items"))):
         fields = _d(row.get("fields"))
-        if augment_id in {_s(row.get("item_id")), _s(row.get("augment_id")), _s(fields.get("augment_id"))} \
+        if augment_id in {_s(row.get("item_id")), _s(row.get("definition_id")), _s(row.get("augment_id")),
+                          _s(fields.get("augment_id"))} \
                 or (name and _s(row.get("name")).casefold() == name.casefold()):
             return _s(row.get("item_id"))
     return ""
@@ -138,7 +147,7 @@ def install(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
                         choice="install", augment_id=augment_id, needs="money")
     changes: list[StateChange] = [PurseChanged(delta_copper=-price, reason=f"{who} installed {name}")]
     if item_id:
-        changes.append(ItemRemoved(item_id=item_id))
+        changes.append(ItemRemoved(item_id=item_id, definition_id=_definition_of(player, item_id)))
     changes.append(AugmentInstalled(augment_id=augment_id))
     lines = [f"You pay {who} {coins(price)}" + ("" if item_id else f", for {name} and the work")
              + f". An hour later your {name} is installed."]
@@ -165,7 +174,9 @@ def remove(document: Mapping[str, Any], ref: str) -> ServiceOutcome:
     kind = _s(_d(tree.get("augment_rules")).get("item_kind")) or "augment"
     changes: list[StateChange] = [
         PurseChanged(delta_copper=-price, reason=f"{who} took out {name}"), AugmentRemoved(augment_id=augment_id),
-        ItemAdded(item_id=augment_id, name=name, category=kind,
+        # Back in the pack as a thing with no mechanics of its own (gear-and-items.md: implants are not a kind).
+        ItemAdded(item_id=augment_id, name=name, category=kind, definition_id=augment_id,
+                  gear={"definition_id": augment_id, "kind": "curio"},
                   fields={"augment_id": augment_id, "value": int(augment.get("value") or 0),
                           **({"description": _s(augment.get("description"))} if augment.get("description") else {})})]
     return ServiceOutcome(changes, [f"You pay {who} {coins(price)}. Your {name} is out, and back in your pack."],

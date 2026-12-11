@@ -155,7 +155,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.people_memory import witnessed
     from app.apps.rpg.rules.pressures import fact_effect_pulls, lever_pulls, pressure_offers
     from app.apps.rpg.world.causal_runtime import pull_levers
-    from app.apps.rpg.rules.quest.arrival import quest_rewards
+    from app.apps.rpg.rules.quest.arrival import rewarder
     from app.apps.rpg.rules.quest.progress import quest_progress
     from app.apps.rpg.rules.quest.story import story_turn
     from app.apps.rpg.rules.wayside import settle as settle_wayside
@@ -176,7 +176,7 @@ def turn_consequences(document: dict[str, Any],
                  # an ask to join met by this turn's payment, check or gift: they come before the quests are judged,
                  # so a step that wants a companion sees them (party.md, 1)
                  lambda simulation: recruits_met(simulation, applied),
-                 lambda simulation: quest_progress(simulation, applied, lambda quest: quest_rewards(simulation, quest)),
+                 lambda simulation: quest_progress(simulation, applied, rewarder(simulation)),
                  # the game master's stories: offered, lapsed, or ended for want of a chapter (dynamic-quests.md)
                  lambda simulation: story_turn(simulation, [*applied, *changes]),
                  lambda simulation: consequences(simulation, [*applied, *changes]),

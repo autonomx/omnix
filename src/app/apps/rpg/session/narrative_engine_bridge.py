@@ -354,6 +354,7 @@ def _request(
             # Who the player plays (their name, pronouns and own backstory, Q-61), for the writer's voice only.
             "hero": _sections.hero_of(_mapping(result.get("session"))),
             **_known_stories(result),
+            **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),
             **dict(grounding_metadata),
         },
@@ -367,6 +368,15 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 
     lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"known_stories": lines} if lines else {}
+
+
+def _gear_facts(result: Mapping[str, Any]) -> dict[str, Any]:
+    """The facts of what the hero wears, for the check of the prose's claims about their gear (gear-and-items.md
+    section 9, Q-14); the writer is not sent them. None, no key."""
+    from app.apps.rpg.rules.interactions.gear_cards import worn_facts
+
+    facts = worn_facts(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
+    return {"gear_facts": facts} if facts else {}
 
 
 def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) -> dict[str, Any]:

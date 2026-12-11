@@ -98,7 +98,7 @@ def test_a_gift_leaves_the_pack_for_someone_here_who_trusts_the_hero_more() -> N
     simulation["present_npc_state"] = {"present_npc_ids": ["npc:liora"]}
     given = give_item(simulation, "iron_dagger", "npc:liora")
     assert given.lines == ["You give the Iron Dagger to Liora Fen."] and not given.refused
-    assert given.changes == [ItemRemoved(item_id="iron_dagger", quantity=1, to_npc="npc:liora"),
+    assert given.changes == [ItemRemoved(item_id="iron_dagger", quantity=1, to_npc="npc:liora", definition_id="iron_dagger"),
                              RegardChanged(npc_id="npc:liora", name="Liora Fen", delta=GIFT_REGARD, reason="gift:iron_dagger")]
     after = _after(campaign, given)
     assert [item["item_id"] for item in after["player_state"]["inventory_state"]["items"]] == ["item:bread"]

@@ -17,12 +17,12 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of, made_once, make, unmade
 from app.apps.rpg.foundation.state.changes import (
     CheckResolved,
     CombatAdvanced,
     DialogueExchanged,
     FactSet,
-    ItemAdded,
     ItemRemoved,
     QuestProgressed,
     QuestStatusChanged,
@@ -89,7 +89,7 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
                    for change in applied)
     if condition.get("hold"):
         wanted = _s(condition["hold"])
-        return any(_s(_d(item).get("item_id") or _d(item).get("id")) == wanted
+        return any(wanted in {definition_id_of(_d(item)), _s(_d(item).get("item_id") or _d(item).get("id"))}
                    for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items")))
     if condition.get("defeat"):
         return counts.get(_s(condition["defeat"]), 0) >= max(1, int(condition.get("count") or 1))
@@ -102,7 +102,8 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
                    and change.band != "failure" and (not target or change.target_id == target) for change in applied)
     if condition.get("give"):  # handed to someone this turn: to ``target`` when it names them (dynamic-quests.md, 8)
         target = _s(condition.get("target"))
-        return any(isinstance(change, ItemRemoved) and change.item_id == _s(condition["give"]) and change.to_npc
+        return any(isinstance(change, ItemRemoved) and _s(condition["give"]) in {change.definition_id, change.item_id}
+                   and change.to_npc
                    and (not target or change.to_npc == target) for change in applied)
     if condition.get("fact"):  # a world fact holds a value (true when none is named)
         wanted = condition.get("value", True)
@@ -240,7 +241,7 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
             changes.extend(paid)
             changes.extend(giver_thanks(simulation, quest))
             lines.append(QuestNotice(f"Quest complete: {title}." + (f" {said}" if said else "")))
-    return changes, lines
+    return made_once(changes), lines  # a way's gift and a reward naming one unique (``rewarder`` keeps rewards apart)
 
 
 def _is_act(quest: Mapping[str, Any]) -> bool:
@@ -255,8 +256,10 @@ def _given(simulation: Mapping[str, Any], way: Mapping[str, Any]) -> list[StateC
     made: list[StateChange] = []
     for item_id in map(_s, _l(way.get("gives"))):
         row = items.get(item_id) or _d(lore.get(item_id))
-        if item_id:
-            made.append(ItemAdded(item_id=item_id, name=_s(row.get("name")) or item_id, category=_s(row.get("type"))))
+        if item_id and unmade(simulation, item_id):
+            added = make(simulation, item_id, fallback={"name": _s(row.get("name")) or item_id,
+                                                         "type": _s(row.get("type"))})
+            made += [added] if added is not None else []
     return made
 
 

@@ -297,7 +297,8 @@ def test_an_authors_story_is_never_shown_whole_nor_while_it_waits_for_its_giver(
 
 def test_a_reward_is_the_middle_of_the_worlds_own_band_for_the_level_times_the_size() -> None:
     document = _document()
-    assert director.reward_for(_sim(document), 1.0) == {"xp": 60, "currency": {"gold": 0, "silver": 1, "copper": 0}}
+    # 100 copper, the middle of 40-160: 1 gold, at 10 copper a silver (it was once written as 1 silver, worth 10).
+    assert director.reward_for(_sim(document), 1.0) == {"xp": 60, "currency": {"gold": 1, "silver": 0, "copper": 0}}
     _sim(document)["world_model"]["budgets"] = [{**director_budget_row(), "level": 1}]
     assert director.reward_for(_sim(document), 1.6)["xp"] == 160
 

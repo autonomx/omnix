@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
+from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.rules.survival import WATERSKIN
 from app.apps.rpg.rules.wording import in_sentence
@@ -37,7 +38,6 @@ SCARCE_SHARE, SCARCE_MARKUP = 0.2, 1.25
 CHOKED_TRADE, CHOKED_MARKUP = 40.0, 1.20
 TRUSTED, TRUSTED_DISCOUNT = 50, 0.90
 HAGGLE_DISCOUNT = 0.90
-UNTRADED_GOODS_COPPER = 5  # what a shop pays for goods it does not sell itself: a token
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
 DEALINGS_TOLD = 3  # the most of the hero's past trades with someone that their line's writer is told
 
@@ -182,8 +182,25 @@ purse = _purse  # the hero's coin in copper, for stocking up for the road (sessi
 
 def _listing(simulation: Mapping[str, Any], provider: Mapping[str, Any], offers: list[dict[str, Any]], *,
              unnamed: bool) -> str:
-    listed = ", ".join(f"{_s(offer.get('label'))} ({coins(price_of(simulation, provider, offer)[0])})" for offer in offers)
+    listed = ", ".join(f"{_s(offer.get('label'))} ({'; '.join((coins(price_of(simulation, provider, offer)[0]), *_seen(simulation, offer)))})"
+                       for offer in offers)
     return f"{_s(provider.get('provider_name'))} offers: {listed}." + (" Nothing is sold until you name one." if unnamed else "")
+
+
+def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str, ...]:
+    """What a listing says of an offer's piece of gear as it would be made now (gear-and-items.md section 9): its
+    rarity and what it gives, and every gain and loss against what the hero wears in its place."""
+    from app.apps.rpg.rules.interactions.gear_cards import compare
+    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
+
+    items = [_d(item) for item in _l(_d(offer.get("effects")).get("items_added"))]
+    if len(items) != 1 or not _s(items[0].get("item_id")):
+        return ()
+    item = items[0]
+    snap = gear_of(simulation, {"item_id": _s(item.get("item_id")), "name": _s(item.get("name")),
+                                "type": _s(item.get("type")),
+                                **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})})
+    return tuple(part for part in (item_facts(snap), _s(compare(simulation, snap).get("text"))) if part)
 
 
 def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
@@ -202,7 +219,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     if not matches and target_id in _carried(simulation):  # gear named: the one here who improves it (EV-5)
         matches = [(provider, offer) for provider in candidates for offer in _offers(simulation, provider)
                    if _s(offer.get("service_kind")) == "upgrade"
-                   and _slot(_carried(simulation)[target_id]) in _l(_d(offer.get("recipe")).get("slots"))]
+                   and _slot(simulation, _carried(simulation)[target_id]) in _l(_d(offer.get("recipe")).get("slots"))]
         item_id = target_id
     if not matches:
         if len(candidates) == 1 or (candidates and not target_id):  # nothing named: what each here sells
@@ -248,12 +265,10 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         lines.append(f"That is all {'there is' if left is not None and left < asked else 'you can afford'} of {label}.")
     for item in _l(effects.get("items_added")):
         item = _d(item)
-        changes.append(ItemAdded(item_id=_s(item.get("item_id")), name=_s(item.get("name")) or label,
-                                 quantity=max(1, int(item.get("quantity") or 1)) * count, category=_s(item.get("type")),
-                                 fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                                         **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {}),
-                                         # food's and drink's size and quality (needs.md)
-                                         **{key: item[key] for key in ("kcal", "ml", "quality") if item.get(key)}}))
+        made = bought_items(simulation, item, label=label, count=count, offer_copper=copper(_d(offer.get("price"))))
+        changes += made
+        lines += [f"The {added.name} ({facts})." for added in made  # its rarity and what it gives (gear-and-items.md 9)
+                  if isinstance(added, ItemAdded) and (facts := item_facts(added.gear))]
     if any(_s(_d(item).get("item_id")) == WATERSKIN for item in _l(effects.get("items_added"))):
         changes += full_skins(simulation, count)  # a waterskin is sold full (needs.md)
     if kind in {"meal", "drink"}:  # eaten at the counter, by its size and quality (needs.md)
@@ -281,6 +296,22 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
                                    what=what, copper=price * count))
     return TradeOutcome(changes=changes, lines=lines, kind="bought")
+
+
+def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, label: str, count: int,
+                 offer_copper: int) -> list[StateChange]:
+    """An offer's item made for the buyer (gear-and-items.md section 3): an instance of its definition at the hero's
+    level, worth the offer's own price before any modifier, so selling it back never pays more than it cost."""
+    from app.apps.rpg.rules.interactions.gear_items import make
+
+    each = max(1, int(item.get("quantity") or 1))
+    added = make(simulation, _s(item.get("item_id")), quantity=each * count, paid=offer_copper // each,
+                 fallback={"name": _s(item.get("name")) or label, "type": _s(item.get("type")),
+                           **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
+                 # its description, and food's and drink's size and quality (needs.md)
+                 fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
+                         **{key: item[key] for key in ("kcal", "ml", "quality") if item.get(key)}})
+    return [added] if added is not None else []
 
 
 def full_skins(simulation: Mapping[str, Any], bought: int) -> list[StateChange]:
@@ -314,54 +345,71 @@ def _carried(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 carried = _carried  # what the hero carries, by item id (the ask card's favour, real-people.md)
 
 
-def _equipment(item: Mapping[str, Any]) -> dict[str, Any]:
-    """A carried piece's equipment as it fights (``equipment_runtime.project_equipment_stats``): its own block, or its
-    definition's, else its kind's by its name ("Iron Dagger": a dagger)."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-    from app.apps.rpg.rules.interactions.item_model import normalize_item_instance
+def _gear(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+    """A carried piece's snapshot (``equipment_runtime.gear_of``)."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
 
-    return _d(item_equipment(normalize_item_instance(dict(item))))
+    return gear_of(simulation, item)
 
 
-def _slot(item: Mapping[str, Any]) -> str:
-    return _s(_equipment(item).get("slot"))
+def _slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
+    return _s(_gear(simulation, item).get("slot"))
 
 
 def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: Mapping[str, Any], *,
             item_id: str = "") -> TradeOutcome:
     """A seller improves a piece of gear the hero carries by one tier (EV-5): the one named, else the first worn or
     carried that the recipe covers; for its materials and the offer's price, by the tier; up to the recipe's last
-    tier, and no further than the hero's level's budget for its slot (``rules/budgets.py``)."""
+    tier. One piece of a stack is made again, a tier better (``gear.improved``: its place in its band up by an
+    eighth, gear-and-items.md section 4), and it stays worn if it was; it never passes its band."""
     from app.apps.rpg.foundation.state.changes import ItemImproved, ItemRemoved
-    from app.apps.rpg.rules.budgets import budget
+    from app.apps.rpg.rules.interactions import gear
+    from app.apps.rpg.rules.interactions.gear_items import band_of, definition_id_of, hero_level
 
     name, label = _s(provider.get("provider_name")), _s(offer.get("label"))
     recipe = _d(offer.get("recipe"))
     carried = _carried(simulation)
-    covered = [item for item in carried.values() if _slot(item) in _l(recipe.get("slots"))]
+    covered = [item for item in carried.values() if _slot(simulation, item) in _l(recipe.get("slots"))]
     worn = set(_d(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("equipment")).values())
-    last = int(recipe.get("max_tier") or 3)
+    last = min(gear.MAX_TIERS, int(recipe.get("max_tier") or 3))
+
+    def tier_of(row: Mapping[str, Any]) -> int:
+        return int(_gear(simulation, row).get("tiers") or 0)
+
     # Unnamed: a piece that can still be improved before one at its last tier, and what is worn before what is carried.
     item = carried.get(item_id) if item_id else next(iter(sorted(
-        covered, key=lambda row: (int(row.get("tier") or 0) >= last, row.get("item_id") not in worn))), None)
-    if item is None or _slot(item) not in _l(recipe.get("slots")):
+        covered, key=lambda row: (tier_of(row) >= last, row.get("item_id") not in worn))), None)
+    if item is None or _slot(simulation, item) not in _l(recipe.get("slots")):
         return TradeOutcome(lines=[f"{name} has nothing of yours to improve that way."], refused=True, kind="refused")
     item_name = _s(item.get("name")) or _s(item.get("item_id"))
-    tier = int(item.get("tier") or 0)
-    if tier >= int(recipe.get("max_tier") or 3):
+    tier = tier_of(item)
+    if tier >= last:
         return TradeOutcome(lines=[f"The {item_name} can be improved no further."], refused=True, kind="refused")
-    level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
-    bounds = budget(simulation, level).items.get(_slot(item))
-    stats = {key: int(value) for key, value in _d(_equipment(item).get("stats")).items()
-             if isinstance(value, (int, float))}
-    improved = {key: stats[key] + int(step) for key, step in _d(recipe.get("per_tier")).items() if key in stats}
-    if not improved:
-        return TradeOutcome(lines=[f"{name} cannot improve the {item_name}."], refused=True, kind="refused")
-    for key, band in (("damage_max", getattr(bounds, "damage_max", None)), ("armor", getattr(bounds, "armor", None))):
-        if band is not None and key in improved and improved[key] > band.high:
-            return TradeOutcome(lines=[f"The {item_name} is as good as a hero of your level can make use of."],
-                                refused=True, kind="refused")
+    level = hero_level(simulation)
+    before = _gear(simulation, item)
+    after = gear.improved(before, band_of(simulation), wearer_level=level)
+    # A tier is an eighth of the band, so in a narrow band one eighth may change no number: the work goes on to the
+    # next place where one changes, as one tier (gear-and-items.md section 4). Nothing changes anywhere (the top of
+    # its band, or numbers a running campaign's piece kept above it): refused, and nothing is paid.
+    def read(piece: Mapping[str, Any]) -> list[tuple[dict[str, int], dict[str, int]]]:
+        """What the hero reads of a piece now and as they grow to its own level: rows below them are past."""
+        return [(gear.row_for(piece, wearer), gear.bonuses_for(piece, wearer))
+                for wearer in range(level, max(level, int(piece.get("level") or 1)) + 1)]
+
+    while read(after) == read(before) and after.get("position") is not None and float(after["position"]) < 1.0:
+        after = gear.improved(after, band_of(simulation), wearer_level=level)
+    if read(after) == read(before):
+        return TradeOutcome(lines=[f"The {item_name} is as good as that work can make it."],
+                            refused=True, kind="refused")
+    if int(after.get("tiers") or 0) != tier + 1:
+        after = {**{key: value for key, value in after.items() if key != "fingerprint"}, "tiers": tier + 1}
+        after["fingerprint"] = gear.fingerprint(after)
+    # what the hero reads now: the row's numbers and its properties' strengths (a ring's grow by steps)
+    old_row = {**gear.row_for(before, level), **gear.bonuses_for(before, level)}
+    new_row = {**gear.row_for(after, level), **gear.bonuses_for(after, level)}
     needed = [_d(row) for row in _l(recipe.get("materials"))]
+    by_definition = {definition_id_of(row): row_id for row_id, row in carried.items()}
+    needed = [{**row, "item_id": by_definition.get(_s(row.get("item_id")), _s(row.get("item_id")))} for row in needed]
     for row in needed:
         stack = _d(carried.get(_s(row.get("item_id"))))
         held = int(stack.get("qty") or stack.get("quantity") or 0)
@@ -374,11 +422,12 @@ def improve(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: M
         return TradeOutcome(lines=[f"You cannot afford {label}: it costs {coins(price)}."], refused=True, kind="refused")
     changes: list[StateChange] = [PurseChanged(delta_copper=-price, reason=f"{label} from {name}")] if price else []
     changes += [ItemRemoved(item_id=_s(row.get("item_id")), quantity=int(row.get("quantity") or 1)) for row in needed]
-    changes.append(ItemImproved(item_id=_s(item.get("item_id")), tier=tier + 1, stats={**stats, **improved},
-                                slot=_slot(item)))
+    changes.append(ItemImproved(item_id=_s(item.get("item_id")), tier=tier + 1, new_item_id=gear.instance_id(after),
+                                gear=after))
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
                                    what=f"{label}: {item_name}", copper=price))
-    gains = ", ".join(f"{key.replace('_', ' ')} {stats[key]} to {value}" for key, value in improved.items())
+    gains = ", ".join(f"{key.replace('_', ' ')} {old_row.get(key, 0)} to {value}" for key, value in new_row.items()
+                      if value != old_row.get(key)) or "the gain shows as you grow into it"
     return TradeOutcome(changes=changes, kind="bought", lines=[
         f"{name} works on your {item_name} for {coins(price)}: it is tier {tier + 1} now ({gains})."])
 
@@ -419,20 +468,28 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "") -
         return TradeOutcome(lines=[f"No one here trades in goods to buy the {name}."], refused=True, kind="refused")
     shop = shops[0]
     buyer = _s(shop.get("provider_name"))
+    from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
+
     rewards = {_s(reward) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                for reward in _l(_d(quest).get("rewards"))}
-    item_id = _s(item.get("item_id") or item.get("id"))
-    if item_id in rewards:
+    item_id, definition_id = _s(item.get("item_id") or item.get("id")), definition_id_of(item)
+    if item_id in rewards or definition_id in rewards:  # a reward made at the quest's level is still its reward
         return TradeOutcome(lines=[f"{buyer} will not buy the {name}: it was earned, not bought."], refused=True,
                             kind="refused")
+    # A share of the shop's own price for it, else of what it is worth (economy.md, gear-and-items.md section 4); never
+    # more than that share of the cheapest any seller of the world asks, so no trade loop pays.
     own = next((offer for offer in _offers(simulation, shop) if _s(offer.get("label")).casefold() == name.casefold()), {})
     fraction = float(_d(shop.get("buys")).get("price_fraction") or 0.5)
-    # A creature's drop is worth what its definition says (enemies.md, 11), else a token for goods it doesn't sell.
-    defined = _d(_d(world.get("item_definitions")).get(item_id)).get("price")
-    paid = (max(1, int(copper(_d(own.get("price"))) * fraction)) if own
-            else max(1, int(copper(_d(defined)) * fraction)) if _d(defined) else UNTRADED_GOODS_COPPER)
+    paid = max(1, int((copper(_d(own.get("price"))) if own else value_of(simulation, item)) * fraction))
+    # Trade goods (kind ``goods``, world-economy.md) are priced by their market, not by this cap.
+    cheapest = None if _s(_d(item.get("gear")).get("kind")) == "goods" else cheapest_offer(simulation, definition_id)
+    if cheapest is not None:
+        paid = max(1, min(paid, int(cheapest * fraction)))
+    from app.apps.rpg.rules.interactions.items import pools_after_leaving
+
     return TradeOutcome(changes=[
-        ItemRemoved(item_id=item_id, quantity=1),
+        ItemRemoved(item_id=item_id, quantity=1, definition_id=definition_id),
+        *pools_after_leaving(simulation, item, 1),  # a worn ring of reserve sold: the pools follow
         PurseChanged(delta_copper=paid, reason=f"sold {name} to {buyer}"),
         TradeRemembered(provider_id=_s(shop.get("provider_id")), provider_name=buyer, deal="sold", what=name, copper=paid),
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid)}."], kind="sold")

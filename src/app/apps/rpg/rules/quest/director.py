@@ -24,6 +24,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
     FactEffectsAdded,
     KnowledgeAdded,
@@ -171,7 +172,7 @@ def reward_for(simulation: Mapping[str, Any], pay: float) -> dict[str, Any]:
     band = budget(simulation, level).quest_reward
     copper = round((band.copper.low + band.copper.high) / 2 * pay)
     xp = round((band.xp.low + band.xp.high) / 2 * pay)
-    return {"xp": xp, "currency": {"gold": 0, "silver": copper // 100, "copper": copper % 100}}
+    return {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}
 
 
 # -- the story's structure ----------------------------------------------------------------------------------------

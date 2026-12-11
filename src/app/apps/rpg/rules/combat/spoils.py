@@ -13,7 +13,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import EcologyAdvanced, ItemAdded, PurseChanged, StateChange
+from app.apps.rpg.foundation.state.changes import EcologyAdvanced, PurseChanged, StateChange
 from app.apps.rpg.rules import loot, routines
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.combat.runtime_core import deterministic_roll, participant
@@ -37,7 +37,7 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
     items = {**{_s(_d(row).get("id")): _d(row) for row in _l(world.get("items")) if _s(_d(row).get("id"))},
              **{_s(key): {**_d(row), "id": _s(key)} for key, row in _d(world.get("item_definitions")).items()}}
     encounter = _s(combat.get("encounter_id"))
-    dropped_by: list[tuple[str, int, str, str]] = []
+    dropped_by: list[tuple[str, int, str, str, int]] = []
     copper = 0
     for row in fallen:
         definition = campaign_creature_definition(simulation, _s(row.get("definition_id"))) or {}
@@ -48,22 +48,33 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
                                        f"{encounter}|loot|{actor}|{key}", 1, 10_000) / 10_000,
                                    level=int(row.get("level") or 0))
         copper += coin
-        dropped_by += [(item_id, quantity, _s(row.get("name")) or "the fallen", _s(row.get("definition_id")))
-                       for item_id, quantity in found]
+        dropped_by += [(item_id, quantity, _s(row.get("name")) or "the fallen", _s(row.get("definition_id")),
+                        int(row.get("level") or 0)) for item_id, quantity in found]
+    from app.apps.rpg.rules.interactions.gear_cards import named
+    from app.apps.rpg.rules.interactions.gear_items import make, unmade
+
     drops: dict[str, list[str]] = {}
-    for item_id, quantity, source, kind in dropped_by:
+    uniques: set[str] = set()
+    for item_id, quantity, source, kind, level in dropped_by:
         item = _d(items.get(item_id))
         if not item:
             continue  # an author's drop the world no longer has
+        if not unmade(simulation, item_id) or item_id in uniques:  # a unique drops once (gear-and-items.md, 5)
+            continue
         name = _s(item.get("name")) or item_id
+        # Made at the creature's level, else the hero's (gear-and-items.md, 3).
+        added = make(simulation, item_id, quantity=quantity, level=level,
+                     fallback={"name": name, "type": _s(item.get("type")) or "misc"},
+                     fields={"source": "loot", **({"loot": _s(item["loot"])} if _s(item.get("loot")) else {})})
+        if added is None:
+            continue
+        if added.gear.get("unique") is True:
+            uniques.add(item_id)
         drops.setdefault(kind, []).append(name)
-        changes.append(ItemAdded(item_id=item_id, name=name, quantity=quantity,
-                                 category=_s(item.get("type")) or "misc",
-                                 fields={"description": _s(item.get("effect") or item.get("description")),
-                                         "rarity": _s(item.get("rarity")), "source": "loot",
-                                         **({"loot": _s(item["loot"])} if _s(item.get("loot")) else {}),
-                                         **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})}))
-        lines.append(f"You take {name}{f' x{quantity}' if quantity > 1 else ''} from {source}.")
+        changes.append(added)
+        # Its rarity when uncommon or better, and what it gives (gear-and-items.md, 9).
+        lines.append(f"You take {named(name, added.gear)}{f' x{added.quantity}' if added.quantity > 1 else ''} "
+                     f"from {source}.")
     copper = round(copper * GROUP_FACTOR[min(len(fallen), len(GROUP_FACTOR) - 1)])  # one encounter's coin
     if copper > 0:
         changes.append(PurseChanged(delta_copper=copper, reason="loot"))

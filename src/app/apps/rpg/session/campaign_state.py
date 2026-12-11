@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
 
-CURRENT_SCHEMA_VERSION = 42
+CURRENT_SCHEMA_VERSION = 44
 
 
 class NewerCampaignDocumentError(DependencyUnavailable):
@@ -596,6 +596,22 @@ def _to_v42_loot(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_loot(document)
 
 
+def _to_v43_gear(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 43 (docs/rpg/design/gear-and-items.md, phase 1): every item a definition's instance, with its snapshot
+    and id; the world model's definitions and items' kinds; ``uniques_made`` (``session/upgrades/gear.py``)."""
+    from app.apps.rpg.session.upgrades.gear import upgrade_gear
+
+    return upgrade_gear(document)
+
+
+def _to_v44_effect_amounts(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 44 (docs/rpg/design/gear-and-items.md, phase 3): a stored timed effect may carry an ``amount`` (a
+    boost's); every stored effect row is kept as ``kind``, ``expires_at`` and, when it has one, ``amount``."""
+    from app.apps.rpg.session.upgrades.gear import upgrade_effect_amounts
+
+    return upgrade_effect_amounts(document)
+
+
 # (target version, upcaster), in order. Version 5 marks the interaction
 # timeline, which the normalization below keeps for every version.
 UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
@@ -637,6 +653,8 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (40, _to_v40_levels),
     (41, _to_v41_ranks),
     (42, _to_v42_loot),
+    (43, _to_v43_gear),
+    (44, _to_v44_effect_amounts),
 )
 
 

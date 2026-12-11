@@ -254,7 +254,7 @@ def _bought_or_brought(simulation: Mapping[str, Any], applied: Sequence[StateCha
         if isinstance(change, TradeRemembered) and change.deal == "bought":
             spent[change.provider_id] = spent.get(change.provider_id, 0) + change.copper
         elif isinstance(change, ItemRemoved) and change.to_npc:
-            given.setdefault(change.to_npc, set()).add(change.item_id)
+            given.setdefault(change.to_npc, set()).update({change.item_id, change.definition_id} - {""})
     if not spent and not given:
         return []
     found: list[tuple[str, str]] = []

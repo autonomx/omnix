@@ -88,13 +88,15 @@ def test_a_purchase_reduces_purse_and_pack_and_the_screen_shows_it() -> None:
 
 def test_dropped_things_lie_where_they_fell() -> None:
     document = _document()
-    after, _ = reduce(document, [ItemDropped(item_id="item:lantern-bread", quantity=1, location_id="location:a")])
+    bread = next(row["item_id"] for row in document["simulation_state"]["player_state"]["inventory_state"]["items"]
+                 if row.get("definition_id") == "item:lantern-bread")  # an instance's id (gear-and-items.md)
+    after, _ = reduce(document, [ItemDropped(item_id=bread, quantity=1, location_id="location:a")])
     view = CampaignStateView(after)
     assert {item.name: item.quantity for item in view.inventory.items}["Lantern Bread"] == 1
     assert [(item.name, item.quantity) for item in view.inventory.ground["location:a"]] == [("Lantern Bread", 1)]
     with pytest.raises(ChangeRejected):
-        reduce(after, [ItemPickedUp(item_id="item:lantern-bread", location_id="location:b")])
-    back, _ = reduce(after, [ItemPickedUp(item_id="item:lantern-bread", location_id="location:a")])
+        reduce(after, [ItemPickedUp(item_id=bread, location_id="location:b")])
+    back, _ = reduce(after, [ItemPickedUp(item_id=bread, location_id="location:a")])
     assert {item.name: item.quantity for item in CampaignStateView(back).inventory.items}["Lantern Bread"] == 2
 
 

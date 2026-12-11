@@ -66,7 +66,7 @@ from app.apps.rpg.rules.combat.stakes import (
     setback,
 )
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
-from app.apps.rpg.rules.survival import attribute_modifier
+from app.apps.rpg.rules.survival import attribute_modifier, boost
 from app.apps.rpg.rules.party.paths import hit_bonus
 from app.apps.rpg.rules.combat.tactics import foe_target, guard_of, member_role, member_target
 from app.apps.rpg.rules.combat import distance, nerve
@@ -153,18 +153,16 @@ def _numbers(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_id:
     if _s(row.get("side")) in {"enemy", ALLY}:  # a foe, or one fighting beside the hero (a caravan's guard): its row's
         hindered = int(_d(row.get("hindered")).get("accuracy") or 0)  # an ability's hindrance, while it lasts
         return {"damage_min": max(1, int(row.get("damage_min") or 1)), "damage_max": max(1, int(row.get("damage_max") or 3)),
-                "accuracy_bonus": int(row.get("accuracy_bonus") or 0) - hindered, "encumbrance_penalty": 0}
+                "accuracy_bonus": int(row.get("accuracy_bonus") or 0) - hindered, "armor_pierce": 0}
     stats = _d(project_equipment_stats(dict(simulation), actor_id=actor_id).get("stats"))
-    numbers = {"damage_min": max(1, int(stats.get("damage_min") or 1)), "damage_max": max(1, int(stats.get("damage_max") or 2)),
-               "accuracy_bonus": int(stats.get("accuracy_bonus") or 0),
-               "encumbrance_penalty": int(stats.get("encumbrance_penalty") or 0)}
+    # The weapon's row for the wearer's level, or bare hands (gear-and-items.md: no number added to a weapon).
+    numbers = {"damage_min": max(1, int(stats.get("damage_min") or 1)), "damage_max": max(1, int(stats.get("damage_max") or 1)),
+               "accuracy_bonus": int(stats.get("accuracy_bonus") or 0), "armor_pierce": int(stats.get("armor_pierce") or 0)}
     if actor_id == "player":  # the hero's level, attributes and weapon's skill count, not their gear alone (progression.md)
-        strength = _modifier(simulation, "strength")
-        trained = _skill_effects(simulation, _weapon_skill(simulation))
-        harder = max(0, strength) + trained.get("damage", 0)
-        numbers.update(accuracy_bonus=rolls.total(_hero_accuracy_terms(simulation, stats)),
+        harder = sum(amount for _, amount in hero_parts(simulation)["damage"])
+        numbers.update(accuracy_bonus=rolls.total(_hero_accuracy_terms(simulation)),
                        damage_min=numbers["damage_min"] + harder, damage_max=numbers["damage_max"] + harder,
-                       critical=trained.get("critical", 0))
+                       critical=_skill_effects(simulation, _weapon_skill(simulation)).get("critical", 0))
     elif _s(row.get("side")) == "party":  # a companion fights as their calling does (combat.md), and with their gear
         from app.apps.rpg.rules.party.members import member
         from app.apps.rpg.rules.survival import at_worst
@@ -190,16 +188,16 @@ def _worn_armor(companion: Mapping[str, Any]) -> int:
                for item_id in _d(inventory.get("equipment")).values() if _s(item_id) in held)
 
 
-def _hero_accuracy_terms(simulation: Mapping[str, Any], stats: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The hero's accuracy, term by term (``rules/rolls.py``): their gear, their level, the better of strength and
-    dexterity (never below 0), and their weapon skill's ranks."""
-    strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+def _hero_accuracy_terms(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The hero's accuracy, term by term (``rules/rolls.py``), as their sheet adds it up (``hero_parts``: what they
+    wear, their level, the better of strength and dexterity, their weapon skill), and a running boost."""
+    labels = {"your level": "Level", "strength": "Strength", "dexterity": "Dexterity"}
     skill = _weapon_skill(simulation)
-    return [rolls.term("Weapon", int(stats.get("accuracy_bonus") or 0)),
-            rolls.term("Level", (_level(simulation) - 1) // 3),
-            rolls.term("Strength" if strength >= dexterity else "Dexterity", max(0, strength, dexterity)),
-            rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill",
-                       _skill_effects(simulation, skill).get("hit", 0))]
+    terms = [rolls.term(labels.get(source) or (skill.replace("_", " ").capitalize() if source == "weapon skill"
+                                                 and skill else source), amount)
+             for source, amount in hero_parts(simulation)["accuracy"]]
+    boosted = boost(simulation, "accuracy")
+    return [*terms, *([rolls.term("Boost", boosted)] if boosted else [])]
 
 
 def _skills(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -249,6 +247,34 @@ def _level(simulation: Mapping[str, Any]) -> int:
 def _modifier(simulation: Mapping[str, Any], attribute: str) -> int:
     """The hero's modifier as play reads it: worn points and effects included (needs.md)."""
     return attribute_modifier(simulation, attribute)
+
+
+def hero_parts(simulation: Mapping[str, Any]) -> dict[str, list[tuple[str, int]]]:
+    """The hero's fighting numbers and where each comes from, as the fight adds them up (gear-and-items.md section 9):
+    accuracy and what adds to the weapon's damage on each strike, and the defence, initiative and armour a fight
+    starts with. A running boost is not among them: it counts while it runs (``survival.boost``). Parts that add
+    nothing are left out."""
+    from app.apps.rpg.rules.interactions.gear_properties import combat_of
+
+    pieces = [_d(piece) for piece in _l(project_equipment_stats(dict(simulation), actor_id="player").get("equipped_items"))]
+
+    def worn(key: str) -> list[tuple[str, int]]:
+        return [(_s(piece.get("name")), int(_d(piece.get("stats")).get(key) or 0)
+                 + int(combat_of(_d(piece.get("bonuses"))).get(key) or 0)) for piece in pieces]
+
+    strength, dexterity = _modifier(simulation, "strength"), _modifier(simulation, "dexterity")
+    trained = _skill_effects(simulation, _weapon_skill(simulation))
+    level = _level(simulation)
+    keener = ("strength", max(0, strength)) if strength >= dexterity else ("dexterity", max(0, dexterity))
+    parts = {
+        "accuracy": [*worn("accuracy_bonus"), ("your level", (level - 1) // 3), keener, ("weapon skill", trained.get("hit", 0))],
+        "damage": [("strength", max(0, strength)), ("weapon skill", trained.get("damage", 0))],
+        "defence": [("base", 10), ("dexterity", max(0, dexterity)), ("your level", level // 4),
+                    ("skills", growth_tree.total_effect(_skills(simulation), "defense")), *worn("defense_bonus")],
+        "initiative": [("base", 1), ("dexterity", max(0, dexterity)), *worn("initiative_bonus")],
+        "armour": worn("armor"),
+    }
+    return {name: [(source, int(amount)) for source, amount in rows if amount] for name, rows in parts.items()}
 
 
 def _person(simulation: Mapping[str, Any], target_ref: str) -> tuple[str, dict[str, Any]]:
@@ -325,12 +351,12 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
     whole (``others`` beside ``enemy``), with those fighting beside the hero (``allies``) and the coin it asks to let
     the hero pass (``toll``, Q-90)."""
     hp, max_hp = _hero_hp(simulation)
-    armor = int(_d(project_equipment_stats(dict(simulation), actor_id="player").get("stats")).get("armor") or 0)
+    parts = hero_parts(simulation)  # the same sums the hero's sheet shows (gear-and-items.md section 9)
     participants: dict[str, dict[str, Any]] = {"player": {
-        "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp, "armor": armor,
-        "defense": 10 + max(0, _modifier(simulation, "dexterity")) + _level(simulation) // 4
-        + growth_tree.total_effect(_skills(simulation), "defense"),
-        "initiative_bonus": 1 + max(0, _modifier(simulation, "dexterity")), "status": "active", "status_effects": []}}
+        "actor_id": "player", "side": "party", "name": "You", "hp": hp, "max_hp": max_hp,
+        **{key: sum(amount for _, amount in parts[part])
+           for key, part in (("armor", "armour"), ("defense", "defence"), ("initiative_bonus", "initiative"))},
+        "status": "active", "status_effects": []}}
     for companion in _companions(simulation):
         npc_id = _s(companion.get("npc_id"))
         maximum = int(companion.get("max_hp") or 16)
@@ -392,13 +418,15 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
                      disadvantage_seed=combat_seed(combat, kind, actor_id, target_id, 2) if disadvantage else "")
     body = [*rolls.condition_terms(conditions.get(actor_id, ())), *rolls.fatigue_terms(simulation, actor_id)]  # Q-80
     penalty = -rolls.total(body)
-    terms = [*(_hero_accuracy_terms(simulation, rolls.hero_stats(simulation)) if actor_id == "player"
+    terms = [*(_hero_accuracy_terms(simulation) if actor_id == "player"
                else [rolls.term("Accuracy", numbers["accuracy_bonus"] - sharper - flank - pressed)]),
              rolls.term("Ability", sharper), rolls.term("Flanking", flank), rolls.term("Engaged", pressed),
              *rolls.encumbrance_terms(numbers), *body]
     total = roll + rolls.total(terms)
     defense = (int(target.get("defense") or 10) + max(0, cover) + (GUARD_BONUS if target.get("guarding") else 0)
                - (distance.CHARGE_DEFENCE if target.get("charging") else 0))
+    if target_id == "player":
+        defense += boost(simulation, "defense")  # a running boost (gear-and-items.md section 8)
     # The hero's weapon skill may widen the critical range (ability-trees.md): a natural roll within it always hits,
     # and the blow adds its weapon's most.
     critical = bool(numbers.get("critical")) and roll >= 20 - int(numbers.get("critical") or 0)
@@ -409,7 +437,8 @@ def _strike(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: d
         rolled = deterministic_roll(combat_seed(combat, "damage" if kind == "attack" else f"{kind}:damage", actor_id,
                                                 target_id), numbers["damage_min"], numbers["damage_max"])
         rolled += numbers["damage_max"] if critical else 0
-        damage = max(1, rolled - max(0, int(target.get("armor") or 0)))
+        # A crushing weapon's blow ignores some of the armour (gear-and-items.md, handling).
+        damage = max(1, rolled - max(0, int(target.get("armor") or 0) - int(numbers.get("armor_pierce") or 0)))
         material = weapon_material(simulation) if actor_id == "player" else ""
         if material and material in _l(target.get("resists")):
             damage = max(1, damage // 2)  # what it resists blunts the blow
@@ -455,9 +484,11 @@ WEAKNESS_DAMAGE = 4  # a weakness that hurts more: what it adds to the blow
 
 
 def weapon_material(simulation: Mapping[str, Any]) -> str:
-    """What the hero's weapon is made of, as its author says (``equipment.material``), for what resists it."""
+    """What the hero's weapon is made of (its snapshot's ``material``, gear-and-items.md section 5; else as its author
+    wrote it, ``equipment.material``), for what resists it."""
     item = distance.hero_weapon(simulation)
-    return _s(_d(item.get("equipment")).get("material") or _d(item.get("fields")).get("material")).casefold()
+    return _s(_d(item.get("gear")).get("material") or _d(item.get("equipment")).get("material")
+              or _d(item.get("fields")).get("material")).casefold()
 
 
 def _phase(simulation: Mapping[str, Any], combat: dict[str, Any], actor_id: str) -> None:
@@ -1434,4 +1465,4 @@ def _left(combat: dict[str, Any], foe_ids: list[str]) -> None:
 
 
 __all__ = ["ATTACKED_REGARD", "FLANK_BONUS", "FOUGHT_BESIDE_REGARD", "FightTurn", "GUARD_BONUS", "MINUTES_PER_TURN",
-           "WEAKNESS_DAMAGE", "WITNESS_REGARD", "fight"]
+           "WEAKNESS_DAMAGE", "WITNESS_REGARD", "fight", "hero_parts"]

@@ -68,6 +68,12 @@ class Purse(BaseModel):
         return self.gold * 100 + self.silver * 10 + self.copper
 
     @classmethod
+    def of_copper(cls, total: int) -> Purse:
+        """``total`` copper as coins, 10 copper a silver and 10 silver a gold: 150 is 1 gold, 5 silver."""
+        total = max(0, int(total))
+        return cls(gold=total // 100, silver=total // 10 % 10, copper=total % 10)
+
+    @classmethod
     def read(cls, value: Any) -> Purse | None:
         if not isinstance(value, Mapping):
             return None
@@ -79,6 +85,8 @@ class InventoryStack(Typed):
     name: str = ""
     quantity: int = 1
     category: str = ""
+    definition_id: str = ""  # what it was made from (gear-and-items.md section 3)
+    gear: dict[str, Any] = Field(default_factory=dict)  # its snapshot: what play reads (section 10)
 
     @classmethod
     def read(cls, item: Mapping[str, Any]) -> InventoryStack:
@@ -88,7 +96,10 @@ class InventoryStack(Typed):
             name=str(item.get("name") or ""),
             quantity=_int(quantity, 1),
             category=str(item.get("category") or item.get("type") or ""),
-            extensions=_split(item, {"item_id", "id", "name", "quantity", "qty", "category", "type"}),
+            definition_id=str(item.get("definition_id") or ""),
+            gear=dict(item["gear"]) if isinstance(item.get("gear"), Mapping) else {},
+            extensions=_split(item, {"item_id", "id", "name", "quantity", "qty", "category", "type", "definition_id",
+                                     "gear"}),
         )
 
 
@@ -171,6 +182,7 @@ class InventorySection(Section):
     purse: Purse | None = None
     equipment: dict[str, Any] = Field(default_factory=dict)
     ground: dict[str, list[InventoryStack]] = Field(default_factory=dict)
+    uniques_made: list[str] = Field(default_factory=list)  # the unique definitions this campaign has made
 
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> InventorySection:
@@ -186,7 +198,8 @@ class InventorySection(Section):
             equipment=_mapping(store.get("equipment")),
             ground={str(place): [InventoryStack.read(item) for item in stacks if isinstance(item, Mapping)]
                     for place, stacks in by_location.items() if isinstance(stacks, list)},
-            extensions=_split(store, {"items", "currency", "equipment"}),
+            uniques_made=[str(value) for value in store.get("uniques_made") or () if value],
+            extensions=_split(store, {"items", "currency", "equipment", "uniques_made"}),
         )
 
 

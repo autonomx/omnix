@@ -683,6 +683,28 @@ def _ids(canon: Mapping[str, Any], section: str) -> set[str]:
     return {str(row.get("id") or "") for row in lore_rows(canon, section)} - {""}
 
 
+def _gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
+    """An item's authored property its kind may not carry, and a unique one a shop offers (gear-and-items.md
+    section 5): either keeps the world from publishing."""
+    from app.apps.rpg.rules.interactions.gear_items import derived
+
+    world = {"gear_words": _mapping(canon.get("gear_words"))}
+    found: list[str] = []
+    unique: set[str] = set()
+    for item in lore_rows(canon, "items"):
+        item_id = str(_mapping(item).get("id") or "").strip()
+        if not item_id:
+            continue
+        gear = derived(world, _mapping(item))
+        found += [f"item_property_refused:{item_id}:{prop}" for prop in gear.get("dropped") or ()]
+        if gear.get("unique"):
+            unique.add(item_id)
+    for provider in sections.providers:
+        found += [f"play_section_unique_offered:economy:{offer.item_id}" for offer in provider.sells
+                  if offer.item_id in unique]
+    return found
+
+
 def play_section_findings(
     canon: Mapping[str, Any],
     *,
@@ -736,6 +758,7 @@ def play_section_findings(
         for drop in creature.loot:
             if drop.item_id not in item_ids:
                 unknown.append(f"play_section_unknown_item:bestiary:{drop.item_id}")
+    unknown += _gear_findings(canon, sections)
     known = {"reach": (location_ids, "place"), "talk": (npc_ids, "person"), "hold": (item_ids, "item"),
              "defeat": (creature_ids, "creature"), "companion": (npc_ids | {ANYONE}, "person"),
              "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person")}

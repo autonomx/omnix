@@ -97,5 +97,6 @@ def test_the_play_screen_offers_what_the_rules_allow_for_each_thing_carried() ->
                                                  "quantity": 1}]
     shown = player_session_view(document)["state"]["player"]["inventory"]
     assert shown == [{"item_id": "item:cloak", "name": "Travel Cloak", "category": "clothing", "quantity": 1,
-                      "actions": ["unequip", "drop", "sell"], "worn": True}]
+                      "actions": ["unequip", "drop", "sell"], "worn": True,
+                      "card": {"kind": "cloak", "rarity": "common"}}]  # its card (gear-and-items.md section 9)
     assert "actions" not in document["state"]["player"]["inventory"][0]  # the stored sheet is not changed

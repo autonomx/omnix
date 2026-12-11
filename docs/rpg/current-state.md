@@ -269,13 +269,17 @@ The four strict xfails in the playthrough suite:
   In the shared working tree, `test_turn_outcome.py`'s suggestion test expected "Talk to" lines where the
   suggestion-menu work (`session/turn/suggestions.py`, Q-128/Q-129) offers "Ask Bran about ..."; it now asserts the
   menus (story cards first, at most eight; the scene's at most six; the roads; the standing cards) and passes.
-  Found on the way, outside the main story (not fixed):
+  Found on the way, outside the main story (fixed 2026-12-10):
   - stories, acts, director quests and invented quests store their reward as `{"xp", "currency"}`, which
-    `quest_rewards` never reads (it reads a `rewards` list), so each pays 50 xp a stage and none of its coin. The
-    director drafts show the player an xp the quest never pays;
-  - acts, stories, director quests, invented quests, invented sellers' prices and priced knowledge write silver =
-    copper // 100, where the economy counts 10 copper a silver. It is live for invented sellers: an item priced 150
-    copper sells for 60. Elsewhere it is unpaid or only spoken today.
+    `quest_rewards` never read (it read a `rewards` list), so each paid 50 xp a stage and none of its coin. Both
+    payers (`rules/quest/arrival.py` `quest_rewards` and `arrival_changes`) now read the stored reward as well, so
+    the xp a director draft shows is the xp paid;
+  - acts, stories, director quests, invented quests, invented sellers' prices and World Forge's derived gear offers
+    wrote silver = copper // 100, where the economy counts 10 copper a silver (an item priced 150 copper sold for 60).
+    All now write `Purse.of_copper` (`foundation/state/sections.py`). Priced knowledge was already right. Rows written
+    before the fix keep their values: no upgrade, as their shape is unchanged and the old values cannot be told apart
+    from new ones; a quest reward written before reads low (150 copper reads as 60), and a world drafted before keeps
+    its derived gear prices until it is drafted again.
   The narrator is told the threads the hero knows (2026-12-09): `rules/arc/view.narrator_lines` reads each unresolved
   thread the hero has seen from the player's own card (revealed parts, the force's name and word once known). It goes
   to the narrative writer as `known_stories` through the narrative engine bridge. The writer and its system prompt
@@ -626,6 +630,45 @@ Raised in review on 2026-10-26; none is a work package yet.
 - **Enemies' world drafts** (Q-248 to Q-251; [enemies-world-drafts.md](design/enemies-world-drafts.md)): new creatures
   for the three worlds: 9 for the Market Road, 9 for Aurelia, 7 for Vesper-9. Also the north's band, the Ashen East's
   master and Vesper-9's bands. Nothing goes into a bundle until the owner approves.
+- **A shared rules core.** Planned on 2026-12-10 as step C of the party plan (`design/party.md`). Since needs.md,
+  checks and fights read the same attribute modifier and fatigue (`survival`), so the old example (a weak hero
+  penalized on a check but not on an attack) no longer holds. What still differs is Q-185: encumbrance counts against
+  attacks only, armour's stealth penalty is never read, and `check_penalty` is never read. Combat depth (morale, foes
+  that choose, distance) is planned as the party plan's step D (`design/combat.md`). Also: party and quests have no
+  rule module of their own
+  (`rules/player/requests.py` holds both).
+- **Enemies.** Planned on 2026-12-10 (`design/enemies.md`, seventh draft, agent-reviewed in 5 rounds, satisfied): creatures live
+  where their habitats say (terrains and site kinds) and are met as often as their weight says, never pulled from
+  another habitat; site kinds and endings; level ranges and regions' danger bands; ranks that change behaviour;
+  bosses and region masters; loot types; creature types the game master designs in words, with code's numbers; larger
+  bestiaries, Vesper-9's included. Q-186 to Q-193, Q-199 to Q-201 and Q-204 decided; Q-194 to Q-198, Q-202 and Q-203 open. Groups wait for combat depth (party step D).
+- **Gear and items.** Planned on 2026-12-10 (`design/gear-and-items.md`, sixth draft; two forwarded reviews taken; agent-reviewed against the code in 4 rounds, SATISFIED): a world's items
+  carry no numbers, so gear fights by the last word of its name against the engine's 19-item catalog (an epic
+  longbow or any "Longsword" fights as bare hands), rarity changes nothing, every potion heals health, and weight,
+  durability and encumbrance are stored but never read. The plan: a closed list of item kinds whose numbers come
+  from kind, rarity and level inside the slot budget; properties; use effects (mana, cures, timed boosts, thrown
+  items, after combat's step D); tools that help checks; world definitions apart from campaign instances, whose
+  snapshots keep their numbers through later tuning; comparison on the cards; the engine catalog removed (document
+  versions numbered when they ship). Q-210 to Q-223 decided by the owner on 2026-12-10, every recommended answer (Q-222: numbers read from the
+  level's budget band; Q-223: cloaks, rings and amulets of uncommon or better get a property). Building on branch
+  `rpg-gear` (worktree `omnix-gear`; merged after the party and enemies lanes, so its document versions are
+  renumbered then). Phase 1 built 2026-12-10 (document version 31 on that branch): kinds, the progression table,
+  definitions and instances with snapshots and ids, uniques made once, the pure projection, both hands, selling by
+  value, the engine catalog removed. Phase 2 built 2026-12-10: properties (authored, from words, picked), the bonus
+  band, worn bonuses in fights and checks, `reserve` through the pools, materials, World Forge findings. Phase 3 built
+  2026-12-10 (version 32): use effects at five tiers (heal, restore, boost, cure, nourish; throw refused until step D),
+  nothing used up for nothing, use times by category, tools' help, the focus. Phase 4 built 2026-12-10: item cards
+  (numbers now and in full, properties, use, every gain and loss against what is worn), shop listings that compare,
+  the sheet's fighting totals and gear's help with checks with their sources, lines that name an item's rarity and
+  properties, and a narrator claim check for gear's rarity and properties. A new hero's Iron Dagger is a 1-3 knife (was 1-5); a running campaign's keeps
+  at least what it fought with. Golden re-recorded (the dagger sells for 4 silver, not 5 copper; the bare
+  `iron_dagger` id is no longer grounded as a person). Code review: five agent rounds, the fifth SATISFIED
+  (fixes 75583eccc7, fa2d464002, 44aa8daee8, 41d1adcd4e: uniques made once on every path, upgrade tiers weighed by
+  the rows the hero reads, the claim check narrowed to "your"); the balance and fixed-bugs playthrough tests pass
+  (dfb186b8f7: Aurelia's 100-turn win rate back in its band). Open: the rest of the playthrough suite, the full
+  narration gate (a 120-turn pilot on Haiku low passed: no failed
+  turn, no material-claim repair; `rpg-narration-gear-pilot-2026-12-10.json`), the grid's reach and
+  armour caps (party step D), loot (enemies' loot step).
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

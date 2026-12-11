@@ -83,11 +83,11 @@
     },
     {
       "blocks": [
-        "action||You sell the Iron Dagger to Brindle Gearwing for 5 copper."
+        "action||You sell the Iron Dagger to Brindle Gearwing for 4 silver."
       ],
       "step": "I sell my Iron Dagger to Brindle Gearwing.",
-      "told": "You sell the Iron Dagger to Brindle Gearwing for 5 copper. You sell the Iron Dagger to Brindle Gearwing for 5 copper. You sell the Iron Dagger to Brindle Gearwing for 5 copper.",
-      "visible": "You sell the Iron Dagger to Brindle Gearwing for 5 copper."
+      "told": "You sell the Iron Dagger to Brindle Gearwing for 4 silver. You sell the Iron Dagger to Brindle Gearwing for 4 silver. You sell the Iron Dagger to Brindle Gearwing for 4 silver.",
+      "visible": "You sell the Iron Dagger to Brindle Gearwing for 4 silver."
     },
     {
       "blocks": [

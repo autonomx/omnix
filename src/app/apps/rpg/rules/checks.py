@@ -107,6 +107,20 @@ def _bonus(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
     return rolls.total(terms), skill
 
 
+def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]]:
+    """What gear adds to the check (gear-and-items.md sections 5 and 6), and what helps, named on the roll's line:
+    the best carried tool, the sum of the worn slots' properties and the best running boost add; a sneak loses what
+    heavier armour costs it (its kind's stealth penalty)."""
+    from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, project_equipment_stats, tool_help
+
+    worn, pieces = check_bonus(simulation, kind)
+    tool, tool_name = tool_help(simulation, kind)
+    total = worn + tool + survival.boost(simulation, kind)
+    if kind == "sneak":
+        total -= int(project_equipment_stats(simulation)["stats"].get("stealth_penalty") or 0)
+    return total, [*([tool_name] if tool_name else []), *pieces]
+
+
 def _retried(simulation: Mapping[str, Any], kind: str, target_id: str, here: str) -> bool:
     tick = int(simulation.get("tick") or 0)
     return any(_s(_d(row).get("kind")) == kind and _s(_d(row).get("target_id")) == target_id
@@ -205,6 +219,9 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     difficulty = (worth + (RETRY_PENALTY if _retried(simulation, kind, target_id, here) else 0)
                   + check_shift(simulation))  # the campaign's check difficulty (settings.md)
     terms, skill = _terms(simulation, kind, target_kind, target_id)
+    helped, pieces = _gear_help(simulation, kind)  # the tool used and what is worn (gear-and-items.md)
+    if helped:
+        terms = [*terms, rolls.term("Gear", helped)]
     bonus = rolls.total(terms)
     natural = rolls.d20(f"check.{kind}.{target_id or here}.{turn_key}")
     total = natural + bonus
@@ -214,6 +231,7 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     words = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
     roll_line = (f"You try to {kind.replace('_', ' ')}"
                  + (f" ({_name(record, target_id)})" if target_id else "")
+                 + (f", with your {' and '.join(pieces)}" if pieces else "")
                  + f": d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {difficulty}, "
                    f"{words[band]}.")
     if band in {"strong", "success"}:  # a success is practice, and earns the hero experience (ability-trees.md)

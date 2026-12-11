@@ -25,7 +25,9 @@ class PurseChanged(_Change):
 
 
 class ItemAdded(_Change):
-    """Stacks into the pack: onto the stack with the same item id, else a new stack."""
+    """Stacks into the pack: onto the stack with the same item id, else a new stack. An instance carries its
+    definition's id and its snapshot (``gear``, gear-and-items.md section 10); ``made`` when it is made now (a
+    purchase, a drop, a reward), not moved, so a unique is recorded as made."""
 
     type: Literal["item_added"] = "item_added"
     item_id: str = Field(min_length=1)
@@ -33,6 +35,9 @@ class ItemAdded(_Change):
     quantity: int = Field(default=1, ge=1)
     category: str = ""
     fields: dict[str, Any] = Field(default_factory=dict)
+    definition_id: str = ""
+    gear: dict[str, Any] = Field(default_factory=dict)
+    made: bool = False
 
 
 class ItemRemoved(_Change):
@@ -42,6 +47,7 @@ class ItemRemoved(_Change):
     item_id: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1)
     to_npc: str = ""  # whom it was given to, when it was (a quest's ``give`` step; dynamic-quests.md, 8)
+    definition_id: str = ""  # what it was made from: a quest's give, a favour and a gift read it (the row may be gone)
 
 
 class ItemDropped(_Change):
@@ -202,6 +208,7 @@ class EffectGained(_Change):
     type: Literal["effect_gained"] = "effect_gained"
     kind: str = Field(min_length=1)
     expires_at: int = Field(ge=0)
+    amount: int = Field(default=0, ge=0, le=50)  # a boost's (gear-and-items.md section 8); 0 for needs.md's effects
 
 
 class EffectEnded(_Change):
@@ -924,14 +931,15 @@ class InventionAdded(_Change):
 
 
 class ItemImproved(_Change):
-    """A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): its tier
-    and the numbers it fights with now."""
+    """A carried piece of gear improved by one tier (evolution roadmap EV-5, the trade rule's ``upgrade``): one is
+    taken from the stack ``item_id`` and made again as a new instance (``new_item_id``, its snapshot ``gear``), worn
+    where the piece was worn; the rest of the stack stays as it was (gear-and-items.md section 3)."""
 
     type: Literal["item_improved"] = "item_improved"
     item_id: str = Field(min_length=1)
     tier: int = Field(ge=1, le=5)
-    stats: dict[str, int] = Field(default_factory=dict)
-    slot: str = ""  # where it is worn: written when the carried row had no block of its own (it fought as its kind)
+    new_item_id: str = Field(min_length=1)
+    gear: dict[str, Any] = Field(default_factory=dict)
 
 
 class AreaDetailed(_Change):

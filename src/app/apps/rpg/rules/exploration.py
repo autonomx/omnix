@@ -346,6 +346,7 @@ def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapp
     count = max(SITE_ROOMS.low, min(SITE_ROOMS.high, len(written) or rng.randint(SITE_ROOMS.low, SITE_ROOMS.high)))
     built: list[dict[str, Any]] = []
     met: list[dict[str, Any]] = []
+    reward = _site_reward(simulation, reward_item_id, level) if reward_item_id else {}
     for index in range(count - 1):
         room = written[index] if index < len(written) else {}
         room_id = f"{site_id}:room-{index + 1}"
@@ -365,9 +366,20 @@ def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapp
               site_ending(simulation, site_id, kind=kind, boss_id=boss_id, met=met))
     built.append({"id": room_id, "name": _s(last.get("name"))[:120] or _ROOM_NAMES[count - 1],
                   "description": _s(last.get("description"))[:600], "from": built[-1]["id"] if built else site_id,
-                  **ending, **({"loot_item_id": reward_item_id} if reward_item_id else {}),
+                  **ending, **({"loot_item_id": reward_item_id, "loot": reward} if reward else {}),  # a made unique: none
                   "map": room_grid(room_id, rng)})
     return built
+
+
+def _site_reward(simulation: Mapping[str, Any], item_id: str, level: int) -> dict[str, Any]:
+    """The site's reward as the instance its last room holds, made at the hero's level (gear-and-items.md section 3);
+    nothing for a unique already made."""
+    from app.apps.rpg.rules.interactions.gear_items import definition, instance_row, unmade
+
+    row = definition(simulation, item_id)
+    if not row or not unmade(simulation, item_id):
+        return {}
+    return {**instance_row(simulation, row, level=level), "quantity": 1}
 
 
 def room_grid(room_id: str, rng: Any) -> dict[str, Any]:
@@ -515,8 +527,9 @@ def rooms_cleared(simulation: Mapping[str, Any], applied: Iterable[StateChange])
             and _the_rooms(simulation, applied, room_id)):
         cleared.append(RoomCleared(site_id=site_id, room_id=room_id, how="beaten"))
     loot = _s(room.get("loot_item_id"))
+    taken = {loot, _s(_d(room.get("loot")).get("item_id"))} - {""}
     if loot and not _cleared(simulation, site_id, room_id) and not cleared and any(
-            isinstance(change, ItemPickedUp) and change.item_id == loot for change in applied):
+            isinstance(change, ItemPickedUp) and change.item_id in taken for change in applied):
         cleared.append(RoomCleared(site_id=site_id, room_id=room_id, how="looted"))
     return cleared
 

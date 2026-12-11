@@ -65,13 +65,31 @@ export function RpgItemPanel({ actions, isPending = false, item, onApplyAction, 
   );
 }
 
+const RARITIES = new Set(['uncommon', 'rare', 'epic', 'legendary']);  // common has no colour of its own
+
+/** Its rarity, and "unique" when it is one: a plain thing (a trophy, a curio) has no rarity but may be unique. */
+function rarityOf(card: RpgItemDetailPreview['card']): string {
+  if (!card) return '';
+  if (card.rarity) return card.unique ? `${card.rarity}, unique` : card.rarity;
+  return card.unique ? 'unique' : '';
+}
+
 function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
+  const card = detail.card;
+  const rarity = card?.rarity && RARITIES.has(card.rarity) ? card.rarity : undefined;
   return (
-    <article className="rpg-item-detail-card" aria-label={`Selected item details: ${detail.itemName}`}>
+    <article className={`rpg-item-detail-card${rarity ? ` rpg-item-rarity-${rarity}` : ''}`}
+      aria-label={`Selected item details: ${detail.itemName}`}>
       <header>
         <span className="rpg-item-detail-icon" aria-hidden="true">{detail.icon}</span>
         <div>
-          {detail.category ? <p className="eyebrow">{detail.category}</p> : null}
+          {detail.category || rarityOf(card) ? (
+            <p className="eyebrow">
+              {rarityOf(card) ? <span className="rpg-item-rarity">{rarityOf(card)}</span> : null}
+              {rarityOf(card) && detail.category ? ' ' : null}
+              {detail.category}
+            </p>
+          ) : null}
           {detail.size ? <p className="rpg-item-size">{detail.size}</p> : null}
           <h4>{detail.itemName}</h4>
         </div>
@@ -83,6 +101,58 @@ function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
           <dt>Status</dt>
           <dd>{detail.status}</dd>
         </div>
+        {card?.now?.length ? (
+          <div>
+            <dt>Now</dt>
+            <dd>{card.now.join(', ')}</dd>
+          </div>
+        ) : null}
+        {card?.full?.length && card.fullLevel ? (
+          <div>
+            <dt>At level {card.fullLevel}</dt>
+            <dd>{card.full.join(', ')}</dd>
+          </div>
+        ) : null}
+        {card?.handling?.length ? (
+          <div>
+            <dt>Handling</dt>
+            <dd>{card.handling.join(', ')}</dd>
+          </div>
+        ) : null}
+        {card?.properties?.map((property) => (
+          <div key={property.name}>
+            <dt>{property.name}</dt>
+            <dd>{property.gives}{property.full && card.fullLevel ? ` (${property.full} at level ${card.fullLevel})` : ''}</dd>
+          </div>
+        ))}
+        {card?.material ? (
+          <div>
+            <dt>Made of</dt>
+            <dd>{card.material}</dd>
+          </div>
+        ) : null}
+        {card?.use ? (
+          <div>
+            <dt>Use</dt>
+            <dd>{card.use}</dd>
+          </div>
+        ) : null}
+        {card?.compare ? (
+          <div className="rpg-item-compare">
+            <dt>Against worn</dt>
+            <dd>
+              {card.compare.changes.length ? (
+                <ul aria-label={`Against ${card.compare.against}`}>
+                  {card.compare.changes.map((change) => (
+                    <li className={change.startsWith('-') ? 'rpg-item-loss' : change.startsWith('+') ? 'rpg-item-gain' : undefined}
+                      key={change}>{change}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <small>{card.compare.changes.length ? `against ${card.compare.against}` : card.compare.text}</small>
+            </dd>
+          </div>
+        ) : null}
       </dl>
     </article>
   );

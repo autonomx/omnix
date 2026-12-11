@@ -1,4 +1,4 @@
-import type { RpgInventoryItemPreview } from './rpgUiTypes';
+import type { RpgInventoryItemPreview, RpgItemCard } from './rpgUiTypes';
 
 export type RpgItemUiActionKind = 'use' | 'equip' | 'unequip' | 'drop' | 'sell' | 'hand';
 
@@ -24,6 +24,8 @@ export interface RpgItemDetailPreview {
   status: string;
   category?: string;
   size?: string;
+  /** What the rules say of it: its rarity, numbers, properties, use and how it compares (gear-and-items.md 9). */
+  card?: RpgItemCard;
 }
 
 interface BuildSelectedItemActionsInput {
@@ -93,7 +95,8 @@ export function buildItemDetailPreview(item: RpgInventoryItemPreview | undefined
     summary: item.description ? `${item.description[0].toUpperCase()}${item.description.slice(1)}.`.replace(/\.\.$/, '.')
       : writing ? 'Writing a description…' : 'Nothing more is known of it.',
     status: item.worn ? 'Worn' : 'Carried',
-    category: item.category,
+    category: item.card?.kind ?? item.category,
     ...(item.size ? { size: item.size } : {}),
+    ...(item.card ? { card: item.card } : {}),
   };
 }

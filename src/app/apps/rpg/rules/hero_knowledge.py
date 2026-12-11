@@ -14,8 +14,9 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.foundation.state.changes import (
     CompanionJoined,
     DialogueExchanged,
@@ -66,14 +67,23 @@ def _here(simulation: Mapping[str, Any]) -> str:
     return _s(player.get("location_id") or simulation.get("location_id") or simulation.get("current_location_id"))
 
 
+def _made_from(simulation: Mapping[str, Any], item_id: str, location_id: str) -> str:
+    """What a picked-up thing was made from: its row's definition, on the ground or in the pack, else its own id."""
+    rows = [*_l(_d(_d(simulation.get("world_items")).get("by_location")).get(location_id)),
+            *_l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))]
+    return next((definition_id_of(_d(row)) for row in rows if _s(_d(row).get("item_id")) == item_id), item_id)
+
+
 def _seen(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> list[tuple[str, str]]:
     """(entry id, kind) for what the turn and the scene it ends in show the hero, in a fixed order."""
     seen: list[tuple[str, str]] = []
     for change in applied:
         if isinstance(change, LocationChanged):
             seen.append((change.location_id, "visited"))
-        elif isinstance(change, (ItemAdded, ItemPickedUp)):
-            seen.append((change.item_id, "met"))
+        elif isinstance(change, ItemAdded):  # the thing it was made from (gear-and-items.md section 3)
+            seen.append((change.definition_id or change.item_id, "met"))
+        elif isinstance(change, ItemPickedUp):
+            seen.append((_made_from(simulation, change.item_id, change.location_id), "met"))
         elif isinstance(change, (QuestOffered, QuestStatusChanged)):
             seen.append((change.quest_id, "met"))
         elif isinstance(change, (DialogueExchanged, CompanionJoined)):
@@ -129,7 +139,7 @@ def seeded_record(simulation: Mapping[str, Any]) -> dict[str, Any]:
     seen += [(_s(npc_id), "met") for npc_id in told]
     seen += [(_s(row.get("quest_id") or row.get("id")), "met") for row in quests
              if _s(row.get("status")) in {"active", "completed", "failed"} or row.get("offered_by")]
-    seen += [(_s(_d(row).get("item_id")), "met") for row in pack.get("items") or ()]
+    seen += [(definition_id_of(_d(row)), "met") for row in pack.get("items") or ()]
     tick = int(simulation.get("tick") or 0)
     record: dict[str, dict[str, Any]] = {}
     for entry_id, kind in [*seen, *_seen(simulation, ())]:

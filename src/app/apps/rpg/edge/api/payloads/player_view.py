@@ -46,6 +46,7 @@ def player_session_view(session: Any) -> Any:
     view["here"] = _here(simulation)
     view["needs"] = _needs(simulation)
     view["bestiary"] = _bestiary(simulation)
+    view["gear_sheet"] = _gear_sheet(simulation)
     return view
 
 
@@ -129,6 +130,7 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     from app.apps.rpg.rules.dialogue import asks as asking
     from app.apps.rpg.rules.dialogue.disposition import conversation_ended
     from app.apps.rpg.rules.economy.trade import carried, coins, purse
+    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
     closed = conversation_ended(simulation, npc_id)
     rows = []
@@ -150,10 +152,15 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
             favour = ways.get("favour") if isinstance(ways.get("favour"), Mapping) else {}
             if favour.get("name"):  # a favour (version 2): the Give button when the hero carries it
                 ask["bring"] = str(favour["name"])
-                if str(favour.get("item") or "") in carried(simulation):
+                # Held by its definition: a piece of gear or a used-up thing is an instance (``item:x@2~fp``), and the
+                # button gives that row (gear-and-items.md section 3).
+                held = next((row_id for row_id, held_row in carried(simulation).items()
+                             if row_id == str(favour.get("item") or "")
+                             or definition_id_of(held_row) == str(favour.get("item") or "")), "")
+                if held:
                     ask["give_command"] = (f"I give the {favour['name']} to "
                                            f"{asking.person_name(simulation, npc_id) or 'them'}")
-                    ask["give_card"] = {"family": "give", "target_id": str(favour["item"]), "second_target_id": npc_id}
+                    ask["give_card"] = {"family": "give", "target_id": held, "second_target_id": npc_id}
             checks = ways.get("checks") if isinstance(ways.get("checks"), Mapping) else {}
             if closed:  # a failed threat: no check on them today, though paying, buying and giving still work
                 ask["no_talk"] = "They won't hear another word from you today."
@@ -220,19 +227,27 @@ def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "waterskin": {"draughts": int(body["waterskin"]["draughts"]), "holds": skins * survival.WATERSKIN_DRAUGHTS,
                       "quality": body["waterskin"]["quality"], "carried": skins},
-        "effects": [{"kind": row["kind"], "label": survival.EFFECTS[row["kind"]]["label"],
+        "effects": [{"kind": row["kind"], "label": survival.effect_label(row),
                      "minutes_left": max(0, int(row["expires_at"]) - now)}
-                    for row in survival.effects_now(simulation, now) if row["kind"] in survival.EFFECTS],
+                    for row in survival.effects_now(simulation, now)],
         "worn": survival.worn_points(body),
         "fatigue_penalty": survival.fatigue_penalty(simulation),
         "going_without": {need: stage_words.get(stage, "") for need, stage in survival.stages(simulation).items()},
     }
 
 
+def _gear_sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The totals fights and checks use, and where each comes from (gear-and-items.md section 9)."""
+    from app.apps.rpg.rules.interactions.gear_cards import sheet
+
+    return sheet(simulation)
+
+
 def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The sheet, each carried thing with what the item rules let the hero do with it and whether it is worn: the
-    play screen offers those actions and no others."""
-    from app.apps.rpg.rules.interactions.items import is_worn, pack_actions
+    """The sheet, each carried thing with what the item rules let the hero do with it, whether it is worn, and its
+    card (gear-and-items.md section 9): the play screen offers those actions and no others."""
+    from app.apps.rpg.rules.interactions.gear_cards import card
+    from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
     from app.apps.rpg.rules.survival import nourishment
 
     player = state.get("player")
@@ -244,7 +259,8 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) 
         return {key: eats[key] for key in ("kcal", "ml", "quality") if key in eats}
 
     inventory = [
-        {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item), **fed(item)}
+        {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item), **fed(item),
+         "card": card(simulation, item, use=use_of(simulation, item))}
         if isinstance(item, Mapping) else item
         for item in player["inventory"]
     ]

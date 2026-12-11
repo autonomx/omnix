@@ -259,7 +259,7 @@ def witnessed(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
         elif isinstance(change, RegardChanged) and change.reason == "pick_lock:noticed":
             note(change.npc_id, FORCED_A_LOCK, HERO, "I saw the hero try to force a lock.")
         elif isinstance(change, ItemRemoved) and change.to_npc:
-            note(change.to_npc, GIFT, HERO, f"The hero gave me {_item_name(simulation, change.item_id)}.")
+            note(change.to_npc, GIFT, HERO, f"The hero gave me {_item_name(simulation, change.definition_id or change.item_id)}.")
         elif isinstance(change, ThreatAnswered):  # one witnessed event: the person, and each who saw it
             note(change.npc_id, THREATENED, HERO, "The hero threatened me.")
             threatened = _s(people.get(change.npc_id, {}).get("name")) or "someone"
