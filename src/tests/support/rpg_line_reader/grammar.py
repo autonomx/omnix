@@ -326,6 +326,8 @@ def _spoken_to(text: str, scene: SceneView, whole: IntentCandidate) -> IntentCan
     person = named[0].entity.entity_id
     if whole.family == "order":  # "Liora, keep watch": an order is read with its listener
         return None
+    if whole.slots.romance:  # "Liora, will you let me court you?": a romance is asked of its listener (party.md, 10)
+        return None
     rest = _parse_text(match.group(2), scene)
     if rest.family not in {"look", "talk", "ask", "clarify"} and rest.reason not in {"remark", "looks_without_subject"}:
         if rest.family == "buy" and not rest.second_target_id:
