@@ -4,6 +4,9 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 _FOUNDATIONAL_TOPICS = {"setting_rules", "history_timeline", "regions"}
+# Stages publication rebuilds from the accepted topics (relationships, audit, compile, index, opening): never a
+# retry's target, so marking one stale would block publication with nothing able to clear it.
+_REBUILT_AT_PUBLICATION = {"compiler", "audit", "index", "bootstrap"}
 _CONTRACT_FIELDS = {
     "id",
     "name",
@@ -84,6 +87,8 @@ def build_retry_invalidation_records(
     records: dict[str, dict[str, Any]] = {}
     node_map = graph.node_map()
     for dependant in dependants:
+        if str(getattr(node_map[dependant], "category", "") or "") in _REBUILT_AT_PUBLICATION:
+            continue
         causal_sources = tuple(
             source
             for source in changed
@@ -104,6 +109,17 @@ def build_retry_invalidation_records(
             "automatically_regenerated": False,
         }
     return records
+
+
+def stages_rebuilt_at_publication(graph_payload: Mapping[str, Any] | None) -> set[str]:
+    """The topic ids of a stored run graph that publication rebuilds (and a retry never marks stale since)."""
+
+    nodes = _mapping(graph_payload).get("nodes") or ()
+    return {
+        str(node.get("topic_id") or "")
+        for node in nodes
+        if isinstance(node, Mapping) and str(node.get("category") or "") in _REBUILT_AT_PUBLICATION
+    }
 
 
 def apply_stale_progress(
@@ -127,4 +143,5 @@ __all__ = [
     "apply_stale_progress",
     "build_retry_invalidation_records",
     "dependent_topic_ids",
+    "stages_rebuilt_at_publication",
 ]

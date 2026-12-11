@@ -77,6 +77,32 @@ def test_foundational_topic_replacement_marks_cascade_regeneration() -> None:
     assert records["opening_threads"]["required_action"] == "regenerate"
 
 
+@dataclass(frozen=True)
+class _StageNode:
+    topic_id: str
+    dependencies: tuple[str, ...] = ()
+    category: str = "lore"
+
+
+class _GraphWithStages(_Graph):
+    def __init__(self) -> None:
+        self._nodes = (
+            _StageNode("setting_rules"),
+            _StageNode("actors", ("setting_rules",)),
+            _StageNode("relationships", ("setting_rules", "actors"), "audit"),
+            _StageNode("canon_compile", ("relationships",), "compiler"),
+            _StageNode("opening_materialization", ("canon_compile",), "bootstrap"),
+        )
+
+
+def test_a_retry_never_marks_the_stages_publication_rebuilds() -> None:
+    """A retry of every topic left a run's compile stages stale for good: nothing can retry them."""
+    records = build_retry_invalidation_records(_GraphWithStages(), ("setting_rules",), {"setting_rules": {"scope": "topic"}})
+
+    assert set(records) == {"actors"}
+    assert build_retry_invalidation_records(_GraphWithStages(), ("setting_rules", "actors")) == {}
+
+
 def test_stale_progress_is_publication_blocking() -> None:
     records = build_retry_invalidation_records(
         _Graph(),

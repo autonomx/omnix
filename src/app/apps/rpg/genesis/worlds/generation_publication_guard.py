@@ -221,7 +221,10 @@ def publication_review_report(
             stored_hash = stored_hashes.get(dependency_id, "")
             acceptable_hashes = {current_hash} if current_hash else set()
             dependency_decision = decisions.get(dependency_id, {})
-            if str(dependency_decision.get("decision") or "") == "replace":
+            decision_kind = str(dependency_decision.get("decision") or "")
+            # Accepting a reviewed candidate unedited only stamps its acceptance on it: the dependant was written
+            # from the same content, under the hash the candidate had before the stamp.
+            if decision_kind == "replace" or (decision_kind == "accept" and not dependency_decision.get("edited")):
                 source_candidate_hash = str(dependency_decision.get("candidate_hash") or "")
                 if source_candidate_hash:
                     acceptable_hashes.add(source_candidate_hash)

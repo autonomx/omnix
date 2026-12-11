@@ -58,6 +58,25 @@ def test_transaction_rejects_stale_topics_even_when_certification_passes() -> No
     ]
 
 
+_STAGED_GRAPH = {"nodes": [
+    {"topic_id": "actors", "category": "actors"},
+    {"topic_id": "canon_compile", "category": "compiler"},
+    {"topic_id": "opening_materialization", "category": "bootstrap"},
+]}
+
+
+@pytest.mark.parametrize(("stale", "blocked"), [
+    (["canon_compile", "opening_materialization"], False),  # a run retried before: publication rebuilds them
+    (["actors", "canon_compile"], True),
+])
+def test_only_a_stale_topic_publication_cannot_rebuild_blocks(stale: list[str], blocked: bool) -> None:
+    run = {**_run(progress={"publication_blocked": True, "stale_topic_ids": stale}), "graph": _STAGED_GRAPH}
+    report = publication_transaction_report(run, _certification())
+
+    assert ("progress_publication_blocked" in report["reasons"]) is blocked
+    assert report["publishable"] is not blocked
+
+
 def test_transaction_rejects_any_failed_certification_report() -> None:
     with pytest.raises(WorldGenerationCertificationError) as exc_info:
         require_certified_publication(_run(), _certification(launch_ready=False))

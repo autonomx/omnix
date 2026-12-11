@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
+from .generation_dependency_invalidation import stages_rebuilt_at_publication
+
 _BLOCKING_PROGRESS_FIELDS = (
     "flagged_topic_ids",
     "failed_topic_ids",
@@ -59,7 +61,11 @@ def publication_transaction_report(
     reasons: list[str] = []
     if str(run.get("status") or "") != "review":
         reasons.append("run_not_in_review")
-    if bool(progress.get("publication_blocked")):
+    stale = set(_values(progress, "stale_topic_ids"))
+    # A run retried before such stages stopped being marked keeps their stale marks: they block nothing, as
+    # publication rebuilds them. Every other blocker is in the fields read below.
+    only_rebuilt_stale = bool(stale) and stale <= stages_rebuilt_at_publication(run.get("graph"))
+    if bool(progress.get("publication_blocked")) and not only_rebuilt_stale:
         reasons.append("progress_publication_blocked")
     if blockers:
         reasons.append("unresolved_topic_blockers")
