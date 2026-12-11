@@ -460,7 +460,7 @@ def test_the_hover_reads_each_road_under_the_sky_travel_walks_it():
 
     closed = _with_roads("storm", "heavy")  # a road closed for the season, or to nowhere, is no road out
     closed["world_model"]["routes"][1]["closed_in"] = ["early_spring"]  # day 1 of the year
-    closed["world_model"]["routes"].append({"from": PLACE, "to": "place:nowhere"})
+    closed["world_model"]["routes"].append({"from": PLACE, "to": "place:nowhere", "region_id": REGION})
     ridge_edge = next(edge for edge in travel_graph_for_state(closed).outgoing(PLACE) if edge.to_location == "place:ridge")
     assert road_open(ridge_edge, closed).startswith("closed:")
     assert place_snapshot(closed)["weather_doing"][0] == (
