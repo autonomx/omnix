@@ -1,34 +1,36 @@
-"""A designed creature's portrait (docs/rpg/design/enemies.md 13, Q-201): the model's shapes checked into a drawing four
-cells square, what the model is told (words only), and the bestiary's portraits: claimed for the designed creatures
-met, never for a world's own or one not met."""
+"""A designed creature's look (docs/rpg/design/looks.md, Q-286; enemies.md 13, Q-201): the model's choices checked
+against the art style's lists, what the model is told (words and lists only), and the bestiary's designs: claimed for
+the designed creatures met, never for a world's own or one not met; a design stored as shapes reads as none."""
 from __future__ import annotations
 
 from app.apps.rpg.edge.api.feature_routes import rpg_bestiary_routes
 from app.apps.rpg.genesis.worlds import creature_portrait_authoring as authoring
 
-SHAPES = [{"type": "ellipse", "cx": 2, "cy": 2.4, "rx": 1.4, "ry": 0.8, "fill": "wood.base", "stroke": "wood.line",
-           "width": 0.05},
-          {"type": "circle", "cx": 3.2, "cy": 1.6, "r": 0.5, "fill": "wood.light"},
-          {"type": "circle", "cx": 3.4, "cy": 1.5, "r": 0.08, "fill": "glow"},
-          {"type": "line", "x1": 1, "y1": 3, "x2": 1, "y2": 3.8, "stroke": "wood.dark", "width": 0.1},
-          {"type": "rect", "x": 9, "y": 1, "w": 1, "h": 1, "fill": "wood.base"},  # outside the box: dropped
-          {"type": "circle", "cx": 2, "cy": 2, "r": 1, "fill": "blood"}]  # no such paint: dropped
+HOUND = {"name": "Ash Hound", "description": "A grey hound.", "kind": "beast", "archetype": "skirmisher",
+         "tags": ["grey"], "hp": 14, "level": 3, "regions": ["region:vale"]}
+ANSWER = {"plan": "quadruped", "build": "lean", "covering": "fur", "pattern": "plasma", "colours": {"base": "ash",
+          "accent": "#ff0000", "eye": "ember"}, "extras": ["fangs", "laser"], "glow": True, "missing": ["smoke"]}
 
 
-def test_the_models_shapes_become_a_drawing_four_cells_square() -> None:
-    portrait, findings = authoring.checked_portrait({"shapes": SHAPES})
-    assert portrait is not None and portrait["cells"] == [4, 4] and len(portrait["shapes"]) == 4
-    assert findings == ["portrait.shape4", "portrait.shape5"]
-    assert authoring.checked_portrait({"shapes": SHAPES[:2]})[0] is None  # too few shapes to be a portrait
+def test_the_models_choices_become_a_look_from_the_lists() -> None:
+    design = authoring.checked_portrait(ANSWER, definition=HOUND, definition_id="gm:x", art_style="village")
+    assert design is not None and design["version"] == authoring.DESIGN_VERSION
+    look = design["look"]
+    assert (look["plan"], look["build"], look["covering"], look["source"]) == ("quadruped", "lean", "fur", "designed")
+    assert look["pattern"] != "plasma" and look["colours"]["accent"] != "#ff0000"  # not in the lists: the derived one
+    assert look["extras"] == ["fangs"] and look["glow"] is True
+    assert authoring.checked_portrait({"missing": ["all"]}, definition=HOUND, definition_id="gm:x",
+                                      art_style="village") is None  # chose nothing
+    assert authoring.stored_look(design and {"portrait": design}) == look
+    assert authoring.stored_look({"portrait": {"cells": [4, 4], "shapes": []}}) is None  # shapes from before Q-286
 
 
-def test_the_model_is_told_the_creatures_words_never_its_numbers() -> None:
-    digest = authoring.portrait_digest(definition={"name": "Ash Hound", "description": "A grey hound.", "kind": "beast",
-                                                   "archetype": "skirmisher", "tags": ["grey"], "hp": 14, "level": 3,
-                                                   "regions": ["region:vale"]}, art_style="village", genre="frontier")
+def test_the_model_is_told_the_creatures_words_and_the_lists_never_its_numbers() -> None:
+    digest = authoring.portrait_digest(definition=HOUND, art_style="cyber", genre="frontier")
     assert digest["creature"] == {"name": "Ash Hound", "description": "A grey hound.", "kind": "beast",
                                   "archetype": "skirmisher", "group": "", "traits": ["grey"]}
-    assert "wood.base" in digest["allowed"]["paints"]
+    assert "rotors" in digest["allowed"]["wings"] and "neon_cyan" in digest["allowed"]["colours"]
+    assert digest["start"]["plan"] == "quadruped" and "14" not in str(digest) and "vale" not in str(digest)
 
 
 def test_a_portraits_status_and_whether_it_may_be_claimed() -> None:
@@ -60,16 +62,28 @@ def test_the_bestiary_claims_a_portrait_for_each_designed_creature_met(monkeypat
     monkeypatch.setattr(map_atlas_source, "campaign_map_inputs", lambda session: ({"art_style": "cyber"}, None))
     found = rpg_bestiary_routes.bestiary_portraits(_session())
     assert asked == ["gm:rpg_one:ash-hound"]  # not the world's wolf, not one never met
-    assert found == {"gm:rpg_one:ash-hound": {"status": "pending", "art_style": "cyber", "drawing": None}}
+    assert found == {"gm:rpg_one:ash-hound": {"status": "pending", "art_style": "cyber", "look": None}}
 
 
-def test_a_ready_portrait_is_served_with_its_drawing_and_not_claimed_again(monkeypatch) -> None:
+def test_a_ready_design_is_served_with_its_look_and_not_claimed_again(monkeypatch) -> None:
     from app.apps.rpg.genesis.worlds import map_atlas_source
 
-    drawing = authoring.checked_portrait({"shapes": SHAPES})[0]
+    design = authoring.checked_portrait(ANSWER, definition=HOUND, definition_id="gm:rpg_one:ash-hound",
+                                        art_style="village")
     monkeypatch.setattr(authoring, "campaign_portraits",
-                        lambda campaign_id: {"gm:rpg_one:ash-hound": {"status": "ready", "portrait": drawing}})
+                        lambda campaign_id: {"gm:rpg_one:ash-hound": {"status": "ready", "portrait": design},
+                                             "gm:rpg_one:unseen": {"status": "ready", "portrait": {"shapes": []}}})
     monkeypatch.setattr(authoring, "request_portrait", lambda **kwargs: (_ for _ in ()).throw(AssertionError("claimed")))
     monkeypatch.setattr(map_atlas_source, "campaign_map_inputs", lambda session: (None, None))
     found = rpg_bestiary_routes.bestiary_portraits(_session())
-    assert found == {"gm:rpg_one:ash-hound": {"status": "ready", "art_style": "village", "drawing": drawing}}
+    assert found == {"gm:rpg_one:ash-hound": {"status": "ready", "art_style": "village", "look": design["look"]}}
+
+
+def test_a_design_stored_as_shapes_before_q270_reads_as_none(monkeypatch) -> None:
+    from app.apps.rpg.genesis.worlds import map_atlas_source
+
+    monkeypatch.setattr(authoring, "campaign_portraits", lambda campaign_id: {
+        "gm:rpg_one:ash-hound": {"status": "ready", "portrait": {"cells": [4, 4], "shapes": [{"type": "circle"}]}}})
+    monkeypatch.setattr(authoring, "request_portrait", lambda **kwargs: (_ for _ in ()).throw(AssertionError("claimed")))
+    monkeypatch.setattr(map_atlas_source, "campaign_map_inputs", lambda session: (None, None))
+    assert rpg_bestiary_routes.bestiary_portraits(_session()) == {}  # the player view's derived look shows instead

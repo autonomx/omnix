@@ -1,4 +1,6 @@
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
+import type { PersonLook } from './figures/PersonFigure';
+import type { ItemLook } from './figures/ItemIcon';
 
 export interface RpgHeroSummaryPreview {
   avatar: string;
@@ -67,6 +69,8 @@ export interface RpgSurvivalPreview {
 
 export interface RpgPartyMemberPreview {
   avatar: string;
+  /** How they look (docs/rpg/design/looks.md), as when they are here. */
+  look?: PersonLook;
   name: string;
   role: string;
   hp: string;
@@ -135,6 +139,8 @@ export interface RpgPersonHerePreview {
   asks?: RpgPersonAskPreview[];
   /** Who they are, in words, for a section the player opens (real-people.md, 5, Q-134). */
   like?: RpgPersonLikePreview;
+  /** How they look (docs/rpg/design/looks.md), drawn by the parts kit. */
+  look?: PersonLook;
 }
 
 export interface RpgPersonAskPreview {
@@ -230,6 +236,8 @@ export interface RpgInventoryItemPreview {
   size?: string;
   /** What the rules say of it (gear-and-items.md section 9): kind, rarity, numbers, properties, use, comparison. */
   card?: RpgItemCard;
+  /** How its kind looks (docs/rpg/design/looks.md), drawn as an icon by the parts kit. */
+  look?: ItemLook;
 }
 
 export type RpgItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';

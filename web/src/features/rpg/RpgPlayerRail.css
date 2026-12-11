@@ -293,6 +293,13 @@
     white-space: nowrap;
   }
 
+  /* A badge beside a name: the name keeps its line. */
+  .rpg-party-line strong:has(.rpg-person-badge) {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+
   /* One strip above the story on a narrow screen: the goal and party wait in the Journal and World panels. */
   @media (max-width: 1180px) {
     .rpg-left-rail {

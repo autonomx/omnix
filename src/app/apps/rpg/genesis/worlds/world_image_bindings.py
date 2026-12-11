@@ -14,7 +14,7 @@ def approved_world_asset_bindings(
     rows = work.connection.execute(
         "SELECT target_id, target_type, entity_id, role, source_content_hash, "
         "active_asset_id FROM omnix_rpg_world_image_targets WHERE workspace_id = %s "
-        "AND world_id = %s AND review_state = 'approved' "
+        "AND world_id = %s AND campaign_id IS NULL AND review_state = 'approved' "
         "AND active_asset_id IS NOT NULL ORDER BY target_id",
         (context.workspace_id, world_id),
     ).fetchall()

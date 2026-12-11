@@ -96,6 +96,7 @@ def test_the_play_screen_offers_what_the_rules_allow_for_each_thing_carried() ->
     document["state"]["player"]["inventory"] = [{"item_id": "item:cloak", "name": "Travel Cloak", "category": "clothing",
                                                  "quantity": 1}]
     shown = player_session_view(document)["state"]["player"]["inventory"]
+    assert shown[0].pop("look")["kind"] == "cloak"  # its look (looks.md)
     assert shown == [{"item_id": "item:cloak", "name": "Travel Cloak", "category": "clothing", "quantity": 1,
                       "actions": ["unequip", "drop", "sell"], "worn": True,
                       "card": {"kind": "cloak", "rarity": "common"}}]  # its card (gear-and-items.md section 9)

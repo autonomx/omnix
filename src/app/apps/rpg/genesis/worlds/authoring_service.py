@@ -332,7 +332,7 @@ def _image_section_status(
     with unit_of_work(database) as work:
         rows = work.connection.execute(
             "SELECT status, COUNT(*) FROM omnix_rpg_world_image_targets "
-            "WHERE workspace_id = %s AND world_id = %s GROUP BY status",
+            "WHERE workspace_id = %s AND world_id = %s AND campaign_id IS NULL GROUP BY status",
             (context.workspace_id, world_id),
         ).fetchall()
         work.rollback()

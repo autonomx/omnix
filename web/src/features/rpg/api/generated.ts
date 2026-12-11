@@ -1508,6 +1508,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Session Images */
+        get: operations["rpg_session_images_api_rpg_sessions__session_id__images_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/items/{item_id}/description": {
         parameters: {
             query?: never;
@@ -2546,6 +2563,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/campaign-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Campaign Images */
+        get: operations["rpg_world_campaign_images_api_rpg_worlds__world_id__campaign_images_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/campaign-images/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg World Campaign Images Generate */
+        post: operations["rpg_world_campaign_images_generate_api_rpg_worlds__world_id__campaign_images_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/deferred-locations/{location_id}/materialize": {
         parameters: {
             query?: never;
@@ -3097,6 +3148,23 @@ export interface paths {
         put?: never;
         /** Rpg Schedule World Materialization */
         post: operations["rpg_schedule_world_materialization_api_rpg_worlds__world_id__materialization_jobs_schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rpg World Pictures */
+        put: operations["rpg_world_pictures_api_rpg_worlds__world_id__pictures_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9921,14 +9989,14 @@ export interface components {
         };
         /**
          * RpgBestiaryPortrait
-         * @description One creature's portrait: ``ready`` with its drawing (a map piece's shapes, four cells square, painted in the
-         *     art style's materials), or ``pending`` while it is drawn.
+         * @description One creature's designed look: ``ready`` with the look (looks.md: names from the art style's lists, which the
+         *     parts kit draws), or ``pending`` while it is designed.
          */
         RpgBestiaryPortrait: {
             /** Art Style */
             art_style: string;
-            /** Drawing */
-            drawing: {
+            /** Look */
+            look: {
                 [key: string]: unknown;
             } | null;
             /**
@@ -10007,6 +10075,83 @@ export interface components {
             session_id: string;
             storage: components["schemas"]["RpgLoreStorage"];
         };
+        /** RpgCampaignImageJob */
+        RpgCampaignImageJob: {
+            /** Job Id */
+            job_id: string;
+            /** Status */
+            status: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /**
+         * RpgCampaignImageTarget
+         * @description One thing a campaign's hero met, as a target to paint: ``entity_id`` is its key (``creature:{id}``,
+         *     ``person:{id}``, ``item:{kind}:{material}``); the metadata names it and its campaign.
+         */
+        RpgCampaignImageTarget: {
+            /** Active Asset Id */
+            active_asset_id: string | null;
+            /** Campaign Id */
+            campaign_id: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Latest Job Id */
+            latest_job_id: string | null;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Review State */
+            review_state: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+            /** Suggested Prompt */
+            suggested_prompt: string;
+            /** Target Id */
+            target_id: string;
+            /** Target Type */
+            target_type: string;
+        };
+        /** RpgCampaignImagesGenerateRequest */
+        RpgCampaignImagesGenerateRequest: {
+            /**
+             * Provider Id
+             * @default
+             */
+            provider_id?: string;
+            /** Target Ids */
+            target_ids?: string[];
+        };
+        /** RpgCampaignImagesGenerateResponse */
+        RpgCampaignImagesGenerateResponse: {
+            /** Jobs */
+            jobs: components["schemas"]["RpgCampaignImageJob"][];
+            /** Ok */
+            ok: boolean;
+            /** World Id */
+            world_id: string;
+        };
+        /** RpgCampaignImagesResponse */
+        RpgCampaignImagesResponse: {
+            /** Campaigns */
+            campaigns: components["schemas"]["RpgCampaignRef"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
+            /** Targets */
+            targets: components["schemas"]["RpgCampaignImageTarget"][];
+            /** Waiting */
+            waiting: number;
+            /** World Id */
+            world_id: string;
+        };
         /**
          * RpgCampaignImportBody
          * @description A campaign's save package, as ``/export`` wrote it; ``import_campaign`` checks what it holds.
@@ -10082,6 +10227,13 @@ export interface components {
             transfer: {
                 [key: string]: unknown;
             };
+        };
+        /** RpgCampaignRef */
+        RpgCampaignRef: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
         };
         /**
          * RpgCampaignWorldBindingResponse
@@ -11759,6 +11911,26 @@ export interface components {
             /** Npc Id */
             npc_id: string;
         };
+        /** RpgPictureModeRequest */
+        RpgPictureModeRequest: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+        };
+        /** RpgPictureModeResponse */
+        RpgPictureModeResponse: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
+            /** World Id */
+            world_id: string;
+        };
         /**
          * RpgPlaySectionsDraftResponse
          * @description World Forge's first draft from the world's lore; not kept until the author saves it.
@@ -12386,6 +12558,24 @@ export interface components {
             source_world_revision?: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RpgSessionImagesResponse
+         * @description In a painted world, each ready image's asset by thing (``creature:{id}``, ``person:{id}``,
+         *     ``item:{kind}:{material}``); in a drawn one, none.
+         */
+        RpgSessionImagesResponse: {
+            /** Images */
+            images: {
+                [key: string]: string;
+            };
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drawn" | "painted";
+            /** Ok */
+            ok: boolean;
         };
         /** RpgSessionListResponse */
         RpgSessionListResponse: {
@@ -18448,6 +18638,37 @@ export interface operations {
             };
         };
     };
+    rpg_session_images_api_rpg_sessions__session_id__images_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSessionImagesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_item_description_api_rpg_sessions__session_id__items__item_id__description_get: {
         parameters: {
             query?: never;
@@ -20442,6 +20663,72 @@ export interface operations {
             };
         };
     };
+    rpg_world_campaign_images_api_rpg_worlds__world_id__campaign_images_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignImagesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_campaign_images_generate_api_rpg_worlds__world_id__campaign_images_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgCampaignImagesGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgCampaignImagesGenerateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_materialize_deferred_location_api_rpg_worlds__world_id__deferred_locations__location_id__materialize_post: {
         parameters: {
             query?: never;
@@ -21596,6 +21883,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgMaterializationScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_pictures_api_rpg_worlds__world_id__pictures_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgPictureModeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPictureModeResponse"];
                 };
             };
             /** @description Validation Error */

@@ -5,6 +5,7 @@ import {
   rpgWorldImageClient,
   type RpgWorldImageTarget,
 } from './api/rpgWorldImageClient';
+import { RpgWorldCampaignPictures } from './RpgWorldCampaignPictures';
 import './RpgWorldImagesPanel.css';
 
 interface RpgWorldImagesPanelProps {
@@ -189,6 +190,7 @@ export function RpgWorldImagesPanel({ worldId }: RpgWorldImagesPanelProps) {
         <div><p className="eyebrow">Presentation assets</p><h2>Images</h2><p>Generate, review, and assign images independently from canon generation.</p></div>
         <span>{targets.length} target{targets.length === 1 ? '' : 's'}</span>
       </div>
+      <RpgWorldCampaignPictures worldId={worldId} />
       <div className="rpg-world-images-toolbar">
         <button className="rpg-secondary-button" type="button" disabled={!targets.length || regenerateAllImages.isPending} onClick={() => regenerateAllImages.mutate()}>{regenerateAllImages.isPending ? 'Queuing fresh images...' : 'Regenerate All Images'}</button>
         <button type="button" disabled={!selected.length || generate.isPending} onClick={() => generate.mutate()}>{generate.isPending ? 'Queuing…' : `Generate Selected (${selected.length})`}</button>

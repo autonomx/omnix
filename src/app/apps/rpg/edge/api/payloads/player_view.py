@@ -32,32 +32,39 @@ def player_session_view(session: Any) -> Any:
         return session
     simulation = raw_simulation_state if isinstance(raw_simulation_state := session.get("simulation_state"), Mapping) else {}
     runtime = raw_runtime_state if isinstance(raw_runtime_state := session.get("runtime_state"), Mapping) else {}
+    from app.apps.rpg.world.looks import campaign_style
+
+    style = campaign_style(session)  # how people, creatures and items look (looks.md)
     view = {key: value for key, value in session.items() if key not in _PRIVATE_TOP}
     if isinstance(view.get("state"), Mapping):
         view["state"] = {key: value for key, value in view["state"].items() if key not in _PRIVATE_STATE}
-        view["state"] = _with_pack_actions(view["state"], simulation)
+        view["state"] = _with_pack_actions(view["state"], simulation, style)
+        view["state"] = _with_party_looks(view["state"], simulation, style)
     view["simulation_state"] = {key: value for key, value in simulation.items() if key in SIMULATION_VIEW}
+    view["simulation_state"] = _with_fighter_looks(view["simulation_state"], simulation, style)
     _redact_quests(view)
     player = view["simulation_state"].get("player_state")
     if isinstance(player, Mapping):
         view["simulation_state"]["player_state"] = {k: v for k, v in player.items() if k not in _PLAYER_PRIVATE}
     view["runtime_state"] = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
     view["stories"] = _stories(simulation)
-    view["here"] = _here(simulation)
+    view["here"] = _here(simulation, style)
     view["needs"] = _needs(simulation)
-    view["bestiary"] = _bestiary(simulation)
+    view["bestiary"] = _bestiary(simulation, style)
     view["gear_sheet"] = _gear_sheet(simulation)
     view["purse"] = _purse(simulation)
     return view
 
 
-def _bestiary(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Each kind of creature the hero has met, as they know it (enemies.md, 13b): its name and kind, where it was met,
-    the ranks met, how many beaten, its weakness once learned, what it resisted and what it left. No numbers, and
-    nothing the hero has not seen; the record itself (``ecology``) and the definitions stay private."""
+def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dict[str, Any]]:
+    """Each kind of creature the hero has met, as they know it (enemies.md, 13b): its name and kind, its look
+    (looks.md), where it was met, the ranks met, how many beaten, its weakness once learned, what it resisted and what
+    it left. No numbers, and nothing the hero has not seen; the record itself (``ecology``) and the definitions stay
+    private."""
     from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.creature_kinds import kind_of
+    from app.apps.rpg.world.looks import creature_look
 
     record = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
@@ -72,6 +79,7 @@ def _bestiary(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         rows.append({
             "id": str(definition_id), "name": _s(definition.get("name")) or str(definition_id),
             "kind": kind_of(definition), "portrait": None,
+            "look": creature_look(definition, key=str(definition_id), style=style, kind=kind_of(definition)),
             "regions": [regions.get(_s(region)) or _s(region) for region in _l(entry.get("regions"))],
             "terrains": [_s(row) for row in _l(entry.get("terrains"))],
             "ranks": [_s(row) for row in _l(entry.get("ranks"))],
@@ -116,26 +124,86 @@ def _stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return stories_view(simulation)
 
 
-def _here(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
+def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, list[Any]]:
     """Who is here and where the paths lead, by name: what looking around tells the hero, and no more of the world.
-    ``talk_to`` names the same people with their ids, for the play screen to say a line to one of them, and what each
-    remembers of the hero."""
+    ``talk_to`` names the same people with their ids and looks (looks.md), for the play screen to say a line to one of
+    them, and what each remembers of the hero."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.world.looks import person_look
 
     raw_world = sections.world_model_of(simulation)
     world = raw_world if isinstance(raw_world, Mapping) else {}
-    raw_index = sections.npc_index_of(simulation)
-    raw_people = world.get("npcs")
-    people = {**(raw_index if isinstance(raw_index, Mapping) else {}),
-              **(raw_people if isinstance(raw_people, Mapping) else {})}
+    people = _people(simulation)
     location_id, present = routines.present_now(simulation)
-    talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""), **_remembers(simulation, str(npc_id)),
+    talk_to = [{"id": str(npc_id), "name": str(person.get("name") or ""),
+                "look": person_look(person, key=str(npc_id), style=style), **_remembers(simulation, str(npc_id)),
                 **_asks(simulation, str(npc_id)), **_like(simulation, str(npc_id))}
                for npc_id, person in ((npc_id, people.get(npc_id)) for npc_id in dict.fromkeys(present))
                if isinstance(person, Mapping) and str(person.get("name") or "")]
     return {"people": list(dict.fromkeys(row["name"] for row in talk_to)), "talk_to": talk_to,
             "exits": routines.paths_from(world, location_id)}
+
+
+def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """Every person the world knows, by id: the index under the world model's own records."""
+    from app.apps.rpg.foundation.state import access as sections
+
+    raw_world = sections.world_model_of(simulation)
+    raw_index = sections.npc_index_of(simulation)
+    raw_people = raw_world.get("npcs") if isinstance(raw_world, Mapping) else None
+    return {**(raw_index if isinstance(raw_index, Mapping) else {}),
+            **(raw_people if isinstance(raw_people, Mapping) else {})}
+
+
+def _person_look_of(people: Mapping[str, Any], npc_id: str, fallback: Mapping[str, Any], style: str) -> dict[str, Any]:
+    """A person's look (looks.md) from their world record, keyed by their id so they look the same everywhere; their
+    card's own words when the world has no record of them."""
+    from app.apps.rpg.world.looks import person_look
+
+    person = people.get(npc_id)
+    return person_look(person if isinstance(person, Mapping) else fallback, key=npc_id, style=style)
+
+
+def _with_party_looks(state: Mapping[str, Any], simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
+    """The sheet, each party member's card with their look (looks.md). The stored card is left as it is."""
+    party = state.get("party")
+    if not isinstance(party, list):
+        return dict(state)
+    people = _people(simulation)
+    return {**state, "party": [
+        {**row, "look": _person_look_of(people, str(row.get("npc_id") or row.get("name") or ""), row, style)}
+        if isinstance(row, Mapping) else row for row in party]}
+
+
+def _with_fighter_looks(shown: Mapping[str, Any], simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
+    """The fight, each fighter with their look (looks.md): a creature's by its definition, keyed as its bestiary row
+    so it looks the same there; a member's as on their card; the hero's from their own record."""
+    from app.apps.rpg.foundation.safe_values import safe_dict as _d
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.creature_kinds import kind_of
+    from app.apps.rpg.world.looks import creature_look, person_look
+
+    combat = shown.get("combat_state")
+    participants = combat.get("participants") if isinstance(combat, Mapping) else None
+    if not isinstance(participants, Mapping) or not participants:
+        return dict(shown)
+    creatures = _d(_d(sections.campaign_mechanics_of(simulation)).get("creatures"))
+    people = _people(simulation)
+    hero = _d(shown.get("player_state"))
+
+    def look(actor_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
+        if row.get("side") == "enemy":
+            definition_id = str(row.get("definition_id") or actor_id)
+            definition = _d(creatures.get(definition_id)) or row
+            return creature_look(definition, key=definition_id, style=style, kind=kind_of(definition))
+        if actor_id == "player":
+            return person_look(hero, key=f"player:{hero.get('name') or ''}", style=style)
+        return _person_look_of(people, actor_id, row, style)
+
+    return {**shown, "combat_state": {**combat, "participants": {
+        actor_id: {**row, "look": look(str(actor_id), row)} if isinstance(row, Mapping) else row
+        for actor_id, row in participants.items()}}}
 
 
 def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
@@ -258,12 +326,14 @@ def _gear_sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return sheet(simulation)
 
 
-def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The sheet, each carried thing with what the item rules let the hero do with it, whether it is worn, and its
-    card (gear-and-items.md section 9): the play screen offers those actions and no others."""
+def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
+                       style: str = "village") -> dict[str, Any]:
+    """The sheet, each carried thing with what the item rules let the hero do with it, whether it is worn, its card
+    (gear-and-items.md section 9) and its look (looks.md): the play screen offers those actions and no others."""
     from app.apps.rpg.rules.interactions.gear_cards import card
     from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
     from app.apps.rpg.rules.survival import nourishment
+    from app.apps.rpg.world.looks import item_look
 
     player = state.get("player")
     if not isinstance(player, Mapping) or not isinstance(player.get("inventory"), list):
@@ -275,7 +345,8 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any]) 
 
     inventory = [
         {**item, "actions": list(pack_actions(simulation, item)), "worn": is_worn(simulation, item), **fed(item),
-         "card": card(simulation, item, use=use_of(simulation, item))}
+         "card": card(simulation, item, use=use_of(simulation, item)),
+         "look": item_look(item, key=str(item.get("item_id") or item.get("id") or item.get("name") or ""), style=style)}
         if isinstance(item, Mapping) else item
         for item in player["inventory"]
     ]

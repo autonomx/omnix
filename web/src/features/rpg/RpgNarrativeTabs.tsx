@@ -128,7 +128,7 @@ function BestiaryPanel({ entries, sessionId }: { entries: RpgBestiaryEntry[]; se
         entries.map((entry) => (
           <article className="rpg-bestiary-entry" key={entry.id}>
             <header>
-              <CreaturePortrait name={entry.name} portrait={portraits[entry.id]} />
+              <CreaturePortrait entry={entry} portrait={portraits[entry.id]} />
               <h3>{entry.name}</h3>
               {entry.kind ? <span className="rpg-bestiary-kind">{entry.kind}</span> : null}
             </header>

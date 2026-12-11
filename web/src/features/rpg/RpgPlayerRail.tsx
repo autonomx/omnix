@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PersonBadge } from './figures/PersonBadge';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
@@ -105,7 +106,7 @@ export function RpgPlayerRail({
           <div className="rpg-list-stack">
             {partyMembers.map((member) => (
               <article className="rpg-party-line" key={member.name}>
-                <strong>{member.name}</strong>
+                <strong>{member.look ? <PersonBadge look={member.look} seed={member.npcId ?? member.name} /> : null}{member.name}</strong>
                 <span>{member.hp}</span>
                 {member.bond ? <span className="rpg-party-bond">{member.bond}</span> : null}
                 {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}

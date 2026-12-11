@@ -55636,13 +55636,13 @@
       },
       "RpgBestiaryPortrait": {
         "additionalProperties": false,
-        "description": "One creature's portrait: ``ready`` with its drawing (a map piece's shapes, four cells square, painted in the\nart style's materials), or ``pending`` while it is drawn.",
+        "description": "One creature's designed look: ``ready`` with the look (looks.md: names from the art style's lists, which the\nparts kit draws), or ``pending`` while it is designed.",
         "properties": {
           "art_style": {
             "title": "Art Style",
             "type": "string"
           },
-          "drawing": {
+          "look": {
             "anyOf": [
               {
                 "additionalProperties": true,
@@ -55652,7 +55652,7 @@
                 "type": "null"
               }
             ],
-            "title": "Drawing"
+            "title": "Look"
           },
           "status": {
             "enum": [
@@ -55666,7 +55666,7 @@
         "required": [
           "status",
           "art_style",
-          "drawing"
+          "look"
         ],
         "title": "RpgBestiaryPortrait",
         "type": "object"
@@ -55837,6 +55837,203 @@
         "title": "RpgCampaignGenesisResponse",
         "type": "object"
       },
+      "RpgCampaignImageJob": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "target_id",
+          "status"
+        ],
+        "title": "RpgCampaignImageJob",
+        "type": "object"
+      },
+      "RpgCampaignImageTarget": {
+        "description": "One thing a campaign's hero met, as a target to paint: ``entity_id`` is its key (``creature:{id}``,\n``person:{id}``, ``item:{kind}:{material}``); the metadata names it and its campaign.",
+        "properties": {
+          "active_asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Asset Id"
+          },
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "latest_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Job Id"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "review_state": {
+            "title": "Review State",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suggested_prompt": {
+            "title": "Suggested Prompt",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "campaign_id",
+          "target_type",
+          "entity_id",
+          "role",
+          "status",
+          "review_state",
+          "suggested_prompt",
+          "active_asset_id",
+          "latest_job_id",
+          "metadata"
+        ],
+        "title": "RpgCampaignImageTarget",
+        "type": "object"
+      },
+      "RpgCampaignImagesGenerateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "provider_id": {
+            "default": "",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "target_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Ids",
+            "type": "array"
+          }
+        },
+        "title": "RpgCampaignImagesGenerateRequest",
+        "type": "object"
+      },
+      "RpgCampaignImagesGenerateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/RpgCampaignImageJob"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "jobs"
+        ],
+        "title": "RpgCampaignImagesGenerateResponse",
+        "type": "object"
+      },
+      "RpgCampaignImagesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "campaigns": {
+            "items": {
+              "$ref": "#/components/schemas/RpgCampaignRef"
+            },
+            "title": "Campaigns",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "drawn",
+              "painted"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/RpgCampaignImageTarget"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "mode",
+          "waiting",
+          "campaigns",
+          "targets"
+        ],
+        "title": "RpgCampaignImagesResponse",
+        "type": "object"
+      },
       "RpgCampaignImportBody": {
         "additionalProperties": {
           "$ref": "#/components/schemas/JsonValue"
@@ -55995,6 +56192,25 @@
           "transfer"
         ],
         "title": "RpgCampaignPackage",
+        "type": "object"
+      },
+      "RpgCampaignRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "RpgCampaignRef",
         "type": "object"
       },
       "RpgCampaignWorldBindingResponse": {
@@ -59809,6 +60025,52 @@
         "title": "RpgPersonWhereabouts",
         "type": "object"
       },
+      "RpgPictureModeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "drawn",
+              "painted"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "RpgPictureModeRequest",
+        "type": "object"
+      },
+      "RpgPictureModeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "drawn",
+              "painted"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "mode"
+        ],
+        "title": "RpgPictureModeResponse",
+        "type": "object"
+      },
       "RpgPlaySectionsDraftResponse": {
         "description": "World Forge's first draft from the world's lore; not kept until the author saves it.",
         "properties": {
@@ -61041,6 +61303,38 @@
           }
         },
         "title": "RpgScheduleWorldMaterializationRequestBody",
+        "type": "object"
+      },
+      "RpgSessionImagesResponse": {
+        "additionalProperties": false,
+        "description": "In a painted world, each ready image's asset by thing (``creature:{id}``, ``person:{id}``,\n``item:{kind}:{material}``); in a drawn one, none.",
+        "properties": {
+          "images": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "object"
+          },
+          "mode": {
+            "enum": [
+              "drawn",
+              "painted"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "mode",
+          "images"
+        ],
+        "title": "RpgSessionImagesResponse",
         "type": "object"
       },
       "RpgSessionListResponse": {
@@ -107358,6 +107652,48 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/images": {
+      "get": {
+        "operationId": "rpg_session_images_api_rpg_sessions__session_id__images_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgSessionImagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Session Images",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/items/{item_id}/description": {
       "get": {
         "description": "A thing the hero carries or knows of, described: as written, or ``pending`` while the model writes it.",
@@ -110410,6 +110746,100 @@
         ]
       }
     },
+    "/api/rpg/worlds/{world_id}/campaign-images": {
+      "get": {
+        "operationId": "rpg_world_campaign_images_api_rpg_worlds__world_id__campaign_images_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgCampaignImagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Campaign Images",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/campaign-images/generate": {
+      "post": {
+        "operationId": "rpg_world_campaign_images_generate_api_rpg_worlds__world_id__campaign_images_generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgCampaignImagesGenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgCampaignImagesGenerateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Campaign Images Generate",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
     "/api/rpg/worlds/{world_id}/deferred-locations/{location_id}/materialize": {
       "post": {
         "operationId": "rpg_materialize_deferred_location_api_rpg_worlds__world_id__deferred_locations__location_id__materialize_post",
@@ -112243,6 +112673,58 @@
           }
         },
         "summary": "Rpg Schedule World Materialization"
+      }
+    },
+    "/api/rpg/worlds/{world_id}/pictures": {
+      "put": {
+        "operationId": "rpg_world_pictures_api_rpg_worlds__world_id__pictures_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgPictureModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgPictureModeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Pictures",
+        "tags": [
+          "rpg-world"
+        ]
       }
     },
     "/api/rpg/worlds/{world_id}/play-sections": {

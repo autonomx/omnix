@@ -766,6 +766,11 @@ def _job_asset_id(job: Any) -> str | None:
     return None
 
 
+def sync_world_image_jobs(work: Any, context: Any, world_id: str) -> None:
+    """Each of the world's targets (its own and its campaigns') brought up to its latest job's state."""
+    _sync_jobs(work, context, world_id)
+
+
 def _sync_jobs(work: Any, context: Any, world_id: str) -> None:
     store = default_job_store()
     rows = work.connection.execute(
@@ -853,7 +858,7 @@ def _list_targets(work: Any, context: Any, world_id: str) -> list[dict[str, Any]
         "source_content_hash, status, review_state, suggested_prompt, "
         "active_asset_id, latest_job_id, metadata_jsonb, created_at, updated_at "
         "FROM omnix_rpg_world_image_targets WHERE workspace_id = %s "
-        "AND world_id = %s ORDER BY target_type, role, target_id",
+        "AND world_id = %s AND campaign_id IS NULL ORDER BY target_type, role, target_id",
         (context.workspace_id, world_id),
     ).fetchall()
     targets = [_target_row(row) for row in rows]
