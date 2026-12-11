@@ -149,21 +149,17 @@ def _fill_here(document: Mapping[str, Any], location_id: str) -> list[StateChang
     return survival.filled(simulation) if survival.fills_freely(simulation, location_id) else []
 
 
-def _route(world_model: Mapping[str, Any], origin: str, target: str) -> dict[str, Any]:
-    """The world's route between two places ({} when it names none)."""
-    for route in _l(world_model.get("routes")):
-        route = _d(route)
-        if {_s(route.get("from")), _s(route.get("to"))} == {origin, target}:
-            return route
-    return {}
+def _route(world_model: Mapping[str, Any], origin: str, target: str, route_id: str = "") -> dict[str, Any]:
+    """The world's route ``route_id`` (travel-modes.md, section 5), else the first between two places ({} when the
+    world names none)."""
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 
-
-def _road_minutes(world_model: Mapping[str, Any], origin: str, target: str) -> int:
-    route = _route(world_model, origin, target)
-    match = re.search(r"(\d+)\s*(minute|hour|day)", _s(route.get("travel_time")).lower())
-    if match:
-        return int(match.group(1)) * {"minute": 1, "hour": 60, "day": 1440}[match.group(2)]
-    return DEFAULT_ROAD_MINUTES
+    rows = [_d(route) for route in _l(world_model.get("routes"))]
+    if route_id:
+        found = next((row for row in rows if route_id_of(row) == route_id), None)
+        if found is not None:
+            return found
+    return next((row for row in rows if {_s(row.get("from")), _s(row.get("to"))} == {origin, target}), {})
 
 
 def _routes_line(graph: Any, simulation: Mapping[str, Any], current: str) -> str:
@@ -171,22 +167,74 @@ def _routes_line(graph: Any, simulation: Mapping[str, Any], current: str) -> str
     names = ([graph.location_name(end) for end in spot.ends] if spot is not None else
              [graph.location_name(edge.to_location) for edge in graph.outgoing(current)
               if not road_open(edge, simulation)])
+    names = list(dict.fromkeys(names))
     return ("Available routes: " + ", ".join(names[:4])) if names else "No routes are currently available."
 
 
-def _first_road(graph: Any, simulation: Mapping[str, Any], current: str, target: str, minute: int | None = None) -> str:
-    """The next place on the shortest way from ``current`` to ``target`` by the roads open at ``minute`` (the clock's
-    when None); "" when none. From a spot on a road (a journey stopped there), one of the road's two ends: the one
-    with fewer roads on to ``target``, the nearer at a tie."""
+def _spot_edges(graph: Any, spot: Any) -> list[Any]:
+    """The edges of the road a spot is on, toward either end that its route runs to (``one_way`` respected)."""
+    edges = [edge for edge in graph.edges if {edge.from_location, edge.to_location} == set(spot.ends)]
+    if spot.route:
+        return [edge for edge in edges if edge.route_id == spot.route]
+    first = next((edge.route_id for edge in edges), "")
+    return [edge for edge in edges if edge.route_id == first]
+
+
+def _starts(graph: Any, current: str) -> list[tuple[Any, str, int]]:
+    """Where the search sets out from (``travel_search.soonest``): a place, or from a spot on a road, toward each
+    end its route runs to, with the share of that road's march still to go (thousandths)."""
     spot = wayside_spot(current)
     if spot is None:
-        way = _way(graph, simulation, current, target, minute)
-        return way[0] if way else ""
-    if target in spot.ends:
-        return target
-    ways = [(len(way), spot.along if end == spot.ends[0] else 1 - spot.along, end)
-            for end in spot.ends if (way := _way(graph, simulation, end, target, minute)) is not None]
-    return min(ways)[2] if ways else ""
+        return [(None, current, 0)]
+    starts = []
+    for edge in _spot_edges(graph, spot):
+        left = spot.along if edge.to_location == spot.ends[0] else 1 - spot.along
+        starts.append((edge, edge.to_location, max(1, round(left * 1000))))
+    return starts
+
+
+def _means(simulation: Mapping[str, Any]) -> Any:
+    """The means the search moves the party by (travel-modes.md, section 6): walking, at the pace of the slowest
+    carrier held, with the hero's footing."""
+    from app.apps.rpg.rules import weather
+    from app.apps.rpg.rules.economy.carrying import pace_k
+    from app.apps.rpg.session.turn.travel_search import Means
+
+    pace = pace_k(simulation)
+    return Means(pace_on=lambda way: pace, protects=weather.protection(simulation))
+
+
+def _camps(simulation: Mapping[str, Any]) -> tuple[bool, int]:
+    from app.apps.rpg.rules import survival
+
+    body = survival.body_of(simulation)
+    return body.get("enabled") is not False, int(body.get("awake_minutes") or 0)
+
+
+def _next_edge(graph: Any, simulation: Mapping[str, Any], current: str, target: str, minute: int,
+               memo: Any = None) -> Any:
+    """The next road on the soonest way from ``current`` to ``target`` (travel-modes.md, section 5), setting out at
+    ``minute``; ``None`` when no way is open."""
+    from app.apps.rpg.session.turn.travel_search import soonest
+
+    if current == target:
+        return None
+    camps, awake = _camps(simulation)
+    found = soonest(graph, simulation, _starts(graph, current), target, minute=minute, awake=awake,
+                    means=_means(simulation), memo=memo, camps=camps)
+    return found.edges[0] if found is not None and found.edges else None
+
+
+def _first_road(graph: Any, simulation: Mapping[str, Any], current: str, target: str, minute: int | None = None) -> str:
+    """The next place on the soonest way from ``current`` to ``target`` at ``minute`` (the clock's when None); ""
+    when none."""
+    edge = _next_edge(graph, simulation, current, target, clock_minute_of(simulation) if minute is None else minute)
+    return edge.to_location if edge is not None else ""
+
+
+def clock_minute_of(simulation: Mapping[str, Any]) -> int:
+    clock = _d(_sections.environment_of(simulation)).get("absolute_minutes")
+    return clock if isinstance(clock, int) and not isinstance(clock, bool) else 0
 
 
 def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, target: str,
@@ -197,17 +245,19 @@ def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, 
     for start in starts:
         way = _way(graph, simulation, start, target, minute, seasons=False)
         for here, there in zip([start, *(way or ())], way or ()):
-            edge = next((edge for edge in graph.outgoing(here) if edge.to_location == there), None)
-            if edge is not None and road_open(edge, simulation, minute):
+            edges = [edge for edge in graph.outgoing(here) if edge.to_location == there]
+            if edges and all(road_open(edge, simulation, minute) for edge in edges):
+                edge = next((edge for edge in edges if road_open(edge, simulation, minute).startswith("closed:")),
+                            edges[0])
                 return closed_line(edge, simulation, graph.location_name(there), minute)
     return ""
 
 
 def _way(graph: Any, simulation: Mapping[str, Any], current: str, target: str, minute: int | None = None, *,
          seasons: bool = True) -> list[str] | None:
-    """The places on the shortest way from ``current`` to ``target`` by the roads open at ``minute`` (the clock's when
-    None; ``seasons`` False: the seasons' closures left out) (``current`` left out, ``target`` last; [] when they are
-    the same place); ``None`` when there is none."""
+    """The places on the way with the fewest roads from ``current`` to ``target`` by the roads open at ``minute``
+    (``seasons`` False: the seasons' closures left out), to find the closure that blocks a way (``current`` left
+    out, ``target`` last; [] when they are the same place); ``None`` when there is none."""
     previous: dict[str, str] = {current: ""}
     queue = deque([current])
     while queue:
@@ -240,19 +290,23 @@ def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer
     if target == current:
         return TravelResolution([counted], [f"You are already in {name}. " + _routes_line(graph, simulation, current)],
                                 refused=True)
-    edge = next((edge for edge in graph.outgoing(current)
-                 if edge.to_location == target and not road_open(edge, simulation)), None)
-    spot = wayside_spot(current)  # stopped on a road: its two ends are a road away
-    if edge is None and not (spot is not None and target in spot.ends):
-        if not _first_road(graph, simulation, current, target):
-            closed = _closed_on_the_way(graph, simulation, current, target)
-            return TravelResolution(
-                [counted], [(closed or f"No road leads from here to {name}.") + " "
-                            + _routes_line(graph, simulation, current)],
-                refused=True)
-        went = _journey(document, graph, counted, current, target)
+    from app.apps.rpg.session.turn.travel_search import Memo, soonest
+
+    memo = Memo()  # edge times, once each within the turn (travel-modes.md, section 5)
+    camps, awake = _camps(simulation)
+    found = soonest(graph, simulation, _starts(graph, current), target, minute=clock_minute(document), awake=awake,
+                    means=_means(simulation), memo=memo, camps=camps)
+    if found is None or not found.edges:
+        closed = _closed_on_the_way(graph, simulation, current, target)
+        return TravelResolution(
+            [counted], [(closed or f"No road leads from here to {name}.") + " "
+                        + _routes_line(graph, simulation, current)],
+            refused=True)
+    if len(found.edges) > 1:
+        went = _journey(document, graph, counted, current, target, memo=memo)
     else:
-        went = _leg(document, counted, current, target, turn_key=str(counted.turn_count), segment="road0")
+        went = _leg(document, counted, current, target, turn_key=str(counted.turn_count), segment="road0",
+                    edge=found.edges[0])
     if went.stopped and not went.minutes:  # the body can go not a step further: nothing to ask
         stuff = "water" if _short_need(document) == "thirst" else "food"
         return TravelResolution([counted], [f"You can go no further as you are: you need {stuff} first."],
@@ -417,7 +471,7 @@ DAYS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
 
 
 def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, current: str,
-             target: str) -> TravelResolution:
+             target: str, *, memo: Any = None) -> TravelResolution:
     """The way to a place further off, one turn: road by road, stopping where a quest's place is reached or the road
     is barred (a dangerous road's creature where the hero would pass), or after ``MOST_ROADS`` roads."""
     from app.apps.rpg.foundation.state.reducer import reduce
@@ -439,14 +493,15 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
     for index in range(MOST_ROADS):
         # each road again at the minute the hero reaches it: a pass shut for the season stops the way (2.9)
         on = _d(_sections.simulation_state_of(travelled))
-        step = _first_road(graph, on, here, target, setting_out + minutes)
+        road = _next_edge(graph, on, here, target, setting_out + minutes, memo)
+        step = road.to_location if road is not None else ""
         if not step:
             closed = _closed_on_the_way(graph, on, here, target, setting_out + minutes)
             if index and closed:
                 told = f"You set out for {goal} and stop at {passed}, {_took(minutes)} on. {closed}"
             break
         leg = _leg(travelled, None, here, step, turn_key=str(counted.turn_count), segment=f"road{index}",
-                   gone=minutes)
+                   gone=minutes, edge=road)
         if index:  # unasked, a later road that reaches a new stage (death too) waits for the hero's word
             was = survival.stages(_d(_sections.simulation_state_of(travelled)))
             now = survival.stages(_d(_sections.simulation_state_of(reduce(dict(travelled), leg.changes)[0])))
@@ -491,14 +546,13 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
 
 
 def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str, target: str, *, turn_key: str,
-         segment: str, gone: int = 0) -> TravelResolution:
+         segment: str, gone: int = 0, edge: Any = None) -> TravelResolution:
     """One road, from ``current`` to the neighbouring ``target``: the waterskin filled where water is free, the road
     walked (``walk``: meals, camps), and its changes (the turn counted, when ``counted`` is given) and what the hero
     sees there; or, when the body can go no further, a stop on the road (``stopped``, at the ``wayside_id`` spot as
     far along as the hero came). From a spot on the road, the rest of the way to one of its ends. ``gone``: the
     minutes the turn's earlier roads took (the clock moves only at the turn's world tick)."""
     from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.contracts import paced_minutes
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -510,19 +564,22 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     if spot is not None:
         start_end = spot.ends[1] if target == spot.ends[0] else spot.ends[0]
         start = spot.along if start_end == spot.ends[0] else 1 - spot.along
-    road = paced_minutes(simulation, _road_minutes(world, start_end, target))  # at the time pace (settings.md)
-    from app.apps.rpg.rules.economy.carrying import slowed
-
-    road = slowed(simulation, road)  # a pack animal or a cart slows the way (world-economy.md, 20)
     now = clock_minute(document) + gone  # who is there when the hero arrives, the day gone on by the road's time
     from app.apps.rpg.rules import weather
+    from app.apps.rpg.rules.ways import edge_minutes
 
-    # The road's sky (weather-and-seasons.md, 2.3, Q-296): its own region, else its destination's; its ground and
-    # going, read as the hero sets out, lengthen the way.
-    route = _route(world, start_end, target)
+    # The road taken (travel-modes.md, section 5): the edge's own route, timed by the one formula at the minute the
+    # hero sets out: the time pace, the road's sky (its own region, else its destination's: Q-296) through its ground
+    # and going, and the slowest carrier held.
+    route = _route(world, start_end, target,
+                   edge.route_id if edge is not None else spot.route if spot is not None else "")
+    route_id = edge.route_id if edge is not None else _route_id(route)
     under = weather.Under(place=target, region=weather.road_region(simulation, route, target))
-    going = weather.road_out(simulation, route, target, now, weather.protection(simulation))[1]
-    paced, road = road, going.of(road)
+    means = _means(simulation)
+    way = _walking_way(route)
+    road, going = edge_minutes(simulation, route, target, now, way=way, means_k=means.pace_on(way),
+                               protects=means.protects)
+    paced = _calm_minutes(simulation, route, means.pace_on(way))
     filled = _fill_here(document, current)
     # a spot's share of the road is its share of the road's march (``along`` is measured so, where the hero stops)
     march = marching_minutes(road) if spot is None else max(1, round(marching_minutes(road) * (1 - start)))
@@ -533,7 +590,8 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / MINUTES_PER_TICK)), minutes=minutes)
     if walked.stopped:
         along = start + (1 - start) * walked.marched / max(1, march)
-        return _stopped(document, counted, body, passing, walked, current, (start_end, target), along, name)
+        return _stopped(document, counted, body, passing, walked, current, (start_end, target), along, name,
+                        route_id)
     if walked.died:
         return TravelResolution([*([counted] if counted is not None else []), *body, passing],
                                 [f"On the road to {name} you have nothing left to eat or drink."], minutes=minutes,
@@ -574,8 +632,30 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
                             quest_lines=quest_lines, target=target, critical_at=walked.critical_at)
 
 
+def _route_id(route: Mapping[str, Any]) -> str:
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+
+    return route_id_of(route) if route else ""
+
+
+def _walking_way(route: Mapping[str, Any]) -> str:
+    from app.apps.rpg.rules.ways import walking_way
+
+    return walking_way(route) or "road"
+
+
+def _calm_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], means_k: int) -> int:
+    """A road's minutes by the one formula with no weather: what the weather's line compares against."""
+    from app.apps.rpg.rules.settings import amount
+    from app.apps.rpg.rules.ways import K, half_up, minutes_of
+
+    base = minutes_of(route)
+    return max(1, half_up(base * amount(simulation, "time_pace") * means_k, 100 * K)) if base else 0
+
+
 def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: list[StateChange], passing: TimeAdvanced,
-             walked: Walked, current: str, road: tuple[str, str], along: float, goal: str) -> TravelResolution:
+             walked: Walked, current: str, road: tuple[str, str], along: float, goal: str,
+             route_id: str = "") -> TravelResolution:
     """A leg the body could go no further on (owner, 2026-12-08: a journey never kills): the hero stops ``along`` the
     ``road`` (its ends, from the one walked from), at its ``wayside_id`` spot, where no one is; a stop in the first
     fortieth of a road from a place is at that place (``wayside_id`` rounds to the nearest twentieth); one in its last
@@ -583,7 +663,8 @@ def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: lis
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules import survival
 
-    here = current if wayside_spot(current) is None and round(along * STEPS) <= 0 else wayside_id(*road, along)
+    here = (current if wayside_spot(current) is None and round(along * STEPS) <= 0
+            else wayside_id(*road, along, route_id))
     moved: list[StateChange] = []
     if here != current:
         names = sorted(road)

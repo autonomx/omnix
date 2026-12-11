@@ -61,10 +61,19 @@ class WaysidePlace:
                 f"{_LAND_WORDS.get(self.setting, 'open country')}. A traveller has stopped here on the {road}.")
 
 
-def joined(routes: Sequence[object], spot: WaysideSpot) -> bool:
-    """A road of the graph runs between the spot's two places (either way)."""
+def spot_routes(routes: Sequence[object], spot: WaysideSpot) -> list[object]:
+    """The graph's routes a spot is on: the one its id names (travel-modes.md, section 5), else (an id of the older
+    form, or a route the map knows by another id) every road between its two places."""
     ends = set(spot.ends)
-    return any({str(getattr(route, "from_id", "")), str(getattr(route, "to_id", ""))} == ends for route in routes)
+    between = [route for route in routes
+               if {str(getattr(route, "from_id", "")), str(getattr(route, "to_id", ""))} == ends]
+    named = [route for route in between if spot.route and str(getattr(route, "id", "")) == spot.route]
+    return named or between
+
+
+def joined(routes: Sequence[object], spot: WaysideSpot) -> bool:
+    """A road of the graph runs between the spot's two places (either way): its own, when it names one."""
+    return bool(spot_routes(routes, spot))
 
 
 def wayside_place(spot: WaysideSpot, *, geography: object, roads: Sequence[MapRouteGeometry],
@@ -80,8 +89,7 @@ def wayside_place(spot: WaysideSpot, *, geography: object, roads: Sequence[MapRo
     starts = [positions.get(hosts.get(end, end)) for end in spot.ends]
     if starts[0] is None or starts[1] is None:
         return None
-    trail = any("trail" in getattr(route, "tags", ()) for route in graph.routes
-                if {route.from_id, route.to_id} == set(spot.ends))
+    trail = any("trail" in getattr(route, "tags", ()) for route in spot_routes(graph.routes, spot))
     line = _road_line(spot, roads, graph.routes, hosts, (starts[0], starts[1]))
     point = _point_along(line, spot.along)
     return WaysidePlace(spot=spot, point=point, region_id=graph.locations[spot.nearer].region_id,
@@ -93,7 +101,8 @@ def _road_line(spot: WaysideSpot, roads: Sequence[MapRouteGeometry], routes: Seq
     """The world map's road between the spot's places, from its first; a straight line where none is drawn."""
     wanted = {hosts.get(end, end) for end in spot.ends}
     by_id = {route.id: route for route in routes}  # type: ignore[attr-defined]
-    for road in roads:
+    own = {str(getattr(route, "id", "")) for route in spot_routes(routes, spot)} if spot.route else set()
+    for road in sorted(roads, key=lambda road: road.route_id not in own):  # the spot's own route's line first
         route = by_id.get(road.route_id)
         if route is None or {hosts.get(route.from_id, route.from_id), hosts.get(route.to_id, route.to_id)} != wanted:
             continue

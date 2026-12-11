@@ -23,6 +23,11 @@ class TravelEdge:
     difficulty: str = "normal"
     closed_in: tuple[str, ...] = ()  # the seasons the road is shut (weather-and-seasons.md, 2.9)
     closed_line: str = ""  # the world's words for it ("The pass is snowed in until spring.")
+    # travel-modes.md, section 5: the route the edge is, how it is travelled, and its exact time
+    route_id: str = ""
+    ways: tuple[str, ...] = ("road",)
+    minutes: int = 0
+    requires: tuple[str, ...] = ()
 
 
 @dataclass
@@ -51,7 +56,13 @@ class TravelGraph:
         bidirectional: bool = True,
         closed_in: Iterable[str] = (),
         closed_line: str = "",
+        route_id: str = "",
+        ways: Iterable[str] = ("road",),
+        minutes: int = 0,
+        requires: Iterable[str] = (),
     ) -> None:
+        more = {"route_id": route_id, "ways": tuple(ways) or ("road",), "minutes": max(0, int(minutes or 0)),
+                "requires": tuple(requires)}
         edge = TravelEdge(
             from_location=from_location,
             to_location=to_location,
@@ -64,6 +75,7 @@ class TravelGraph:
             difficulty=difficulty or "normal",
             closed_in=tuple(closed_in),
             closed_line=closed_line,
+            **more,
         )
         self.edges.append(edge)
 
@@ -82,6 +94,7 @@ class TravelGraph:
                     difficulty=difficulty or "normal",
                     closed_in=tuple(closed_in),
                     closed_line=closed_line,
+                    **more,
                 )
             )
 
@@ -128,21 +141,42 @@ def _state_flags(state: Mapping[str, Any]) -> set[str]:
 
 
 BARRED = "barred"
+NO_WAY = "no_way"  # the means cannot take any of the route's ways (travel-modes.md, section 5)
+REQUIRES = "requires:"  # the route needs a permit or access the hero does not hold (section 3, phase 3)
+WALKING = frozenset({"road", "track"})
 
 
-def road_open(edge: TravelEdge, state: Mapping[str, Any], minute: int | None = None, *, seasons: bool = True) -> str:
-    """The one road check (weather-and-seasons.md, 2.9): "" when ``edge`` is open at ``minute`` (the clock's when
-    None), else why: ``barred`` by the world's flags, or ``closed:<season>`` in a season the road names in
-    ``closed_in`` (``seasons`` False leaves seasons out, to find the way a closure blocks). Weather never closes a
-    road; the setting does not change this."""
+def road_open(edge: TravelEdge, state: Mapping[str, Any], minute: int | None = None, *, seasons: bool = True,
+              ways: frozenset[str] = WALKING) -> str:
+    """The one road check (weather-and-seasons.md, 2.9; travel-modes.md, section 5): "" when ``edge`` is open at
+    ``minute`` (the clock's when None) to a means that takes ``ways`` (walking's by default), else why: ``barred`` by
+    the world's flags, ``no_way`` when the means takes none of the route's ways, ``requires:<what>`` when the route
+    needs access the hero does not hold, or ``closed:<season>`` in a season the road names in ``closed_in``
+    (``seasons`` False leaves seasons out, to find the way a closure blocks). Weather never closes a road; the
+    setting does not change this. Nothing else decides whether an edge can be taken."""
     flags = _state_flags(state)
     if any(flag not in flags for flag in edge.required_flags) or any(flag in flags for flag in edge.blocked_by_flags):
         return BARRED
+    if not set(edge.ways) & set(ways):
+        return NO_WAY
+    if edge.requires:
+        held = flags | held_access(state)
+        missing = next((need for need in edge.requires if need not in held), "")
+        if missing:
+            return REQUIRES + missing
     if seasons and edge.closed_in:
         season = season_on(_minute(state, minute) // MINUTES_PER_DAY, _calendar(state))
         if season in edge.closed_in:
             return f"closed:{season}"
     return ""
+
+
+def held_access(state: Mapping[str, Any]) -> set[str]:
+    """The permits and other access the hero holds (travel-modes.md, phase 3): each carried item's ``permit``."""
+    player = _sections.player_state_of(state) if isinstance(state, Mapping) else None
+    inventory = _sections.inventory_state_of(player) if isinstance(player, Mapping) else None
+    items = inventory.get("items") if isinstance(inventory, Mapping) else None
+    return {str(row.get("permit")) for row in items or () if isinstance(row, Mapping) and row.get("permit")}
 
 
 def closed_line(edge: TravelEdge, state: Mapping[str, Any], name: str, minute: int | None = None) -> str:
@@ -203,19 +237,19 @@ def travel_graph_for_state(state: Mapping[str, Any]) -> TravelGraph:
                 aliases=list(location.get("aliases") or []),
                 kind="published_location",
             )
-    linked: set[tuple[str, str]] = set()
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+    from app.apps.rpg.rules.ways import minutes_of, one_way, requires_of, ways_of
+
     for route in world_model.get("routes") or ():
         if not isinstance(route, Mapping):
             continue
         origin, target = str(route.get("from") or ""), str(route.get("to") or "")
-        if origin not in graph.locations or target not in graph.locations:
+        if origin not in graph.locations or target not in graph.locations or origin == target:
             continue
-        # A route runs both ways; each way is named by where it leads (a reversed edge would keep the
-        # other end's name as its alias, so "go to Starfall Village" in the village led back out of it).
-        for start, end in ((origin, target), (target, origin)):
-            if (start, end) in linked:
-                continue
-            linked.add((start, end))
+        # Every route is its own edge each way it runs (travel-modes.md, section 5): two routes between the same
+        # places (a road around and a ferry across) are two edges. Each way is named by where it leads (a reversed
+        # edge would keep the other end's name as its alias, so "go to Starfall Village" in the village led back out).
+        for start, end in ((origin, target),) if one_way(route) else ((origin, target), (target, origin)):
             graph.add_edge(
                 start,
                 end,
@@ -223,7 +257,13 @@ def travel_graph_for_state(state: Mapping[str, Any]) -> TravelGraph:
                 aliases=[graph.location_name(end).lower()],
                 travel_time_ticks=_travel_ticks(str(route.get("travel_time") or "")),
                 bidirectional=False,
+                required_flags=[str(flag) for flag in route.get("required_flags") or () if str(flag)],
+                blocked_by_flags=[str(flag) for flag in route.get("blocked_by_flags") or () if str(flag)],
                 closed_in=[str(season) for season in route.get("closed_in") or () if str(season)],
                 closed_line=str(route.get("closed_line") or ""),
+                route_id=route_id_of(route),
+                ways=ways_of(route),
+                minutes=minutes_of(route),
+                requires=requires_of(route),
             )
     return graph

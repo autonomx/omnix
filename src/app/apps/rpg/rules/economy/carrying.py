@@ -101,9 +101,14 @@ def room(simulation: Mapping[str, Any], day: int) -> int:
     return max(0, capacity(simulation, day) - load(simulation))
 
 
+def pace_k(simulation: Mapping[str, Any]) -> int:
+    """The party's walking pace in thousandths with what slows it: the slowest carrier held (×1 with none)."""
+    return F.K + max((carrier_of(row).get("slows_k", 0) for row in _items(simulation)), default=0)
+
+
 def slowed(simulation: Mapping[str, Any], minutes: int) -> int:
     """A journey's minutes with what slows it: the slowest carrier held."""
-    share = max((carrier_of(row).get("slows_k", 0) for row in _items(simulation)), default=0)
+    share = pace_k(simulation) - F.K
     return minutes if not share or minutes <= 0 else F.half_up(minutes * (F.K + share), F.K)
 
 

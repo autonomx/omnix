@@ -394,11 +394,28 @@ class DrawnMaps:
         key = map_id.removeprefix(INTERIOR_PREFIX)
         if not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None or self.ground_grid(key):
             return ""
-        if not self.can_design or key in self.designs or key in self.designing or key in self.settled:
+        stored = self.design_key(key)
+        if not self.can_design or stored in self.designs or stored in self.designing or stored in self.settled:
             return ""
         if not self.description(key).strip():
             return ""
         return key
+
+    def design_key(self, key: str) -> str:
+        """The id a place's design is stored under: its own, or for a spot on the first road between its places, the
+        id it had before spots named their route when only that is stored (travel-modes.md, section 14: stores
+        outside the document are read with this fallback, and new rows are written under the new id)."""
+        if key in self.designs or key in self.designing or key in self.settled:
+            return key
+        spot = wayside_spot(key)
+        if spot is None or not spot.route:
+            return key
+        between = [str(getattr(route, "id", "")) for route in self.model.graph.routes
+                   if {str(getattr(route, "from_id", "")), str(getattr(route, "to_id", ""))} == set(spot.ends)]
+        if between and between[0] != spot.route:
+            return key
+        old = spot.pair_id
+        return old if old in self.designs or old in self.designing or old in self.settled else key
 
     def redesignable(self, map_id: str) -> str:
         """The place a drawn interior is the inside of, when a player may ask for it to be designed again (a named
@@ -433,7 +450,7 @@ class DrawnMaps:
                                               art_style=self.atlas.art_style)
             site = self.site_kind(key)
             wayside = self.wayside(key)
-            design = self.designs.get(key)
+            design = self.designs.get(self.design_key(key))
             if design is not None:
                 plan = design.plan
                 if not site and plan.shape == "open":  # a building is walled, whatever its design asks
