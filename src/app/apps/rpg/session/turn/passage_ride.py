@@ -293,7 +293,7 @@ def _closed_ahead(simulation: Mapping[str, Any], graph: Any, line: Mapping[str, 
     for edge in leg:
         road = _graph_edge(graph, edge)
         if road is not None:
-            why = road_open(road, simulation, at, ways=ways)
+            why = road_open(road, simulation, at, ways=ways, access=False)  # a line holds its own leave
             if why.startswith("closed:"):
                 return why
         at += int(edge.get("published") or 1)

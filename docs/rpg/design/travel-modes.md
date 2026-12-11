@@ -523,8 +523,9 @@ at a `location_id`, at the door of a building or a site the party went into (sec
 **The night ledger.** The world tick charges by day (`carrying.daily`, after hirelings' wages, as now), but a journey
 can spend its nights in several places. So travel and passage write, on each ride row, where it spent each night of the
 turn (`nights`: day → settlement or `road`). The tick reads the ledger for each day it charges, uses the ride's place at
-the tick's start for any day without an entry, and clears the entries it has charged. Nothing else charges feed or
-storage, so nothing is charged twice.
+the tick's start for any day without an entry, and clears the entries it has charged, with any for days before them
+(a journey's first night, begun on a day already charged, was reckoned from the ride's place when that day was
+charged). Nothing else charges feed or storage, so nothing is charged twice.
 
 **Feed and storage, two charges.**
 
@@ -1104,7 +1105,8 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
   each road of the journey (`breakdown|<item>|<turn>|<road>`) for the minutes it is operated on it, and where on the
   road by a second roll.
   A broken ride is left at that wayside spot as one run dry is, marked `broken`, and the party goes on by the
-  assignment made again without it, in the same turn. It cannot be operated or taken along until repaired.
+  assignment made again without it, in the same turn, the rides still operated checked again (dry and breakdown) for
+  the rest of the road. It cannot be operated or taken along until repaired.
   **Repair** is a `ride` act (`repair`) where a repairer works (a provider of the settlement whose services or offers
   include `repair`): a tenth of the ride's price, and, for a ride elsewhere, its recovery at a meal for each walking
   hour (begun) between; an hour's work, and the ride is then parked here, whole (outdoors: the settlement's own place
@@ -1113,7 +1115,8 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
   still broken, for a repairer there.
 - **Theft** (Q-340). Each night, in the night ledger's order, an owned ride left neither with the party (now, or that
   night by its ledger entry: a ride left on the way is noted only for the camps before it was left; nor beside the
-  party's own camp, off a settlement) nor in paid
+  party's own camp, off a settlement: the hero's place at the tick, for every night of its span, as the ledger's
+  fallback is) nor in paid
   storage may be stolen: 50 per mille a night on the road (a wayside spot, a site), 10 in a settlement with its
   storage unpaid or none, never in paid storage or with a hireling's watch (a hired ride is never stolen: it goes
   back; as built no hireling stays behind with a ride, so the watch does not arise). The roll is `ride_theft|<item>|<day>`. A stolen ride's place becomes a settlement of the same region (else

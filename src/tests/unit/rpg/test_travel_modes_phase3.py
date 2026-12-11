@@ -407,9 +407,9 @@ def test_a_ride_left_on_the_way_is_noted_only_for_the_camps_before_it_was_left()
 
     walked = Walked(camps=2, camp_at=(22 * 60, 1440 + 22 * 60))
     noted = {change.item_id: change.nights
-             for change in _nights(SimpleNamespace(used=["horse", "cart"]), walked, ("cart", 1))}
+             for change in _nights(SimpleNamespace(used=["horse", "cart"]), walked, [("cart", 1)])}
     assert noted == {"horse": {"0": "road", "1": "road"}, "cart": {"0": "road"}}
-    assert [change.item_id for change in _nights(SimpleNamespace(used=["cart"]), walked, ("cart", 0))] == []
+    assert [change.item_id for change in _nights(SimpleNamespace(used=["cart"]), walked, [("cart", 0)])] == []
 
 
 def test_a_ride_beside_the_party_s_camp_is_never_stolen(monkeypatch) -> None:
@@ -463,3 +463,48 @@ def test_the_permit_reach_follows_one_way_roads_and_the_refusal_names_a_district
     assert world["travel"]["permits"][0]["sold_in"] == "burgh"
     document["simulation_state"]["player_state"]["location_id"] = "far"
     assert "The permit office in Inn sells it." in _go(document, "gate").lines[0]
+
+
+# -- review round 3 -----------------------------------------------------------------------------------------------
+def test_a_line_is_held_by_a_closed_season_on_a_road_that_also_needs_a_permit(monkeypatch) -> None:
+    from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+
+    from . import test_travel_modes_passage as passage_tests
+
+    passage_tests._no_event(monkeypatch)
+    document = passage_tests._campaign(passage_tests.COACH)
+    gated = next(route for route in document["simulation_state"]["world_model"]["routes"] if route["to"] == "city")
+    gated.update(requires=["permit:r2"], closed_in=[derive_calendar_state(8 * 60 + 190, {})["season_id"]])
+    went = passage_tests._take(document, "coach", "city")
+    assert not went.refused and went.destination == "mid"  # held at the stop before the closure, as without a permit
+
+
+def test_every_ride_on_a_road_is_checked_again_after_one_is_left(monkeypatch) -> None:
+    _rolls(monkeypatch, "breakdown|", 1)
+    document = _with(_campaign(companions=("mira", "tom", "ada", "bo", "cy")), "car", "car")  # cy drives the second
+    went = _go(document, "far")
+    after = reduce(document, went.changes)[0]
+    rows = [_row(after, item) for item in ("carry:car:1", "carry:car:2")]
+    assert [(rides.place_of(row)[0], row.get("broken")) for row in rows] == [("parked", True), ("parked", True)]
+    assert after["simulation_state"]["player_state"]["location_id"] == "far"
+    assert sum("breaks down on the road to Far" in line for line in went.lines) == 2
+
+
+def test_the_ledger_clears_nights_before_the_days_charged() -> None:
+    document = _with(_campaign(), "riding_horse")
+    _row(document, "carry:riding_horse:1")["nights"] = {"0": "road", "2": "road", "5": "road"}
+    changes, _ = carrying.daily(document["simulation_state"], from_day=2, to_day=3)
+    marked = [change for change in changes if change.type == "ride_marked"]
+    assert marked and marked[-1].cleared == ["0", "2"]
+
+
+def test_a_ride_named_by_its_kind_is_the_one_the_act_can_carry_out() -> None:
+    from app.apps.rpg.rules import ride_acts
+
+    document = _with(_campaign(), "car", "car")
+    both = reduce(document, [RideMoved(item_id="carry:car:1", place="parked", place_id="town"),
+                             RideMoved(item_id="carry:car:2", place="parked", place_id="town"),
+                             RideMarked(item_id="carry:car:1", marks={"broken": True})])[0]
+    taken = ride_acts.take(both["simulation_state"], "car")
+    assert not taken.refused
+    assert rides.place_of(_row(reduce(both, taken.changes)[0], "carry:car:2"))[0] == "with_party"

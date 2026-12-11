@@ -45,14 +45,14 @@ def _name(row: Mapping[str, Any]) -> str:
 
 
 def _pick(simulation: Mapping[str, Any], ride_id: str, fits: Any, prefer: Any = None) -> dict[str, Any]:
-    """The ride the act is about: the one named (a row id or a ride id) among those it fits, else the first that
-    fits and that the act can carry out (``prefer``), else the first that fits ({} for none)."""
+    """The ride the act is about, among those it fits and those named (a row id or a ride id) when one is: the first
+    the act can carry out (``prefer``), else the first ({} for none)."""
     from app.apps.rpg.rules.assignment import named_row
     from app.apps.rpg.rules.rides import ride_rows
 
     rows = [row for row in ride_rows(simulation) if fits(row)]
-    if ride_id:
-        return named_row(rows, ride_id)
+    if ride_id:  # named by its row or its kind: of the rows the name fits, one the act can carry out first
+        rows = [row for row in rows if named_row([row], ride_id)]
     return next((row for row in rows if prefer is None or prefer(row)), rows[0] if rows else {})
 
 

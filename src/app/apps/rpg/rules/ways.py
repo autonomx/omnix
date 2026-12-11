@@ -117,10 +117,11 @@ def walking_minutes_between(world_model: Mapping[str, Any], origin: str, target:
     seasons, permits and the weather are left out (a ride's recovery is reckoned so: phase 3)."""
     import heapq
 
-    from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of, wayside_spot
 
     near: dict[str, list[tuple[int, str]]] = {}
     by_ends: dict[frozenset[str], int] = {}
+    by_route: dict[str, int] = {}
     for route in map(_d, _l(world_model.get("routes"))):
         if not walkable(route):
             continue
@@ -129,12 +130,13 @@ def walking_minutes_between(world_model: Mapping[str, Any], origin: str, target:
         near.setdefault(ends[1], []).append((minutes, ends[0]))
         key = frozenset(ends)
         by_ends[key] = min(by_ends.get(key, minutes), minutes)
+        by_route[route_id_of(route)] = minutes
 
     def starts(place: str) -> list[tuple[int, str]]:
         spot = wayside_spot(place)
         if spot is None:
             return [(0, place)]
-        whole = by_ends.get(frozenset(spot.ends), DEFAULT_ROAD_MINUTES)
+        whole = by_route.get(spot.route) or by_ends.get(frozenset(spot.ends), DEFAULT_ROAD_MINUTES)  # its own road
         return [(round(whole * spot.along), spot.ends[0]), (round(whole * (1 - spot.along)), spot.ends[1])]
 
     if origin == target:

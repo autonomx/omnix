@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from collections import deque
 from dataclasses import dataclass, field, replace
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
@@ -1061,7 +1061,7 @@ class _Driven:
     along: float  # the share of the whole road behind the party where it stopped
     lines: list[str] = field(default_factory=list)
     halted: bool = False
-    dropped: tuple[str, int] = ("", 0)  # a ride left on the way, and the camps it shared before it was left
+    dropped: tuple[tuple[str, int], ...] = ()  # each ride left on the way, and the camps it shared before it was left
 
 
 def _fuel_used(simulation: Mapping[str, Any], assignment: Any, minutes: int) -> list[StateChange]:
@@ -1086,65 +1086,80 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
     own activity, and each powered ride burning fuel by the minutes it is operated. A tank that empties on the way, or
     a wagon or vehicle that breaks down (phase 3, Q-339), splits the road there: the ride is parked at the wayside
     spot at that share (passed, not arrived at; a broken one marked ``broken``), the assignment is made again without
-    it, and the party goes on in the same turn; with no one left to operate a ride that would be left, it stops
-    there."""
+    it, and the party goes on in the same turn, the rides still operated checked again for the rest of the road; with
+    no one left to operate a ride that would be left, it stops there."""
     from app.apps.rpg.foundation.state.changes import RideMarked, RideMoved
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.assignment import HERO
     from app.apps.rpg.rules.rides import BROKEN, fuel_left, ride_rows
     from app.apps.rpg.rules.ways import edge_minutes
 
-    simulation = _d(_sections.simulation_state_of(document))
-    rows = {_s(row.get("item_id")): row for row in ride_rows(simulation)}
-    dry = sorted((fuel_left(rows[row], assignment.figures.get(row) or {}), row) for row in assignment.operated
-                 if row in rows and fuel_left(rows[row], assignment.figures.get(row) or {}) >= 0)
-    stops = [(at, row, False) for at, row in dry]
-    stops += [(at, row, True) for at, row in _breakdowns(assignment, march, turn_key=turn_key, segment=segment)]
-    dry_in, dry_row, broke = min(stops) if stops else (march + 1, "", False)
-    first_march = min(march, max(1, dry_in))
-    walked = walk(document, march=first_march, now=now, turn_key=turn_key, segment=segment, under=under,
-                  activity=assignment.activity(HERO), member_activities=assignment.activities())
-    fuel = _fuel_used(simulation, assignment, walked.marched)
-    if dry_in >= march or walked.stopped or walked.died or walked.marched < first_march:
-        done = replace(walked, changes=[*walked.changes, *fuel])
-        return _Driven(done, start + (1 - start) * walked.marched / max(1, march))
-    along = start + (1 - start) * first_march / max(1, march)
-    spot = wayside_id(*road, along, route_id)
-    name = assignment.names.get(dry_row, dry_row).casefold()
-    parked = [RideMoved(item_id=dry_row, place="parked", place_id=spot),
-              *([RideMarked(item_id=dry_row, marks={BROKEN: True})] if broke else [])]
-    so_far = [*walked.changes, *fuel, *parked]
-    stopped = "breaks down" if broke else "runs dry"
-    lines = [f"The {name} {stopped} on the road to {goal}; you leave it there.",
-             *(["Someone in a town who does repairs could mend it and have it brought in."] if broke else [])]
-    after = reduce(dict(document), so_far)[0]
-    on = _d(_sections.simulation_state_of(after))
-    again = _assignment(on, current, Choice(walk=choice.walk))
-    if again.left:  # a ride no one is left to operate: the party stops at the spot, to be asked there
-        lines.append(f"No one is left to drive the {_listed(again, list(again.left))}: you stop there.")
-        return _Driven(replace(walked, changes=so_far), along, lines, halted=True)
-    means = _means(on, again)
-    way_on = _way_for(edge, means) if edge is not None else way
-    minutes, _ = edge_minutes(on, route, road[1], now + walked.minutes, way=way_on, means_k=means.pace_on(way_on),
-                              protects=means.protects)
-    march_on = max(1, round(marching_minutes(minutes) * (1 - along)))
-    on_foot = "walk on" if not again.operated else "go on"
-    lines[0] = f"The {name} {stopped} on the road to {goal}; you leave it there and {on_foot}."
-    second = walk(after, march=march_on, now=now + walked.minutes, turn_key=turn_key, segment=f"{segment}:on",
-                  under=replace(under, sheltered=again.sheltered(HERO)), activity=again.activity(HERO),
-                  member_activities=again.activities())
-    fuel_on = _fuel_used(on, again, second.marched)
-    used = dict(walked.used)
-    for key, count in second.used.items():
-        used[key] = used.get(key, 0) + count
-    critical = dict(walked.critical_at)
-    for need, at in second.critical_at.items():
-        critical.setdefault(need, walked.minutes + at)
-    joined = Walked([*so_far, *second.changes, *fuel_on], walked.minutes + second.minutes,
-                    walked.camps + second.camps, second.died, used, critical, stopped=second.stopped,
-                    marched=first_march + second.marched, camp_at=(*walked.camp_at, *second.camp_at))
-    return _Driven(joined, along + (1 - along) * second.marched / max(1, march_on), lines,
-                   dropped=(dry_row, len(walked.camp_at)))
+    pieces: list[Walked] = []
+    lines: list[str] = []
+    dropped: list[tuple[str, int]] = []
+    doc, means_now, at, here_share, left_march, piece = document, assignment, now, start, march, segment
+    while True:
+        simulation = _d(_sections.simulation_state_of(doc))
+        rows = {_s(row.get("item_id")): row for row in ride_rows(simulation)}
+        dry = sorted((fuel_left(rows[row], means_now.figures.get(row) or {}), row) for row in means_now.operated
+                     if row in rows and fuel_left(rows[row], means_now.figures.get(row) or {}) >= 0)
+        stops = [(when, row, False) for when, row in dry]
+        stops += [(when, row, True) for when, row in _breakdowns(means_now, left_march, turn_key=turn_key,
+                                                                  segment=piece)]
+        stop_in, stop_row, broke = min(stops) if stops else (left_march + 1, "", False)
+        first_march = min(left_march, max(1, stop_in))
+        walked = walk(doc, march=first_march, now=at, turn_key=turn_key, segment=piece, under=under,
+                      activity=means_now.activity(HERO), member_activities=means_now.activities())
+        fuel = _fuel_used(simulation, means_now, walked.marched)
+        if stop_in >= left_march or walked.stopped or walked.died or walked.marched < first_march:
+            pieces.append(replace(walked, changes=[*walked.changes, *fuel]))
+            return _Driven(_joined(pieces), here_share + (1 - here_share) * walked.marched / max(1, left_march), lines,
+                           dropped=tuple(dropped))
+        along = here_share + (1 - here_share) * first_march / max(1, left_march)
+        spot = wayside_id(*road, along, route_id)
+        name = means_now.names.get(stop_row, stop_row).casefold()
+        parked = [RideMoved(item_id=stop_row, place="parked", place_id=spot),
+                  *([RideMarked(item_id=stop_row, marks={BROKEN: True})] if broke else [])]
+        pieces.append(replace(walked, changes=[*walked.changes, *fuel, *parked]))
+        stopped = "breaks down" if broke else "runs dry"
+        said = len(lines)
+        lines += [f"The {name} {stopped} on the road to {goal}; you leave it there.",
+                  *(["Someone in a town who does repairs could mend it and have it brought in."] if broke else [])]
+        doc = reduce(dict(doc), pieces[-1].changes)[0]
+        on = _d(_sections.simulation_state_of(doc))
+        again = _assignment(on, current, Choice(walk=choice.walk))
+        if again.left:  # a ride no one is left to operate: the party stops at the spot, to be asked there
+            lines.append(f"No one is left to drive the {_listed(again, list(again.left))}: you stop there.")
+            return _Driven(_joined(pieces), along, lines, halted=True, dropped=tuple(dropped))
+        dropped.append((stop_row, sum(len(done.camp_at) for done in pieces)))
+        means = _means(on, again)
+        way_on = _way_for(edge, means) if edge is not None else way
+        at += walked.minutes
+        minutes, _ = edge_minutes(on, route, road[1], at, way=way_on, means_k=means.pace_on(way_on),
+                                  protects=means.protects)
+        lines[said] = f"The {name} {stopped} on the road to {goal}; you leave it there and " \
+                      f"{'walk on' if not again.operated else 'go on'}."
+        left_march = max(1, round(marching_minutes(minutes) * (1 - along)))
+        under = replace(under, sheltered=again.sheltered(HERO))
+        means_now, here_share, piece = again, along, f"{piece}:on"
+
+
+def _joined(pieces: list[Walked]) -> Walked:
+    """The walks of one road, split where rides were left, as one."""
+    first, *rest = pieces
+    changes, minutes, camps = list(first.changes), first.minutes, first.camps
+    used, critical, marched, camp_at = dict(first.used), dict(first.critical_at), first.marched, list(first.camp_at)
+    for done in rest:
+        for key, count in done.used.items():
+            used[key] = used.get(key, 0) + count
+        for need, when in done.critical_at.items():
+            critical.setdefault(need, minutes + when)
+        changes += done.changes
+        minutes, camps, marched = minutes + done.minutes, camps + done.camps, marched + done.marched
+        camp_at += done.camp_at
+    last = pieces[-1]
+    return Walked(changes, minutes, camps, last.died, used, critical, stopped=last.stopped, marched=marched,
+                  camp_at=tuple(camp_at))
 
 
 def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> list[tuple[int, str]]:
@@ -1164,15 +1179,16 @@ def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> 
     return found
 
 
-def _nights(assignment: Any, walked: Walked, dropped: tuple[str, int] = ("", 0)) -> list[StateChange]:
+def _nights(assignment: Any, walked: Walked, dropped: Sequence[tuple[str, int]] = ()) -> list[StateChange]:
     """The night ledger (section 9): each ride with the party noted ``road`` for each night camped on the way; a ride
-    left on the way (``dropped``: it and the camps before it was left) only for the nights it was still along."""
+    left on the way (``dropped``: each and the camps before it was left) only for the nights it was still along."""
     from app.apps.rpg.foundation.state.changes import RideNightsNoted
     from app.apps.rpg.rules.economy.carrying import ROAD
 
+    left = dict(dropped)
     changes: list[StateChange] = []
     for row in assignment.used:
-        camps = walked.camp_at[:dropped[1]] if row == dropped[0] else walked.camp_at
+        camps = walked.camp_at[:left[row]] if row in left else walked.camp_at
         if camps:
             changes.append(RideNightsNoted(item_id=row, nights={str(_night_day(minute)): ROAD for minute in camps}))
     return changes

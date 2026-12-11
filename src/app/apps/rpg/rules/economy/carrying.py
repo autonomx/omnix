@@ -25,6 +25,12 @@ def _int(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
+def _night(key: Any) -> int:
+    """A night ledger key's day (-1 for one that is not a day)."""
+    text = _s(key)
+    return int(text) if text.isdigit() else -1
+
+
 def _items(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     player = _d(_sections.player_state_of(simulation))
     return [_d(row) for row in _l(_d(_sections.inventory_state_of(player)).get("items"))]
@@ -266,7 +272,9 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
         marks = {UNFED_DAYS: tally[item][UNFED_DAYS], STORAGE_OWED: dict(sorted(tally[item][STORAGE_OWED].items()))}
         was = {UNFED_DAYS: _int(row.get(UNFED_DAYS)),
                STORAGE_OWED: {_s(key): _int(value) for key, value in _d(row.get(STORAGE_OWED)).items()}}
-        charged = [day for day in cleared if day in _d(row.get(NIGHTS))]
+        noted = _d(row.get(NIGHTS))  # the nights charged now, and any before them (a journey's first night, begun
+        charged = [day for day in sorted(noted, key=_night)  # on a day already charged, is reckoned where it stood)
+                   if day in cleared or _night(day) < from_day]
         if marks != was or charged:
             changes.append(RideMarked(item_id=item, marks=marks, cleared=charged))
     return changes, lines
