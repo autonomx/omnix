@@ -51,6 +51,7 @@ def _published_resources() -> tuple[Any, Any, Any, Any]:
             "schema_version": "rpg_campaign_bible_v2",
             "campaign_template": "classic_fantasy",
             "canon_revision": 1,
+            "calendar": {"days_per_week": 5},  # its own week, for the weather and the economy alike
             "documents": [
                 {
                     "document_id": "lore:realm",
@@ -266,6 +267,9 @@ def test_published_scenario_launch_creates_bound_campaign_without_world_forge(
     assert "environment_snapshot" not in result["session"]["state"]
     assert result["session"]["state"]["scene"]["environment_context"]["location_label"] == "Rusty Flagon Tavern"
     assert result["session"]["state"]["world"]["environment"]["skies"]  # its region's weather timeline (version 47)
+    # The economy is founded on the opening's clock: the world's own week, not the engine's.
+    assert result["session"]["state"]["world"]["environment"]["calendar"]["days_per_week"] == 5
+    assert result["session"]["simulation_state"]["world_model"]["economy"]["days_per_week"] == 5
     assert result["session"]["simulation_state"]["current_location_id"] == "rusty_flagon_tavern"
     snapshot = captured["map_instance"]["snapshot"]
     assert snapshot["actors"][0]["actor_id"] == "player:campaign:published"

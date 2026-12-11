@@ -50,10 +50,11 @@ def checkpointed(environment: Mapping[str, Any], minute: int, regions: Mapping[s
                                         climates=climates)
         checkpoint = sky.get("checkpoint") if isinstance(sky.get("checkpoint"), Mapping) else None
         start = checkpoint if checkpoint is not None and int(checkpoint.get("start") or 0) <= minute else anchor
-        skies[region] = {"climate_profile_id": climate, "anchor": dict(anchor),
+        skies[region] = {"anchor": dict(anchor),  # in JSONB's key order, as a stored campaign reads back
                          "checkpoint": timeline.point_at(start, minute, seed=seed, region=region, climate=climate,
-                                                         calendar=calendar, climates=climates)}
-    return {region: skies[region] for region in sorted(skies)}
+                                                         calendar=calendar, climates=climates),
+                         "climate_profile_id": climate}
+    return {region: skies[region] for region in sorted(skies, key=lambda key: (len(key.encode()), key.encode()))}
 
 
 def calendar_for_environment(absolute_minutes: int, calendar: Any) -> dict[str, Any]:

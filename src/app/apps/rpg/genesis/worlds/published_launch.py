@@ -373,12 +373,15 @@ def _apply_published_opening_state(
         "detail": description,
         "kind": "published_opening",
     }
-    from app.apps.rpg.rules.weather import named_climate
+    from app.apps.rpg.rules.environment.climates import world_climates
+    from app.apps.rpg.rules.weather import climate_of
 
     canon = _record(getattr(revision, "canon", None))
-    region = str(location.get("region_id") or "")
-    region_climate = str(_record(canon.get("region_climates")).get(region) or "") or named_climate(
-        locations, region, _record(canon.get("climates")))
+    # The opening's region takes its climate as every other region does (2.2, 2.7): the world's word for it, its
+    # places' (``controlled`` when every one is), its land's, else the engine's own.
+    region_climate = climate_of({"world_model": world_model, "environment": {
+        "climates": dict(world_climates(canon.get("climates"))),
+        "region_climates": _record(canon.get("region_climates"))}}, str(location.get("region_id") or ""))
     environment, scene_context = _opening_environment(
         session, location_id=location_id, location=location, location_name=location_name, epoch=epoch,
         region_climate=region_climate, canon=canon,
@@ -538,8 +541,9 @@ def _apply_published_opening_state(
     from app.apps.rpg.foundation.state.sections import copper_in
     from app.apps.rpg.rules.economy.markets import founded
 
+    # The simulation has no clock of its own yet; its economy is founded on the opening's (the world's own year).
     simulation["world_model"], simulation["world_economy"] = founded(
-        _record(simulation.get("world_model")), simulation, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
+        _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),
         purse=copper_in(kit["currency"]), genre=str(world.get("genre") or ""))
     session["simulation_state"] = simulation
 

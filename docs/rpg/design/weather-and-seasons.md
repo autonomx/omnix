@@ -529,7 +529,15 @@ Each phase starts only when the questions it depends on are settled:
      `forecast|<environment seed>|<region>|<coming front index>`, 10 minutes, practice on a success; the answer is
      the first real change within a day, in words ("A storm is likely before morning.", "The rain should ease before
      nightfall.", "The weather looks settled through tomorrow."). A local's small-talk forecast is not built.
-   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (19).
+   - **After review round 1**: the economy is founded on the opening's clock (the world's own year and week); the
+     opening region takes its climate through `weather.climate_of`, as every other region does (its land, its
+     controlled places); a hero stopped on a road (`wayside:` spot, grammar now in `foundation/core/wayside_spots`)
+     is under the road's region, else its nearer end's; a controlled region has no fronts (no rain to catch) and its
+     snapshot no weather line or wind; a world's climate ids are refused unless lower case with `_`; a road's
+     `closed_in`, `closed_line` and `region_id` reach the campaign (`published_world_setup._road_weather`) and
+     `closed_in` is checked on import (`world_bundle_roads_invalid`); a trespass sneak counts the cover once (its
+     check's own term); a storm already blowing "should worsen".
+   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (26).
 
 ## 5. Scenarios (at Normal unless said)
 

@@ -189,7 +189,7 @@ def _transform_world_revisions(
             requirements.append(item)
         raw["blueprint_requirements"] = requirements
         raw["content_hash"] = ""
-        check_world_weather(_record(raw.get("canon")))
+        check_world_weather(_record(raw.get("canon")), _record(raw.get("topology")))
         document = _with_hash(WorldRevisionDocument.model_validate(raw), "content_hash")
         models[revision] = document
         rows.append(
@@ -203,12 +203,22 @@ def _transform_world_revisions(
     return rows, models
 
 
-def check_world_weather(canon: Mapping[str, Any]) -> None:
-    """A world's own calendar, climates and regions' climates, checked on import (weather-and-seasons.md, 2.7): a
-    calendar that does not add up, a climate not in the built-ins' shape, or a region naming an unknown climate stops
-    the import, every problem named."""
+def check_world_weather(canon: Mapping[str, Any], topology: Mapping[str, Any] | None = None) -> None:
+    """A world's own calendar, climates and regions' climates, and its roads' closed seasons, checked on import
+    (weather-and-seasons.md, 2.7 and 2.9): a calendar that does not add up, a climate not in the built-ins' shape, a
+    region naming an unknown climate, or a road shut in a season that is not one, stops the import, every problem
+    named."""
+    from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
     from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
     from app.apps.rpg.rules.environment.climates import CLIMATE_PROFILES, CONTROLLED, ClimateError, world_climates
+
+    shut = sorted(f"{_record(route).get('id') or '?'}={_record(route).get('closed_in')!r}"
+                  for route in _record(topology).get("routes") or () if "closed_in" in _record(route)
+                  and not (isinstance(_record(route)["closed_in"], list)
+                           and all(season in SEASON_ORDER for season in _record(route)["closed_in"])))
+    if shut:
+        raise ValueError(f"world_bundle_roads_invalid:closed_in names seasons ({', '.join(SEASON_ORDER)}): "
+                         f"{', '.join(shut)}")
 
     try:
         world_calendar(canon.get("calendar"))

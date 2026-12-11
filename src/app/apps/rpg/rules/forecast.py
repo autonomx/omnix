@@ -81,7 +81,13 @@ def told(simulation: Mapping[str, Any], region: str, minute: int) -> str:
     if change is None:
         return ("The weather looks settled through tomorrow." if now.sky not in WET
                 else f"This {_noun(now.sky)} looks set to last the day.")
-    when = _when(minute, change.minute)
+    return _words(now, change, _when(minute, change.minute))
+
+
+def _words(now: weather.Weather, change: weather.Weather, when: str) -> str:
+    """The change coming, said: a storm that worsens, a severe sky that comes, a wet sky that eases, any other."""
+    if change.sky in SEVERE and change.sky == now.sky:
+        return f"The {_noun(change.sky)} should worsen {when}."
     if change.sky in SEVERE:
         return f"A {_noun(change.sky)} is likely {when}."
     if now.sky in WET and change.sky not in WET:

@@ -76,7 +76,7 @@ def skies_from(environment: dict[str, Any]) -> dict[str, Any]:
     if others:
         upgraded["active_events"] = others
     upgraded.update({"environment_version": 2, "weather_since": minute,
-                     "skies": {region: {"climate_profile_id": climate, "anchor": anchor, "checkpoint": dict(anchor)}}})
+                     "skies": {region: {"anchor": anchor, "checkpoint": dict(anchor), "climate_profile_id": climate}}})
     return upgraded
 
 

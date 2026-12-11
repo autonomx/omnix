@@ -149,11 +149,22 @@ def _coerce_int(value: Any, fallback: int) -> int:
 def place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | None = None, place: str = "",
                    minute: int | None = None) -> dict[str, Any]:
     """The play screen's and narrator's environment snapshot (its existing shape) for the hero's place now, read
-    from the region's timeline: the same front, temperature and ground the rules read."""
+    from the region's timeline: the same front, temperature and ground the rules read. A ``controlled`` place or
+    region (weather-and-seasons.md, 2.7) has no weather line and no wind; its temperature is the place's own."""
     place = place or weather.hero_place(simulation)
     minute = weather.now(simulation) if minute is None else int(minute)
     region = weather.region_of(simulation, place)
     env = weather.environment(simulation)
+    reading = weather.here(simulation, place, minute)
+    if reading.sky == "none":
+        calm = {**{key: value for key, value in env.items() if key not in {"skies", "active_events", "recent_conditions"}},
+                "absolute_minutes": minute, "region_id": region, "active_events": []}
+        snapshot = derive_environment_snapshot(calm, dict(scene or {}))
+        celsius = reading.temperature_c
+        display = {key: value for key, value in snapshot["display"].items() if key not in {"weather", "wind"}}
+        return {**{key: value for key, value in snapshot.items() if key not in {"weather", "wind"}},
+                "climate_profile_id": reading.climate, "temperature_c": celsius, "temperature_label": f"{celsius}°C",
+                "display": {**display, "temperature": f"{celsius}°C"}}
     front = weather.front_at(simulation, region, minute)
     synthetic = {
         **{key: value for key, value in env.items() if key not in {"skies", "active_events", "recent_conditions"}},

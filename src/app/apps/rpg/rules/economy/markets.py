@@ -341,8 +341,14 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
 def _world_calendar(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The calendar's own figures the economy reads, as a world authored them: its seasons' lengths, its opening day
     and its week ({} for the engine's year)."""
-    calendar = _d(_d(simulation.get("environment")).get("calendar"))
+    calendar = _calendar(simulation)
     return {key: calendar[key] for key in ("season_days", "opening_day", "days_per_week") if key in calendar}
+
+
+def _calendar(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.foundation.state.access import environment_of
+
+    return _d(_d(environment_of(simulation)).get("calendar"))
 
 
 def _digest(seed: str) -> int:
@@ -350,11 +356,10 @@ def _digest(seed: str) -> int:
 
 
 def _days_per_year(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.foundation.core.seasons import DEFAULT_DAYS_PER_YEAR
+    """The year the weather and the roads read too (``foundation/core/seasons.calendar_figures``)."""
+    from app.apps.rpg.foundation.core.seasons import calendar_figures
 
-    calendar = _d(_d(simulation.get("environment")).get("calendar"))
-    value = calendar.get("days_per_year")
-    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 6 else DEFAULT_DAYS_PER_YEAR
+    return calendar_figures(_calendar(simulation))["days_per_year"]
 
 
 def _seasonal(world_model: Mapping[str, Any], genre: str, goods: Mapping[str, Any]) -> list[str]:

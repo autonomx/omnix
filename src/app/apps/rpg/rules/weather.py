@@ -18,7 +18,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.environment import timeline
 from app.apps.rpg.rules.environment.climates import (
@@ -111,9 +112,22 @@ def hero_place(simulation: Mapping[str, Any]) -> str:
 
 
 def region_of(simulation: Mapping[str, Any], place: str) -> str:
-    """The region a place is in: the world's, else the environment's own (a world without regions has one)."""
-    return (_s(_d(_places(simulation).get(place)).get("region_id")) or _s(environment(simulation).get("region_id"))
-            or DEFAULT_REGION_ID)
+    """The region a place is in: the world's, else the environment's own (a world without regions has one). A spot
+    on a road (a journey stopped there) is under its road's sky (2.3): the road's own region, else its nearer end's."""
+    row = _d(_places(simulation).get(place))
+    spot = None if row else wayside_spot(place)
+    if spot is not None:
+        return road_region(simulation, _road_between(simulation, spot.ends), spot.nearer)
+    return _s(row.get("region_id")) or _s(environment(simulation).get("region_id")) or DEFAULT_REGION_ID
+
+
+def _road_between(simulation: Mapping[str, Any], ends: tuple[str, str]) -> dict[str, Any]:
+    """The world's route joining two places ({} when it names none)."""
+    for route in _l(_d(_sections.world_model_of(simulation)).get("routes")):
+        route = _d(route)
+        if {_s(route.get("from")), _s(route.get("to"))} == set(ends):
+            return route
+    return {}
 
 
 def road_region(simulation: Mapping[str, Any], road: Mapping[str, Any] | Any, destination: str) -> str:
@@ -200,11 +214,15 @@ def front_at(simulation: Mapping[str, Any], region: str, minute: int) -> dict[st
 
 
 def fronts(simulation: Mapping[str, Any], region: str, first: int, last: int) -> list[dict[str, Any]]:
-    """Every front over ``region`` from ``first`` to ``last`` (a journey's hours, a forecast's look ahead)."""
+    """Every front over ``region`` from ``first`` to ``last`` (a journey's hours, a forecast's look ahead); none over
+    a ``controlled`` region, which has no timeline (2.7)."""
+    climate = climate_of(simulation, region)
+    if climate == CONTROLLED:
+        return []
     env = environment(simulation)
     return timeline.fronts_between(start_of(simulation, region, first), first, last,
                                    seed=int(env.get("environment_seed") or 0), region=region,
-                                   climate=climate_of(simulation, region), calendar=_d(env.get("calendar")),
+                                   climate=climate, calendar=_d(env.get("calendar")),
                                    climates=own_climates(simulation))
 
 

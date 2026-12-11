@@ -262,3 +262,76 @@ def test_the_opening_environment_keeps_the_world_calendar_and_climates():
         campaign_seed=3, campaign_contract={}, location_id="place:vault",
         place_environment={"region_id": "region:deep", "climate_profile_id": "controlled"})["environment"]
     assert vault["skies"] == {}
+
+
+# -- review round 1 -------------------------------------------------------------------------------------------------
+def test_a_hero_stopped_on_a_road_is_under_the_road_sky():
+    from app.apps.rpg.foundation.core.wayside_spots import wayside_id
+
+    places = {TOWN: {"name": "Town", "region_id": REGION}, PASS: {"name": "Pass", "region_id": "region:peaks"}}
+    spot = wayside_id(TOWN, PASS, 0.8)  # four fifths of the way from the town: nearer the pass
+    simulation = _campaign(places=places, routes=[{"from": TOWN, "to": PASS, "travel_time": "8 hours"}], hero_at=spot)
+    assert weather.region_of(simulation, spot) == "region:peaks"
+    assert weather.region_of(simulation, wayside_id(TOWN, PASS, 0.3)) == REGION  # nearer the town
+    authored = _campaign(places=places, hero_at=spot,
+                         routes=[{"from": TOWN, "to": PASS, "travel_time": "8 hours", "region_id": "region:road"}])
+    assert weather.region_of(authored, spot) == "region:road"  # the road's own region
+    assert "region:peaks" in weather.regions_to_keep(simulation)
+
+
+def test_a_controlled_region_catches_no_rain_and_shows_no_weather_line():
+    from app.apps.rpg.world.environment_snapshot import place_snapshot
+
+    simulation = _campaign(places={"place:hall": {"name": "Hall", "region_id": "region:deep"}}, hero_at="place:hall",
+                           environment={"region_climates": {"region:deep": "controlled"}})
+    assert weather.rain_minutes(simulation, "region:deep", 0, 60 * DAY) == 0
+    assert weather.fronts(simulation, "region:deep", 0, 60 * DAY) == []
+    snapshot = place_snapshot(simulation)
+    assert "weather" not in snapshot and "weather" not in snapshot["display"] and "wind" not in snapshot
+    assert snapshot["temperature_c"] == weather.CONTROLLED_CELSIUS and snapshot["display"]["temperature"] == "18°C"
+    inside = place_snapshot(_with_bunker(condition="storm", intensity="heavy"))
+    assert "weather" not in inside  # a controlled place in a stormy region
+    outside = place_snapshot(_with_bunker(condition="storm", intensity="heavy"), place=PLACE)
+    assert outside["weather"]["condition"] == "storm"
+
+
+def test_a_world_climate_id_is_refused_unless_it_reads_back_as_written():
+    with pytest.raises(ClimateError, match="lower case"):
+        world_climates({"Red Waste": _climate()})
+    assert "red_waste" in world_climates({"red_waste": _climate()})
+
+
+def test_a_road_shut_in_a_season_that_is_not_one_is_refused_on_import():
+    with pytest.raises(ValueError, match="world_bundle_roads_invalid"):
+        check_world_weather({}, {"routes": [{"id": "route:pass", "closed_in": "winter"}]})
+    with pytest.raises(ValueError, match="route:pass"):
+        check_world_weather({}, {"routes": [{"id": "route:pass", "closed_in": ["Winter"]}]})
+    check_world_weather({}, {"routes": [{"id": "route:pass", "closed_in": ["winter", "late_autumn"]}, {"id": "r2"}]})
+
+
+def test_a_published_road_keeps_what_it_authors_for_the_weather():
+    from app.apps.rpg.genesis.worlds.published_world_setup import _road_weather
+
+    assert _road_weather({"from": "a", "to": "b"}) == {}
+    assert _road_weather({"region_id": "region:pass", "closed_in": ["winter"], "closed_line": "Snowed in."}) == {
+        "region_id": "region:pass", "closed_in": ["winter"], "closed_line": "Snowed in."}
+
+
+def test_a_storm_already_blowing_is_said_to_worsen():
+    from dataclasses import replace
+
+    blowing = replace(weather.here(_campaign(condition="storm", intensity="light")), strength="light")
+    worse = replace(blowing, strength="heavy")
+    assert forecast._differs(blowing, worse)
+    assert forecast._words(blowing, worse, "before nightfall") == "The storm should worsen before nightfall."
+    calm = replace(blowing, sky="cloud")
+    assert forecast._words(calm, worse, "tomorrow") == "A storm is likely tomorrow."
+
+
+def test_sneaking_into_a_property_counts_the_cover_once():
+    from app.apps.rpg.rules.crime import notice as N, steal as S
+
+    midnight = _campaign(minute=DAY + 30, condition="clear", intensity="light")
+    alone = N.Present()
+    assert S.difficulty(midnight, alone, pocket=False, covered=False) == S.DIFFICULTY  # the check's own term counts it
+    assert S.difficulty(midnight, alone, pocket=False) < S.DIFFICULTY  # a theft's steal check has no cover term

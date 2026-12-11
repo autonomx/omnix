@@ -357,6 +357,20 @@ def _authored_providers(
     return providers, offers
 
 
+def _road_weather(route: Mapping[str, Any]) -> dict[str, Any]:
+    """What a road authors for the weather (weather-and-seasons.md, 2.3 and 2.9), only what it names: the region whose
+    sky it is walked under, the seasons it is shut (checked on import) and the line a closure is told with."""
+    kept: dict[str, Any] = {}
+    if clean_text(route.get("region_id")):
+        kept["region_id"] = clean_text(route.get("region_id"))
+    closed = route.get("closed_in")
+    if isinstance(closed, list) and closed:
+        kept["closed_in"] = [clean_text(season) for season in closed if clean_text(season)]
+    if clean_text(route.get("closed_line")):
+        kept["closed_line"] = clean_text(route.get("closed_line"))
+    return kept
+
+
 def session_world_model(revision: Any, scenario: Any, *, present_at_start: Iterable[str] = ()) -> dict[str, Any]:
     """The per-session world the location registry and travel graph read for a published campaign."""
 
@@ -418,7 +432,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         origin, target = clean_text(route.get("from")), clean_text(route.get("to"))
         if origin in by_id and target in by_id:
             routes.append({"id": clean_text(route.get("id")), "from": origin, "to": target,
-                           "travel_time": clean_text(route.get("travel_time"))})
+                           "travel_time": clean_text(route.get("travel_time")), **_road_weather(route)})
     if not routes:  # a world that names no roads: roads by its regions (lore_sections.py)
         routes = lore_routes(locations, lore_rows(canon, "regions"))
     routes = joined_routes(routes, locations, lore_rows(canon, "regions"), start=start)  # none left unreached

@@ -271,6 +271,9 @@ def world_climates(raw: Any) -> dict[str, ClimateProfile]:
         if name in CLIMATE_PROFILES or name == CONTROLLED or not name.strip():
             problems.append(f"{name}: a built-in's id")
             continue
+        if _normalize_profile_id(name) != name:  # read back by its normalized id (``read_climate_profile``)
+            problems.append(f"{name}: an id in lower case, words joined by _")
+            continue
         if not isinstance(profile, dict):
             problems.append(f"{name}: not a profile")
             continue
