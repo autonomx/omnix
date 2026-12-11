@@ -19,7 +19,7 @@ Family = Literal[
     "look", "inspect", "move", "talk", "ask", "decline", "buy", "sell", "attack", "flee", "defend",
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
-    "wayside", "pay", "work", "craft", "lend", "own",
+    "wayside", "pay", "work", "craft", "lend", "own", "steal",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask"]
 

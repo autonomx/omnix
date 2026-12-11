@@ -1,0 +1,112 @@
+"""What people make of the hero's crimes: memories and regard (docs/rpg/design/crime-and-law.md, section 7, "One
+owner for each consequence"). Pure.
+
+``crime_consequences`` is the consequence step owned here (``session/turn/run.py``, just before ``witnessed``): it
+reads only committed changes. The record, the fine and standing are ``record.identify``'s; the companions' bond is
+``party_deeds``'s; an attack keeps the fight's own ``attacked`` and ``saw_an_attack``.
+
+- **Regard:** theft or pickpocketing -15 for the victim and -5 for others who noticed; a return -5 (the owner).
+- **Memories** (``kind="saw"``): ``stole`` (4 victim / 3 other), ``tried_to_steal`` (3 / 2), ``returned`` (3, the
+  owner). The act's ``outcome`` picks between the deed and its try.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
+    ItemsReturned,
+    MemoryNoted,
+    RegardChanged,
+    StateChange,
+)
+from app.apps.rpg.rules.crime import law as L
+
+STOLE = "stole"
+TRIED_TO_STEAL = "tried_to_steal"
+RETURNED = "returned"
+TRESPASSED = "trespassed"
+BROKE_IN = "broke_in"
+TRIED_TO_BREAK_IN = "tried_to_break_in"
+ARRESTED = "arrested"
+JAILED = "jailed"
+BRIBED = "bribed"
+# (the victim's, anyone else's) importance (section 7)
+IMPORTANCE = {STOLE: (4, 3), TRIED_TO_STEAL: (3, 2), RETURNED: (3, 3), TRESPASSED: (2, 2), BROKE_IN: (3, 3),
+              TRIED_TO_BREAK_IN: (2, 2), ARRESTED: (3, 3), JAILED: (2, 2), BRIBED: (3, 3)}
+REGARD = {"theft": (-15, -5), "pickpocket": (-15, -5), "trespass": (-5, -5), "break_in": (-5, -5)}
+RETURN_REGARD = -5
+STEALING = frozenset({"theft", "pickpocket"})
+
+
+def _what(simulation: Mapping[str, Any], act: ActCommitted) -> str:
+    taken = [_d(row) for row in act.taken]
+    if act.kind == "pickpocket":
+        return "coin"
+    names = [_s(_d(row).get("name")) for row in taken]
+    if not any(names):
+        from app.apps.rpg.rules.interactions.items import inventory_items
+
+        pack = {_s(_d(row).get("item_id")): _s(_d(row).get("name")) for row in inventory_items(simulation)}
+        names = [pack.get(_s(row.get("item_id")), "") for row in taken]
+    named = [name for name in names if name]
+    return named[0] if named else "something"
+
+
+def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange], *, revision: int
+                       ) -> tuple[list[StateChange], list[str]]:
+    """The memories and regard of the turn's crimes, from the committed ``ActCommitted`` and ``ItemsReturned``."""
+    from app.apps.rpg.rules.people_memory import memory_id, memory_per_person, today
+
+    people = _d(L.world_of(simulation).get("npcs"))
+    keep = memory_per_person(simulation)
+    day = today(simulation)
+    out: list[StateChange] = []
+
+    def name_of(npc_id: str) -> str:
+        return _s(_d(people.get(npc_id)).get("name")) or npc_id
+
+    def note(npc_id: str, event: str, text: str, *, victim: bool, subject: str = "hero") -> None:
+        if npc_id in people:
+            out.append(MemoryNoted(npc_id=npc_id, memory_id=memory_id(revision, npc_id, f"crime:{event}"), day=day,
+                                   kind="saw", subject=subject, event=event, text=text[:160],
+                                   importance=IMPORTANCE[event][0 if victim else 1], keep=keep))
+
+    for change in applied:
+        if isinstance(change, ActCommitted) and change.kind in STEALING:
+            event = STOLE if change.outcome == "done" else TRIED_TO_STEAL
+            what = _what(simulation, change)
+            victim_name = name_of(change.victim_id) if change.victim_id in people else "a stall"
+            victim_delta, other_delta = REGARD[change.kind]
+            for row in change.decisions:
+                npc = _s(_d(row).get("npc_id"))
+                if npc not in people:
+                    continue
+                is_victim = npc == change.victim_id
+                verb = "stole" if event == STOLE else "tried to steal"
+                text = (f"The hero {verb} {what} from me." if is_victim else
+                        f"I saw the hero {verb} {what} from {victim_name}.")
+                note(npc, event, text, victim=is_victim)
+                out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
+                                         reason=f"crime:{change.kind}"))
+        elif isinstance(change, ItemsReturned) and change.by == "hero" and change.owner_id in people:
+            act = LB.act(L.state(simulation), change.act_id)
+            note(change.owner_id, RETURNED, "The hero gave back what they had stolen from me.", victim=True)
+            if act:
+                out.append(RegardChanged(npc_id=change.owner_id, name=name_of(change.owner_id), delta=RETURN_REGARD,
+                                         reason="crime:returned"))
+    return out, []
+
+
+def deeds_of(applied: Sequence[StateChange]) -> list[tuple[str, str]]:
+    """The crimes the members with the hero saw, as (kind, act id), for ``party_deeds``' table (section 13)."""
+    return [(change.kind, change.act_id) for change in applied
+            if isinstance(change, ActCommitted) and change.companions]
+
+
+__all__ = ["IMPORTANCE", "REGARD", "crime_consequences", "deeds_of"]
+
+_ = _l

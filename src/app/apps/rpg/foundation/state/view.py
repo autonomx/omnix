@@ -20,6 +20,7 @@ from .sections import (
     InteractionsSection,
     InventorySection,
     KnowledgeSection,
+    LawSection,
     LocationSection,
     MetaSection,
     NarrativeSection,
@@ -110,6 +111,10 @@ class CampaignStateView:
     @cached_property
     def arc(self) -> ArcSection:
         return ArcSection.from_document(self.document)
+
+    @cached_property
+    def law(self) -> LawSection:
+        return LawSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

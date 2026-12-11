@@ -16,12 +16,12 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own"]
+                           "lend", "own", "steal"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
-                             "explore", "provision", "pay", "work", "craft", "lend", "own",
+                             "explore", "provision", "pay", "work", "craft", "lend", "own", "steal",
                              "party", "talk", "ask", "look", "inspect"})
 
 
@@ -75,6 +75,12 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             # An augment installed or taken out, or a respec: a service of someone here, for money and time.
             return PlannedAction(mechanic="growth_service", ticks=0, reason="growth_service")
         return PlannedAction(mechanic="grow", ticks=0, reason="growth")  # points spent
+    if not fighting and (reading.family == "steal" or (reading.family == "check" and reading.reason == "check:steal")):
+        # A pocket or a stall (crime-and-law.md, 6 and 7): the crime rules own the try and what it comes to.
+        if not reading.target_id:
+            return PlannedAction(mechanic="clarify", ticks=0, reason="steal_without_target",
+                                 question="What do you want to take, or from whom?")
+        return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):
         # A try decided by a roll (checks.md); in a fight it is no time for it.
         return PlannedAction(mechanic="check", target_id=reading.target_id or "", ticks=1,

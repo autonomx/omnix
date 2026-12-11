@@ -33,6 +33,7 @@ MINUTES = 10
 _RESTS_ON = {
     "persuade": "charisma", "intimidate": "strength", "deceive": "charisma", "haggle": "charisma", "sneak": "dexterity",
     "climb": "strength", "pick_lock": "dexterity", "recall_lore": "intelligence", "search": "wisdom", "notice": "wisdom",
+    "steal": "dexterity",  # theft and pockets (crime-and-law.md, 7, Q-257)
 }
 # What a quest's step may ask a check of (world_play_sections.QuestCondition), and a world's check skills cover.
 CHECK_KINDS = growth_tree.CHECK_KINDS
@@ -139,6 +140,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     present = [npc for npc in routines.present_now(simulation)[1] if npc != target_id]
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     won = band in {"strong", "success", "cost"}
+    if kind == "steal":  # the crime rules own what a theft comes to (rules/crime/steal.py; crime-and-law.md, 7)
+        return [], [], 0
 
     def regard(npc_id: str, delta: int, reason: str) -> RegardChanged:
         return RegardChanged(npc_id=npc_id, name=_name(_d(people.get(npc_id)), npc_id), delta=delta, reason=reason)

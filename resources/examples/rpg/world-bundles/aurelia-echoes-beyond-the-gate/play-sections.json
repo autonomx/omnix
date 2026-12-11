@@ -2489,5 +2489,15 @@
         "npc:vael-ardyn"
       ]
     }
+  ],
+  "watch": [
+    {
+      "location_id": "location:aurelia:starfall-village",
+      "npc_ids": [
+        "npc:captain-rhea-sunward"
+      ],
+      "group_id": "faction:meridian-crown",
+      "jail_id": "location:aurelia:starfall-village"
+    }
   ]
 }

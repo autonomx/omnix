@@ -16,6 +16,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state
 from . import coin_book as _book
+from . import law_book as _law_book
 from .sections import Purse, copper_in
 
 from .bond import HISTORY_KEPT, tier
@@ -92,6 +93,11 @@ from .changes import (
     EconomicEventStarted,
     HoldingChanged,
     LawRecorded,
+    ActCommitted, ActNoticed, AlertClosed, ArrestOpened, BountyPaid, BountyPosted, BountyWithdrawn, BribeTaken,
+    CasesCompacted, DecisionSetAside, EscortChanged, FinePaid, FineRemitted, HeldReturned, HuntersBribed, HushAsked,
+    HushSettled, IncidentKnown, ItemsHeld, ItemsReturned, Jailed, LockOpened, OffenceIdentified, OffenceSettled,
+    PersonDelivered, PocketTried, Released, ReportMade, StandingLost, StandingRecovered, StopMade, StrongboxRolled,
+    StrongboxTaken, VisitChanged, WarnedOff, WatchAlerted, WatchArrived,
     LoanChanged,
     WaysideCardAdded,
     EncounterOpened,
@@ -336,9 +342,10 @@ def _counted(item: dict[str, Any], quantity: int) -> dict[str, Any]:
     return {**item, "qty": quantity, **({"quantity": quantity} if "quantity" in item else {})}
 
 
-def _take(items: list[dict[str, Any]], item_id: str, quantity: int) -> dict[str, Any]:
+def _take(items: list[dict[str, Any]], item_id: str, quantity: int, owner: str | None = None) -> dict[str, Any]:
+    """``quantity`` of the stack ``item_id`` taken; on a floor, of the row whose ``owner`` it is (crime-and-law.md, 6)."""
     for index, item in enumerate(items):
-        if _key(item) == item_id:
+        if _key(item) == item_id and (owner is None or str(item.get("owner") or "") == owner):
             held = _quantity(item)
             if held < quantity:
                 raise ChangeRejected(f"the pack holds {held} of {item_id}, not {quantity}")
@@ -360,7 +367,7 @@ def _put(items: list[dict[str, Any]], stack: dict[str, Any]) -> None:
     """``stack`` onto the stack with its id, else a new one; two different instances never merge (gear-and-items.md
     section 3: a merge of two fingerprints is refused, whoever built the id)."""
     for index, item in enumerate(items):
-        if _key(item) == _key(stack):
+        if _key(item) == _key(stack) and str(item.get("owner") or "") == str(stack.get("owner") or ""):
             if _fingerprint(item) != _fingerprint(stack):
                 raise ChangeRejected(f"{_key(stack)} is a different thing from the {_key(item)} held there")
             items[index] = _counted(item, _quantity(item) + _quantity(stack))
@@ -675,13 +682,18 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         items = _items(writer)
         taken = _take(items, change.item_id, change.quantity)
         ground = _ground(writer, change.location_id)
-        _put(ground, taken)
+        _put(ground, {**taken, "owner": change.owner} if change.owner else taken)
         _write_items(writer, items)
         writer.set(("simulation_state", "world_items", "by_location", change.location_id), ground)
         _water_held(writer, change.item_id, items)
     elif isinstance(change, ItemPickedUp):
         ground = _ground(writer, change.location_id)
-        taken = _take(ground, change.item_id, change.quantity)
+        taken = _take(ground, change.item_id, change.quantity, change.owner if change.owner or any(
+            str(row.get("owner") or "") for row in ground if _key(row) == change.item_id) else None)
+        taken = {key: value for key, value in taken.items() if key != "owner"}
+        if change.new_item_id:  # stolen from an owned floor: its own id and marks, never merged (crime-and-law.md, 6)
+            taken = {**taken, **change.marks, "item_id": change.new_item_id,
+                     **({"id": change.new_item_id} if "id" in taken else {})}
         items = _items(writer)
         _put(items, taken)
         _write_items(writer, items)
@@ -1136,6 +1148,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _advance_ecology(writer, change)
     elif isinstance(change, _ARC_CHANGES):
         _arc(writer, change)
+    elif isinstance(change, _LAW_CHANGES):
+        _law(writer, change)
     elif isinstance(change, PersonDeepened):
         person = writer.get(_WORLD + ("npcs", change.npc_id))
         if not isinstance(person, dict) or person.get("light") is not True:
@@ -2359,6 +2373,122 @@ def _present_interaction(writer: _Writer, change: InteractionPresented) -> None:
         raise ChangeRejected("the recent interaction is no record")
     rows[index] = {**rows[index], **copy_state(change.fields)}
     writer.set(_RUNTIME + ("recent_interactions",), rows)
+
+
+# -- crime and law (docs/rpg/design/crime-and-law.md) ----------------------------------------------------------------
+
+_LAW = ("simulation_state", "law")
+_LAW_ONLY = (ActCommitted, ActNoticed, ReportMade, DecisionSetAside, IncidentKnown, OffenceIdentified, FinePaid,
+             FineRemitted, OffenceSettled, BribeTaken, CasesCompacted, WatchAlerted, WatchArrived, ArrestOpened,
+             AlertClosed, StopMade, VisitChanged, WarnedOff, Released, EscortChanged, PersonDelivered, LockOpened,
+             PocketTried, HushAsked, HushSettled, HuntersBribed, StandingLost, StandingRecovered, StrongboxTaken)
+_LAW_CHANGES = (*_LAW_ONLY, Jailed, ItemsHeld, HeldReturned, ItemsReturned, BountyPosted, BountyPaid, BountyWithdrawn,
+                StrongboxRolled)
+
+
+def _law_section(writer: _Writer) -> dict[str, Any]:
+    held = writer.get(_LAW)
+    return dict(held) if isinstance(held, dict) else {}
+
+
+def _law_set(writer: _Writer, step) -> None:
+    try:
+        writer.set(_LAW, step(_law_section(writer)))
+    except _law_book.LawRefused as error:
+        raise ChangeRejected(str(error)) from error
+
+
+def _law(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
+    """A crime and law change: the ``law`` section's, and for some the pack, the floor or the book besides."""
+    if isinstance(change, _LAW_ONLY):
+        _law_set(writer, lambda section: _law_book.apply(section, change))
+        return
+    if isinstance(change, Jailed):
+        if _law_section(writer).get(_law_book.JAIL):
+            raise ChangeRejected("the hero is already in the cells")
+        _law_set(writer, lambda section: {**section, _law_book.JAIL: change.model_dump(exclude={"type"})})
+    elif isinstance(change, ItemsHeld):  # into the evidence chest: whole stacks, unequipped
+        items = _items(writer)
+        held = [dict(row) for row in _law_section(writer).get(_law_book.HELD) or () if isinstance(row, dict)]
+        for item_id in change.item_ids:
+            stack = next((item for item in items if _key(item) == item_id), None)
+            if stack is None:
+                raise ChangeRejected(f"the pack holds no {item_id}")
+            held.append(_take(items, item_id, _quantity(stack)))
+        _write_items(writer, items)
+        _unequip_gone(writer)
+        _law_set(writer, lambda section: {**section, _law_book.HELD: held})
+    elif isinstance(change, HeldReturned):
+        items = _items(writer)
+        for stack in _law_section(writer).get(_law_book.HELD) or ():
+            if isinstance(stack, dict):
+                _put(items, dict(stack))
+        _write_items(writer, items)
+        _law_set(writer, lambda section: {**section, _law_book.HELD: []})
+    elif isinstance(change, ItemsReturned):
+        _items_returned(writer, change)
+    elif isinstance(change, BountyPosted):
+        _law_set(writer, lambda section: _law_book.bounty_posted(section, change))
+        account = _book.BOUNTY_PREFIX + change.bounty_id.removeprefix(_book.BOUNTY_PREFIX)
+        _book_moved(writer, lambda book: _book.transfer(_book.opened(book, _book.BOUNTY_RESERVES, account),
+                                                        change.from_account or "mint:bounty", account, change.amount))
+    elif isinstance(change, (BountyPaid, BountyWithdrawn)):
+        record = dict((_law_section(writer).get(_law_book.BOUNTIES) or {}).get(change.law_id) or {})
+        _law_set(writer, lambda section: _law_book.bounty_closed(
+            section, change.law_id, change.bounty_id, "paid" if isinstance(change, BountyPaid) else "withdrawn"))
+        account = _book.BOUNTY_PREFIX + change.bounty_id.removeprefix(_book.BOUNTY_PREFIX)
+        source = str(record.get("from") or "")
+        payee = ("sink:bounty_hunters" if isinstance(change, BountyPaid)
+                 else "sink:bounty_withdrawn" if not source or source.startswith(_book.MINT) else source)
+
+        def closed(book: dict[str, Any]) -> dict[str, Any]:
+            book = _book.transfer(book, account, payee, _book.cash_of(book, account)) if _book.part_of(book, account) else book
+            return _book.closed(book, account)
+
+        _book_moved(writer, closed)
+    elif isinstance(change, StrongboxRolled):
+        _law_set(writer, lambda section: _law_book.apply(section, change))
+        account = _book.STRONGBOX_PREFIX + change.place_id
+        if change.coins and change.owner_account:
+            _book_moved(writer, lambda book: _book.transfer(_book.opened(book, _book.STRONGBOXES, account),
+                                                            change.owner_account, account, change.coins))
+
+
+def _items_returned(writer: _Writer, change: ItemsReturned) -> None:
+    """Stolen things given back (crime-and-law.md, section 4): out of the pack (or the evidence chest), each to its
+    source. An offer's stock goes back by the ``StockTaken`` beside this change; a pocket's coin by a purse change."""
+    if change.from_held:
+        held = [dict(row) for row in _law_section(writer).get(_law_book.HELD) or () if isinstance(row, dict)]
+        taken = [_take(held, item_id, change.quantity) for item_id in change.item_ids]
+        _law_set(writer, lambda section: {**section, _law_book.HELD: held})
+    else:
+        items = _items(writer)
+        taken = [_take(items, item_id, change.quantity) for item_id in change.item_ids]
+        _write_items(writer, items)
+        _unequip_gone(writer)
+    if change.to == "stall" and change.target and change.market and change.definition_id:
+        count = sum(_quantity(stack) for stack in taken)
+        _book_moved(writer, lambda book: _book.move_goods(book, change.target, change.market, change.definition_id,
+                                                          count))
+    elif change.to == "floor" and change.place_id:
+        ground = _ground(writer, change.place_id)
+        for stack in taken:
+            original = str(stack.get("item_id") or "").split("!", 1)[0]
+            clean = {key: value for key, value in stack.items()
+                     if key not in {"stolen_from", "stolen_owner", "act_id", "owner"}}
+            _put(ground, {**clean, "item_id": original, **({"id": original} if "id" in clean else {})})
+        writer.set(("simulation_state", "world_items", "by_location", change.place_id), ground)
+    elif change.to == "strongbox" and change.target:
+        def put_back(section: dict[str, Any]) -> dict[str, Any]:
+            hauls = dict(section.get(_law_book.HAULS) or {})
+            haul = dict(hauls.get(change.target) or {})
+            haul["items"] = [*(dict(row) for row in haul.get("items") or ()),
+                             *({key: value for key, value in stack.items()
+                                if key not in {"stolen_from", "stolen_owner", "act_id"}} for stack in taken)]
+            hauls[change.target] = haul
+            return {**section, _law_book.HAULS: dict(sorted(hauls.items()))}
+
+        _law_set(writer, put_back)
 
 
 def reduce(document: dict[str, Any], changes: list[StateChange], *,

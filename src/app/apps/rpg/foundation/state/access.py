@@ -222,6 +222,13 @@ def wayside_of(simulation: Any) -> Any:
     return _kept(simulation, "wayside")
 
 
+def law_of(simulation: Any) -> Any:
+    """What the law knows and what the hero did (crime-and-law.md, section 16): ``{"acts", "cases", "history",
+    "standing_lost", "pockets", "hushed", "alerts", "pending_arrests", "stops", "held", "jail", "visit", "warned",
+    "locks", "strongbox_hauls", "bounties", "hunters_off", "escort"}``. Read through ``rules/crime/state.py``."""
+    return _kept(simulation, "law")
+
+
 def ecology_of(simulation: Any) -> Any:
     """The record of the world's creatures (enemies.md, 8 and 16): ``{"last_champion": {"definition_id", "name",
     "turn"}, "names_used": {definition id: [champion names]}}``."""
@@ -276,7 +283,7 @@ FIELD_ACCESSORS = {
     "npc_asks": npc_asks_of, "npc_manner": npc_manner_of, "npc_threats": npc_threats_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
-    "wayside": wayside_of, "ecology": ecology_of, "interaction_seq": interaction_seq_of,
+    "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
     "player_journal": player_journal_of, "causal_applied_turn_keys": causal_applied_turn_keys_of,
     "performance": performance_of,
@@ -286,7 +293,7 @@ __all__ = [
     "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "arc_of", "area_detail_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "goal_state_of", "group_standing_of",
-    "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "lore_layer_of", "memory_state_of", "needs_of",
+    "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "law_of", "lore_layer_of", "memory_state_of", "needs_of",
     "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "player_journal_of", "player_state_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",

@@ -54,13 +54,15 @@ MECHANIC_OWNERS = {
     "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
     "lend": "app.apps.rpg.rules.economy.credit",  # borrowing, repaying, lending (world-economy.md, 18)
     "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
+    "steal": "app.apps.rpg.rules.crime.steal",  # a pocket or a stall (crime-and-law.md, 6 and 7)
 }
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.arc.clock",  # the story threads' clocks, dormancy and fading (main-story.md)
                "app.apps.rpg.rules.party.upkeep",  # the party's day: hirelings' wages (party.md, 4)
                "app.apps.rpg.rules.economy.world",  # every market's day (world-economy.md, 8)
-               "app.apps.rpg.rules.economy.carrying")  # the hero's animals' upkeep, hired ones going back (20)
+               "app.apps.rpg.rules.economy.carrying",  # the hero's animals' upkeep, hired ones going back (20)
+               "app.apps.rpg.rules.crime.tick")  # the law's stored decisions and its week (crime-and-law.md, 7, 8)
 # What a turn led to (step 5), judged after every turn: what the hero now knows (EV-1).
 CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.direction",
                       "app.apps.rpg.rules.exploration",
@@ -77,7 +79,8 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       "app.apps.rpg.rules.economy.story",  # shortage quests offered (world-economy.md, 17)
                       "app.apps.rpg.rules.economy.credit",  # loans' notices and seizures (world-economy.md, 18)
                       "app.apps.rpg.rules.economy.property",  # rent and upkeep (world-economy.md, 19)
-                      "app.apps.rpg.rules.economy.crime")  # the watch collects what is owed (world-economy.md, 15)
+                      "app.apps.rpg.rules.economy.crime",  # the watch collects what is owed (world-economy.md, 15)
+                      "app.apps.rpg.rules.crime.consequences")  # memories and regard of crimes (crime-and-law.md, 7)
 # Each kind of proposal a turn folds in at its load (EV-11) and the rule that owns it.
 FOLD_IN_OWNERS = {
     "heard_of": "app.apps.rpg.rules.hero_knowledge:heard_of",
@@ -126,6 +129,12 @@ CHANGE_WRITES = {
     "companion_left": {"party", "inventory"},  # what the hero lent comes back to the pack
     "companion_died": {"party", "inventory", "world"},  # as one who leaves, and dead in the world (Q-183)
     "ability_used": {"player"},
+    # crime and law (crime-and-law.md, 16): the evidence chest moves things out of and back into the pack; a return
+    # goes to its source (a holder's count, a floor, a strongbox); a bounty's or a strongbox's coin is the book's
+    "items_held": {"law", "inventory"}, "held_returned": {"law", "inventory"},
+    "items_returned": {"law", "inventory", "economy", "world"},
+    "bounty_posted": {"law", "economy"}, "bounty_paid": {"law", "economy"}, "bounty_withdrawn": {"law", "economy"},
+    "strongbox_rolled": {"law", "economy"},
     "hotbar_changed": {"player"},
     "check_resolved": {"player"},
     "invention_added": {"world", "inventory"},  # an invented item may lie where the hero can pick it up (EV-0)
@@ -402,6 +411,53 @@ def _examples(doc: dict) -> list:
                            definition_id="creature:x", name_used="Greyfang"), doc),  # enemies.md, 8
         *_arc_examples(doc),
         *_people_examples(doc, npc),
+        *_law_examples(doc, npc, bread, market),
+    ]
+
+
+def _law_examples(doc: dict, npc: str, bread: str, holder: str) -> list:
+    """The law's changes (crime-and-law.md, 16): an act and its case's life, the law's reach, the cells, bounties."""
+    law, act, incident = "faction:x", "act:1:0", "inc:act:1:0"
+    committed = c.ActCommitted(act_id=act, law_id=law, kind="theft", victim_id=npc, value=10, decisions=[
+        {"npc_id": npc, "decision": "report_later", "due": 0}, {"npc_id": "npc:b", "decision": "hush", "due": 0}])
+    acted, _ = reduce(doc, [committed])
+    known = c.IncidentKnown(incident_id=incident, law_id=law, act_id=act, kind="theft")
+    cased, _ = reduce(acted, [known])
+    found = c.OffenceIdentified(law_id=law, incident_id=incident, how="witness", assessed=100, base=50, severity=2)
+    identified, _ = reduce(cased, [found])
+    hushed, _ = reduce(acted, [c.HushAsked(act_id=act, npc_id="npc:b", coins=5)])
+    jailed, _ = reduce(doc, [c.Jailed(law_id=law, place_id="p", until=600)])
+    held, _ = reduce(doc, [c.ItemsHeld(item_ids=[bread])])
+    stolen = f"{bread}!{act}"
+    carrying, _ = reduce(acted, [c.ItemAdded(item_id=stolen, name="Bread", fields={"act_id": act})])
+    posted = c.BountyPosted(law_id=law, bounty_id="bounty:x:1:0", amount=10, day=1)
+    bountied, _ = reduce(doc, [posted])
+    alerted = c.WatchAlerted(alert_id="alert:1:0", law_id=law, place_id="p", npc_ids=["npc:g"], arrives_at=10)
+    rolled = c.StrongboxRolled(place_id="p", week=1, items=[{"item_id": "item:ring", "name": "Ring"}])
+    boxed, _ = reduce(doc, [rolled])
+    return [
+        (committed, doc), (c.ActNoticed(act_id=act, npc_id="npc:c", decision="quiet"), acted),
+        (c.ReportMade(act_id=act, npc_id=npc), acted), (c.DecisionSetAside(act_id=act, npc_id=npc, why="returned"), acted),
+        (known, acted), (found, cased), (c.FinePaid(law_id=law, incident_id=incident, coins=10), identified),
+        (c.FineRemitted(law_id=law, incident_id=incident, coins=10), identified),
+        (c.OffenceSettled(law_id=law, incident_ids=[incident], how="paid"), identified),
+        (c.BribeTaken(law_id=law, incident_id=incident, npc_id="npc:g", coins=5), identified),
+        (c.CasesCompacted(law_id=law, act_ids=[act], day=1), identified),
+        (alerted, doc), (c.WatchArrived(law_id=law, place_id="p", npc_ids=["npc:g"]), doc),
+        (c.ArrestOpened(place_id="p"), doc), (c.AlertClosed(alert_id="alert:1:0"), doc),
+        (c.StopMade(place_id="p", day=1), doc), (c.VisitChanged(visit={"place_id": "p"}), doc),
+        (c.WarnedOff(place_id="p", day=1), doc), (c.Jailed(law_id=law, place_id="p", until=600), doc),
+        (c.Released(law_id=law), jailed), (c.ItemsHeld(item_ids=[bread]), doc), (c.HeldReturned(), held),
+        (c.ItemsReturned(owner_id=holder, act_id=act, item_ids=[stolen], to="floor", place_id="p"), carrying),
+        (posted, doc), (c.BountyPaid(law_id=law, bounty_id="bounty:x:1:0"), bountied),
+        (c.BountyWithdrawn(law_id=law, bounty_id="bounty:x:1:0", how="cleared"), bountied),
+        (c.PersonDelivered(npc_id="npc:w", law_id=law), doc), (c.EscortChanged(npc_id="npc:w", law_id=law), doc),
+        (c.LockOpened(target_id="p", until=600), doc), (c.PocketTried(npc_id=npc, day=1), doc),
+        (c.HushAsked(act_id=act, npc_id="npc:b", coins=5), acted),
+        (c.HushSettled(act_id=act, npc_id="npc:b", paid=True), hushed),
+        (c.HuntersBribed(law_id=law, until=600), doc), (c.StandingRecovered(group_id="g", delta=1), doc),
+        (c.StandingLost(group_id="g", delta=5), doc), (rolled, doc),
+        (c.StrongboxTaken(place_id="p", item_indexes=[0]), boxed),
     ]
 
 

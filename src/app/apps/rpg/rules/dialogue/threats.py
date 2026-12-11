@@ -119,15 +119,36 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
 def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, source: str
                  ) -> tuple[list[StateChange], list[str], int] | None:
     """The watch on duty at the hero's place, come for what the hero did to ``about`` (a threat gone wrong, Q-137; a
-    yielded person finished, Q-182): a band whose toll is a fine, and the hero's standing with its group lowered
-    (``source`` says why). ``None`` when no watch is on duty or no fight can open."""
+    yielded person finished, Q-182). ``None`` when no watch is on duty or no fight can open.
+
+    Where a law holds (crime-and-law.md, 3), the law answers: a threat is the ``threat`` offence, identified now and
+    charged through the law once (a fixed 10 meals, never ``toll_for``), and the watch comes as an arrest whose fine
+    is paid through the law; a finishing's ``killing`` is the crime rules' (``rules/crime/acts.killing``), so the
+    watch comes with no standing of its own charged. A row with no group answers as before: a fine of ``toll_for``,
+    and standing lowered (``source`` says why)."""
     from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.crime import law as crime_law
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.wayside import band_rank, toll_for
 
     band, group = watch_on_duty(simulation, about)
     if not band:
         return None
+    law_id = crime_law.law_at(simulation)
+    if law_id and source == "threat":
+        from app.apps.rpg.rules.crime import record
+        from app.apps.rpg.rules.crime.arrest import open_arrest
+
+        incident_id = f"inc:{law_id}:threat:{turn_key}"
+        from app.apps.rpg.rules import routines
+
+        charged = [record.known(law_id, incident_id, "threat", place_id=routines.hero_location(simulation),
+                                victim_id=about, day=crime_law.today(simulation)),
+                   *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind="threat", how="witness")]
+        opened = open_arrest(simulation, law_id, band, turn_key=turn_key, pending=charged)
+        if opened is None:
+            return charged, [], 0
+        return [*charged, *opened[0]], opened[1], opened[2]
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
@@ -135,7 +156,7 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=fine, fine=True)
     if met is None or met.refused:
         return None
-    reported = [StandingChanged(group_id=group, delta=REPORTED, source=source)] if group else []
+    reported = [StandingChanged(group_id=group, delta=REPORTED, source=source)] if group and not law_id else []
     return [*reported, *met.changes], [f"They want a fine of {coins(fine, simulation)}.", *met.lines], met.minutes
 
 

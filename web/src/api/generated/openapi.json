@@ -268,6 +268,162 @@
         "title": "AccountRiskHealth",
         "type": "object"
       },
+      "ActCommitted": {
+        "additionalProperties": false,
+        "description": "What the hero did that wrongs someone, as it happened (section 4): its kind, place, victim, what was taken and\nits value, who was present and which companions, each noticer's decision (``{npc_id, decision, due}``, made once\nfrom the state before the act, section 7), the action check's band and ``outcome`` (``done`` or ``failed``), the\nlaw it fell under (\"\" for none) and when.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "band": {
+            "default": "",
+            "title": "Band",
+            "type": "string"
+          },
+          "companions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Companions",
+            "type": "array"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "law_id": {
+            "default": "",
+            "title": "Law Id",
+            "type": "string"
+          },
+          "minute": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "outcome": {
+            "default": "done",
+            "enum": [
+              "done",
+              "failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "present": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Present",
+            "type": "array"
+          },
+          "taken": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Taken",
+            "type": "array"
+          },
+          "type": {
+            "const": "act_committed",
+            "default": "act_committed",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Value",
+            "type": "integer"
+          },
+          "victim_id": {
+            "default": "",
+            "title": "Victim Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "kind",
+          "type",
+          "law_id",
+          "place_id",
+          "victim_id",
+          "value",
+          "band",
+          "outcome",
+          "day",
+          "minute"
+        ],
+        "title": "ActCommitted",
+        "type": "object"
+      },
+      "ActNoticed": {
+        "additionalProperties": false,
+        "description": "Someone who came on an act later (a trespasser found, section 6) noticed it and decided, once.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "decision": {
+            "minLength": 1,
+            "title": "Decision",
+            "type": "string"
+          },
+          "due": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Due",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "act_noticed",
+            "default": "act_noticed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "npc_id",
+          "decision",
+          "type",
+          "due"
+        ],
+        "title": "ActNoticed",
+        "type": "object"
+      },
       "ActivateLive2DAvatarRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1624,6 +1780,35 @@
           "output_tokens_reported"
         ],
         "title": "AgentRunUsage",
+        "type": "object"
+      },
+      "AlertClosed": {
+        "additionalProperties": false,
+        "description": "An alert or a pending arrest that came to nothing: the hero gone, or the guards' day turned.",
+        "properties": {
+          "alert_id": {
+            "default": "",
+            "title": "Alert Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "alert_closed",
+            "default": "alert_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "alert_id",
+          "place_id"
+        ],
+        "title": "AlertClosed",
         "type": "object"
       },
       "AlertConditionSpec-Input": {
@@ -3148,6 +3333,28 @@
           "told"
         ],
         "title": "AreaDetailed",
+        "type": "object"
+      },
+      "ArrestOpened": {
+        "additionalProperties": false,
+        "properties": {
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "arrest_opened",
+            "default": "arrest_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "type"
+        ],
+        "title": "ArrestOpened",
         "type": "object"
       },
       "AskClosed": {
@@ -7791,6 +7998,169 @@
         "title": "BounceValidationMetrics",
         "type": "object"
       },
+      "BountyPaid": {
+        "additionalProperties": false,
+        "properties": {
+          "bounty_id": {
+            "minLength": 1,
+            "title": "Bounty Id",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "bounty_paid",
+            "default": "bounty_paid",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "bounty_id",
+          "type"
+        ],
+        "title": "BountyPaid",
+        "type": "object"
+      },
+      "BountyPosted": {
+        "additionalProperties": false,
+        "description": "The law's reward for whoever brings the hero in (section 11), its reserve moved into ``bounty:<id>``.",
+        "properties": {
+          "amount": {
+            "minimum": 1,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "bounty_id": {
+            "minLength": 1,
+            "title": "Bounty Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "from_account": {
+            "default": "",
+            "title": "From Account",
+            "type": "string"
+          },
+          "incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incident Ids",
+            "type": "array"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "bounty_posted",
+            "default": "bounty_posted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "bounty_id",
+          "amount",
+          "type",
+          "from_account",
+          "day"
+        ],
+        "title": "BountyPosted",
+        "type": "object"
+      },
+      "BountyWithdrawn": {
+        "additionalProperties": false,
+        "properties": {
+          "bounty_id": {
+            "minLength": 1,
+            "title": "Bounty Id",
+            "type": "string"
+          },
+          "how": {
+            "default": "cleared",
+            "enum": [
+              "cleared",
+              "detained",
+              "raised"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "bounty_withdrawn",
+            "default": "bounty_withdrawn",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "bounty_id",
+          "type",
+          "how"
+        ],
+        "title": "BountyWithdrawn",
+        "type": "object"
+      },
+      "BribeTaken": {
+        "additionalProperties": false,
+        "properties": {
+          "coins": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "incident_id": {
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "bribe_taken",
+            "default": "bribe_taken",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "incident_id",
+          "npc_id",
+          "type",
+          "coins"
+        ],
+        "title": "BribeTaken",
+        "type": "object"
+      },
       "BrokerCapabilityRequest": {
         "properties": {
           "approval_id": {
@@ -8866,6 +9236,65 @@
           "type"
         ],
         "title": "CaravanSpared",
+        "type": "object"
+      },
+      "CasesCompacted": {
+        "additionalProperties": false,
+        "description": "The weekly compaction (section 8): acts dropped, cases summarized, summaries folded into counts, and the day's\nbookkeeping pruned.",
+        "properties": {
+          "act_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Act Ids",
+            "type": "array"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "folded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Folded",
+            "type": "object"
+          },
+          "incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incident Ids",
+            "type": "array"
+          },
+          "law_id": {
+            "default": "",
+            "title": "Law Id",
+            "type": "string"
+          },
+          "summaries": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Summaries",
+            "type": "array"
+          },
+          "type": {
+            "const": "cases_compacted",
+            "default": "cases_compacted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "law_id",
+          "day"
+        ],
+        "title": "CasesCompacted",
         "type": "object"
       },
       "CashPreservingShadowPortfolio": {
@@ -15854,6 +16283,41 @@
         "title": "DatasetProvenance",
         "type": "object"
       },
+      "DecisionSetAside": {
+        "additionalProperties": false,
+        "description": "A noticer's stored decision that will not be carried out: the victim's own, settled by a return or their ask\nmet (section 4), or a hush paid.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "decision_set_aside",
+            "default": "decision_set_aside",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "npc_id",
+          "type",
+          "why"
+        ],
+        "title": "DecisionSetAside",
+        "type": "object"
+      },
       "DeepResearchPlanUpdateRequest": {
         "properties": {
           "max_pages": {
@@ -19897,6 +20361,35 @@
         "title": "EntryMet",
         "type": "object"
       },
+      "EscortChanged": {
+        "additionalProperties": false,
+        "description": "A yielded wanted person following the hero to the law (``law.escort``), or no one.",
+        "properties": {
+          "law_id": {
+            "default": "",
+            "title": "Law Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "default": "",
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "escort_changed",
+            "default": "escort_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "npc_id",
+          "law_id"
+        ],
+        "title": "EscortChanged",
+        "type": "object"
+      },
       "EventReaderDiagnostics": {
         "description": "Live job events in this process (WP-5.4).",
         "properties": {
@@ -22000,6 +22493,93 @@
           "source"
         ],
         "title": "Financials",
+        "type": "object"
+      },
+      "FinePaid": {
+        "additionalProperties": false,
+        "description": "Part or all of what is outstanding on an offence, paid (its coin moves as a ``PurseChanged``).",
+        "properties": {
+          "coins": {
+            "minimum": 1,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "incident_id": {
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "fine_paid",
+            "default": "fine_paid",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "incident_id",
+          "coins",
+          "type"
+        ],
+        "title": "FinePaid",
+        "type": "object"
+      },
+      "FineRemitted": {
+        "additionalProperties": false,
+        "description": "An offence's fine lessened: its value part taken off by restitution (section 4), or, ``warning``, half of what\nwas outstanding when the watch was talked down (section 9).",
+        "properties": {
+          "coins": {
+            "minimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "incident_id": {
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "item_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "fine_remitted",
+            "default": "fine_remitted",
+            "title": "Type",
+            "type": "string"
+          },
+          "why": {
+            "default": "returned",
+            "enum": [
+              "returned",
+              "warning"
+            ],
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "incident_id",
+          "coins",
+          "type",
+          "why"
+        ],
+        "title": "FineRemitted",
         "type": "object"
       },
       "FinvizFrozenCohort": {
@@ -26709,6 +27289,23 @@
         "title": "HeatmapTile",
         "type": "object"
       },
+      "HeldReturned": {
+        "additionalProperties": false,
+        "description": "The evidence chest given back on release.",
+        "properties": {
+          "type": {
+            "const": "held_returned",
+            "default": "held_returned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "HeldReturned",
+        "type": "object"
+      },
       "HermesAdapterPreviewRequest": {
         "properties": {
           "context": {
@@ -28672,6 +29269,110 @@
         "title": "HubTokenWrite",
         "type": "object"
       },
+      "HuntersBribed": {
+        "additionalProperties": false,
+        "properties": {
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "hunters_bribed",
+            "default": "hunters_bribed",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "law_id",
+          "until",
+          "type"
+        ],
+        "title": "HuntersBribed",
+        "type": "object"
+      },
+      "HushAsked": {
+        "additionalProperties": false,
+        "description": "A greedy onlooker's price for keeping quiet (section 7): a fifth of the fine, by the end of ``due_day``.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "coins": {
+            "minimum": 1,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "due_day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Due Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "hush_asked",
+            "default": "hush_asked",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "npc_id",
+          "coins",
+          "type",
+          "due_day"
+        ],
+        "title": "HushAsked",
+        "type": "object"
+      },
+      "HushSettled": {
+        "additionalProperties": false,
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "paid": {
+            "default": true,
+            "title": "Paid",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "hush_settled",
+            "default": "hush_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "npc_id",
+          "type",
+          "paid"
+        ],
+        "title": "HushSettled",
+        "type": "object"
+      },
       "IbkrSettingsPayload": {
         "additionalProperties": false,
         "properties": {
@@ -29774,6 +30475,83 @@
           }
         },
         "title": "ImplementationPlanSubmission",
+        "type": "object"
+      },
+      "IncidentKnown": {
+        "additionalProperties": false,
+        "description": "The law's case (section 4): something it knows happened under it, reported or discovered.",
+        "properties": {
+          "act_id": {
+            "default": "",
+            "title": "Act Id",
+            "type": "string"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "default": "reported",
+            "enum": [
+              "reported",
+              "discovered"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "incident_id": {
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "kind": {
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "incident_known",
+            "default": "incident_known",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Value",
+            "type": "integer"
+          },
+          "victim_id": {
+            "default": "",
+            "title": "Victim Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "law_id",
+          "kind",
+          "type",
+          "act_id",
+          "how",
+          "place_id",
+          "victim_id",
+          "value",
+          "day"
+        ],
+        "title": "IncidentKnown",
         "type": "object"
       },
       "IndicatorOutputRef-Input": {
@@ -30943,6 +31721,11 @@
             "title": "Location Id",
             "type": "string"
           },
+          "owner": {
+            "default": "",
+            "title": "Owner",
+            "type": "string"
+          },
           "quantity": {
             "default": 1,
             "minimum": 1,
@@ -30960,7 +31743,8 @@
           "item_id",
           "location_id",
           "type",
-          "quantity"
+          "quantity",
+          "owner"
         ],
         "title": "ItemDropped",
         "type": "object"
@@ -31048,6 +31832,21 @@
             "title": "Location Id",
             "type": "string"
           },
+          "marks": {
+            "additionalProperties": true,
+            "title": "Marks",
+            "type": "object"
+          },
+          "new_item_id": {
+            "default": "",
+            "title": "New Item Id",
+            "type": "string"
+          },
+          "owner": {
+            "default": "",
+            "title": "Owner",
+            "type": "string"
+          },
           "quantity": {
             "default": 1,
             "minimum": 1,
@@ -31065,7 +31864,9 @@
           "item_id",
           "location_id",
           "type",
-          "quantity"
+          "quantity",
+          "owner",
+          "new_item_id"
         ],
         "title": "ItemPickedUp",
         "type": "object"
@@ -31132,6 +31933,180 @@
           "type"
         ],
         "title": "ItemUnequipped",
+        "type": "object"
+      },
+      "ItemsHeld": {
+        "additionalProperties": false,
+        "description": "The hero's things kept in the evidence chest (section 10): taken from the pack into ``law.held``.",
+        "properties": {
+          "item_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "items_held",
+            "default": "items_held",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ItemsHeld",
+        "type": "object"
+      },
+      "ItemsReturned": {
+        "additionalProperties": false,
+        "description": "Stolen things given back to their owner (section 4), each to its source: ``to`` is ``stall`` (a holder's\ncount), ``offer`` (an offer's stock), ``floor``, ``strongbox`` or ``pocket``; ``by`` is ``hero`` (the hero's own\ngiving) or ``law`` (restitution at an arrest or the cells).",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "by": {
+            "default": "hero",
+            "enum": [
+              "hero",
+              "law"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "definition_id": {
+            "default": "",
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "from_held": {
+            "default": false,
+            "title": "From Held",
+            "type": "boolean"
+          },
+          "item_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "market": {
+            "default": "",
+            "title": "Market",
+            "type": "string"
+          },
+          "owner_id": {
+            "default": "",
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "target": {
+            "default": "",
+            "title": "Target",
+            "type": "string"
+          },
+          "to": {
+            "default": "stall",
+            "enum": [
+              "stall",
+              "offer",
+              "floor",
+              "strongbox",
+              "pocket"
+            ],
+            "title": "To",
+            "type": "string"
+          },
+          "type": {
+            "const": "items_returned",
+            "default": "items_returned",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "type",
+          "owner_id",
+          "quantity",
+          "to",
+          "by",
+          "place_id",
+          "target",
+          "market",
+          "definition_id",
+          "from_held"
+        ],
+        "title": "ItemsReturned",
+        "type": "object"
+      },
+      "Jailed": {
+        "additionalProperties": false,
+        "description": "The hero taken to the cells (section 10): moved there, until the minute their time is served.",
+        "properties": {
+          "escorted_to": {
+            "default": "",
+            "title": "Escorted To",
+            "type": "string"
+          },
+          "hours": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "jailed",
+            "default": "jailed",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          },
+          "went_quietly": {
+            "default": false,
+            "title": "Went Quietly",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "law_id",
+          "place_id",
+          "until",
+          "type",
+          "went_quietly",
+          "escorted_to",
+          "hours"
+        ],
+        "title": "Jailed",
         "type": "object"
       },
       "JobError": {
@@ -35404,6 +36379,34 @@
         "title": "LocationChanged",
         "type": "object"
       },
+      "LockOpened": {
+        "additionalProperties": false,
+        "properties": {
+          "target_id": {
+            "minLength": 1,
+            "title": "Target Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "lock_opened",
+            "default": "lock_opened",
+            "title": "Type",
+            "type": "string"
+          },
+          "until": {
+            "minimum": 0,
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target_id",
+          "until",
+          "type"
+        ],
+        "title": "LockOpened",
+        "type": "object"
+      },
       "LootDrop": {
         "additionalProperties": false,
         "properties": {
@@ -38595,6 +39598,128 @@
           "goals"
         ],
         "title": "NpcRoutine",
+        "type": "object"
+      },
+      "OffenceIdentified": {
+        "additionalProperties": false,
+        "description": "An incident the law can put to the hero (section 8): its fine assessed once (and what was paid at once), its\nseverity and the standing it costs, charged by ``record.identify`` as a ``StandingChanged`` beside it.",
+        "properties": {
+          "assessed": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Assessed",
+            "type": "integer"
+          },
+          "base": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Base",
+            "type": "integer"
+          },
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "how": {
+            "default": "witness",
+            "enum": [
+              "witness",
+              "recognized",
+              "confessed",
+              "caught"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "incident_id": {
+            "minLength": 1,
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "paid": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Paid",
+            "type": "integer"
+          },
+          "severity": {
+            "default": 1,
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Severity",
+            "type": "integer"
+          },
+          "type": {
+            "const": "offence_identified",
+            "default": "offence_identified",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "incident_id",
+          "type",
+          "how",
+          "assessed",
+          "base",
+          "paid",
+          "severity",
+          "day"
+        ],
+        "title": "OffenceIdentified",
+        "type": "object"
+      },
+      "OffenceSettled": {
+        "additionalProperties": false,
+        "description": "Offences closed: ``paid``, ``served``, ``pardoned``, ``dropped`` (a bribe), ``returned`` or ``cold``.",
+        "properties": {
+          "how": {
+            "enum": [
+              "paid",
+              "served",
+              "pardoned",
+              "dropped",
+              "returned",
+              "cold"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Incident Ids",
+            "type": "array"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "offence_settled",
+            "default": "offence_settled",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "incident_ids",
+          "how",
+          "type"
+        ],
+        "title": "OffenceSettled",
         "type": "object"
       },
       "OmnixRouteDecision": {
@@ -45486,6 +46611,35 @@
         "title": "PersonDeepened",
         "type": "object"
       },
+      "PersonDelivered": {
+        "additionalProperties": false,
+        "description": "A wanted person taken in alive to a post of the law (section 14).",
+        "properties": {
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "person_delivered",
+            "default": "person_delivered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "law_id",
+          "type"
+        ],
+        "title": "PersonDelivered",
+        "type": "object"
+      },
       "PersonFinished": {
         "additionalProperties": false,
         "description": "A person who had yielded, killed by the hero when the player asked for it in words (party.md, 2, Q-182): they\nare dead, and nowhere from now on (``routines.whereabouts``).",
@@ -45972,6 +47126,14 @@
             },
             "title": "Routines",
             "type": "array"
+          },
+          "watch": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Watch"
+            },
+            "title": "Watch",
+            "type": "array"
           }
         },
         "required": [
@@ -45982,9 +47144,39 @@
           "bestiary",
           "fact_effects",
           "group_members",
-          "budgets"
+          "budgets",
+          "watch"
         ],
         "title": "PlaySectionsDraft",
+        "type": "object"
+      },
+      "PocketTried": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "pocket_tried",
+            "default": "pocket_tried",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "type",
+          "day"
+        ],
+        "title": "PocketTried",
         "type": "object"
       },
       "PodcastResearchRequest": {
@@ -52023,6 +53215,34 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "Released": {
+        "additionalProperties": false,
+        "properties": {
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "served": {
+            "default": true,
+            "title": "Served",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "released",
+            "default": "released",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "type",
+          "served"
+        ],
+        "title": "Released",
+        "type": "object"
+      },
       "RenderedPrompt": {
         "properties": {
           "grounding_metadata": {
@@ -52390,6 +53610,35 @@
           "reports"
         ],
         "title": "ReportListResponse",
+        "type": "object"
+      },
+      "ReportMade": {
+        "additionalProperties": false,
+        "description": "A noticer's stored decision to report, carried out (section 7); never decided again.",
+        "properties": {
+          "act_id": {
+            "minLength": 1,
+            "title": "Act Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "report_made",
+            "default": "report_made",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "act_id",
+          "npc_id",
+          "type"
+        ],
+        "title": "ReportMade",
         "type": "object"
       },
       "RequestModeCandidate": {
@@ -54334,6 +55583,15 @@
             "title": "Location Id",
             "type": "string"
           },
+          "state": {
+            "default": "awake",
+            "enum": [
+              "awake",
+              "asleep"
+            ],
+            "title": "State",
+            "type": "string"
+          },
           "to_hour": {
             "maximum": 24,
             "minimum": 1,
@@ -54345,7 +55603,8 @@
           "from_hour",
           "to_hour",
           "location_id",
-          "activity"
+          "activity",
+          "state"
         ],
         "title": "RoutineStep",
         "type": "object"
@@ -70829,6 +72088,64 @@
         "title": "StandingEffect",
         "type": "object"
       },
+      "StandingLost": {
+        "additionalProperties": false,
+        "description": "What ``identify``'s ``StandingChanged`` actually took after the reducer's clamp (section 8).",
+        "properties": {
+          "delta": {
+            "minimum": 0,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "group_id": {
+            "minLength": 1,
+            "title": "Group Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "standing_lost",
+            "default": "standing_lost",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "delta",
+          "type"
+        ],
+        "title": "StandingLost",
+        "type": "object"
+      },
+      "StandingRecovered": {
+        "additionalProperties": false,
+        "description": "A week's recovery of the standing the crimes took (section 8).",
+        "properties": {
+          "delta": {
+            "minimum": 1,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "group_id": {
+            "minLength": 1,
+            "title": "Group Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "standing_recovered",
+            "default": "standing_recovered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "delta",
+          "type"
+        ],
+        "title": "StandingRecovered",
+        "type": "object"
+      },
       "StartAgentRunRequest": {
         "properties": {
           "allowed_paths": {
@@ -72226,6 +73543,16 @@
             "title": "Remaining",
             "type": "integer"
           },
+          "returned": {
+            "default": false,
+            "title": "Returned",
+            "type": "boolean"
+          },
+          "stolen": {
+            "default": false,
+            "title": "Stolen",
+            "type": "boolean"
+          },
           "type": {
             "const": "stock_taken",
             "default": "stock_taken",
@@ -72237,9 +73564,41 @@
           "offer_id",
           "remaining",
           "type",
-          "day"
+          "day",
+          "stolen",
+          "returned"
         ],
         "title": "StockTaken",
+        "type": "object"
+      },
+      "StopMade": {
+        "additionalProperties": false,
+        "description": "A wanted hero stopped by the watch at a place, once a day there (section 9).",
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "stop_made",
+            "default": "stop_made",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "type",
+          "day"
+        ],
+        "title": "StopMade",
         "type": "object"
       },
       "StoryBlock": {
@@ -76247,6 +77606,94 @@
           "quality_score"
         ],
         "title": "StrategySignal",
+        "type": "object"
+      },
+      "StrongboxRolled": {
+        "additionalProperties": false,
+        "description": "A strongbox filled for the week (section 6): its things, and its coin moved from the owner's account into\n``strongbox:<place>``.",
+        "properties": {
+          "coins": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "owner_account": {
+            "default": "",
+            "title": "Owner Account",
+            "type": "string"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "strongbox_rolled",
+            "default": "strongbox_rolled",
+            "title": "Type",
+            "type": "string"
+          },
+          "week": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Week",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place_id",
+          "type",
+          "week",
+          "coins",
+          "owner_account"
+        ],
+        "title": "StrongboxRolled",
+        "type": "object"
+      },
+      "StrongboxTaken": {
+        "additionalProperties": false,
+        "description": "What the hero took from a strongbox: its things by index, and its coin.",
+        "properties": {
+          "coins": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Coins",
+            "type": "integer"
+          },
+          "item_indexes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Item Indexes",
+            "type": "array"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "strongbox_taken",
+            "default": "strongbox_taken",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "type",
+          "coins"
+        ],
+        "title": "StrongboxTaken",
         "type": "object"
       },
       "SubjectRef": {
@@ -81773,7 +83220,10 @@
               "discriminator": {
                 "mapping": {
                   "ability_used": "#/components/schemas/AbilityUsed",
+                  "act_committed": "#/components/schemas/ActCommitted",
+                  "act_noticed": "#/components/schemas/ActNoticed",
                   "affection_changed": "#/components/schemas/AffectionChanged",
+                  "alert_closed": "#/components/schemas/AlertClosed",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
                   "arc_candidate_kept": "#/components/schemas/ArcCandidateKept",
@@ -81797,6 +83247,7 @@
                   "arc_woke": "#/components/schemas/ArcWoke",
                   "arc_woven": "#/components/schemas/ArcWoven",
                   "area_detailed": "#/components/schemas/AreaDetailed",
+                  "arrest_opened": "#/components/schemas/ArrestOpened",
                   "ask_closed": "#/components/schemas/AskClosed",
                   "ask_granted": "#/components/schemas/AskGranted",
                   "ask_made": "#/components/schemas/AskMade",
@@ -81806,8 +83257,13 @@
                   "augment_removed": "#/components/schemas/AugmentRemoved",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
                   "body_clocked": "#/components/schemas/BodyClocked",
+                  "bounty_paid": "#/components/schemas/BountyPaid",
+                  "bounty_posted": "#/components/schemas/BountyPosted",
+                  "bounty_withdrawn": "#/components/schemas/BountyWithdrawn",
+                  "bribe_taken": "#/components/schemas/BribeTaken",
                   "campaign_ended": "#/components/schemas/CampaignEnded",
                   "caravan_spared": "#/components/schemas/CaravanSpared",
+                  "cases_compacted": "#/components/schemas/CasesCompacted",
                   "check_resolved": "#/components/schemas/CheckResolved",
                   "combat_advanced": "#/components/schemas/CombatAdvanced",
                   "combat_ended": "#/components/schemas/CombatEnded",
@@ -81831,6 +83287,7 @@
                   "contract_settled": "#/components/schemas/ContractSettled",
                   "contract_taken": "#/components/schemas/ContractTaken",
                   "conversation_ended": "#/components/schemas/ConversationEnded",
+                  "decision_set_aside": "#/components/schemas/DecisionSetAside",
                   "defeat_recorded": "#/components/schemas/DefeatRecorded",
                   "dialogue_exchanged": "#/components/schemas/DialogueExchanged",
                   "direction_answered": "#/components/schemas/DirectionAnswered",
@@ -81847,18 +83304,26 @@
                   "encounter_opened": "#/components/schemas/EncounterOpened",
                   "encounter_spotted": "#/components/schemas/EncounterSpotted",
                   "entry_met": "#/components/schemas/EntryMet",
+                  "escort_changed": "#/components/schemas/EscortChanged",
                   "experience_gained": "#/components/schemas/ExperienceGained",
                   "fact_effects_added": "#/components/schemas/FactEffectsAdded",
                   "fact_learned": "#/components/schemas/FactLearned",
                   "fact_set": "#/components/schemas/FactSet",
+                  "fine_paid": "#/components/schemas/FinePaid",
+                  "fine_remitted": "#/components/schemas/FineRemitted",
                   "foraged": "#/components/schemas/Foraged",
                   "goal_added": "#/components/schemas/GoalAdded",
                   "guard_set": "#/components/schemas/GuardSet",
+                  "held_returned": "#/components/schemas/HeldReturned",
                   "hero_name_heard": "#/components/schemas/HeroNameHeard",
                   "holder_opened": "#/components/schemas/HolderOpened",
                   "holding_changed": "#/components/schemas/HoldingChanged",
                   "hotbar_changed": "#/components/schemas/HotbarChanged",
                   "hp_changed": "#/components/schemas/HpChanged",
+                  "hunters_bribed": "#/components/schemas/HuntersBribed",
+                  "hush_asked": "#/components/schemas/HushAsked",
+                  "hush_settled": "#/components/schemas/HushSettled",
+                  "incident_known": "#/components/schemas/IncidentKnown",
                   "interaction_presented": "#/components/schemas/InteractionPresented",
                   "interaction_recorded": "#/components/schemas/InteractionRecorded",
                   "interactions_replayed": "#/components/schemas/InteractionsReplayed",
@@ -81870,6 +83335,9 @@
                   "item_picked_up": "#/components/schemas/ItemPickedUp",
                   "item_removed": "#/components/schemas/ItemRemoved",
                   "item_unequipped": "#/components/schemas/ItemUnequipped",
+                  "items_held": "#/components/schemas/ItemsHeld",
+                  "items_returned": "#/components/schemas/ItemsReturned",
+                  "jailed": "#/components/schemas/Jailed",
                   "journal_written": "#/components/schemas/JournalWritten",
                   "knowledge_added": "#/components/schemas/KnowledgeAdded",
                   "knowledge_shared": "#/components/schemas/KnowledgeShared",
@@ -81882,6 +83350,7 @@
                   "loan_changed": "#/components/schemas/LoanChanged",
                   "local_map_entered": "#/components/schemas/LocalMapEntered",
                   "location_changed": "#/components/schemas/LocationChanged",
+                  "lock_opened": "#/components/schemas/LockOpened",
                   "manner_landed": "#/components/schemas/MannerLanded",
                   "map_state_projected": "#/components/schemas/MapStateProjected",
                   "market_goods_moved": "#/components/schemas/MarketGoodsMoved",
@@ -81890,12 +83359,16 @@
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
+                  "offence_identified": "#/components/schemas/OffenceIdentified",
+                  "offence_settled": "#/components/schemas/OffenceSettled",
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
                   "person_deepened": "#/components/schemas/PersonDeepened",
+                  "person_delivered": "#/components/schemas/PersonDelivered",
                   "person_finished": "#/components/schemas/PersonFinished",
                   "person_profiled": "#/components/schemas/PersonProfiled",
                   "phase_entered": "#/components/schemas/PhaseEntered",
+                  "pocket_tried": "#/components/schemas/PocketTried",
                   "points_refunded": "#/components/schemas/PointsRefunded",
                   "points_spent": "#/components/schemas/PointsSpent",
                   "population_folded": "#/components/schemas/PopulationFolded",
@@ -81913,6 +83386,8 @@
                   "quest_status_changed": "#/components/schemas/QuestStatusChanged",
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
                   "regard_changed": "#/components/schemas/RegardChanged",
+                  "released": "#/components/schemas/Released",
+                  "report_made": "#/components/schemas/ReportMade",
                   "resources_changed": "#/components/schemas/ResourcesChanged",
                   "rest_taken": "#/components/schemas/RestTaken",
                   "revision_restored": "#/components/schemas/RevisionRestored",
@@ -81930,13 +83405,22 @@
                   "site_found": "#/components/schemas/SiteFound",
                   "skill_progressed": "#/components/schemas/SkillProgressed",
                   "standing_changed": "#/components/schemas/StandingChanged",
+                  "standing_lost": "#/components/schemas/StandingLost",
+                  "standing_recovered": "#/components/schemas/StandingRecovered",
                   "stock_taken": "#/components/schemas/StockTaken",
+                  "stop_made": "#/components/schemas/StopMade",
+                  "strongbox_rolled": "#/components/schemas/StrongboxRolled",
+                  "strongbox_taken": "#/components/schemas/StrongboxTaken",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
                   "trade_remembered": "#/components/schemas/TradeRemembered",
                   "turn_counted": "#/components/schemas/TurnCounted",
                   "ultimatum_answered": "#/components/schemas/UltimatumAnswered",
                   "ultimatum_opened": "#/components/schemas/UltimatumOpened",
+                  "visit_changed": "#/components/schemas/VisitChanged",
+                  "warned_off": "#/components/schemas/WarnedOff",
+                  "watch_alerted": "#/components/schemas/WatchAlerted",
+                  "watch_arrived": "#/components/schemas/WatchArrived",
                   "waterskin_changed": "#/components/schemas/WaterskinChanged",
                   "wayside_card_added": "#/components/schemas/WaysideCardAdded",
                   "whereabouts_changed": "#/components/schemas/WhereaboutsChanged",
@@ -82459,6 +83943,117 @@
                 },
                 {
                   "$ref": "#/components/schemas/LawRecorded"
+                },
+                {
+                  "$ref": "#/components/schemas/ActCommitted"
+                },
+                {
+                  "$ref": "#/components/schemas/ActNoticed"
+                },
+                {
+                  "$ref": "#/components/schemas/ReportMade"
+                },
+                {
+                  "$ref": "#/components/schemas/DecisionSetAside"
+                },
+                {
+                  "$ref": "#/components/schemas/IncidentKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/OffenceIdentified"
+                },
+                {
+                  "$ref": "#/components/schemas/FinePaid"
+                },
+                {
+                  "$ref": "#/components/schemas/FineRemitted"
+                },
+                {
+                  "$ref": "#/components/schemas/OffenceSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/BribeTaken"
+                },
+                {
+                  "$ref": "#/components/schemas/CasesCompacted"
+                },
+                {
+                  "$ref": "#/components/schemas/WatchAlerted"
+                },
+                {
+                  "$ref": "#/components/schemas/WatchArrived"
+                },
+                {
+                  "$ref": "#/components/schemas/ArrestOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/AlertClosed"
+                },
+                {
+                  "$ref": "#/components/schemas/StopMade"
+                },
+                {
+                  "$ref": "#/components/schemas/VisitChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/WarnedOff"
+                },
+                {
+                  "$ref": "#/components/schemas/Jailed"
+                },
+                {
+                  "$ref": "#/components/schemas/Released"
+                },
+                {
+                  "$ref": "#/components/schemas/ItemsHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/HeldReturned"
+                },
+                {
+                  "$ref": "#/components/schemas/ItemsReturned"
+                },
+                {
+                  "$ref": "#/components/schemas/BountyPosted"
+                },
+                {
+                  "$ref": "#/components/schemas/BountyPaid"
+                },
+                {
+                  "$ref": "#/components/schemas/BountyWithdrawn"
+                },
+                {
+                  "$ref": "#/components/schemas/PersonDelivered"
+                },
+                {
+                  "$ref": "#/components/schemas/EscortChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/LockOpened"
+                },
+                {
+                  "$ref": "#/components/schemas/PocketTried"
+                },
+                {
+                  "$ref": "#/components/schemas/HushAsked"
+                },
+                {
+                  "$ref": "#/components/schemas/HushSettled"
+                },
+                {
+                  "$ref": "#/components/schemas/HuntersBribed"
+                },
+                {
+                  "$ref": "#/components/schemas/StandingRecovered"
+                },
+                {
+                  "$ref": "#/components/schemas/StandingLost"
+                },
+                {
+                  "$ref": "#/components/schemas/StrongboxRolled"
+                },
+                {
+                  "$ref": "#/components/schemas/StrongboxTaken"
                 }
               ]
             },
@@ -85204,6 +86799,35 @@
         "title": "VersionedOutcomeLabels",
         "type": "object"
       },
+      "VisitChanged": {
+        "additionalProperties": false,
+        "description": "The hero's visit where they may not be (section 6), or ``None`` when it ends.",
+        "properties": {
+          "type": {
+            "const": "visit_changed",
+            "default": "visit_changed",
+            "title": "Type",
+            "type": "string"
+          },
+          "visit": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "VisitChanged",
+        "type": "object"
+      },
       "VoiceCastEntry": {
         "properties": {
           "delivery_instruction": {
@@ -86379,6 +88003,201 @@
           "why"
         ],
         "title": "WaiveEffect",
+        "type": "object"
+      },
+      "WarnedOff": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "warned_off",
+            "default": "warned_off",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "type",
+          "day"
+        ],
+        "title": "WarnedOff",
+        "type": "object"
+      },
+      "Watch": {
+        "additionalProperties": false,
+        "description": "Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for\nthe guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):\n``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``\nwhether its guards take bribes.",
+        "properties": {
+          "corrupt": {
+            "default": false,
+            "title": "Corrupt",
+            "type": "boolean"
+          },
+          "group_id": {
+            "default": "",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "jail_id": {
+            "default": "",
+            "title": "Jail Id",
+            "type": "string"
+          },
+          "location_id": {
+            "minLength": 1,
+            "title": "Location Id",
+            "type": "string"
+          },
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "strictness": {
+            "default": "normal",
+            "enum": [
+              "lax",
+              "normal",
+              "strict"
+            ],
+            "title": "Strictness",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "npc_ids",
+          "group_id",
+          "jail_id",
+          "strictness",
+          "corrupt"
+        ],
+        "title": "Watch",
+        "type": "object"
+      },
+      "WatchAlerted": {
+        "additionalProperties": false,
+        "description": "A call raised an alert (section 9): who comes, and when they arrive.",
+        "properties": {
+          "alert_id": {
+            "minLength": 1,
+            "title": "Alert Id",
+            "type": "string"
+          },
+          "arrives_at": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Arrives At",
+            "type": "integer"
+          },
+          "incident_id": {
+            "default": "",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "watch_alerted",
+            "default": "watch_alerted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alert_id",
+          "law_id",
+          "place_id",
+          "type",
+          "incident_id",
+          "arrives_at"
+        ],
+        "title": "WatchAlerted",
+        "type": "object"
+      },
+      "WatchArrived": {
+        "additionalProperties": false,
+        "description": "An alert's guards came to the place with the hero there: a pending arrest, coalesced per place (section 9).",
+        "properties": {
+          "alert_id": {
+            "default": "",
+            "title": "Alert Id",
+            "type": "string"
+          },
+          "incident_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incident Ids",
+            "type": "array"
+          },
+          "law_id": {
+            "minLength": 1,
+            "title": "Law Id",
+            "type": "string"
+          },
+          "npc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Npc Ids",
+            "type": "array"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "since": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Since",
+            "type": "integer"
+          },
+          "type": {
+            "const": "watch_arrived",
+            "default": "watch_arrived",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "law_id",
+          "place_id",
+          "type",
+          "alert_id",
+          "since"
+        ],
+        "title": "WatchArrived",
         "type": "object"
       },
       "WatchlistAlertCapacity": {

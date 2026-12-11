@@ -146,6 +146,26 @@ def _threat_answered(session: Mapping[str, Any], simulation: Mapping[str, Any], 
     return threats.answer_threat(_d(_sections.simulation_state_of(after)), target, turn_key=turn_key)
 
 
+def _crime_reaction(session: Mapping[str, Any], changes: Sequence[StateChange], *, arrest: Mapping[str, Any],
+                    attacker: str, turn_key: str) -> tuple[list[StateChange], list[str], int] | None:
+    """What an act's noticers open in its own resolution (crime-and-law.md, 9), on the campaign as the act leaves
+    it: an arrest by the guards who saw it (restitution first, then the fine as the band's toll), or a fight the
+    victim starts. None when neither opens."""
+    if not arrest and not attacker:
+        return None
+    after, _ = reduce(dict(session), list(changes))
+    simulation = _d(_sections.simulation_state_of(after))
+    if arrest:
+        from app.apps.rpg.rules.crime.arrest import open_arrest
+
+        return open_arrest(simulation, _s(arrest.get("law_id")), [_s(npc) for npc in _l(arrest.get("npc_ids"))],
+                           turn_key=turn_key)
+    met = fight(simulation, action="confront", target_ref=attacker, turn_key=turn_key, started_by_them=True)
+    if met is None or met.refused:
+        return None
+    return list(met.changes), list(met.lines), met.minutes
+
+
 def met_on_the_road(session: Mapping[str, Any], travel: Any
                     ) -> tuple[list[StateChange], list[str], int, tuple[dict[str, Any], ...]]:
     """A journey's changes and lines, and what bars the way where the hero arrives: on a dangerous road, a place where
@@ -291,9 +311,12 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return Resolution(timed_changes(session, bought, MINUTES_PER_TICK), said, minutes=MINUTES_PER_TICK,
                           told=False, choices=choices, paced=True)  # a trade: its minutes raise no need
     if mechanic == "trade" and planned.reason == "pay":  # paying what a person asks (real-people.md, 2)
+        from app.apps.rpg.rules.crime.hush import HUSH_PREFIX, pay_hush
         from app.apps.rpg.rules.economy.trade import pay_ask
 
-        paid = pay_ask(_d(_sections.simulation_state_of(session)), planned.target_id)
+        paid = (pay_hush(_d(_sections.simulation_state_of(session)), planned.target_id)
+                if planned.target_id.startswith(HUSH_PREFIX)  # a witness's price for keeping quiet (crime-and-law.md, 7)
+                else pay_ask(_d(_sections.simulation_state_of(session)), planned.target_id))
         if paid.refused:
             return Resolution([next_turn(session)], paid.lines, refused=True, told=False)
         return Resolution(timed_changes(session, paid.changes, paid.minutes), paid.lines, minutes=paid.minutes,
@@ -388,6 +411,19 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes,
                           needs="standard_turn", action_result={"kind": "check", **tried.record}, paced=True,
                           rolls=tried.rolls)
+    if mechanic == "steal":  # a pocket or a stall (rules/crime/steal.py; crime-and-law.md, 6 and 7)
+        from app.apps.rpg.rules.crime.steal import steal
+
+        turn_key = str(next_turn(session).turn_count)
+        tried = steal(simulation, planned.target_id, turn_key=turn_key)
+        if tried.refused:
+            return Resolution([next_turn(session)], tried.lines, refused=True, told=False)
+        changes, lines, minutes = list(tried.changes), list(tried.lines), tried.minutes
+        reacted = _crime_reaction(session, changes, arrest=tried.arrest, attacker=tried.attacker, turn_key=turn_key)
+        if reacted is not None:  # the watch steps in, or the victim goes for the hero, in this resolution
+            changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+        return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
+                          paced=True, rolls=tried.rolls)
     if mechanic == "give":
         given = give_item(simulation, planned.target_id, planned.second_target_id, quantity=slots.quantity,
                           everything=slots.everything)

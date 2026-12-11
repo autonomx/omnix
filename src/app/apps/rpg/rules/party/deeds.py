@@ -22,17 +22,25 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.bond import AT_EASE, FRIEND, LEAVING, STRAINED, at_least, tier
 from app.apps.rpg.foundation.state.changes import (
+    ActCommitted,
+    BribeTaken,
     CheckResolved,
     CombatAdvanced,
     CombatEnded,
     CompanionFlagged,
     CompanionLeft,
+    HuntersBribed,
+    HushSettled,
     ItemRemoved,
+    ItemsReturned,
+    Jailed,
     MemoryNoted,
     PartyReacted,
+    PersonDelivered,
     PurseChanged,
     QuestStatusChanged,
     RegardChanged,
+    Released,
     StateChange,
     ThreatAnswered,
     YieldedSettled,
@@ -54,6 +62,17 @@ DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "promise_kept": (("loyalty",), ()),
     "promise_broken": ((), ("loyalty",)),
     "quest_abandoned": ((), ("loyalty",)),
+    # crimes and the law (crime-and-law.md, 13): only the members listed on the act judge it
+    "theft": (("gain", "daring"), ("law", "honesty")),  # theft or pickpocketing
+    "theft_poor": ((), ("mercy",)),  # the same, from someone of a poor settlement
+    "trespass": (("freedom", "daring"), ("law",)),  # trespass or a break-in
+    "went_quietly": (("law",), ("freedom",)),
+    "served": (("law", "caution"), ()),
+    "bribe": (("gain",), ("law", "honesty")),  # a hush, a guard's or hunters' bribe paid
+    "bribe_refused": ((), ("honesty",)),
+    "returned": (("honesty", "mercy"), ("gain",)),  # a stolen thing given back by the hero
+    "escape": (("freedom", "daring"), ("law", "caution")),
+    "delivered": (("law", "mercy"), ()),  # a wanted person taken in alive
 }
 FAVOURED, OPPOSED = 3, -4  # losses weigh more than gains
 CAP_UP, CAP_DOWN = 6, -10  # a member's moves in one turn, in sum
@@ -126,7 +145,35 @@ def deeds_in(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> l
             add("quest_abandoned", change.quest_id)
         elif isinstance(change, YieldedSettled):  # finished or let go (Q-182)
             add("finished" if change.finished else "spared", change.npc_id)
+        else:
+            _crime_deed(simulation, change, add)
     return list(found.values())
+
+
+_CRIME_DEEDS = {"theft": "theft", "pickpocket": "theft", "trespass": "trespass", "break_in": "trespass",
+                "bribery": "bribe_refused", "escape": "escape"}
+
+
+def _crime_deed(simulation: Mapping[str, Any], change: StateChange, add: Any) -> None:
+    """A crime's deed (crime-and-law.md, 13), each read from one change; an act only when members were with the hero
+    at it."""
+    if isinstance(change, ActCommitted) and change.companions and change.kind in _CRIME_DEEDS:
+        add(_CRIME_DEEDS[change.kind], change.victim_id)
+        if _CRIME_DEEDS[change.kind] == "theft" and change.victim_id:
+            from app.apps.rpg.rules.economy.market_trade import class_of_person
+
+            if class_of_person(simulation, change.victim_id) == "poor":
+                add("theft_poor", change.victim_id)
+    elif isinstance(change, Jailed) and change.went_quietly:
+        add("went_quietly")
+    elif isinstance(change, Released) and change.served:
+        add("served")
+    elif (isinstance(change, HushSettled) and change.paid) or isinstance(change, (BribeTaken, HuntersBribed)):
+        add("bribe")
+    elif isinstance(change, ItemsReturned) and change.by == "hero":
+        add("returned", change.owner_id)
+    elif isinstance(change, PersonDelivered):
+        add("delivered", change.npc_id)
 
 
 def witnesses(changes: Sequence[StateChange]) -> set[tuple[str, str]]:
@@ -378,6 +425,16 @@ def deed_memory_text(simulation: Mapping[str, Any], deed: Deed, witness: str) ->
         "promise_broken": f"I saw the hero break their word to {whom}.",
         "finished": f"I saw the hero kill {whom} after they had yielded.",
         "spared": f"I saw the hero let {whom} go after they had yielded.",
+        "theft": f"I saw the hero steal from {whom}.",
+        "theft_poor": f"I saw the hero steal from {whom}, who has little enough.",
+        "trespass": "I saw the hero go where they had no right to be.",
+        "went_quietly": "I saw the hero go quietly with the watch.",
+        "served": "I saw the hero serve their time.",
+        "bribe": "I saw the hero buy someone's silence.",
+        "bribe_refused": "I saw the hero try to bribe the watch.",
+        "returned": f"I saw the hero give back what they had stolen from {whom}.",
+        "escape": "I saw the hero break out of the cells.",
+        "delivered": f"I saw the hero bring {whom} in alive.",
     }.get(deed.kind, "I saw what the hero did.")
 
 

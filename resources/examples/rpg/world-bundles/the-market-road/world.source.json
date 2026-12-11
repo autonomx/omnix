@@ -1072,6 +1072,38 @@
      ]
     }
    ],
+   "watch": [
+    {
+     "location_id": "location:market-road:market-square",
+     "npc_ids": [
+      "npc:aldric"
+     ],
+     "group_id": "faction:market-road:town-council",
+     "jail_id": "location:market-road:market-square"
+    },
+    {
+     "location_id": "location:market-road:rusty-flagon",
+     "npc_ids": [
+      "npc:aldric"
+     ],
+     "group_id": "faction:market-road:town-council"
+    },
+    {
+     "location_id": "location:market-road:northern-watch",
+     "npc_ids": [
+      "npc:bryn"
+     ],
+     "group_id": "faction:market-road:northern-watch",
+     "jail_id": "location:market-road:northern-watch"
+    },
+    {
+     "location_id": "location:market-road:frost-haven",
+     "npc_ids": [
+      "npc:bryn"
+     ],
+     "group_id": "faction:market-road:northern-watch"
+    }
+   ],
    "knowledge": [
     {
      "npc_id": "npc:bran",

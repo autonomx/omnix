@@ -35,7 +35,10 @@ EFFECT_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_stat
 COST_RESOURCES = ("stamina", "mana")  # an ability is paid in stamina or the world's power ("power" is read as mana)
 SKILL_ROLES = ("weapon", "defense", "check", "power")
 CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", "pick_lock", "recall_lore", "search",
-               "notice")
+               "notice", "steal")
+# A check kind a world's skills may not list, and the kind whose skill covers it (crime-and-law.md, 7, Q-257: stealing
+# is under the stealth skill).
+CHECK_COVERED_BY = {"steal": "sneak"}
 # A rank's effects: each amount within (least, most) at one rank, and the most all five ranks may add up to.
 RANK_EFFECTS: dict[str, tuple[int, int, int]] = {
     "hit": (1, 2, 5),        # to hit with the skill's weapons
@@ -176,6 +179,8 @@ def check_skill(skills_held: Mapping[str, Any], kind: str) -> str:
     """The hero's skill for a kind of check: the best-ranked ``check`` skill that covers it, else none ("")."""
     covering = [(skill_id, _d(row)) for skill_id, row in skills_held.items()
                 if _s(_d(row).get("role")) == "check" and kind in {_s(item) for item in _l(_d(row).get("checks"))}]
+    if not covering and kind in CHECK_COVERED_BY:
+        return check_skill(skills_held, CHECK_COVERED_BY[kind])
     best = max(sorted(covering, key=lambda pair: pair[0]), key=lambda pair: hero_rank(pair[1]), default=None)
     return best[0] if best else ""
 
@@ -484,7 +489,7 @@ def checked_tree(raw: Mapping[str, Any], *, source: str, power_source: str = "mu
 
 
 __all__ = [
-    "ABILITIES_PER_PATH", "ATTRIBUTES", "BASE_AUGMENT_CAPACITY", "CAPABILITIES", "CAPSTONE_TIER", "CHECK_KINDS",
+    "ABILITIES_PER_PATH", "ATTRIBUTES", "BASE_AUGMENT_CAPACITY", "CAPABILITIES", "CAPSTONE_TIER", "CHECK_COVERED_BY", "CHECK_KINDS",
     "COST_RESOURCES", "DIMENSIONS", "EFFECT_OPS", "INSTALL_PRICE_SHARE", "KINDS", "PATHS_ALLOWED", "POINTS_PER_LEVEL",
     "POINT_COST", "POWER_SOURCES", "PURPOSES", "RANK_EFFECTS", "RANK_MAX", "RESPEC_PRICE", "SKILLS_PER_PATH",
     "SKILL_ROLES", "TIER_LEVEL", "TIER_RANK", "abilities", "ability_cost", "augments", "check_skill", "checked_tree",

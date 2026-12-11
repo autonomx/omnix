@@ -54,6 +54,11 @@ def _pack(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [_d(item) for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))]
 
 
+def inventory_items(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The pack's stacks (copies): the crime rules read stolen things' marks from them (crime-and-law.md, 6)."""
+    return _pack(simulation)
+
+
 def _id(item: Mapping[str, Any]) -> str:
     return _s(item.get("item_id") or item.get("id") or item.get("name"))
 
@@ -239,6 +244,12 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
         return ItemOutcome(lines=[f"{person} is not here."], refused=True)
     quantity = _quantity(quantity, everything, _count(item))
     given = f"{quantity} {name}" if quantity > 1 else f"the {name}"
+    if _s(item.get("act_id")):  # a stolen thing given to its owner is a return, not a gift (crime-and-law.md, 4)
+        from app.apps.rpg.rules.crime.record import given_back
+
+        returned = given_back(simulation, {**item, "qty": _count(item)}, recipient_id)
+        if returned is not None:
+            return ItemOutcome(returned, [f"You give {given} back to {person}."])
     relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))
     trust = int(relation.get("trust") or relation.get("score") or 0)
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust))
@@ -417,5 +428,5 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     return (*usable, *wearable, "drop", "sell")
 
 
-__all__ = ["ItemOutcome", "drop_item", "equip_item", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
+__all__ = ["ItemOutcome", "drop_item", "equip_item", "inventory_items", "is_worn", "pack_actions", "pick_up", "pools_after_leaving",
            "unequip_item", "use_item", "use_of"]

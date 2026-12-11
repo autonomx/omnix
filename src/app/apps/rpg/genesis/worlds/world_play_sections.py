@@ -161,11 +161,29 @@ class ProviderEconomy(_Section):
     buys: BuyBack | None = None
 
 
+SLEEP_WORDS = re.compile(r"\b(sleeps?|sleeping|asleep|in bed|abed|slumber(s|ing)?)\b", re.I)
+
+
+def sleep_state(activity: str) -> str:
+    """A routine step's state (crime-and-law.md, 6), as the world's derivation reads an authored activity: ``asleep``
+    for sleep ("sleeps", "asleep", "in bed"), else ``awake``. Read once, at launch and at the upgrade; after that
+    only the field is read."""
+    return "asleep" if SLEEP_WORDS.search(activity or "") else "awake"
+
+
 class RoutineStep(_Section):
     from_hour: int = Field(ge=0, le=23)
     to_hour: int = Field(ge=1, le=24)
     location_id: str = Field(min_length=1)
     activity: str = Field(default="", max_length=160)
+    state: Literal["awake", "asleep"] = "awake"  # a closed marker (crime-and-law.md, 6); derived when unwritten
+
+    @model_validator(mode="before")
+    @classmethod
+    def _derived_state(cls, value: Any) -> Any:
+        if isinstance(value, Mapping) and not value.get("state"):
+            return {**value, "state": sleep_state(str(value.get("activity") or ""))}
+        return value
 
     @model_validator(mode="after")
     def _forward(self) -> "RoutineStep":
@@ -543,11 +561,16 @@ class GroupMembers(_Section):
 
 class Watch(_Section):
     """Who keeps the peace at a place or settlement (real-people.md, 4, version 2): the people who answer a call for
-    the guard there, and the group whose standing a report costs."""
+    the guard there, and the group whose standing a report costs. Its group makes it a law (crime-and-law.md, 3):
+    ``jail_id`` its cells (a place of its settlement), ``strictness`` how sharp its notice and fines, ``corrupt``
+    whether its guards take bribes."""
 
     location_id: str = Field(min_length=1)
     npc_ids: tuple[str, ...] = Field(min_length=1, max_length=8)
     group_id: str = ""
+    jail_id: str = ""
+    strictness: Literal["lax", "normal", "strict"] = "normal"
+    corrupt: bool = False
 
 
 class EconomyFair(_Section):
@@ -867,6 +890,8 @@ def play_section_findings(
         unknown += [f"play_section_unknown_person:group_members:{npc}" for npc in members.members if npc not in npc_ids]
     for watch in sections.watch:
         place("watch", watch.location_id)
+        if watch.jail_id:
+            place("watch", watch.jail_id)
         unknown += [f"play_section_unknown_person:watch:{npc}" for npc in watch.npc_ids if npc not in npc_ids]
         if watch.group_id and watch.group_id not in group_ids:
             unknown.append(f"play_section_unknown_group:watch:{watch.group_id}")
@@ -1005,6 +1030,7 @@ class PlaySectionsDraft(_Section):
     fact_effects: tuple[FactEffect, ...] = ()
     group_members: tuple[GroupMembers, ...] = ()
     budgets: tuple[LevelBudget, ...] = ()
+    watch: tuple[Watch, ...] = ()  # who keeps the peace, and under which law (crime-and-law.md, section 3)
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -1046,6 +1072,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "fact_effects": [_dump(row) for row in sections.fact_effects],
         "group_members": [_dump(row) for row in sections.group_members],
         "budgets": [_dump(row) for row in sections.budgets],
+        "watch": [_dump(row) for row in sections.watch],
     }
 
 
@@ -1063,7 +1090,7 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
         canon["economy"] = economy
     else:
         canon.pop("economy", None)
-    for section in ("routines", "knowledge", "pressures", "fact_effects", "group_members", "budgets"):
+    for section in ("routines", "knowledge", "pressures", "fact_effects", "group_members", "budgets", "watch"):
         rows = getattr(draft, section)
         if rows:
             canon[section] = [_dump(row) for row in rows]

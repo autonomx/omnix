@@ -308,5 +308,9 @@
        {"id": "account", "summary": "Find the account at Halcyon Memory Clinic", "ways": [{"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "check", "subject": "deceive"}], "told": "A patient's-relative voice and a borrowed visitor tag get you onto the billing floor and in front of the Okoro account."}, {"conditions": [{"kind": "reach", "subject": "ent:places:halcyon-memory-clinic"}, {"kind": "talk", "subject": "ent:actors:selene-kade", "about": ["debt", "billing", "account", "okoro", "sister"]}], "told": "Dr. Selene Kade reads the account twice, goes quiet, and prints it for you without being asked."}]},
        {"id": "tell", "summary": "Bring Ines what the ledger says", "ways": [{"conditions": [{"kind": "talk", "subject": "ent:actors:ines-okoro", "about": ["ledger", "account", "debt", "sister", "billing"]}], "told": "Ines counts the lines on the printout out loud, the way she counts exits, and then folds it into her jacket without a word."}]}
      ]}
+  ],
+  "watch": [
+    {"location_id": "ent:places:saint-voltage-market", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority"},
+    {"location_id": "ent:places:black-rain-station", "npc_ids": ["ent:actors:nadi-vale"], "group_id": "ent:groups:civic-continuity-authority", "jail_id": "ent:places:black-rain-station"}
   ]
 }

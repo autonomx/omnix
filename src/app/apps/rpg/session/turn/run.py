@@ -39,7 +39,7 @@ _ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarifica
                 "grow": "growth", "growth_service": "growth_service", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
                 "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
                 "wayside": "wayside_encounter", "romance": "romance", "work": "work",
-                "craft": "craft", "lend": "lend", "own": "own"}
+                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal"}
 _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
            "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
            "rest": "survival",
@@ -49,7 +49,7 @@ _FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification",
            "check": "check", "grow": "progression", "growth_service": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
            "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
            "wayside": "encounter", "romance": "social", "work": "commerce",
-           "craft": "commerce", "lend": "commerce", "own": "commerce"}
+           "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime"}
 SOURCE = "rpg_turn_pipeline_v1"
 logger = logging.getLogger(__name__)
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
@@ -148,6 +148,7 @@ def turn_consequences(document: dict[str, Any],
     from app.apps.rpg.rules.arc.turn import arc_turn
     from app.apps.rpg.rules.combat.yielded import let_go
     from app.apps.rpg.rules.consequences import consequences, epilogue, world_facts
+    from app.apps.rpg.rules.crime.consequences import crime_consequences
     from app.apps.rpg.rules.dialogue.asks import ask_consequences
     from app.apps.rpg.rules.party.deeds import party_deeds
     from app.apps.rpg.rules.party.join import join_consequences, recruits_met
@@ -204,7 +205,8 @@ def turn_consequences(document: dict[str, Any],
                  credit_turn,
                  # rent run out, upkeep paid or owed (world-economy.md, 19)
                  property_turn,
-                 # the watch collects bounties and unpaid debts where the hero stands (world-economy.md, 15)
+                 # the watch collects smuggling debts and unpaid loans where the hero stands (world-economy.md, 15;
+                 # crime-and-law.md, 0b)
                  law_turn,
                  # the story threads: acts moved on or ended, threads woken (main-story.md)
                  lambda simulation: arc_turn(simulation, [*applied, *changes], revision=revision),
@@ -215,6 +217,8 @@ def turn_consequences(document: dict[str, Any],
                  lambda simulation: join_consequences(simulation, [*applied, *changes]),
                  # a member's own story (party.md, 7): its steps and ending for their bond, or opened at friend
                  lambda simulation: personal_stories(simulation, [*applied, *changes], revision=revision),
+                 # what people make of the hero's crimes: memories and regard (crime-and-law.md, 7)
+                 lambda simulation: crime_consequences(simulation, [*applied, *changes], revision=revision),
                  lambda simulation: (witnessed(simulation, [*applied, *changes], revision=revision), []),
                  # the members' bond (party.md, 2): the deeds they saw, judged; warnings, leaving, a hireling's offer
                  lambda simulation: party_deeds(simulation, [*applied, *changes], revision=revision),

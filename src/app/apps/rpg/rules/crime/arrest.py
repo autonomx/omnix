@@ -1,0 +1,136 @@
+"""The arrest (docs/rpg/design/crime-and-law.md, section 9). Pure.
+
+An arrest opens only in the resolution of a turn the player takes, never in a tick. Restitution comes first, before
+the card is drawn: ``settle_property`` returns the stolen things the hero holds and remits their value parts, and
+only then is the fine due worked out. The arrest is a band fight whose toll is that fine (``fight(..., fine=True,
+law=...)``), so the card offers:
+
+- **pay the fines:** coin first, then the hero's own trade goods at the market's bid where there is a market
+  (``record.collect``); every open offence with a fine is settled;
+- **talk them down** (persuade, against the band's first member): offered when every open offence is of severity 2
+  or less; a success is a warning and the fines halved (``FineRemitted``), what is left still owed;
+- **break away**, or **fight:** ``resisting``, one charge for the fight (``charged``).
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state.changes import FineRemitted, OffenceSettled, StateChange
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime import record as R
+
+TALKABLE = 2  # the most severe offence the watch can be talked down from
+
+
+def due_after(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateChange]) -> int:
+    """What is owed once ``pending`` is applied: the open offences' outstanding, less what it remits, with the
+    offences it identifies (their assessed fine, less what was paid)."""
+    from app.apps.rpg.foundation.state.changes import OffenceIdentified
+
+    remitted: dict[str, int] = {}
+    for change in pending:
+        if isinstance(change, FineRemitted) and change.law_id == law_id:
+            remitted[change.incident_id] = remitted.get(change.incident_id, 0) + change.coins
+    owed = sum(max(0, LB.fine_outstanding(row) - remitted.get(_s(row.get("incident_id")), 0))
+               for row in L.open_offences(simulation, law_id))
+    owed += sum(max(0, change.assessed - change.paid - remitted.get(change.incident_id, 0)) for change in pending
+                if isinstance(change, OffenceIdentified) and change.law_id == law_id)
+    return owed
+
+
+def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[str], *, turn_key: str,
+                pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str], int] | None:
+    """The arrest by ``guard_ids`` of ``law_id`` at the hero's place, on the state the act left: restitution first,
+    then the band fight with the fine due as its toll (with what ``pending``, the same resolution's identification,
+    adds). ``None`` when no guard can stand in the band or nothing is
+    owed (the watch takes back what was stolen and lets the hero go)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.combat.fight import fight, person_in_fight
+    from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.wayside import band_rank
+
+    world = L.world_of(simulation)
+    people = _d(world.get("npcs"))
+    left_out = {*routines.companions(simulation), *protected(simulation)}
+    band = [npc for npc in guard_ids if npc in people and npc not in left_out]
+    restitution = R.settle_property(simulation, law_id=law_id)
+    lines = (["The watch takes back what you stole, for its owners."] if restitution else [])
+    due = due_after(simulation, law_id, [*pending, *restitution])
+    if due <= 0:
+        return (restitution, [*lines, "With nothing more owed, the watch lets you go."], 0) if restitution else None
+    if not band:
+        return (restitution, lines, 0) if restitution else None
+    level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
+    rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
+    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=due, fine=True, law=law_id)
+    if met is None or met.refused:
+        return (restitution, lines, 0) if restitution else None
+    return ([*restitution, *met.changes], [*lines, f"The watch wants {coins(due, simulation)} in fines.", *met.lines],
+            met.minutes)
+
+
+def can_pay(simulation: Mapping[str, Any], law_id: str, due: int) -> bool:
+    """Whether "pay" covers the fines: the purse, and where there is a market, the hero's own trade goods at its bid
+    (section 9)."""
+    from app.apps.rpg.rules.economy import carrying, market_trade
+    from app.apps.rpg.rules.economy.trade import purse
+
+    coin = purse(simulation)
+    if coin >= due:
+        return True
+    if not (market_trade.active(simulation) and market_trade.market_here(simulation)):
+        return False
+    marked = {_s(row.get("item_id")) for row, _ in R.stolen_held(simulation)}
+    goods = sum(worth for item_id, _, _, worth in carrying.goods_carried(simulation) if item_id not in marked)
+    return coin + goods >= due
+
+
+def paid(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateChange], list[str]]:
+    """The fines paid at an arrest: every open offence with a fine, collected (coin first, then goods), and settled."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy.trade import coins
+
+    offences = [row for row in L.open_offences(simulation, law_id) if _s(row.get("kind")) in R.SETTLES_WITH_COIN]
+    here = routines.hero_location(simulation)
+    changes, coin, sold = R.collect(simulation, law_id, offences, place_id=here, goods=True)
+    if coin < L.fine_due(offences):  # the goods fetched less than their base worth: what was raised is paid, no more
+        return changes, [f"You pay {coins(coin, simulation)} of your fines; the rest is still owed."]
+    settled = [_s(row.get("incident_id")) for row in offences]
+    if settled:
+        changes.append(OffenceSettled(law_id=law_id, incident_ids=settled, how="paid"))  # type: ignore[arg-type]
+    said = f"You pay your fines of {coins(coin, simulation)}" + (f", selling {', '.join(sold)}" if sold else "")
+    return changes, [said + ", and the watch lets you go."]
+
+
+def talkable(simulation: Mapping[str, Any], law_id: str) -> bool:
+    return all(int(row.get("severity") or 1) <= TALKABLE for row in L.open_offences(simulation, law_id))
+
+
+def talked_down(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateChange], list[str]]:
+    """A warning: the fines on the open offences halved, what is left still owed (section 9)."""
+    changes: list[StateChange] = []
+    for row in L.open_offences(simulation, law_id):
+        owed = LB.fine_outstanding(row)
+        if owed > 1:
+            changes.append(FineRemitted(law_id=law_id, incident_id=_s(row.get("incident_id")), coins=owed // 2,
+                                         why="warning"))
+    return changes, ["The watch lets you off with a warning, and half the fine; the rest is still owed."]
+
+
+def resisted(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> list[StateChange]:
+    """Breaking away from the watch, or fighting it: a ``resisting`` offence, identified at once (one charge for the
+    fight; the fight keeps ``charged``)."""
+    from app.apps.rpg.rules import routines
+
+    incident_id = f"inc:{law_id}:resisting:{turn_key}"
+    here = routines.hero_location(simulation)
+    return [R.known(law_id, incident_id, "resisting", place_id=here, day=L.today(simulation)),
+            *R.identify(simulation, law_id=law_id, incident_id=incident_id, kind="resisting", how="caught")]
+
+
+__all__ = ["TALKABLE", "can_pay", "due_after", "open_arrest", "paid", "resisted", "talkable", "talked_down"]

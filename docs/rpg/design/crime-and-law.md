@@ -1,10 +1,39 @@
 # Crime and law: wrongs the hero can do, people who see them, and a law that answers
 
-Status: **plan, 2026-12-10, seventh draft, frozen for owner decisions.** Nothing here is built. The owner asked for it on 2026-12-10, from a gap
+Status: **seventh draft, frozen 2026-12-10; phase 1 built 2026-12-10** (branch `rpg-crime`; see "As built" below). The owner asked for it on 2026-12-10, from a gap
 in the plans: memory.md says "the engine has no theft", and party.md leaves theft out. Real people, their memory and
 companions' judgement have no wrongs to react to. Companions judge the hero's deeds, but the hero can't do the most
 common morally grey one. The owner questions are Q-248 to Q-266 (section 18), each with Claude's recommendation.
 Every number is a first value for the playthrough and balance suites to tune, not an owner decision.
+
+**As built.** The owner questions Q-248 to Q-266 were not answered one by one: the build takes Claude's
+recommendation on each (section 18), and any of them can still be changed. Where the build had to choose what the
+plan left open, it chose this:
+
+- **Phase 1 (acts and witnesses), 2026-12-10.** Document version 46 (`session/upgrades/law.py`); 37 new changes.
+  - **Where the code lives:** `rules/crime/` (`law` jurisdiction and status, `record` the three layers, `notice`
+    who sees and decides, `steal`, `arrest`, `acts` for assault and killing, `hush`, `tick`, `consequences`) and
+    `foundation/state/law_book.py` (the reducer's half). The economy's smuggling (`rules/economy/crime.py`) now goes
+    through `identify`, and its `LAW` records move into `law` at the upgrade.
+  - **A law's id** is `faction:` and the watch row's group id. The starter town's group ids already begin with
+    `faction:`, so its laws read `faction:faction:market-road:...`, matching the economy's scopes.
+  - **Jails** come from the watch rows, not a mark on places: a row's `jail_id` is valid when it is the row's own
+    place or a place of the row's settlement. The starter town's places have no settlement, so it has one row a
+    place: the square (cells) and the Rusty Flagon under the Town Council; the northern watchtower (cells) and
+    Frost Haven under the Northern Watch.
+  - **Bundles:** `watch` is a section of the world editor's draft (`PlaySectionsDraft`), so a bundle's
+    `play-sections.json` carries it. The editor has no form for it yet; it keeps the rows when another section is
+    saved. Aurelia: Captain Rhea Sunward at Starfall Village, under the Meridian Crown, cells in the village (the
+    bundle re-authored, revisions 16 and 17). Vesper-9: Inspector Nadi Vale of the Civic Continuity Authority at the
+    night market, cells at Black Rain Station. A running campaign of a bundle receives the rows whose places and
+    people its world holds (Q-265); a world stored before it listed groups makes a law of the group's id alone.
+  - **Steal** is a check kind on Dexterity. A tree's `sneak` skill covers it (`CHECK_COVERED_BY`), so no tree
+    needed a new skill. A pocket holds 1 to 3 meals, rolled, at most the household's cash.
+  - **Talking the watch down** remits half of what is outstanding (`FineRemitted`, `why="warning"`).
+  - **The economy simulation** gained a crime run (`crime()`): pockets and paid arrests in the starter town, with
+    coin conserved after every turn.
+  - **Not yet:** the scripted scenarios of section 21 come with the phases that build them; the model gates
+    (intent) run once phases 1 and 3 are both built.
 
 **Reviews so far:**
 
