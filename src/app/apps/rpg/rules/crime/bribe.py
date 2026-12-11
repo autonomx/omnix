@@ -93,7 +93,7 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
     act = ActCommitted(act_id=f"act:{turn_key}:bribery", law_id=law_id, kind="bribery",
                        place_id=routines.hero_location(simulation), victim_id=guard,
                        companions=routines.with_hero(simulation), outcome="done", day=L.today(simulation),
-                       minute=L.now(simulation) % L.MINUTES_PER_DAY)
+                       minute=L.now(simulation))
     return Bribe([act, *R.reported(simulation, act.model_dump(), how="caught"),
                   RegardChanged(npc_id=guard, name=name, delta=REFUSED_REGARD, reason="crime:bribe_refused")],
                  [f"{name} refuses the coin, and adds bribery to the charges."], incident_id=R.incident_of(act.act_id))

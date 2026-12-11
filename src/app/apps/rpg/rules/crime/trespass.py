@@ -11,7 +11,7 @@ next turn (``still_there``), or back the same day, it is reported. Leaving ends 
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -64,15 +64,23 @@ def trespassing(simulation: Mapping[str, Any], place_id: str) -> bool:
     return bool(place_id) and not P.may_be_in(simulation, place_id)
 
 
-def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "") -> Entry | None:
+def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", arrives: int | None = None
+          ) -> Entry | None:
     """What stops a journey into ``place_id`` at its door, or None to go on: a lock that holds ("It's locked."), or,
-    for a place the hero may not be and no ``entering`` said, the question."""
-    if not trespassing(simulation, place_id):
-        return None
+    for a place the hero may not be and no ``entering`` said, the question. ``arrives`` (the campaign minute the
+    journey gets there) asks it of a shop shut by then, though open now."""
     world = L.world_of(simulation)
+    closing = (arrives is not None and P.access(world, place_id) == "shop" and not P.open_at(world, place_id, arrives)
+               and not P.let_in(simulation, place_id))
+    if not trespassing(simulation, place_id) and not closing:
+        return None
     name = _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or "it"
-    if P.locked(simulation, place_id):
-        return Entry([f"{name} is locked. You would have to pick the lock first."], name=name)
+    shut_then = closing and P.opened_until(simulation, place_id) <= int(arrives or 0) and not P.key_for(
+        simulation, place_id)
+    if P.locked(simulation, place_id) or shut_then:
+        said = "will be locked by the time you get there" if closing and not P.locked(simulation, place_id) \
+            else "is locked"
+        return Entry([f"{name} {said}. You would have to pick the lock first."], name=name)
     if entering in ENTERING:
         return None
     return Entry([f"This is {P.described(world, place_id)}. Go in anyway?"], ask=True, name=name)
@@ -183,8 +191,8 @@ def sneaked(simulation: Mapping[str, Any], band: str) -> list[StateChange]:
     return [VisitChanged(visit={**current, "manner": "hidden" if band in N.DONE_BANDS else "open", "band": band})]
 
 
-def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0
-            ) -> tuple[list[StateChange], list[str]]:
+def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0,
+            pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
     """The tick's part (it opens nothing): those who came to the place where the hero stays, since the clock last
     moved, each noticing (always, for an open visit; else at the visit's band) and deciding once. A guard who notices
     leaves a pending arrest for the hero's next turn; a call raises the watch; one of the household asks the hero to
@@ -230,7 +238,7 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
                         VisitChanged(visit=_warned_visit(current, turn))]
             lines.append(f"{name} comes in and finds you: \"You've no business in here. Out.\"")
         elif decision in {"arrest", "call"} and law_id:
-            changes += R.reported(simulation, act, how="witness")
+            changes += R.reported(simulation, act, how="witness", pending=[*pending, *changes])  # once a tick
             guards = [npc] if decision == "arrest" else []
             if decision == "call":
                 alerted, _, guards = alert(simulation, law_id, incident, turn_key=f"{_s(act.get('act_id'))}:{after}",

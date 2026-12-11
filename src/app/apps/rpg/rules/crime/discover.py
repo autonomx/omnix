@@ -8,7 +8,7 @@ recognition identifies the same case. Word of it goes about the place and its se
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -49,8 +49,10 @@ def _settlement_places(world: Mapping[str, Any], place_id: str) -> list[str]:
                               if other != place_id and L.settlement_of(world, other) == settlement)]
 
 
-def discoveries(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
-    """The tick's part: the hero's unseen acts found by ``after``, each an anonymous incident and a rumour."""
+def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pending: Sequence[StateChange] = ()
+                ) -> tuple[list[StateChange], list[str]]:
+    """The tick's part: the hero's unseen acts found by ``after``, each an anonymous incident and a rumour; never one
+    ``pending`` (the tick's earlier steps) already makes known."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.rumours import spread
 
@@ -62,12 +64,14 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     here = routines.hero_location(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
+    known_now, _ = R.pending_cases(pending)
     for act_id, act in sorted(_d(section.get(LB.ACTS)).items()):
         act = _d(act)
         kind, law_id, place = _s(act.get("kind")), _s(act.get("law_id")), _s(act.get("place_id"))
         if kind not in FOUND or not law_id or not place or act.get("outcome") != "done":
             continue
-        if _int(act.get("minute")) >= after or LB.case(section, law_id, R.incident_of(act_id)):
+        if (_int(act.get("minute")) >= after or LB.case(section, law_id, R.incident_of(act_id))
+                or R.incident_of(act_id) in known_now):
             continue
         if kind == "theft" and not act.get("taken"):
             continue

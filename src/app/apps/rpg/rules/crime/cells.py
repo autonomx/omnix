@@ -186,7 +186,7 @@ def escape(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> Cells:
                      rolls=tried.rolls)
     act = ActCommitted(act_id=f"act:{turn_key}:escape", law_id=law_id, kind="escape", place_id=here,
                        companions=routines.with_hero(simulation), band=tried.band, outcome="done", day=day,
-                       minute=L.now(simulation) % DAY)
+                       minute=L.now(simulation))
     escaped = [act, *R.reported(simulation, act.model_dump(), how="caught")]
     from app.apps.rpg.rules.crime.bounties import after_escape
 

@@ -611,12 +611,6 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         fenced = fence_sale(simulation, item, buyer_id, quantity)
         if fenced is not None:
             return fenced
-    if _s(item.get("act_id")):  # an honest seller who knows of its theft reports it (crime-and-law.md, 14)
-        from app.apps.rpg.rules import routines
-
-        reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation))
-        if reported is not None:
-            return TradeOutcome(changes=reported[0], lines=reported[1], kind="refused")
     if market_trade.active(simulation) and (goods := _sell_goods(simulation, item, buyer_id, quantity)) is not None:
         return goods
     shops = [provider for provider in _providers_here(simulation) if "shop_goods" in _l(provider.get("service_kinds"))]
@@ -642,6 +636,9 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return TradeOutcome(lines=[f"No one here trades in goods to buy the {name}."], refused=True, kind="refused")
     shop = shops[0]
     buyer = _s(shop.get("provider_name"))
+    known = _known_stolen(simulation, item)  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
+    if known is not None:
+        return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
 
     rewards = {_s(reward) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
@@ -678,6 +675,17 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     ], lines=[f"You sell the {name} to {buyer} for {coins(paid, simulation)}."], kind="sold")
 
 
+def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> TradeOutcome | None:
+    """An honest buyer here, offered a thing the hero stole whose theft is known here: refused, and reported."""
+    if not _s(item.get("act_id")):
+        return None
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import goods
+
+    reported = goods.refused_by_seller(simulation, item, routines.hero_location(simulation))
+    return TradeOutcome(changes=reported[0], lines=reported[1], kind="refused") if reported is not None else None
+
+
 def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id: str, quantity: int | None
                 ) -> TradeOutcome | None:
     """Trade goods sold to a market's holder here at its bid (world-economy.md, sections 5 and 9), unit by unit at
@@ -706,6 +714,9 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
             return TradeOutcome(lines=[f"{name} is banned here: no one will buy it in the open."], refused=True,
                                 kind="refused")
         return TradeOutcome(lines=[f"No one here deals in {name}."], refused=True, kind="refused")
+    known = _known_stolen(simulation, item)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
+    if known is not None:
+        return known
     fee = market_trade.licence_due(simulation)
     if fee and _purse(simulation) < fee:
         return _unlicensed(simulation, fee)

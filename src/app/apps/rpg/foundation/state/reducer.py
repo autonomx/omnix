@@ -2455,6 +2455,20 @@ def _law(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one bran
                                                             change.owner_account, account, change.coins))
 
 
+_STACK_KEYS = frozenset({"item_id", "id", "name", "qty", "quantity", "category", "definition_id", "gear"})
+_MARKS = frozenset({"stolen_from", "stolen_owner", "act_id", "owner"})
+
+
+def _as_added(stack: dict[str, Any]) -> dict[str, Any]:
+    """A pack's stack as a strongbox keeps its things (an ``ItemAdded``'s fields), its marks and stolen id gone."""
+    return {"item_id": str(stack.get("item_id") or stack.get("id") or "").split("!", 1)[0],
+            "name": str(stack.get("name") or stack.get("item_id") or "thing"), "quantity": max(1, _quantity(stack)),
+            **({"category": stack["category"]} if stack.get("category") else {}),
+            **({"definition_id": stack["definition_id"]} if stack.get("definition_id") else {}),
+            **({"gear": dict(stack["gear"])} if isinstance(stack.get("gear"), dict) and stack["gear"] else {}),
+            "fields": {key: value for key, value in stack.items() if key not in _STACK_KEYS | _MARKS}}
+
+
 def _items_returned(writer: _Writer, change: ItemsReturned) -> None:
     """Stolen things given back (crime-and-law.md, section 4): out of the pack (or the evidence chest), each to its
     source. An offer's stock goes back by the ``StockTaken`` beside this change; a pocket's coin by a purse change."""
@@ -2483,9 +2497,7 @@ def _items_returned(writer: _Writer, change: ItemsReturned) -> None:
         def put_back(section: dict[str, Any]) -> dict[str, Any]:
             hauls = dict(section.get(_law_book.HAULS) or {})
             haul = dict(hauls.get(change.target) or {})
-            haul["items"] = [*(dict(row) for row in haul.get("items") or ()),
-                             *({key: value for key, value in stack.items()
-                                if key not in {"stolen_from", "stolen_owner", "act_id"}} for stack in taken)]
+            haul["items"] = [*(dict(row) for row in haul.get("items") or ()), *map(_as_added, taken)]
             hauls[change.target] = haul
             return {**section, _law_book.HAULS: dict(sorted(hauls.items()))}
 

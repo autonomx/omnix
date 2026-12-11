@@ -97,9 +97,11 @@ def alert(simulation: Mapping[str, Any], law_id: str, incident_id: str, *, turn_
             ["Someone runs for the watch."], [])
 
 
-def alerts_due(simulation: Mapping[str, Any], *, after: int) -> tuple[list[StateChange], list[str]]:
+def alerts_due(simulation: Mapping[str, Any], *, after: int, pending: Sequence[StateChange] = ()
+               ) -> tuple[list[StateChange], list[str]]:
     """The tick's part (it opens nothing): alerts whose guards have arrived, placed at the place with a pending arrest
-    when the hero is there, else closed; pending arrests for places the hero has left, or from another day, closed."""
+    when the hero is there, else closed; pending arrests for places the hero has left, or from another day, closed.
+    Those standing there are the tick's own (``pending``: people who came and went this tick), else the present."""
     from app.apps.rpg.rules import routines
 
     section = L.state(simulation)
@@ -122,7 +124,8 @@ def alerts_due(simulation: Mapping[str, Any], *, after: int) -> tuple[list[State
             changes.append(AlertClosed(alert_id=alert_id))
             continue
         guards = [_s(npc) for npc in _l(row.get("npc_ids")) if _s(npc) in people]
-        at, present = routines.present_now(simulation)
+        moved = [change for change in pending if isinstance(change, PresenceChanged) and change.location_id == here]
+        at, present = (here, list(moved[-1].present_npc_ids)) if moved else routines.present_now(simulation)
         standing = [npc for npc in (present if at == here else []) if npc not in guards]
         changes += [PresenceChanged(location_id=here, present_npc_ids=[*standing, *guards]),
                     WatchArrived(alert_id=alert_id, law_id=_s(row.get("law_id")), place_id=here, npc_ids=guards,

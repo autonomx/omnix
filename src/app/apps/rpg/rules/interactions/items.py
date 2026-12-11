@@ -249,7 +249,7 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
     if _s(item.get("act_id")):  # a stolen thing given to its owner is a return, not a gift (crime-and-law.md, 4)
         from app.apps.rpg.rules.crime.record import given_back
 
-        returned = given_back(simulation, {**item, "qty": _count(item)}, recipient_id)
+        returned = given_back(simulation, {**item, "qty": quantity}, recipient_id)  # as many as were given
         if returned is not None:
             return ItemOutcome(returned, [f"You give {given} back to {person}."])
     relation = _d(_d(simulation.get("relationship_state")).get(recipient_id))

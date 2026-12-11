@@ -248,7 +248,8 @@ def bounty_posted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
             out = _with_case(out, change.law_id, incident_id, {**row, "bounty": change.bounty_id})
     seq = _d(out.get(SEQ))
     key = f"{change.law_id}:{change.day}"
-    out[SEQ] = {key: _int(seq.get(key)) + 1}  # only today's count matters for the next id
+    today = {name: count for name, count in seq.items() if name.endswith(f":{change.day}")}  # every law's, today's
+    out[SEQ] = dict(sorted({**today, key: _int(seq.get(key)) + 1}.items()))
     return out
 
 

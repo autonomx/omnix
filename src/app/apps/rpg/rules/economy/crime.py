@@ -254,10 +254,11 @@ def collected_at_posts(simulation: Mapping[str, Any], entering: str) -> tuple[li
     """A customs-only law's fines, taken at its post before the declaration: coin only (a post has no market), what
     the purse can't cover still owed (crime-and-law.md, 0b)."""
     from app.apps.rpg.rules.crime import law as crime_law, record
-    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.economy.trade import coins, purse
 
     changes: list[Any] = []
     lines: list[str] = []
+    left = purse(simulation)  # one purse for every post: each faction takes from what the last one left
     for faction in _post_factions(simulation, entering):
         law_id = f"faction:{faction}"
         if not crime_law.customs_only(simulation, faction):
@@ -266,7 +267,8 @@ def collected_at_posts(simulation: Mapping[str, Any], entering: str) -> tuple[li
         if not crime_law.fine_due(offences):
             continue
         taken, paid, _ = record.collect(simulation, law_id, offences, place_id=entering, goods=False,
-                                        reason="customs fine")
+                                        reason="customs fine", purse_left=left)
+        left -= paid
         if paid:
             changes += taken
             rest = crime_law.fine_due(offences) - paid

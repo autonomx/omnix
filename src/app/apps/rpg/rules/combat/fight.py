@@ -1255,6 +1255,9 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         from app.apps.rpg.rules.crime.cells import jail
 
         went, said = jail(simulation, _s(combat.get("law")), went_quietly=True, hunters=bool(combat.get("hunters")))
+        if not went:  # a law with no cells to take the hero to (only an authored world's): nothing to go quietly to
+            return FightTurn([], ["There are no cells to take you to. Pay, talk, break away, or fight."],
+                             refused=True, minutes=0)
         tried, tried_lines = [*tried, *went], [*tried_lines, *said]
         combat.update(active=False, ended_reason="went_quietly")
         report["reason"] = "combat_went_quietly"

@@ -7,7 +7,7 @@ and compacts the record.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
@@ -34,7 +34,7 @@ def _int(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
-def due_reports(simulation: Mapping[str, Any], *, after: int) -> list[StateChange]:
+def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[StateChange] = ()) -> list[StateChange]:
     """The stored decisions that fall due by ``after``: reports carried out (``ReportMade``, then the offence
     identified), unpaid hushes reported, and those of people gone from the world set aside."""
     from app.apps.rpg.rules.dialogue.asks import gone
@@ -67,7 +67,7 @@ def due_reports(simulation: Mapping[str, Any], *, after: int) -> list[StateChang
             changes.append(ReportMade(act_id=act_id, npc_id=npc))
             if act_id not in identified:
                 identified.add(act_id)
-                changes += R.reported(simulation, act, how="witness")
+                changes += R.reported(simulation, act, how="witness", pending=[*pending, *changes])
     return changes
 
 
@@ -118,8 +118,9 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
     for law_id in laws:
         incident_ids, summaries = [], []
         for incident_id, case in sorted(L.cases(simulation, law_id).items()):
-            if case.get("status") not in CLOSED:
-                continue
+            act_id = str(case.get("act_id") or "")
+            if case.get("status") not in CLOSED or (act_id and act_id in acts and act_id not in dropped):
+                continue  # a case kept while its act lives: a report still due finds it settled, not new
             fine = _d(case.get("fine"))
             incident_ids.append(incident_id)
             summaries.append({"kind": case.get("kind"), "day": _int(case.get("day")), "place_id": case.get("place_id"),
@@ -133,12 +134,13 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
     return changes
 
 
-def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0
-             ) -> tuple[list[StateChange], list[str]]:
+def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0,
+             pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
     """The law's tick, from ``before`` to ``after`` (campaign minutes), on turn ``turn``: a stay in the cells served
     out, the watch's alerts arriving (it opens nothing: the arrest waits for the hero's turn), those who come on the
     hero where they may not be, the hero's unseen acts found, decisions due, bounties posted, raised or withdrawn,
-    and on a week's turn recovery and compaction."""
+    and on a week's turn recovery and compaction. ``pending`` is what the world's tick already changed (people's
+    comings and goings)."""
     from app.apps.rpg.rules.crime import bounties, cells, discover, goods, reach, trespass
 
     if not L.state(simulation):
@@ -148,13 +150,13 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     stay = cells.held(simulation)
     if stay and int(stay.get("until") or 0) <= after:
         changes, told = cells.released(simulation)
-    arrived, said = reach.alerts_due(simulation, after=after)
+    arrived, said = reach.alerts_due(simulation, after=after, pending=pending)
     changes, told = [*changes, *arrived], [*told, *said]
-    came, said = trespass.staying(simulation, before=before, after=after, turn=turn)
+    came, said = trespass.staying(simulation, before=before, after=after, turn=turn, pending=changes)
     changes, told = [*changes, *came], [*told, *said]
-    found, said = discover.discoveries(simulation, before=before, after=after)
+    found, said = discover.discoveries(simulation, before=before, after=after, pending=changes)
     changes, told = [*changes, *found], [*told, *said]
-    changes += due_reports(simulation, after=after)
+    changes += due_reports(simulation, after=after, pending=changes)  # each act recorded once a tick
     if not stay:  # owners who see their stolen things on the hero (section 14), with what this tick records
         known, said = goods.seen_worn(simulation, pending=changes)
         changes, told = [*changes, *known], [*told, *said]

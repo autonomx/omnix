@@ -93,19 +93,29 @@ def identify(simulation: Mapping[str, Any], *, law_id: str, incident_id: str, ki
     return changes
 
 
+def pending_cases(pending: Sequence[StateChange]) -> tuple[set[str], set[str]]:
+    """The incidents ``pending`` (changes of the same turn or tick, not yet applied) makes known, and identifies."""
+    from app.apps.rpg.foundation.state.changes import IncidentKnown, OffenceIdentified
+
+    known = {change.incident_id for change in pending if isinstance(change, IncidentKnown)}
+    identified = {change.incident_id for change in pending if isinstance(change, OffenceIdentified)}
+    return known, identified
+
+
 def reported(simulation: Mapping[str, Any], act: Mapping[str, Any], *, how: str = "witness",
-             standing_now: int | None = None) -> list[StateChange]:
+             standing_now: int | None = None, pending: Sequence[StateChange] = ()) -> list[StateChange]:
     """An act reported by someone who saw it: its case, known and identified at once. Nothing when the act fell under
-    no law, or its case is already identified (one act, one offence)."""
+    no law, or its case is already identified (one act, one offence), on the record or by ``pending``."""
     law_id, act_id = _s(act.get("law_id")), _s(act.get("act_id"))
     if not law_id or not act_id:
         return []
     incident_id = incident_of(act_id)
     existing = LB.case(L.state(simulation), law_id, incident_id)
-    if existing.get("identified"):
+    known_now, identified_now = pending_cases(pending)
+    if existing.get("identified") or incident_id in identified_now:
         return []
     changes: list[StateChange] = []
-    if not existing:
+    if not existing and incident_id not in known_now:
         changes.append(known(law_id, incident_id, _s(act.get("kind")), act_id=act_id, how="reported",
                              place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
                              value=_int(act.get("value")), day=L.today(simulation)))
@@ -295,10 +305,12 @@ def pay_with_coin(simulation: Mapping[str, Any], law_id: str, offences: Sequence
 
 
 def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mapping[str, Any]], *, place_id: str,
-            goods: bool, reason: str = "fine") -> tuple[list[StateChange], int, list[str]]:
-    """What is outstanding, collected: coin first, then (``goods``, where there is a market) the hero's own trade
-    goods carried, as few as cover it, sold at the market's bid; never a marked thing. Returns the changes, the coin
-    paid in all, and the goods sold, said."""
+            goods: bool, reason: str = "fine", purse_left: int | None = None
+            ) -> tuple[list[StateChange], int, list[str]]:
+    """What is outstanding, collected: coin first (at most ``purse_left``, when other collections this turn have
+    already taken from the purse), then (``goods``, where there is a market) the hero's own trade goods carried, as
+    few as cover it, sold at the market's bid; never a marked thing. Returns the changes, the coin paid in all, and
+    the goods sold, said."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved
     from app.apps.rpg.rules.economy import carrying, market_trade, quotes
     from app.apps.rpg.rules.economy.credit import _sell_to_market
@@ -306,7 +318,7 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
     from app.apps.rpg.rules.economy.trade import purse
 
     due = L.fine_due(list(offences))
-    coin = min(purse(simulation), due)
+    coin = min(purse(simulation) if purse_left is None else max(0, purse_left), due)
     changes, paid = pay_with_coin(simulation, law_id, offences, coin, place_id=place_id, reason=reason)
     sold_said: list[str] = []
     rest = due - paid

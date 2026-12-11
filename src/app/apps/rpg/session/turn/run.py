@@ -716,12 +716,17 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
 def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A journey chosen on the world map: the travel rule's, its lines the game's own; a road that cannot be taken
     refuses the request, with no turn taken."""
-    from app.apps.rpg.session.turn.resolution import journey, trespassed
+    from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed
     from app.apps.rpg.session.turn.travel import resolve_travel
 
     planned = PlannedAction(mechanic="travel", target_id=_s(action.get("location_id")), reason="map_travel",
                             confirmed=action.get("confirm_supplies") is True)
+    from app.apps.rpg.rules.crime.cells import held
     from app.apps.rpg.rules.crime.trespass import entry
+
+    if held(_d(_sections.simulation_state_of(session))):  # the cells hold the hero (crime-and-law.md, 10)
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409,
+                "detail": "You are in the cells. Wait out the day, serve the rest, or try to get out."}
 
     door = entry(_d(_sections.simulation_state_of(session)), planned.target_id)  # crime-and-law.md, 6
     if door is not None:  # locked, or a place the hero may not be: said in words, not chosen on the map
@@ -734,11 +739,22 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
                    if travel.stock.get("ration") or travel.stock.get("waterskin") else {})}
     if travel.refused:
         return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+
+    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id,
+                 arrives=clock_minute(session) + int(travel.minutes or 0))  # shut by the time the road gets there
+    if door is not None:
+        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
     from dataclasses import replace
 
     from app.apps.rpg.rules.routines import hero_location
 
-    resolution = trespassed(session, journey(session, travel, told=False), planned)  # a visit left behind ends
+    # A visit left behind ends; the law comes first, as on any turn (an arrest waiting, a stop, a report).
+    resolution = law_around(planned, session, lambda current: trespassed(current, journey(current, travel, told=False),
+                                                                         planned))
+    if resolution is None:  # never: a journey always resolves
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": " ".join(travel.lines)}
     ended, _ = reduce(dict(session), resolution.changes)  # where the hero is: arrived, or taken in after a death
     resolution = replace(resolution, action_result={
         "kind": "map_travel", "current_location_id": hero_location(_d(_sections.simulation_state_of(ended))),

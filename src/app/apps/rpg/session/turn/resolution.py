@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import CheckResolved, StateChange, TimeAdvanced, TurnCounted
@@ -318,7 +318,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
     player's words; ``text`` is only the line a person answers). The law comes first (crime-and-law.md, 9 and 10):
     in the cells only their choices and the game's own are open, waiting and resting wait out the day; elsewhere a
     pending arrest or a wanted hero's stop opens before the action."""
-    from app.apps.rpg.rules.crime import cells, reach
+    from app.apps.rpg.rules.crime import cells
 
     simulation = _d(_sections.simulation_state_of(session))
     if cells.held(simulation):
@@ -331,21 +331,33 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return _resolve_turn(planned, session, text)
     if planned.mechanic in _THE_LAW_WAITS:
         return _resolve_turn(planned, session, text)
+    return law_around(planned, session, lambda current: _resolve_turn(planned, current, text))
+
+
+def law_around(planned: PlannedAction, session: Mapping[str, Any],
+               resolve: Callable[[Mapping[str, Any]], Resolution | None]) -> Resolution | None:
+    """The law before an action out of the cells (crime-and-law.md, 6 and 9): asked to leave and still there, the one
+    who asked reports it, and the action goes on, resolved on the state after the report (turning oneself in then
+    confesses nothing it already identified); else a pending arrest or a wanted hero's stop opens first, and the
+    action waits. Every way a turn is taken passes here (the world map's journeys too)."""
+    from app.apps.rpg.rules.crime import reach
     from app.apps.rpg.rules.crime.trespass import still_there
 
+    simulation = _d(_sections.simulation_state_of(session))
     there, said = still_there(simulation, turn=next_turn(session).turn_count,
                               going_to=planned.target_id if planned.mechanic == "travel" else "")
-    if there:  # asked to leave, and still there: reported, and the action goes on (crime-and-law.md, 6)
-        resolved = _resolve_turn(planned, session, text)
+    if there:
+        reported, _ = reduce(dict(session), there)
+        resolved = resolve(reported)
         return replace(resolved, changes=[*there, *resolved.changes], lines=[*said, *resolved.lines]) \
             if resolved is not None else None
     first = reach.law_first(simulation, turn_key=str(next_turn(session).turn_count))
     if first is None:
-        return _resolve_turn(planned, session, text)
+        return resolve(session)
     changes, lines, minutes = first
     if lines:  # the watch stops the hero: the action waits
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn")
-    resolved = _resolve_turn(planned, session, text)  # nothing came of it: the action goes on, the entry cleared
+    resolved = resolve(session)  # nothing came of it: the action goes on, the entry cleared
     return replace(resolved, changes=[*resolved.changes, *changes]) if resolved is not None else None
 
 
@@ -382,14 +394,22 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
     if mechanic == "travel":
         from app.apps.rpg.rules.crime.trespass import entry
         from app.apps.rpg.session.turn.local_map import prepare_arrival
+        from app.apps.rpg.session.turn.world_tick import clock_minute
 
         door = entry(_d(_sections.simulation_state_of(session)), planned.target_id,
                      entering=planned.entering)  # crime-and-law.md, 6
         if door is not None:  # locked, or asked first where the hero may not be
             return Resolution([next_turn(session)], door.lines, refused=True, told=False,
                               choices=_entry_cards(planned.target_id, door.name) if door.ask else ())
+        travel = resolve_travel(planned, session)
+        door = None if travel.refused else entry(  # a shop shut by the time the road gets there (crime-and-law.md, 6)
+            _d(_sections.simulation_state_of(session)), planned.target_id, entering=planned.entering,
+            arrives=clock_minute(session) + int(travel.minutes or 0))
+        if door is not None:
+            return Resolution([next_turn(session)], door.lines, refused=True, told=False,
+                              choices=_entry_cards(planned.target_id, door.name) if door.ask else ())
         prepare_arrival(_s(_d(session.get("manifest")).get("session_id")), session, planned.target_id)  # EV-7
-        return trespassed(session, journey(session, resolve_travel(planned, session)), planned)
+        return trespassed(session, journey(session, travel), planned)
     if mechanic == "trade" and planned.for_journey:  # stocking up for the road, then asked about it again (needs.md)
         from app.apps.rpg.session.turn.travel import stock_up
 
