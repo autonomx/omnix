@@ -1,0 +1,338 @@
+"""Travel modes phase 3 (docs/rpg/design/travel-modes.md, "Phase 3 in detail"; Q-338 to Q-342): the Forge's way and
+access, permits, breakdowns and theft."""
+from __future__ import annotations
+
+from copy import deepcopy
+from functools import lru_cache
+
+import pytest
+
+from app.apps.rpg.foundation.state.changes import RideMarked, RideMoved
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import permits, rides
+from app.apps.rpg.rules.economy import carrying
+
+from .test_travel_modes_means import _campaign, _go, _row, _with
+
+
+# -- the Forge's way and access (Q-342) -------------------------------------------------------------------------------
+def test_a_signatures_way_and_access_must_agree_with_its_access_mode() -> None:
+    from app.apps.rpg.genesis.forge.world_forge_spatial_routes import route_way_findings, signature_way
+
+    assert route_way_findings({"access_mode": "foot_route"}) == ()  # older signatures stay valid
+    assert route_way_findings({"access_mode": "Water crossing", "way": "Water"}) == ()
+    assert route_way_findings({"access_mode": "foot_route", "way": "rail"}) == ("travel_route_way_not_foot_route",)
+    assert route_way_findings({"access_mode": "foot_route", "way": "road", "required_access": "permit"}) \
+        == ("travel_route_permit_needs_controlled_vehicle",)
+    assert route_way_findings({"access_mode": "controlled_vehicle", "way": "road", "required_access": "none"}) \
+        == ("travel_route_controlled_vehicle_needs_permit",)
+    assert route_way_findings({"access_mode": "public_transit", "way": "hover"}) == ("travel_route_way_invalid",)
+    assert signature_way({"access_mode": "controlled_vehicle", "way": "road", "required_access": "permit"}) \
+        == (("road",), True, False)
+    assert signature_way({"access_mode": "public_transit", "way": "rail"}) == (("rail",), False, True)
+    assert signature_way({"access_mode": "portal_gate", "required_access": "none"}) == ((), False, False)
+    assert signature_way({"access_mode": "foot_route", "way": "rail"}) == ((), False, False)  # disagreeing: nothing
+
+
+def test_the_deterministic_profile_writes_a_way_and_access_that_agree() -> None:
+    from app.apps.rpg.genesis.forge.world_forge_spatial_routes import (deterministic_spatial_route_signature,
+                                                                         route_way_findings)
+
+    signatures = [deterministic_spatial_route_signature(index) for index in range(12)]
+    assert all(route_way_findings(row) == () for row in signatures)
+    by_mode = {row["access_mode"]: row for row in signatures}
+    assert by_mode["controlled_vehicle"]["required_access"] == "permit"
+    assert by_mode["water_crossing"]["way"] == "water" and "way" not in by_mode["portal_gate"]
+
+
+def test_spatial_reachability_reports_a_disagreeing_signature() -> None:
+    from app.apps.rpg.genesis.worlds.generation_spatial_reachability import spatial_reachability_issues
+
+    rows = [{"topic_id": "places", "content": {"entities": [
+        {"id": "place:a", "kind": "place", "connected_place_ids": ["place:b"],
+         "travel_route_signature": {"travel_time_band": "district_hour", "access_mode": "foot_route", "way": "rail",
+                                    "route_blocker": "checkpoint", "failure_condition": "delay",
+                                    "capacity_class": "convoy", "information_delay": "hours"}},
+        {"id": "place:b", "kind": "place", "connected_place_ids": ["place:a"],
+         "travel_route_signature": {"travel_time_band": "district_hour", "access_mode": "foot_route",
+                                    "route_blocker": "checkpoint", "failure_condition": "delay",
+                                    "capacity_class": "convoy", "information_delay": "hours"}}]}}]
+    graph = {"metadata": {"spatial_route_contract": {"domain_ids": ["places"], "depth": "quick"}},
+             "nodes": [{"topic_id": "places", "metadata": {"spatial_route_contract": {"required": True}}}]}
+    codes = {issue.code for issue in spatial_reachability_issues(rows, graph)}
+    assert "travel_route_way_not_foot_route" in codes
+
+
+@lru_cache(maxsize=1)
+def _forged() -> tuple[dict, dict, dict]:
+    """A deterministic forged world's canon and topology before its travel is written in, and the world."""
+    from app.apps.rpg.genesis.forge.world_forge_default import ReferenceSafeWorldForgeGenerator
+    from app.apps.rpg.genesis.forge.world_forge_deterministic import DeterministicWorldForgeGenerator
+    from app.apps.rpg.genesis.forge.world_forge_generation import generate_campaign_topics
+    from app.apps.rpg.genesis.forge.world_forge_profile_generation import resolve_or_generate_genre_profile
+    from app.apps.rpg.genesis.forge.world_forge_profile_graph import build_profile_topic_graph
+    from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
+    from app.apps.rpg.genesis.worlds.generation_publication import compile_world_generation_publication
+
+    profile = resolve_or_generate_genre_profile(genre="classic fantasy", description="Towns along a river.").profile
+    graph = build_profile_topic_graph(profile, campaign_template="open_world", depth="quick", tone="hopeful",
+                                      starting_location="place:harbor", runtime_capabilities={"living_world": True})
+    context = {"world_id": "world:p3", "campaign_template": "open_world", "genre": "classic fantasy",
+               "tone": "hopeful", "starting_location": "place:harbor",
+               "world_brief": {"title": "River Towns", "description": "Towns along a river.",
+                               "genre": "classic fantasy", "tone": "hopeful", "campaign_template": "open_world"},
+               "resolved_genre_profile": profile.as_dict(), "resolved_profile_hash": profile.content_hash}
+    generated = generate_campaign_topics(graph, generator=ReferenceSafeWorldForgeGenerator(
+        DeterministicWorldForgeGenerator()), seed=17, campaign_context=context)
+    rows = [{"topic_id": topic.topic_id, "status": "ready", "content": topic.as_dict(),
+             "content_hash": canonical_hash(topic.as_dict())} for topic in generated.topics]
+    world = {"id": "world:p3", "title": "River Towns", "genre": "classic fantasy", "seed": 17,
+             "metadata": {"starting_location": "place:harbor"}}
+    publication = compile_world_generation_publication(
+        run={"run_id": "run:p3", "draft_revision": 1, "graph": graph.as_dict(),
+             "context": {"generation_context": context}, "settings": {"generator_version": "deterministic-v1"}},
+        world=world, topic_rows=rows, revision=1)
+    revision = publication.world_revision
+    assert publication.world_release.certification["launch_ready"] is True
+    canon = {key: value for key, value in dict(revision.canon).items() if key != "travel"}
+    return canon, {**dict(revision.topology), "routes": []}, world
+
+
+def _signed(**signatures: dict) -> tuple[dict, dict]:
+    from app.apps.rpg.genesis.forge.world_forge_travel import forged_travel
+
+    canon, topology, world = deepcopy(_forged())
+    for place, signature in signatures.items():
+        entity = canon["entities"][place.replace("_", ":", 1)]
+        entity["travel_route_signature"] = {**entity["travel_route_signature"], **signature}
+        for key in ("way", "required_access"):
+            if key not in signature:
+                entity["travel_route_signature"].pop(key, None)
+    return forged_travel(canon, topology, world)
+
+
+def _route_to(topology: dict, place: str) -> dict:
+    return next(route for route in topology["routes"] if place in (route["from"], route["to"]))
+
+
+def test_a_forged_world_publishes_its_ways_and_lines_and_they_pass_release_validation() -> None:
+    from app.apps.rpg.rules import lines
+
+    from app.apps.rpg.genesis.forge.world_forge_travel import forged_travel
+
+    canon, topology, world = deepcopy(_forged())
+    canon, topology = forged_travel(canon, topology, world)
+    assert canon["travel"]["era"] == "pre_industrial"
+    assert topology["routes"] and all("ways" in route for route in topology["routes"]
+                                      if not route["id"].startswith("route:joined:"))
+    world_model = {"routes": topology["routes"], "locations": {}}
+    assert lines.findings(canon["travel"], world_model) == []
+
+
+def test_a_water_crossing_gets_a_boat_and_a_controlled_vehicle_a_permit() -> None:
+    canon, topology = _signed(place_tide_2={"access_mode": "water_crossing", "way": "water",
+                                            "required_access": "none"},
+                              place_harbor={"access_mode": "foot_route", "way": "road", "required_access": "none"})
+    route = _route_to(topology, "place:tide_2")
+    assert route["ways"] == ["water"]
+    boat = next(line for line in canon["travel"]["lines"] if line["legs"] == [[route["id"]]])
+    assert boat["role"] == "boat" and boat["stops"] == [route["from"], route["to"]]
+    canon, topology = _signed(place_tide_2={"access_mode": "controlled_vehicle", "way": "road",
+                                            "required_access": "permit"},
+                              place_harbor={"access_mode": "foot_route", "way": "road", "required_access": "none"})
+    route = _route_to(topology, "place:tide_2")
+    assert route["requires"] == [f"permit:{canon['entities']['place:tide_2']['region_id']}"]
+
+
+def test_a_rail_corridor_with_no_rail_in_the_era_stays_a_road() -> None:
+    canon, topology = _signed(place_tide_2={"access_mode": "rail_corridor", "way": "rail", "required_access": "none"},
+                              place_harbor={"access_mode": "portal_gate"}, place_glass_3={"access_mode": "portal_gate"})
+    assert "ways" not in _route_to(topology, "place:tide_2")
+    assert not canon.get("travel", {}).get("lines")
+
+
+def test_a_world_whose_places_name_no_way_is_left_as_it_was() -> None:
+    canon, topology = _signed(place_tide_2={"access_mode": "portal_gate"}, place_harbor={"access_mode": "portal_gate"},
+                              place_glass_3={"access_mode": "portal_gate"})
+    assert "travel" not in canon and topology["routes"] == []
+
+
+# -- permits (Q-338) --------------------------------------------------------------------------------------------------
+def _gated(*, copper: int = 500) -> dict:
+    document = _campaign(copper=copper)
+    world = document["simulation_state"]["world_model"]
+    world["locations"]["gate"] = {"name": "Gate", "region_id": "r2"}
+    world["routes"].append({"from": "far", "to": "gate", "travel_time": "30 minutes", "requires": ["permit:r2"]})
+    world["travel"]["permits"] = permits.resolved({}, world, 10)
+    return document
+
+
+def test_an_unauthored_permit_is_two_meals_sold_in_the_nearest_settlement() -> None:
+    world = _gated()["simulation_state"]["world_model"]
+    assert world["travel"]["permits"] == [{"id": "permit:r2", "name": "Travel permit",
+                                           "description": "Leave to travel a road the law keeps.", "price": 20,
+                                           "sold_in": "town"}]
+    own = permits.resolved({"permits": [{"id": "permit:r2", "name": "Gate pass", "price": 5000, "sold_in": "town"}]},
+                           world, 10)
+    assert (own[0]["name"], own[0]["price"]) == ("Gate pass", 50)
+    out_of_band = permits.resolved({"permits": [{"id": "permit:r2", "price": 999_000}]}, world, 10)
+    assert out_of_band[0]["price"] == 20  # outside its band: the default
+
+
+def test_a_road_needing_a_permit_is_refused_with_its_name_and_where_it_is_sold() -> None:
+    document = _gated()
+    document["simulation_state"]["player_state"]["location_id"] = "far"
+    refused = _go(document, "gate")
+    assert refused.refused
+    assert "needs a permit you do not hold: Travel permit. The permit office in Town sells it." in refused.lines[0]
+
+
+def test_the_permit_office_sells_a_permit_that_opens_the_road() -> None:
+    from app.apps.rpg.foundation.state.changes import ItemAdded
+    from app.apps.rpg.foundation.state.sections import copper_in
+    from app.apps.rpg.rules.economy.markets import PERMITS_PREFIX, market_providers, permit_definitions
+
+    document = _gated()
+    world = document["simulation_state"]["world_model"]
+    model = {"settlements": {"town": {"anchor": "town"}},
+             "holders": {f"{PERMITS_PREFIX}town": {"kind": "seller", "settlement": "town"}}}
+    providers, offers = market_providers(world, model)
+    offer = offers[f"{PERMITS_PREFIX}town"][0]
+    assert providers[f"{PERMITS_PREFIX}town"]["provider_name"] == "Permit office"
+    assert (offer["label"], copper_in(offer["price"]), offer["stock"]) == ("Travel permit", 20, None)
+    world["item_definitions"] = permit_definitions(world)
+    from app.apps.rpg.rules.economy.trade import bought_items
+
+    made = bought_items(document["simulation_state"], offer["effects"]["items_added"][0], label=offer["label"],
+                        count=1, offer_copper=20)
+    assert isinstance(made[0], ItemAdded) and made[0].fields.get("permit") == "permit:r2"
+    holding = reduce(document, made)[0]
+    holding["simulation_state"]["player_state"]["location_id"] = "far"
+    went = _go(holding, "gate")
+    assert not went.refused, went.lines
+
+
+# -- breakdowns and repair (Q-339) ------------------------------------------------------------------------------------
+def _rolls(monkeypatch: pytest.MonkeyPatch, prefix: str, value: int) -> None:
+    from app.apps.rpg.rules.combat import runtime_core
+
+    real = runtime_core.deterministic_roll
+
+    def rolled(seed: str, low: int, high: int) -> int:
+        if seed.startswith(prefix) and not seed.endswith("|where"):
+            return low + value - 1 if value else low
+        return real(seed, low, high)
+
+    monkeypatch.setattr(runtime_core, "deterministic_roll", rolled)
+
+
+def test_kit_wagons_and_vehicles_break_down_and_animals_never() -> None:
+    fantasy = rides.resolved({"genre": "fantasy"}, {"locations": {}})["rides"]
+    modern = rides.resolved({"genre": "modern"}, {"locations": {}})["rides"]
+    assert (fantasy["ox_cart"]["breakdown"], fantasy["riding_horse"]["breakdown"], modern["car"]["breakdown"]) \
+        == (10, 0, 20)
+    assert rides.out_of_band({**rides.KITS["modern"]["rides"][2], "breakdown": 201})
+
+
+def test_a_breakdown_leaves_the_ride_broken_on_the_road_and_the_party_walks_on(monkeypatch) -> None:
+    _rolls(monkeypatch, "breakdown|", 1)
+    document = _with(_campaign(), "car")
+    went = _go(document, "far")
+    after = reduce(document, went.changes)[0]
+    row = _row(after, "carry:car:1")
+    assert rides.place_of(row)[0] == "parked" and rides.place_of(row)[1].startswith("wayside:")
+    assert row["broken"] is True and after["simulation_state"]["player_state"]["location_id"] == "far"
+    assert any("breaks down on the road to Far; you leave it there and walk on" in line for line in went.lines)
+
+
+def test_no_breakdown_when_the_roll_is_high(monkeypatch) -> None:
+    _rolls(monkeypatch, "breakdown|", 1_000_000)
+    document = _with(_campaign(), "car")
+    after = reduce(document, _go(document, "far").changes)[0]
+    assert rides.place_of(_row(after, "carry:car:1"))[0] == "with_party"
+
+
+def _repairer(document: dict) -> dict:
+    world = document["simulation_state"]["world_model"]
+    world["providers"] = {"smith:town": {"provider_id": "smith:town", "provider_name": "Smith", "location_id": "town",
+                                         "settlement": "town", "service_kinds": ["repair"]}}
+    return document
+
+
+def test_a_broken_ride_cannot_be_taken_and_is_mended_and_brought_in_by_a_repairer(monkeypatch) -> None:
+    from app.apps.rpg.foundation.core.wayside_spots import wayside_id
+    from app.apps.rpg.rules import ride_acts
+    from app.apps.rpg.rules.economy.pricing import median_meal
+
+    document = _with(_campaign(copper=100_000), "car")
+    spot = wayside_id("town", "far", 0.5)
+    broken = reduce(document, [RideMoved(item_id="carry:car:1", place="parked", place_id=spot),
+                               RideMarked(item_id="carry:car:1", marks={"broken": True})])[0]
+    simulation = broken["simulation_state"]
+    assert ride_acts.repair(simulation, "").refused  # no repairer here
+    mended_here = _repairer(deepcopy(broken))
+    done = ride_acts.repair(mended_here["simulation_state"], "")
+    assert not done.refused, done.lines
+    price = rides.definition_of(simulation, "car")["price"]
+    paid = next(change for change in done.changes if change.type == "purse_changed")
+    meal = median_meal(simulation["world_model"])
+    assert -paid.delta_copper == price // 10 + 5 * meal  # ten hours' road, half of it: five walking hours
+    after = reduce(mended_here, done.changes)[0]
+    row = _row(after, "carry:car:1")
+    assert rides.place_of(row) == ("parked", "town") and row["broken"] is False
+    assert not ride_acts.take(after["simulation_state"], "").refused
+    at_spot = deepcopy(broken)
+    at_spot["simulation_state"]["player_state"]["location_id"] = spot
+    assert ride_acts.take(at_spot["simulation_state"], "").refused
+
+
+# -- theft (Q-340) ----------------------------------------------------------------------------------------------------
+def test_a_ride_left_on_the_road_may_be_stolen_and_found_again_for_nothing(monkeypatch) -> None:
+    from app.apps.rpg.rules import ride_acts
+
+    _rolls(monkeypatch, "ride_theft|", 1)
+    document = _with(_campaign(), "riding_horse")
+    left = reduce(document, [RideMoved(item_id="carry:riding_horse:1", place="parked", place_id="farm")])[0]
+    changes, lines = carrying.daily(left["simulation_state"], from_day=1, to_day=1)
+    after = reduce(left, changes)[0]
+    row = _row(after, "carry:riding_horse:1")
+    assert rides.place_of(row) == ("parked", "town") and row["stolen"] is True
+    assert lines == ["Your riding horse left at Farm is stolen in the night; the tracks lead toward Town."]
+    purse = after["simulation_state"]["player_state"]["currency"]["copper"]
+    changes, _ = carrying.daily(after["simulation_state"], from_day=2, to_day=2)
+    assert not [change for change in changes if change.type == "purse_changed"]  # no feed or keep while stolen
+    done = ride_acts.take(after["simulation_state"], "")
+    taken = reduce(after, done.changes)[0]
+    assert _row(taken, "carry:riding_horse:1")["stolen"] is False
+    assert taken["simulation_state"]["player_state"]["currency"]["copper"] == purse
+
+
+def test_paid_storage_keeps_a_ride_safe_and_a_hired_or_accompanying_one_is_never_stolen(monkeypatch) -> None:
+    _rolls(monkeypatch, "ride_theft|", 1)
+    document = _with(_campaign(), "riding_horse")
+    stabled = reduce(document, [RideMoved(item_id="carry:riding_horse:1", place="parked", place_id="town")])[0]
+    changes, lines = carrying.daily(stabled["simulation_state"], from_day=1, to_day=1)
+    assert not any(change.type == "ride_moved" for change in changes) and not lines
+    changes, lines = carrying.daily(document["simulation_state"], from_day=1, to_day=1)  # with the party
+    assert not any(change.type == "ride_moved" for change in changes)
+
+
+def test_unpaid_storage_in_a_settlement_is_the_lower_chance(monkeypatch) -> None:
+    _rolls(monkeypatch, "ride_theft|", carrying.THEFT_IN_A_SETTLEMENT + 1)
+    document = _with(_campaign(copper=0), "car")
+    parked = reduce(document, [RideMoved(item_id="carry:car:1", place="parked", place_id="town")])[0]
+    changes, _ = carrying.daily(parked["simulation_state"], from_day=1, to_day=1)
+    assert not any(change.type == "ride_moved" for change in changes)
+    _rolls(monkeypatch, "ride_theft|", carrying.THEFT_IN_A_SETTLEMENT)
+    changes, _ = carrying.daily(parked["simulation_state"], from_day=1, to_day=1)
+    assert any(change.type == "ride_moved" for change in changes)
+
+
+def test_a_line_passenger_needs_no_permit() -> None:
+    from app.apps.rpg.world.travel_graph import REQUIRES, road_open, travel_graph_for_state
+
+    document = _gated()
+    simulation = document["simulation_state"]
+    edge = next(edge for edge in travel_graph_for_state(simulation).outgoing("far") if edge.to_location == "gate")
+    assert road_open(edge, simulation).startswith(REQUIRES)
+    assert road_open(edge, simulation, access=False) == ""  # a line checks only the seasons ahead (_closed_ahead)

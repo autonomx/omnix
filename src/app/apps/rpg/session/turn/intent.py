@@ -103,7 +103,7 @@ CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/che
 # Readings of a line that asks or supposes rather than does: an answer, the hero's standing, a look at what is here.
 _ASKING = frozenset({"talk", "status", "look"})
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "26",
+    "rpg.turn_intent.readings", "27",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -123,7 +123,7 @@ _PROMPT = prompt_template(
     "hunting for food is provision), and forecast (true: the hero reads the sky or asks themself what the weather "
     "will do, for the explore family; asking a person about it is talk), and wayside (pay, help, stand_aside, try, go_on or go_around, for the wayside "
     "family), "
-    "and ride_act (park, take, fill or extend, for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
+    "and ride_act (park, take, fill, extend or repair (a broken ride mended), for the ride family), and by (for move: how the hero goes, as the line words it: walk, a ride (\"the horse\", \"drive\", \"my "
     "bike\") or a line (\"the ferry\", \"a cab\", \"the night train\"); leave it out when the line names no means), "
     "and trip (go_on, rejoin or give_up, for the move family when the hero goes on with, rejoins or gives up the "
     "passage they hold on a coach, ship, train or the like; leave target_id out unless a place is named), "

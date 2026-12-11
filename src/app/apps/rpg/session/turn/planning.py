@@ -50,7 +50,7 @@ class PlannedAction(BaseModel):
     # act; and the days a hire is extended by.
     means: Literal["", "walk", "own", "line"] = ""
     ride_id: str = ""
-    ride_act: Literal["", "park", "take", "fill", "extend", "leave"] = ""
+    ride_act: Literal["", "park", "take", "fill", "extend", "leave", "repair"] = ""
     line_id: str = ""
     stop_id: str = ""
     trip_act: Literal["", "board", "go_on", "rejoin", "call", "give_up"] = ""
@@ -58,7 +58,7 @@ class PlannedAction(BaseModel):
 
 
 _MEANS = frozenset({"walk", "own", "line"})
-_RIDE_ACTS = frozenset({"park", "take", "fill", "extend", "leave"})
+_RIDE_ACTS = frozenset({"park", "take", "fill", "extend", "leave", "repair"})
 _TRIP_ACTS = frozenset({"board", "go_on", "rejoin", "call", "give_up"})
 
 
@@ -217,7 +217,7 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
                                  ride_act=reading.slots.ride_act, days=reading.slots.quantity or 0, ticks=0,
                                  reason=reading.slots.ride_act)
         return PlannedAction(mechanic="clarify", ticks=0, reason="ride_without_act",
-                             question="Do you park it here, take it back, fill its tank, or keep it hired longer?")
+                             question="Do you park it here, take it back, fill its tank, keep it hired longer, or have it mended?")
     if reading.family == "provision":  # forage, fill, boil (needs.md); which of them, asked when the reading lacks it
         if reading.slots.provision:
             return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)

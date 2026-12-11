@@ -1091,21 +1091,23 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
 - **Permits** (Q-338). A route's `requires` names an access. The world may author each in `travel.permits`
   (`id`, `name`, `description`, `price` in meals ×1000, `sold_in`: a settlement); one it does not author is a
   "Travel permit" at two meals, sold in the nearest settlement at either end of a route that needs it. A permit is
-  an item with a `permit` field, offered by a seller in `sold_in` (one whose role reads as an official, else the
-  first seller there), bought as any item, kept and never used up. A route that needs a permit the hero lacks is
+  an item with a `permit` field, offered by the permit office of `sold_in` (a derived seller, `permits:<settlement>`,
+  opened like the ride sellers with enough to buy one of each back; as built, in place of an authored seller whose
+  role reads as an official), bought as any item, kept and never used up. A route that needs a permit the hero lacks is
   refused with its name and where it is sold. A line's passengers need none: the line holds its own.
 - **Breakdowns** (Q-339). A `wagon` or `vehicle` ride may break down while it is operated: its definition's
-  `breakdown` (per mille for ten operated hours; kit wagons 10, vehicles 20, animals 0; band 0 to 200), rolled once
-  per journey (`breakdown|<item>|<turn>`) for the minutes it is operated, and where on the road by a second roll.
+  `breakdown` (per mille for ten operated hours; kit wagons 10, vehicles 20, animals 0; band 0 to 200), rolled for
+  each road of the journey (`breakdown|<item>|<turn>|<road>`) for the minutes it is operated on it, and where on the
+  road by a second roll.
   A broken ride is left at that wayside spot as one run dry is, marked `broken`, and the party goes on by the
   assignment made again without it, in the same turn. It cannot be operated or taken along until repaired.
-  **Repair** is a `ride` act (`repair`) where a repairer works (a seller of the `repair` service): a tenth of the
-  ride's price, and, for a ride elsewhere, its recovery at a meal for each walking hour between; the ride is then
-  parked here, whole.
+  **Repair** is a `ride` act (`repair`) where a repairer works (a provider of the settlement whose services or offers
+  include `repair`): a tenth of the ride's price, and, for a ride elsewhere, its recovery at a meal for each walking
+  hour (begun) between; an hour's work, and the ride is then parked here, whole.
 - **Theft** (Q-340). Each night, in the night ledger's order, an owned ride left neither with the party nor in paid
   storage may be stolen: 50 per mille a night on the road (a wayside spot, a site), 10 in a settlement with its
   storage unpaid or none, never in paid storage or with a hireling's watch (a hired ride is never stolen: it goes
-  back). The roll is `ride_theft|<item>|<day>`. A stolen ride's place becomes a settlement of the same region (else
+  back; as built no hireling stays behind with a ride, so the watch does not arise). The roll is `ride_theft|<item>|<day>`. A stolen ride's place becomes a settlement of the same region (else
   the world's), picked by a second roll, marked `stolen`; the hero is told it is gone and which way it went. Taking
   it back there costs nothing and clears the mark; no storage is owed for its nights as stolen.
 - **What stays out** (Q-341): breakdowns of lines (a line's delays are weather's); an animal hurt or killed on the

@@ -111,5 +111,52 @@ def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destin
     return max(1, half_up(base * pace * effect.amount * int(means_k), 100 * 100 * K)), effect
 
 
+def walking_minutes_between(world_model: Mapping[str, Any], origin: str, target: str) -> int:
+    """The fewest minutes on foot by the world's walkable routes from ``origin`` to ``target`` (either may be a spot on
+    a road, its share of the road counted), each route at its own time; -1 when no such way joins them. Ways only:
+    seasons, permits and the weather are left out (a ride's recovery is reckoned so: phase 3)."""
+    import heapq
+
+    from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
+
+    near: dict[str, list[tuple[int, str]]] = {}
+    by_ends: dict[frozenset[str], int] = {}
+    for route in map(_d, _l(world_model.get("routes"))):
+        if not walkable(route):
+            continue
+        ends, minutes = (_s(route.get("from")), _s(route.get("to"))), minutes_of(route)
+        near.setdefault(ends[0], []).append((minutes, ends[1]))
+        near.setdefault(ends[1], []).append((minutes, ends[0]))
+        key = frozenset(ends)
+        by_ends[key] = min(by_ends.get(key, minutes), minutes)
+
+    def starts(place: str) -> list[tuple[int, str]]:
+        spot = wayside_spot(place)
+        if spot is None:
+            return [(0, place)]
+        whole = by_ends.get(frozenset(spot.ends), DEFAULT_ROAD_MINUTES)
+        return [(round(whole * spot.along), spot.ends[0]), (round(whole * (1 - spot.along)), spot.ends[1])]
+
+    if origin == target:
+        return 0
+    goals = {place: extra for extra, place in starts(target)}
+    best = -1
+    queue = list(starts(origin))
+    heapq.heapify(queue)
+    seen: dict[str, int] = {}
+    while queue:
+        minutes, place = heapq.heappop(queue)
+        if place in seen:
+            continue
+        seen[place] = minutes
+        if place in goals:
+            total = minutes + goals[place]
+            best = total if best < 0 else min(best, total)
+        for step, there in near.get(place, ()):
+            if there not in seen:
+                heapq.heappush(queue, (minutes + step, there))
+    return best
+
+
 __all__ = ["DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "TRACK_K", "WALKABLE", "WAYS", "edge_minutes", "half_up", "indoors",
-           "minutes_of", "one_way", "requires_of", "track_pace", "walkable", "walking_way", "ways_of"]
+           "minutes_of", "one_way", "requires_of", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]

@@ -1,6 +1,7 @@
 """What the hero does with a ride of theirs (docs/rpg/design/travel-modes.md, sections 8, 9 and 12): the ``ride``
 mechanic's acts. Park it where the hero stands, take it back from where it is parked (paying what it owes there
-first), pour fuel cans into its tank, or keep a hired ride longer.
+first; a stolen one found again costs nothing), pour fuel cans into its tank, keep a hired ride longer, or have a
+broken one repaired where a repairer works (phase 3, Q-339).
 
 Pure: it reads the campaign and returns changes, or a refusal with the reason.
 """
@@ -9,11 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 
 MINUTES = 10  # a ride saddled or stabled, a tank filled
+REPAIR_MINUTES = 60  # a broken ride mended
+REPAIR_SHARE = 10  # its repair: a tenth of its price
+REPAIR_SERVICE = "repair"  # a repairer: a seller of this service
 
 
 @dataclass(frozen=True)
@@ -80,15 +84,83 @@ def take(simulation: Mapping[str, Any], ride_id: str) -> Done:
     from app.apps.rpg.rules.economy.carrying import storage_paid
     from app.apps.rpg.rules.rides import WITH_PARTY, place_of
 
+    from app.apps.rpg.foundation.state.changes import RideMarked
+    from app.apps.rpg.rules.rides import BROKEN, STOLEN
+
     here = _here(simulation)
     row = _pick(simulation, ride_id, lambda row: place_of(row)[0] != WITH_PARTY and place_of(row)[1] == here)
     if not row:
         return _refused("None of your rides is kept here.")
+    if row.get(BROKEN) is True:  # it cannot go along until it is mended (phase 3)
+        return _refused(f"The {_name(row)} is broken; it goes nowhere until someone who does repairs mends it.")
+    item = _s(row.get("item_id"))
+    if row.get(STOLEN) is True:  # found again: nothing owed for its nights as stolen
+        return Done([RideMarked(item_id=item, marks={STOLEN: False}), RideMoved(item_id=item, place="with_party")],
+                    [f"You find your stolen {_name(row)} here and take it back."])
     paid, lines, short = storage_paid(simulation, row, settlement_of(simulation, here))
     if short:
         return _refused(f"The {_name(row)} owes {short} for its keep here; you cannot pay it.")
-    return Done([*paid, RideMoved(item_id=_s(row.get("item_id")), place="with_party")],
+    return Done([*paid, RideMoved(item_id=item, place="with_party")],
                 [*lines, f"You take back the {_name(row)}."])
+
+
+def repairer_in(simulation: Mapping[str, Any], settlement: str) -> str:
+    """A provider in ``settlement`` who does repairs (its service kinds or offers), by id; "" for none."""
+    world = _d(_sections.world_model_of(simulation))
+    offers = _d(world.get("offers"))
+    for provider_id, provider in sorted(_d(world.get("providers")).items()):
+        row = _d(provider)
+        kinds = {_s(kind) for kind in _l(row.get("service_kinds"))}
+        kinds |= {_s(_d(offer).get("service_kind")) for offer in _l(offers.get(provider_id))}
+        if REPAIR_SERVICE not in kinds:
+            continue
+        if settlement and settlement in (_s(row.get("settlement")),
+                                         settlement_of(simulation, _s(row.get("location_id")))):
+            return str(provider_id)
+    return ""
+
+
+def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
+    """A broken ride mended (phase 3, Q-339) where a repairer works: a tenth of its price, and for a ride elsewhere
+    its recovery, a meal for each walking hour (begun) between; it is parked here, whole, the fee paid to the
+    repairer."""
+    from app.apps.rpg.foundation.state.changes import PurseChanged, RideMarked, RideMoved
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.economy.trade import coins, purse as purse_of
+    from app.apps.rpg.rules.rides import BROKEN, definition_of, place_of, ride_id_of
+    from app.apps.rpg.rules.ways import walking_minutes_between
+    from app.apps.rpg.foundation.state import coin_book as _book
+
+    row = _pick(simulation, ride_id, lambda row: row.get(BROKEN) is True)
+    if not row:
+        return _refused("None of your rides is broken.")
+    here = _here(simulation)
+    settlement = settlement_of(simulation, here)
+    repairer = repairer_in(simulation, settlement)
+    if not repairer:
+        return _refused("No one here does repairs; a town's smith or mechanic would.")
+    world = _d(_sections.world_model_of(simulation))
+    fee = max(1, int(definition_of(simulation, ride_id_of(row)).get("price") or 0) // REPAIR_SHARE)
+    where = place_of(row)[1]
+    recovery = 0
+    if where != here:
+        minutes = walking_minutes_between(world, here, where)
+        if minutes < 0 and settlement:
+            minutes = walking_minutes_between(world, settlement, where)
+        if minutes < 0:
+            return _refused(f"No one can bring the {_name(row)} here from where it stands.")
+        recovery = -(-minutes // 60) * median_meal(world)
+    price = fee + recovery
+    if purse_of(simulation) < price:
+        return _refused(f"Mending the {_name(row)} costs {coins(price, simulation)}; you cannot pay it.")
+    item = _s(row.get("item_id"))
+    payee = market_trade.payee(simulation, repairer, f"{_book.SINK}trade")
+    brought = " brought here and" if recovery else ""
+    return Done([PurseChanged(delta_copper=-price, reason="a ride mended", counterparty=payee),
+                 RideMoved(item_id=item, place="parked", place_id=here), RideMarked(item_id=item, marks={BROKEN: False})],
+                [f"The {_name(row)} is{brought} mended for {coins(price, simulation)}; it waits for you here."],
+                minutes=REPAIR_MINUTES)
 
 
 def settlement_of(simulation: Mapping[str, Any], place: str) -> str:
@@ -116,7 +188,9 @@ def act(simulation: Mapping[str, Any], ride_act: str, ride_id: str, *, days: int
         from app.apps.rpg.rules.economy.carrying import extend
 
         return extend(simulation, ride_id, days=max(1, days), now=now)
-    return _refused("Do you park it here, take it back, fill its tank, or keep it hired longer?")
+    if ride_act == "repair":
+        return repair(simulation, ride_id)
+    return _refused("Do you park it here, take it back, fill its tank, keep it hired longer, or have it mended?")
 
 
-__all__ = ["Done", "MINUTES", "act", "park", "settlement_of", "take"]
+__all__ = ["Done", "MINUTES", "act", "park", "repair", "repairer_in", "settlement_of", "take"]

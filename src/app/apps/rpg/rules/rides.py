@@ -21,6 +21,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import permits as _permits
 
 K = 1000
 ROLES = ("mount", "pack", "wagon", "vehicle")
@@ -45,6 +46,11 @@ BANDS: dict[str, dict[str, tuple[int, int]]] = {
                 "price": (100_000, 340_000), "hire": (2_500, 7_000)},
 }
 FUEL_BANDS = {"tank": (4, 40), "hours_per_unit": (1, 4)}
+# A ride's breakdowns (phase 3, Q-339): per mille for ten operated hours; a kit's wagons and vehicles, never animals.
+BREAKDOWN_BAND = (0, 200)
+BREAKDOWN_BY_ROLE = {"mount": 0, "pack": 0, "wagon": 10, "vehicle": 20}
+BREAKDOWN_HOURS = 10
+BROKEN, STOLEN = "broken", "stolen"  # a ride row's marks: it cannot be operated; it was taken in the night
 STORAGE_FEE_BAND = (0, 500)  # meals (thousandths) a night
 
 # The era kits (section 4): each ride's figures in meals (thousandths); the storage fees; the tank fuel's name and
@@ -55,11 +61,12 @@ _R = dict[str, Any]
 def _ride(ride_id: str, name: str, role: str, *, seller: str, pace: int, cargo: int, seats: int, size: int,
           price: int, hire: int, upkeep: str = "feed", feed: int = 0, led_pace: int = 0, tank: int = 0,
           hours_per_unit: int = 0, storage: str = "stable", sheltered: bool = False, ways: tuple[str, ...] = (),
-          description: str = "") -> _R:
+          description: str = "", breakdown: int | None = None) -> _R:
     return {"id": ride_id, "name": name, "description": description, "role": role, "seller": seller,
             "ways": list(ways or ROLE_WAYS[role]), "pace": pace, "led_pace": led_pace, "cargo": cargo, "seats": seats,
             "size": size, "upkeep": upkeep, "feed": feed, "tank": tank, "hours_per_unit": hours_per_unit,
-            "price": price, "hire": hire, "storage": storage, "sheltered": sheltered}
+            "price": price, "hire": hire, "storage": storage, "sheltered": sheltered,
+            "breakdown": BREAKDOWN_BY_ROLE[role] if breakdown is None else breakdown}
 
 
 _BICYCLE = _ride("bicycle", "Bicycle", "mount", seller="vehicles", pace=500, cargo=5, seats=0, size=2, price=20_000,
@@ -182,6 +189,10 @@ def out_of_band(ride: Mapping[str, Any]) -> list[str]:
         wrong.append(f"ways outside {', '.join(ROLE_WAYS[role])}")
     if _s(ride.get("storage")) not in STORAGES or _s(ride.get("seller")) not in SELLERS:
         wrong.append("storage or seller unknown")
+    breakdown = ride.get("breakdown")
+    if breakdown is not None and (not isinstance(breakdown, int) or isinstance(breakdown, bool)
+                                  or not BREAKDOWN_BAND[0] <= breakdown <= BREAKDOWN_BAND[1]):
+        wrong.append(f"breakdown outside {BREAKDOWN_BAND[0]} to {BREAKDOWN_BAND[1]}")
     return wrong
 
 
@@ -219,7 +230,8 @@ def resolved(world: Mapping[str, Any], world_model: Mapping[str, Any], *, legacy
             led_pace=int(row.get("led_pace") or 0), tank=int(row.get("tank") or 0),
             hours_per_unit=int(row.get("hours_per_unit") or 0), storage=_s(row.get("storage")) or "stable",
             sheltered=row.get("sheltered") is True, ways=tuple(_s(way) for way in _l(row.get("ways"))),
-            description=_s(row.get("description")))}]
+            description=_s(row.get("description")),
+            breakdown=row["breakdown"] if isinstance(row.get("breakdown"), int) else None)}]
     rides: dict[str, dict[str, Any]] = {}
     for row in rows:
         rides[row["id"]] = {**row, "feed": _copper(row["feed"], meal) if row["upkeep"] == "feed" else 0,
@@ -237,7 +249,9 @@ def resolved(world: Mapping[str, Any], world_model: Mapping[str, Any], *, legacy
                      "by_place": {_s(key): _s(value) for key, value in _d(_d(authored.get("fuel")).get("by_place")).items()}},
             "line_roles": list(kit["line_roles"]),
             # its lines (section 10), each of a role its era's kit gives a line, with their published times
-            "lines": _lines(authored, world_model, meal, kit["line_roles"])}
+            "lines": _lines(authored, world_model, meal, kit["line_roles"]),
+            # the permits its roads require (phase 3, Q-338), priced at its meal and sold where the roads begin
+            "permits": _permits.resolved(authored, world_model, meal)}
 
 
 def _lines(authored: Mapping[str, Any], world_model: Mapping[str, Any], meal: int, roles: Any) -> list[dict[str, Any]]:

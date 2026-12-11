@@ -119,7 +119,7 @@ class ReadingSlots(BaseModel):
     by: str = Field(default="", max_length=60)
     # What the hero does with a ride of theirs (travel-modes.md, section 12): parks it here, takes it back from where
     # it is parked, pours fuel cans into its tank, or hires it for longer (quantity: the days).
-    ride_act: Literal["", "park", "take", "fill", "extend"] = ""
+    ride_act: Literal["", "park", "take", "fill", "extend", "repair"] = ""
     # What the hero does with the passage they hold on a line (travel-modes.md, section 10): go on with it (from a
     # night stop or a held stop), rejoin it where it was stopped, or give it up.
     trip: Literal["", "go_on", "rejoin", "give_up"] = ""

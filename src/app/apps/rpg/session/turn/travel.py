@@ -28,7 +28,7 @@ from app.apps.rpg.rules.quest.arrival import arrival_changes
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
-from app.apps.rpg.world.travel_graph import closed_line, road_open, travel_graph_for_state
+from app.apps.rpg.world.travel_graph import REQUIRES, closed_line, road_open, travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
 
 MINUTES_PER_TICK = 10
@@ -355,22 +355,38 @@ def clock_minute_of(simulation: Mapping[str, Any]) -> int:
 
 def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, target: str,
                        minute: int | None = None) -> str:
-    """The line for the road shut for the season that stops the way to ``target`` (weather-and-seasons.md, 2.9): the
-    first such road on the way the seasons alone block; "" when nothing seasonal stands in the way."""
+    """The line for the road that stops the way to ``target``: shut for the season (weather-and-seasons.md, 2.9) or
+    needing a permit the hero does not hold (travel-modes.md, phase 3), the first such road on the way the seasons
+    and permits alone block; "" when neither stands in the way."""
     starts = wayside_spot(current).ends if wayside_spot(current) is not None else (current,)
     for start in starts:
-        way = _way(graph, simulation, start, target, minute, seasons=False)
+        way = _way(graph, simulation, start, target, minute, seasons=False, access=False)
         for here, there in zip([start, *(way or ())], way or ()):
             edges = [edge for edge in graph.outgoing(here) if edge.to_location == there]
             if edges and all(road_open(edge, simulation, minute) for edge in edges):
-                edge = next((edge for edge in edges if road_open(edge, simulation, minute).startswith("closed:")),
-                            edges[0])
+                whys = [road_open(edge, simulation, minute) for edge in edges]
+                needs = next((why for why in whys if why.startswith(REQUIRES)), "")
+                if needs and not any(why.startswith("closed:") for why in whys):
+                    return _permit_line(simulation, needs.removeprefix(REQUIRES), graph.location_name(there))
+                edge = next((edge for edge, why in zip(edges, whys) if why.startswith("closed:")), edges[0])
                 return closed_line(edge, simulation, graph.location_name(there), minute)
     return ""
 
 
+def _permit_line(simulation: Mapping[str, Any], need: str, name: str) -> str:
+    """What the hero is told of a road that needs a permit they do not hold: its name and where it is sold."""
+    from app.apps.rpg.rules.permits import permit_of
+
+    permit = permit_of(simulation, need)
+    if not permit:
+        return f"The road to {name} needs leave you do not hold."
+    town = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(permit.get("sold_in"))).get("name"))
+    where = f" The permit office in {town} sells it." if town else ""
+    return f"The road to {name} needs a permit you do not hold: {permit['name']}.{where}"
+
+
 def _way(graph: Any, simulation: Mapping[str, Any], current: str, target: str, minute: int | None = None, *,
-         seasons: bool = True) -> list[str] | None:
+         seasons: bool = True, access: bool = True) -> list[str] | None:
     """The places on the way with the fewest roads from ``current`` to ``target`` by the roads open at ``minute``
     (``seasons`` False: the seasons' closures left out), to find the closure that blocks a way (``current`` left
     out, ``target`` last; [] when they are the same place); ``None`` when there is none."""
@@ -385,7 +401,8 @@ def _way(graph: Any, simulation: Mapping[str, Any], current: str, target: str, m
                 place = previous[place]
             return way[::-1]
         for edge in graph.outgoing(place):
-            if edge.to_location not in previous and not road_open(edge, simulation, minute, seasons=seasons):
+            if edge.to_location not in previous and not road_open(edge, simulation, minute, seasons=seasons,
+                                                                  access=access):
                 previous[edge.to_location] = place
                 queue.append(edge.to_location)
     return None
@@ -1061,21 +1078,24 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
            way: str, start: float, march: int, now: int, turn_key: str, segment: str, under: Any,
            road: tuple[str, str], route_id: str, current: str, goal: str) -> _Driven:
     """The road's ``march`` minutes by the party's means (sections 7 and 8): walked as ``walk`` does, each body at its
-    own activity, and each powered ride burning fuel by the minutes it is operated. A tank that empties on the way
-    splits the road there: the ride is parked at the wayside spot at that share (passed, not arrived at), the
-    assignment is made again without it, and the party goes on in the same turn; with no one left to operate a ride
-    that would be left, it stops there."""
-    from app.apps.rpg.foundation.state.changes import RideMoved
+    own activity, and each powered ride burning fuel by the minutes it is operated. A tank that empties on the way, or
+    a wagon or vehicle that breaks down (phase 3, Q-339), splits the road there: the ride is parked at the wayside
+    spot at that share (passed, not arrived at; a broken one marked ``broken``), the assignment is made again without
+    it, and the party goes on in the same turn; with no one left to operate a ride that would be left, it stops
+    there."""
+    from app.apps.rpg.foundation.state.changes import RideMarked, RideMoved
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.assignment import HERO
-    from app.apps.rpg.rules.rides import fuel_left, ride_rows
+    from app.apps.rpg.rules.rides import BROKEN, fuel_left, ride_rows
     from app.apps.rpg.rules.ways import edge_minutes
 
     simulation = _d(_sections.simulation_state_of(document))
     rows = {_s(row.get("item_id")): row for row in ride_rows(simulation)}
     dry = sorted((fuel_left(rows[row], assignment.figures.get(row) or {}), row) for row in assignment.operated
                  if row in rows and fuel_left(rows[row], assignment.figures.get(row) or {}) >= 0)
-    dry_in, dry_row = dry[0] if dry else (march + 1, "")
+    stops = [(at, row, False) for at, row in dry]
+    stops += [(at, row, True) for at, row in _breakdowns(assignment, march, turn_key=turn_key, segment=segment)]
+    dry_in, dry_row, broke = min(stops) if stops else (march + 1, "", False)
     first_march = min(march, max(1, dry_in))
     walked = walk(document, march=first_march, now=now, turn_key=turn_key, segment=segment, under=under,
                   activity=assignment.activity(HERO), member_activities=assignment.activities())
@@ -1086,9 +1106,12 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
     along = start + (1 - start) * first_march / max(1, march)
     spot = wayside_id(*road, along, route_id)
     name = assignment.names.get(dry_row, dry_row).casefold()
-    parked = [RideMoved(item_id=dry_row, place="parked", place_id=spot)]
+    parked = [RideMoved(item_id=dry_row, place="parked", place_id=spot),
+              *([RideMarked(item_id=dry_row, marks={BROKEN: True})] if broke else [])]
     so_far = [*walked.changes, *fuel, *parked]
-    lines = [f"The {name} runs dry on the road to {goal}; you leave it there."]
+    stopped = "breaks down" if broke else "runs dry"
+    lines = [f"The {name} {stopped} on the road to {goal}; you leave it there.",
+             *(["Someone in a town who does repairs could mend it and have it brought in."] if broke else [])]
     after = reduce(dict(document), so_far)[0]
     on = _d(_sections.simulation_state_of(after))
     again = _assignment(on, current, Choice(walk=choice.walk))
@@ -1101,7 +1124,7 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
                               protects=means.protects)
     march_on = max(1, round(marching_minutes(minutes) * (1 - along)))
     on_foot = "walk on" if not again.operated else "go on"
-    lines[0] = f"The {name} runs dry on the road to {goal}; you leave it there and {on_foot}."
+    lines[0] = f"The {name} {stopped} on the road to {goal}; you leave it there and {on_foot}."
     second = walk(after, march=march_on, now=now + walked.minutes, turn_key=turn_key, segment=f"{segment}:on",
                   under=replace(under, sheltered=again.sheltered(HERO)), activity=again.activity(HERO),
                   member_activities=again.activities())
@@ -1116,6 +1139,23 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
                     walked.camps + second.camps, second.died, used, critical, stopped=second.stopped,
                     marched=first_march + second.marched, camp_at=(*walked.camp_at, *second.camp_at))
     return _Driven(joined, along + (1 - along) * second.marched / max(1, march_on), lines)
+
+
+def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> list[tuple[int, str]]:
+    """The operated rides that break down on this road (phase 3, Q-339) and the minute each does: its ``breakdown``
+    per mille for ten operated hours, for the road's ``march`` (roll ``breakdown|<item>|<turn>|<road>``, in
+    millionths so a short road keeps its share), and where on the road by a second roll."""
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.rides import BREAKDOWN_HOURS
+
+    found = []
+    for row in sorted(assignment.operated):
+        per_mille = int((assignment.figures.get(row) or {}).get("breakdown") or 0)
+        chance = per_mille * march * 1000 // (BREAKDOWN_HOURS * 60)  # in millionths
+        key = f"breakdown|{row}|{turn_key}|{segment}"
+        if chance > 0 and deterministic_roll(key, 1, 1_000_000) <= chance:
+            found.append((deterministic_roll(f"{key}|where", 1, max(1, march - 1)), row))
+    return found
 
 
 def _nights(assignment: Any, walked: Walked) -> list[StateChange]:

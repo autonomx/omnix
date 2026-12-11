@@ -61,14 +61,14 @@ def split_rows(items: list[Any], number: int) -> tuple[list[Any], int]:
 
 def _sellers(world: dict[str, Any], simulation: dict[str, Any], genre: str) -> dict[str, Any]:
     """The world model with its ride sellers' holders, providers, offers and definitions derived afresh."""
-    from app.apps.rpg.rules.economy.markets import (ANIMALS_PREFIX, ECONOMY, HOLDER_PREFIX, TANK_FUEL, TANK_KIND,
-                                                    VEHICLES_PREFIX, carrier_definitions, derive, market_providers,
-                                                    tank_fuel_offers)
+    from app.apps.rpg.rules.economy.markets import (ANIMALS_PREFIX, ECONOMY, HOLDER_PREFIX, PERMITS_PREFIX, TANK_FUEL,
+                                                    TANK_KIND, VEHICLES_PREFIX, carrier_definitions, derive,
+                                                    market_providers, permit_definitions, tank_fuel_offers)
     from app.apps.rpg.rules.interactions.gear_items import derived
 
     if not isinstance(world.get(ECONOMY), dict):
         return world
-    prefixes = (ANIMALS_PREFIX, VEHICLES_PREFIX)
+    prefixes = (ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX)
     fresh = derive(world, simulation, genre)
     model = dict(_d(world.get(ECONOMY)))
     holders = {key: value for key, value in _d(model.get("holders")).items() if not str(key).startswith(prefixes)}
@@ -89,7 +89,7 @@ def _sellers(world: dict[str, Any], simulation: dict[str, Any], genre: str) -> d
                                                               _s(_d(_d(model.get("holders")).get(holder))
                                                                  .get("settlement")))]
     definitions = dict(_d(world.get("item_definitions")))
-    for key, row in carrier_definitions(out).items():
+    for key, row in [*carrier_definitions(out).items(), *permit_definitions(out).items()]:
         definitions[key] = {**row, "gear": derived(out, row)}
     out["item_definitions"] = definitions
     return out
@@ -97,10 +97,11 @@ def _sellers(world: dict[str, Any], simulation: dict[str, Any], genre: str) -> d
 
 def _opened(book: dict[str, Any], world: dict[str, Any]) -> dict[str, Any]:
     """The book with every ride seller it does not hold yet opened through the mint with its working figure."""
-    from app.apps.rpg.rules.economy.markets import ANIMALS_PREFIX, ECONOMY, VEHICLES_PREFIX
+    from app.apps.rpg.rules.economy.markets import ANIMALS_PREFIX, ECONOMY, PERMITS_PREFIX, VEHICLES_PREFIX
 
     for holder, row in sorted(_d(_d(world.get(ECONOMY)).get("holders")).items()):
-        if not str(holder).startswith((ANIMALS_PREFIX, VEHICLES_PREFIX)) or _book.part_of(book, str(holder)):
+        if (not str(holder).startswith((ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX))
+                or _book.part_of(book, str(holder))):
             continue
         book = _book.with_record(book, _book.HOLDERS, str(holder), {_book.CASH: 0})
         working = int(_d(row).get("working") or 0)

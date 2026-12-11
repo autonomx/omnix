@@ -147,19 +147,20 @@ WALKING = frozenset({"road", "track"})
 
 
 def road_open(edge: TravelEdge, state: Mapping[str, Any], minute: int | None = None, *, seasons: bool = True,
-              ways: frozenset[str] = WALKING) -> str:
+              ways: frozenset[str] = WALKING, access: bool = True) -> str:
     """The one road check (weather-and-seasons.md, 2.9; travel-modes.md, section 5): "" when ``edge`` is open at
     ``minute`` (the clock's when None) to a means that takes ``ways`` (walking's by default), else why: ``barred`` by
     the world's flags, ``no_way`` when the means takes none of the route's ways, ``requires:<what>`` when the route
     needs access the hero does not hold, or ``closed:<season>`` in a season the road names in ``closed_in``
-    (``seasons`` False leaves seasons out, to find the way a closure blocks). Weather never closes a road; the
+    (``seasons`` False leaves seasons out, to find the way a closure blocks; ``access`` False leaves out what the
+    hero holds, to find the permit a road needs). Weather never closes a road; the
     setting does not change this. Nothing else decides whether an edge can be taken."""
     flags = _state_flags(state)
     if any(flag not in flags for flag in edge.required_flags) or any(flag in flags for flag in edge.blocked_by_flags):
         return BARRED
     if not set(edge.ways) & set(ways):
         return NO_WAY
-    if edge.requires:
+    if edge.requires and access:
         held = flags | held_access(state)
         missing = next((need for need in edge.requires if need not in held), "")
         if missing:

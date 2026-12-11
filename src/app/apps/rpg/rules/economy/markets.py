@@ -61,6 +61,8 @@ STALL_NAMES = {"food": "Food stall", "drink": "Drink stall", "fuel": "Fuel stall
 ANIMALS_NAME = "Animal and cart seller"
 VEHICLES_PREFIX = "vehicles:"  # a settlement's seller of rides that are not animals (travel-modes.md, section 15)
 VEHICLES_NAME = "Vehicle dealer"
+PERMITS_PREFIX = "permits:"  # a settlement's permit office: the permits sold there (travel-modes.md, phase 3)
+PERMITS_NAME = "Permit office"
 HIRED = "_hired"  # a hired carrier's definition: its owned one's id with this suffix, kept apart in the pack
 
 
@@ -191,7 +193,8 @@ def is_made_seller(provider_id: str) -> bool:
 
 
 def _is_derived(provider_id: str) -> bool:
-    return provider_id.startswith((HOLDER_PREFIX, MAKER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX)) or is_stall(provider_id)
+    return (provider_id.startswith((HOLDER_PREFIX, MAKER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX))
+            or is_stall(provider_id))
 
 
 def ride_catalogue(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -205,6 +208,15 @@ def ride_catalogue(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def _sold_by(world_model: Mapping[str, Any], seller: str) -> list[dict[str, Any]]:
     return [row for _, row in sorted(ride_catalogue(world_model).items()) if _s(row.get("seller")) == seller]
+
+
+def _permits_by_settlement(world_model: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """The world's resolved permits by the settlement that sells them (``permits.resolved``)."""
+    found: dict[str, list[dict[str, Any]]] = {}
+    for row in _l(_d(world_model.get("travel")).get("permits")):
+        if _s(_d(row).get("id")) and _s(_d(row).get("sold_in")):
+            found.setdefault(_s(_d(row).get("sold_in")), []).append(_d(row))
+    return found
 
 
 def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre: str = "") -> dict[str, Any]:
@@ -347,6 +359,11 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
                 holders[f"{VEHICLES_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
                                                       "owner": _book.households_of(sid), "positions": 0,
                                                       "working": max(_int(row.get("price")) for row in vehicles)}
+    for sid, sold in sorted(_permits_by_settlement(world_model).items()):
+        if sid in places:  # its permit office, the permits sold there: enough to sell one back of each
+            holders[f"{PERMITS_PREFIX}{sid}"] = {"kind": SELLER, "settlement": sid,
+                                                 "owner": _book.households_of(sid), "positions": 0,
+                                                 "working": sum(_int(row.get("price")) for row in sold)}
     per_year = _days_per_year(simulation)
     own = _world_calendar(simulation)  # a world's own year (weather-and-seasons.md, 2.7), only when it has one
     for sid in sorted(places):  # a town's weekly market day (section 11): the world's, else from its id
@@ -581,7 +598,30 @@ def market_providers(world_model: Mapping[str, Any], model: Mapping[str, Any]
                                  "service_kinds": ["shop_goods", HIRE_KIND],
                                  "buys": {"item_types": ["mount"], "price_fraction": 0.5}}
             offers[holder] = _ride_offers(holder, _sold_by(world_model, "animals" if animals else "vehicles"))
+        elif holder.startswith(PERMITS_PREFIX):
+            providers[holder] = {"provider_id": holder, "provider_name": PERMITS_NAME, "location_id": anchor,
+                                 "settlement": sid, "stands": True, "service_kinds": ["shop_goods"]}
+            offers[holder] = [_permit_offer(holder, row) for row in _permits_by_settlement(world_model).get(sid, [])]
     return providers, offers
+
+
+def _permit_offer(holder: str, permit: Mapping[str, Any]) -> dict[str, Any]:
+    """A permit to buy (phase 3, Q-338): kept, never used up; the office never runs out."""
+    permit_id = _s(permit.get("id"))
+    return {"offer_id": f"{holder}:{permit_id}", "offer_key": permit_id, "provider_id": holder,
+            "label": _s(permit.get("name")), "service_kind": "shop_goods",
+            "price": Purse.of_copper(_int(permit.get("price"), 1)).model_dump(), "stock": None,
+            "effects": {"items_added": [{"item_id": permit_id, "name": _s(permit.get("name")), "quantity": 1,
+                                         "type": "credential", "permit": permit_id}]}}
+
+
+def permit_definitions(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The permits' item definitions (phase 3): each carried, its ``permit`` the access it gives."""
+    return {_s(row.get("id")): {"id": _s(row.get("id")), "name": _s(row.get("name")), "type": "credential",
+                                "origin": "economy", "permit": _s(row.get("id")),
+                                "description": _s(row.get("description")),
+                                "price": Purse.of_copper(_int(row.get("price"), 1)).model_dump()}
+            for rows in _permits_by_settlement(world_model).values() for row in rows}
 
 
 TANK_KIND = "tank_fuel"  # an offer that fills a ride's tank (travel-modes.md, section 8)
@@ -739,14 +779,18 @@ def founded(world_model: Mapping[str, Any], simulation: Mapping[str, Any], *, da
 
     world = dict(world_model)
     world["providers"] = {key: value for key, value in _d(world.get("providers")).items()
-                          if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX))}
+                          if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX,
+                                                      PERMITS_PREFIX))}
     world["offers"] = {key: value for key, value in _d(world.get("offers")).items()
-                       if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX))}
+                       if not str(key).startswith((HOLDER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX,
+                                                   PERMITS_PREFIX))}
     model = derive(world, simulation, genre)
     world[ECONOMY] = model
     definitions = dict(_d(world.get("item_definitions")))
     definitions.update(goods_definitions(world, model))
     for key, row in carrier_definitions(world).items():
+        definitions[key] = {**row, "gear": derived(world, row)}
+    for key, row in permit_definitions(world).items():
         definitions[key] = {**row, "gear": derived(world, row)}
     world["item_definitions"] = definitions
     providers, offers = market_providers(world, model)
@@ -807,4 +851,4 @@ __all__ = ["ANIMALS_PREFIX", "VEHICLES_PREFIX", "ride_catalogue", "HIRED", "ECON
            "MAKER", "MAKER_PREFIX", "MARKET_KIND", "RETAIL", "SELLER", "STALL", "VERSION", "authored_goods",
            "carrier_definitions", "derive", "derived_good", "economy_of", "founded", "goods_definitions",
            "is_made_seller", "market_providers", "open_lines", "open_seller",
-           "opening_book", "opening_for"]
+           "opening_book", "opening_for", "PERMITS_NAME", "PERMITS_PREFIX", "permit_definitions"]

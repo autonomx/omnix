@@ -176,9 +176,11 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
     spent the night in (the night ledger, else its place now), or to the road's sink; then each ride's **storage** for
     a night in a settlement, by its kind, to the same holder, a debt it owes there paid first. Each is paid in full or
     not at all: unpaid feed is an unfed day (the second in a row lets the animal go); unpaid storage is owed there and
-    never lets a ride go. The ledger's charged days are cleared."""
+    never lets a ride go. Then **theft** (phase 3, Q-340): an owned ride left away from the party, its night's storage
+    not paid, may be stolen (``stolen``). A stolen ride is fed and kept by whoever took it. The ledger's charged days
+    are cleared."""
     from app.apps.rpg.rules.economy.trade import purse as purse_of
-    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
+    from app.apps.rpg.rules.rides import STOLEN, WITH_PARTY, definition_of, place_of, ride_id_of, ride_rows
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -192,6 +194,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                                                       for key, value in _d(row.get(STORAGE_OWED)).items()}}
              for row in rows}
     gone: set[str] = set()
+    stolen: dict[str, str] = {}  # a ride taken in the night: where it went
     for row in rows:  # a hired ride goes back once its day is over, its debts lapsing
         if is_hired(row) and _int(row.get(HIRED_UNTIL)) < to_day:
             item = _s(row.get("item_id"))
@@ -202,7 +205,8 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
         for row in rows:  # feed first
             item = _s(row.get("item_id"))
             ride = definition_of(simulation, ride_id_of(row))
-            if item in gone or is_hired(row) or _s(ride.get("upkeep")) != "feed" or not _int(ride.get("feed")):
+            if (item in gone or item in stolen or row.get(STOLEN) is True or is_hired(row)
+                    or _s(ride.get("upkeep")) != "feed" or not _int(ride.get("feed"))):
                 continue
             fee = _int(ride.get("feed"))
             where = night_place(simulation, row, day)
@@ -219,10 +223,14 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                 gone.add(item)
         for row in rows:  # then storage, in the same order
             item = _s(row.get("item_id"))
-            if item in gone or (is_hired(row) and _int(row.get(HIRED_UNTIL)) < day):
+            if (item in gone or item in stolen or row.get(STOLEN) is True
+                    or (is_hired(row) and _int(row.get(HIRED_UNTIL)) < day)):
                 continue
             where = night_place(simulation, row, day)
+            kept = place_of(row)[0] != WITH_PARTY and not is_hired(row)  # left away from the party: theft's
             if where == ROAD:
+                if kept:
+                    stolen.update(_stolen(simulation, row, day, THEFT_ON_THE_ROAD))
                 continue
             owed = tally[item][STORAGE_OWED]
             if owed.get(where) and purse >= owed[where]:  # a debt here first, in full or not at all
@@ -230,14 +238,15 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                 key = (food_holder(simulation, where), "storage owed for your rides")
                 paid[key] = paid.get(key, 0) + owed.pop(where)
             fee = _storage_fee(simulation, definition_of(simulation, ride_id_of(row)))
-            if not fee:
-                continue
-            if purse >= fee:
+            if fee and purse >= fee:
                 purse -= fee
                 key = (food_holder(simulation, where), "storage for your rides")
                 paid[key] = paid.get(key, 0) + fee
-            else:
+                continue
+            if fee:
                 owed[where] = owed.get(where, 0) + fee
+            if kept:  # storage unpaid, or none: a night in a settlement's open
+                stolen.update(_stolen(simulation, row, day, THEFT_IN_A_SETTLEMENT))
     for (account, reason), amount in sorted(paid.items()):
         changes.insert(0, PurseChanged(delta_copper=-amount, reason=reason, counterparty=account))
     cleared = [str(day) for day in range(from_day, to_day + 1)]
@@ -245,6 +254,12 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
         item = _s(row.get("item_id"))
         if item in gone:
             continue
+        if item in stolen:  # moved to the settlement it was taken to, marked; the hero is told which way it went
+            from app.apps.rpg.foundation.state.changes import RideMoved
+
+            changes += [RideMoved(item_id=item, place="parked", place_id=stolen[item]),
+                        RideMarked(item_id=item, marks={STOLEN: True})]
+            lines.append(_stolen_line(simulation, row, stolen[item]))
         marks = {UNFED_DAYS: tally[item][UNFED_DAYS], STORAGE_OWED: dict(sorted(tally[item][STORAGE_OWED].items()))}
         was = {UNFED_DAYS: _int(row.get(UNFED_DAYS)),
                STORAGE_OWED: {_s(key): _int(value) for key, value in _d(row.get(STORAGE_OWED)).items()}}
@@ -252,6 +267,47 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
         if marks != was or charged:
             changes.append(RideMarked(item_id=item, marks=marks, cleared=charged))
     return changes, lines
+
+
+THEFT_ON_THE_ROAD = 50  # per mille a night: a ride left on the road (a wayside spot, a site)
+THEFT_IN_A_SETTLEMENT = 10  # in a settlement, its storage unpaid or none
+
+
+def _stolen(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, chance: int) -> dict[str, str]:
+    """``{row: place}`` when the ride is stolen the night of ``day`` (roll ``ride_theft|<item>|<day>``): taken to a
+    settlement of its region, else of the world, picked by a second roll; {} when it is not, or there is nowhere."""
+    from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
+    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.economy.staples import settlements
+    from app.apps.rpg.rules.rides import place_of
+
+    item = _s(row.get("item_id"))
+    if deterministic_roll(f"ride_theft|{item}|{day}", 1, 1000) > chance:
+        return {}
+    world = _d(_sections.world_model_of(simulation))
+    locations = _d(world.get("locations"))
+    place = place_of(row)[1]
+    spot = wayside_spot(place)
+    ends = spot.ends if spot is not None else (place,)
+    regions = {_s(_d(locations.get(end)).get("region_id")) for end in ends} - {""}
+    towns = settlements(world)
+    near = sorted(anchor for town, anchor in towns.items() if _s(_d(locations.get(town) or locations.get(anchor))
+                                                                     .get("region_id")) in regions)
+    choices = near or sorted(towns.values())
+    if not choices:
+        return {}
+    return {item: choices[deterministic_roll(f"ride_theft|{item}|{day}|where", 0, len(choices) - 1)]}
+
+
+def _stolen_line(simulation: Mapping[str, Any], row: Mapping[str, Any], to: str) -> str:
+    from app.apps.rpg.rules.rides import place_of
+
+    locations = _d(_d(_sections.world_model_of(simulation)).get("locations"))
+    name = _s(row.get("name")).casefold() or "ride"
+    there = _s(_d(locations.get(to)).get("name")) or to
+    left = place_of(row)[1]
+    at = _s(_d(locations.get(left)).get("name"))
+    return (f"Your {name}{f' left at {at}' if at else ''} is stolen in the night; the tracks lead toward {there}.")
 
 
 def storage_paid(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str

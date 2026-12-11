@@ -7,6 +7,7 @@ from typing import Any, Mapping, Sequence, cast
 
 from app.apps.rpg.genesis.forge.world_forge_spatial_routes import (
     minimum_route_count,
+    route_way_findings,
     spatial_route_components,
 )
 from .graph_audit import GraphAuditError
@@ -263,6 +264,17 @@ def spatial_reachability_issues(
             )
         if payload is None:
             continue
+        for code in route_way_findings(signature):  # its way and access agree with its access mode (phase 3)
+            issues.append(
+                SpatialReachabilityIssue(
+                    code=code,
+                    topic_id=topic_id,
+                    place_id=place_id,
+                    path=f"{path}/travel_route_signature",
+                    message="A route's way and required access must agree with its access mode.",
+                    evidence={"signature": dict(signature)},
+                )
+            )
         signatures[place_id] = payload
         for component, forbidden_values in _FORBIDDEN_VALUES.items():
             value = payload.get(component, "")
