@@ -2238,6 +2238,7 @@ class BoardPosted(_Change):
     day: int = Field(ge=0)
     jobs: list[dict[str, Any]] = Field(default_factory=list)
     previews: list[str] = Field(default_factory=list)
+    preview_titles: dict[str, str] = Field(default_factory=dict)  # each preview's title as posted (it is unregistered)
     opportunities: list[dict[str, Any]] = Field(default_factory=list)
 
 

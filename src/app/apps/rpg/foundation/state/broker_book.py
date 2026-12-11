@@ -24,6 +24,7 @@ OPEN, CLAIMED, DONE, GONE = "open", "claimed", "done", "gone"
 # A board's parts.
 JOBS, PREVIEWS, POSTED_DAY, BRIEF, BRIEF_REASON, WORDS_REASONS = ("jobs", "previews", "posted_day", "brief",
                                                                  "brief_reason", "words_reasons")
+PREVIEW_TITLES = "preview_titles"  # each locked preview's title as posted: the view reads it, never the sources
 # A record's parts.
 MEMBER, GRADE, RENOWN, PROMOTION, TESTS, WORKED_AT, FADED_AT, COUNTS = ("member", "grade", "renown", "promotion",
                                                                        "tests", "worked_at", "faded_at", "counts")
@@ -107,7 +108,9 @@ def board_posted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
         if opportunity:
             boards = sorted({*map(str, opportunity.get("boards") or ()), change.broker_id})
             section = _with(section, OPPORTUNITIES, opportunity["id"], {**opportunity, "boards": boards})
-    board.update({JOBS: dict(sorted(jobs.items())), PREVIEWS: list(change.previews), POSTED_DAY: change.day})
+    board.update({JOBS: dict(sorted(jobs.items())), PREVIEWS: list(change.previews), POSTED_DAY: change.day,
+                  PREVIEW_TITLES: {key: change.preview_titles[key] for key in change.previews
+                                   if key in change.preview_titles}})
     return _with(section, BOARDS, change.broker_id, board)
 
 
@@ -384,5 +387,5 @@ def _words(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
 
 __all__ = ["BOARDS", "BRIEF", "BRIEF_REASON", "BrokersRefused", "CLAIMED", "CLOSED", "COUNTERS", "COUNTS", "DONE",
            "EXPELLED_UNTIL", "FADED_AT", "FOR_GOOD", "GONE", "GRADE", "JOBS", "JOINED_AT", "LEFT_AT", "MEMBER", "OPEN",
-           "OPPORTUNITIES", "PARTS", "POSTED_DAY", "PREVIEWS", "PROMOTION", "RECORD", "RENOWN", "TAKEN", "TESTS",
+           "OPPORTUNITIES", "PARTS", "POSTED_DAY", "PREVIEWS", "PREVIEW_TITLES", "PROMOTION", "RECORD", "RENOWN", "TAKEN", "TESTS",
            "WORDS_REASONS", "WORKED_AT", "WORKERS", "apply", "claimed", "counted", "job_id_of", "registered"]

@@ -6947,6 +6947,13 @@
             "title": "Opportunities",
             "type": "array"
           },
+          "preview_titles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Preview Titles",
+            "type": "object"
+          },
           "previews": {
             "items": {
               "type": "string"

@@ -25,7 +25,6 @@ from app.apps.rpg.foundation.state.changes import (
     WordsDue,
 )
 from app.apps.rpg.rules.brokers import ladder as L
-from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import opportunities as O
 from app.apps.rpg.rules.brokers import perks as P
 from app.apps.rpg.rules.brokers import state as S
@@ -135,7 +134,12 @@ def filled(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> B
     # them again among the day's gathered work
     registering = [{key: value for key, value in opportunity.items() if key != "state"}
                    for opportunity in new if not S.opportunity(simulation, _s(opportunity.get("id")))]
-    return BoardPosted(broker_id=broker_id, day=day, jobs=jobs, previews=previews, opportunities=registering)
+    from app.apps.rpg.rules.brokers.jobs import plain_title
+
+    titles = {_s(opportunity.get("id")): plain_title(simulation, row, opportunity) for _, opportunity in graded
+              if _s(opportunity.get("id")) in previews}
+    return BoardPosted(broker_id=broker_id, day=day, jobs=jobs, previews=previews, preview_titles=titles,
+                       opportunities=registering)
 
 
 def _source_holds(simulation: Mapping[str, Any], opportunity: Mapping[str, Any]) -> bool:
@@ -380,14 +384,12 @@ def board_view(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[st
                      "grade": _s(job.get("grade")), "label": L.label(row, L.index_of(row, _s(job.get("grade")))),
                      "source": _s(job.get("source")), "taken": _s(job.get("taken"))})
     previews = []
-    ids = [_s(item) for item in board.get(B.PREVIEWS) or ()]
-    unregistered = {_s(found.get("id")): found for found in O.gathered(simulation, row, M.today(simulation))} if any(
-        not S.opportunity(simulation, item) for item in ids) else {}
-    for opportunity_id in ids:
-        opportunity = S.opportunity(simulation, opportunity_id) or unregistered.get(opportunity_id, {})
-        if opportunity:
-            previews.append({"opportunity_id": _s(opportunity_id),
-                             "title": plain_title(simulation, row, opportunity)})
+    titles = _d(board.get(B.PREVIEW_TITLES))
+    for opportunity_id in [_s(item) for item in board.get(B.PREVIEWS) or ()]:
+        opportunity = S.opportunity(simulation, opportunity_id)
+        title = _s(titles.get(opportunity_id)) or (plain_title(simulation, row, opportunity) if opportunity else "")
+        if title:
+            previews.append({"opportunity_id": opportunity_id, "title": title})
     return {"broker_id": broker_id, "jobs": jobs, "previews": previews}
 
 

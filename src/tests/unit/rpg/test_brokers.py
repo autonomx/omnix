@@ -493,8 +493,15 @@ def test_a_preview_is_never_registered_and_still_shows(monkeypatch) -> None:
     assert all(row["id"] != "master:creature:x:1" for row in posted.opportunities)  # holds nothing open
     document = _apply(document, [posted])
     assert not S.opportunity(_sim(document), "master:creature:x:1")
+
+    def never(*_):
+        raise AssertionError("the view reads the posted title, never the sources")
+
+    monkeypatch.setattr(O, "gathered", never)
     view = Board.board_view(_sim(document), W.broker(_sim(document), GUILD))
-    assert [row["opportunity_id"] for row in view["previews"]] == ["master:creature:x:1"]
+    assert [(row["opportunity_id"], row["title"]) for row in view["previews"]] == [
+        ("master:creature:x:1", posted.preview_titles["master:creature:x:1"])]
+    assert view["previews"][0]["title"]
 
 
 def _pressure_taken() -> tuple[dict, str]:
@@ -614,3 +621,26 @@ def test_an_open_shortage_keeps_its_id_at_the_board(monkeypatch) -> None:
         "group": "cloth", "opportunity_id": "shortage:location:m:cloth:3"})
     listed = O.open_shortages(_sim(document), W.broker(_sim(document), GUILD), _day(document) + 5)
     assert [row["id"] for row in listed] == ["shortage:location:m:cloth:3"]
+
+
+def test_two_cuts_in_one_step_never_take_more_than_the_purse_has_left() -> None:
+    from app.apps.rpg.rules.brokers.outcomes import outcomes
+    from app.apps.rpg.rules.economy.trade import purse
+
+    document, job_id = _taken()
+    first = S.taken(_sim(document))[job_id]
+    second = {**first, "job_id": "j:b", "quest_id": "broker:test:b", "opportunity_id": "x:b"}
+    document["simulation_state"]["brokers"]["taken"]["j:b"] = second
+    A.quest_state_of(_sim(document))["quests"].append({"id": "broker:test:b", "quest_id": "broker:test:b",
+                                                      "title": "Another", "status": "completed", "giver_id": MIRI,
+                                                      "broker": {"broker_id": GUILD, "job_id": "j:b", "grade": "F"}})
+    S.quest_of(_sim(document), first["quest_id"])["status"] = "completed"
+    document = _apply(document, [c.PurseChanged(delta_copper=15 - purse(_sim(document)), reason="seized")])
+    made, _ = outcomes(_sim(document), [
+        c.QuestStatusChanged(quest_id=first["quest_id"], status="completed"),
+        c.QuestStatusChanged(quest_id="broker:test:b", status="completed"),
+        c.PurseChanged(delta_copper=100, reason="reward", quest_id=first["quest_id"]),
+        c.PurseChanged(delta_copper=100, reason="reward", quest_id="broker:test:b")])
+    cuts = [change.cut for change in made if change.type == "job_completed"]
+    assert sorted(cuts) == [5, 10] and sum(cuts) <= 15
+    _apply(document, made)

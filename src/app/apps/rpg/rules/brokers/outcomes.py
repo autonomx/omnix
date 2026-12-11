@@ -59,6 +59,7 @@ class _Tally:
         self.simulation = simulation
         self.moved: dict[str, int] = {}
         self.failed: set[str] = set()  # brokers a member's job failed through this turn (section 6's expulsion)
+        self.cuts = 0  # the cuts this step has taken, so the next is capped at what the purse has left
 
     def renown(self, broker_id: str) -> int:
         return S.renown(self.simulation, broker_id) + self.moved.get(broker_id, 0)
@@ -82,7 +83,8 @@ def _completed(simulation: Mapping[str, Any], row: Mapping[str, Any], job_id: st
     quest_id = _s(job.get("quest_id"))
     paid = money.paid_for(seen, quest_id)
     # never more than the purse holds as this step sees it: an earlier step (a seizure, upkeep) may have spent it
-    cut = min(money.cut_of(simulation, row, job, paid), max(0, purse(simulation)))
+    cut = min(money.cut_of(simulation, row, job, paid), max(0, purse(simulation) - tally.cuts))
+    tally.cuts += cut
     owed = money.owed_after(quest, paid)
     changes: list[StateChange] = [JobCompleted(broker_id=broker_id, job_id=job_id, paid=paid, owed=owed, cut=cut),
                                   *money.cut_change(simulation, row, job, cut)]

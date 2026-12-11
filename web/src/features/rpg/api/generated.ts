@@ -4794,6 +4794,10 @@ export interface components {
             opportunities?: {
                 [key: string]: unknown;
             }[];
+            /** Preview Titles */
+            preview_titles?: {
+                [key: string]: string;
+            };
             /** Previews */
             previews?: string[];
             /**
