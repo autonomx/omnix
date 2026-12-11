@@ -387,12 +387,51 @@ def test_no_local_word_where_the_region_has_no_sky():
     assert WEATHER not in dict(speaker_topics(simulation, "npc:shepherd"))
 
 
+def test_no_local_word_from_one_who_lives_nowhere_here(monkeypatch):
+    """A stranger met on the road and one who roams live nowhere (``routines.is_wild``); someone with no place has
+    no home; a local who has ended the talk for the day says nothing of the sky."""
+    from app.apps.rpg.foundation.core.wayside_spots import wayside_id
+    from app.apps.rpg.rules.dialogue import plan as plan_module
+
+    fold = "place:fold"
+    spot = wayside_id(PLACE, fold, 0.25)
+    simulation = _locals(routes=[{"from": PLACE, "to": fold}], hero_at=spot)
+    simulation["world_model"]["locations"][fold] = {"name": "The fold", "region_id": REGION}
+    simulation["world_model"]["npcs"].update({
+        "npc:trader": {"name": "Tam", "role": "trader", "location_id": spot, "stranger": "encounter:1"},
+        "npc:drover": {"name": "Ula", "role": "drover", "location_id": PLACE, "roams": True},
+        "npc:nobody": {"name": "Ash", "role": "wanderer"}})
+    assert weather.region_of(simulation, spot) == REGION  # the hero stopped on the road, under the moor's sky
+    assert plan_module.WEATHER in dict(plan_module.speaker_topics(simulation, "npc:shepherd"))
+    for outsider in ("npc:trader", "npc:drover", "npc:nobody"):
+        assert plan_module.WEATHER not in dict(plan_module.speaker_topics(simulation, outsider)), outsider
+        assert not plan_module.build_plan(simulation, outsider, "Rain coming?", topics=(plan_module.WEATHER,)).weather
+    monkeypatch.setattr(plan_module._disposition, "conversation_ended", lambda *_args, **_kwargs: True)
+    brushed = plan_module.build_plan(simulation, "npc:shepherd", "Rain coming?", topics=(plan_module.WEATHER,))
+    assert brushed.brushed and not brushed.weather
+
+
+def _with_roads(condition: str, intensity: str, *, clear_road: bool = False) -> dict:
+    """The moor with two roads out, to the fold and the ridge; with ``clear_road`` the ridge road keeps its own
+    region's sky, clear and dry."""
+    places = {PLACE: {"name": "The moor", "region_id": REGION, "environment": {"exposure": "outdoor"}},
+              "place:fold": {"name": "The fold", "region_id": REGION},
+              "place:ridge": {"name": "The ridge", "region_id": REGION}}
+    ridge = {"from": PLACE, "to": "place:ridge", **({"region_id": "region:clear"} if clear_road else {})}
+    simulation = _campaign(condition=condition, intensity=intensity, places=places,
+                           routes=[{"from": "place:fold", "to": PLACE}, ridge])
+    clear = timeline.point(index=0, condition="clear", intensity="light", start=0, end=10**7, memory={})
+    simulation["environment"]["skies"]["region:clear"] = {"climate_profile_id": "temperate_hills", "anchor": clear,
+                                                          "checkpoint": dict(clear)}
+    return simulation
+
+
 def test_the_play_screen_says_what_the_weather_does_and_why():
     from app.apps.rpg.world.environment_snapshot import place_snapshot
 
-    storm = _campaign(condition="storm", intensity="heavy")
+    storm = _with_roads("storm", "heavy")
     assert place_snapshot(storm)["weather_doing"][:3] == [
-        "Roads take longer (×1.56): the ground is mud and the storm batters you.",
+        "Roads out of here take longer (×1.56): the ground is mud and the storm batters you.",
         "You tire faster (×1.25): you are soaked by the storm.",
         "A night camped out rests you less (−10): wet without a pitched tent."]
     calm = _campaign(condition="clear", intensity="light")
@@ -401,3 +440,33 @@ def test_the_play_screen_says_what_the_weather_does_and_why():
     assert place_snapshot(storm)["weather_doing"] == [
         "Settings → Weather is Off: the sky slows and tires you not at all."]
     assert place_snapshot(_with_bunker())["weather_doing"] == ["Enclosed: no weather reaches you here."]
+
+
+def test_the_hover_reads_each_road_under_the_sky_travel_walks_it():
+    """Scenario 1: rain in town, the trade road clear. A road with its own region is walked under that sky."""
+    from app.apps.rpg.world.environment_snapshot import place_snapshot
+
+    storm = _with_roads("storm", "heavy", clear_road=True)
+    ridge = storm["world_model"]["routes"][1]
+    assert weather.road_out(storm, ridge, "place:ridge", 600)[1].none  # as travel reads it
+    assert place_snapshot(storm)["weather_doing"][0] == (
+        "The road to The fold takes longer (×1.56): the ground is mud and the storm batters you.")
+    snow = _with_roads("snow", "heavy")  # deep snow; boots walk it a band lighter, and say so
+    snow["player_state"]["inventory_state"]["items"] = [{"item_id": "boots", "name": "boots"}]
+    assert place_snapshot(snow)["weather_doing"][0] == (
+        "Roads out of here take longer (×1.5): the snow lies deep (your boots help).")
+
+
+def test_the_hover_tells_harsh_exposure_and_foraging_only_where_it_is_done():
+    from app.apps.rpg.world.environment_snapshot import place_snapshot
+
+    cold = _campaign(condition="snow", intensity="heavy")
+    cold["environment"]["skies"][REGION]["climate_profile_id"] = "arctic"
+    exposure = ("The cold wears at your Strength and Constitution while you are out in it: freezing without warm "
+                "clothes.")
+    assert exposure not in place_snapshot(cold)["weather_doing"]  # Normal: no exposure
+    cold["campaign_rules"]["settings"]["weather"] = "harsh"
+    said = place_snapshot(cold)["weather_doing"]
+    assert exposure in said and "Foraging for food is harder (+6): little grows now." in said
+    cold["world_model"]["locations"][PLACE]["land"] = {"settlement": "town"}  # food is bought in town
+    assert not any(line.startswith("Foraging") for line in place_snapshot(cold)["weather_doing"])

@@ -519,8 +519,9 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
 
     # The road's sky (weather-and-seasons.md, 2.3, Q-296): its own region, else its destination's; its ground and
     # going, read as the hero sets out, lengthen the way.
-    under = weather.Under(place=target, region=weather.road_region(simulation, _route(world, start_end, target), target))
-    going = weather.road(simulation, weather.at(simulation, under, now), weather.protection(simulation))
+    route = _route(world, start_end, target)
+    under = weather.Under(place=target, region=weather.road_region(simulation, route, target))
+    going = weather.road_out(simulation, route, target, now, weather.protection(simulation))[1]
     paced, road = road, going.of(road)
     filled = _fill_here(document, current)
     # a spot's share of the road is its share of the road's march (``along`` is measured so, where the hero stops)

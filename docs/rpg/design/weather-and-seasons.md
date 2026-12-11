@@ -542,21 +542,28 @@ Each phase starts only when the questions it depends on are settled:
      places a spot by its nearer end too). A road that should keep one sky both ways names its `region_id`. The
      narrator is told a controlled place has no weather ("None (enclosed …)"), not that it is untracked.
    - **A local's word** (after the reviews, 2026-12-11): the dialogue topic `weather`, offered by a local of the
-     hero's region (they live in it and do not travel with the hero) where the region has a sky. Asked, the plan's
+     hero's region (they live in it and do not travel with the hero; a stranger met on the road and one who roams
+     live nowhere, as `routines.is_wild` has it) where the region has a sky. Asked, the plan's
      `weather_ahead` is `forecast.told` for the hero's region now, with no roll; the line's writer says it in the
      speaker's words, no surer, sooner or worse (dialogue prompt v27), and the plan's own line says it when the model
-     cannot. Only when asked: no one volunteers the weather.
+     cannot. Only when asked, and not by one who has ended the talk for the day: no one volunteers the weather.
    - **The play screen's hover** (after the reviews, 2026-12-11): the environment snapshot (built on read, never
      stored) carries `weather_doing`, one sentence a reader from the rules' own figures at the campaign's setting and
-     with the hero's protection: "Roads take longer (×1.56): the ground is mud and the storm batters you.", "You
-     tire faster (×1.25): you are soaked by the storm.", "A night camped out rests you less (−10): wet without a
-     pitched tent.", foraging, and how well hidden the hero is (darkness too). The rail's Weather row shows it on
-     hover; the World panel's conditions show it under the row.
+     with the hero's protection. The roads out are each read under the sky travel walks them under
+     (`weather.road_out`, which travel reads too): "Roads out of here take longer (×1.56): the ground is mud and the
+     storm batters you." when they are slowed alike, else the slowest by name ("The road to … takes longer"), with
+     boots said ("the snow lies deep (your boots help)"). Then "You tire faster (×1.25): you are soaked by the
+     storm.", Harsh exposure ("The cold wears at your Strength and Constitution …"), "A night camped out rests you
+     less (−10): wet without a pitched tent.", foraging for food where food can be foraged (not in a settlement or a
+     building), and how well hidden the hero is (darkness too). The rail's Weather row shows it on hover; the World
+     panel's conditions show it under the row. A review round (2026-12-11) found the road line read the hero's own
+     sky, a stranger counted as a local, and exposure went unsaid; fixed as above.
    - **The model gate** (2026-12-11, Haiku low, `resources/benchmarks/rpg/weather_set/`): 5 of 8 lines that read the
      sky ran on the `forecast` slot; two bare questions in a market with people in earshot were asked back, and one
      went to the local there as talk about the weather. 5 of 5 locals asked about the weather ran as talk with the
      topic `weather`, aimed right; no negative read the sky.
-   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (30); `web/src/features/rpg/rpgUiState.environment.test.ts`.
+   - **Tests**: `src/tests/unit/rpg/test_weather_seasons.py` (33); `web/src/features/rpg/rpgUiState.environment.test.ts`,
+     `RpgWorldRail.test.tsx`, `RpgWorldPanel.test.tsx`.
 
 ## 5. Scenarios (at Normal unless said)
 
