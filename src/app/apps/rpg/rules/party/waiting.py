@@ -1,8 +1,9 @@
 """Members made to wait when the party's size is lowered below those travelling (party.md, 3). Pure.
 
-The settings rule writes only the setting. This consequence step sees a ``party_size`` change and, when more members
-travel with the hero than it allows, has those who joined last wait where they stand (``CompanionOrdered`` ``stay``).
-Nobody is dismissed; a waiting member comes again when asked where they wait and the party has room.
+The settings rule asks this with the document as its ``party_size`` change leaves it (a settings turn leads to no
+consequence steps): when more members travel with the hero than it allows, those who joined last wait where they stand
+(``CompanionOrdered`` ``stay``). Nobody is dismissed; a waiting member comes again when asked where they wait and the
+party has room. Not in a fight: the setting is refused there when it would make anyone wait.
 """
 from __future__ import annotations
 

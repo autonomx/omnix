@@ -340,7 +340,7 @@ def _start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: st
             "hp": int(raw_hp if (raw_hp := companion.get("hp")) is not None else maximum), "max_hp": maximum,
             "armor": max(calling["armor"], _worn_armor(companion)),  # party.md, 5: what the hero handed them
             "defense": calling["defense"], "initiative_bonus": calling["initiative_bonus"],
-            "status": "active", "status_effects": []}
+            "status": "active", "status_effects": [], "member": True}
         if participants[npc_id]["hp"] <= 0:
             participants[npc_id]["status"] = "defeated"  # a companion still down from before sits this one out
     participants[_s(enemy["actor_id"])] = {**enemy, "status_effects": []}
@@ -712,10 +712,16 @@ def _out_of_reach(simulation: Mapping[str, Any], combat: dict[str, Any], *, acti
 
 
 def _party_as_it_stands(simulation: Mapping[str, Any], combat: dict[str, Any]) -> dict[str, Any]:
-    """The party's health is the party's: what healed or hurt them between blows (a potion) holds in the fight."""
+    """The party's health is the party's: what healed or hurt them between blows (a potion) holds in the fight. A
+    member who left the party since the last blow (a deed they would not stand, their bond, heartbreak) is out of
+    it: they fight no more, for the hero or anyone."""
     hero = participant(combat, "player")
     if hero:
         hero["hp"] = min(int(hero.get("max_hp") or 0) or _hero_hp(simulation)[1], _hero_hp(simulation)[0])
+    travelling = {_s(row.get("npc_id")) for row in _companions(simulation)}
+    for actor_id, row in _d(combat.get("participants")).items():
+        if _d(row).get("member") is True and actor_id not in travelling and _s(_d(row).get("status")) == "active":
+            row["status"] = "left"
     for companion in _companions(simulation):
         row = participant(combat, _s(companion.get("npc_id")))
         if row and companion.get("hp") is not None:

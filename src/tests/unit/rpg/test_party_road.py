@@ -81,14 +81,17 @@ def test_the_party_size_counts_only_those_travelling_and_a_full_party_refuses_a_
 def test_lowering_the_party_size_leaves_the_last_to_join_waiting_and_hardcore_may_only_lower_it() -> None:
     simulation = _simulation(members=[_member(DACE, joined_at=10), _member(INES, joined_at=30),
                                       _member(KIN, joined_at=20)], profiles={}, trust={DACE: 20, INES: 20, KIN: 20})
-    changed = settings.change(simulation, {"party_size": "2"})
-    assert changed.changes[0] == SettingsChanged(settings={"party_size": "2"})
+    changed = settings.change(simulation, {"party_size": "2"})  # a settings turn applies this, and nothing after it
+    assert changed.changes == [SettingsChanged(settings={"party_size": "2"}),
+                               CompanionOrdered(npc_id=INES, order="wait here", stance="stay", waiting_at="loc:square",
+                                                since=600)]
+    assert changed.lines[-1] == "Ines will wait here for you: the party is smaller now."
     document, _ = reduce(_document(simulation), changed.changes)
-    made, lines = overflow(document["simulation_state"], changed.changes)
-    assert made == [CompanionOrdered(npc_id=INES, order="wait here", stance="stay", waiting_at="loc:square",
-                                     since=600)]
-    assert lines == ["Ines will wait here for you: the party is smaller now."]
     assert overflow(document["simulation_state"], []) == ([], [])  # only a size change does it
+    assert [change.type for change in settings.change(simulation, {"party_size": "4"}).changes] == ["settings_changed"]
+    fighting = {**simulation, "combat_state": {"active": True, "participants": {}}}
+    assert settings.change(fighting, {"party_size": "2"}).lines == [
+        "The party can be made smaller when the fight is over."]
     simulation["campaign_rules"] = {"hardcore": True}
     assert settings.change(simulation, {"party_size": "4"}).refused
     assert not settings.change(simulation, {"party_size": "2"}).refused
@@ -243,3 +246,39 @@ def test_a_member_at_their_worst_strikes_less_true_loses_bond_daily_and_rests_wi
     waiting = _waiting(_fed(_simulation(members=[_member(DACE)], profiles={}), hunger=50, fatigue=20), DACE)
     changes, _ = party_upkeep(waiting, before=600, after=600 + DAY)
     assert MemberNeedsChanged(npc_id=DACE, hunger=-50, fatigue=-20) in changes  # fed where they wait
+
+
+def test_in_a_fight_no_member_is_made_to_wait_dismissed_or_courted() -> None:
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    from tests.unit.rpg.test_turn_pipeline_steps import _campaign
+
+    simulation = _simulation(members=[_member(DACE), _member(INES)], profiles={}, trust={DACE: 20, INES: 20})
+    fighting = {**simulation, "combat_state": {"active": True, "participants": {}}}
+    assert order(fighting, DACE, "stay").lines == ["Dace can wait when the fight is over."]
+    campaign = _campaign(combat_state={"active": True, "participants": {}})
+    for mechanic, reason in (("party", "party_leave"), ("party", "ultimatum_accept"), ("romance", "romance_ask")):
+        planned = PlannedAction(mechanic=mechanic, target_id="npc:wren", ticks=0, reason=reason)
+        resolved = resolve_turn(planned, campaign, "now")
+        assert resolved.refused and resolved.lines == ["That can wait until the fight is over."]
+        assert not resolved.told and [change.type for change in resolved.changes] == ["turn_counted"]
+
+
+def test_one_left_waiting_too_long_warns_and_then_leaves() -> None:
+    from app.apps.rpg.foundation.state.changes import CompanionFlagged, CompanionLeft
+    from app.apps.rpg.rules.party.deeds import party_deeds
+
+    left = _waiting(_simulation(members=[_member(DACE)], profiles={}, trust={DACE: -30}), DACE)
+    waited = [RegardChanged(npc_id=DACE, name="Dace", delta=-1, reason="left_waiting")]
+    made, lines = party_deeds(left, waited, revision=5)
+    assert made[0] == CompanionFlagged(npc_id=DACE, warned_at=5) and lines == ["Dace is tiring of waiting for you."]
+    assert party_deeds(left, [], revision=5)[1] == [  # brought low by something else: a wage, a deed
+        "Word reaches you that Dace, waiting where you left them, is losing patience with you."]
+    for row in left["player_state"]["party_state"]["companions"]:
+        row["warned_at"] = 5
+    made, lines = party_deeds(left, waited, revision=6)
+    assert [change.type for change in made if isinstance(change, CompanionLeft)] == ["companion_left"]
+    assert lines == ["Dace, left waiting too long, gives up on you and leaves your party."]
+    content = _waiting(_simulation(members=[_member(DACE)], profiles={}, trust={DACE: 20}), DACE)
+    assert party_deeds(content, [], revision=6)[0] == []

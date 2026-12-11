@@ -212,3 +212,18 @@ def test_a_member_down_when_the_fight_ends_comes_round_at_one_wounded_or_battere
     combat["participants"]["npc:liora"]["hp"] = 0
     combat["defeat"] = {"hardcore": True}  # the campaign ends: nobody comes round
     assert _come_round(simulation, combat, {}, "defeat", []) == ([], [])
+
+
+def test_a_member_who_left_the_party_between_blows_fights_no_more() -> None:
+    from app.apps.rpg.rules.combat.runtime_core import living_party_ids
+
+    liora = {"npc_id": "npc:liora", "name": "Liora Fen", "hp": 30, "max_hp": 30}
+    document, _ = _turn(_document(companion=liora), "attack", "creature:wight", 0)
+    combat = document["simulation_state"]["combat_state"]
+    assert combat["participants"]["npc:liora"]["member"] is True and "npc:liora" in living_party_ids(combat)
+    document["simulation_state"]["player_state"]["party_state"]["companions"] = []  # a deed she would not stand
+    assert combat.get("active") is True
+    document, turn = _turn(document, "attack", "creature:wight", 1)
+    row = document["simulation_state"]["combat_state"]["participants"]["npc:liora"]
+    assert row["status"] == "left"
+    assert not [entry for entry in turn.report.get("other_turns") or () if entry.get("actor_id") == "npc:liora"]

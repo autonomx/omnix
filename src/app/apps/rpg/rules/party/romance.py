@@ -222,8 +222,9 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 
 def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
-            leaving: set[str] | None = None) -> tuple[list[StateChange], list[str]]:
-    """A romance ended: it cannot start again for 30 days; a member whose bond is below ``friend`` leaves."""
+            leaving: set[str] | None = None, bond_moved: int = 0) -> tuple[list[StateChange], list[str]]:
+    """A romance ended: it cannot start again for 30 days; a member whose bond is below ``friend`` leaves (with
+    ``bond_moved``, this step's own bond moves, not yet in ``simulation``)."""
     from app.apps.rpg.rules.party.join import home
     from app.apps.rpg.rules.party.members import bond, member
 
@@ -232,16 +233,26 @@ def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
                                             until=day + COOLDOWN_DAYS)]
     if member(simulation, npc_id) is None or npc_id in (leaving or set()):
         return made, []
-    if not at_least(bond(simulation, npc_id), FRIEND):
+    if not at_least(bond(simulation, npc_id) + bond_moved, FRIEND):
         made.append(CompanionLeft(npc_id=npc_id, reason="heartbreak", home_id=home(simulation, npc_id)))
         return made, [f"{name} can't stay with you after this, and leaves your party."]
     return made, [f"{name} stays with you, but it hurts, and they don't hide it."]
 
 
 def part(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    """The hero ends a romance with ``npc_id`` (the ``romance`` reading's ``part``)."""
+    """The hero ends a romance with ``npc_id`` (the ``romance`` reading's ``part``): one at ``courting`` or more.
+    Someone only drawn to the hero has no romance to end (``interested`` is not one), and nothing begins or ends
+    while romance is off."""
+    from app.apps.rpg.rules.party.members import active_members
+    from app.apps.rpg.rules.settings import romance_on
+
     name = _name(simulation, npc_id)
-    if stage_of(simulation, npc_id) == "none":
+    if not romance_on(simulation):
+        return RequestOutcome(lines=["Romance is off in this campaign's settings."], refused=True, minutes=0)
+    present = set(_s(row) for row in _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ())
+    if npc_id not in present and npc_id not in {_s(row.get("npc_id")) for row in active_members(simulation)}:
+        return RequestOutcome(lines=[f"{name} is not here to tell."], refused=True, minutes=0)
+    if stage_of(simulation, npc_id) not in PAST:
         return RequestOutcome(lines=[f"There is no romance between you and {name} to end."], refused=True, minutes=0)
     made, lines = _ending(simulation, npc_id, by="hero", reason="parted")
     return RequestOutcome(made, [f"You end it with {name}.", *lines])
@@ -278,14 +289,13 @@ _SCENE_ABOUT = {"courting": "a quiet moment alone with the hero, new to courting
                 "committed": "a quiet moment alone with the hero, bound to each other by their vow"}
 
 
-def _scene(simulation: Mapping[str, Any], changes: Sequence[StateChange], moved: Mapping[str, int],
-           day: int) -> tuple[list[StateChange], list[str]]:
+def _scene(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int) -> tuple[list[StateChange], list[str]]:
     """The pending scene, as the turn's one party speaker; it waits when a member already spoke this turn."""
     from app.apps.rpg.rules.party.voice import _occasion
 
     if any(isinstance(change, PartyReacted) and change.npc_id for change in changes):
         return [], []
-    due = scene_due(simulation, changes, moved)
+    due = scene_due(simulation, changes)  # as party_deeds decided it (this turn's affection counts from the next)
     if due is None:
         return [], []
     npc_id, stage = due
@@ -302,12 +312,22 @@ def _seen(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: in
     """What of another romance the turn shows anyone there: (whose, the thing's key, how it is remembered)."""
     found: dict[str, tuple[str, str, str]] = {}
     doing = {"courting": "court", "together": "take up with", "committed": "make a vow to"}
+    reached = {change.npc_id: (change.stage, change.day) for change in changes
+               if isinstance(change, RomanceStageChanged)}
+
+    def since(npc_id: str, stage: str) -> int:
+        """The day ``npc_id``'s romance reached ``stage``: a stage and its scene are one thing seen, and a romance
+        begun again after an ending is a new one."""
+        if reached.get(npc_id, ("", 0))[0] == stage:
+            return reached[npc_id][1]
+        return int(romance_held(_relation(simulation, npc_id)).get("since") or 0)
+
     for change in changes:
         if isinstance(change, RomanceStageChanged) and change.stage in PAST:
-            thing = (change.npc_id, f"{change.npc_id}:{change.stage}",
+            thing = (change.npc_id, f"{change.npc_id}:{change.stage}:{change.day}",
                      f"I saw the hero {doing[change.stage]} {_name(simulation, change.npc_id)}.")
         elif isinstance(change, RomanceScene):
-            thing = (change.npc_id, f"{change.npc_id}:scene:{change.stage}",
+            thing = (change.npc_id, f"{change.npc_id}:{change.stage}:{since(change.npc_id, change.stage)}",
                      f"I saw the hero alone with {_name(simulation, change.npc_id)}, closer than friends.")
         elif (isinstance(change, MannerLanded) and change.manner == "flirting") or (
                 isinstance(change, DialogueExchanged) and change.manner == "flirting"):
@@ -320,8 +340,9 @@ def _seen(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: in
 
 
 def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, day: int,
-              revision: int) -> tuple[list[StateChange], dict[str, int], list[str]]:
-    """What exclusive partners there learned of another romance this turn, each thing paid for once."""
+              revision: int) -> tuple[list[StateChange], dict[str, int], dict[str, int], list[str]]:
+    """What exclusive partners there learned of another romance this turn, each thing paid for once: the changes,
+    the affection and the bond it cost each, and what is told."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.profiles import is_exclusive, profile_of
     from app.apps.rpg.rules.party.deeds import CAP_DOWN, DEED as DEED_BOND, STANDALONE
@@ -332,7 +353,7 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
 
     seen = _seen(simulation, changes, day)
     if not seen:
-        return [], {}, []
+        return [], {}, {}, []
     there = set(routines.with_hero(simulation)) | set(routines.present_now(simulation)[1])
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
     partners = [npc_id for npc_id in _d(simulation.get("relationship_state"))
@@ -340,6 +361,8 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                 and is_exclusive(profile_of(simulation, npc_id))]
     made: list[StateChange] = []
     moved: dict[str, int] = {}
+    bonds: dict[str, int] = {}
+    pairs: dict[tuple[str, str], int] = {}
     lines: list[str] = []
     for partner in partners:
         known = {_s(row.get("subject")) for row in memories_of(simulation, partner)
@@ -361,13 +384,14 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
                 made.append(RegardChanged(npc_id=partner, name=name, delta=bond_move, reason=DEED_BOND,
                                           deed=SEEN, leaning="loyalty"))
                 counted += bond_move
+                bonds[partner] = bonds.get(partner, 0) + bond_move
             if partner in members and other in members:
                 first, second = sorted((partner, other))
-                now = max(-50, regard(simulation, first, second) + JEALOUS_PAIR)
-                made.append(PairRegardChanged(first=first, second=second, regard=now,
-                                              delta=now - regard(simulation, first, second), deed=SEEN))
+                before = pairs.get((first, second), regard(simulation, first, second))
+                pairs[(first, second)] = now = max(-50, before + JEALOUS_PAIR)
+                made.append(PairRegardChanged(first=first, second=second, regard=now, delta=now - before, deed=SEEN))
             lines.append(f"{name} saw that, and it hurts them.")
-    return made, moved, lines
+    return made, moved, bonds, lines
 
 
 _TOLD_STAGE = {"interested": "drawn to the hero: they flirt back", "courting": "courting the hero",
@@ -440,22 +464,26 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
             counted.add(source)
             moved[npc_id] = moved.get(npc_id, 0) + move
             made.append(AffectionChanged(npc_id=npc_id, name=name, delta=move, reason=source, day=day))
-    scened, said = _scene(simulation, changes, moved, day)
+    scened, said = _scene(simulation, changes, day)
     made += scened
     lines += said
-    jealous, hurt, said = _jealousy(simulation, [*changes, *made], day=day, revision=revision)
+    jealous, hurt, bonds, said = _jealousy(simulation, [*changes, *made], day=day, revision=revision)
     made += jealous
     lines += said
     for npc_id, move in hurt.items():
         moved[npc_id] = moved.get(npc_id, 0) + move
-    broken = {change.npc_id for change in changes if isinstance(change, RegardChanged) and change.reason == BREAKING_DEED}
     leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
+    tiered, said = _bond_tiers(simulation, bonds, leaving, revision=revision)
+    made += tiered
+    lines += said
+    leaving |= {change.npc_id for change in tiered if isinstance(change, CompanionLeft)}
+    broken = {change.npc_id for change in changes if isinstance(change, RegardChanged) and change.reason == BREAKING_DEED}
     for npc_id in dict.fromkeys([*moved, *broken]):
         stage = stage_of(simulation, npc_id)
         affection = max(0, min(100, _affection(simulation, npc_id) + moved.get(npc_id, 0)))
         if stage in PAST and (npc_id in broken or affection < ENDS_BELOW):
-            ended, said = _ending(simulation, npc_id, by="them",
-                                  reason="breaking_deed" if npc_id in broken else "affection", leaving=leaving)
+            ended, said = _ending(simulation, npc_id, by="them", reason="breaking_deed" if npc_id in broken
+                                  else "affection", leaving=leaving, bond_moved=bonds.get(npc_id, 0))
             made += ended
             lines += [f"{_name(simulation, npc_id)} ends what was between you.", *said]
         elif stage == "interested" and affection < INTERESTED_AT:
@@ -464,6 +492,39 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
               and day >= int(romance_held(_relation(simulation, npc_id)).get("until") or 0)):
             made.append(RomanceStageChanged(npc_id=npc_id, name=_name(simulation, npc_id), stage="interested", day=day))
             lines.append(f"{_name(simulation, npc_id)} has grown fond of you.")
+    # Someone whose openness was written after a stage was reached (an extension found them closed or taken): the
+    # stage goes quietly, with no cooldown and no departure; it was never theirs to have.
+    ended = {getattr(change, "npc_id", "") for change in made if isinstance(change, (RomanceEnded, RomanceStageChanged))}
+    for npc_id in _d(simulation.get("relationship_state")):
+        if npc_id not in ended and stage_of(simulation, npc_id) != "none" \
+                and not open_to_romance(profile_of(simulation, npc_id)):
+            made.append(RomanceStageChanged(npc_id=npc_id, name=_name(simulation, npc_id), stage="none", day=day))
+    return made, lines
+
+
+def _bond_tiers(simulation: Mapping[str, Any], bonds: Mapping[str, int], leaving: set[str], *,
+                revision: int) -> tuple[list[StateChange], list[str]]:
+    """What jealousy's bond moves mean for each member's tier, as ``party_deeds`` reads a turn's (that step has run):
+    a warning, or leaving."""
+    from app.apps.rpg.rules.party.deeds import _home, _tiered
+    from app.apps.rpg.foundation.state.changes import CompanionFlagged
+    from app.apps.rpg.rules.party.members import bond, member
+
+    made: list[StateChange] = []
+    lines: list[str] = []
+    for npc_id, move in bonds.items():
+        row = member(simulation, npc_id)
+        if row is None or npc_id in leaving or not move:
+            continue
+        before = bond(simulation, npc_id)
+        flags, gone, said = _tiered(row, before=before, after=max(-100, before + move),
+                                    turn=max(1, int(revision)),
+                                    name=_name(simulation, npc_id))
+        if flags is not None:
+            made.append(CompanionFlagged(npc_id=npc_id, **flags))
+        if gone:
+            made.append(CompanionLeft(npc_id=npc_id, reason="bond", home_id=_home(simulation, npc_id)))
+        lines += said
     return made, lines
 
 

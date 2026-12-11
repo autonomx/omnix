@@ -275,6 +275,9 @@ def hand_to_member(simulation: Mapping[str, Any], item_id: str, npc_id: str) -> 
     worn = _member_worn(row)
     if any(_id(held) == _id(item) for held in worn.values()):
         return ItemOutcome(lines=[f"{who} already has the {name}."])  # nothing to change, and no harm asking
+    if any(_id(_d(held)) == _id(item) for held in _l(_d(row.get("inventory")).get("items"))):
+        # one of their own, put away (what the hero lent goes back to the pack when it comes off): one is enough
+        return ItemOutcome(lines=[f"{who} has their own {name} already."], refused=True)
     line = f"You hand {who} the {name}."
     before = worn.get(slot)
     if before:

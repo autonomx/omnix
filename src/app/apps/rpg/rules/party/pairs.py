@@ -135,15 +135,15 @@ def answer(simulation: Mapping[str, Any], npc_id: str, *, refuse: bool = False) 
 
 def lapsed(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """An open ultimatum at a rest, unanswered, is refused: the one who asked leaves. One whose two are no longer
-    both in the party is over, and closed."""
+    both in the party is over, and closed (one told to wait is still in it: waiting puts off no choice)."""
     from app.apps.rpg.foundation.state.changes import RestTaken
+    from app.apps.rpg.rules.routines import companions
 
     open_ = ultimatum(simulation)
     if not open_:
         return [], []
     maker, rival = _s(open_.get("npc_id")), _s(open_.get("rival_id"))
-    present = set(_joined_order(simulation))
-    if not {maker, rival} <= present:
+    if not {maker, rival} <= set(companions(simulation)):
         return [UltimatumAnswered(kept="", leaving="")], []
     if not any(isinstance(change, RestTaken) for change in changes):
         return [], []

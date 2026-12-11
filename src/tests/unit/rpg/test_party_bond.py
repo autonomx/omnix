@@ -270,6 +270,12 @@ def test_the_version_32_upgrade_gives_empty_histories_and_no_flags() -> None:
     assert upgraded["relationship_state"][DACE] == {"trust": 50, "history": []}
     assert upgraded["player_state"]["party_state"]["companions"][0] == {
         "npc_id": DACE, "warned_at": 0, "offer_made": False}
+    shown = {"state": {"relationships": [{"name": "Dace", "stance": "Ally", "score": 50},
+                                         {"name": "Ines", "stance": "Neutral", "score": 0}]},
+             "simulation_state": {"relationship_state": {DACE: {"trust": 50}},
+                                  "player_state": {"party_state": {"companions": [{"npc_id": DACE, "name": "Dace"}]}}}}
+    assert upgrade_party_bond(shown)["state"]["relationships"] == [  # a member's number hidden (Q-164)
+        {"name": "Dace", "stance": "Friend", "member": True}, {"name": "Ines", "stance": "Neutral", "score": 0}]
 
 
 def test_deed_memories_are_left_out_of_a_quiet_turn() -> None:

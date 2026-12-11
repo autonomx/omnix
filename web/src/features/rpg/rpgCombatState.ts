@@ -56,7 +56,8 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
       hp,
       maxHp,
       percent: Math.round((hp / maxHp) * 100),
-      down: hp <= 0 || row.status === 'defeated' || row.status === 'fled',
+      // out of the fight: beaten, fled, surrendered, or a member who left the party mid-fight
+      down: hp <= 0 || ['defeated', 'fled', 'yielded', 'left'].includes(String(row.status)),
       current: id === current,
       conditions: [...new Set(conditions)],
     };
