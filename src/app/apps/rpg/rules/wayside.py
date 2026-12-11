@@ -479,7 +479,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         met = fight(simulation, action="confront", turn_key=turn_key, band=band, toll=toll, surprised=surprised,
                     seen_first=seen_first)
         if met is not None and not met.refused:
-            encounter["combat_id"] = _s(_d(met.report.get("combat_state")).get("encounter_id"))
+            encounter["combat_id"] = _s(_d(_sections.combat_state_of(met.report)).get("encounter_id"))
             from app.apps.rpg.rules.economy.trade import coins
 
             lines += [*([f"They want {coins(toll, simulation)} to let you pass."] if toll else []), *met.lines]
@@ -605,7 +605,7 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
     if turn is None or turn.refused:
         return Acted([], turn.lines if turn else ["There is no fight to join."], refused=True)
     joined = {**encounter, "joined": chosen,
-              "combat_id": _s(_d(turn.report.get("combat_state")).get("encounter_id"))}
+              "combat_id": _s(_d(_sections.combat_state_of(turn.report)).get("encounter_id"))}
     return Acted([*turn.changes, EncounterAdvanced(encounter=joined)],
                  [f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.", *turn.lines],
                  minutes=turn.minutes, fought=True, rolls=tuple(turn.report.get("rolls") or ()))
