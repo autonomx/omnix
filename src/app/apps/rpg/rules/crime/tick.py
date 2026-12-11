@@ -133,11 +133,13 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
     return changes
 
 
-def law_tick(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
-    """The law's tick, from ``before`` to ``after`` (campaign minutes): a stay in the cells served out, the watch's
-    alerts arriving (it opens nothing: the arrest waits for the hero's turn), decisions due, and on a week's turn
-    recovery and compaction."""
-    from app.apps.rpg.rules.crime import cells, reach
+def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0
+             ) -> tuple[list[StateChange], list[str]]:
+    """The law's tick, from ``before`` to ``after`` (campaign minutes), on turn ``turn``: a stay in the cells served
+    out, the watch's alerts arriving (it opens nothing: the arrest waits for the hero's turn), those who come on the
+    hero where they may not be, the hero's unseen acts found, decisions due, and on a week's turn recovery and
+    compaction."""
+    from app.apps.rpg.rules.crime import cells, discover, reach, trespass
 
     if not L.state(simulation):
         return [], []
@@ -148,6 +150,10 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple
         changes, told = cells.released(simulation)
     arrived, said = reach.alerts_due(simulation, after=after)
     changes, told = [*changes, *arrived], [*told, *said]
+    came, said = trespass.staying(simulation, before=before, after=after, turn=turn)
+    changes, told = [*changes, *came], [*told, *said]
+    found, said = discover.discoveries(simulation, before=before, after=after)
+    changes, told = [*changes, *found], [*told, *said]
     changes += due_reports(simulation, after=after)
     week_before = before // L.MINUTES_PER_DAY // WEEK_DAYS
     week_after = after // L.MINUTES_PER_DAY // WEEK_DAYS

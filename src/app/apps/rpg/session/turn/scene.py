@@ -211,6 +211,12 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for law_id, name in law_choices(state):  # what the hero can do with the law now (crime-and-law.md, 9, 10)
         add(law_id, "law", (name,), True)
+    from app.apps.rpg.rules.crime import places as crime_places
+
+    if location_id and crime_places.has_strongbox(world, location_id):  # a private place's or shop's (section 6)
+        owner = _s(_d(_d(world.get("npcs")).get(crime_places.owner_of(world, location_id))).get("name"))
+        add(crime_places.strongbox_id(location_id), "strongbox",
+            ("strongbox", *((f"{owner}'s strongbox",) if owner else ())), True)
     for creature_id, creature in _d(_d(state.get("campaign_mechanics")).get("creatures")).items():
         # What it is weak to, as names a line may use (EV-2): the reading names the weakness; no words are matched.
         weak = tuple((_s(_d(row).get("trigger_tag")), ", ".join(_s(alias) for alias in _l(_d(row).get("aliases"))))

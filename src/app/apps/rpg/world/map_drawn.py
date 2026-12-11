@@ -59,6 +59,26 @@ if TYPE_CHECKING:  # a type only: the design checker loads with the stored desig
 _ROUTE_STATUSES = {"open", "blocked", "locked", "unknown"}
 
 
+def shut_markers(definition: MapDefinition, simulation: Mapping[str, Any], visible: set[str]
+                 ) -> tuple[MapMarker, ...]:
+    """A mark on each place of a town the hero may not walk into now (crime-and-law.md, 6): a home, a shop after its
+    hours, a restricted place; labelled with why, and "locked" while its lock holds."""
+    from app.apps.rpg.rules.crime.places import mark
+
+    words = {"private": "Private", "shop": "Shut", "restricted": "Restricted"}
+    out = []
+    for item in definition.objects:
+        if item.id not in visible or not item.location_id:
+            continue
+        marked = mark(simulation, item.location_id)
+        if not marked or not marked.get("shut"):
+            continue
+        label = words.get(str(marked.get("access")), "Shut") + (", locked" if marked.get("locked") else "")
+        out.append(MapMarker(id=f"marker:shut:{item.id}", kind="shut", x=item.x, y=item.y, object_id=item.id,
+                             label=label))
+    return tuple(out)
+
+
 class LazyMapRepository(MapDefinitionRepository):
     """A repository whose maps are built when first asked for, by a resolver that knows every id it can build."""
 
@@ -261,6 +281,8 @@ class DrawnMaps:
         elif definition.level == "settlement":  # a town's made people at home, in its houses (population.md)
             people = people_at_home(definition, _sections.simulation_state_of(session) or {},
                                     map_id.removeprefix("settlement:generated:"))
+        if definition.level == "settlement":  # its shut and private places, and whether their locks hold (crime 6)
+            people = (*people, *shut_markers(definition, _sections.simulation_state_of(session) or {}, set(visible)))
         markers = (*((MapMarker(id="marker:player", kind="player", x=hero[0], y=hero[1],
                                 object_id=player.id if player is not None else None, label="You"),)
                      if hero is not None else ()), *people)

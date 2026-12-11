@@ -318,8 +318,97 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
     return Reaction(changes=changes, lines=lines, arrest=arrest, attacker=attacker)
 
 
+def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn_key: str
+              ) -> tuple[N.Present, str, list[StateChange], list[str], tuple[dict[str, Any], ...]]:
+    """Who is there for a theft of a place's things, and the action check's band: rolled when anyone is awake there,
+    else a clean take."""
+    from app.apps.rpg.rules import routines
+
+    who = N.present(simulation, owner if owner in routines.present_now(simulation)[1] else "")
+    if not who.awake:
+        return who, "strong", [], [], ()
+    band, checked, lines, rolls = _check(simulation, target_id, turn_key=turn_key,
+                                         level=difficulty(simulation, who, pocket=False))
+    return who, band, checked, lines, rolls
+
+
+def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: int = 0) -> Stolen:
+    """Everything in a strongbox where the hero stands, once its lock is open (section 6)."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules.crime.strongbox import take
+
+    here = routines.hero_location(simulation)
+    world = L.world_of(simulation)
+    if P.strongbox_place(target_id) != here or not P.has_strongbox(world, here):
+        return _refused("There is no strongbox here.")
+    if P.locked(simulation, target_id):
+        return _refused("The strongbox is locked. You would have to pick its lock first.")
+    owner = P.owner_of(world, here)
+    who, band, changes, lines, rolls = _attended(simulation, target_id, owner, turn_key=turn_key)
+    act_id = act_id_for(turn_key, n)
+    taken: list[dict[str, Any]] = []
+    value = 0
+    if band != "failure":
+        moved, taken, value, said = take(simulation, here, act_id=act_id, name=_name(world, owner))
+        changes, lines = [*changes, *moved], [*lines, *said]
+    else:
+        lines.append("You are seen at the strongbox.")
+    return _committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),
+                      place_id=here, victim_id=owner, taken=taken, value=value, band=band, turn_key=turn_key,
+                      changes=changes, lines=lines, rolls=rolls)
+
+
+def owned_floor_thing(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any]:
+    """A thing lying on the floor of an owned place, the owner's (not one the hero put down), or {}."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import places as P
+
+    here = routines.hero_location(simulation)
+    if not item_id or not P.owner_of(L.world_of(simulation), here):
+        return {}
+    ground = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
+    return next((_d(row) for row in ground if _s(_d(row).get("owner")) != "hero"
+                 and _s(_d(row).get("item_id") or _d(row).get("id") or _d(row).get("name")) == item_id), {})
+
+
+def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int = 0) -> Stolen:
+    """A thing taken from an owned place's floor: moved into the pack under its own marked id (section 6)."""
+    from app.apps.rpg.foundation.state.changes import ItemPickedUp
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import places as P
+
+    row = owned_floor_thing(simulation, item_id)
+    if not row:
+        return _refused("Nothing like that lies here to take.")
+    here = routines.hero_location(simulation)
+    world = L.world_of(simulation)
+    owner = P.owner_of(world, here)
+    who, band, changes, lines, rolls = _attended(simulation, item_id, owner, turn_key=turn_key)
+    act_id = act_id_for(turn_key, n)
+    name = _s(row.get("name")) or item_id
+    taken: list[dict[str, Any]] = []
+    value = 0
+    if band != "failure":
+        count = int(row.get("qty", row.get("quantity", 1)) or 1)
+        new_id = stolen_id(item_id, act_id)
+        marks = {"stolen_from": here, "stolen_owner": owner, "act_id": act_id}
+        changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=here, new_item_id=new_id,
+                                    marks=marks))
+        value = max(0, int(_d(row.get("gear")).get("value") or row.get("value") or 0)) * count
+        taken.append({"item_id": new_id, "quantity": count, "source": "floor", "target": here, "place_id": here,
+                      "name": name})
+        lines.append(f"You take the {name}" + (" while nobody is looking." if not who.awake else "."))
+    else:
+        lines.append(f"Your hand is on the {name} when you are seen.")
+    return _committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),
+                      place_id=here, victim_id=owner, taken=taken, value=value, band=band, turn_key=turn_key,
+                      changes=changes, lines=lines, rolls=rolls)
+
+
 def steal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: int = 0) -> Stolen:
-    """A ``steal`` aimed at a person (their pocket) or a thing on offer here (a stall)."""
+    """A ``steal`` aimed at a person (their pocket), a strongbox, a thing on an owned floor, or a thing on offer here
+    (a stall)."""
     from app.apps.rpg.rules import routines
 
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
@@ -330,8 +419,12 @@ def steal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
         return _refused("They travel with you; you won't rob your own.")
     if target_id in _d(L.world_of(simulation).get("npcs")):
         return pocket(simulation, target_id, turn_key=turn_key, n=n)
+    if target_id.startswith("strongbox:"):
+        return strongbox(simulation, target_id, turn_key=turn_key, n=n)
+    if owned_floor_thing(simulation, target_id):
+        return floor(simulation, target_id, turn_key=turn_key, n=n)
     return stall(simulation, target_id, turn_key=turn_key, n=n)
 
 
-__all__ = ["DIFFICULTY", "MINUTES", "Reaction", "Stolen", "act_id_for", "difficulty", "marked", "pocket", "react",
-           "stall", "steal", "stolen_id"]
+__all__ = ["DIFFICULTY", "MINUTES", "Reaction", "Stolen", "act_id_for", "difficulty", "floor", "marked",
+           "owned_floor_thing", "pocket", "react", "stall", "steal", "stolen_id", "strongbox"]

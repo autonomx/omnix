@@ -86810,6 +86810,11 @@
         "additionalProperties": false,
         "description": "The hero's visit where they may not be (section 6), or ``None`` when it ends.",
         "properties": {
+          "ended": {
+            "additionalProperties": true,
+            "title": "Ended",
+            "type": "object"
+          },
           "type": {
             "const": "visit_changed",
             "default": "visit_changed",

@@ -25,7 +25,7 @@ NOTICE = {"strong": {"victim": 0, "watch": 10, "other": 0},
 DONE_BANDS = frozenset({"strong", "success", "cost"})
 DAY_STARTS, NIGHT_STARTS = 6 * 60, 21 * 60
 TRUSTING = 50
-DECISIONS = ("arrest", "ask_back", "let_go", "attack", "call", "report_later", "quiet", "hush")
+DECISIONS = ("arrest", "ask_back", "let_go", "attack", "call", "report_later", "quiet", "hush", "warn")
 REPORTS = frozenset({"report_later"})
 
 

@@ -91,7 +91,9 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     kept = [key for key in (_s(row.get("item_id") or row.get("id") or row.get("name")) for row in inventory_items(simulation))
             if key and key not in returned]
     place = _s(_d(_d(world.get("locations")).get(jail_id)).get("name")) or "the cells"
-    changes: list[StateChange] = [*restitution]
+    from app.apps.rpg.rules.crime.trespass import leaving
+
+    changes: list[StateChange] = [*restitution, *leaving(simulation, jail_id)]  # taken out of where they were
     staying = routines.with_hero(simulation)
     changes += [CompanionOrdered(npc_id=npc, order="stay here", stance="stay", waiting_at=here, since=now)
                 for npc in staying]

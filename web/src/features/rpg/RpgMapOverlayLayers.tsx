@@ -241,6 +241,12 @@ function MapMarker({ active, label: placed, marker, onActiveChange }: {
         <path d="M0-105 86 0 0 105-86 0Z" />
       ) : marker.kind === 'event' ? (
         <path d="M0-100 28-32 100 0 28 32 0 100-28 32-100 0-28-32Z" />
+      ) : marker.kind === 'shut' ? (
+        // A place the hero may not walk into now (crime-and-law.md, 6): a padlock, its label saying why.
+        <>
+          <path className="rpg-map-marker-shut-shackle" d="M-42-20V-58A42 42 0 0 1 42-58V-20" fill="none" />
+          <rect height="96" rx="14" width="120" x="-60" y="-24" />
+        </>
       ) : (
         <circle r="74" />
       )}

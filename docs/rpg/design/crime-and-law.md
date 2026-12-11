@@ -1,6 +1,6 @@
 # Crime and law: wrongs the hero can do, people who see them, and a law that answers
 
-Status: **seventh draft, frozen 2026-12-10; phases 1 and 2 built 2026-12-10** (branch `rpg-crime`; see "As built" below). The owner asked for it on 2026-12-10, from a gap
+Status: **seventh draft, frozen 2026-12-10; phases 1 to 3 built 2026-12-10** (branch `rpg-crime`; see "As built" below). The owner asked for it on 2026-12-10, from a gap
 in the plans: memory.md says "the engine has no theft", and party.md leaves theft out. Real people, their memory and
 companions' judgement have no wrongs to react to. Companions judge the hero's deeds, but the hero can't do the most
 common morally grey one. The owner questions are Q-248 to Q-266 (section 18), each with Claude's recommendation.
@@ -57,6 +57,34 @@ plan left open, it chose this:
   - **The economy's collection** (`law_turn`) keeps loans only; a smuggling debt is paid like any fine, at the
     arrest's "pay" or before a guard.
   - **Threats (Q-137)** now go through the reach: a call brings the guards here at once, or an alert.
+- **Phase 3 (places), 2026-12-10.** No document version 47: a place's `access`, `owner_id`, `hours` and `group_id`
+  are derived when read (`rules/crime/places.py`), never stored, because a town peopled on first arrival or a person
+  a beat moves changes who works and sleeps where. A world's own values for them win. `VisitChanged` gained `ended`.
+  - **Where the code lives:** `rules/crime/places.py` (access, owners, hours, locks, keys, who is let in),
+    `trespass.py`, `locks.py`, `strongbox.py`, `discover.py`; floors in `steal.py` and `rules/interactions/items.py`;
+    the map's marks in `world/map_drawn.shut_markers`.
+  - **Only a building is anyone's to shut** (`land.kind == "building"`). Towns, sites, open-air places, inns and eating
+    houses are public. A building where a provider works is a shop (their waking hours there); one where someone
+    sleeps is a home. `restricted` is never derived. Today's bundles: Aurelia's Wayfarer Guild is a shop (7 to 19);
+    the starter town and Vesper-9 have no shut places.
+  - **Let in:** one of the household (or the group, for a restricted place) travelling with the hero, `trusted`
+    standing with a restricted place's group, or an active quest naming the place. An ask met and a rented room are
+    not built: inn rooms aren't places, and holdings belong to a settlement, not a place.
+  - **Going in:** the travel turn asks first on cards ("Go in anyway", "Sneak in"; `PlannedAction.entering`, not
+    `confirmed`, which stays the road's supplies). A line that says to sneak in is a move with the check `sneak`. On
+    the world map such a place is refused in words, since the map offers no cards. A locked door refuses the travel.
+  - **Locks:** `pick_lock` aims at the door of a place a road away, or at a strongbox where the hero stands. It opens
+    until the owner's day next turns.
+  - **Staying:** the tick's arrivals notice and decide (`ActNoticed`). The one of the household who asks the hero to
+    leave reports it if the hero is still there on a later turn; back the same day, the household calls the watch.
+    A guard who comes in leaves a pending arrest for the next turn.
+  - **Strongboxes** are filled when the hero first opens one in a week, topped up to the week's roll from the owner's
+    account; with no economy account, they hold things only.
+  - **Discoveries** keep the act's own incident id (`inc:<act_id>`), not a new one, so a later report or recognition
+    identifies the same case. An unseen theft is found by the one robbed or the household, a forced lock by its
+    household, a killing by anyone who comes; a theft the victim saw is theirs to act on and is never "found".
+  - **The town map** marks a home, a shut shop or a restricted place with a padlock ("Private", "Shut, locked").
+    The interior's drawn door does not change.
 
 **Reviews so far:**
 

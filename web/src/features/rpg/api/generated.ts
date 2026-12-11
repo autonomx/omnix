@@ -16180,6 +16180,10 @@ export interface components {
          * @description The hero's visit where they may not be (section 6), or ``None`` when it ends.
          */
         VisitChanged: {
+            /** Ended */
+            ended?: {
+                [key: string]: unknown;
+            };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

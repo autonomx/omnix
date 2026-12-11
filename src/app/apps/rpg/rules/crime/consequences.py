@@ -8,6 +8,9 @@ reads only committed changes. The record, the fine and standing are ``record.ide
 - **Regard:** theft or pickpocketing -15 for the victim and -5 for others who noticed; a return -5 (the owner).
 - **Memories** (``kind="saw"``): ``stole`` (4 victim / 3 other), ``tried_to_steal`` (3 / 2), ``returned`` (3, the
   owner). The act's ``outcome`` picks between the deed and its try.
+- **Places** (section 6): a trespass or a break-in, -5 for each who noticed (on entering, or coming on the hero later:
+  ``ActNoticed``), with ``trespassed`` or ``broke_in`` (``tried_to_break_in`` for a lock that held); leaving after
+  being asked to, -5 more and ``warned_off`` for whoever asked.
 """
 from __future__ import annotations
 
@@ -18,10 +21,12 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
+    ActNoticed,
     ItemsReturned,
     MemoryNoted,
     RegardChanged,
     StateChange,
+    VisitChanged,
 )
 from app.apps.rpg.rules.crime import law as L
 
@@ -31,15 +36,18 @@ RETURNED = "returned"
 TRESPASSED = "trespassed"
 BROKE_IN = "broke_in"
 TRIED_TO_BREAK_IN = "tried_to_break_in"
+WARNED_OFF = "warned_off"
 ARRESTED = "arrested"
 JAILED = "jailed"
 BRIBED = "bribed"
 # (the victim's, anyone else's) importance (section 7)
 IMPORTANCE = {STOLE: (4, 3), TRIED_TO_STEAL: (3, 2), RETURNED: (3, 3), TRESPASSED: (2, 2), BROKE_IN: (3, 3),
-              TRIED_TO_BREAK_IN: (2, 2), ARRESTED: (3, 3), JAILED: (2, 2), BRIBED: (3, 3)}
+              TRIED_TO_BREAK_IN: (2, 2), WARNED_OFF: (2, 2), ARRESTED: (3, 3), JAILED: (2, 2), BRIBED: (3, 3)}
 REGARD = {"theft": (-15, -5), "pickpocket": (-15, -5), "trespass": (-5, -5), "break_in": (-5, -5)}
 RETURN_REGARD = -5
 STEALING = frozenset({"theft", "pickpocket"})
+ENTERING = frozenset({"trespass", "break_in"})
+WARNED_REGARD = -5
 
 
 def _what(simulation: Mapping[str, Any], act: ActCommitted) -> str:
@@ -75,6 +83,22 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                                    kind="saw", subject=subject, event=event, text=text[:160],
                                    importance=IMPORTANCE[event][0 if victim else 1], keep=keep))
 
+    def entering(npc: str, act: Mapping[str, Any]) -> None:
+        """One who noticed the hero where they may not be, or at a lock."""
+        if npc not in people:
+            return
+        kind = _s(act.get("kind"))
+        event = (TRESPASSED if kind == "trespass" else BROKE_IN if act.get("outcome") == "done" else TRIED_TO_BREAK_IN)
+        place = _s(_d(_d(L.world_of(simulation).get("locations")).get(_s(act.get("place_id")))).get("name"))
+        is_victim = npc == _s(act.get("victim_id"))
+        verb = {TRESPASSED: "came into", BROKE_IN: "forced the lock of", TRIED_TO_BREAK_IN: "tried the lock of"}[event]
+        where = "my place" if is_victim else place or "a place"
+        note(npc, event, f"I saw the hero {verb} {where}" + (" uninvited." if event == TRESPASSED else "."),
+             victim=is_victim)
+        victim_delta, other_delta = REGARD[kind]
+        out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
+                                 reason=f"crime:{kind}"))
+
     for change in applied:
         if isinstance(change, ActCommitted) and change.kind in STEALING:
             event = STOLE if change.outcome == "done" else TRIED_TO_STEAL
@@ -92,6 +116,22 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                 note(npc, event, text, victim=is_victim)
                 out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
                                          reason=f"crime:{change.kind}"))
+        elif isinstance(change, ActCommitted) and change.kind in ENTERING:
+            for row in change.decisions:
+                entering(_s(_d(row).get("npc_id")), change.model_dump())
+        elif isinstance(change, ActNoticed):
+            act = LB.act(L.state(simulation), change.act_id)
+            if _s(act.get("kind")) in ENTERING:
+                entering(change.npc_id, act)
+        elif isinstance(change, VisitChanged) and change.visit is None and change.ended.get("warned"):
+            act = LB.act(L.state(simulation), _s(change.ended.get("act_id")))
+            asked = next((_s(_d(row).get("npc_id")) for row in act.get("decisions") or ()
+                          if _d(row).get("decision") == "warn"), "")
+            if asked in people:
+                place = _s(_d(_d(L.world_of(simulation).get("locations")).get(_s(act.get("place_id")))).get("name"))
+                note(asked, WARNED_OFF, f"I had to send the hero out of {place or 'my place'}.", victim=True)
+                out.append(RegardChanged(npc_id=asked, name=name_of(asked), delta=WARNED_REGARD,
+                                         reason="crime:warned_off"))
         elif isinstance(change, ItemsReturned) and change.by == "hero" and change.owner_id in people:
             act = LB.act(L.state(simulation), change.act_id)
             note(change.owner_id, RETURNED, "The hero gave back what they had stolen from me.", victim=True)

@@ -1985,6 +1985,7 @@ class VisitChanged(_Change):
 
     type: Literal["visit_changed"] = "visit_changed"
     visit: dict[str, Any] | None = None
+    ended: dict[str, Any] = Field(default_factory=dict)  # the visit that ended, for what its leaving leaves behind
 
 
 class WarnedOff(_Change):

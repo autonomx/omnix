@@ -716,11 +716,17 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
 def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     """A journey chosen on the world map: the travel rule's, its lines the game's own; a road that cannot be taken
     refuses the request, with no turn taken."""
-    from app.apps.rpg.session.turn.resolution import journey
+    from app.apps.rpg.session.turn.resolution import journey, trespassed
     from app.apps.rpg.session.turn.travel import resolve_travel
 
     planned = PlannedAction(mechanic="travel", target_id=_s(action.get("location_id")), reason="map_travel",
                             confirmed=action.get("confirm_supplies") is True)
+    from app.apps.rpg.rules.crime.trespass import entry
+
+    door = entry(_d(_sections.simulation_state_of(session)), planned.target_id)  # crime-and-law.md, 6
+    if door is not None:  # locked, or a place the hero may not be: said in words, not chosen on the map
+        detail = " ".join(door.lines) + (" Say so if you mean to go in anyway, or to sneak in." if door.ask else "")
+        return {"ok": False, "error": "map_travel_refused", "status_code": 409, "detail": detail}
     travel = resolve_travel(planned, session)
     if travel.refused and travel.choices:  # asked first (needs.md): the play screen asks, and sends it confirmed
         return {"ok": False, "error": "travel_supplies_confirm", "status_code": 409, "detail": " ".join(travel.lines),
@@ -732,7 +738,7 @@ def _map_travel_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
 
     from app.apps.rpg.rules.routines import hero_location
 
-    resolution = journey(session, travel, told=False)
+    resolution = trespassed(session, journey(session, travel, told=False), planned)  # a visit left behind ends
     ended, _ = reduce(dict(session), resolution.changes)  # where the hero is: arrived, or taken in after a death
     resolution = replace(resolution, action_result={
         "kind": "map_travel", "current_location_id": hero_location(_d(_sections.simulation_state_of(ended))),
@@ -956,6 +962,8 @@ def _card_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dic
         planned = plan_action(reading, fighting=fighting)
         if planned is not None and card.get("confirm_supplies") is True:  # asked first, the player went on
             planned = planned.model_copy(update={"confirmed": True})
+        if planned is not None and planned.mechanic == "travel" and card.get("enter") in {"open", "sneak"}:
+            planned = planned.model_copy(update={"entering": card["enter"]})  # going in anyway (crime-and-law.md, 6)
         if planned is not None and planned.mechanic == "trade" and _s(card.get("for_journey")):  # stocking up
             planned = planned.model_copy(update={"for_journey": _s(card.get("for_journey"))})
     if not readings or planned is None:

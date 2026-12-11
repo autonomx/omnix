@@ -360,7 +360,8 @@ class MapRouteOverlay:
 @dataclass(frozen=True)
 class MapMarker:
     id: str
-    kind: Literal["player", "quest", "danger", "event", "npc", "resource", "crowd"]  # crowd: unnamed figures
+    # crowd: unnamed figures; shut: a place the hero may not walk into now (crime-and-law.md, 6)
+    kind: Literal["player", "quest", "danger", "event", "npc", "resource", "crowd", "shut"]
     x: int
     y: int
     object_id: str | None = None

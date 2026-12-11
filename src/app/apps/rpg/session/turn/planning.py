@@ -40,6 +40,9 @@ class PlannedAction(BaseModel):
     slots: ReadingSlots = NO_SLOTS  # what the rules need of the line besides its target (EV-9)
     confirmed: bool = False  # the player went on when asked first (needs.md): set only by a card or the map, never the model
     for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
+    # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
+    # or a line that says to sneak in); unset, the travel asks first.
+    entering: Literal["", "open", "sneak"] = ""
 
 
 def plan_action(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction | None:
@@ -133,7 +136,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         # Asked aloud about a thing: whoever answers it (the grammar's), about it.
         return PlannedAction(mechanic="talk", target_id=reading.second_target_id, ticks=0, reason=reading.reason)
     if reading.family == "move" and reading.target_kind == "place" and reading.target_id:
-        return PlannedAction(mechanic="travel", target_id=reading.target_id, reason=reading.reason)
+        return PlannedAction(mechanic="travel", target_id=reading.target_id, reason=reading.reason,
+                             entering="sneak" if reading.reason == "check:sneak" else "")
     if (reading.family in {"use_item", "drop", "take", "equip", "unequip"} and reading.target_kind == "item"
             and reading.target_id):
         return PlannedAction(mechanic=reading.family, target_id=reading.target_id, ticks=0, reason=reading.reason)

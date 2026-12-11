@@ -132,6 +132,42 @@ def journey(session: Mapping[str, Any], travel: Any, *, told: bool = True,
                       stepped=travel.minutes, action_result=action_result, rolls=rolls)
 
 
+def _entry_cards(place_id: str, name: str) -> tuple[Any, ...]:
+    """Asked first at a door the hero may not go through (crime-and-law.md, 6): go in anyway, or sneak in."""
+    from app.apps.rpg.session.turn.suggestions import card
+
+    go = card("Go in anyway", f"go into {name} anyway", "move", place_id)
+    sneak = card("Sneak in", f"sneak into {name}", "move", place_id)
+    return (go.model_copy(update={"action": {**go.action, "enter": "open"}}),
+            sneak.model_copy(update={"action": {**sneak.action, "enter": "sneak"}}))
+
+
+def trespassed(session: Mapping[str, Any], went: Resolution, planned: PlannedAction) -> Resolution:
+    """A journey's resolution with what it does to a visit where the hero may not be (crime-and-law.md, 6): the one
+    left ends; going in where they may not be is the act, noticed by whoever is there; a guard who saw it arrests."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime import trespass
+
+    if went.refused:
+        return went
+    simulation = _d(_sections.simulation_state_of(session))
+    left = trespass.leaving(simulation, planned.target_id)
+    changes = [*went.changes, *left]
+    after, _ = reduce(dict(session), changes)
+    arrived = _d(_sections.simulation_state_of(after))
+    place = routines.hero_location(arrived)
+    if place != planned.target_id or not trespass.trespassing(arrived, place):
+        return replace(went, changes=changes) if left else went
+    turn_key = str(next_turn(session).turn_count)
+    entered = trespass.entered(arrived, place, entering=planned.entering or "open", turn_key=turn_key)
+    changes, lines = [*changes, *entered.changes], [*went.lines, *entered.lines]
+    reacted = _crime_reaction(session, changes, arrest=entered.arrest, attacker="", turn_key=turn_key)
+    minutes = went.minutes
+    if reacted is not None:
+        changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+    return replace(went, changes=changes, lines=lines, minutes=minutes, rolls=(*went.rolls, *entered.rolls))
+
+
 def _threat_answered(session: Mapping[str, Any], simulation: Mapping[str, Any], target: str,
                      changes: Sequence[StateChange], *, turn_key: str
                      ) -> tuple[list[StateChange], list[str], int] | None:
@@ -287,6 +323,14 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return _resolve_turn(planned, session, text)
     if planned.mechanic in _THE_LAW_WAITS:
         return _resolve_turn(planned, session, text)
+    from app.apps.rpg.rules.crime.trespass import still_there
+
+    there, said = still_there(simulation, turn=next_turn(session).turn_count,
+                              going_to=planned.target_id if planned.mechanic == "travel" else "")
+    if there:  # asked to leave, and still there: reported, and the action goes on (crime-and-law.md, 6)
+        resolved = _resolve_turn(planned, session, text)
+        return replace(resolved, changes=[*there, *resolved.changes], lines=[*said, *resolved.lines]) \
+            if resolved is not None else None
     first = reach.law_first(simulation, turn_key=str(next_turn(session).turn_count))
     if first is None:
         return _resolve_turn(planned, session, text)
@@ -328,10 +372,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         # on from where a scout spotted something: it is met first; turning back leaves it behind (party.md, 3)
         return _meet_spotted(session, "You go on, and meet what waits on the road.")
     if mechanic == "travel":
+        from app.apps.rpg.rules.crime.trespass import entry
         from app.apps.rpg.session.turn.local_map import prepare_arrival
 
+        door = entry(_d(_sections.simulation_state_of(session)), planned.target_id,
+                     entering=planned.entering)  # crime-and-law.md, 6
+        if door is not None:  # locked, or asked first where the hero may not be
+            return Resolution([next_turn(session)], door.lines, refused=True, told=False,
+                              choices=_entry_cards(planned.target_id, door.name) if door.ask else ())
         prepare_arrival(_s(_d(session.get("manifest")).get("session_id")), session, planned.target_id)  # EV-7
-        return journey(session, resolve_travel(planned, session))
+        return trespassed(session, journey(session, resolve_travel(planned, session)), planned)
     if mechanic == "trade" and planned.for_journey:  # stocking up for the road, then asked about it again (needs.md)
         from app.apps.rpg.session.turn.travel import stock_up
 
@@ -431,6 +481,22 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                               action_result={"kind": "growth_service", **served.detail})
         return Resolution(timed_changes(session, served.changes, served.minutes), served.lines, minutes=served.minutes,
                           needs="standard_turn", action_result={"kind": "growth_service", **served.detail})
+    if mechanic == "check" and planned.reason == "pick_lock" and planned.target_id:
+        from app.apps.rpg.rules.crime.locks import lock_of, pick
+
+        if lock_of(simulation, planned.target_id):  # a door or a strongbox: a break-in (crime-and-law.md, 6)
+            turn_key = str(next_turn(session).turn_count)
+            picked = pick(simulation, planned.target_id, turn_key=turn_key)
+            if picked.refused:
+                return Resolution([next_turn(session)], picked.lines, refused=True, told=False)
+            changes, lines, minutes = list(picked.changes), list(picked.lines), picked.minutes
+            reacted = _crime_reaction(session, changes, arrest=picked.arrest, attacker=picked.attacker,
+                                      turn_key=turn_key)
+            if reacted is not None:
+                changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+            return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes,
+                              needs="standard_turn", action_result={"kind": "check", **picked.record}, paced=True,
+                              rolls=picked.rolls)
     if mechanic == "check":
         target = planned.target_id
         if planned.reason == "haggle" and not target:  # haggling, unnamed: with the one who sells here
@@ -456,6 +522,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         tried = check(simulation, planned.reason, target, turn_key=turn_key,
                       difficulty=aimed.difficulty, ask_id=aimed.ask_id, subject=aimed.subject)
         changes, lines, minutes = list(tried.changes), list(tried.lines), tried.minutes
+        if planned.reason == "sneak":  # hiding where the hero may not be sets the visit's band (crime-and-law.md, 6)
+            from app.apps.rpg.rules.crime.trespass import sneaked
+
+            changes += sneaked(simulation, tried.band)
         answered = _threat_answered(session, simulation, target, tried.changes, turn_key=turn_key)
         if answered is not None:  # a threat that went wrong turns on the hero (real-people.md, 4, Q-137)
             changes, lines, minutes = [*changes, *answered[0]], [*lines, *answered[1]], minutes + answered[2]
@@ -488,6 +558,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                    else pick_up(simulation, planned.target_id, **counted) if mechanic == "take"
                    else equip_item(simulation, planned.target_id) if mechanic == "equip"
                    else unequip_item(simulation, planned.target_id))
+        if mechanic == "take" and outcome.refused and planned.reason != "in_fight":
+            from app.apps.rpg.rules.crime.steal import owned_floor_thing
+            from app.apps.rpg.session.turn.suggestions import card
+
+            owned = owned_floor_thing(simulation, planned.target_id)
+            if owned:  # someone else's: taking it is a theft, asked first (crime-and-law.md, 6)
+                name = _s(owned.get("name")) or planned.target_id
+                return Resolution([next_turn(session)], [*outcome.lines, "Take it anyway?"], refused=True, told=False,
+                                  choices=(card("Take it anyway", f"take the {name} anyway", "steal",
+                                                planned.target_id),))
         if planned.reason == "in_fight" and not outcome.refused:
             # The hero's turn spent on it; then everyone whose turn comes before the hero's next acts.
             used, _ = reduce(dict(session), outcome.changes)

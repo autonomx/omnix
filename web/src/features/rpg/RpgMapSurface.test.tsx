@@ -151,6 +151,23 @@ describe('RpgMapSurface', () => {
     expect(view.container.querySelector('[data-map-marker-kind="crowd"]')).not.toHaveAttribute('tabindex');
   });
 
+  it('marks a place the hero may not walk into with a padlock that says why', async () => {
+    const shut = [{ id: 'marker:shut:obj:home', kind: 'shut', x: 500, y: 300, object_id: null, label: 'Private, locked' }];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const path = requestPath(input);
+      if (path.includes('/api/rpg/maps/')) return Response.json({ ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, definition });
+      if (path.includes('/overlay')) {
+        return Response.json({ ok: true, map_id: definition.map_id, definition_revision: definition.definition_revision, overlay_revision: 2, session_turn_index: 5, overlay: { ...overlay(), markers: shut } });
+      }
+      return new Response('not found', { status: 404 });
+    }));
+    const view = renderMap();
+    await screen.findByRole('img', { name: 'Private, locked shut marker' });
+    const marker = view.container.querySelector('[data-map-marker-kind="shut"]');
+    expect(marker?.querySelector('rect')).toBeInTheDocument();
+    expect(marker?.querySelector('.rpg-map-marker-shut-shackle')).toBeInTheDocument();
+  });
+
   it('shows a map without an art style over its parchment, undrawn', async () => {
     installFetch();
     const view = renderMap();

@@ -219,7 +219,9 @@ def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | No
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location),
+    # On a floor someone owns, the hero's things stay the hero's (crime-and-law.md, 6).
+    return ItemOutcome([ItemDropped(item_id=_id(item), quantity=quantity, location_id=location,
+                                    owner="hero" if floor_owner(simulation, location) else ""),
                         *_gone(simulation, item, quantity)],
                        [f"You put down {quantity} {name}; it lies here now." if quantity > 1
                         else f"You put down the {name}; it lies here now."])
@@ -274,10 +276,27 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
     item = _find(ground, item_id)
     if not item:
         return ItemOutcome(lines=["Nothing by that name lies here to pick up."], refused=True)
+    owner = floor_owner(simulation, location)
+    if owner:  # an owned floor (crime-and-law.md, 6): the hero's own things back freely; the owner's are theirs
+        mine = next((row for row in ground if _id(row) == _id(item) and _s(row.get("owner")) == "hero"), None)
+        if mine is None:
+            return ItemOutcome(lines=[f"The {_s(item.get('name')) or _id(item)} is {owner}'s, not yours."],
+                               refused=True)
+        item = mine
     quantity = _quantity(quantity, everything, _count(item))
     name = _s(item.get("name")) or _id(item)
-    return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location)],
+    return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,
+                                     owner=_s(item.get("owner")))],
                        [f"You pick up the {name} and stow it in your pack."])
+
+
+def floor_owner(simulation: Mapping[str, Any], location: str) -> str:
+    """The name of whoever owns what lies on the place's floor (``rules/crime/places.owner_of``), or ""."""
+    from app.apps.rpg.rules.crime.places import owner_of
+
+    world = _d(_sections.world_model_of(simulation))
+    owner = owner_of(world, location)
+    return (_s(_d(_d(world.get("npcs")).get(owner)).get("name")) or owner) if owner else ""
 
 
 def _slot(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
