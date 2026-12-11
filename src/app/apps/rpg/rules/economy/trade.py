@@ -289,6 +289,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         return improve(simulation, provider, offer, item_id=item_id)
     if kind == "hire":  # a pack animal or a cart for a day (world-economy.md, 20)
         return _hire(simulation, provider, offer, price, why)
+    if kind == "tank_fuel":  # tank fuel into a ride's tank (travel-modes.md, section 8)
+        return fill_tank(simulation, provider, offer, price, quantity=quantity, ride_id=item_id)
     told: tuple[list[StateChange], list[str]] = ([], [])
     if kind == "paid_information":  # what is going about here, for a price (EV-4, ``rules/rumours.py``)
         from app.apps.rpg.rules.rumours import news_here, tell
@@ -439,11 +441,15 @@ def _hire(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: Map
         return TradeOutcome(lines=[f"You cannot afford {label}: it costs {coins(price, simulation)}."], refused=True,
                             kind="refused")
     until = market_trade.today(simulation) + 1
-    item = make(simulation, definition, quantity=1, paid=0, fallback={"name": _s(added.get("name")), "type": "mount"},
-                fields={carrying.HIRED_UNTIL: until})
     changes: list[StateChange] = ([PurseChanged(delta_copper=-price, reason=f"hired {label} from {name}",
                                                 counterparty=_paid_to(simulation, provider))] if price else [])
-    changes += [item] if item is not None else []
+    if _is_ride(simulation, definition):  # a row of its own, kept by the seller's place (travel-modes.md, 9)
+        changes += ride_rows_made(simulation, definition, count=1, name=_s(added.get("name")),
+                                  fields={carrying.HIRED_UNTIL: until, "seller": _s(provider.get("provider_id"))})
+    else:
+        item = make(simulation, definition, quantity=1, paid=0,
+                    fallback={"name": _s(added.get("name")), "type": "mount"}, fields={carrying.HIRED_UNTIL: until})
+        changes += [item] if item is not None else []
     changes.append(TradeRemembered(provider_id=_s(provider.get("provider_id")), provider_name=name, deal="bought",
                                    what=label, copper=price))
     return TradeOutcome(changes=changes, kind="bought", lines=[
@@ -458,6 +464,9 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
     from app.apps.rpg.rules.interactions.gear_items import make
 
     each = max(1, int(item.get("quantity") or 1))
+    if _is_ride(simulation, _s(item.get("item_id"))):  # one row per ride (travel-modes.md, section 9)
+        return ride_rows_made(simulation, _s(item.get("item_id")), count=each * count, paid=offer_copper // each,
+                              name=_s(item.get("name")) or label)
     added = make(simulation, _s(item.get("item_id")), quantity=each * count, paid=offer_copper // each,
                  fallback={"name": _s(item.get("name")) or label, "type": _s(item.get("type")),
                            **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
@@ -465,6 +474,73 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
                          **{key: item[key] for key in ("kcal", "ml", "quality") if item.get(key)}})
     return [added] if added is not None else []
+
+
+def fill_tank(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: Mapping[str, Any], price: int, *,
+              quantity: int | None = None, ride_id: str = "") -> TradeOutcome:
+    """Tank fuel bought into a ride's tank (travel-modes.md, section 8): the ride named, else the first with the
+    party with room; up to its room, the offer's stock and the purse. Never in the pack."""
+    from app.apps.rpg.foundation.state.changes import RideFuelAdded
+    from app.apps.rpg.rules.assignment import named_row
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, rides_with_party
+
+    def room_of(row: Mapping[str, Any]) -> int:
+        return (int(definition_of(simulation, ride_id_of(row)).get("tank") or 0)
+                - int(row.get("fuel_units") or 0))
+
+    powered = [row for row in rides_with_party(simulation)
+               if _s(definition_of(simulation, ride_id_of(row)).get("upkeep")) == "fuel"]
+    row = named_row(powered, ride_id) if ride_id else next((row for row in powered if room_of(row) > 0), {})
+    if not row:
+        return TradeOutcome(lines=["You have nothing with a tank here to fill."], refused=True, kind="refused")
+    left = stock_left(simulation, offer)
+    units = min(room_of(row), quantity or room_of(row), left if left is not None else room_of(row),
+                _purse(simulation) // max(1, price))
+    if units <= 0:
+        reason = ("Its tank is full." if room_of(row) <= 0 else
+                  f"You cannot afford {_s(offer.get('label'))}: it costs {coins(price, simulation)} a unit.")
+        return TradeOutcome(lines=[reason], refused=True, kind="refused")
+    total = units * price
+    name = _s(row.get("name")).casefold() or "ride"
+    changes: list[StateChange] = [
+        PurseChanged(delta_copper=-total, reason=f"fuel for your {name}", counterparty=_paid_to(simulation, provider)),
+        RideFuelAdded(item_id=_s(row.get("item_id")), units=units)]
+    if left is not None:
+        changes.append(StockTaken(offer_id=_s(offer.get("offer_id")), remaining=left - units, day=_today(simulation)))
+    return TradeOutcome(changes=changes, kind="bought", lines=[
+        f"You fill the {name}'s tank with {units} unit{'s' if units > 1 else ''} for {coins(total, simulation)}."])
+
+
+def _is_ride(simulation: Mapping[str, Any], definition_id: str) -> bool:
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of
+
+    ride = ride_id_of({"definition_id": definition_id})
+    return bool(ride) and bool(definition_of(simulation, ride))
+
+
+def ride_rows_made(simulation: Mapping[str, Any], definition_id: str, *, count: int, paid: int = 0, name: str = "",
+                   fields: Mapping[str, Any] | None = None) -> list[StateChange]:
+    """``count`` rides of ``definition_id`` made for the hero, a row each (travel-modes.md, section 9), numbered from
+    the campaign's counter (``passage.next_ride_number``, which only rises): ``carry:<ride>:<n>``, with the party."""
+    from app.apps.rpg.foundation.state.changes import RideAdded
+    from app.apps.rpg.rules.interactions.gear_items import make
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of
+
+    ride_id = ride_id_of({"definition_id": definition_id})
+    figures = definition_of(simulation, ride_id)
+    number = max(1, int(_d(_sections.passage_of(simulation)).get("next_ride_number") or 1))
+    made = make(simulation, definition_id, quantity=1, paid=paid, fallback={"name": name or ride_id, "type": "mount"})
+    changes: list[StateChange] = []
+    for index in range(max(0, count)):
+        marks = {"ride": ride_id, "place": "with_party", **dict(fields or {})}
+        if _s(figures.get("upkeep")) == "fuel":
+            marks.update({"fuel_units": 0, "fuel_minutes_used": 0})
+        changes.append(RideAdded(item_id=f"{definition_id}:{number + index}", name=made.name if made else name,
+                                 definition_id=definition_id, number=number + index, category="mount",
+                                 fields={**({key: value for key, value in made.fields.items()} if made else {}),
+                                         **marks},
+                                 gear=dict(made.gear) if made else {}))
+    return changes
 
 
 def full_skins(simulation: Mapping[str, Any], bought: int) -> list[StateChange]:
@@ -600,6 +676,16 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     if item is None:
         return TradeOutcome(lines=["You carry nothing by that name to sell."], refused=True, kind="refused")
     name = _s(item.get("name"))
+    from app.apps.rpg.rules.rides import WITH_PARTY, is_ride_row, place_of
+
+    ride = is_ride_row(simulation, item)
+    if ride and place_of(item)[0] != WITH_PARTY:  # a ride is sold only where it is (travel-modes.md, section 9)
+        return TradeOutcome(lines=[f"Your {name.casefold()} is not here with you."], refused=True, kind="refused")
+    from app.apps.rpg.rules.economy.carrying import is_hired
+
+    if ride and is_hired(item):
+        return TradeOutcome(lines=[f"The {name.casefold()} is hired, not yours to sell."], refused=True,
+                            kind="refused")
     from app.apps.rpg.rules.crime import goods
 
     owned = goods.offered_to_owner(simulation, item, buyer_id)  # their own, stolen (crime-and-law.md, 14)
@@ -666,13 +752,30 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
                                 kind="refused")
     from app.apps.rpg.rules.interactions.items import pools_after_leaving
 
+    debt: list[StateChange] = []
+    debt_lines: list[str] = []
+    if ride:  # what it owes for its keep here is paid first from the proceeds, then the purse (section 9)
+        from app.apps.rpg.rules.economy.carrying import STORAGE_OWED, food_holder
+        from app.apps.rpg.rules.ride_acts import settlement_of
+
+        here = settlement_of(simulation, routines.hero_location(simulation))
+        owed = int(_d(item.get(STORAGE_OWED)).get(here) or 0) if here else 0
+        if owed and paid + _purse(simulation) < owed:
+            return TradeOutcome(lines=[f"The {name.casefold()} owes {coins(owed, simulation)} for its keep here; "
+                                       "the sale and your purse together cannot pay it."], refused=True,
+                                kind="refused")
+        if owed:
+            debt = [PurseChanged(delta_copper=-owed, reason=f"keep owed for the {name.casefold()}",
+                                 counterparty=food_holder(simulation, here))]
+            debt_lines = [f"Of it, {coins(owed, simulation)} pays what it owed for its keep here."]
     return TradeOutcome(changes=[
         ItemRemoved(item_id=item_id, quantity=1, definition_id=definition_id),
         *pools_after_leaving(simulation, item, 1),  # a worn ring of reserve sold: the pools follow
         PurseChanged(delta_copper=paid, reason=f"sold {name} to {buyer}",
                      counterparty=account),
+        *debt,
         TradeRemembered(provider_id=_s(shop.get("provider_id")), provider_name=buyer, deal="sold", what=name, copper=paid),
-    ], lines=[f"You sell the {name} to {buyer} for {coins(paid, simulation)}."], kind="sold")
+    ], lines=[f"You sell the {name} to {buyer} for {coins(paid, simulation)}.", *debt_lines], kind="sold")
 
 
 def _known_stolen(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> TradeOutcome | None:

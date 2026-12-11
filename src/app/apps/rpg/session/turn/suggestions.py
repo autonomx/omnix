@@ -373,8 +373,15 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     scene = [row for row in _once(offered) if row.command not in {kept.command for kept in story}][:MAX_SUGGESTIONS]
     # Every road out, filed apart (the play screen's Go list), so they no longer crowd the scene's own.
     places = _place_ids(simulation)
-    roads = [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")
-             for place in _exits(simulation)]
+    roads = []
+    from app.apps.rpg.session.turn.travel import travel_choices
+    from app.apps.rpg.session.turn.travel_search import Memo
+
+    memo = Memo()  # one turn's edge times for every card's estimate (travel-modes.md, section 5)
+    for place in _exits(simulation):
+        # With rides, each road offers each means with its time (travel-modes.md, section 1); else "Go to".
+        roads += (travel_choices(document, places.get(place, ""), memo=memo)
+                  or [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")])
     return _once([*story, *scene, *roads, *standing_cards(False)])
 
 

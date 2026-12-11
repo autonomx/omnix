@@ -715,6 +715,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         minutes = max(done.minutes, DEALING_MINUTES)
         return Resolution(timed_changes(session, done.changes, minutes), done.lines, minutes=minutes,
                           needs="standard_turn")
+    if mechanic == "ride":  # a ride parked, taken back, filled or kept hired longer (travel-modes.md, section 12)
+        from app.apps.rpg.rules import ride_acts
+        from app.apps.rpg.session.turn.world_tick import clock_minute
+
+        done = ride_acts.act(simulation, planned.ride_act, planned.ride_id, days=planned.days,
+                             now=clock_minute(session))
+        if done.refused:
+            return Resolution([next_turn(session)], done.lines, refused=True, told=False)
+        return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
+                          needs="standard_turn")
     if mechanic == "provision":  # foraging, filling, boiling (rules/survival.py, needs.md)
         from app.apps.rpg.rules import survival
         from app.apps.rpg.session.turn.world_tick import clock_minute

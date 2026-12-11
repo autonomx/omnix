@@ -373,15 +373,20 @@ def here(simulation: Mapping[str, Any], place: str = "", minute: int | None = No
 
 @dataclass(frozen=True)
 class Under:
-    """Where a stretch of time is spent, for the sky over it: at a place, or on a road under ``region``'s sky."""
+    """Where a stretch of time is spent, for the sky over it: at a place, or on a road under ``region``'s sky;
+    ``sheltered`` under a roof that goes with the hero (a closed ride or line: travel-modes.md, section 7)."""
     place: str = ""
     region: str = ""
+    sheltered: bool = False
 
 
 def at(simulation: Mapping[str, Any], under: Under | None, minute: int) -> Weather:
     """The weather over ``under`` (the hero's place when ``None``) at ``minute``."""
+    from dataclasses import replace
+
     under = under or Under()
-    return here(simulation, under.place, minute, region=under.region)
+    reading = here(simulation, under.place, minute, region=under.region)
+    return replace(reading, sheltered=True) if under.sheltered and not reading.sheltered else reading
 
 
 # -- what the weather does: one algorithm for every reader (2.4) ---------------------------------------------------

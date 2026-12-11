@@ -545,6 +545,11 @@ def _apply_published_opening_state(
     from app.apps.rpg.foundation.state.sections import copper_in
     from app.apps.rpg.rules.economy.markets import founded
 
+    # The world's rides, era and fuel resolved into the campaign (travel-modes.md, section 3): its sellers sell them.
+    from app.apps.rpg.rules.rides import resolved
+
+    model = _record(simulation.get("world_model"))
+    simulation["world_model"] = {**model, "travel": resolved(world, model)}
     # The simulation has no clock of its own yet; its economy is founded on the opening's (the world's own year).
     simulation["world_model"], simulation["world_economy"] = founded(
         _record(simulation.get("world_model")), {**simulation, "environment": environment}, day=int(environment.get("absolute_minutes") or 0) // (24 * 60),

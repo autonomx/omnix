@@ -33,16 +33,12 @@ _GENRE_SKILLS = {
     "future": ("swordsmanship", "firearms", "defense", "stealth", "persuasion", "intimidation", "investigation",
                "hacking"),
 }
-_GENRE_WORDS = {"fantasy": ("fantasy", "isekai", "myth", "medieval", "sword", "sorcery"),
-                "future": ("cyber", "sci", "future", "space", "tech", "punk")}
-
-
 def genre_kind(genre: str) -> str:
-    """The kind of world ``genre`` names ("fantasy" for "fantasy_isekai", "future" for "cyberpunk"); "" for none."""
-    lowered = str(genre or "").casefold()
-    if "steam" in lowered:  # neither a world to come nor a sword's: its own
-        return ""
-    return next((kind for kind, words in _GENRE_WORDS.items() if any(word in lowered for word in words)), "")
+    """The kind of world ``genre`` names ("fantasy" for "fantasy_isekai", "future" for "cyberpunk"); "" for none.
+    Derived from the one genre table (``rules/eras.py``, travel-modes.md section 4), its results unchanged."""
+    from app.apps.rpg.rules.eras import genre_kind as kind_of
+
+    return kind_of(genre)
 
 
 # The default kit's things as a hero of a world to come carries them (the playtest: a cyberpunk hero of Vesper-9 set

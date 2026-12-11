@@ -80,6 +80,16 @@ def track_pace(pace_k: int) -> int:
     return min(half_up(int(pace_k) * TRACK_K, K), max(int(pace_k), K))
 
 
+INDOOR_KINDS = frozenset({"building", "interior", "venue", "room"})  # ``survival.BUILDINGS``
+
+
+def indoors(world_model: Mapping[str, Any], location_id: str) -> bool:
+    """Whether a place is a building or a site's room below its entrance (section 5): rides stay out of it, waiting at
+    the door."""
+    place = _d(_d(world_model.get("locations")).get(location_id))
+    return _s(_d(place.get("land")).get("kind")) in INDOOR_KINDS or bool(_s(place.get("site_id")))
+
+
 def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destination: str, minute: int, *,
                  way: str = "", means_k: int = K, own: bool = True,
                  protects: frozenset[str] = frozenset()) -> tuple[int, Any]:
@@ -101,5 +111,5 @@ def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destin
     return max(1, half_up(base * pace * effect.amount * int(means_k), 100 * 100 * K)), effect
 
 
-__all__ = ["DEFAULT_ROAD_MINUTES", "K", "LINE_ONLY", "TRACK_K", "WALKABLE", "WAYS", "edge_minutes", "half_up",
+__all__ = ["DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "TRACK_K", "WALKABLE", "WAYS", "edge_minutes", "half_up", "indoors",
            "minutes_of", "one_way", "requires_of", "track_pace", "walkable", "walking_way", "ways_of"]

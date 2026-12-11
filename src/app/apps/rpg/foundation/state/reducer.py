@@ -93,6 +93,8 @@ from .changes import (
     EconomicEventStarted,
     HoldingChanged,
     LawRecorded,
+    RideAdded, RideFuelAdded, RideFuelUsed, RideHireExtended, RideMarked, RideMoved, RideNightsNoted, TripClosed,
+    TripEventResolved, TripMoved, TripOpened,
     ActCommitted, ActNoticed, AlertClosed, ArrestOpened, BountyPaid, BountyPosted, BountyWithdrawn, BribeTaken,
     CasesCompacted, DecisionSetAside, EscortChanged, FinePaid, FineRemitted, HeldReturned, HuntersBribed, HushAsked,
     HushSettled, IncidentKnown, ItemsHeld, ItemsReturned, Jailed, LockOpened, OffenceIdentified, OffenceSettled,
@@ -1150,6 +1152,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _arc(writer, change)
     elif isinstance(change, _LAW_CHANGES):
         _law(writer, change)
+    elif isinstance(change, _TRAVEL_CHANGES):
+        _travel(writer, change)
     elif isinstance(change, PersonDeepened):
         person = writer.get(_WORLD + ("npcs", change.npc_id))
         if not isinstance(person, dict) or person.get("light") is not True:
@@ -2374,6 +2378,92 @@ def _present_interaction(writer: _Writer, change: InteractionPresented) -> None:
         raise ChangeRejected("the recent interaction is no record")
     rows[index] = {**rows[index], **copy_state(change.fields)}
     writer.set(_RUNTIME + ("recent_interactions",), rows)
+
+
+# -- travel modes (docs/rpg/design/travel-modes.md, sections 9, 10 and 12) -------------------------------------------
+
+_PASSAGE = ("simulation_state", "passage")
+_TRAVEL_CHANGES = (RideAdded, RideMoved, RideFuelUsed, RideFuelAdded, RideNightsNoted, RideMarked, RideHireExtended,
+                   TripOpened, TripMoved, TripEventResolved, TripClosed)
+_TRIPS_KEPT = 5  # the last trips closed, for the narrator and the play screen
+
+
+def _passage_section(writer: _Writer) -> dict[str, Any]:
+    held = writer.get(_PASSAGE)
+    return dict(held) if isinstance(held, dict) else {}
+
+
+def _ride_update(writer: _Writer, item_id: str, step) -> None:
+    items = _items(writer)
+    for index, item in enumerate(items):
+        if _key(item) == item_id:
+            items[index] = step(dict(item))
+            _write_items(writer, items)
+            return
+    raise ChangeRejected(f"the hero has no ride {item_id}")
+
+
+def _travel(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
+    if isinstance(change, RideAdded):
+        items = _items(writer)
+        if any(_key(item) == change.item_id for item in items):
+            raise ChangeRejected(f"{change.item_id} is already a ride of the hero's")
+        items.append({**change.fields, "item_id": change.item_id, "name": change.name, "qty": 1,
+                      "category": change.category, "definition_id": change.definition_id,
+                      **({"gear": dict(change.gear)} if change.gear else {})})
+        _write_items(writer, items)
+        passage = _passage_section(writer)
+        passage["next_ride_number"] = max(int(passage.get("next_ride_number") or 1), change.number + 1)
+        writer.set(_PASSAGE, passage)
+    elif isinstance(change, RideMoved):
+        def moved(row: dict[str, Any]) -> dict[str, Any]:
+            row["place"] = change.place
+            if change.place == "with_party":
+                row.pop("place_id", None)
+            else:
+                row["place_id"] = change.place_id
+            return row
+        _ride_update(writer, change.item_id, moved)
+    elif isinstance(change, RideFuelUsed):
+        _ride_update(writer, change.item_id, lambda row: {**row, "fuel_units": change.fuel_units,
+                                                          "fuel_minutes_used": change.fuel_minutes_used})
+    elif isinstance(change, RideFuelAdded):
+        _ride_update(writer, change.item_id, lambda row: {**row, "fuel_units": int(row.get("fuel_units") or 0)
+                                                          + change.units})
+    elif isinstance(change, RideNightsNoted):
+        _ride_update(writer, change.item_id, lambda row: {**row, "nights": {
+            **dict(row.get("nights") or {}), **change.nights}})
+    elif isinstance(change, RideMarked):
+        def marked(row: dict[str, Any]) -> dict[str, Any]:
+            row.update(copy_state(change.marks))
+            if change.cleared:
+                row["nights"] = {day: where for day, where in dict(row.get("nights") or {}).items()
+                                 if day not in set(change.cleared)}
+            return row
+        _ride_update(writer, change.item_id, marked)
+    elif isinstance(change, RideHireExtended):
+        _ride_update(writer, change.item_id, lambda row: {**row, "hired_until": change.hired_until})
+    elif isinstance(change, TripOpened):
+        passage = _passage_section(writer)
+        if dict(passage.get("trip") or {}):
+            raise ChangeRejected("a trip is already open")
+        passage["trip"] = copy_state(change.trip)
+        writer.set(_PASSAGE, passage)
+    elif isinstance(change, (TripMoved, TripEventResolved, TripClosed)):
+        passage = _passage_section(writer)
+        trip = dict(passage.get("trip") or {})
+        if str(trip.get("trip_id") or "") != change.trip_id:
+            raise ChangeRejected(f"no open trip {change.trip_id}")
+        if isinstance(change, TripMoved):
+            passage["trip"] = {**trip, **copy_state(change.fields)}
+        elif isinstance(change, TripEventResolved):
+            passage["trip"] = {**trip, "event": {**dict(trip.get("event") or {}), "resolved_at": change.resolved_at}}
+        else:
+            closed = [dict(row) for row in passage.get("closed") or () if isinstance(row, dict)]
+            passage["closed"] = [*closed, {"trip_id": change.trip_id, "reason": change.reason,
+                                           "line_id": str(trip.get("line_id") or "")}][-_TRIPS_KEPT:]
+            passage["trip"] = {}
+        writer.set(_PASSAGE, passage)
 
 
 # -- crime and law (docs/rpg/design/crime-and-law.md) ----------------------------------------------------------------

@@ -37,6 +37,11 @@ class RpgMapActionRequestBody(_TypedRequestModel):
     client_action_id: str | None = None
     # The player went on when the journey was asked first (needs.md): the pack will not see it through.
     confirm_supplies: bool = False
+    # The means chosen from the travel cards (travel-modes.md, section 11): on foot, the party's own rides (the one
+    # the hero operates, optionally), and leaving the rides no one is left to operate; checked by the travel rule.
+    means: Literal["", "walk", "own", "line"] = ""
+    ride_id: str = _typed_field(default="", max_length=120)
+    ride_act: Literal["", "leave"] = ""
 
 
 class RpgMapDefinitionResponse(BaseModel):
@@ -262,7 +267,10 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         if (action_request.action in {"travel", "enter"} and not result.get("idempotent") and destination in world_places):
             # A journey in the campaign's own world is a turn (the travel rule moves the hero; the map follows).
             saved = _map_travel_turn(session_id, destination, action_request,
-                                     confirm_supplies=request_body.confirm_supplies)
+                                     confirm_supplies=request_body.confirm_supplies,
+                                     means={key: value for key, value in (("means", request_body.means),
+                                                                          ("ride_id", request_body.ride_id),
+                                                                          ("ride_act", request_body.ride_act)) if value})
             from app.apps.rpg.foundation.state.access import simulation_state_of
             from app.apps.rpg.rules.routines import hero_location
 
@@ -470,7 +478,7 @@ def _atlas_call(call: Any) -> Any:
 
 
 def _map_travel_turn(session_id: str, destination: str, action_request: Any, *,
-                     confirm_supplies: bool = False) -> dict[str, Any]:
+                     confirm_supplies: bool = False, means: dict[str, Any] | None = None) -> dict[str, Any]:
     """The journey as a structured-action turn; the campaign as it stands after it. A journey the pack will not see
     through is refused first (409 ``travel_supplies_confirm``, with what to buy here), unless ``confirm_supplies``."""
     import uuid
@@ -481,7 +489,7 @@ def _map_travel_turn(session_id: str, destination: str, action_request: Any, *,
         session_id=session_id, command=f"I travel to {destination} by the map.",
         submission_id=f"map:{getattr(action_request, 'client_action_id', None) or uuid.uuid4().hex}", source="world_map",
         action={"turn_kind": "structured_action", "type": "map_travel", "location_id": destination,
-                **({"confirm_supplies": True} if confirm_supplies else {})})
+                **({"confirm_supplies": True} if confirm_supplies else {}), **dict(means or {})})
     if payload.get("ok") is False:
         detail = {key: value for key, value in payload.items() if key != "status_code"}
         raise HTTPException(status_code=int(payload.get("status_code") or 409), detail=detail)

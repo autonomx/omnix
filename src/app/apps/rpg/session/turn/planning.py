@@ -16,12 +16,12 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
                            "ability", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own", "steal", "law"]
+                           "lend", "own", "steal", "law", "ride"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "wait", "buy", "sell", "take", "drop", "give", "quest", "practice",
-                             "explore", "provision", "pay", "work", "craft", "lend", "own", "steal",
+                             "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
                              "party", "talk", "ask", "look", "inspect"})
 
 
@@ -43,6 +43,43 @@ class PlannedAction(BaseModel):
     # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
     # or a line that says to sneak in); unset, the travel asks first.
     entering: Literal["", "open", "sneak"] = ""
+    # Travel modes (travel-modes.md, sections 11 and 12), set by a card, the map or code matching the line's words:
+    # the means (on foot, the party's own rides, or a line); the ride the act is about (the one the hero operates on a
+    # journey, or the one parked, taken, filled or extended: a row id or a ride id); a ride act (``leave``: on a
+    # journey, the rides no one is left to operate are left where the hero sets out); a line, its stop and the trip
+    # act; and the days a hire is extended by.
+    means: Literal["", "walk", "own", "line"] = ""
+    ride_id: str = ""
+    ride_act: Literal["", "park", "take", "fill", "extend", "leave"] = ""
+    line_id: str = ""
+    stop_id: str = ""
+    trip_act: Literal["", "board", "go_on", "rejoin", "call", "give_up"] = ""
+    days: int = 0
+
+
+_MEANS = frozenset({"walk", "own", "line"})
+_RIDE_ACTS = frozenset({"park", "take", "fill", "extend", "leave"})
+_TRIP_ACTS = frozenset({"board", "go_on", "rejoin", "call", "give_up"})
+
+
+def means_fields(action: Any) -> dict[str, Any]:
+    """The travel-modes fields a card or the map sends (travel-modes.md, section 11), kept only when well formed:
+    what a client sends is checked here, never trusted."""
+    if not isinstance(action, dict):
+        return {}
+    out: dict[str, Any] = {}
+    if action.get("means") in _MEANS:
+        out["means"] = action["means"]
+    if action.get("ride_act") in _RIDE_ACTS:
+        out["ride_act"] = action["ride_act"]
+    if action.get("trip_act") in _TRIP_ACTS:
+        out["trip_act"] = action["trip_act"]
+    for key in ("ride_id", "line_id", "stop_id"):
+        if isinstance(action.get(key), str) and 0 < len(action[key]) <= 120:
+            out[key] = action[key]
+    if isinstance(action.get("days"), int) and not isinstance(action.get("days"), bool) and 0 < action["days"] <= 30:
+        out["days"] = action["days"]
+    return out
 
 
 def plan_action(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction | None:
@@ -171,6 +208,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="rest", ticks=0, reason=reading.reason)
     if reading.family == "wait":
         return PlannedAction(mechanic="wait", ticks=3, reason=reading.reason)  # a while: half an hour
+    if reading.family == "ride":  # a ride of the hero's parked, taken back, filled or kept longer (travel-modes.md, 12)
+        if reading.slots.ride_act:
+            return PlannedAction(mechanic="ride", target_id=reading.target_id or "", ride_id=reading.target_id or "",
+                                 ride_act=reading.slots.ride_act, days=reading.slots.quantity or 0, ticks=0,
+                                 reason=reading.slots.ride_act)
+        return PlannedAction(mechanic="clarify", ticks=0, reason="ride_without_act",
+                             question="Do you park it here, take it back, fill its tank, or keep it hired longer?")
     if reading.family == "provision":  # forage, fill, boil (needs.md); which of them, asked when the reading lacks it
         if reading.slots.provision:
             return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)

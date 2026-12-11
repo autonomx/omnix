@@ -19,7 +19,7 @@ Family = Literal[
     "look", "inspect", "move", "talk", "ask", "decline", "buy", "sell", "attack", "flee", "defend",
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
-    "wayside", "pay", "work", "craft", "lend", "own", "steal", "law",
+    "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox"]
@@ -114,6 +114,12 @@ class ReadingSlots(BaseModel):
     # decides what it is worth with the person; a check is a check, never a manner.
     manner: Literal["", "polite", "rude", "flattering", "flirting", "joking", "honest", "blunt", "generous", "pushy",
                     "threatening", "plain"] = ""
+    # How the hero travels (travel-modes.md, section 11), as the line words it: "walk", a ride ("the horse", "drive"),
+    # a line ("the ferry", "a cab"). Code matches it to the campaign's rides and lines; the words are not trusted.
+    by: str = Field(default="", max_length=60)
+    # What the hero does with a ride of theirs (travel-modes.md, section 12): parks it here, takes it back from where
+    # it is parked, pours fuel cans into its tank, or hires it for longer (quantity: the days).
+    ride_act: Literal["", "park", "take", "fill", "extend"] = ""
 
 
 NO_SLOTS = ReadingSlots()

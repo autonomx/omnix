@@ -26,6 +26,7 @@ from .sections import (
     NarrativeSection,
     NpcsSection,
     PartySection,
+    PassageSection,
     PlayerSection,
     QuestsSection,
     Section,
@@ -115,6 +116,10 @@ class CampaignStateView:
     @cached_property
     def law(self) -> LawSection:
         return LawSection.from_document(self.document)
+
+    @cached_property
+    def passage(self) -> PassageSection:
+        return PassageSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

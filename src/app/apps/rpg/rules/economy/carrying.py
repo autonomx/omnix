@@ -14,9 +14,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, StateChange
+from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, RideMarked, StateChange
 from app.apps.rpg.rules.economy import figures as F
-from app.apps.rpg.rules.economy.markets import CARRIERS, HIRED, HOLDER_PREFIX, economy_of
+from app.apps.rpg.rules.economy.markets import HIRED, HOLDER_PREFIX, economy_of
 HIRED_UNTIL = "hired_until"  # the campaign day a hired carrier is kept through
 UPKEEP_ON_THE_ROAD = f"{_book.SINK}upkeep_on_the_road"
 
@@ -36,11 +36,19 @@ def _definition(row: Mapping[str, Any]) -> str:
     return definition_id_of(row)
 
 
-def carrier_of(row: Mapping[str, Any]) -> dict[str, Any]:
-    """The carrier figures of a pack row (a pack animal, a cart, hired or owned); {} for anything else."""
-    definition = _definition(row).removesuffix(HIRED)
-    found = CARRIERS.get(definition)
-    return dict(found[1]) if found else {}
+def carrier_of(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """The carrier figures of a pack row (a ride, hired or owned; travel-modes.md, section 3): ``carries`` its cargo,
+    ``upkeep`` its feed a day, ``slows_k`` how much it slows a walking party, and its resolved ride; {} for anything
+    else. Without the campaign, the legacy carriers' figures."""
+    from app.apps.rpg.rules.rides import LEGACY, definition_of, ride_id_of
+
+    ride_id = ride_id_of(row)
+    ride = definition_of(simulation, ride_id) if simulation is not None else dict(LEGACY.get(ride_id) or {})
+    if not ride:
+        return {}
+    return {"carries": int(ride.get("cargo") or 0), "upkeep": int(ride.get("feed") or 0),
+            "slows_k": max(0, int(ride.get("pace") or F.K) - F.K) if _s(ride.get("role")) in ("pack", "wagon") else 0,
+            "ride": ride}
 
 
 def is_hired(row: Mapping[str, Any]) -> bool:
@@ -88,22 +96,30 @@ def worth(simulation: Mapping[str, Any]) -> int:
 
 
 def capacity(simulation: Mapping[str, Any], day: int) -> int:
-    """How much bulk the hero can carry: by hand, and with each carrier held (a hired one through its last day)."""
-    total = F.HAND_BULK
-    for row in _items(simulation):
-        figures = carrier_of(row)
-        if figures and (not is_hired(row) or _int(row.get(HIRED_UNTIL)) >= day):
-            total += figures["carries"] * max(1, _int(row.get("qty") or row.get("quantity")))
-    return total
+    """How much bulk the hero can carry: by hand, and with each ride with the party (a hired one through its last
+    day; travel-modes.md, section 9: a parked ride carries nothing)."""
+    from app.apps.rpg.rules.rides import rides_with_party
+
+    return F.HAND_BULK + sum(carrier_of(row, simulation).get("carries", 0)
+                             for row in rides_with_party(simulation, day=day))
 
 
 def room(simulation: Mapping[str, Any], day: int) -> int:
     return max(0, capacity(simulation, day) - load(simulation))
 
 
+def shortage(simulation: Mapping[str, Any], day: int) -> int:
+    """How much more bulk the goods carried need than the party can carry (0 when they fit)."""
+    return max(0, load(simulation) - capacity(simulation, day))
+
+
 def pace_k(simulation: Mapping[str, Any]) -> int:
-    """The party's walking pace in thousandths with what slows it: the slowest carrier held (×1 with none)."""
-    return F.K + max((carrier_of(row).get("slows_k", 0) for row in _items(simulation)), default=0)
+    """The party's walking pace in thousandths with what slows it: the slowest carrier with the party (×1 with
+    none)."""
+    from app.apps.rpg.rules.rides import rides_with_party
+
+    return F.K + max((carrier_of(row, simulation).get("slows_k", 0) for row in rides_with_party(simulation)),
+                     default=0)
 
 
 def slowed(simulation: Mapping[str, Any], minutes: int) -> int:
@@ -112,45 +128,207 @@ def slowed(simulation: Mapping[str, Any], minutes: int) -> int:
     return minutes if not share or minutes <= 0 else F.half_up(minutes * (F.K + share), F.K)
 
 
-def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple[list[StateChange], list[str]]:
-    """Each day's upkeep of the carriers the hero owns, for the days ``from_day`` to ``to_day``, and the hired ones
-    gone back once their day is over. Upkeep goes to the food holder of the settlement the hero is in when the world
-    tick begins, else to the sink; what the purse can't pay is let go (the animals graze)."""
-    changes: list[StateChange] = []
-    lines: list[str] = []
-    days = to_day - from_day + 1
-    if days <= 0:
-        return changes, lines
-    due = 0
-    for row in _items(simulation):
-        figures = carrier_of(row)
-        if not figures:
-            continue
-        if is_hired(row):
-            if _int(row.get(HIRED_UNTIL)) < to_day:
-                changes.append(ItemRemoved(item_id=_s(row.get("item_id")), quantity=max(1, _int(row.get("qty"))),
-                                           definition_id=_definition(row)))
-                lines.append(f"The hired {_s(row.get('name')).casefold() or 'carrier'} goes back to its owner.")
-            continue
-        due += figures["upkeep"] * max(1, _int(row.get("qty") or row.get("quantity"))) * days
-    from app.apps.rpg.rules.economy.trade import purse
-
-    paid = min(due, purse(simulation))
-    if paid:
-        changes.insert(0, PurseChanged(delta_copper=-paid, reason="upkeep of your animals", counterparty=_payee(simulation)))
-    return changes, lines
+STORAGE_OWED, UNFED_DAYS, NIGHTS = "storage_owed", "unfed_days", "nights"
+ROAD = "road"  # a night spent out of any settlement: on the road, at a site, aboard
+UNFED_LIMIT = 2  # an owned animal's second unfed day in a row lets it go (travel-modes.md, section 9; Q-328)
 
 
-def _payee(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.survival import land_of
-
-    world = _d(_sections.world_model_of(simulation))
-    location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-    settlement = _s(land_of(_d(_d(world.get("locations")).get(location))).get("settlement"))
+def food_holder(simulation: Mapping[str, Any], settlement: str) -> str:
+    """The account a night's feed or keep in ``settlement`` is paid to: its market's food holder, else the road's
+    sink."""
     holder = f"{HOLDER_PREFIX}{settlement}:food"
     book = _d(_sections.world_economy_of(simulation))
     return holder if settlement and _book.part_of(book, holder) else UPKEEP_ON_THE_ROAD
 
 
-__all__ = ["goods_carried", "HIRED", "HIRED_UNTIL", "UPKEEP_ON_THE_ROAD", "bulk_of", "capacity", "carrier_of", "daily", "is_hired",
-           "load", "room", "slowed", "worth"]
+def _settlement_at(simulation: Mapping[str, Any], place: str) -> str:
+    from app.apps.rpg.rules.survival import land_of
+
+    world = _d(_sections.world_model_of(simulation))
+    return _s(land_of(_d(_d(world.get("locations")).get(place))).get("settlement"))
+
+
+def night_place(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> str:
+    """Where a ride spent the night of ``day`` (section 9's ledger): its entry, else its place now (with the party,
+    where the hero is), as a settlement id or ``road``."""
+    from app.apps.rpg.rules.rides import WITH_PARTY, place_of
+
+    noted = _s(_d(row.get(NIGHTS)).get(str(day)))
+    if noted:
+        return noted
+    kind, place = place_of(row)
+    where = _s(_d(_sections.player_state_of(simulation)).get("location_id")) if kind == WITH_PARTY else place
+    return _settlement_at(simulation, where) or ROAD
+
+
+def _storage_fee(simulation: Mapping[str, Any], ride: Mapping[str, Any]) -> int:
+    from app.apps.rpg.rules.rides import travel_of
+
+    kind = _s(ride.get("storage"))
+    return 0 if kind in ("", "none") else _int(_d(travel_of(simulation).get("storage_fees")).get(kind))
+
+
+def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple[list[StateChange], list[str]]:
+    """Each day's feed and keep of the hero's rides, for the days ``from_day`` to ``to_day`` (travel-modes.md,
+    section 9), after the hirelings' wages; and the hired ones gone back once their day is over.
+
+    Each day, ride by ride in row-id order: an owned animal's **feed**, paid to the food holder of the settlement it
+    spent the night in (the night ledger, else its place now), or to the road's sink; then each ride's **storage** for
+    a night in a settlement, by its kind, to the same holder, a debt it owes there paid first. Each is paid in full or
+    not at all: unpaid feed is an unfed day (the second in a row lets the animal go); unpaid storage is owed there and
+    never lets a ride go. The ledger's charged days are cleared."""
+    from app.apps.rpg.rules.economy.trade import purse as purse_of
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
+
+    changes: list[StateChange] = []
+    lines: list[str] = []
+    if to_day < from_day:
+        return changes, lines
+    purse = purse_of(simulation)
+    paid: dict[tuple[str, str], int] = {}
+    rows = ride_rows(simulation)
+    tally = {_s(row.get("item_id")): {UNFED_DAYS: _int(row.get(UNFED_DAYS)),
+                                       STORAGE_OWED: {_s(key): _int(value)
+                                                      for key, value in _d(row.get(STORAGE_OWED)).items()}}
+             for row in rows}
+    gone: set[str] = set()
+    for row in rows:  # a hired ride goes back once its day is over, its debts lapsing
+        if is_hired(row) and _int(row.get(HIRED_UNTIL)) < to_day:
+            item = _s(row.get("item_id"))
+            changes.append(ItemRemoved(item_id=item, quantity=1, definition_id=_definition(row)))
+            lines.append(f"The hired {_s(row.get('name')).casefold() or 'ride'} goes back to its owner.")
+            gone.add(item)
+    for day in range(from_day, to_day + 1):
+        for row in rows:  # feed first
+            item = _s(row.get("item_id"))
+            ride = definition_of(simulation, ride_id_of(row))
+            if item in gone or is_hired(row) or _s(ride.get("upkeep")) != "feed" or not _int(ride.get("feed")):
+                continue
+            fee = _int(ride.get("feed"))
+            where = night_place(simulation, row, day)
+            if purse >= fee:
+                purse -= fee
+                key = (food_holder(simulation, "" if where == ROAD else where), "feed for your animals")
+                paid[key] = paid.get(key, 0) + fee
+                tally[item][UNFED_DAYS] = 0
+                continue
+            tally[item][UNFED_DAYS] += 1
+            if tally[item][UNFED_DAYS] >= UNFED_LIMIT:
+                changes.append(ItemRemoved(item_id=item, quantity=1, definition_id=_definition(row)))
+                lines.append(f"Your {_s(row.get('name')).casefold() or 'animal'}, unfed two days, is gone.")
+                gone.add(item)
+        for row in rows:  # then storage, in the same order
+            item = _s(row.get("item_id"))
+            if item in gone or (is_hired(row) and _int(row.get(HIRED_UNTIL)) < day):
+                continue
+            where = night_place(simulation, row, day)
+            if where == ROAD:
+                continue
+            owed = tally[item][STORAGE_OWED]
+            if owed.get(where) and purse >= owed[where]:  # a debt here first, in full or not at all
+                purse -= owed[where]
+                key = (food_holder(simulation, where), "storage owed for your rides")
+                paid[key] = paid.get(key, 0) + owed.pop(where)
+            fee = _storage_fee(simulation, definition_of(simulation, ride_id_of(row)))
+            if not fee:
+                continue
+            if purse >= fee:
+                purse -= fee
+                key = (food_holder(simulation, where), "storage for your rides")
+                paid[key] = paid.get(key, 0) + fee
+            else:
+                owed[where] = owed.get(where, 0) + fee
+    for (account, reason), amount in sorted(paid.items()):
+        changes.insert(0, PurseChanged(delta_copper=-amount, reason=reason, counterparty=account))
+    cleared = [str(day) for day in range(from_day, to_day + 1)]
+    for row in rows:
+        item = _s(row.get("item_id"))
+        if item in gone:
+            continue
+        marks = {UNFED_DAYS: tally[item][UNFED_DAYS], STORAGE_OWED: dict(sorted(tally[item][STORAGE_OWED].items()))}
+        was = {UNFED_DAYS: _int(row.get(UNFED_DAYS)),
+               STORAGE_OWED: {_s(key): _int(value) for key, value in _d(row.get(STORAGE_OWED)).items()}}
+        charged = [day for day in cleared if day in _d(row.get(NIGHTS))]
+        if marks != was or charged:
+            changes.append(RideMarked(item_id=item, marks=marks, cleared=charged))
+    return changes, lines
+
+
+def storage_paid(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str
+                 ) -> tuple[list[StateChange], list[str], int]:
+    """What a ride owes in ``settlement`` paid before it is taken back there (section 9): (changes, lines, the amount
+    the purse cannot cover, 0 when paid or nothing owed)."""
+    from app.apps.rpg.rules.economy.trade import coins, purse as purse_of
+
+    owed = _int(_d(row.get(STORAGE_OWED)).get(settlement)) if settlement else 0
+    if not owed:
+        return [], [], 0
+    if purse_of(simulation) < owed:
+        return [], [], owed
+    rest = {_s(key): _int(value) for key, value in _d(row.get(STORAGE_OWED)).items() if _s(key) != settlement}
+    return ([PurseChanged(delta_copper=-owed, reason="storage owed for your ride",
+                          counterparty=food_holder(simulation, settlement)),
+             RideMarked(item_id=_s(row.get("item_id")), marks={STORAGE_OWED: rest})],
+            [f"You pay {coins(owed, simulation)} owed for its keep."], 0)
+
+
+def extend(simulation: Mapping[str, Any], ride_id: str, *, days: int, now: int) -> Any:
+    """A hired ride kept ``days`` more days (section 9): its hire for each, paid to its seller's account."""
+    from app.apps.rpg.foundation.state.changes import RideHireExtended
+    from app.apps.rpg.rules.assignment import named_row
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.economy.trade import coins, purse as purse_of
+    from app.apps.rpg.rules.ride_acts import Done
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
+
+    hired = [row for row in ride_rows(simulation) if is_hired(row)]
+    row = named_row(hired, ride_id) if ride_id else (hired[0] if hired else {})
+    if not row:
+        return Done(lines=["You have no hired ride to keep longer."], refused=True, minutes=0)
+    price = _int(definition_of(simulation, ride_id_of(row)).get("hire")) * days
+    if purse_of(simulation) < price:
+        return Done(lines=[f"Keeping it {days} more day{'s' if days > 1 else ''} costs {coins(price, simulation)}; "
+                           "you cannot pay it."], refused=True, minutes=0)
+    seller = market_trade.payee(simulation, _s(row.get("seller")), f"{_book.SINK}trade")
+    until = max(_int(row.get(HIRED_UNTIL)), now // 1440) + days
+    return Done([*([PurseChanged(delta_copper=-price, reason="a hire kept longer", counterparty=seller)]
+                   if price else []),
+                 RideHireExtended(item_id=_s(row.get("item_id")), hired_until=until)],
+                [f"You keep the {_s(row.get('name')).casefold() or 'ride'} {days} more day{'s' if days > 1 else ''}"
+                 f" for {coins(price, simulation)}."], minutes=0)
+
+
+TANK_FUEL = "tank_fuel"  # tank fuel in cans, an item of the pack (section 8)
+
+
+def cans(simulation: Mapping[str, Any]) -> int:
+    return sum(max(1, _int(row.get("qty") or row.get("quantity"))) for row in _items(simulation)
+               if _definition(row) == TANK_FUEL)
+
+
+def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
+    """Cans poured into a powered ride's tank (section 8): the cans go, the tank fills by the same units."""
+    from app.apps.rpg.foundation.state.changes import RideFuelAdded
+    from app.apps.rpg.rules.assignment import named_row
+    from app.apps.rpg.rules.ride_acts import Done
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
+
+    powered = [row for row in ride_rows(simulation)
+               if _s(definition_of(simulation, ride_id_of(row)).get("upkeep")) == "fuel"]
+    row = named_row(powered, ride_id) if ride_id else (powered[0] if powered else {})
+    if not row:
+        return Done(lines=["You have nothing with a tank to fill."], refused=True, minutes=0)
+    room_left = _int(definition_of(simulation, ride_id_of(row)).get("tank")) - _int(row.get("fuel_units"))
+    have = cans(simulation)
+    units = min(have, room_left)
+    if units <= 0:
+        return Done(lines=["Its tank is full." if have else "You have no fuel to pour in."], refused=True, minutes=0)
+    can = next(row for row in _items(simulation) if _definition(row) == TANK_FUEL)
+    return Done([ItemRemoved(item_id=_s(can.get("item_id")), quantity=units, definition_id=TANK_FUEL),
+                 RideFuelAdded(item_id=_s(row.get("item_id")), units=units)],
+                [f"You pour {units} unit{'s' if units > 1 else ''} into the {_s(row.get('name')).casefold()}."])
+
+
+__all__ = ["goods_carried", "HIRED", "HIRED_UNTIL", "NIGHTS", "ROAD", "STORAGE_OWED", "TANK_FUEL", "UNFED_DAYS",
+           "UPKEEP_ON_THE_ROAD", "bulk_of", "cans", "capacity", "carrier_of", "daily", "extend", "fill", "food_holder",
+           "is_hired", "load", "night_place", "room", "shortage", "slowed", "storage_paid", "worth"]

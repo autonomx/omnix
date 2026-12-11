@@ -2166,6 +2166,107 @@ class StrongboxTaken(_Change):
 
 
 
+
+# -- travel modes (docs/rpg/design/travel-modes.md, sections 9, 10 and 12) -------------------------------------------
+
+class RideAdded(_Change):
+    """A ride the hero now has, as a pack row of its own (one row per ride, section 9): ``carry:<ride>:<number>``,
+    ``number`` from the campaign's counter (``passage.next_ride_number``), which only rises."""
+
+    type: Literal["ride_added"] = "ride_added"
+    item_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    definition_id: str = Field(min_length=1)
+    number: int = Field(ge=1)
+    category: str = "mount"
+    fields: dict[str, Any] = Field(default_factory=dict)
+    gear: dict[str, Any] = Field(default_factory=dict)
+
+
+class RideMoved(_Change):
+    """Where a ride is now: ``with_party``, or ``parked`` / ``waiting`` at ``place_id`` (section 9)."""
+
+    type: Literal["ride_moved"] = "ride_moved"
+    item_id: str = Field(min_length=1)
+    place: Literal["with_party", "parked", "waiting"] = "with_party"
+    place_id: str = ""
+
+
+class RideFuelUsed(_Change):
+    """A powered ride's tank after the minutes it ran (section 8): its whole units left and the minutes run on the
+    one in use."""
+
+    type: Literal["ride_fuel_used"] = "ride_fuel_used"
+    item_id: str = Field(min_length=1)
+    fuel_units: int = Field(ge=0)
+    fuel_minutes_used: int = Field(ge=0)
+
+
+class RideFuelAdded(_Change):
+    """Tank fuel put into a ride (bought into the tank, or poured from cans: section 8)."""
+
+    type: Literal["ride_fuel_added"] = "ride_fuel_added"
+    item_id: str = Field(min_length=1)
+    units: int = Field(ge=1)
+
+
+class RideNightsNoted(_Change):
+    """Where a ride spent each night of a turn (section 9's night ledger): campaign day → settlement, or ``road``."""
+
+    type: Literal["ride_nights_noted"] = "ride_nights_noted"
+    item_id: str = Field(min_length=1)
+    nights: dict[str, str] = Field(default_factory=dict)
+
+
+class RideMarked(_Change):
+    """A ride's marks set by its day (section 9): ``unfed_days``, ``storage_owed`` (settlement → copper), and the
+    night ledger's charged days cleared (``cleared``)."""
+
+    type: Literal["ride_marked"] = "ride_marked"
+    item_id: str = Field(min_length=1)
+    marks: dict[str, Any] = Field(default_factory=dict)
+    cleared: list[str] = Field(default_factory=list)
+
+
+class RideHireExtended(_Change):
+    """A hired ride kept longer: its last campaign day (section 9)."""
+
+    type: Literal["ride_hire_extended"] = "ride_hire_extended"
+    item_id: str = Field(min_length=1)
+    hired_until: int = Field(ge=0)
+
+
+class TripOpened(_Change):
+    """The hero's place on a line (section 10), kept in the ``passage`` section while it is open (at most one)."""
+
+    type: Literal["trip_opened"] = "trip_opened"
+    trip: dict[str, Any] = Field(default_factory=dict)
+
+
+class TripMoved(_Change):
+    """The open trip's fields changed as it goes on: where it is, its status, its delay, its next departure."""
+
+    type: Literal["trip_moved"] = "trip_moved"
+    trip_id: str = Field(min_length=1)
+    fields: dict[str, Any] = Field(default_factory=dict)
+
+
+class TripEventResolved(_Change):
+    """The trip's event over (section 10): written by the wayside when it ends a hold-up's encounter."""
+
+    type: Literal["trip_event_resolved"] = "trip_event_resolved"
+    trip_id: str = Field(min_length=1)
+    resolved_at: int = Field(ge=0)
+
+
+class TripClosed(_Change):
+    """The trip closed (reached, lapsed, given up, lost): the ticket gone."""
+
+    type: Literal["trip_closed"] = "trip_closed"
+    trip_id: str = Field(min_length=1)
+    reason: str = ""
+
+
 StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
@@ -2199,7 +2300,8 @@ StateChange = Annotated[
     | AlertClosed | StopMade | VisitChanged | WarnedOff | Jailed | Released | ItemsHeld | HeldReturned
     | ItemsReturned | BountyPosted | BountyPaid | BountyWithdrawn | PersonDelivered | EscortChanged | LockOpened
     | PocketTried | HushAsked | HushSettled | HuntersBribed | StandingRecovered | StandingLost | StrongboxRolled
-    | StrongboxTaken,
+    | StrongboxTaken | RideAdded | RideMoved | RideFuelUsed | RideFuelAdded | RideNightsNoted | RideMarked
+    | RideHireExtended | TripOpened | TripMoved | TripEventResolved | TripClosed,
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

@@ -40,6 +40,15 @@ class Means:
     pace_on: Callable[[str], int] = staticmethod(lambda way: 1000)  # type: ignore[assignment]
     protects: frozenset[str] = frozenset()
     own: bool = True
+    doors: frozenset[str] = frozenset()  # places rides stay out of: an edge to or from one is walked (section 5)
+    on_foot: "Means | None" = None  # the party on foot, its rides waiting at the door
+
+    def at(self, edge: TravelEdge) -> "Means":
+        """The means on ``edge``: on foot into or out of a building or a site's room."""
+        if self.doors and self.on_foot is not None and (edge.from_location in self.doors
+                                                         or edge.to_location in self.doors):
+            return self.on_foot
+        return self
 
 
 @dataclass(frozen=True)
@@ -90,6 +99,7 @@ def edge_time(simulation: Mapping[str, Any], edge: TravelEdge, minute: int, mean
     """An edge's minutes by the one formula for ``means`` at ``minute``, memoised."""
     from app.apps.rpg.rules.ways import WALKABLE, edge_minutes
 
+    means = means.at(edge)
     way = next((way for way in (*WALKABLE, *edge.ways) if way in edge.ways and way in means.ways), edge.ways[0])
     pace = means.pace_on(way)  # the means' pace on that way (a track's already in it, ``ways.track_pace``)
     key = (edge.route_id, edge.to_location, minute, way, pace, means.protects, means.own)
@@ -135,7 +145,7 @@ def soonest(graph: Any, simulation: Mapping[str, Any], starts: list[tuple[Travel
         if edge is None:
             offer(place, 0, awake, (), ())
             continue
-        if road_open(edge, simulation, minute, seasons=seasons, ways=means.ways):
+        if road_open(edge, simulation, minute, seasons=seasons, ways=means.at(edge).ways):
             continue
         minutes, _ = edge_time(simulation, edge, minute, means, memo, routes)
         march = max(1, (marching_minutes(minutes) * left_k + 500) // 1000)
@@ -153,7 +163,7 @@ def soonest(graph: Any, simulation: Mapping[str, Any], starts: list[tuple[Travel
         for edge in graph.outgoing(place):
             if edge.to_location in behind:
                 continue
-            if road_open(edge, simulation, minute + at, seasons=seasons, ways=means.ways):
+            if road_open(edge, simulation, minute + at, seasons=seasons, ways=means.at(edge).ways):
                 continue
             minutes, _ = edge_time(simulation, edge, minute + at, means, memo, routes)
             took, after = project(marching_minutes(minutes), woke, camps=camps)
