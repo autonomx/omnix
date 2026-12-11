@@ -442,20 +442,23 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         # A fight goes blow by blow: the creature takes its turns, the narrator is told every blow, the
         # sheet shows the wounds, and the rest of the turn (time passing) is kept. Creatures are met where no
         # one lives (encounters.md): the pass.
-        for _ in range(8):  # the road's danger is a chance (three in ten at the pass): walk it until a wolf bars it
+        for _ in range(8):  # the road's danger is a chance (three in ten at the pass): walk it until a wolf is met
             turn("go to Skybridge Pass")
-            if "bars your way" in told[-1]:
+            if "bars your way" in told[-1] or "crosses your path" in told[-1]:
                 break
             turn("go to Starfall Village")
-        assert "The Echo Wolf bars your way" in told[-1], told[-1]
+        # A wolf as leveled for the pass (enemies.md, 5): its rank may name it ("Young Echo Wolf").
+        assert "Echo Wolf bars your way" in told[-1] or "Echo Wolf crosses your path" in told[-1], told[-1]
         assert stored()["simulation_state"]["combat_state"]["current_actor_id"] == "player"  # the hero chooses first
         hunger, calls = stored()["simulation_state"]["survival"]["hunger"], len(model.calls)
         turn("I attack the Echo Wolf.")
-        assert "You hit the Echo Wolf" in told[-1] or "You miss the Echo Wolf" in told[-1], told[-1]
+        assert "You hit the " in told[-1] or "You miss the " in told[-1], told[-1]
+        assert "Echo Wolf" in told[-1], told[-1]
         combat = stored()["simulation_state"]["combat_state"]
         assert combat["active"] is True and combat["current_actor_id"] == "player"
         turn("I attack the Echo Wolf.")
-        assert "You hit the Echo Wolf" in told[-1] or "You miss the Echo Wolf" in told[-1], told[-1]
+        assert "You hit the " in told[-1] or "You miss the " in told[-1], told[-1]
+        assert "Echo Wolf" in told[-1], told[-1]
         assert "dialogue" not in beat_kinds[-1], beat_kinds[-1]  # a fight is not a conversation
         hero = stored()["simulation_state"]["combat_state"]["participants"]["player"]
         assert public()["player"]["resources"]["hp"]["current"] == hero["hp"]
@@ -463,7 +466,7 @@ def test_world_mechanics_change_real_state(tmp_path, monkeypatch) -> None:
         # Fleeing is the combat rules' too: the turn is counted and the session's own combat stays out of it.
         count = public()["turn_count"]
         turn("I flee from the Echo Wolf.")
-        assert "You break away from the Echo Wolf" in told[-1] or "cuts you off" in told[-1], told[-1]
+        assert "You break away from the " in told[-1] or "cuts you off" in told[-1], told[-1]
         assert public()["turn_count"] == count + 1
         assert not (stored()["runtime_state"].get("combat_state") or {}).get("active")
         # The combat rules decide a blow at a creature and the narrator alone tells it: past reading the typed line

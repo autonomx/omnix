@@ -1,0 +1,128 @@
+{
+  "world": "aurelia-echoes-beyond-the-gate",
+  "status": "draft for the owner's review (Q-192); not in the bundle",
+  "regions": {
+    "region:starfall-march": {"name": "Starfall March", "band": {"low": 1, "high": 3}, "band_source": "derived"},
+    "region:meridian-heartland": {"name": "Meridian Heartland", "band": {"low": 1, "high": 3}, "band_source": "derived"},
+    "region:cloudspine": {"name": "Cloudspine", "band": {"low": 1, "high": 3}, "band_source": "derived"},
+    "region:moonroot-deep": {"name": "Moonroot Deep", "band": {"low": 3, "high": 5}, "band_source": "derived"},
+    "region:ashen-east": {
+      "name": "Ashen East", "band": {"low": 5, "high": 7}, "band_source": "derived",
+      "master": {"creature": "creature:cinder-colossus", "lair": "location:aurelia:glass-barrow"}
+    }
+  },
+  "places": [
+    {
+      "id": "location:aurelia:glass-barrow", "name": "the Glass Barrow", "region_id": "region:ashen-east",
+      "kind": "lair", "hidden": true, "near": "location:aurelia:cinderhold",
+      "description": "A dome of fused black glass on the plain east of Cinderhold, warm to the touch, with something vast asleep beneath it."
+    }
+  ],
+  "quest_changes": [],
+  "existing": [
+    {"id": "creature:echo-wolf", "play": {
+      "kind": "beast", "archetype": "skirmisher", "group": "pack", "terrains": ["forest", "fields"],
+      "regions": ["region:starfall-march", "region:moonroot-deep"], "encounter_weight": 6,
+      "levels": {"low": 1, "high": 4}, "family": "echo wolf", "champion_names": ["the Many-Voiced"]}},
+    {"id": "creature:glass-wight", "play": {
+      "kind": "undead", "archetype": "striker", "group": "solitary", "terrains": ["ruin", "forest"],
+      "site_kinds": ["crypt", "ruin"], "regions": ["region:moonroot-deep"], "encounter_weight": 3,
+      "levels": {"low": 4, "high": 5}, "family": "wight", "champion_names": ["the Borrowed Face"]}},
+    {"id": "creature:rootbound-knight", "play": {
+      "kind": "undead", "archetype": "guardian", "group": "solitary", "terrains": ["forest"],
+      "site_kinds": ["grove", "ruin"], "regions": ["region:moonroot-deep"], "encounter_weight": 3,
+      "levels": {"low": 4, "high": 6}, "family": "rootbound", "champion_names": ["Ser Oathless"]}},
+    {"id": "creature:sky-manta", "play": {
+      "kind": "beast", "archetype": "skirmisher", "group": "pair", "terrains": ["mountain"],
+      "regions": ["region:cloudspine"], "encounter_weight": 3, "levels": {"low": 3, "high": 4},
+      "family": "manta"}},
+    {"id": "creature:hollow-archon", "play": {
+      "kind": "aberration", "archetype": "guardian", "group": "solitary", "unique": true,
+      "regions": ["region:moonroot-deep"], "site_kinds": ["ruin"], "encounter_weight": 1}}
+  ],
+  "creatures": [
+    {
+      "lore": {"id": "creature:riftmoth-swarm", "name": "Riftmoth Swarm", "threat": "low",
+               "traits": ["drawn to gate scars", "dust that makes you forget"], "weakness": "smoke",
+               "description": "Pale moths that gather where the gate tore the sky; their dust leaves a traveller unsure which way they came."},
+      "play": {"id": "creature:riftmoth-swarm", "kind": "vermin", "archetype": "swarm", "group": "swarm",
+               "behaviour": "calls_allies", "terrains": ["fields", "forest"], "site_kinds": [],
+               "regions": ["region:starfall-march"], "encounter_weight": 6, "levels": {"low": 1, "high": 2},
+               "family": "riftmoth", "champion_names": ["the White Drift"]}
+    },
+    {
+      "lore": {"id": "creature:runaway-foundry-sentry", "name": "Runaway Foundry Sentry", "threat": "medium",
+               "traits": ["an aether foundry's guard", "still walks its old round"], "weakness": "a broken aether seal",
+               "description": "A brass sentry that left its foundry when the seals failed and keeps a patrol no one gave it, on a road no one guards."},
+      "play": {"id": "creature:runaway-foundry-sentry", "kind": "construct", "archetype": "guardian", "group": "solitary",
+               "behaviour": "guards", "terrains": ["road", "ruin"], "site_kinds": ["ruin", "tower"],
+               "regions": ["region:meridian-heartland"], "encounter_weight": 3, "levels": {"low": 2, "high": 3},
+               "family": "foundry sentry", "champion_names": ["Sentry Prime"], "resists": ["plain steel"]}
+    },
+    {
+      "lore": {"id": "creature:tower-kite", "name": "Tower Kite", "threat": "low",
+               "traits": ["nests under the suspended towers", "dives on travellers"], "weakness": "a thrown net",
+               "description": "A long-tailed raptor that nests beneath the capital's floating towers and dives on anything that shines."},
+      "play": {"id": "creature:tower-kite", "kind": "beast", "archetype": "skirmisher", "group": "pair",
+               "behaviour": "flees_when_hurt", "terrains": ["hills", "fields"], "site_kinds": ["tower"],
+               "regions": ["region:meridian-heartland"], "encounter_weight": 6, "levels": {"low": 1, "high": 3},
+               "family": "kite", "champion_names": ["the Shine-Thief"]}
+    },
+    {
+      "lore": {"id": "creature:cloudsea-harrier", "name": "Cloudsea Harrier", "threat": "low",
+               "traits": ["hunts above the cloud sea", "calls to its flock"], "weakness": "ringing bells",
+               "description": "Grey-winged hunters of the Cloudspine bridges that drive their prey toward the edge and the cloud sea below."},
+      "play": {"id": "creature:cloudsea-harrier", "kind": "beast", "archetype": "skirmisher", "group": "pack",
+               "behaviour": "calls_allies", "terrains": ["mountain"], "site_kinds": [],
+               "regions": ["region:cloudspine"], "encounter_weight": 6, "levels": {"low": 1, "high": 3},
+               "family": "harrier", "champion_names": ["the Edge-Driver"]}
+    },
+    {
+      "lore": {"id": "creature:memory-leech", "name": "Memory Leech", "threat": "medium",
+               "traits": ["feeds on remembering", "lies in the vault pools"], "weakness": "salt",
+               "description": "A fat black leech of the drowned memory vaults; where it has fed, a traveller forgets a face they loved."},
+      "play": {"id": "creature:memory-leech", "kind": "vermin", "archetype": "striker", "group": "swarm",
+               "behaviour": "ambushes", "terrains": ["swamp", "forest"], "site_kinds": ["ruin", "crypt"],
+               "regions": ["region:moonroot-deep"], "encounter_weight": 6, "levels": {"low": 3, "high": 4},
+               "family": "leech", "champion_names": ["the Forgetting"]}
+    },
+    {
+      "lore": {"id": "creature:lanternroot-shambler", "name": "Lanternroot Shambler", "threat": "medium",
+               "traits": ["roots that glow with old memories", "slow and heavy"], "weakness": "fire",
+               "description": "A walking tangle of memory-tree roots, lit from within by the remembered lights of a city that is gone."},
+      "play": {"id": "creature:lanternroot-shambler", "kind": "plant", "archetype": "brute", "group": "solitary",
+               "behaviour": "guards", "terrains": ["forest"], "site_kinds": ["grove"],
+               "regions": ["region:moonroot-deep"], "encounter_weight": 3, "levels": {"low": 4, "high": 5},
+               "family": "lanternroot", "champion_names": ["the Last Lamp"]}
+    },
+    {
+      "lore": {"id": "creature:ash-salamander", "name": "Ash Salamander", "threat": "medium",
+               "traits": ["swims through hot ash", "spits cinders"], "weakness": "water",
+               "description": "A red-backed lizard that moves through the Ashen East's ash drifts as a fish moves through water."},
+      "play": {"id": "creature:ash-salamander", "kind": "elemental", "archetype": "skirmisher", "group": "pair",
+               "behaviour": "fights", "terrains": ["volcanic"], "site_kinds": ["cave"],
+               "regions": ["region:ashen-east"], "encounter_weight": 6, "levels": {"low": 5, "high": 6},
+               "family": "salamander", "champion_names": ["the Ember Tongue"]}
+    },
+    {
+      "lore": {"id": "creature:glass-sleeper-warframe", "name": "Glass-Sleeper Warframe", "threat": "high",
+               "traits": ["a war machine woken from the glass", "fires from its arms"], "weakness": "cold water",
+               "description": "One of the war machines asleep beneath the volcanic glass, woken and fighting a war that ended long ago."},
+      "play": {"id": "creature:glass-sleeper-warframe", "kind": "construct", "archetype": "ranged", "group": "solitary",
+               "behaviour": "fights", "terrains": ["volcanic", "ruin"], "site_kinds": ["ruin"],
+               "regions": ["region:ashen-east"], "encounter_weight": 3, "levels": {"low": 6, "high": 7},
+               "family": "warframe", "champion_names": ["Unit Without a War"], "resists": ["plain steel"]}
+    },
+    {
+      "lore": {"id": "creature:cinder-colossus", "name": "Cinder Colossus", "threat": "deadly",
+               "traits": ["the greatest of the sleeping war machines", "its chest a furnace"], "weakness": "cold water",
+               "description": "The war machine the others were built to follow, asleep under the Glass Barrow; when it wakes, the plain wakes with it."},
+      "play": {"id": "creature:cinder-colossus", "kind": "construct", "archetype": "brute", "group": "solitary",
+               "behaviour": "guards", "terrains": ["volcanic"], "site_kinds": ["lair"], "unique": true,
+               "regions": ["region:ashen-east"], "encounter_weight": 1, "levels": {"low": 9, "high": 9},
+               "family": "warframe", "signature": "the Colossus Heart",
+               "entrance": "The glass dome cracks from within, and the furnace in its chest lights the whole plain red.",
+               "resists": ["plain steel"]}
+    }
+  ]
+}

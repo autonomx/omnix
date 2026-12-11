@@ -81,6 +81,7 @@ from .changes import (
     PopulationFolded,
     WaysideCardAdded,
     EncounterOpened,
+    EcologyAdvanced,
     EncounterAdvanced,
     EncounterEnded,
     ArcActLinked,
@@ -932,6 +933,8 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         writer.set(_WAYSIDE + ("encounter",), dict(change.encounter))
     elif isinstance(change, EncounterEnded):
         _end_encounter(writer, change)
+    elif isinstance(change, EcologyAdvanced):
+        _advance_ecology(writer, change)
     elif isinstance(change, _ARC_CHANGES):
         _arc(writer, change)
     elif isinstance(change, PersonDeepened):
@@ -1570,11 +1573,18 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
         writer.set(_WORLD + ("locations", entry_id), dict(change.row))
         if change.row.get("hidden") is not True:  # a hidden place joins the roads when it is found (EV-10)
             _join_roads(writer, entry_id, change.name, play.get("roads") or ())
+        master = play.get("master") if isinstance(play.get("master"), dict) else {}
+        if master.get("region") and master.get("creature"):  # a region's master's lair (enemies.md, 10)
+            region = dict(writer.get(_WORLD + ("region_play", str(master["region"]))) or {})
+            writer.set(_WORLD + ("region_play", str(master["region"])),
+                       {**region, "master": {"creature": str(master["creature"]), "lair": entry_id}})
         for room in (play.get("site") or {}).get("rooms") or ():  # a site's rooms, each a place, one way to the next
             writer.set(_WORLD + ("locations", str(room["id"])), {
                 "name": str(room.get("name") or ""), "description": str(room.get("description") or ""),
                 "region_id": str(change.row.get("region_id") or ""), "deferred": True, "site_id": entry_id,
-                "exits": {}, **({"map_id": str(room["map"]["map_id"])} if isinstance(room.get("map"), dict) else {})})
+                "exits": {}, **({"map_id": str(room["map"]["map_id"])} if isinstance(room.get("map"), dict) else {}),
+                # a room is its site's ground (enemies.md, 1)
+                **({"land": dict(change.row["land"])} if isinstance(change.row.get("land"), dict) else {})})
             _join_roads(writer, str(room["id"]), str(room.get("name") or ""),
                         [{"to": str(room.get("from") or entry_id), "travel_time": "5 minutes"}])
             loot = str(room.get("loot_item_id") or "")
@@ -1602,6 +1612,9 @@ def _play_invention(writer: _Writer, change: InventionAdded) -> None:
             writer.set(_WORLD + ("offers", seller), [*offers, dict(play["offer"])])
     elif change.family == "creature":
         writer.set(("simulation_state", "campaign_mechanics", "creatures", entry_id), dict(play.get("combat") or {}))
+        if isinstance(play.get("item_definitions"), dict) and play["item_definitions"]:  # its drops (enemies.md, 11)
+            held = dict(writer.get(_WORLD + ("item_definitions",)) or {})
+            writer.set(_WORLD + ("item_definitions",), {**held, **play["item_definitions"]})
     else:
         writer.set(_WORLD + ("quests", entry_id), dict(change.row))
 
@@ -1645,6 +1658,41 @@ def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
 
 
 _WAYSIDE = ("simulation_state", "wayside")
+_ECOLOGY = ("simulation_state", "ecology")
+
+
+def _advance_ecology(writer: Any, change: EcologyAdvanced) -> None:
+    """The last champion met, and a champion's name used, never twice for one creature (enemies.md, 8)."""
+    if change.last_champion:
+        writer.set(_ECOLOGY + ("last_champion",), dict(change.last_champion))
+    if change.name_used and change.definition_id:
+        used = writer.get(_ECOLOGY + ("names_used", change.definition_id))
+        used = [str(name) for name in used] if isinstance(used, list) else []
+        if change.name_used not in used:
+            writer.set(_ECOLOGY + ("names_used", change.definition_id), [*used, change.name_used])
+    region = str(change.calm.get("region") or "")
+    if region:
+        writer.set(_ECOLOGY + ("calm", region), dict(change.calm))
+    for definition_id, note in sorted(change.bestiary.items()):
+        held = writer.get(_ECOLOGY + ("bestiary", definition_id))
+        writer.set(_ECOLOGY + ("bestiary", definition_id), _noted(held if isinstance(held, dict) else {}, note))
+
+
+def _noted(entry: dict[str, Any], note: dict[str, Any]) -> dict[str, Any]:
+    """A bestiary entry with a note added (enemies.md, 13b): counts summed, places, ranks, drops and resistances
+    gathered once each, a learned weakness kept."""
+    out = {"met": int(entry.get("met") or 0) + int(note.get("met") or 0),
+           "beaten": int(entry.get("beaten") or 0) + int(note.get("beaten") or 0)}
+    for key, single in (("ranks", "rank"), ("regions", "region"), ("terrains", "terrain"), ("drops", "drops"),
+                        ("resisted", "resisted")):
+        kept = [str(value) for value in entry.get(key) or () if str(value)]
+        added = note.get(single)
+        for value in (added if isinstance(added, list) else [added] if added else []):
+            if str(value) and str(value) not in kept:
+                kept.append(str(value))
+        out[key] = kept
+    out["learned"] = str(note.get("learned") or entry.get("learned") or "")
+    return out
 WAYSIDE_MET_KEPT = 20  # the last encounters ended, kept for the record
 
 

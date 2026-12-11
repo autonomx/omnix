@@ -91,8 +91,9 @@ def test_an_invention_is_refused_when_it_clashes_names_a_secret_or_joins_no_road
     assert fold_invention(document, secret).refused == "it names a secret"
     assert fold_invention(document, {"family": "place", "name": "Nowhere Hollow", "play": {"roads": []}}).refused \
         .startswith("a place joins the roads")
-    weak = {"family": "creature", "name": "Glass Moth", "play": {"level": 1, "hp": 400, "damage_max": 3, "defense": 10}}
-    assert "hp 400 is outside" in fold_invention(document, weak).refused
+    # A creature is a type: its choices from the closed lists, its numbers code's (enemies.md, 13).
+    odd = {"family": "creature", "name": "Glass Moth", "play": {"kind": "leviathan", "hp": 400}}
+    assert fold_invention(document, odd).refused == "its kind 'leviathan' is not one of the list's"
     rich = {"family": "quest", "name": "The Lost Ledger", "play": {"giver_id": "npc:orik-stonewake", "steps": [
         {"summary": "Find it", "conditions": [{"kind": "reach", "subject": VILLAGE}]}], "reward": {"xp": 99999}}}
     assert fold_invention(document, rich).refused.startswith("its reward is outside the level's budget")

@@ -45,7 +45,39 @@ def player_session_view(session: Any) -> Any:
     view["stories"] = _stories(simulation)
     view["here"] = _here(simulation)
     view["needs"] = _needs(simulation)
+    view["bestiary"] = _bestiary(simulation)
     return view
+
+
+def _bestiary(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Each kind of creature the hero has met, as they know it (enemies.md, 13b): its name and kind, where it was met,
+    the ranks met, how many beaten, its weakness once learned, what it resisted and what it left. No numbers, and
+    nothing the hero has not seen; the record itself (``ecology``) and the definitions stay private."""
+    from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+    from app.apps.rpg.foundation.state import access as _sections
+    from app.apps.rpg.rules.creature_kinds import kind_of
+
+    record = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
+    creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
+    regions = {_s(_d(row).get("region_id")): _s(_d(row).get("region_name"))
+               for row in _d(_d(_sections.world_model_of(simulation)).get("locations")).values()
+               if _s(_d(row).get("region_id"))}
+    rows = []
+    for definition_id, entry in sorted(record.items()):
+        entry, definition = _d(entry), _d(creatures.get(definition_id))
+        if not int(entry.get("met") or 0):
+            continue
+        rows.append({
+            "id": str(definition_id), "name": _s(definition.get("name")) or str(definition_id),
+            "kind": kind_of(definition), "portrait": None,
+            "regions": [regions.get(_s(region)) or _s(region) for region in _l(entry.get("regions"))],
+            "terrains": [_s(row) for row in _l(entry.get("terrains"))],
+            "ranks": [_s(row) for row in _l(entry.get("ranks"))],
+            "met": int(entry.get("met") or 0), "beaten": int(entry.get("beaten") or 0),
+            "weakness": _s(entry.get("learned")),
+            "resisted": [_s(row) for row in _l(entry.get("resisted"))],
+            "drops": [_s(row) for row in _l(entry.get("drops"))]})
+    return sorted(rows, key=lambda row: row["name"].casefold())
 
 
 def _redact_quests(view: dict[str, Any]) -> None:

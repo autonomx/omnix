@@ -17,7 +17,6 @@ from typing import Any, Callable, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.budgets import encounter_fits
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
 from app.apps.rpg.foundation.state import access as _sections
@@ -202,6 +201,21 @@ def _pressure_region(world_model: Mapping[str, Any], pressure: Mapping[str, Any]
     return authored.get(_s(pressure.get("pressure_id"))) or _s(_d(pressure.get("next_tick_delta")).get("target_id"))
 
 
+def creature_regions(simulation: Mapping[str, Any]) -> dict[str, frozenset[str]]:
+    """The regions the world's pressures send each creature into: those whose pressure has a lever asking for it to be
+    defeated (enemies.md 16: such a creature lives there, whatever its kind)."""
+    world_model = _d(_sections.world_model_of(simulation))
+    sent: dict[str, set[str]] = {}
+    for pressure in _pressures(_runtime(simulation)):
+        region = _pressure_region(world_model, pressure)
+        for lever in map(_d, _l(pressure.get("levers"))):
+            kind, _, subject = _s(lever.get("action")).partition(":")
+            creature = campaign_creature_definition(simulation, subject) if kind == "defeat" and subject else None
+            if region and creature:
+                sent.setdefault(_s(creature.get("definition_id")) or subject, set()).add(region)
+    return {key: frozenset(regions) for key, regions in sorted(sent.items())}
+
+
 def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """A side quest a high pressure raises: offered by a fitting person who is with the hero, one from the world's
     pressures open at a time and at most one a day, the pressure of the hero's region first, else the most severe
@@ -236,11 +250,16 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
                  for lever in map(_d, _l(pressure.get("levers")))
                  if _s(lever.get("action")).startswith("defeat:") and _amount(lever) < 0]
         # The hunt fits the hero: the strongest of its creatures below their level, else one of it (none: no offer
-        # yet); never the world's boss.
+        # yet); never the world's boss; only one the hero can meet, that lives somewhere of the world (enemies.md, 2).
+        from app.apps.rpg.rules.ecology import lives_at
+
         level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
+        places = sorted(_d(world_model.get("locations")))
         hunts = sorted(((lever, creature) for lever, creature in hunts if creature
                         and _s(creature.get("threat")).casefold() not in _UNIQUE
-                        and int(creature.get("level") or 1) <= level), key=lambda hunt: int(hunt[1].get("level") or 1))
+                        and int(creature.get("level") or 1) <= level
+                        and any(lives_at(simulation, creature, place) for place in places)),
+                       key=lambda hunt: int(hunt[1].get("level") or 1))
         weaker = [hunt for hunt in hunts if int(hunt[1].get("level") or 1) < level]
         if not hunts:
             continue
@@ -273,18 +292,20 @@ def dangerous(simulation: Mapping[str, Any], region_id: str) -> bool:
         and _severity(runtime, _s(pressure["pressure_id"])) > ENCOUNTER_FLOOR for pressure in _pressures(runtime))
 
 
-def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
-    """The creature that bars the hero's way where they have just arrived (its id), or "": only where no one lives,
-    in a region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; one of the
-    pressure's creatures no stronger than a level above the hero, never the world's boss."""
+def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any]:
+    """The encounter that bars the hero's way where they have just arrived, or ``{}``: only where no one lives, in a
+    region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; composed
+    (``ecology.compose_encounter``, enemies.md 15) from the pressure's creatures that live there, no stronger than a
+    level above the hero, never the world's boss."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.ecology import compose_encounter
     from app.apps.rpg.rules.settings import amount
 
     world_model = _d(_sections.world_model_of(simulation))
     here = routines.hero_location(simulation)
     region = _region(world_model, here)
     if not region or not routines.is_wild(simulation, here):
-        return ""
+        return {}
     runtime = _runtime(simulation)
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     for pressure in _pressures(runtime):
@@ -295,17 +316,19 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> str:
         chance = (severity - ENCOUNTER_FLOOR) * amount(simulation, "road_encounters") // 100  # settings.md
         if deterministic_roll(f"encounter|{pressure_id}|{here}|{turn_key}", 1, 100) > chance:
             continue
-        # One within the hero's level's danger budget (EV-2, rules/budgets.py).
-        foes = sorted(subject for kind, _, subject in (_s(_d(lever).get("action")).partition(":")
-                                                       for lever in _l(pressure.get("levers")))
-                      if kind == "defeat" and (creature := campaign_creature_definition(simulation, subject))
-                      and _s(creature.get("threat")).casefold() not in _UNIQUE
-                      and int(creature.get("level") or 1) <= level + 1
-                      and encounter_fits(simulation, [creature], level))
-        if foes:
-            return foes[deterministic_roll(f"encounter.foe|{pressure_id}|{turn_key}", 1, len(foes)) - 1]
-    return ""
+        foes = sorted({_s(creature.get("definition_id")) or subject
+                       for kind, _, subject in (_s(_d(lever).get("action")).partition(":")
+                                                for lever in _l(pressure.get("levers")))
+                       if kind == "defeat" and (creature := campaign_creature_definition(simulation, subject))
+                       and _s(creature.get("threat")).casefold() not in _UNIQUE
+                       and int(creature.get("level") or 1) <= level + 1})
+        encounter = compose_encounter(simulation, place=here, purpose="road", seed_key=f"{pressure_id}|{turn_key}",
+                                      among=foes) if foes else None
+        if encounter:
+            return encounter
+    return {}
 
 
-__all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "dangerous",
+__all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "creature_regions",
+           "dangerous",
            "escalated", "escalated_in_region", "lever_pulls", "pressure_offers", "road_encounter"]

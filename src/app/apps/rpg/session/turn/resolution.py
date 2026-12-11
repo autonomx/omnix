@@ -154,7 +154,7 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     arrived, _ = reduce(dict(session), travel.changes)
     arrived_at = _d(_sections.simulation_state_of(arrived))
     turn_key = str(next_turn(session).turn_count)
-    from app.apps.rpg.rules.exploration import hazard_dice, room_foe, room_hazard
+    from app.apps.rpg.rules.exploration import hazard_dice, room_encounter, room_hazard
 
     # A site's room's hazard is met as the hero comes in (EV-10).
     rolls = hazard_dice(arrived_at, turn_key=turn_key)
@@ -166,20 +166,24 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     from app.apps.rpg.rules import routines, wayside
     from app.apps.rpg.rules.party import scouting
 
-    # On a dangerous road, the pressure's creature; in a site's room, the encounter that stands in it (EV-10).
-    road_foe = road_encounter(arrived_at, turn_key=turn_key)
-    foe = road_foe or room_foe(arrived_at)
-    card = None if foe else wayside.due(arrived_at, turn_key=turn_key)
+    # In a site's room, the encounter that stands in it first (EV-10, enemies.md 15: only it clears the room); else,
+    # on a dangerous road, the pressure's encounter.
+    room = room_encounter(arrived_at)
+    road = {} if room else road_encounter(arrived_at, turn_key=turn_key)
+    encounter = room or road
+    # The road's creature, as a scout sees it and the hero meets it on going on (composed then, for the place).
+    road_foe = _s(_d(next(iter(_l(road.get("members"))), {})).get("definition_id"))
+    card = None if encounter else wayside.due(arrived_at, turn_key=turn_key)
     # A member scouting ahead may see the road's creature or the wayside encounter first: it waits (party.md, 3).
     seen = (scouting.spot(arrived_at, foe=road_foe, card=card, minutes=travel.minutes, turn_key=turn_key,
                           came_from=routines.hero_location(_d(_sections.simulation_state_of(session))))
             if road_foe or card is not None else None)
     if seen is not None:
         return [*changes, *seen[0]], [*lines, *seen[1]], 0, rolls
-    met = fight(arrived_at, action="confront", target_ref=foe, turn_key=turn_key) if foe else None
+    met = fight(arrived_at, action="confront", encounter=encounter, turn_key=turn_key) if encounter else None
     if met is None:
         # Else, where no one lives, the region's wayside encounter the roll draws (encounters.md, Q-86 to Q-90).
-        card = card if card is not None or not foe else wayside.due(arrived_at, turn_key=turn_key)
+        card = card if card is not None or not encounter else wayside.due(arrived_at, turn_key=turn_key)
         if card is None:
             return changes, lines, 0, rolls
         left, left_lines = wayside.passed(arrived_at)  # the one walked away from ends before this one opens
@@ -457,6 +461,25 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return Resolution(timed_changes(session, [*answer.changes, *lead], MINUTES_PER_TICK), answer.lines,
                           minutes=MINUTES_PER_TICK, needs="standard_turn", speech=speech, paced=True,
                           replies=answer.replies)
+    if mechanic == "explore" and planned.reason == "hunt":  # a hunt (rules/exploration.py, enemies.md 15): no model call
+        from app.apps.rpg.rules.exploration import hunt
+
+        turn = next_turn(session).turn_count
+        hunted = hunt(simulation, planned.target_id, turn=turn)
+        if hunted.refused:
+            return Resolution([next_turn(session)], hunted.lines, refused=True, told=False)
+        from app.apps.rpg.rules.ecology import compose_encounter
+        from app.apps.rpg.rules.routines import hero_location
+
+        found = compose_encounter(simulation, place=hero_location(simulation), purpose="hunt", seed_key=str(turn),
+                                  among=(hunted.found,)) if hunted.found else None
+        met = fight(simulation, action="confront", encounter=found, turn_key=str(turn)) if found else None
+        if met is None or met.refused:
+            return Resolution(timed_changes(session, [], hunted.minutes), hunted.lines, minutes=hunted.minutes,
+                              needs="standard_turn", paced=True, rolls=hunted.rolls)
+        return Resolution(timed_changes(session, met.changes, hunted.minutes + met.minutes), [*hunted.lines, *met.lines],
+                          minutes=hunted.minutes + met.minutes, needs="standard_turn",
+                          rolls=(*hunted.rolls, *(met.report.get("rolls") or ())))
     if mechanic == "explore":  # a search for what is hidden here (rules/exploration.py, EV-10): no model call
         from app.apps.rpg.rules.exploration import explore
 

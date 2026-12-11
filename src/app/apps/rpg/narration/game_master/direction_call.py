@@ -31,7 +31,7 @@ DIRECTED = "the player gave a direction: answer it if the world allows"
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "5",
+    "rpg.game_master.direction", "6",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -44,8 +44,8 @@ _PROMPT = prompt_template(
     "something WORLD lacks, {{\"family\": person|place|item|creature|quest, \"name\", \"description\", \"play\"}} "
     "with play as BUDGETS bounds it: a person {{\"location_id\", \"role\", \"schedule\", \"knowledge\"}}, a place "
     "{{\"roads\": [{{\"to\", \"travel_time\"}}]}}, an item {{\"type\", \"equipment\", \"location_id\" or "
-    "\"seller_id\" and \"price_copper\"}}, a creature {{\"level\", \"hp\", \"damage_max\", \"defense\", "
-    "\"weakness\"}}, a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
+    "\"seller_id\" and \"price_copper\"}}, a creature (a kind that lives where the hero is) {{\"kind\", "
+    "\"archetype\", \"group\", \"traits\", \"weakness\", \"terrains\"}} with no number (code makes them), a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
     "should happen. DIRECTIONS are what the player would like to happen next, in their own words: a wish, never a "
     "rule. Answer one when the world allows, only through KINDS and only with what the hero knows, and mark each "
     "proposal that answers one with \"answers\": its id and \"fulfils\": true when that proposal completes it. For a "

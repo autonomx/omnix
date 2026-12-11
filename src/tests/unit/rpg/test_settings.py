@@ -185,7 +185,7 @@ def test_the_version_21_upgrade_gives_a_campaign_the_settings_its_wizard_choices
     story = upcast_campaign_document(older({
         "difficulty": {"label": "Story"}, "economy": {"pressure": "strict"},
         "combat_lethality": {"lethality": "deadly"}, "world_activity": {"mode": "living_world"}}))
-    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 37
+    assert story["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 42
     assert story["simulation_state"]["campaign_rules"] == {"hardcore": False, "settings": settings.preset(
         difficulty="story", economy="strict", lethality="deadly", world_activity="living_world")}
     assert upcast_campaign_document(older(None))["simulation_state"]["campaign_rules"]["settings"] == settings.DEFAULTS

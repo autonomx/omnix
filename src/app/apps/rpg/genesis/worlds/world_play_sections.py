@@ -41,6 +41,8 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationEr
 
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
+from app.apps.rpg.rules.creature_kinds import Archetype, Kind
+from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from app.apps.rpg.rules.quest.marks import way_marks
 
@@ -250,6 +252,19 @@ class WorldPressure(_Section):
         return self
 
 
+class LevelRange(_Section):
+    """A creature type's lowest and highest level (enemies.md, 7)."""
+
+    low: int = Field(ge=1, le=30)
+    high: int = Field(ge=1, le=30)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "LevelRange":
+        if self.high < self.low:
+            raise ValueError("creature_levels_high_below_low")
+        return self
+
+
 class CreatureStats(_Section):
     level: int = Field(ge=1, le=30)
     hp: int = Field(ge=1, le=1000)
@@ -298,6 +313,27 @@ class BestiaryPlay(BaseModel):
     no_escape: bool = False  # a fight with it cannot be broken away from (a finale's)
     recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left
     weakness_effect: Literal["stun", "damage", "morale"] | None = None  # what using its weakness does
+    # Where it lives (enemies.md, 2): the habitat terrains and site kinds (closed lists), the regions it keeps to,
+    # and whether it is one of a kind (never drawn at random, never a pack's).
+    terrains: tuple[Terrain, ...] = ()
+    site_kinds: tuple[SiteKind, ...] = ()
+    regions: tuple[str, ...] = ()
+    unique: bool = False
+    # How common it is where it lives, its habit of company, and who joins it (enemies.md, 3 and 12).
+    encounter_weight: Literal[1, 3, 6, 10] | None = None
+    group: Group | None = None
+    companions: tuple[str, ...] = ()
+    # What it is, how it fights, and the levels it is met at (enemies.md, 6 and 7): derived when left out.
+    kind: Kind | None = None
+    archetype: Archetype | None = None
+    levels: LevelRange | None = None
+    # Its family, the rank it stands for in it, and its champions' names (enemies.md, 8).
+    family: str = Field(default="", max_length=80)
+    rank: Literal["young", "normal", "elder", "alpha"] | None = None
+    champion_names: tuple[str, ...] = Field(default=(), max_length=12)
+    # A boss's own: its signature item (one of the world's items) and what it says as its fight starts (section 10).
+    signature: str = Field(default="", max_length=120)
+    entrance: str = Field(default="", max_length=300)
 
 
 ConditionKind = Literal["reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard"]
@@ -499,7 +535,10 @@ def _error_code(error: ValidationError) -> str:
     return f"{location}:{message}" if location else message
 
 
-_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect")
+_BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "phases", "no_escape", "recovers", "weakness_effect",
+                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
+                  "archetype", "levels", "family", "rank", "champion_names",
+                  "signature", "entrance")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -832,6 +871,21 @@ class CreaturePlay(_Section):
     recovers: float | None = Field(default=None, ge=0, le=1)  # the share of its lost health it regains when left
     weakness_effect: Literal["stun", "damage", "morale"] | None = None  # what using its weakness does
     loot: tuple[LootDrop, ...] = ()
+    terrains: tuple[Terrain, ...] = ()  # where it lives (enemies.md, 2)
+    site_kinds: tuple[SiteKind, ...] = ()
+    regions: tuple[str, ...] = ()
+    unique: bool = False
+    encounter_weight: Literal[1, 3, 6, 10] | None = None  # how common, its company (enemies.md, 3 and 12)
+    group: Group | None = None
+    companions: tuple[str, ...] = ()
+    kind: Kind | None = None  # what it is, how it fights, its levels (enemies.md, 6 and 7)
+    archetype: Archetype | None = None
+    levels: LevelRange | None = None
+    family: str = Field(default="", max_length=80)  # its family, its rank in it, its champions' names (8)
+    rank: Literal["young", "normal", "elder", "alpha"] | None = None
+    champion_names: tuple[str, ...] = Field(default=(), max_length=12)
+    signature: str = Field(default="", max_length=120)  # a boss's signature item and entrance line (section 10)
+    entrance: str = Field(default="", max_length=300)
 
 
 class PlaySectionsDraft(_Section):

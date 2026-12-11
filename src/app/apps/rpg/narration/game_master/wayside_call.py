@@ -77,7 +77,7 @@ def _parse(raw: str) -> list[dict[str, Any]]:
 def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, Any]]
             ) -> tuple[list[dict[str, Any]], list[str]]:
     """The cards that pass code's checks, within what the region lacks, and why the others did not."""
-    from app.apps.rpg.rules.wayside import MOST_CARDS, checked_card, wanted
+    from app.apps.rpg.rules.wayside import MOST_CARDS, checked_card, creatures_live_in, wanted
 
     simulation = _d(_sections.simulation_state_of(document))
     lacks = wanted(simulation, region_id)
@@ -87,6 +87,8 @@ def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, An
         made, why = checked_card(simulation, row)
         people = [_s(_d(person).get("name")).casefold() for person in (
             *_l(made.get("strangers")), *(person for side in _l(made.get("sides")) for person in _l(_d(side).get("strangers"))))]
+        if not why and not creatures_live_in(simulation, made, region_id):
+            why = "a side's creature lives nowhere in the region"
         if not why and lacks.get(made["kind"], 0) <= 0:
             why = f"no {made['kind']} encounter is wanted"
         if not why and names & set(people):
@@ -121,7 +123,14 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
     secrets = list(secrets_held(world.get("npcs")))
     places = {place_id: {key: _d(row).get(key) for key in ("name", "description")}
               for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == region_id}
-    palette = {**_palette(simulation),
+    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+    from app.apps.rpg.rules.ecology import lives_in_region
+
+    palette = _palette(simulation)
+    palette = {**palette,  # only the creatures that live somewhere in the region (enemies.md, 2)
+               "creatures": {creature_id: row for creature_id, row in _d(palette.get("creatures")).items()
+                             if lives_in_region(simulation, _d(campaign_creature_definition(simulation, creature_id)),
+                                                region_id)},
                "factions": {group_id: _s(_d(row).get("name")) for group_id, row in _d(world.get("groups")).items()},
                "pressures": [_s(_d(row).get("pressure_id")) for row in _l(world.get("pressures"))]}
     context = {"WANTED": lacks, "CHECKS": list(CHECK_KINDS), "WORLD": for_the_model(palette, secrets),

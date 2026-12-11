@@ -247,6 +247,7 @@ class ReferenceSafeWorldForgeGenerator:
                     node,
                     rendered,
                     campaign_context,
+                    dependency_topics,
                 )
             return rendered
         return self._normalize_entity_dossiers(

@@ -26,7 +26,8 @@ from pydantic import ValidationError
 
 from .lore_sections import lore_location_rows, lore_rows
 from .published_pressures import derived_pressures
-from .published_world_setup import derived_behaviour, session_world_model, threat_stats
+from .published_world_setup import (derived_behaviour, lore_choices, region_play, session_world_model,
+                                    threat_stats)
 from .world_play_sections import (
     CreaturePlay,
     CreatureStats,
@@ -221,12 +222,14 @@ def _pressures(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]]
 
 def _bestiary(canon: Mapping[str, Any]) -> list[CreaturePlay]:
     creatures = []
+    masters = {row["master"]["creature"] for row in region_play(canon).values() if row.get("master")}
     for row in lore_rows(canon, "bestiary"):
         creature_id = clean_text(row.get("id"))
         if not creature_id:
             continue
+        chosen = {**lore_choices(row), **({"unique": True} if creature_id in masters else {})}
         creatures.append(CreaturePlay(id=creature_id, stats=CreatureStats.model_validate(threat_stats(clean_text(row.get("threat")))),
-                                      behaviour=derived_behaviour(row)))  # type: ignore[arg-type]
+                                      **{"behaviour": derived_behaviour(row), **chosen}))
     return creatures
 
 

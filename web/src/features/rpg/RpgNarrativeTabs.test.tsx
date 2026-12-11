@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RpgNarrativeTabs } from './RpgNarrativeTabs';
+import { buildBestiary } from './rpgBestiary';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview } from './rpgUiTypes';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
@@ -185,5 +186,68 @@ describe('RpgNarrativeTabs quests and history', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'What you did' }));
     expect(panel).toHaveTextContent('Command: look around');
     expect(panel).not.toHaveTextContent('Helix says');
+  });
+});
+
+describe('RpgNarrativeTabs bestiary', () => {
+  it('shows each kind met as the hero knows it, and a weakness only once learned', () => {
+    const bestiary = buildBestiary({ bestiary: [
+      { id: 'creature:wolf', name: 'Wolf', kind: 'beast', regions: ['Vale'], terrains: ['forest'], ranks: ['young', 'elder'],
+        met: 3, beaten: 2, weakness: '', resisted: ['silver'], drops: ['Wolf Pelt'] },
+      { id: 'creature:wight', name: 'Glass Wight', kind: 'undead', regions: [], terrains: [], ranks: ['normal'],
+        met: 1, beaten: 0, weakness: 'fire', resisted: [], drops: [] },
+      { name: 'No id' },
+    ] });
+    renderWithProviders(
+      <RpgNarrativeTabs bestiary={bestiary} initialTab="bestiary" journalDetail={journalDetail} journalEntries={[]}
+        logEntries={[]} recentEvents={[]} />,
+    );
+    const panel = screen.getByRole('tabpanel');
+    const wolf = within(panel).getByRole('heading', { name: 'Wolf' }).closest('article') as HTMLElement;
+    expect(within(wolf).getByText('3 times, beaten 2 times')).toBeInTheDocument();
+    expect(within(wolf).getByText('Vale, forest')).toBeInTheDocument();
+    expect(within(wolf).getByText('young, elder')).toBeInTheDocument();
+    expect(within(wolf).getByText('Not yet learned')).toBeInTheDocument();
+    expect(within(wolf).getByText('Wolf Pelt')).toBeInTheDocument();
+    const wight = within(panel).getByRole('heading', { name: 'Glass Wight' }).closest('article') as HTMLElement;
+    expect(within(wight).getByText('fire')).toBeInTheDocument();
+    expect(within(panel).getAllByRole('article')).toHaveLength(2);
+  });
+
+  it('draws a designed creature its portrait, and marks one still being drawn', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      asked.push(typeof input === 'object' && 'url' in input ? input.url : String(input));
+      return new Response(JSON.stringify({ ok: true, portraits: {
+        'gm:c:ash-hound': { status: 'ready', art_style: 'village', drawing: { id: 'portrait', label: 'Portrait', cells: [4, 4],
+          shapes: [{ type: 'circle', values: [2, 2, 1], fill: 'stone.base', stroke: 'stone.line', width: 0.05 },
+            { type: 'rect', values: [1, 3, 2, 0.5, 0], fill: 'wood.dark' }] } },
+        'gm:c:glass-moth': { status: 'pending', art_style: 'village', drawing: null },
+      } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }));
+    const entry = { regions: [], terrains: [], ranks: [], met: 1, beaten: 0, weakness: '', resisted: [], drops: [] };
+    const bestiary = buildBestiary({ bestiary: [
+      { ...entry, id: 'gm:c:ash-hound', name: 'Ash Hound', kind: 'beast' },
+      { ...entry, id: 'gm:c:glass-moth', name: 'Glass Moth', kind: 'vermin' },
+      { ...entry, id: 'creature:wolf', name: 'Wolf', kind: 'beast' },
+    ] } as never);
+    renderWithProviders(
+      <RpgNarrativeTabs bestiary={bestiary} initialTab="bestiary" journalDetail={journalDetail} journalEntries={[]}
+        logEntries={[]} recentEvents={[]} sessionId="rpg_one" />,
+    );
+    const portrait = await screen.findByRole('img', { name: 'A portrait of Ash Hound' });
+    expect(portrait.querySelectorAll('circle, rect')).toHaveLength(2);
+    expect(screen.getByRole('img', { name: 'A portrait of Glass Moth is being drawn' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Wolf/ })).toBeNull(); // a world's own creature has none drawn here
+    expect(asked[0]).toContain('/api/rpg/sessions/rpg_one/bestiary/portraits');
+    vi.unstubAllGlobals();
+  });
+
+  it('says so when no creature was met', () => {
+    renderWithProviders(
+      <RpgNarrativeTabs initialTab="bestiary" journalDetail={journalDetail} journalEntries={[]} logEntries={[]}
+        recentEvents={[]} />,
+    );
+    expect(screen.getByText(/No creature met yet/)).toBeInTheDocument();
   });
 });

@@ -85,6 +85,9 @@ class ReadingSlots(BaseModel):
     weakness: str = ""  # the weakness of the foe an attack uses (EV-2), one the scene names for it
     # What the hero does for food or water (needs.md): forages for either, fills the waterskin, boils its water.
     provision: Literal["", "forage_food", "forage_water", "fill", "boil"] = ""
+    # The hero hunts for a creature to fight (enemies.md, 15, Q-193): an explore reading, aimed at the creature when
+    # the line names one. Hunting for food is provisioning, not this.
+    hunt: bool = False
     # What the hero does about an encounter on the road (encounters.md): pays a band's toll, helps a side or someone in
     # trouble, stands aside from others' fight, tries what a situation asks, or goes on their way; or goes around what
     # a scout spotted ahead (party.md, 3).

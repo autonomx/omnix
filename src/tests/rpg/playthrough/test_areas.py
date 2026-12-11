@@ -26,8 +26,20 @@ def _fight_on(play) -> None:
         play.turn("attack")
 
 
+def _hardy(play, hp: int = 300) -> None:
+    """A hero who lasts: a site's boss is a fair fight, not a sure one (enemies.md, 8), and this is about the site."""
+    from app.apps.rpg.session.service import load_session, save_session
+
+    session = load_session(play.session_id)
+    player = session["simulation_state"]["player_state"]
+    player["hp"] = player["max_hp"] = hp
+    player.setdefault("resources", {})["hp"] = {**player["resources"].get("hp", {}), "current": hp, "max": hp}
+    save_session(session, compact=False)
+
+
 def test_a_site_from_finding_it_to_its_reward(launch) -> None:
     play = launch("aurelia")
+    _hardy(play)
     assert play.simulation()["world_model"]["gm_guide"]["areas"][MARCH]["size"] == "medium"  # the author's palette
     _record(play, [
         {"kind": "site", "name": "Rootfall Hollow", "description": "A hollow under the old roots.", "difficulty": 5,

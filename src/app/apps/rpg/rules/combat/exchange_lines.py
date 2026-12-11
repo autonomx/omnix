@@ -12,9 +12,9 @@ def _name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) -> str:
         return "You" if subject else "you"
     row = participant(combat_state, actor_id)
     name = safe_str(row.get("name")) or "your foe"
-    # A creature is one of its kind ("the Echo Wolf"); a companion or a person goes by their own name.
+    # A creature is one of its kind ("the Echo Wolf"); a companion, a person or a champion goes by its own name.
     if (safe_str(row.get("side")) == "enemy" and safe_str(row.get("kind")) != "person"
-            and not name.casefold().startswith(("the ", "your "))):
+            and safe_str(row.get("rank")) != "champion" and not name.casefold().startswith(("the ", "your "))):
         name = f"the {name}"
     return name[:1].upper() + name[1:] if subject else name
 
@@ -86,6 +86,10 @@ def _defeat_lines(defeat: dict[str, Any], foes: str) -> list[str]:
     return lines
 
 
+_DOING = {"hunting": "hunting", "defending": "guarding its ground", "protecting_young": "guarding its young",
+          "scavenging": "scavenging", "passing": "passing by"}
+
+
 def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
     """The blows struck this turn, in the order they fell, and how the fight stands after them."""
     combat_result = safe_dict(combat_result)
@@ -94,16 +98,37 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
         return []
     lines: list[str] = []
     if safe_str(combat_result.get("reason")) == "combat_confronted":
-        foes = [_name(combat_state, safe_str(actor_id), subject=False)
-                for actor_id, row in safe_dict(combat_state.get("participants")).items()
+        rows = [(safe_str(actor_id), safe_dict(row)) for actor_id, row in safe_dict(combat_state.get("participants")).items()
                 if safe_str(safe_dict(row).get("side")) == "enemy"]
-        lines.append(f"{' and '.join(foes)[:1].upper()}{' and '.join(foes)[1:]} {'bars' if len(foes) == 1 else 'bar'} "
-                     "your way: fight, break away, slip past, or talk it down.")
+        foes = [_name(combat_state, actor_id, subject=False) for actor_id, _ in rows]
+        named = f"{' and '.join(foes)[:1].upper()}{' and '.join(foes)[1:]}"
+        if rows and all(safe_str(row.get("context")) == "passing" for _, row in rows):
+            # Only passing by (enemies.md, 3): nothing bars the way; the hero may let it go or start a fight.
+            lines.append(f"{named} {'crosses' if len(foes) == 1 else 'cross'} your path: let "
+                         f"{'it' if len(foes) == 1 else 'them'} pass, or fight.")
+        else:
+            lines.append(f"{named} {'bars' if len(foes) == 1 else 'bar'} "
+                         "your way: fight, break away, slip past, or talk it down.")
     elif safe_str(combat_result.get("reason")) == "combat_started" or combat_result.get("opening"):
         foes = [_name(combat_state, safe_str(actor_id), subject=False)
                 for actor_id, row in safe_dict(combat_state.get("participants")).items()
                 if safe_str(safe_dict(row).get("side")) == "enemy"]
         lines.append(f"The fight begins: you against {' and '.join(foes) or 'your foe'}.")
+    if safe_str(combat_result.get("reason")) in {"combat_confronted", "combat_started"} or combat_result.get("opening"):
+        # What each creature met is doing (enemies.md, 3): the narrator is told it, and adds none.
+        for actor_id, row in safe_dict(combat_state.get("participants")).items():
+            if safe_str(safe_dict(row).get("entrance")) and safe_str(safe_dict(row).get("side")) == "enemy":
+                lines.append(safe_str(safe_dict(row)["entrance"]))  # a boss's entrance (enemies.md, 10)
+            doing = _DOING.get(safe_str(safe_dict(row).get("context")), "")
+            if doing and safe_str(safe_dict(row).get("side")) == "enemy":
+                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is {doing}.")
+            # Its rank's and affixes' marks (enemies.md, 8): a champion, and what makes it more than its kind.
+            if safe_str(safe_dict(row).get("side")) == "enemy" and safe_str(safe_dict(row).get("rank")) == "champion":
+                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is a champion of its kind.")
+            affixes = [safe_str(affix) for affix in safe_list(safe_dict(row).get("affixes")) if safe_str(affix)]
+            if affixes and safe_str(safe_dict(row).get("side")) == "enemy":
+                lines.append(f"{_name(combat_state, safe_str(actor_id), subject=True)} is "
+                             f"{', '.join(affixes[:-1]) + ' and ' if len(affixes) > 1 else ''}{affixes[-1]}.")
     reason = safe_str(combat_result.get("reason"))
     foe_names = " and ".join(_name(combat_state, safe_str(foe), subject=False) for foe in safe_list(combat_result.get("foe_ids")))
     fell_fleeing = reason == "combat_fled" and safe_str(combat_state.get("ended_reason")) == "party_side_defeated"
@@ -151,6 +176,8 @@ def describe_combat_exchange(combat_result: dict[str, Any]) -> list[str]:
         lines.append("The fight is over; it yields you nothing.")
     elif combat_state.get("active") is not True and ended in {"evaded", "talked_down"}:
         lines.append("You go on your way; no blow was struck.")
+    elif combat_state.get("active") is not True and ended == "let_pass":
+        lines.append(f"You let {foe_names or 'it'} pass and go on your way; no blow was struck.")
     elif combat_state.get("active") is not True and ended == "party_side_defeated":
         lines.extend(_defeat_lines(safe_dict(combat_state.get("defeat")), foe_names))
     return lines

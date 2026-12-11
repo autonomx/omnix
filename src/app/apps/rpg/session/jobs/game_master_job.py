@@ -69,6 +69,8 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
             fill_areas_ahead(session_id, document, revision)
         if changes & {"location_changed", "encounter_opened", "settings_changed"} or turn_count_of(document) <= 1:
             queue_wayside(session_id, document, revision)
+        if changes & {"location_changed", "direction_given", "area_detailed", "invention_added"}:
+            queue_top_ups(session_id, document, revision, wish=_wish(rows))
         # A town's people: on arriving, on the first turn, after a rewind (it may have undone their fold), and while
         # the town the hero stands in is only partly folded in (population.md, 2 and 4).
         if changes & {"location_changed", "revision_restored"} or turn_count_of(document) <= 1 or _partly_peopled(document):
@@ -146,6 +148,28 @@ def queue_wayside(session_id: str, document: Mapping[str, Any], revision: int) -
                                 priority=WAYSIDE_PRIORITY)
     except Exception:
         logger.warning("rpg_game_master_wayside_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def _wish(rows: list[Mapping[str, Any]]) -> str:
+    """The direction the turn gave, if any: a top-up taking it as its request is keyed by it, so it is asked at once."""
+    return next((str(row.get("direction_id") or "") for row in rows if row.get("type") == "direction_given"), "")
+
+
+def queue_top_ups(session_id: str, document: Mapping[str, Any], revision: int, *, wish: str = "") -> None:
+    """The jobs that design new kinds for the regions next to the hero that want them (enemies.md, 13): one for each
+    region, keyed by the region and the stretch of ``TOP_UP_TURNS`` turns, so at most one a region every stretch;
+    a wish the player just gave is asked for at once, keyed by the wish."""
+    try:
+        from app.apps.rpg.foundation.state.access import turn_count_of
+        from app.apps.rpg.narration.game_master.creature_call import TOP_UP_TURNS, regions_wanting
+
+        stretch = turn_count_of(document) // TOP_UP_TURNS
+        for region in regions_wanting(document):
+            enqueue_game_master(session_id, revision, f"topup:{region}",
+                                key=f"{JOB_TYPE}:topup:{session_id}:{region}:{f'wish:{wish}' if wish else stretch}",
+                                priority=WAYSIDE_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_top_up_enqueue_failed session=%s", session_id, exc_info=True)
 
 
 def queue_people(session_id: str, document: Mapping[str, Any], revision: int) -> None:
@@ -269,6 +293,11 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             report = cast(request.session_id, document, request.why.removeprefix("wayside:"), revision=request.revision)
             if report.get("reason") == "the model failed" or (report.get("dropped") and not report.get("proposed")):
                 raise RuntimeError("the game master's wayside casting failed")  # tried again, as an area fill is
+        elif document and request.why.startswith("topup:"):
+            from app.apps.rpg.narration.game_master.creature_call import top_up
+
+            # One attempt: the next stretch of turns asks again (enemies.md, 13).
+            report = top_up(request.session_id, document, request.why.removeprefix("topup:"), revision=request.revision)
         elif document and request.why == "people":
             from app.apps.rpg.genesis.worlds.population_authoring import people_for_arrival
 

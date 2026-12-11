@@ -2000,6 +2000,27 @@
       "symbol": "_KEPT_LOCK",
       "category": "cache",
       "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/creature_portrait_authoring.py",
+      "symbol": "_DRAWERS",
+      "category": "coordination",
+      "reason": "Fixed pool of two drawing a designed creature's portrait off the request thread; the claim, the portrait and its failure are durable in PostgreSQL, and a claim left by a lost process is taken again once stale."
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/creature_portrait_authoring.py",
+      "symbol": "_KEPT",
+      "category": "cache",
+      "reason": "A campaign's creature portrait rows for a few seconds, so the bestiary's polls do not each read them; bounded, expiring; a miss reads them again.",
+      "max_entries_symbol": "_KEPT_SIZE",
+      "ttl_symbol": "_KEPT_SECONDS",
+      "invalidation": "forget_portraits"
+    },
+    {
+      "path": "src/app/apps/rpg/genesis/worlds/creature_portrait_authoring.py",
+      "symbol": "_KEPT_LOCK",
+      "category": "cache",
+      "reason": "Process-local mutex serializes threads around the owning module's cache or runtime resource; it does not carry durable state across replicas."
     }
   ]
 }

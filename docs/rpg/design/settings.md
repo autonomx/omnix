@@ -21,7 +21,7 @@ blows; a quiet or living world a quiet or busy one. Before settings these choice
 |---------|------------------------------------|----------------|-------|
 | Hunger, Thirst, Fatigue | Off 0%, Slow 50%, **Normal 100%**, Fast 150% | each need's rise per turn (+1, +2, +1 on a standard turn) | `world_tick._needs` |
 | Time pace | Slow 50%, **Normal**, Fast 200% | an ordinary action's minutes: look, wait a while, talk, trade, a check, a search, an ability or free action, each road | `run._paced`, `travel._leg` |
-| Hostile encounters (`road_encounters`) | Off, Fewer 50%, **Normal**, More 150% | the chance a dangerous region's creature bars the way (severity above the floor), and a hostile band's (Q-89) | `pressures.road_encounter`, `wayside.due` |
+| Hostile encounters (`road_encounters`) | Off, Fewer 50%, **Normal**, More 150% | the chance a dangerous region's creature bars the way (severity above the floor), and a hostile band's (Q-89); planned (enemies.md): also champions (Off: none), while rooms, masters and the hunt are not rolled and stay | `pressures.road_encounter`, `wayside.due` |
 | Others' fights | Off, Fewer, **Normal**, More | the chance of coming on others fighting in the wild (encounters.md) | `wayside.due` |
 | Damage taken | Gentle 75%, **Normal**, Deadly 125% | each blow that lands on the hero or a companion (at least 1) | `fight._strike` |
 | Prices | Low 85%, **Normal**, High 125% | every offer's price, before scarcity, trust and haggling; no reason is told | `trade.price_of` |

@@ -20,14 +20,15 @@ from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.session.turn.planning import plan_action
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 
-# Fearless, so it fights to the end and these tests read its experience and drops (combat.md, part 2: morale).
-RAT = {"definition_id": "creature:rat", "name": "Rat", "level": 1, "hp": 3, "defense": 1, "damage_min": 1,
+# Written as a normal of its family, so a fight here meets it as it is (no rank rolled: enemies.md, 8); fearless, so
+# it fights to the end and these tests read its experience and drops (combat.md, part 2: morale).
+RAT = {"definition_id": "creature:rat", "name": "Rat", "rank": "normal", "level": 1, "hp": 3, "defense": 1, "damage_min": 1,
        "behaviour": "fearless",
        "damage_max": 1, "xp_value": 90, "loot": [{"item_id": "item:tail", "chance": 1.0, "quantity": 2}]}
 # A foe the hero cannot hurt and who barely hurts back: a fight that goes on.
-TROLL = {"definition_id": "creature:troll", "name": "Troll", "level": 3, "hp": 400, "defense": 45, "damage_min": 1,
+TROLL = {"definition_id": "creature:troll", "name": "Troll", "rank": "normal", "level": 3, "hp": 400, "defense": 45, "damage_min": 1,
          "damage_max": 1, "accuracy_bonus": 0}
-OGRE = {"definition_id": "creature:ogre", "name": "Ogre", "level": 9, "hp": 400, "defense": 30, "damage_min": 60,
+OGRE = {"definition_id": "creature:ogre", "name": "Ogre", "rank": "normal", "level": 9, "hp": 400, "defense": 30, "damage_min": 60,
         "damage_max": 80, "accuracy_bonus": 30, "xp_value": 500}
 
 
@@ -71,17 +72,17 @@ def test_a_creature_the_world_does_not_know_is_not_this_rules() -> None:
 def test_a_won_fight_earns_the_creatures_experience_and_drops_and_replays() -> None:
     document, turn = _until_over(_document(), "rat")
     assert turn.ended == "victory"
-    assert ExperienceGained(amount=90) in turn.changes
+    assert ExperienceGained(amount=75) in turn.changes  # its 90, capped at 75 a hero's level (enemies.md, 9)
     # One curve (progression.md): level 2 brings 5 health and two points that wait to be spent (ability-trees.md).
     reached = next(change for change in turn.changes if isinstance(change, LevelReached))
-    assert (reached.level, reached.xp, reached.xp_to_next, reached.points_gained, reached.max_hp_gain) == (2, 40, 200, 2, 5)
+    assert (reached.level, reached.xp, reached.xp_to_next, reached.points_gained, reached.max_hp_gain) == (2, 25, 200, 2, 5)
     assert any(isinstance(change, ItemAdded) and change.item_id == "item:tail" and change.quantity == 2
                for change in turn.changes)
     combat = document["simulation_state"]["combat_state"]
     assert combat["active"] is False and combat["ended_reason"] == "enemy_side_defeated"
     assert document["simulation_state"]["player_state"]["level"] == 2
     assert document["state"]["player"]["level"] == 2  # the sheet shows it
-    assert "You gain 90 experience." in turn.lines
+    assert "You gain 75 experience." in turn.lines
     assert any(line.startswith("You reach level 2, and gain 2 points") for line in turn.lines)
 
 

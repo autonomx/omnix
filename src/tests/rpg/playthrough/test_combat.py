@@ -7,7 +7,19 @@ from tests.rpg.playthrough.campaigns import POSTGRES, in_worlds
 
 pytestmark = POSTGRES
 
-FOES = {"aurelia": ("Echo Wolf", "Hollow Archon"), "starter": ("Bandit", "Bandit"), "vesper": ("Nullborn", "Kestrel Cerberus Squad")}
+FOES = {"aurelia": ("Echo Wolf", "Sky Manta"), "starter": ("Bandit", "Bandit"), "vesper": ("Nullborn", "Kestrel Cerberus Squad")}
+
+
+def _worn_down(play, hp: int = 2) -> None:
+    """The hero comes to the fight nearly spent: what lives at the pass is met at its band's level (enemies.md, 7),
+    and these tests are about what a lost fight costs, not about a foe strong enough to win it."""
+    from app.apps.rpg.session.service import load_session, save_session
+
+    session = load_session(play.session_id)
+    player = session["simulation_state"]["player_state"]
+    player["hp"] = hp
+    player.setdefault("resources", {}).setdefault("hp", {})["current"] = hp
+    save_session(session, compact=False)
 
 
 def _fight(play, foe: str, *, limit: int = 40) -> int:
@@ -58,6 +70,7 @@ def test_fight_to_defeat_is_a_setback(launch, world) -> None:
     play.turn("go to Skybridge Pass")
     play.clear_the_road()  # what the road brings is not the fight this is about
     purse, minutes = play.purse(), _minutes(play)
+    _worn_down(play)
     play.turn(f"I attack the {foe}.")
     _fight(play, foe, limit=60)
 
@@ -81,8 +94,10 @@ def test_fight_to_defeat_is_a_setback(launch, world) -> None:
 def test_hardcore_defeat_ends_the_campaign(launch, world) -> None:
     play, foe = launch(world, gameplay={"permadeath": True}), FOES[world][1]
     play.to_the_wild()
+    _worn_down(play)
     play.turn(f"I attack the {foe}.")
-    _fight(play, foe, limit=60)
+    if play.combat().get("active"):  # the opening blows may already have ended it
+        _fight(play, foe, limit=60)
     assert play.simulation()["campaign_end"]["reason"] == "defeated"
     assert "Your story ends here." in play.model.told()
     refused = play.post_turn("look around")
@@ -200,21 +215,23 @@ def test_abilities_in_a_fight_cost_cool_down_and_act(launch) -> None:
     from app.apps.rpg.session.service import load_session, save_session
 
     play = launch("aurelia")
-    play.to_the_wild()  # a foe that stands its ground (a wolf may flee from the first shot)
+    play.to_the_wild()  # a foe that lives at the pass and stands its ground (a wolf may flee from the first shot)
     session = load_session(play.session_id)
     session["state"]["ability_state"]["unlocked"].append("thornwall")  # bought with points (ability-trees.md)
     save_session(session, compact=False)
-    opened = play.turn("use Aimed Shot on the Rootbound Knight")
+    opened = play.turn("use Aimed Shot on the Sky Manta")
     text = opened["visible_response"]["plain_text"]
-    assert text.startswith("The fight begins: you against the Rootbound Knight.") and "You use Aimed Shot." in text
+    # Met at its level, its rank may name it ("Young Sky Manta", enemies.md, 8).
+    assert text.startswith("The fight begins: you against the ") and "Sky Manta." in text.split("\n")[0], text
+    assert "You use Aimed Shot." in text
     assert play.public()["player"]["resources"]["stamina"]["current"] == 90
     assert play.stored()["state"]["ability_state"]["cooldowns"] == {"aimed_shot": 1}
-    again = play.turn("use Aimed Shot on the Rootbound Knight")
+    again = play.turn("use Aimed Shot on the Sky Manta")
     assert again["visible_response"]["plain_text"] == "Aimed Shot is not ready yet (1 more turn)."
     thorns = play.client.post(f"/api/rpg/sessions/{play.session_id}/loadout-action",
                               json={"action": "use_ability", "ability_name": "Thornwall"})
     assert thorns.status_code == 200, thorns.text[:300]
-    assert "The Rootbound Knight is hindered." in thorns.json()["event"]["detail"]
+    assert "Sky Manta is hindered." in thorns.json()["event"]["detail"]
     assert play.public()["player"]["resources"]["mana"]["current"] == 12  # Aether, stored as the power pool
     struck = play.turn("attack")
     assert struck["outcome"]["planned_action"] == "fight"

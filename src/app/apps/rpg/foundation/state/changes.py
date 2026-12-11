@@ -1411,6 +1411,21 @@ class EncounterAdvanced(_Change):
     encounter: dict[str, Any] = Field(default_factory=dict)
 
 
+class EcologyAdvanced(_Change):
+    """The record of the world's creatures (enemies.md, 8, 10 and 13b): the last champion met (``last_champion``: its
+    definition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made
+    calm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind
+    (``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a
+    count), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept)."""
+
+    type: Literal["ecology_advanced"] = "ecology_advanced"
+    last_champion: dict[str, Any] = Field(default_factory=dict)
+    definition_id: str = ""
+    name_used: str = ""
+    calm: dict[str, Any] = Field(default_factory=dict)
+    bestiary: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
 class EncounterEnded(_Change):
     """A wayside encounter over (Q-86): its strangers ``gone`` leave the world with what the campaign kept of them; those
     ``kept`` (something notable passed between them and the hero) stay on as people of the world, met again where
@@ -1656,7 +1671,7 @@ StateChange = Annotated[
     | SecretAdded | SecretRevealed | GoalAdded | KnowledgeAdded | FactEffectsAdded | PopulationFolded | PersonDeepened
     | PersonProfiled | ProfileExtended | AskMade | AskMet | AskGranted | AskClosed | MannerLanded | ThreatAnswered
     | ConversationEnded | PointsRefunded | AugmentInstalled | AugmentRemoved | SettingsChanged | DirectionGiven | DirectionWithdrawn
-    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded
+    | DirectionAnswered | WaysideCardAdded | EncounterOpened | EncounterAdvanced | EncounterEnded | EcologyAdvanced
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered,

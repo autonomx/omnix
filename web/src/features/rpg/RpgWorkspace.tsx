@@ -175,6 +175,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     narrativeLogEntries,
     journalDetail,
     worldChanges,
+    bestiary,
     inventoryItems,
     hotbarAbilities,
     worldStateRows,
@@ -608,7 +609,8 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
           characterTab={characterTab} gameMasterTab={gameMasterTab}
           heroSummary={heroSummary}
           journal={{
-            journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents, worldChanges,
+            bestiary, journalDetail, journalEntries, logEntries: narrativeLogEntries, quests: activeQuests, recentEvents,
+            worldChanges,
             stories: storyCards, onStoryChanged: refreshAfterTurn,
             sessionId: selectedLiveSessionId || undefined,
             // A log action is a turn like any other: the card names the quest and what to do with it.

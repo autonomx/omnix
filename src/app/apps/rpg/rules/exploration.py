@@ -110,35 +110,263 @@ def explore(document: Mapping[str, Any]) -> Explored:
                     rolls=tuple(rolls))
 
 
-def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapping[str, Any]], *,
-               boss_id: str = "", reward_item_id: str = "") -> list[dict[str, Any]]:
-    """A site's rooms, as code lays them out: the game master's names and descriptions (as many as the budget holds,
-    else the plain names), each room the way to the next, an encounter in each from the world's creatures sized to
-    the hero's level (seeded by the site), the last its boss's (``boss_id``, when it fits) with its reward."""
-    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.rules.budgets import SITE_ROOMS, encounter_fits
+HUNT_DIFFICULTY = 10  # a hunt's search: easier than finding what is hidden, since what lives here moves about
+HUNT_MINUTES = 30
 
-    level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
+
+@dataclass(frozen=True)
+class Hunted:
+    """A hunt's outcome: the creature found (its definition id, "" when none), what is told, the time it took (none
+    when refused), and its roll as its die shows it."""
+
+    found: str = ""
+    lines: list[str] = field(default_factory=list)
+    minutes: int = HUNT_MINUTES
+    refused: bool = False
+    rolls: tuple[dict[str, Any], ...] = ()
+
+
+def huntable(simulation: Mapping[str, Any], location_id: str) -> list[str]:
+    """The creatures a hunt may find at a place (enemies.md, 2): those that live there, no unique one (it is met where
+    a rule names it), within reach of the hero's danger budget (section 7: ``ecology.within_reach``)."""
+    from app.apps.rpg.rules.ecology import is_unique, lives_at, within_reach
+
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
-    fitting = sorted(creature_id for creature_id, row in creatures.items()
-                     if not _d(row).get("boss") and encounter_fits(simulation, [_d(row)], level))
+    return sorted(creature_id for creature_id, row in creatures.items()
+                  if not is_unique(_d(row)) and lives_at(simulation, _d(row), location_id)
+                  and within_reach(simulation, creature_id, location_id))
+
+
+def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) -> Hunted:
+    """The hero hunts where they stand (enemies.md, 15, Q-193): only in the wild, with no fight under way. A seeded
+    search (d20 and the hero's best searching skill against ``HUNT_DIFFICULTY``) finds the named creature if it lives
+    here, or one of what lives here, drawn by weight (section 3); not found, nothing of it here, or more than the hero
+    can face yet, the time passes all the same. The fight is composed of ``found`` alone, lowered to the budget
+    (``compose_encounter(among=...)``)."""
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+    from app.apps.rpg.rules.ecology import chosen_here, is_unique, keeps_to, lives_at
+    from app.apps.rpg.rules.routines import is_wild
+
+    here = _here(simulation)
+    if not is_wild(simulation, here):
+        return Hunted(lines=["There is nothing to hunt here: the world's creatures keep to the wild, where no one lives."],
+                      minutes=0, refused=True)
+    if _d(_sections.combat_state_of(simulation)).get("active") is True:
+        return Hunted(lines=["You are already in a fight."], minutes=0, refused=True)
+    if room_encounter(simulation):  # the room's own encounter is met first (section 4)
+        return Hunted(lines=["What holds this place is still here: there is no hunting while it stands."],
+                      minutes=0, refused=True)
+    named = _d(campaign_creature_definition(simulation, creature_ref)) if creature_ref else {}
+    kind = _s(named.get("definition_id"))
+    if creature_ref and not kind:
+        return Hunted(lines=["You know of no such creature to hunt."], minutes=0, refused=True)
+    if kind and is_unique(named):  # one of a kind is not hunted down at random (section 10)
+        return Hunted(lines=[f"No {_s(named.get('name')) or kind} is to be found by searching. It is met in its own "
+                             "lair, or where a quest sends you after it."], minutes=0, refused=True)
+    candidates = huntable(simulation, here)
+    if kind:
+        if kind not in candidates and lives_at(simulation, named, here):
+            return Hunted(lines=[f"You find the trail of the {_s(named.get('name')) or kind}, but it is more than you"
+                                 " can face yet."])
+        if kind not in candidates:
+            where = keeps_to(simulation, named)
+            return Hunted(lines=[f"You find no sign of the {_s(named.get('name')) or kind} here."
+                                 + (f" It keeps to {where}." if where else "")])
+        candidates = [kind]
+    if not candidates:
+        return Hunted(lines=["You find no sign of anything to hunt here."])
+    seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
+    rng = rng_for(seed, turn, "hunt", stable_sub_index(here))
+    natural = rng.randint(1, 20)
+    terms = _terms(simulation)
+    bonus = sum(int(row["value"]) for row in terms)
+    found = natural + bonus >= HUNT_DIFFICULTY
+    shown = die("Hunt", natural, bonus=bonus, against=HUNT_DIFFICULTY, result="success" if found else "failure",
+                terms=terms)
+    if not found:
+        what = f"the {_s(named.get('name'))}" if kind else "anything to hunt"
+        return Hunted(lines=[f"You search for {what}, but find no fresh sign this time."], rolls=(shown,))
+    return Hunted(found=kind or chosen_here(simulation, here, rng, among=candidates), rolls=(shown,))
+
+
+def _with_site(simulation: Mapping[str, Any], site_id: str, place: Mapping[str, Any] | None,
+               kind: str) -> dict[str, Any]:
+    """The campaign as the site being built will stand in it: its place among the world's, its kind kept as its
+    explored site's (the rules read a site through these)."""
+    if place is None and not kind:
+        return dict(simulation)
+    world = dict(_d(_sections.world_model_of(simulation)))
+    world["locations"] = {**_d(world.get("locations")), **({site_id: dict(place)} if place is not None else {})}
+    layer = dict(_d(_sections.lore_layer_of(simulation)))
+    entries = dict(_d(layer.get("entries")))
+    if kind:
+        entry = dict(_d(entries.get(site_id)))
+        entries[site_id] = {**entry, "play": {**_d(entry.get("play")), "site": {**_d(_d(entry.get("play")).get("site")),
+                                                                               "kind": kind}}}
+    layer["entries"] = entries
+    return {**dict(simulation), "world_model": world, "lore_layer": layer}
+
+
+def _final_hazard(level: int) -> dict[str, Any]:
+    return {"check": "notice", "difficulty": 12 + level, "told": "A last trap guards the way to what lies here.",
+            "passed": "You see the trap for what it is, and pass it.", "failed": "The trap springs on you",
+            "damage": 3 + level, "final": True}
+
+
+def _quest_foe(simulation: Mapping[str, Any], site_id: str) -> str:
+    """The creature a quest sends the hero to this site to defeat, if any."""
+    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+    from app.apps.rpg.rules.combat.fight import _defeats
+
+    quests = [*_l(_d(_sections.quest_state_of(simulation)).get("quests")),
+              *_d(_d(_sections.world_model_of(simulation)).get("quests")).values()]
+    for quest in map(_d, quests):
+        if site_id in {_s(place) for place in _l(quest.get("locations"))}:
+            for ref in _defeats(quest.get("steps")):
+                found = _s(_d(campaign_creature_definition(simulation, ref)).get("definition_id"))
+                if found:
+                    return found
+    return ""
+
+
+def _master_of(simulation: Mapping[str, Any], site_id: str, creature_id: str) -> bool:
+    """Whether a creature is its region's master and this site its own lair (enemies.md, 10)."""
+    return any(_s(_d(row.get("master")).get("creature")) == creature_id and _s(_d(row.get("master")).get("lair")) == site_id
+               for row in map(_d, _d(_d(_sections.world_model_of(simulation)).get("region_play")).values()))
+
+
+def _as_boss(simulation: Mapping[str, Any], creature_id: str, site_id: str = "") -> dict[str, Any] | None:
+    """A creature raised to a site's boss (enemies.md, 7): at the hero's level + 1, within the site's danger band and
+    the creature's own levels, lowered a level at a time (not below its lowest) until it fits the site's boss
+    allowance; ``None`` if it never does."""
+    from app.apps.rpg.rules.creature_kinds import levels_of
+    from app.apps.rpg.rules.ecology import (SITE_BOSS_ALLOWANCE, band_of, danger_high, definitions, hero_level,
+                                            member_cost)
+
+    definition = definitions(simulation).get(creature_id)
+    if definition is None:
+        return None
+    level, band = hero_level(simulation) + 1, band_of(simulation, site_id) if site_id else None
+    if band:
+        level = max(band[0], min(band[1], level))
+    low, high = levels_of(definition)
+    allowance = SITE_BOSS_ALLOWANCE * danger_high(simulation)
+    for at in range(max(low, min(high, level)), low - 1, -1):
+        member = {"definition_id": creature_id, "level": at, "rank": "boss"}
+        if member_cost(simulation, member) <= allowance:
+            return {**member, "affixes": _boss_affixes(simulation, definition, site_id)}
+    return None
+
+
+def _boss_affixes(simulation: Mapping[str, Any], definition: Mapping[str, Any], site_id: str) -> list[str]:
+    """A boss's affix (enemies.md, 8, as built: one), seeded by its site."""
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+    from app.apps.rpg.rules.combat.fight import weapon_material
+    from app.apps.rpg.rules.ranks import rolled_affixes
+
+    rng = rng_for(int(_sections.rng_seed_of(simulation) or 0) % 2**64, 0, "site:boss", stable_sub_index(site_id))
+    return rolled_affixes(rng, "boss", definition, material=weapon_material(simulation))
+
+
+def master_ending(simulation: Mapping[str, Any], site_id: str, definition_id: str,
+                  definition: Mapping[str, Any]) -> dict[str, Any]:
+    """A region's master in its own lair's last room (enemies.md, 10): at its one level, as a boss, with its affix."""
+    return {"encounter": {"members": [{"definition_id": definition_id,
+                                       "level": max(1, int(definition.get("level") or 1)), "rank": "boss",
+                                       "affixes": _boss_affixes(simulation, definition, site_id)}],
+                          "context": "defending"}}
+
+
+def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_id: str,
+                met: list[dict[str, Any]]) -> dict[str, Any]:
+    """How a site ends, in its last room (enemies.md, 4): its named boss, if it lives there and fits once raised (a
+    region's master in its own lair, always); a quest's foe sent here; the family met most in its rooms (not a
+    solitary one), raised to boss if it fits; the strongest that lives there, raised; else a person, for a camp or a
+    tower (a band's leader), or a last trap. The room's ``encounter``, or its ``hazard``."""
+    from app.apps.rpg.rules import ecology
+    from app.apps.rpg.rules.wayside import band_rank
+
+    rows = ecology.definitions(simulation)
+    if (boss_id in rows and _master_of(simulation, site_id, boss_id)
+            and not ecology.master_beaten(simulation, boss_id)):  # a fallen master is gone (enemies.md, 10)
+        return master_ending(simulation, site_id, boss_id, rows[boss_id])
+    boss = (_as_boss(simulation, boss_id, site_id)
+            if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id) else None)
+    if boss:
+        return {"encounter": {"members": [boss], "context": "defending"}}
+    quest_foe = _quest_foe(simulation, site_id)
+    if quest_foe:
+        return {"encounter": {"members": [{"definition_id": quest_foe, "rank": "normal",
+                                           "level": max(1, int(rows[quest_foe].get("level") or 1))}],
+                              "context": "defending"}}
+    families: dict[str, int] = {}
+    for encounter in met:
+        for member in _l(encounter.get("members")):
+            definition_id = _s(_d(member).get("definition_id"))
+            if definition_id in rows and ecology.group_of(rows[definition_id]) != "solitary":
+                families[definition_id] = families.get(definition_id, 0) + 1
+    for definition_id, _count in sorted(families.items(), key=lambda pair: (-pair[1], pair[0])):
+        boss = _as_boss(simulation, definition_id, site_id)
+        if boss:
+            return {"encounter": {"members": [boss], "context": "defending"}}
+        break
+    living = [key for key, row in rows.items() if not ecology.is_unique(row) and ecology.lives_at(simulation, row, site_id)]
+    for definition_id in sorted(living, key=lambda key: (-ecology.member_cost(
+            simulation, {"definition_id": key, "level": int(rows[key].get("level") or 1)}), key)):
+        boss = _as_boss(simulation, definition_id, site_id)
+        if boss:
+            return {"encounter": {"members": [boss], "context": "defending"}}
+    level = ecology.hero_level(simulation)
+    if kind in {"camp", "tower"}:
+        return {"encounter": {"people": [{"name": "Camp Leader" if kind == "camp" else "Tower Warden",
+                                          "rank": band_rank(level)}], "context": "defending"}}
+    return {"hazard": _final_hazard(level)}
+
+
+def build_site(simulation: Mapping[str, Any], site_id: str, rooms: Iterable[Mapping[str, Any]], *,
+               boss_id: str = "", reward_item_id: str = "", kind: str = "",
+               place: Mapping[str, Any] | None = None,
+               master: tuple[str, Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """A site's rooms, as code lays them out (enemies.md, 4): the game master's names and descriptions (as many as
+    the budget holds, else the plain names), each room the way to the next, each room's encounter composed when the
+    site is built from what lives there (``ecology.compose_encounter``), a hazard or nothing where nothing does, and
+    the last room its ending (``site_ending``) with its reward. ``place`` and ``kind`` are the site's own, when it
+    is being invented. ``master`` is a region's master designed with this, its lair (its definition, not yet in the
+    campaign): it ends the site."""
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
+    from app.apps.rpg.rules.budgets import SITE_ROOMS
+    from app.apps.rpg.rules.ecology import compose_encounter, hero_level
+
+    simulation = _with_site(simulation, site_id, place, kind)
+    level = hero_level(simulation)
     written = [_d(room) for room in rooms][:SITE_ROOMS.high]
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     rng = rng_for(seed, 0, "site_layout", stable_sub_index(site_id))
     count = max(SITE_ROOMS.low, min(SITE_ROOMS.high, len(written) or rng.randint(SITE_ROOMS.low, SITE_ROOMS.high)))
     built: list[dict[str, Any]] = []
-    for index in range(count):
+    met: list[dict[str, Any]] = []
+    for index in range(count - 1):
         room = written[index] if index < len(written) else {}
-        last = index == count - 1
-        creature = boss_id if last and boss_id in creatures else (rng.choice(fitting) if fitting else "")
         room_id = f"{site_id}:room-{index + 1}"
-        hazard = rng.choice(_HAZARDS) if not last and rng.random() < HAZARD_SHARE else None
+        encounter = compose_encounter(simulation, place=site_id, purpose="room", seed_key=room_id)
+        hazard = rng.choice(_HAZARDS) if rng.random() < HAZARD_SHARE else None
+        if encounter:
+            met.append(encounter)
         built.append({"id": room_id, "name": _s(room.get("name"))[:120] or _ROOM_NAMES[index],
                       "description": _s(room.get("description"))[:600], "from": built[-1]["id"] if built else site_id,
-                      "creature_id": creature, **({"loot_item_id": reward_item_id} if last and reward_item_id else {}),
+                      **({"encounter": encounter} if encounter else {}),
                       **({"hazard": {"check": hazard[0], "difficulty": 10 + level, "told": hazard[1], "passed": hazard[2],
                                      "failed": hazard[3], "damage": 2 + level}} if hazard else {}),
                       "map": room_grid(room_id, rng)})
+    last = written[count - 1] if count - 1 < len(written) else {}
+    room_id = f"{site_id}:room-{count}"
+    ending = (master_ending(simulation, site_id, *master) if master else
+              site_ending(simulation, site_id, kind=kind, boss_id=boss_id, met=met))
+    built.append({"id": room_id, "name": _s(last.get("name"))[:120] or _ROOM_NAMES[count - 1],
+                  "description": _s(last.get("description"))[:600], "from": built[-1]["id"] if built else site_id,
+                  **ending, **({"loot_item_id": reward_item_id} if reward_item_id else {}),
+                  "map": room_grid(room_id, rng)})
     return built
 
 
@@ -226,15 +454,35 @@ def room_waits(simulation: Mapping[str, Any]) -> bool:
     if not room:
         return False
     hazard = bool(room.get("hazard")) and not _cleared(simulation, site_id, f"{_s(room.get('id'))}:hazard")
-    return hazard or bool(room_foe(simulation))
+    return hazard or bool(room_encounter(simulation))
+
+
+def room_encounter(simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The encounter that stands in the room the hero is in, while it is not beaten (``{}`` when none), marked with
+    its ``room`` (the fight it starts is the room's: ``rooms_cleared``). A room built before rooms kept their
+    encounter holds one creature, met as one normal at its written level, as it was."""
+    site_id, room = _room(simulation, _here(simulation))
+    if not room or _cleared(simulation, site_id, _s(room.get("id"))) == "beaten":
+        return {}
+    if _d(room.get("encounter")):
+        from app.apps.rpg.rules.ecology import master_beaten
+
+        encounter = dict(_d(room["encounter"]))
+        if any(master_beaten(simulation, _s(_d(member).get("definition_id"))) for member in _l(encounter.get("members"))):
+            return {}  # its master fell elsewhere: gone for the campaign (enemies.md, 10)
+        return {**encounter, "room": _s(room.get("id"))}
+    creature = _s(room.get("creature_id"))
+    if not creature:
+        return {}
+    definition = _d(_d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).get(creature))
+    return {"members": [{"definition_id": creature, "level": max(1, int(definition.get("level") or 1)), "rank": "normal"}],
+            "context": "", "legacy": True, "room": _s(room.get("id"))}
 
 
 def room_foe(simulation: Mapping[str, Any]) -> str:
-    """The creature that stands in the room the hero is in, while it is not beaten ("" when none)."""
-    site_id, room = _room(simulation, _here(simulation))
-    if not room or _cleared(simulation, site_id, _s(room.get("id"))) == "beaten":
-        return ""
-    return _s(room.get("creature_id"))
+    """The first creature that stands in the room the hero is in, while it is not beaten ("" when none)."""
+    members = _l(room_encounter(simulation).get("members"))
+    return _s(_d(members[0]).get("definition_id")) if members else ""
 
 
 def _won(change: StateChange) -> bool:
@@ -245,15 +493,26 @@ def _won(change: StateChange) -> bool:
     return isinstance(change, CombatEnded) and change.outcome == "victory"
 
 
+def _the_rooms(simulation: Mapping[str, Any], applied: list[StateChange], room_id: str) -> bool:
+    """Whether the fight the turn won was the room's own encounter: its state marked with the room. Another fight
+    won there (a hunt, a creature named) leaves the room's encounter standing; a fight with no state kept at all (an
+    older turn's end) is read as the room's, as it was. A fight already under way when rooms began marking theirs
+    carries no mark: won, it leaves the room standing, met again on coming back."""
+    states = [change.combat_state for change in applied if isinstance(change, CombatAdvanced)]
+    state = _d(states[-1]) if states else _d(_sections.combat_state_of(simulation))
+    return not state or _s(state.get("room")) == room_id
+
+
 def rooms_cleared(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> list[StateChange]:
-    """The rooms the turn cleared: a fight won where its encounter stood, or its loot taken."""
+    """The rooms the turn cleared: the room's own encounter beaten (``_the_rooms``), or its loot taken."""
     site_id, room = _room(simulation, _here(simulation))
     if not room:
         return []
     room_id = _s(room.get("id"))
     applied = list(applied)
     cleared: list[StateChange] = []
-    if _cleared(simulation, site_id, room_id) != "beaten" and any(_won(change) for change in applied):
+    if (_cleared(simulation, site_id, room_id) != "beaten" and any(_won(change) for change in applied)
+            and _the_rooms(simulation, applied, room_id)):
         cleared.append(RoomCleared(site_id=site_id, room_id=room_id, how="beaten"))
     loot = _s(room.get("loot_item_id"))
     if loot and not _cleared(simulation, site_id, room_id) and not cleared and any(
@@ -269,5 +528,6 @@ def site_maps(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             for room in map(_d, _l(_d(_d(_d(row).get("play")).get("site")).get("rooms"))) if _d(room.get("map"))]
 
 
-__all__ = ["DEFAULT_DIFFICULTY", "Explored", "build_site", "explore", "hidden_here", "room_foe", "room_grid", "room_waits",
+__all__ = ["DEFAULT_DIFFICULTY", "HUNT_DIFFICULTY", "Explored", "Hunted", "build_site", "explore", "hidden_here", "hunt",
+           "huntable", "master_ending", "room_encounter", "room_foe", "room_grid", "room_waits", "site_ending",
            "room_hazard", "rooms_cleared", "site_maps"]

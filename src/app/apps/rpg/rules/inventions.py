@@ -90,11 +90,15 @@ def _place(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[st
              for road in map(_d, _l(play.get("roads"))[:4])]
     if not roads or any(_hidden(simulation, road["to"], family="place") for road in roads):
         return {}, {}, "a place joins the roads: it needs a road to one of the world's places"
+    from app.apps.rpg.rules.ecology import invented_land
+    from app.apps.rpg.rules.survival import LAND
+
     region = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(roads[0]["to"])).get("region_id"))
     row = {"name": name, "description": text, "region_id": region, "deferred": True,
            "exits": {_s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(road["to"])).get("name"))
                      .casefold() or road["to"]: road["to"] for road in roads}}
-    return row, {"roads": roads}, ""
+    land = invented_land(simulation, region, roads[0]["to"])  # its ground, as the world's places keep theirs (enemies.md, 1)
+    return {**row, **({LAND: land} if land else {})}, {"roads": roads}, ""
 
 
 def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
@@ -152,26 +156,28 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
 
 
 def _creature(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
-              play: Mapping[str, Any]) -> tuple[dict, dict, str]:
-    from app.apps.rpg.rules.budgets import creature_findings
+              play: Mapping[str, Any], *, master: bool = False, limited: bool = False) -> tuple[dict, dict, str]:
+    """A designed creature type (enemies.md, 13): its words and choices are the game master's, checked against the
+    closed lists and the region it is designed for (an area call's region; a direction's, where the hero stands); every
+    number is code's. None is designed where the world's author forbids it, nor past a region's kinds (section 13);
+    a region's master is checked by ``wants_master``."""
+    from app.apps.rpg.rules.designs import designed_type, designs_allowed, room_for
+    from app.apps.rpg.rules.ecology import region_of_place
+    from app.apps.rpg.rules.loot import drop_definitions
+    from app.apps.rpg.rules.routines import hero_location
 
-    level = max(1, min(_level(simulation) + 2, int(play.get("level") or _level(simulation))))
-    combat: dict[str, Any] = {"definition_id": entry_id, "name": name, "level": level, "hp": int(play.get("hp") or 0),
-              "damage_min": max(1, int(play.get("damage_min") or 1)), "damage_max": int(play.get("damage_max") or 0),
-              "defense": int(play.get("defense") or 0), "armor": 0, "accuracy_bonus": 0, "initiative_bonus": 0,
-              "behaviour": _s(play.get("behaviour")) or "fights", "morale_threshold": 35, "loot": [],
-              "budget_cost": 25 * level, "xp_value": 25 * level, "source": "game_master",
-              "tags": [_s(tag) for tag in _l(play.get("tags"))[:4]], "description": text,
-              "resists": [_s(kind) for kind in _l(play.get("resists"))[:3]]}
-    if _s(play.get("weakness")):
-        combat["vulnerabilities"] = [{"trigger_tag": _s(play.get("weakness")), "aliases": [], "condition": "stunned",
-                                      "duration_turns": 1, "magnitude": 1}]
-    found = creature_findings(simulation, combat)
-    if combat["damage_min"] > combat["damage_max"]:
-        found.append("its least damage is more than its most")
-    if found:
-        return {}, {}, found[0]
-    return {"name": name, "description": text}, {"combat": combat}, ""
+    if not designs_allowed(simulation):
+        return {}, {}, "the world's author keeps its creatures their own: none is designed"
+    here = region_of_place(simulation, hero_location(simulation))
+    region = here if limited else _s(play.get("region_id")) or here
+    if not master and not room_for(simulation, region):
+        return {}, {}, f"{region} keeps all the kinds it may"
+    combat, why = designed_type(simulation, region, entry_id, name, text, play, master=master)
+    if why:
+        return {}, {}, why
+    # What it leaves when it falls, defined as it enters the campaign (enemies.md, 11).
+    drops = drop_definitions(entry_id, combat)
+    return {"name": name, "description": text}, {"combat": combat, **({"item_definitions": drops} if drops else {})}, ""
 
 
 def _quest(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
@@ -246,7 +252,8 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
     shaped = {"person": lambda: _person(simulation, name, text, play),
               "place": lambda: _place(simulation, name, text, play),
               "item": lambda: _item(simulation, entry_id, name, text, play),
-              "creature": lambda: _creature(simulation, entry_id, name, text, play),
+              "creature": lambda: _creature(simulation, entry_id, name, text, play,
+                                            master=not limited and payload.get("master") is True, limited=limited),
               "quest": lambda: _quest(simulation, entry_id, name, text, play)}[family]
     row, played, why = shaped()
     if why:
@@ -257,12 +264,27 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
     if family == "place" and payload.get("hidden") is True:  # found by exploring (EV-10)
         row = {**row, "hidden": True, "difficulty": max(5, min(25, int(payload.get("difficulty") or 12)))}
     if family == "place" and isinstance(payload.get("site"), Mapping):
+        from app.apps.rpg.rules.ecology import ATLAS_SITE_OF, SITE_KINDS, derived_site_kind
         from app.apps.rpg.rules.exploration import build_site
+        from app.apps.rpg.rules.survival import LAND
 
         site = _d(payload["site"])
-        played = {**played, "site": {"theme": _s(site.get("theme"))[:200], "rooms": build_site(
+        theme = _s(site.get("theme"))[:200]
+        # A region's master's lair, designed with it (enemies.md, 10 and 13): never the model's to say.
+        lair = _d(payload.get("master_lair")) if not limited else {}
+        # Its kind of site (enemies.md, 4): the game master's, from the list; else its theme's or name's words.
+        kind = "lair" if lair else _s(site.get("kind")) if _s(site.get("kind")) in SITE_KINDS else (
+            derived_site_kind(theme) or derived_site_kind(name) or "ruin")
+        if lair and _s(row.get("region_id")) != _s(lair.get("region")):
+            return refused("a master's lair is in its own region")
+        row = {**row, LAND: {**_d(row.get(LAND)), "kind": "site", **({"site": ATLAS_SITE_OF[kind]}
+                                                                     if kind in ATLAS_SITE_OF else {})}}
+        master = (_s(lair.get("creature")), _d(lair.get("definition"))) if lair else None
+        played = {**played, "site": {"theme": theme, "kind": kind, "rooms": build_site(
             simulation, entry_id, _l(site.get("rooms")), boss_id=_s(site.get("boss_id")),
-            reward_item_id=_reward(simulation, entry_id))}}
+            reward_item_id=_reward(simulation, entry_id), kind=kind, place=row, master=master)},
+                  **({"master": {"region": _s(lair.get("region")), "creature": _s(lair.get("creature"))}}
+                     if lair else {})}
     provenance = {"campaign_id": _campaign(document), "source": "game_master",
                   "turn": _sections.turn_count_of(document), "reason": _s(payload.get("reason"))[:500]}
     changes: list[StateChange] = [InventionAdded(entry_id=entry_id, family=family, name=name, row=row, play=played,  # type: ignore[arg-type]
@@ -325,6 +347,8 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if not places:
         return refused("no such area in this world")
     budget = area_budget(simulation, area_id)
+    if kind == "master":
+        return _fold_master(document, area_id, entry)
     if kind not in budget:
         return refused(f"an area holds no entry of the kind {kind!r}")
     if kind == "person":  # a peopled town has its people: the area fill adds none there (population.md, 4)
@@ -332,7 +356,12 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
         if peopled(simulation, _s(_d(entry.get("play")).get("location_id"))):
             return refused("the town there is peopled already")
-    if _held(simulation, area_id, kind) >= budget[kind]:
+    if payload.get("top_up") is True and kind == "creature":  # a region's top-up, cast ahead (enemies.md, 13)
+        from app.apps.rpg.rules.designs import room_for
+
+        if not room_for(simulation, area_id):
+            return refused(f"{area_id} keeps all the kinds it may")
+    elif _held(simulation, area_id, kind) >= budget[kind]:
         return refused(f"{area_id} holds its {budget[kind]} of {kind} already")
     if kind in {"rumour", "lore"}:
         text = _s(entry.get("told"))[:600]
@@ -347,6 +376,9 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if kind == "service":
         return refused("an area's services are its people's wares: invent the person who keeps them")
     family = "place" if kind == "site" else kind
+    entry = {key: value for key, value in entry.items() if key not in {"master", "master_lair"}}  # code's, not the model's
+    if kind == "creature":  # a type designed for this region (enemies.md, 13)
+        entry = {**entry, "play": {**_d(entry.get("play")), "region_id": area_id}}
     shaped = {**entry, "family": family, **({"hidden": entry.get("hidden", True), "site": _d(entry.get("site"))}
                                             if kind == "site" else {})}
     folded = _invent(document, shaped, limited=False)
@@ -354,6 +386,39 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return folded
     invented = next(change for change in folded.changes if isinstance(change, InventionAdded))
     return Folded([*folded.changes, AreaDetailed(area_id=area_id, entry_id=invented.entry_id, kind=kind)])  # type: ignore[arg-type]
+
+
+def _fold_master(document: Mapping[str, Any], area_id: str, entry: Mapping[str, Any]):
+    """A region's master and its lair, designed together (enemies.md, 10 and 13), folded as one: the master first,
+    one of a kind at the top of the region's band + 2, then its lair, a hidden site of kind ``lair`` whose last room
+    it ends; ``region_play`` names the pair."""
+    from app.apps.rpg.foundation.state.changes import AreaDetailed
+    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.rules.designs import wants_master
+
+    simulation = _d(_sections.simulation_state_of(document))
+    if not wants_master(simulation, area_id):
+        return refused(f"{area_id} has its master, or no master is designed there")
+    lair = _d(entry.get("lair"))
+    if not _s(lair.get("name")).strip():
+        return refused("a master comes with its lair")
+    creature = _invent(document, {"family": "creature", "name": entry.get("name"), "description": entry.get("description"),
+                                  "play": {**_d(entry.get("play")), "region_id": area_id}, "master": True,
+                                  "reason": entry.get("reason")}, limited=False)
+    if creature.refused:
+        return creature
+    made = next(change for change in creature.changes if isinstance(change, InventionAdded))
+    site = _invent(document, {"family": "place", "name": lair.get("name"), "description": lair.get("description"),
+                              "play": _d(lair.get("play")), "hidden": True, "difficulty": lair.get("difficulty"),
+                              "site": {**_d(lair.get("site")), "kind": "lair"}, "reason": entry.get("reason"),
+                              "master_lair": {"region": area_id, "creature": made.entry_id,
+                                              "definition": _d(made.play.get("combat"))}}, limited=False)
+    if site.refused:
+        return site
+    found = next(change for change in site.changes if isinstance(change, InventionAdded))
+    return Folded([*creature.changes, *site.changes,
+                   AreaDetailed(area_id=area_id, entry_id=made.entry_id, kind="creature"),  # type: ignore[arg-type]
+                   AreaDetailed(area_id=area_id, entry_id=found.entry_id, kind="site")])  # type: ignore[arg-type]
 
 
 def _flat(value: Any) -> list[str]:

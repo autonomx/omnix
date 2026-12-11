@@ -55,10 +55,30 @@ def instantiate_campaign_creature(
     creature_ref: str,
     *,
     instance_index: int = 1,
+    level: int | None = None,
+    rank: str = "",
+    affixes: tuple[str, ...] = (),
+    name: str = "",
 ) -> dict[str, Any] | None:
+    """A creature of the campaign as it joins a fight; at ``level`` (enemies.md, 7), its numbers are its
+    definition's scaled to that level and shaped by its archetype (``rules/creature_kinds.numbers_at``), then by its
+    ``rank`` and ``affixes`` (``rules/ranks.ranked``), its rank shown in its name unless it has its own (a
+    champion's)."""
     definition = campaign_creature_definition(simulation_state, creature_ref)
     if definition is None:
         return None
+    if level is not None:
+        from app.apps.rpg.rules.creature_kinds import numbers_at
+
+        definition = {**definition, **numbers_at(definition, level)}
+    if rank:
+        from app.apps.rpg.rules.creature_kinds import kind_of
+        from app.apps.rpg.rules.ranks import rank_name, ranked
+
+        own = clean_text(definition.get("name")) or clean_text(definition.get("definition_id"))
+        # An authored family member keeps its own name (Elder Icefang Wolf); a champion has its own.
+        definition = {**ranked(definition, rank, affixes),
+                      "name": name or (own if definition.get("rank") else rank_name(own, rank, kind_of(definition)))}
     definition_id = clean_text(definition.get("definition_id"))
     actor_id = f"enemy:{_slug(definition_id)}:{max(1, int(instance_index))}"
     hp = max(1, int(definition.get("hp") or 1))
@@ -100,6 +120,7 @@ def instantiate_campaign_creature(
         **({"traits": [clean_text(trait) for trait in definition.get("traits") or () if clean_text(trait)]}
            if definition.get("traits") else {}),
         "speaks": definition.get("speaks") is True,
+        **({"rank": rank, "affixes": list(affixes)} if rank else {}),
         "status": "active",
         "status_effects": [],
         "mechanics_source": "campaign_mechanics_catalog",

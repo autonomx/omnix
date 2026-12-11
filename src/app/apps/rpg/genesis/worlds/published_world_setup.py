@@ -17,8 +17,9 @@ import re
 from typing import Any, Iterable, Mapping
 
 from .lore_sections import joined_routes, lore_location_rows, lore_routes, lore_rows
-from .world_play_sections import ProviderEconomy, ShopOffer, authorship, parse_play_sections
+from .world_play_sections import CreaturePlay, ProviderEconomy, ShopOffer, authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 
 WORLD_MODEL_SCHEMA = "rpg_session_world_model_v1"
 
@@ -66,6 +67,34 @@ def _part_name(location_id: str, names: Mapping[str, str]) -> str:
 
 def _regions(canon: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {clean_text(row.get("id")): row for row in lore_rows(canon, "regions") if clean_text(row.get("id"))}
+
+
+def region_play(canon: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """What a world's author wrote of how each region plays (enemies.md, 16): its danger band (``danger``: lowest and
+    highest level) and its master (``master``: a creature and its lair), as the world model's ``region_play`` keeps
+    them; a region that writes neither has no row."""
+    rows: dict[str, dict[str, Any]] = {}
+    for region_id, row in _regions(canon).items():
+        danger, master = _mapping(row.get("danger")), _mapping(row.get("master"))
+        played: dict[str, Any] = {}
+        low, high = danger.get("low"), danger.get("high")
+        if isinstance(low, int) and isinstance(high, int) and 1 <= low <= high:
+            played["danger"] = {"low": low, "high": high}
+        if clean_text(master.get("creature")) and clean_text(master.get("lair")):
+            played["master"] = {"creature": clean_text(master.get("creature")), "lair": clean_text(master.get("lair"))}
+        if played:
+            rows[region_id] = played
+    # A master World Forge named (enemies.md, 14): a threat that is a region's master, with its lair one of that
+    # region's places; the first named for a region, and never over its author's.
+    places = {clean_text(row.get("id")): clean_text(row.get("region_id")) for row in lore_location_rows(canon, {})}
+    regions = _regions(canon)
+    for creature in lore_rows(canon, "bestiary"):
+        creature_id, region_id = clean_text(creature.get("id")), clean_text(creature.get("master_of"))
+        lair = clean_text(creature.get("lair"))
+        if creature_id and region_id in regions and lair and places.get(lair) == region_id \
+                and "master" not in rows.get(region_id, {}):
+            rows.setdefault(region_id, {})["master"] = {"creature": creature_id, "lair": lair}
+    return rows
 
 
 def published_locations(
@@ -436,6 +465,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             "exits": exits,
             # How the world says the place is met: its climate, its weather at an opening, indoors or out.
             **({"environment": dict(_mapping(row.get("environment")))} if _mapping(row.get("environment")) else {}),
+            # The land and site its author says it is, where the atlas reads it wrong (enemies.md, 1 and 4).
+            **{key: clean_text(row.get(key)) for key, allowed in (("habitat_terrain", TERRAINS), ("site_kind", SITE_KINDS))
+               if clean_text(row.get(key)) in allowed},
         }
     return {
         "schema_version": WORLD_MODEL_SCHEMA,
@@ -487,6 +519,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
         **({"watch": [row.model_dump(mode="json") for row in sections.watch]} if sections.watch else {}),
         # The game master's palette (EV-0, EV-10): what its areas hold and favour, as its author wrote it.
         **({"gm_guide": dict(_mapping(canon.get("gm_guide")))} if _mapping(canon.get("gm_guide")) else {}),
+        # How its regions play (enemies.md, 7 and 10): an author's danger band and master, by region.
+        **({"region_play": region_play(canon)} if region_play(canon) else {}),
         # Every quest the world has, as the log would keep it: one not in the log yet can be offered in play.
         "quests": {clean_text(quest.get("id")): world_quest_row(quest, start) for quest in _rows(canon.get("quests"))
                    if clean_text(quest.get("id"))},
@@ -545,12 +579,65 @@ def derived_behaviour(row: Mapping[str, Any]) -> str:
     return next((behaviour for behaviour, cues in _BEHAVIOUR_WORDS if any(f" {cue} " in words for cue in cues)), "fights")
 
 
+def creature_habitats(row: Mapping[str, Any], play: Any = None) -> dict[str, Any]:
+    """Where a world's creature lives (enemies.md, 2): the terrains and site kinds its author wrote, else those its
+    name, traits and free-text habitats tell (none where no word fits: it lives anywhere); the regions it keeps to
+    (its author's, else World Forge's ``region_ids``); whether it is one of a kind."""
+    from app.apps.rpg.rules.ecology import derived_habitats
+
+    authored = {"terrains": list(getattr(play, "terrains", ()) or ()),
+                "site_kinds": list(getattr(play, "site_kinds", ()) or ())}
+    habitats = authored if any(authored.values()) else derived_habitats(
+        row.get("name"), row.get("traits"), row.get("habitats"), row.get("habitat"))
+    regions = list(getattr(play, "regions", ()) or ()) or [
+        clean_text(region) for region in row.get("region_ids") or () if clean_text(region)]
+    return {"habitats": habitats, "regions": regions, "unique": bool(getattr(play, "unique", False))}
+
+
+def creature_ecology(row: Mapping[str, Any], play: Any = None, *, behaviour: str = "", kind: str = "") -> dict[str, Any]:
+    """How common a world's creature is where it lives, its habit of company and who joins it (enemies.md, 3 and 12):
+    its author's, else weight 6 and the company its words, behaviour and kind tell."""
+    from app.apps.rpg.rules.ecology import DEFAULT_WEIGHT, derived_group
+
+    weight = getattr(play, "encounter_weight", None)
+    group = getattr(play, "group", None) or derived_group(
+        {"name": row.get("name"), "traits": row.get("traits"), "behaviour": behaviour, "kind": kind})
+    return {"encounter_weight": weight or DEFAULT_WEIGHT, "group": group,
+            "companions": [clean_text(ref) for ref in getattr(play, "companions", ()) or () if clean_text(ref)]}
+
+
+def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
+    """What World Forge chose for a creature from the game's closed lists (enemies.md, 14), as ``CreaturePlay``
+    fields, each kept only when it is on its list: its kind, archetype, company and behaviour, the terrain and site
+    kind it lives in, its regions and how common it is."""
+    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
+    from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
+    from app.apps.rpg.rules.ecology import GROUPS
+
+    lists = {"kind": KINDS, "archetype": ARCHETYPES, "group": GROUPS, "behaviour": BEHAVIOURS}
+    chosen: dict[str, Any] = {key: clean_text(row.get(key)) for key, values in lists.items()
+                              if clean_text(row.get(key)) in values}
+    if clean_text(row.get("terrain")) in TERRAINS:
+        chosen["terrains"] = (clean_text(row.get("terrain")),)
+    if clean_text(row.get("site_kind")) in SITE_KINDS:
+        chosen["site_kinds"] = (clean_text(row.get("site_kind")),)
+    regions = tuple(clean_text(region) for region in row.get("region_ids") or () if clean_text(region))
+    if regions:
+        chosen["regions"] = regions
+    if clean_text(row.get("how_common")) in WEIGHT_WORDS:
+        chosen["encounter_weight"] = WEIGHT_WORDS[clean_text(row.get("how_common"))]
+    return chosen
+
+
 def bestiary_mechanics(revision: Any) -> dict[str, Any]:
     """The world's creatures as combat definitions: numbers by threat, its weakness stuns it for a turn, and it
     behaves as the world says (else as its lore tells, ``derived_behaviour``)."""
 
+    from app.apps.rpg.rules.creature_kinds import kind_fields, matched_kind, speaks_by_kind
+
     canon = _mapping(getattr(revision, "canon", None))
     played = {entry.id: entry for entry in parse_play_sections(canon)[0].bestiary}
+    masters = {row["master"]["creature"] for row in region_play(canon).values() if row.get("master")}
     creatures: dict[str, Any] = {}
     for row in lore_rows(canon, "bestiary"):
         creature_id = clean_text(row.get("id"))
@@ -558,7 +645,12 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             continue
         threat = clean_text(row.get("threat")).casefold()
         stats = threat_stats(threat)
+        # Its author's play, with what it leaves out taken from World Forge's choices (enemies.md, 14).
         play = played.get(creature_id)
+        chosen = {**lore_choices(row), **({"unique": True} if creature_id in masters else {})}
+        if chosen:
+            play = (CreaturePlay(id=creature_id, **chosen) if play is None
+                    else play.model_copy(update={key: value for key, value in chosen.items() if not getattr(play, key)}))
         if play is not None and play.stats is not None:
             stats = play.stats.model_dump()
         weakness = clean_text(row.get("weakness"))
@@ -589,10 +681,34 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             "boss": boss,
             "behaviour": play.behaviour if play is not None and row.get("behaviour") else derived_behaviour(row),
             "threat": threat,
-            "speaks": row["speaks"] is True if "speaks" in row else derived_speaks(row),
             "loot": [drop.model_dump() for drop in play.loot] if play is not None else [],
+            **creature_habitats(row, play),
             "source": "published_world_bestiary",
         }
+        creature = creatures[creature_id]
+        # What it is (enemies.md, 6), its company by it (12), then how it fights and the levels it is met at (6, 7).
+        named = getattr(play, "kind", None) or matched_kind(creature["name"], creature["tags"])
+        creature.update(creature_ecology(row, play, behaviour=creature["behaviour"], kind=named))
+        creature.update(kind_fields(
+            creature["name"], creature["tags"], level=int(stats.get("level") or 1), group=creature["group"],
+            single=boss or creature["unique"] or creature_id in masters, kind=named,
+            archetype=getattr(play, "archetype", None),
+            levels=play.levels.model_dump() if play is not None and play.levels is not None else None))
+        # Whether it talks: its author's word, else its kind's; by its lore, for a kind that may or may not and for
+        # one no word told (a beast only by default).
+        if play is not None and play.family:  # its family, the rank it stands for, its champions (enemies.md, 8)
+            creature["family"] = play.family
+        if play is not None and play.rank:
+            creature["rank"] = play.rank
+        if play is not None and play.champion_names:
+            creature["champion_names"] = list(play.champion_names)
+        if play is not None and play.signature:  # a boss's own (enemies.md, 10)
+            creature["signature"] = play.signature
+        if play is not None and play.entrance:
+            creature["entrance"] = play.entrance
+        lore_speaks = derived_speaks(row)
+        creature["speaks"] = (row["speaks"] is True if "speaks" in row
+                              else speaks_by_kind(creature["kind"], lore_speaks) if named else lore_speaks)
     return {"creatures": creatures} if creatures else {}
 
 
@@ -869,6 +985,7 @@ __all__ = [
     "STARTING_ITEM_PICKS",
     "WORLD_MODEL_SCHEMA",
     "bestiary_mechanics",
+    "lore_choices",
     "companion_candidates",
     "creator_setup",
     "location_label",

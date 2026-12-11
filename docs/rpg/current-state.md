@@ -608,6 +608,24 @@ Raised in review on 2026-10-26; none is a work package yet.
   banter (`together` comes only with it), jealousy by witnessing, the card's romance line, and the stage told to the
   line writer (dialogue prompt v26) and the narrator. Open: a claim check for a narrated stage, vow or break; the
   romance playthrough scenario (`test_romance.py`) and the full PG gate are not yet run on this step. Model gates to run: the profile writer's romance answers, the intent reading of an ask or a parting.
+- **Enemies.** Planned on 2026-12-10 (`design/enemies.md`, agent-reviewed in 5 rounds, satisfied). Built
+  2026-12-10 on branch `rpg-enemies` (worktree `omnix-enemies`, off `rpg-party`), steps 1 to 8, document versions
+  38 to 42 (after the party's 31 to 37: `rpg-party` merged into `rpg-enemies` on 2026-12-10):
+  - habitats, and the hunt;
+  - site kinds and endings;
+  - kinds, levels and danger bands;
+  - ranks, champions and the encounter's experience;
+  - loot, bosses, masters and the Bestiary page;
+  - creature types the game master designs, region top-ups, masters with their lairs, and portraits (migration
+    0225);
+  - World Forge's closed-list threats;
+  - groups, composed but switched off until combat depth step D (Q-190).
+
+  Q-194 and Q-195 were taken as recommended (campaign only; the default chat model, and Sonnet 5.5 for portraits).
+  Q-196 to Q-198, Q-202 and Q-203 are open. The world drafts wait on the owner (below).
+- **Enemies' world drafts** (Q-248 to Q-251; [enemies-world-drafts.md](design/enemies-world-drafts.md)): new creatures
+  for the three worlds: 9 for the Market Road, 9 for Aurelia, 7 for Vesper-9. Also the north's band, the Ashen East's
+  master and Vesper-9's bands. Nothing goes into a bundle until the owner approves.
 - **Travel time in play.** In route autoplay, travel is the most common action and the slowest: p50 12-14 s,
   against 6.5 s for "arrive" in the latency harness.
 

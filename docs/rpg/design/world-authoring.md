@@ -63,6 +63,12 @@ is the world's review queue: what the game master invented in campaigns on the w
 came from and the consistency check's findings, to approve into the next publication, reject or link. The entry
 forms write an item's gear and a character's home, aliases and group, and a collection's heading adds an entry.
 
+**Where creatures live (enemies.md, step 1).** A bestiary row may also write `terrains` and `site_kinds` (each from
+its closed list), the `regions` it keeps to, and `unique: true`; where it writes no habitat, its name, traits and
+free-text `habitats` are read for generic words. A place of the topology may write `habitat_terrain` and `site_kind`
+where the atlas reads its land wrongly, and a region may write its `danger` band (`low`, `high`) and its `master`
+(`creature`, `lair`); launch keeps these as the world model's `region_play`.
+
 Entries are kept where their topic keeps them: a generated topic's `entities`, a bundle's `characters` or `items`
 (`authoring_presentations.ENTRY_LISTS`; a new one goes in the topic's one list, `entity_authoring.entry_list_for`).
 A generated world recompiles its canon from its topics when published. A world written by hand or installed from a

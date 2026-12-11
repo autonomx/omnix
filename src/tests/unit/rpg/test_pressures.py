@@ -78,6 +78,10 @@ def test_a_high_pressure_raises_one_side_quest_from_someone_whose_work_fits() ->
     alone = _document()
     alone["simulation_state"]["world_model"]["npcs"]["npc:rhea"]["location_id"] = "loc:far"
     assert pressure_offers(alone["simulation_state"]) == ([], [])  # the captain is elsewhere: only the innkeeper
+    homeless = _document()  # a wolf of the caves, in a world with none: no hunt the hero could finish (enemies.md, 2)
+    homeless["simulation_state"]["campaign_mechanics"]["creatures"]["creature:wolf"]["habitats"] = {
+        "terrains": [], "site_kinds": ["cave"]}
+    assert pressure_offers(homeless["simulation_state"]) == ([], [])
 
 
 def test_one_side_quest_at_a_time_and_from_elsewhere_once_home_is_safe() -> None:

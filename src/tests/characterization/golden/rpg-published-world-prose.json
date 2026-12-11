@@ -166,51 +166,51 @@
     {
       "blocks": [],
       "step": "go to Skybridge Pass",
-      "told": "Skybridge Pass. Skybridge Pass, in Cloudspine: mountain monasteries and bridges above an endless cloud sea. You travel to Skybridge Pass; the road takes 240 minutes. Here: Liora Fen. You gain 15 experience. The Echo Wolf bars your way: fight, break away, slip past, or talk it down. Word comes: Restlessness in the Memory Loom is held in check. Word comes: Unrest in the Meridian Heartland is held in check. You travel to Skybridge Pass; the road takes 240 minutes. Here: Liora Fen. You gain 15 experience. The Echo Wolf bars your way: fight, break away, slip past, or talk it down. Word comes: Restlessness in the Memory Loom is held in check. Word comes: Unrest in the Meridian Heartland is held in check.",
-      "visible": "Skybridge Pass. Skybridge Pass, in Cloudspine: mountain monasteries and bridges above an endless cloud sea.\n\nYou travel to Skybridge Pass; the road takes 240 minutes. Here: Liora Fen. You gain 15 experience. The Echo Wolf bars your way: fight, break away, slip past, or talk it down. Word comes: Restlessness in the Memory Loom is held in check. Word comes: Unrest in the Meridian Heartland is held in check."
+      "told": "Skybridge Pass. Skybridge Pass, in Cloudspine: mountain monasteries and bridges above an endless cloud sea. You travel to Skybridge Pass; the road takes 240 minutes. Here: Liora Fen. You gain 15 experience. The Young Echo Wolf crosses your path: let it pass, or fight. The Young Echo Wolf is passing by. Word comes: Restlessness in the Memory Loom is held in check. Word comes: Unrest in the Meridian Heartland is held in check. You travel to Skybridge Pass; the road takes 240 minutes. Here: Liora Fen. You gain 15 experience. The Young Echo Wolf crosses your path: let it pass, or fight. The Young Echo Wolf is passing by. Word comes: Restlessness in the Memory Loom is held in check. Word comes: Unrest in the Meridian Heartland is held in check.",
+      "visible": "Skybridge Pass. Skybridge Pass, in Cloudspine: mountain monasteries and bridges above an endless cloud sea.\n\nYou travel to Skybridge Pass; the road takes 240 minutes. Here: Liora Fen. You gain 15 experience. The Young Echo Wolf crosses your path: let it pass, or fight. The Young Echo Wolf is passing by. Word comes: Restlessness in the Memory Loom is held in check. Word comes: Unrest in the Meridian Heartland is held in check."
     },
     {
       "blocks": [
-        "action||You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf."
+        "action||You miss the Young Echo Wolf. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen closes on the Young Echo Wolf."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf. You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf. You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf.",
-      "visible": "You miss the Echo Wolf. The Echo Wolf hits you for 1 (99 of 100 left). Liora Fen closes on the Echo Wolf."
+      "told": "You miss the Young Echo Wolf. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen closes on the Young Echo Wolf. You miss the Young Echo Wolf. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen closes on the Young Echo Wolf. You miss the Young Echo Wolf. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen closes on the Young Echo Wolf.",
+      "visible": "You miss the Young Echo Wolf. The Young Echo Wolf hits you for 2 (98 of 100 left). Liora Fen closes on the Young Echo Wolf."
     },
     {
       "step": "tactical_move [9, 6]"
     },
     {
       "blocks": [
-        "action||You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
+        "action||You hit the Young Echo Wolf for 1 (5 of 6 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Your Archery practice grows (5/100)."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100). You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100).",
-      "visible": "You hit the Echo Wolf for 1 (9 of 10 left). The Echo Wolf hits you for 3 (96 of 100 left). Liora Fen misses the Echo Wolf. Your Archery practice grows (5/100)."
+      "told": "You hit the Young Echo Wolf for 1 (5 of 6 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Your Archery practice grows (5/100). You hit the Young Echo Wolf for 1 (5 of 6 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Your Archery practice grows (5/100). You hit the Young Echo Wolf for 1 (5 of 6 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Your Archery practice grows (5/100).",
+      "visible": "You hit the Young Echo Wolf for 1 (5 of 6 left). The Young Echo Wolf hits you for 4 (94 of 100 left). Liora Fen misses the Young Echo Wolf. Your Archery practice grows (5/100)."
     },
     {
       "blocks": [
-        "action||You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100)."
+        "action||You hit the Young Echo Wolf for 1 (4 of 6 left). The Young Echo Wolf hits you for 5 (89 of 100 left). Liora Fen hits the Young Echo Wolf for 2 (2 of 6 left). Your Archery practice grows (10/100)."
       ],
       "step": "I attack the Glass Wight.",
-      "told": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100). You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100).",
-      "visible": "You hit the Echo Wolf for 1 (8 of 10 left). The Echo Wolf hits you for 4 (92 of 100 left). Liora Fen hits the Echo Wolf for 2 (6 of 10 left). Your Archery practice grows (10/100)."
+      "told": "You hit the Young Echo Wolf for 1 (4 of 6 left). The Young Echo Wolf hits you for 5 (89 of 100 left). Liora Fen hits the Young Echo Wolf for 2 (2 of 6 left). Your Archery practice grows (10/100). You hit the Young Echo Wolf for 1 (4 of 6 left). The Young Echo Wolf hits you for 5 (89 of 100 left). Liora Fen hits the Young Echo Wolf for 2 (2 of 6 left). Your Archery practice grows (10/100). You hit the Young Echo Wolf for 1 (4 of 6 left). The Young Echo Wolf hits you for 5 (89 of 100 left). Liora Fen hits the Young Echo Wolf for 2 (2 of 6 left). Your Archery practice grows (10/100).",
+      "visible": "You hit the Young Echo Wolf for 1 (4 of 6 left). The Young Echo Wolf hits you for 5 (89 of 100 left). Liora Fen hits the Young Echo Wolf for 2 (2 of 6 left). Your Archery practice grows (10/100)."
     },
     {
       "blocks": [
-        "action||You break away from the Echo Wolf; a parting blow follows you. The Echo Wolf misses you. You escape; the fight is over, and it yields you nothing."
+        "action||You break away from the Young Echo Wolf; a parting blow follows you. The Young Echo Wolf misses you. You escape; the fight is over, and it yields you nothing."
       ],
       "step": "I flee from the Glass Wight.",
-      "told": "You break away from the Echo Wolf; a parting blow follows you. The Echo Wolf misses you. You escape; the fight is over, and it yields you nothing. You break away from the Echo Wolf; a parting blow follows you. The Echo Wolf misses you. You escape; the fight is over, and it yields you nothing. You break away from the Echo Wolf; a parting blow follows you. The Echo Wolf misses you. You escape; the fight is over, and it yields you nothing.",
-      "visible": "You break away from the Echo Wolf; a parting blow follows you. The Echo Wolf misses you. You escape; the fight is over, and it yields you nothing."
+      "told": "You break away from the Young Echo Wolf; a parting blow follows you. The Young Echo Wolf misses you. You escape; the fight is over, and it yields you nothing. You break away from the Young Echo Wolf; a parting blow follows you. The Young Echo Wolf misses you. You escape; the fight is over, and it yields you nothing. You break away from the Young Echo Wolf; a parting blow follows you. The Young Echo Wolf misses you. You escape; the fight is over, and it yields you nothing.",
+      "visible": "You break away from the Young Echo Wolf; a parting blow follows you. The Young Echo Wolf misses you. You escape; the fight is over, and it yields you nothing."
     },
     {
       "blocks": [
-        "action||You drink the Healing Potion. It restores 8 health."
+        "action||You drink the Healing Potion. It restores 11 health."
       ],
       "step": "I drink the Healing Potion.",
-      "told": "You drink the Healing Potion. It restores 8 health. You drink the Healing Potion. It restores 8 health.",
-      "visible": "You drink the Healing Potion. It restores 8 health."
+      "told": "You drink the Healing Potion. It restores 11 health. You drink the Healing Potion. It restores 11 health.",
+      "visible": "You drink the Healing Potion. It restores 11 health."
     },
     {
       "blocks": [

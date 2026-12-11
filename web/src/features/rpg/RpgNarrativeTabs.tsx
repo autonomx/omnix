@@ -2,14 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { VirtualList } from '../../design/VirtualList';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
 import { RpgStoryCards, type RpgStoryCard } from './RpgStoryCards';
+import type { RpgBestiaryEntry } from './rpgBestiary';
+import { CreaturePortrait, useBestiaryPortraits } from './rpgBestiaryPortraits';
 import { RpgLinkedText } from './rpgLoreLinks';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
 import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 
-export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history';
+export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history' | 'bestiary';
 type RpgHistoryFilter = 'all' | 'said' | 'did';
 
 interface RpgNarrativeTabsProps {
+  /** Each kind of creature the hero has met, as they know it (enemies.md, 13b). */
+  bestiary?: RpgBestiaryEntry[];
   initialTab?: RpgNarrativeTab;
   journalEntries: RpgJournalEntryPreview[];
   logEntries: RpgJournalEntryPreview[];
@@ -31,6 +35,7 @@ const tabs: Array<{ id: RpgNarrativeTab; label: string }> = [
   { id: 'quests', label: 'Quests' },
   { id: 'changes', label: 'What has changed' },
   { id: 'history', label: 'History' },
+  { id: 'bestiary', label: 'Bestiary' },
 ];
 
 const historyFilters: Array<{ id: RpgHistoryFilter; label: string }> = [
@@ -58,7 +63,7 @@ const emptyTurnRow: RpgJournalEntryPreview = {
 };
 
 export function RpgNarrativeTabs({
-  initialTab = 'journal', journalEntries, logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
+  bestiary = [], initialTab = 'journal', journalEntries, logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
   recentEvents, sessionId, stories = [], worldChanges = emptyWorldChanges,
 }: RpgNarrativeTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgNarrativeTab>(initialTab);
@@ -102,7 +107,68 @@ export function RpgNarrativeTabs({
       ) : null}
       {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}
       {activeTab === 'history' ? <HistoryPanel logEntries={logEntries} recentEvents={recentEvents} /> : null}
+      {activeTab === 'bestiary' ? <BestiaryPanel entries={bestiary} sessionId={sessionId} /> : null}
     </section>
+  );
+}
+
+const rankWords: Record<string, string> = {
+  young: 'young', normal: 'grown', elder: 'elder', alpha: 'alpha', champion: 'a champion', boss: 'a boss',
+};
+
+function BestiaryPanel({ entries, sessionId }: { entries: RpgBestiaryEntry[]; sessionId?: string }) {
+  // Asked again when a creature is met for the first time or again: a designed one's portrait is claimed on asking.
+  const metKey = entries.map((entry) => `${entry.id}:${entry.met}`).join('|');
+  const portraits = useBestiaryPortraits(sessionId, metKey).data ?? {};
+  return (
+    <div aria-labelledby="rpg-bestiary-tab" className="rpg-bestiary" id="rpg-bestiary-panel" role="tabpanel">
+      {entries.length === 0 ? (
+        <p className="rpg-bestiary-empty">No creature met yet. What you meet and learn of them is kept here.</p>
+      ) : (
+        entries.map((entry) => (
+          <article className="rpg-bestiary-entry" key={entry.id}>
+            <header>
+              <CreaturePortrait name={entry.name} portrait={portraits[entry.id]} />
+              <h3>{entry.name}</h3>
+              {entry.kind ? <span className="rpg-bestiary-kind">{entry.kind}</span> : null}
+            </header>
+            <dl>
+              <dt>Met</dt>
+              <dd>
+                {entry.met === 1 ? 'Once' : `${entry.met} times`}
+                {entry.beaten ? `, beaten ${entry.beaten === 1 ? 'once' : `${entry.beaten} times`}` : ''}
+              </dd>
+              {entry.regions.length || entry.terrains.length ? (
+                <>
+                  <dt>Where</dt>
+                  <dd>{[...entry.regions, ...entry.terrains].join(', ')}</dd>
+                </>
+              ) : null}
+              {entry.ranks.length ? (
+                <>
+                  <dt>Seen</dt>
+                  <dd>{entry.ranks.map((rank) => rankWords[rank] ?? rank).join(', ')}</dd>
+                </>
+              ) : null}
+              <dt>Weakness</dt>
+              <dd>{entry.weakness || 'Not yet learned'}</dd>
+              {entry.resisted.length ? (
+                <>
+                  <dt>Resisted</dt>
+                  <dd>{entry.resisted.join(', ')}</dd>
+                </>
+              ) : null}
+              {entry.drops.length ? (
+                <>
+                  <dt>Left behind</dt>
+                  <dd>{entry.drops.join(', ')}</dd>
+                </>
+              ) : null}
+            </dl>
+          </article>
+        ))
+      )}
+    </div>
   );
 }
 

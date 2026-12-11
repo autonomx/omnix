@@ -409,6 +409,7 @@
     "POST /api/rpg/sessions/import": "rpg",
     "GET /api/rpg/sessions/{session_id}": "rpg",
     "GET /api/rpg/sessions/{session_id}/ability-coverage": "rpg",
+    "GET /api/rpg/sessions/{session_id}/bestiary/portraits": "rpg",
     "GET /api/rpg/sessions/{session_id}/campaign-genesis": "rpg",
     "POST /api/rpg/sessions/{session_id}/continue": "rpg",
     "POST /api/rpg/sessions/{session_id}/delete": "rpg",

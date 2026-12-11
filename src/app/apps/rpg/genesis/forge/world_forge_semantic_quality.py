@@ -97,6 +97,7 @@ _REFERENCE_CONCENTRATION_EXEMPT_ROLES = frozenset(
         "founded_by",
         "originated_in",
         "origin_region",
+        "habitat_region",  # many creatures live in one region (enemies.md, 14)
         "descended_from",
         "shaped_by",
         "cultural_affiliation",

@@ -41,6 +41,21 @@ class _Tally:
     rounds: dict[str, list[int]] = field(default_factory=dict)  # EV-2: each won or lost fight's rounds, by kind
     boss_turns: int = 0
     boss_potions: int = 0
+    # enemies.md section 17's measures: who is met, where, at what rank, in what numbers, and how it went.
+    met: dict[str, int] = field(default_factory=dict)  # creatures met, by definition
+    at_home: int = 0  # creatures met where they live
+    creatures_met: int = 0
+    ranks: dict[str, int] = field(default_factory=dict)
+    group_sizes: dict[int, int] = field(default_factory=dict)
+    by_rank: dict[str, list[int]] = field(default_factory=dict)  # [won, fought], by the first creature's rank
+    by_region: dict[str, list[int]] = field(default_factory=dict)
+    hp_lost: list[int] = field(default_factory=list)  # health lost in each creature encounter
+    leaders: dict[str, int] = field(default_factory=dict)  # alphas, champions and masters met
+    boss_hp_lost: list[int] = field(default_factory=list)
+    boss_won: int = 0
+    boss_fought: int = 0
+    wild_turns: int = 0
+    quiet_turns: int = 0  # turns in a wild place where nothing lives
 
 
 def _point_to_spend(session: Mapping[str, Any]) -> str:
@@ -354,11 +369,14 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
         if condition.get("defeat"):
             from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 
+            from app.apps.rpg.rules.ecology import lives_at
+
             creature = _d(campaign_creature_definition(simulation, _s(condition["defeat"])))
             places = {_s(place) for place in _l(quest.get("locations"))}
-            if _s(creature.get("name")) and (_wild(session, _here(session)) or _here(session) in places):
+            homes = {place for place in _wild_places(session) if lives_at(simulation, creature, place)}
+            if _s(creature.get("name")) and (_here(session) in places or _here(session) in homes):
                 return f"I attack the {_s(creature.get('name'))}."
-            goals.update(places or _wild_places(session))  # hunted where the quest says, else where no one lives
+            goals.update(places or homes)  # hunted where the quest says, else where it lives (enemies.md, 2)
         elif condition.get("talk"):
             from app.apps.rpg.rules.routines import clock, whereabouts
 
@@ -385,10 +403,10 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
         step = _path_to(session, _wild_places(session)) if turn % 8 == 0 else ""
         if step:
             return f"go to {_name(session, step)}"
-    elif turn % 4 == 0:  # the world's creatures, met now and then
+    elif turn % 4 == 0:  # the world's creatures that live here, met now and then (enemies.md, 2)
         level = int(_player(session).get("level") or 1)
-        creatures = sorted((_s(_d(row).get("name")) for row in _d(_d(simulation.get("campaign_mechanics")).get(
-            "creatures")).values() if int(_d(row).get("level") or 1) <= level + 2 and _s(_d(row).get("name"))))
+        creatures = sorted(_s(row.get("name")) for row in _living_here(simulation, _here(session))
+                           if _lowest(row) <= level + 2 and _s(row.get("name")))
         if creatures:
             return f"I attack the {creatures[turn // 4 % len(creatures)]}."
     step = _path_to(session, goals) if goals else ""
@@ -470,6 +488,83 @@ def _turn(session: dict[str, Any], text: str) -> tuple[dict[str, Any], bool]:
     return document, True
 
 
+def _living_here(simulation: Mapping[str, Any], place: str) -> list[dict[str, Any]]:
+    """The world's creatures that live at a place, none unique (enemies.md, 2)."""
+    from app.apps.rpg.rules.ecology import definitions, is_unique, lives_at
+
+    return [row for _, row in sorted(definitions(simulation).items())
+            if not is_unique(row) and lives_at(simulation, row, place)]
+
+
+def _lowest(row: Mapping[str, Any]) -> int:
+    from app.apps.rpg.rules.creature_kinds import levels_of
+
+    return levels_of(row)[0]
+
+
+def _foes(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A fight's creatures (not people), in the order they joined."""
+    return [_d(row) for row in _d(combat.get("participants")).values()
+            if _s(_d(row).get("side")) == "enemy" and _d(row).get("kind") != "person"]
+
+
+def _encounter_met(tally: _Tally, document: Mapping[str, Any], combat: Mapping[str, Any]) -> None:
+    """A creature encounter's start, tallied (enemies.md, 17)."""
+    from app.apps.rpg.rules.ecology import definitions, lives_at, master_region, region_of_place
+    from app.apps.rpg.rules.ranks import rank_of
+
+    simulation = _d(document.get("simulation_state"))
+    foes, here, rows = _foes(combat), _here(document), definitions(simulation)
+    if not foes:
+        return
+    tally.group_sizes[len(foes)] = tally.group_sizes.get(len(foes), 0) + 1
+    for foe in foes:
+        key, rank = _s(foe.get("definition_id")), rank_of(foe)
+        tally.creatures_met += 1
+        tally.met[key] = tally.met.get(key, 0) + 1
+        tally.at_home += bool(key in rows and lives_at(simulation, rows[key], here))
+        tally.ranks[rank] = tally.ranks.get(rank, 0) + 1
+        for leader in (rank if rank in {"alpha", "champion"} else "", "master" if master_region(simulation, key) else ""):
+            if leader:
+                tally.leaders[leader] = tally.leaders.get(leader, 0) + 1
+    tally.by_rank.setdefault(rank_of(foes[0]), [0, 0])[1] += 1
+    tally.by_region.setdefault(region_of_place(simulation, here) or "?", [0, 0])[1] += 1
+
+
+def _encounter_ended(tally: _Tally, combat: Mapping[str, Any], region: str, hp_lost: int, won: bool,
+                     boss: bool) -> None:
+    from app.apps.rpg.rules.ranks import rank_of
+
+    foes = _foes(combat)
+    if not foes:
+        return
+    tally.hp_lost.append(hp_lost)
+    tally.by_rank.setdefault(rank_of(foes[0]), [0, 0])[0] += won
+    tally.by_region.setdefault(region or "?", [0, 0])[0] += won
+    if boss:
+        tally.boss_fought += 1
+        tally.boss_won += won
+        tally.boss_hp_lost.append(hp_lost)
+
+
+def _rates(rows: Mapping[str, list[int]]) -> dict[str, float]:
+    return {key: round(won / fought, 3) for key, (won, fought) in sorted(rows.items()) if fought}
+
+
+def _enemy_measures(tally: _Tally, turns: int) -> dict[str, Any]:
+    """Section 17's measures of the enemies met (the whole encounter's, not each creature's)."""
+    return {
+        "creatures_per_100": round(len(tally.met) * 100 / turns, 2),
+        "at_home_share": round(tally.at_home / tally.creatures_met, 3) if tally.creatures_met else None,
+        "ranks_met": dict(sorted(tally.ranks.items())), "group_sizes": dict(sorted(tally.group_sizes.items())),
+        "win_rate_by_rank": _rates(tally.by_rank), "win_rate_by_region": _rates(tally.by_region),
+        "hp_lost_per_encounter": _median(tally.hp_lost), "leaders_met": dict(sorted(tally.leaders.items())),
+        "quiet_share": round(tally.quiet_turns / tally.wild_turns, 3) if tally.wild_turns else None,
+        "boss_win_rate": round(tally.boss_won / tally.boss_fought, 3) if tally.boss_fought else None,
+        "boss_hp_lost": _median(tally.boss_hp_lost),
+    }
+
+
 def _measures(session: Mapping[str, Any], tally: _Tally, turns: int) -> dict[str, Any]:
     quests = [_d(quest) for quest in _l(_d(_d(session.get("simulation_state")).get("quest_state")).get("quests"))]
     return {
@@ -485,7 +580,8 @@ def _measures(session: Mapping[str, Any], tally: _Tally, turns: int) -> dict[str
         "ordinary_fight_rounds": _median(tally.rounds.get("ordinary", [])),
         "boss_fight_rounds": _median(tally.rounds.get("boss", [])),
         "boss_potion_share": round(tally.boss_potions / tally.boss_turns, 3) if tally.boss_turns else None,
-        "fights": tally.fights,
+        "fights": deepcopy(tally.fights),  # as it stands now: the tally goes on after this checkpoint
+        **_enemy_measures(tally, turns),
     }
 
 
@@ -497,6 +593,7 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
     document = hydrate_simulation_player(deepcopy(dict(session)))
     document["simulation_state"]["player_state"] = ensure_player_progression_state(_player(document))
     tally, report = _Tally(), {}
+    fight_start: tuple[int, str] = (_hp(document)[0], "")
     for turn in range(1, turns + 1):
         text = _command(document, turn)
         verb = text.split()[1] if text.startswith("I ") else text.split()[0]
@@ -504,6 +601,9 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         fighting = _d(_d(document.get("simulation_state")).get("combat_state")).get("active") is True
         defeats = int(_player(document).get("defeats") or 0)
         purse, potions = _purse(document), _potions(document)
+        if _wild(document, _here(document)) and not fighting:  # how often a wild place holds nothing (section 17)
+            tally.wild_turns += 1
+            tally.quiet_turns += not _living_here(_d(document.get("simulation_state")), _here(document))
         document, played = _turn(document, text)
         if text.startswith("I buy"):  # coin paid for goods and services (a defeat's loss is no purchase)
             tally.spent += max(0, purse - _purse(document))
@@ -513,6 +613,10 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         combat = _d(_d(document.get("simulation_state")).get("combat_state"))
         if not fighting and combat.get("active") is True:
             tally.fights_started += 1
+            _encounter_met(tally, document, combat)
+            from app.apps.rpg.rules.ecology import region_of_place
+
+            fight_start = (_hp(document)[0], region_of_place(_d(document.get("simulation_state")), _here(document)))
         if fighting and combat.get("active") is not True and combat.get("ended_reason") == "enemy_side_defeated":
             tally.fights_won += 1
         boss = any(_d(row).get("boss") for row in _d(combat.get("participants")).values()
@@ -523,6 +627,10 @@ def simulate(session: Mapping[str, Any], *, turns: int = 500, checkpoints: tuple
         if fighting and combat.get("active") is not True and combat.get("ended_reason") in {
                 "enemy_side_defeated", "party_side_defeated"}:
             tally.rounds.setdefault("boss" if boss else "ordinary", []).append(int(combat.get("round") or 1))
+        if fighting and combat.get("active") is not True:
+            start_hp, region = fight_start
+            _encounter_ended(tally, combat, region, max(0, start_hp - _hp(document)[0]),
+                             combat.get("ended_reason") == "enemy_side_defeated", boss)
         if fighting and combat.get("active") is not True:
             foe = next((_s(_d(row).get("name")) for row in _d(combat.get("participants")).values()
                         if _s(_d(row).get("side")) == "enemy"), "?")

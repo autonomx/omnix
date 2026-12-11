@@ -219,6 +219,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     # Wayside encounters (encounters.md, Q-86 to Q-90): the region's deck and the encounter are the world's.
     "wayside_card_added": "world", "encounter_opened": "world", "encounter_advanced": "world",
     "encounter_ended": "world",
+    "ecology_advanced": "world",  # the record of the world's creatures (enemies.md, 8)
     # Story threads (main-story.md): the arc section is theirs alone.
     **{kind: "arc" for kind in (
         "arc_started", "arc_formed", "arc_act_linked", "arc_revealed", "arc_retitled", "arc_progressed",

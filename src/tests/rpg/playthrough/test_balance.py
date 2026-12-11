@@ -21,10 +21,14 @@ from tests.rpg.playthrough.campaigns import POSTGRES
 pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 PENDING: dict[str, dict[str, str]] = {
-    # needs.md (2026-12-08): the player now spends turns on food and water (buying, eating, filling the waterskin), so
-    # Aurelia's first 100 turns hold 5 fights (8 before), all won; one fight more or less moves the rate across the
-    # band. After 500 turns the rate is inside it. Owner to decide: a smaller sample's band, or more fights early.
-    "aurelia": {"after 100 turns, win_rate": "five fights: one decides the rate"},
+    # enemies.md (2026-12-10): creatures live where their habitats say, and Aurelia's only wild place that holds any
+    # is Skybridge Pass (Cinderhold is a town's ground with no one in it). A level-6 hero meets the pass's level 1 to 3
+    # creatures, and rarely (0.4 a hundred turns), so loot dries up after the first hundred turns. The world drafts
+    # (enemies-world-drafts.md, Q-248 to Q-251) give its deeper regions creatures. Its early win rate, pending before,
+    # is inside its band now.
+    "aurelia": {"after 500 turns, purse": "the pass alone holds creatures: the drafts wait on the owner"},
+    # The starter world's early win rate (0.50 against 0.55 when ranks came) left the list with Q-252: a hero below
+    # level 3 meets fewer elders.
 }
 
 

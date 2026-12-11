@@ -417,6 +417,65 @@
     grid-template-columns: minmax(12rem, 0.72fr) minmax(0, 1fr);
   }
 
+  /* The bestiary (enemies.md, 13b): each kind met, what the hero knows of it. */
+  .rpg-bestiary {
+    display: grid;
+    gap: 0.6rem;
+    max-height: 24rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .rpg-bestiary-entry {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
+    border-radius: 0.65rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .rpg-bestiary-entry header {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .rpg-bestiary-portrait {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: var(--bg-slate-130);
+  }
+
+  .rpg-bestiary-portrait-pending {
+    opacity: 0.5;
+  }
+
+  .rpg-bestiary-entry h3 {
+    font-size: 0.95rem;
+    margin: 0;
+  }
+
+  .rpg-bestiary-kind {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    text-transform: capitalize;
+  }
+
+  .rpg-bestiary-entry dl {
+    display: grid;
+    gap: 0.15rem 0.6rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin: 0.35rem 0 0;
+  }
+
+  .rpg-bestiary-entry dt {
+    opacity: 0.7;
+  }
+
+  .rpg-bestiary-entry dd {
+    margin: 0;
+  }
+
   .rpg-journal-list {
     align-content: start;
     border-right: 1px solid color-mix(in srgb, var(--accent-violet-660) 12%, transparent);
