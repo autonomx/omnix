@@ -67,7 +67,7 @@ def unconfessed(simulation: Mapping[str, Any], law_id: str) -> list[dict[str, An
         if _s(act.get("law_id")) != law_id:
             continue
         case = LB.case(section, law_id, R.incident_of(act_id))
-        if not case.get("identified"):
+        if not case.get("identified") and (not case or case.get("status") == LB.OPEN):  # a closed one: nothing to tell
             out.append({**act, "act_id": act_id})
     return out
 

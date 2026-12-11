@@ -1292,6 +1292,10 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
             combat["toll"] = due
             report["reason"] = "combat_bribe_offered"
             _advance(combat)
+    elif (not ended and action == "sneak" and _s(combat.get("law")) and not combat.get("hunters")
+          and not _passing(combat)):  # the watch has the hero: no slipping past an arrest (crime-and-law.md, 9)
+        return FightTurn([], ["The watch has its eye on you: there's no slipping past. Pay, go quietly, talk, break "
+                              "away, or fight."], refused=True, minutes=0)
     elif not ended and action in {"sneak", "parley"} and not _passing(combat):  # a passing creature is let pass, below
         if action == "parley" and _s(combat.get("law")) and not combat.get("hunters"):  # the watch: small offences
             from app.apps.rpg.rules.crime.arrest import talkable

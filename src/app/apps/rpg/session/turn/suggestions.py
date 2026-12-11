@@ -98,8 +98,12 @@ def _fight(simulation: Mapping[str, Any]) -> list[Suggestion]:
             offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)})", "I pay the fine.", "wayside", wayside="pay"))
         elif toll:  # a band's toll, paid to pass (Q-90)
             offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
-        offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
-        if foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes):
+        combat = _d(_sections.combat_state_of(simulation))
+        arrest = bool(_s(combat.get("law"))) and not combat.get("hunters")  # the watch: no slipping past
+        if not arrest:
+            offered.append(card("Slip past", "I sneak past it.", "check", check="sneak"))
+        if (foes and all(_s(foe.get("kind")) == "person" or foe.get("speaks") is True for foe in foes)
+                and not (arrest and combat.get("warned"))):  # one warning an arrest
             offered.append(card("Talk it down", "I try to talk it down.", "check", check="persuade"))
     return offered
 

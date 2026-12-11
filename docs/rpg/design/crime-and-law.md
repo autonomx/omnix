@@ -227,8 +227,13 @@ plan left open, it chose this:
   - pending arrests kept per place, coalesced (section 9);
   - the legal status's `standing` renamed `warrant`, apart from the numeric standing (section 8);
   - five scenarios (46 to 50).
-- **Code reviews of the build, rounds 1 and 2 (2026-12-10 and 11):** round 1 NOT SATISFIED (fixed in 8561185a1a),
-  round 2 NOT SATISFIED (fixed after it). What they changed, beyond fixing what the plan already said:
+- **Code reviews of the build, rounds 1 to 3 (2026-12-10 and 11):** rounds 1 (fixed in 8561185a1a), 2 (fixed in
+  70f654db0e) and 3 (fixed after it) NOT SATISFIED. What they changed, beyond fixing what the plan already said:
+  - **The law's restitution** is the hero's: a thing the law takes back from an act it doesn't know of yet sets the
+    owner's own report aside, and opens the case with its value part remitted when someone else will still report
+    it (`record.restored`).
+  - **No slipping past an arrest:** the watch's band refuses a sneak and doesn't offer it (bounty hunters can still
+    be slipped past). The arrest's opening line names its choices: pay, go quietly, talk, break away, or fight.
   - **Restitution remits by worth:** each row of an act's `taken` keeps its worth (`value`); coin counts as its count
     and is never returned, so its share stays owed (`record.share_of`). Things returned to a strongbox keep their
     worth and stay in it past the week's roll.

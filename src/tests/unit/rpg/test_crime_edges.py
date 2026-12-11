@@ -292,3 +292,112 @@ def test_a_tick_crossing_two_weeks_recovers_two_weeks_of_standing() -> None:
     doc, _ = reduce(doc, [c.StandingLost(group_id="faction:market-road:town-council", delta=5)])
     two = recovered(_sim(doc), weeks=2)
     assert [change.delta for change in _of(two, c.StandingRecovered)] == [2]
+
+
+# -- review round 3 ---------------------------------------------------------------------------------------------------
+
+
+def _ring_owed_later(*others: str) -> tuple[dict, int]:
+    """Orik's ring stolen at the square, Orik (and ``others``) to report it in two hours, and a trespass fine owed."""
+    from .test_crime_reach import _wanted
+
+    doc = _at(SQUARE, hour=10, present=("npc:aldric",))
+    now = L.now(_sim(doc))
+    ring = "item:silver-ring!ring"
+    act = c.ActCommitted(act_id="act:test:ring", law_id=TOWN, kind="theft", place_id=SQUARE, victim_id=ORIK,
+                         value=40, outcome="done",
+                         taken=[{"item_id": ring, "source": "floor", "place_id": SQUARE, "value": 40}],
+                         decisions=[{"npc_id": npc, "decision": "report_later", "due": now + 120}
+                                    for npc in (ORIK, *others)])
+    doc, _ = reduce(doc, [act, c.ItemAdded(item_id=ring, name="Silver Ring", fields={
+        "stolen_from": SQUARE, "stolen_owner": ORIK, "act_id": "act:test:ring", "value": 40})])
+    doc = _wanted(doc, kind="trespass", value=0)
+    doc, _ = reduce(doc, [c.PurseChanged(delta_copper=2000, reason="test", counterparty="mint:test")])
+    return doc, now
+
+
+def test_the_law_returning_a_thing_it_did_not_know_of_sets_the_owners_report_aside() -> None:
+    from app.apps.rpg.rules.crime import dealings
+
+    doc, now = _ring_owed_later()
+    dealt = dealings.deal(_sim(doc), "law:pay", turn_key="p1")
+    assert _of(dealt.changes, c.ItemsReturned) and _of(dealt.changes, c.DecisionSetAside)
+    doc, _ = reduce(doc, dealt.changes)
+    ticked, _ = law_tick(_sim(doc), before=now, after=now + 200)
+    doc, _ = reduce(doc, ticked)
+    assert R.incident_of("act:test:ring") not in L.cases(_sim(doc), TOWN)  # Orik's report was set aside
+    assert L.legal_status(_sim(doc), TOWN).fine_due == 0
+
+
+def test_the_law_returning_a_thing_another_will_still_report_leaves_only_the_base() -> None:
+    from app.apps.rpg.rules.crime import dealings
+
+    doc, now = _ring_owed_later("npc:mira")
+    doc, _ = reduce(doc, dealings.deal(_sim(doc), "law:pay", turn_key="p1").changes)
+    ticked, _ = law_tick(_sim(doc), before=now, after=now + 200)
+    doc, _ = reduce(doc, ticked)
+    fine = L.cases(_sim(doc), TOWN)[R.incident_of("act:test:ring")]["fine"]
+    assert fine["assessed"] - fine["remitted"] == fine["base"]  # its value part remitted: never returned and paid
+
+
+def test_there_is_no_slipping_past_an_arrest() -> None:
+    from app.apps.rpg.rules.combat.fight import fight
+
+    from .test_crime_reach import ALDRIC, _arrested, _wanted
+    from .test_crime_reach import _at as _at_minute
+
+    doc = _arrested(_wanted(_at_minute(SQUARE, present=(ALDRIC,))))
+    for key in ("1", "2", "3"):
+        tried = fight(_sim(doc), action="sneak", turn_key=key)
+        assert tried is not None and tried.refused and "no slipping past" in tried.lines[0]
+
+
+def test_two_of_the_same_thing_from_a_strongbox_remit_and_keep_their_whole_worth() -> None:
+    from .test_crime_places import HILDE
+
+    doc = _at(SMITHY, hour=22)
+    act_id, hammer = "act:1:0", "item:iron-hammer!act:1:0"
+    row = {"item_id": hammer, "quantity": 1, "source": "strongbox", "target": SMITHY, "place_id": SMITHY,
+           "name": "Iron Hammer", "value": 20}
+    act = c.ActCommitted(act_id=act_id, law_id=TOWN, kind="theft", place_id=SMITHY, victim_id=HILDE, value=40,
+                         outcome="done", taken=[row, dict(row)])
+    doc, _ = reduce(doc, [act, *(c.ItemAdded(item_id=hammer, name="Iron Hammer", fields={
+        "stolen_from": SMITHY, "stolen_owner": HILDE, "act_id": act_id}) for _ in range(2))])
+    doc, _ = reduce(doc, R.reported(_sim(doc), act.model_dump()))
+    back = R.settle_property(_sim(doc), law_id=TOWN)
+    assert sum(change.coins for change in _of(back, c.FineRemitted)) == 80
+    doc, _ = reduce(doc, back)
+    assert strongbox.haul(_sim(doc), SMITHY)["items"][-1]["value"] == 40
+
+
+def test_two_returns_to_one_offer_put_both_back_on_its_stock() -> None:
+    from .test_crime_places import HAMMER, HILDE
+
+    doc = _at(SMITHY, hour=10)
+    offer = f"{HILDE}:hammer"
+    doc["simulation_state"]["world_model"]["offers"][HILDE][0].update(stock=3, restock_per_day=0)
+    changes: list = [c.StockTaken(offer_id=offer, remaining=1, day=0)]  # two hammers taken from its three
+    for n in (1, 2):
+        stolen = f"{HAMMER}!act:{n}:0"
+        changes += [c.ActCommitted(act_id=f"act:{n}:0", law_id=TOWN, kind="theft", place_id=SMITHY,
+                                   victim_id=HILDE, value=20, outcome="done",
+                                   taken=[{"item_id": stolen, "quantity": 1, "source": "offer", "target": offer,
+                                           "place_id": SMITHY}]),
+                    c.ItemAdded(item_id=stolen, name="Iron Hammer", fields={
+                        "stolen_from": SMITHY, "stolen_owner": HILDE, "act_id": f"act:{n}:0"})]
+    doc, _ = reduce(doc, changes)
+    back = R.settle_property(_sim(doc), law_id=TOWN)
+    assert [change.remaining for change in _of(back, c.StockTaken)] == [2, 3]
+
+
+def test_a_case_closed_returned_is_not_confessed() -> None:
+    from app.apps.rpg.rules.crime import dealings
+
+    doc = _at(SQUARE)
+    act = c.ActCommitted(act_id="act:3:0", law_id=TOWN, kind="theft", place_id=SQUARE, victim_id=ORIK, value=10,
+                         outcome="done")
+    doc, _ = reduce(doc, [act, R.known(TOWN, R.incident_of("act:3:0"), "theft", act_id="act:3:0",
+                                       how="discovered", place_id=SQUARE, victim_id=ORIK, value=10, day=0)])
+    assert dealings.unconfessed(_sim(doc), TOWN)
+    doc, _ = reduce(doc, [c.OffenceSettled(law_id=TOWN, incident_ids=[R.incident_of("act:3:0")], how="returned")])
+    assert dealings.unconfessed(_sim(doc), TOWN) == []

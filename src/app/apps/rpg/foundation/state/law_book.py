@@ -205,7 +205,8 @@ def cases_compacted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
         while len(summaries) > SUMMARIES_KEPT:
             oldest = summaries.pop(0)
             kind = str(oldest.get("kind") or "")
-            counts[kind] = counts.get(kind, 0) + 1
+            if oldest.get("status") not in {"cold", "returned"}:  # the counts are of identified offences
+                counts[kind] = counts.get(kind, 0) + 1
         for kind, count in change.folded.items():
             counts[kind] = counts.get(kind, 0) + count
         history[change.law_id] = {"summaries": summaries, "counts": dict(sorted(counts.items()))}

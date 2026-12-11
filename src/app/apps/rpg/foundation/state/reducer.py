@@ -2498,14 +2498,17 @@ def _items_returned(writer: _Writer, change: ItemsReturned) -> None:
             hauls = dict(section.get(_law_book.HAULS) or {})
             haul = dict(hauls.get(change.target) or {})
             act = dict(dict(section.get(_law_book.ACTS) or {}).get(change.act_id) or {})
-            rows = {str(dict(row).get("item_id") or ""): dict(row) for row in act.get("taken") or ()
-                    if isinstance(row, dict)}
+            rows: dict[str, tuple[int, int]] = {}  # an item id's count and worth, over every row the act keeps of it
+            for row in act.get("taken") or ():
+                if isinstance(row, dict):
+                    count, worth = rows.get(str(row.get("item_id") or ""), (0, 0))
+                    rows[str(row.get("item_id") or "")] = (count + max(1, int(row.get("quantity") or 1)),
+                                                           worth + int(row.get("value") or 0))
 
             def kept(stack: dict[str, Any]) -> dict[str, Any]:  # its worth kept, and kept past the week's roll
-                row = rows.get(str(stack.get("item_id") or stack.get("id") or ""), {})
-                count = max(1, int(row.get("quantity") or 1))
-                worth = int(row.get("value") or 0) * min(_quantity(stack), count) // count
-                return {**_as_added(stack), "value": worth, "returned": True}
+                count, worth = rows.get(str(stack.get("item_id") or stack.get("id") or ""), (1, 0))
+                return {**_as_added(stack), "value": worth * min(_quantity(stack), count) // max(1, count),
+                        "returned": True}
 
             haul["items"] = [*(dict(row) for row in haul.get("items") or ()), *map(kept, taken)]
             hauls[change.target] = haul
