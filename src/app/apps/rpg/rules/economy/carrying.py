@@ -227,7 +227,8 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
                     or (is_hired(row) and _int(row.get(HIRED_UNTIL)) < day)):
                 continue
             where = night_place(simulation, row, day)
-            kept = place_of(row)[0] != WITH_PARTY and not is_hired(row)  # left away from the party: theft's
+            kept = (place_of(row)[0] != WITH_PARTY and not is_hired(row)  # left away from the party: theft's;
+                    and str(day) not in _d(row.get(NIGHTS)))  # a night it is noted for, it was out with the party
             if where == ROAD:
                 if kept:
                     stolen.update(_stolen(simulation, row, day, THEFT_ON_THE_ROAD))
@@ -275,7 +276,8 @@ THEFT_IN_A_SETTLEMENT = 10  # in a settlement, its storage unpaid or none
 
 def _stolen(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, chance: int) -> dict[str, str]:
     """``{row: place}`` when the ride is stolen the night of ``day`` (roll ``ride_theft|<item>|<day>``): taken to a
-    settlement of its region, else of the world, picked by a second roll; {} when it is not, or there is nowhere."""
+    settlement of its region, else of the world, other than the one it was left in when there is another, picked by a
+    second roll; {} when it is not, or there is nowhere."""
     from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.economy.staples import settlements
@@ -293,7 +295,9 @@ def _stolen(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, cha
     towns = settlements(world)
     near = sorted(anchor for town, anchor in towns.items() if _s(_d(locations.get(town) or locations.get(anchor))
                                                                      .get("region_id")) in regions)
+    left_in = _settlement_at(simulation, place)
     choices = near or sorted(towns.values())
+    choices = [anchor for anchor in choices if anchor != towns.get(left_in)] or choices
     if not choices:
         return {}
     return {item: choices[deterministic_roll(f"ride_theft|{item}|{day}|where", 0, len(choices) - 1)]}

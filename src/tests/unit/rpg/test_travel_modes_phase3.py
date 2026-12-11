@@ -328,11 +328,72 @@ def test_unpaid_storage_in_a_settlement_is_the_lower_chance(monkeypatch) -> None
     assert any(change.type == "ride_moved" for change in changes)
 
 
-def test_a_line_passenger_needs_no_permit() -> None:
-    from app.apps.rpg.world.travel_graph import REQUIRES, road_open, travel_graph_for_state
+def test_a_line_passenger_needs_no_permit(monkeypatch) -> None:
+    from . import test_travel_modes_passage as passage_tests
 
+    passage_tests._no_event(monkeypatch)
+    document = passage_tests._campaign(passage_tests.COACH)
+    world = document["simulation_state"]["world_model"]
+    next(route for route in world["routes"] if route["to"] == "city")["requires"] = ["permit:r2"]
+    world["travel"]["permits"] = permits.resolved({}, world, 10)
+    went = passage_tests._take(document, "coach", "city")
+    assert not went.refused, went.lines
+    assert passage_tests._here(passage_tests._after(document, went)) == "city"
+    document["simulation_state"]["player_state"]["location_id"] = "mid"
+    walked = _go(document, "city")
+    assert walked.refused and "needs a permit you do not hold" in walked.lines[0]
+
+
+def test_the_permit_office_is_never_only_behind_the_road_it_opens() -> None:
     document = _gated()
-    simulation = document["simulation_state"]
-    edge = next(edge for edge in travel_graph_for_state(simulation).outgoing("far") if edge.to_location == "gate")
-    assert road_open(edge, simulation).startswith(REQUIRES)
-    assert road_open(edge, simulation, access=False) == ""  # a line checks only the seasons ahead (_closed_ahead)
+    world = document["simulation_state"]["world_model"]
+    world["locations"]["gate"]["land"] = {"kind": "town", "size": "town", "settlement": "gate"}
+    assert permits.resolved({}, world, 10)[0]["sold_in"] == "town"  # gate is nearer, but beyond the gate
+    behind = permits.resolved({"permits": [{"id": "permit:r2", "sold_in": "gate"}]}, world, 10)
+    assert behind[0]["sold_in"] == "town"
+    world["routes"].append({"from": "ridge", "to": "gate", "travel_time": "30 minutes"})  # another way in, open
+    assert permits.resolved({}, world, 10)[0]["sold_in"] == "gate"
+
+
+def test_a_night_out_with_the_party_is_never_a_night_left_to_thieves(monkeypatch) -> None:
+    _rolls(monkeypatch, "ride_theft|", 1)
+    document = _with(_campaign(), "riding_horse")
+    left = reduce(document, [RideMoved(item_id="carry:riding_horse:1", place="parked", place_id="farm")])[0]
+    _row(left, "carry:riding_horse:1")["nights"] = {"1": "road"}  # it was in camp with the party that night
+    changes, _ = carrying.daily(left["simulation_state"], from_day=1, to_day=1)
+    assert not any(change.type == "ride_moved" for change in changes)
+    changes, _ = carrying.daily(left["simulation_state"], from_day=2, to_day=2)
+    assert any(change.type == "ride_moved" for change in changes)
+
+
+def test_a_ride_stolen_in_a_town_is_taken_to_another(monkeypatch) -> None:
+    _rolls(monkeypatch, "ride_theft|", 1)
+    document = _with(_campaign(copper=0), "car")
+    document["simulation_state"]["world_model"]["locations"]["farm"]["land"] = {
+        "kind": "town", "size": "village", "settlement": "farm"}
+    parked = reduce(document, [RideMoved(item_id="carry:car:1", place="parked", place_id="town")])[0]
+    changes, lines = carrying.daily(parked["simulation_state"], from_day=1, to_day=1)
+    assert [change.place_id for change in changes if change.type == "ride_moved"] == ["farm"]
+    assert lines[-1].endswith("the tracks lead toward Farm.")
+
+
+def test_repair_from_a_room_parks_the_ride_outside_and_a_stolen_ride_is_found_before_it_is_mended() -> None:
+    from app.apps.rpg.rules import ride_acts
+
+    document = _repairer(_with(_campaign(copper=100_000), "car"))
+    broken = reduce(document, [RideMoved(item_id="carry:car:1", place="parked", place_id="town"),
+                               RideMarked(item_id="carry:car:1", marks={"broken": True})])[0]
+    broken["simulation_state"]["player_state"]["location_id"] = "inn"
+    done = ride_acts.repair(broken["simulation_state"], "")
+    assert not done.refused and done.lines[0].endswith("it waits for you outside.")
+    paid = next(change for change in done.changes if change.type == "purse_changed")
+    assert -paid.delta_copper == rides.definition_of(broken["simulation_state"], "car")["price"] // 10  # no recovery
+    assert rides.place_of(_row(reduce(broken, done.changes)[0], "carry:car:1")) == ("parked", "town")
+    stolen = reduce(broken, [RideMarked(item_id="carry:car:1", marks={"stolen": True})])[0]
+    refused = ride_acts.repair(stolen["simulation_state"], "")
+    assert refused.refused and "was stolen; find it" in refused.lines[0]
+    stolen["simulation_state"]["player_state"]["location_id"] = "town"
+    found = ride_acts.take(stolen["simulation_state"], "")
+    assert not found.refused and "still broken" in found.lines[0]
+    row = _row(reduce(stolen, found.changes)[0], "carry:car:1")
+    assert row["stolen"] is False and row["broken"] is True and rides.place_of(row) == ("parked", "town")

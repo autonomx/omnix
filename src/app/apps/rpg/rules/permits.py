@@ -2,8 +2,9 @@
 
 A route's ``requires`` names an access the hero must hold to take it. The world may author each in
 ``travel.permits`` (``id``, ``name``, ``description``, ``price`` in meals x1000, ``sold_in``: a settlement); one it
-does not author is a "Travel permit" at two meals, sold in the nearest settlement at either end of a route that needs
-it. A permit is an item with a ``permit`` field (``world/travel_graph.held_access``), sold by the settlement's permit
+does not author is a "Travel permit" at two meals, sold in the settlement nearest the routes that need it among those
+the hero can reach from the start without a permit (an authored ``sold_in`` beyond every gate is moved there too), so
+no permit is sold only behind the road it opens. A permit is an item with a ``permit`` field (``world/travel_graph.held_access``), sold by the settlement's permit
 office, kept and never used up. A line's passengers need none: the line holds its own.
 
 Pure: it reads the world model and returns the resolved permits.
@@ -27,28 +28,55 @@ def _settlement(world_model: Mapping[str, Any], place: str) -> str:
     return _s(_d(location.get("land")).get("settlement"))
 
 
-def _nearest_settlement(world_model: Mapping[str, Any], starts: list[str]) -> str:
-    """The settlement nearest ``starts`` by roads (fewest roads, then id): the place's own when it is one."""
+def _neighbours(world_model: Mapping[str, Any], *, open_only: bool) -> dict[str, set[str]]:
     from app.apps.rpg.rules.lines import routes_of
+    from app.apps.rpg.rules.ways import requires_of
 
     near: dict[str, set[str]] = {}
     for route in routes_of(world_model).values():
+        if open_only and requires_of(route):
+            continue
         origin, target = _s(route.get("from")), _s(route.get("to"))
         near.setdefault(origin, set()).add(target)
         near.setdefault(target, set()).add(origin)
-    seen = set(starts)
-    queue = deque(sorted(starts))
+    return near
+
+
+def _open_from_start(world_model: Mapping[str, Any]) -> set[str]:
+    """The places the hero can reach from the world's start without any permit: every place when the start is
+    not named."""
+    start = _s(world_model.get("start_location_id"))
+    if not start:
+        return set(_d(world_model.get("locations")))
+    near = _neighbours(world_model, open_only=True)
+    seen, queue = {start}, deque([start])
     while queue:
-        level = sorted(queue)
-        queue.clear()
-        found = sorted({_settlement(world_model, place) for place in level} - {""})
-        if found:
-            return found[0]
-        for place in level:
-            for there in sorted(near.get(place, ())):
-                if there not in seen:
-                    seen.add(there)
-                    queue.append(there)
+        for there in near.get(queue.popleft(), ()):
+            if there not in seen:
+                seen.add(there)
+                queue.append(there)
+    return seen
+
+
+def _nearest_settlement(world_model: Mapping[str, Any], starts: list[str], reachable: set[str]) -> str:
+    """The settlement nearest ``starts`` by roads (fewest roads, then id), the place's own when it is one, among
+    the places reachable from the start without a permit; any settlement when none of them is."""
+    near = _neighbours(world_model, open_only=False)
+    for allowed in (reachable, None):
+        seen = set(starts)
+        queue = deque(sorted(starts))
+        while queue:
+            level = sorted(queue)
+            queue.clear()
+            found = sorted({_settlement(world_model, place) for place in level
+                            if allowed is None or place in allowed} - {""})
+            if found:
+                return found[0]
+            for place in level:
+                for there in sorted(near.get(place, ())):
+                    if there not in seen:
+                        seen.add(there)
+                        queue.append(there)
     return ""
 
 
@@ -73,15 +101,15 @@ def resolved(authored: Mapping[str, Any], world_model: Mapping[str, Any], meal: 
 
     own = {_s(_d(row).get("id")): _d(row) for row in _l(authored.get("permits")) if _s(_d(row).get("id"))}
     rows = []
+    reachable = _open_from_start(world_model)
     for need, ends in needed(world_model).items():
         row = own.get(need, {})
         price_k = row.get("price")
         if not isinstance(price_k, int) or isinstance(price_k, bool) or not PRICE_BAND[0] <= price_k <= PRICE_BAND[1]:
             price_k = PRICE_K
         sold_in = _s(row.get("sold_in"))
-        if not sold_in or not any(_settlement(world_model, place) == sold_in
-                                  for place in _d(world_model.get("locations"))):
-            sold_in = _nearest_settlement(world_model, ends)
+        if not sold_in or not any(_settlement(world_model, place) == sold_in for place in reachable):
+            sold_in = _nearest_settlement(world_model, ends, reachable)
         rows.append({"id": need, "name": _s(row.get("name")) or NAME,
                      "description": _s(row.get("description")) or "Leave to travel a road the law keeps.",
                      "price": max(1, half_up(price_k * max(1, meal), K)), "sold_in": sold_in})

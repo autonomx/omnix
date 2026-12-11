@@ -91,12 +91,16 @@ def take(simulation: Mapping[str, Any], ride_id: str) -> Done:
     row = _pick(simulation, ride_id, lambda row: place_of(row)[0] != WITH_PARTY and place_of(row)[1] == here)
     if not row:
         return _refused("None of your rides is kept here.")
-    if row.get(BROKEN) is True:  # it cannot go along until it is mended (phase 3)
-        return _refused(f"The {_name(row)} is broken; it goes nowhere until someone who does repairs mends it.")
     item = _s(row.get("item_id"))
-    if row.get(STOLEN) is True:  # found again: nothing owed for its nights as stolen
+    broken = "it goes nowhere until someone who does repairs mends it."
+    if row.get(STOLEN) is True:  # found again: nothing owed for its nights as stolen; a broken one stays put
+        if row.get(BROKEN) is True:
+            return Done([RideMarked(item_id=item, marks={STOLEN: False})],
+                        [f"You find your stolen {_name(row)} here, still broken; {broken}"])
         return Done([RideMarked(item_id=item, marks={STOLEN: False}), RideMoved(item_id=item, place="with_party")],
                     [f"You find your stolen {_name(row)} here and take it back."])
+    if row.get(BROKEN) is True:  # it cannot go along until it is mended (phase 3)
+        return _refused(f"The {_name(row)} is broken; {broken}")
     paid, lines, short = storage_paid(simulation, row, settlement_of(simulation, here))
     if short:
         return _refused(f"The {_name(row)} owes {short} for its keep here; you cannot pay it.")
@@ -122,19 +126,23 @@ def repairer_in(simulation: Mapping[str, Any], settlement: str) -> str:
 
 def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
     """A broken ride mended (phase 3, Q-339) where a repairer works: a tenth of its price, and for a ride elsewhere
-    its recovery, a meal for each walking hour (begun) between; it is parked here, whole, the fee paid to the
-    repairer."""
+    its recovery, a meal for each walking hour (begun) between; it is parked here (outdoors: the settlement's own
+    place when the hero is in a room), whole, the fee paid to the repairer. A hired ride is mended at the same fee;
+    a stolen one is refused until it is found."""
     from app.apps.rpg.foundation.state.changes import PurseChanged, RideMarked, RideMoved
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.pricing import median_meal
     from app.apps.rpg.rules.economy.trade import coins, purse as purse_of
-    from app.apps.rpg.rules.rides import BROKEN, definition_of, place_of, ride_id_of
-    from app.apps.rpg.rules.ways import walking_minutes_between
+    from app.apps.rpg.rules.economy.staples import settlements
+    from app.apps.rpg.rules.rides import BROKEN, STOLEN, definition_of, place_of, ride_id_of
+    from app.apps.rpg.rules.ways import indoors, walking_minutes_between
     from app.apps.rpg.foundation.state import coin_book as _book
 
     row = _pick(simulation, ride_id, lambda row: row.get(BROKEN) is True)
     if not row:
         return _refused("None of your rides is broken.")
+    if row.get(STOLEN) is True:  # no one can mend what is not found: take it back first
+        return _refused(f"Your {_name(row)} was stolen; find it before anyone can mend it.")
     here = _here(simulation)
     settlement = settlement_of(simulation, here)
     repairer = repairer_in(simulation, settlement)
@@ -143,9 +151,10 @@ def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
     world = _d(_sections.world_model_of(simulation))
     fee = max(1, int(definition_of(simulation, ride_id_of(row)).get("price") or 0) // REPAIR_SHARE)
     where = place_of(row)[1]
+    parked = settlements(world).get(settlement, here) if indoors(world, here) else here  # never in a room
     recovery = 0
-    if where != here:
-        minutes = walking_minutes_between(world, here, where)
+    if where != parked:
+        minutes = walking_minutes_between(world, parked, where)
         if minutes < 0 and settlement:
             minutes = walking_minutes_between(world, settlement, where)
         if minutes < 0:
@@ -158,8 +167,10 @@ def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
     payee = market_trade.payee(simulation, repairer, f"{_book.SINK}trade")
     brought = " brought here and" if recovery else ""
     return Done([PurseChanged(delta_copper=-price, reason="a ride mended", counterparty=payee),
-                 RideMoved(item_id=item, place="parked", place_id=here), RideMarked(item_id=item, marks={BROKEN: False})],
-                [f"The {_name(row)} is{brought} mended for {coins(price, simulation)}; it waits for you here."],
+                 RideMoved(item_id=item, place="parked", place_id=parked),
+                 RideMarked(item_id=item, marks={BROKEN: False})],
+                [f"The {_name(row)} is{brought} mended for {coins(price, simulation)}; it waits for you "
+                 f"{'here' if parked == here else 'outside'}."],
                 minutes=REPAIR_MINUTES)
 
 

@@ -1090,7 +1090,9 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
   holds forged lines to the same checks as authored ones.
 - **Permits** (Q-338). A route's `requires` names an access. The world may author each in `travel.permits`
   (`id`, `name`, `description`, `price` in meals ×1000, `sold_in`: a settlement); one it does not author is a
-  "Travel permit" at two meals, sold in the nearest settlement at either end of a route that needs it. A permit is
+  "Travel permit" at two meals, sold in the settlement nearest the routes that need it among those the hero can reach
+  from the world's start without any permit (an authored `sold_in` beyond every gate is moved there as well), so no
+  permit is sold only behind the road it opens. A permit is
   an item with a `permit` field, offered by the permit office of `sold_in` (a derived seller, `permits:<settlement>`,
   opened like the ride sellers with enough to buy one of each back; as built, in place of an authored seller whose
   role reads as an official), bought as any item, kept and never used up. A route that needs a permit the hero lacks is
@@ -1103,12 +1105,16 @@ and Q-332 (the soonest arrival). The rest are needed by the step that builds the
   assignment made again without it, in the same turn. It cannot be operated or taken along until repaired.
   **Repair** is a `ride` act (`repair`) where a repairer works (a provider of the settlement whose services or offers
   include `repair`): a tenth of the ride's price, and, for a ride elsewhere, its recovery at a meal for each walking
-  hour (begun) between; an hour's work, and the ride is then parked here, whole.
-- **Theft** (Q-340). Each night, in the night ledger's order, an owned ride left neither with the party nor in paid
+  hour (begun) between; an hour's work, and the ride is then parked here, whole (outdoors: the settlement's own place
+  when the hero asks from a room). A hired ride breaks and is mended the same way, at the same fee. A ride both broken
+  and stolen is refused until it is found: taking it back where it was taken clears the theft and leaves it parked,
+  still broken, for a repairer there.
+- **Theft** (Q-340). Each night, in the night ledger's order, an owned ride left neither with the party (now, or that
+  night by its ledger entry) nor in paid
   storage may be stolen: 50 per mille a night on the road (a wayside spot, a site), 10 in a settlement with its
   storage unpaid or none, never in paid storage or with a hireling's watch (a hired ride is never stolen: it goes
   back; as built no hireling stays behind with a ride, so the watch does not arise). The roll is `ride_theft|<item>|<day>`. A stolen ride's place becomes a settlement of the same region (else
-  the world's), picked by a second roll, marked `stolen`; the hero is told it is gone and which way it went. Taking
+  the world's), never the one it was left in while there is another, picked by a second roll, marked `stolen`; the hero is told it is gone and which way it went. Taking
   it back there costs nothing and clears the mark; no storage is owed for its nights as stolen.
 - **What stays out** (Q-341): breakdowns of lines (a line's delays are weather's); an animal hurt or killed on the
   road; theft from the party's own camp; the watch searching for a stolen ride (the crime lane's stolen goods may
