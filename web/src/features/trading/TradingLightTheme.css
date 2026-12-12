@@ -1,21 +1,21 @@
 @layer features {
   :root[data-omnix-appearance='light'] .trading-workspace {
-    /* A TradingView-like light terminal (W-3): white surfaces, grey lines, near-black text. */
-    --trading-light-bg: #ffffff;
-    --trading-light-surface: #ffffff;
-    --trading-light-surface-muted: #f0f3fa;
-    --trading-light-line: #e0e3eb;
-    --trading-light-line-soft: #f0f3fa;
-    --trading-light-text: #131722;
-    --trading-light-muted: #787b86;
+    /* FirstChartView's light look (FCV-1): the values live in fcv/theme.css. */
+    --trading-light-bg: var(--fcv-background);
+    --trading-light-surface: var(--fcv-surface);
+    --trading-light-surface-muted: var(--fcv-hover);
+    --trading-light-line: var(--fcv-line);
+    --trading-light-line-soft: var(--fcv-hover);
+    --trading-light-text: var(--fcv-text);
+    --trading-light-muted: var(--fcv-muted);
   }
 
   /* The desktop title bar (W-4) sits outside .trading-workspace: without its own light colours it kept the dark
      fallback, and so did the window controls drawn from it. */
   :root[data-omnix-appearance='light'] .trading-title-bar {
-    --trading-title-bar-bg: #ffffff;
-    --trading-title-bar-fg: #131722;
-    border-bottom-color: #e0e3eb;
+    --trading-title-bar-bg: var(--fcv-surface);
+    --trading-title-bar-fg: var(--fcv-text);
+    border-bottom-color: var(--fcv-line);
   }
 
   /* Watchlist rows and hover actions need an explicit light palette because

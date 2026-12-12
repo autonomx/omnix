@@ -36,13 +36,37 @@ import { indicatorOutputs, indicatorPaneScale, type CoreIndicatorId, type CoreIn
 import type { MarketBar } from '../tradingTypes';
 import type { TradingComparisonPlacement } from '../tradingComparisons';
 import { formatTradingChartTick, formatTradingChartTime } from '../tradingTime';
+import { fcvChart, type FcvAppearance } from '../fcv/theme';
 
 // The terminal's chart colours (W-3): TradingView-like candles, axis text, grid and scale borders.
-const CANDLE_UP = '#089981';
-const CANDLE_DOWN = '#f23645';
-const CHART_TEXT = { dark: '#b2b5be', light: '#131722' } as const;
-const CHART_GRID = { dark: 'rgba(42, 46, 57, 0.6)', light: 'rgba(224, 227, 235, 0.8)' } as const;
-const CHART_BORDER = { dark: '#2a2e39', light: '#e0e3eb' } as const;
+// Candles and volume keep one colour in both appearances (fcv/theme.ts).
+const CANDLE_UP = fcvChart.light.candleUp;
+const CANDLE_DOWN = fcvChart.light.candleDown;
+const VOLUME_UP = fcvChart.light.volumeUp;
+const VOLUME_DOWN = fcvChart.light.volumeDown;
+
+/** The chart's colours, type, grid and crosshair for an appearance: FirstChartView's look (FCV-1). */
+export function tradingChartThemeOptions(appearance: FcvAppearance) {
+  const theme = fcvChart[appearance];
+  const crosshairLine = { color: theme.crosshair, style: LineStyle.Dashed, labelBackgroundColor: theme.crosshairLabel };
+  return {
+    layout: {
+      background: { color: 'transparent' },
+      textColor: theme.text,
+      fontFamily: theme.fontFamily,
+      fontSize: theme.fontSize,
+      panes: { separatorColor: theme.paneSeparator, separatorHoverColor: theme.paneSeparatorHover },
+    },
+    grid: {
+      vertLines: { color: theme.grid, style: LineStyle.SparseDotted },
+      horzLines: { color: theme.grid, style: LineStyle.SparseDotted },
+    },
+    crosshair: { vertLine: crosshairLine, horzLine: crosshairLine },
+    leftPriceScale: { borderColor: theme.border },
+    rightPriceScale: { borderColor: theme.border },
+    timeScale: { borderColor: theme.border },
+  };
+}
 
 export type TradingChartTypeGroup = 'candles' | 'lines' | 'areas' | 'columns' | 'profiles' | 'specialty';
 export const TRADING_CHART_TYPE_GROUPS: readonly { id: TradingChartTypeGroup; label: string }[] = [
@@ -390,7 +414,7 @@ function volumeCandleData(bar: MarketBar, bars: readonly MarketBar[], multiplier
   return { ...candlestickData(bar, multiplier), color };
 }
 export function volumeData(bar: MarketBar): HistogramData<UTCTimestamp> {
-  return { time: timestamp(bar.start_time), value: Number(bar.volume), color: Number(bar.close) >= Number(bar.open) ? 'rgba(32,201,151,.45)' : 'rgba(255,107,107,.42)' };
+  return { time: timestamp(bar.start_time), value: Number(bar.volume), color: Number(bar.close) >= Number(bar.open) ? VOLUME_UP : VOLUME_DOWN };
 }
 
 /** Chart types whose bars are built from price moves, not time (each plots its own bar times). */
@@ -774,12 +798,10 @@ export class TradingChartAdapter {
     this.chartType = chartType;
     this.chart = createChart(container, {
       autoSize: true,
-      layout: { background: { color: 'transparent' }, textColor: CHART_TEXT.dark },
-      crosshair: { mode: CrosshairMode.Normal },
-      grid: { vertLines: { color: CHART_GRID.dark }, horzLines: { color: CHART_GRID.dark } },
-      rightPriceScale: { borderColor: CHART_BORDER.dark },
+      ...tradingChartThemeOptions('dark'),
+      crosshair: { ...tradingChartThemeOptions('dark').crosshair, mode: CrosshairMode.Normal },
       timeScale: {
-        borderColor: 'rgba(140,160,180,.18)',
+        borderColor: fcvChart.dark.border,
         timeVisible: true,
         secondsVisible: false,
         fixLeftEdge: false,
@@ -937,17 +959,7 @@ export class TradingChartAdapter {
 
   setAppearance(appearance: TradingChartAppearance): void {
     this.assertActive();
-    const light = appearance === 'light';
-    const textColor = light ? CHART_TEXT.light : CHART_TEXT.dark;
-    const gridColor = light ? CHART_GRID.light : CHART_GRID.dark;
-    const borderColor = light ? CHART_BORDER.light : CHART_BORDER.dark;
-    this.chart.applyOptions({
-      layout: { background: { color: 'transparent' }, textColor },
-      grid: { vertLines: { color: gridColor }, horzLines: { color: gridColor } },
-      leftPriceScale: { borderColor },
-      rightPriceScale: { borderColor },
-      timeScale: { borderColor },
-    });
+    this.chart.applyOptions(tradingChartThemeOptions(appearance));
   }
 
   setTimezone(timeZone: string): void {

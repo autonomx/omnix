@@ -1,6 +1,6 @@
 # Adopting FirstChartView's chart, tools, watchlist and look
 
-Status: **third draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 built, its findings in section 7; FCV-1 next.**
+Status: **fourth draft, 2026-12-12; FCV-Q1..Q3 decided (section 6); FCV-0 and FCV-1 built (sections 7, 8); FCV-2 next.**
 Branch: `tradeview` (at `main` 6982d52437).
 
 ## 1. The owner's direction (2026-12-12)
@@ -127,3 +127,22 @@ streamed ticker messages to the fixture.
 | Context menu on the chart | reset, copy price, paste, alert, sell limit / buy stop / add order at the price, lock cursor line, table view, object tree, chart template, remove indicators, settings | the same less the order items, plus flag symbol | FCV-2/3 (order items come from Omnix's paper ticket) |
 | Chrome | one 40 px top bar (symbol, interval, chart type, indicators, alert, replay, undo/redo, layout, trade); left drawing rail; right watchlist and symbol details; range bar and bottom tabs | the Omnix app header, then a trading header (workspace name, rename, duplicate, delete, chart count), chart tabs, the chart, a right rail | FCV-7 |
 | Watchlist | symbol / last / chg / chg% with a coin icon, sections, symbol-details card under it | collapsed behind the right rail by default | FCV-6 |
+
+## 8. FCV-1: the typeface and the palette (2026-12-12)
+
+- **`web/src/features/trading/fcv/`** holds what is adopted, with its provenance (`README.md`); FirstChartView and
+  Inter are in `THIRD_PARTY_NOTICES.md`.
+- **`fcv/theme.ts`** names the interface and chart tokens for light (FirstChartView's values) and dark (Omnix's own,
+  in the same structure, FCV-Q1). **`fcv/theme.css`** publishes them as `--fcv-*` on the trading workspace, the
+  desktop title bar and the six trading menus and dialogs rendered into `<body>` through a portal, with the Inter
+  Variable typeface (`@fontsource-variable/inter`).
+- **The existing styles follow:** `TradingLightTheme.css` and `TradingTerminalLook.css` take their values from
+  `--fcv-*`; the chart's text, type, dotted grid, borders, dashed crosshair, pane separators and volume colours come
+  from `tradingChartThemeOptions` (`chart/chartAdapter.ts`).
+- **One departure:** FirstChartView's secondary text, `#737b8c`, is 4.25:1 on white; Omnix's look meets WCAG AA, so
+  light uses `#6b7385` (4.76:1). `fcv/theme.test.ts` checks the contrast, that theme.css and theme.ts agree, and that
+  every trading portal is themed.
+- **Checks:** trading unit suite (189 files, 1,358 tests), trading typecheck, full typecheck, build; the trading look
+  baselines (8) and the app's trading baselines (2) re-recorded and reviewed. The other 24 failures in
+  `visual-baselines`, `trading-terminal` and `accessibility` fail the same way on the commit before this work.
+- **Left for later packages:** type sizes and spacing per region (FCV-2, 6, 7); the default drawing colour (FCV-5).

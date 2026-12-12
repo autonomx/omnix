@@ -94,8 +94,8 @@ describe('Trading chart adapter normalization', () => {
 
   it('uses epoch seconds and deterministic volume direction colors', () => {
     expect(candlestickData(bar).time).toBe(Date.parse(bar.start_time) / 1_000);
-    expect(volumeData(bar).color).toContain('32,201,151');
-    expect(volumeData({ ...bar, close: '99' }).color).toContain('255,107,107');
+    expect(volumeData(bar).color).toBe('#04998166');
+    expect(volumeData({ ...bar, close: '99' }).color).toBe('#f2364566');
   });
 
   it('normalizes chart bars to strictly increasing epoch seconds', () => {

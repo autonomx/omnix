@@ -56,6 +56,8 @@ import './TradingChartEnhancements.css';
 import './TradingIntervalMenu.css';
 import './TradingSideRail.css';
 import './TradingLayoutConstraints.css';
+import '@fontsource-variable/inter';
+import './fcv/theme.css';
 import './TradingLightTheme.css';
 import './TradingTerminalLook.css';
 import './TradingChartPan.css';
