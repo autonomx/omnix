@@ -1165,6 +1165,38 @@ class HolderOpened(_Change):
     amount: int = Field(default=0, ge=0)
 
 
+class TreasuryRequested(_Change):
+    """A polity's treasury opened by the economy at politics' request (politics.md, section 13): ``treasury:<polity>``,
+    marked a polity's so ``factions_spend`` never spends it, funded by ``amount`` from ``funded_by`` (an account, or
+    ``mint:world_start`` for an authored polity's subsidy at the campaign's start: the one mint). An authored faction's
+    customs treasury already open becomes the polity's, keeping its cash. Refused for a polity's treasury already open."""
+
+    type: Literal["treasury_requested"] = "treasury_requested"
+    polity_id: str = Field(min_length=1)
+    funded_by: str = ""
+    amount: int = Field(default=0, ge=0)
+
+
+class DuesOpened(_Change):
+    """A settlement comes to owe dues, or its terms change (politics.md, section 13): its treasury keeps the day's
+    market tax (``tax_today``) and its escrow ``dues:<settlement>`` is opened; ``share_k`` of the net receipts are set
+    apart each day and paid weekly to ``payee``."""
+
+    type: Literal["dues_opened"] = "dues_opened"
+    settlement_id: str = Field(min_length=1)
+    payee: str = Field(min_length=1)
+    share_k: int = Field(default=200, ge=0, le=1000)
+
+
+class DuesClosed(_Change):
+    """A settlement no longer owes dues (politics.md, section 13): its tally and terms removed, and what its escrow
+    holds paid at once to ``payee`` (whoever is sovereign that day) before the escrow closes."""
+
+    type: Literal["dues_closed"] = "dues_closed"
+    settlement_id: str = Field(min_length=1)
+    payee: str = Field(min_length=1)
+
+
 class CaravanSpared(_Change):
     """A caravan the hero saved on the road (world-economy.md, section 10): the loss scheduled for it no longer falls.
     Refused for a caravan no longer under way."""
@@ -2293,7 +2325,8 @@ StateChange = Annotated[
     | ArcStarted | ArcFormed | ArcActLinked | ArcRevealed | ArcRetitled | ArcProgressed | ArcGroundChanged
     | ArcRecorded | ArcJobWanted | ArcWoven | ArcCrossed | ArcMerged | ArcCandidateKept | ArcCandidateDropped
     | ArcStalled | ArcResumed | ArcDormant | ArcWoke | ArcFaded | ArcEnded | ArcSequelOffered | ArcSequelAnswered
-    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
+    | MarketGoodsMoved | EconomyAdvanced | HolderOpened | TreasuryRequested | DuesOpened | DuesClosed
+    | CaravanSpared | LicenceBought | WorkDone | ContractTaken | ContractSettled
     | EconomicEventStarted | LoanChanged | HoldingChanged | LawRecorded
     | ActCommitted | ActNoticed | ReportMade | DecisionSetAside | IncidentKnown | OffenceIdentified | FinePaid
     | FineRemitted | OffenceSettled | BribeTaken | CasesCompacted | WatchAlerted | WatchArrived | ArrestOpened

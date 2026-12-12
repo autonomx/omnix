@@ -44,6 +44,17 @@ BOUNTY_PREFIX = "bounty:"
 STRONGBOX_PREFIX = "strongbox:"
 HOUSEHOLDS_PREFIX = "households:"
 TREASURY_PREFIX = "treasury:"
+DUES_PREFIX = "dues:"  # a settlement's dues escrow, in ``treasuries`` (politics.md, section 13)
+WORLD_START = "mint:world_start"  # a polity's world-start subsidy, minted once at the campaign's start (section 13)
+
+# A treasury's record, where politics asks for them (politics.md, section 13).
+POLITY = "polity"  # a polity's treasury: kept from ``factions_spend``
+TAX_TODAY = "tax_today"  # the market tax taken since the last escrow, kept only where dues are owed
+DUES = "dues"  # where its dues go: ``{"to": account, "share_k": thousandths}``
+DUES_OWED = "dues_owed"  # the escrow it couldn't cover, moved first at the next escrow
+ACCRUED_DUES = "accrued"  # on an escrow account: what was set apart since its last payment
+OBLIGATIONS = "obligations"  # the ledger's results of politics' obligations, by ``<day>:<id>``
+MARKET_TAX = "the market tax"  # a transfer's ``why`` when it carries the market tax (market_trade.taxed)
 
 # A holder's record.
 CASH = "cash"
@@ -96,6 +107,10 @@ def households_of(settlement: str) -> str:
 
 def treasury_of(settlement: str) -> str:
     return f"{TREASURY_PREFIX}{settlement}"
+
+
+def dues_of(settlement: str) -> str:
+    return f"{DUES_PREFIX}{settlement}"
 
 
 def opened(book: Mapping[str, Any], part: str, account: str) -> dict[str, Any]:
@@ -203,7 +218,8 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
     return world_coin(book, purse) == expected_coin(book)
 
 
-__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BOUNTY_PREFIX", "BOUNTY_RESERVES", "STRONGBOXES", "STRONGBOX_PREFIX", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF",
+__all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BOUNTY_PREFIX", "BOUNTY_RESERVES", "STRONGBOXES", "STRONGBOX_PREFIX", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF", "DUES", "DUES_OWED", "DUES_PREFIX", "ACCRUED_DUES", "MARKET_TAX", "OBLIGATIONS", "POLITY",
+           "TAX_TODAY", "WORLD_START", "dues_of",
            "EVENTS", "HERO", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
            "LEDGER", "LICENCES", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
            "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "BookRefused", "balanced", "cash_of", "closed", "opened",

@@ -277,6 +277,10 @@ def _examples(doc: dict) -> list:
         (c.HoldingChanged(holding_id="holding:room:x", record={"kind": "room", "state": "held"}), doc),
         (c.LawRecorded(scope="faction:x", record={"offences": 1}), doc),
         (c.HolderOpened(holder_id="pop:12345678:ana-abcdef", holder={"profile": {"kind": "seller"}}), doc),
+        (c.TreasuryRequested(polity_id="faction:x", funded_by="mint:world_start", amount=5), doc),  # politics.md, 13
+        (c.DuesOpened(settlement_id=town, payee=f"treasury:{town}"), doc),
+        (c.DuesClosed(settlement_id=town, payee=f"treasury:{town}"),
+         reduce(doc, [c.DuesOpened(settlement_id=town, payee=f"treasury:{town}")])[0]),
         (c.CaravanSpared(caravan_id="caravan:x"), on_the_road),
         (c.LicenceBought(settlement_id=town), doc),
         (c.WorkDone(employer_id=market, hours=2, day=first_day), doc),

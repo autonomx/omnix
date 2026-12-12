@@ -84,6 +84,9 @@ from .changes import (
     PopulationFolded,
     MarketGoodsMoved,
     EconomyAdvanced,
+    TreasuryRequested,
+    DuesOpened,
+    DuesClosed,
     HolderOpened,
     CaravanSpared,
     LicenceBought,
@@ -526,7 +529,12 @@ def _book_moved(writer: _Writer, step) -> None:
 
 def _goods_moved(book: dict[str, Any], change: MarketGoodsMoved) -> dict[str, Any]:
     for row in change.transfers:
-        book = _book.transfer(book, str(row.get("from") or ""), str(row.get("to") or ""), int(row.get("amount") or 0))
+        payee, amount = str(row.get("to") or ""), int(row.get("amount") or 0)
+        book = _book.transfer(book, str(row.get("from") or ""), payee, amount)
+        tallied = _book.record(book, payee)
+        if row.get("why") == _book.MARKET_TAX and _book.TAX_TODAY in tallied:  # counted toward dues (politics.md, 13)
+            book = _book.with_record(book, _book.TREASURIES, payee, {
+                **tallied, _book.TAX_TODAY: int(tallied.get(_book.TAX_TODAY) or 0) + amount})
     for row in change.moves:
         book = _book.move_goods(book, str(row.get("holder") or ""), str(row.get("market") or ""),
                                 str(row.get("definition") or ""), int(row.get("delta") or 0))
@@ -543,6 +551,44 @@ def _holder_opened(book: dict[str, Any], change: HolderOpened) -> dict[str, Any]
         raise ChangeRejected(f"{change.holder_id} already has an account")
     book = _book.with_record(book, _book.HOLDERS, change.holder_id, {**change.holder, _book.CASH: 0})
     return _book.transfer(book, change.funded_by, change.holder_id, change.amount) if change.amount else book
+
+
+def _treasury_requested(book: dict[str, Any], change: TreasuryRequested) -> dict[str, Any]:
+    account = _book.treasury_of(change.polity_id)
+    row = _book.record(book, account)
+    if row.get(_book.POLITY):
+        raise ChangeRejected(f"{account} is already a polity's treasury")
+    if change.amount and change.funded_by != _book.WORLD_START and not _book.part_of(book, change.funded_by):
+        raise ChangeRejected("a polity's treasury is funded from an account, or minted only at the world's start")
+    book = _book.opened(book, _book.TREASURIES, account)
+    book = _book.with_record(book, _book.TREASURIES, account, {**_book.record(book, account), _book.POLITY: True})
+    return _book.transfer(book, change.funded_by, account, change.amount) if change.amount else book
+
+
+def _dues_opened(book: dict[str, Any], change: DuesOpened) -> dict[str, Any]:
+    treasury = _book.treasury_of(change.settlement_id)
+    if _book.part_of(book, treasury) != _book.TREASURIES:
+        raise ChangeRejected(f"{change.settlement_id} keeps no treasury")
+    row = _book.record(book, treasury)
+    book = _book.with_record(book, _book.TREASURIES, treasury, {
+        **row, _book.TAX_TODAY: int(row.get(_book.TAX_TODAY) or 0),
+        _book.DUES: {"share_k": change.share_k, "to": change.payee}})
+    return _book.opened(book, _book.TREASURIES, _book.dues_of(change.settlement_id))
+
+
+def _dues_closed(book: dict[str, Any], change: DuesClosed) -> dict[str, Any]:
+    treasury, escrow = _book.treasury_of(change.settlement_id), _book.dues_of(change.settlement_id)
+    row = _book.record(book, treasury)
+    if _book.TAX_TODAY not in row:
+        raise ChangeRejected(f"{change.settlement_id} owes no dues")
+    book = _book.with_record(book, _book.TREASURIES, treasury, {
+        key: value for key, value in row.items() if key not in (_book.TAX_TODAY, _book.DUES, _book.DUES_OWED)})
+    if _book.part_of(book, escrow):
+        if not _book.part_of(book, change.payee):
+            raise ChangeRejected(f"no account {change.payee} to pay the dues to")
+        book = _book.transfer(book, escrow, change.payee, _book.cash_of(book, escrow))
+        book = _book.closed(book, escrow)
+    return book
 
 
 def _caravan_spared(book: dict[str, Any], change: CaravanSpared) -> dict[str, Any]:
@@ -901,6 +947,12 @@ def _apply(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one br
         _economy_advanced(writer, change)
     elif isinstance(change, HolderOpened):
         _book_moved(writer, lambda book: _holder_opened(book, change))
+    elif isinstance(change, TreasuryRequested):
+        _book_moved(writer, lambda book: _treasury_requested(book, change))
+    elif isinstance(change, DuesOpened):
+        _book_moved(writer, lambda book: _dues_opened(book, change))
+    elif isinstance(change, DuesClosed):
+        _book_moved(writer, lambda book: _dues_closed(book, change))
     elif isinstance(change, CaravanSpared):
         _book_moved(writer, lambda book: _caravan_spared(book, change))
     elif isinstance(change, LicenceBought):

@@ -185,7 +185,7 @@ def taxed(simulation: Mapping[str, Any], holder: str, tax: int) -> MarketGoodsMo
     treasury = _book.treasury_of(market_here(simulation))
     if tax <= 0 or not _book.part_of(book_of(simulation), treasury):
         return None
-    return MarketGoodsMoved(transfers=[{"from": holder, "to": treasury, "amount": tax, "why": "the market tax"}])
+    return MarketGoodsMoved(transfers=[{"from": holder, "to": treasury, "amount": tax, "why": _book.MARKET_TAX}])
 
 
 def licence_due(simulation: Mapping[str, Any]) -> int:
