@@ -81,6 +81,7 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         queue_stories(session_id, rows, document, revision)
         queue_deepening(session_id, rows, document, revision)
         queue_arcs(session_id, document, revision)
+        queue_tellings(session_id, document, revision)
         # The world's voices for the people met (designed-voices.md, Q-159), when its automatic setting is on: every
         # turn, so a campaign from before the setting existed gives its people theirs on its next turn.
         from app.apps.rpg.session.world_voices import queue_automatic
@@ -128,6 +129,20 @@ def queue_arcs(session_id: str, document: Mapping[str, Any], revision: int) -> N
                                 key=f"{JOB_TYPE}:arc:{session_id}:{key}", priority=STORY_PRIORITY)
     except Exception:
         logger.warning("rpg_game_master_arc_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_tellings(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """A telling of each political moment the hero would hear told (politics.md, section 24): one job a moment,
+    keyed by it, so a moment is told once."""
+    try:
+        from app.apps.rpg.foundation.state.access import simulation_state_of
+        from app.apps.rpg.rules.politics.tellings import moments
+
+        for moment in moments(simulation_state_of(document) or {}):
+            enqueue_game_master(session_id, revision, f"telling:{moment['id']}",
+                                key=f"{JOB_TYPE}:telling:{session_id}:{moment['id']}")
+    except Exception:
+        logger.warning("rpg_game_master_telling_enqueue_failed session=%s", session_id, exc_info=True)
 
 
 def queue_wayside(session_id: str, document: Mapping[str, Any], revision: int) -> None:
@@ -313,6 +328,11 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             report = deepen(request.session_id, document, request.why.removeprefix("deepen:"), revision=request.revision)
             if report.get("reason") == "the model failed":  # tried again, as an area fill is
                 raise RuntimeError("the game master's deepening failed")
+        elif document and request.why.startswith("telling:"):
+            from app.apps.rpg.narration.game_master.telling_call import tell
+
+            # One attempt: a moment untold is only colour; the deterministic word of it was already given.
+            report = tell(request.session_id, document, request.why.removeprefix("telling:"), revision=request.revision)
         elif document and request.why.startswith("arc:"):
             from app.apps.rpg.narration.game_master.arc_call import write
 
@@ -342,5 +362,5 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
 
 
 __all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_arcs", "queue_deepening", "queue_people",
-           "queue_profiles", "queue_stories", "queue_wayside", "run_game_master_job",
+           "queue_profiles", "queue_stories", "queue_tellings", "queue_wayside", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

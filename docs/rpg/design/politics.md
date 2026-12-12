@@ -1,7 +1,7 @@
 # Politics: who rules a place, what they decide, how wars are fought, and how the hero rises to rule
 
 Status: **eighth draft, 2026-12-11; agent review against the code SATISFIED for build steps 1 to 3 (round 5); steps 1
-to 9 built on branch `rpg-politics` (2026-12-12), step 10 next.** Step 5 carries the issues and proposals
+to 10 built on branch `rpg-politics` (2026-12-12); the agent code review is next.** Step 5 carries the issues and proposals
 that need no later step: `security`, `ambition` and `loyalty`, and `import`, `bounty`, `pardon`, `embargo`, `lift`,
 `levy` and `sell`, wait for diplomacy, war and the hero's acts; the crime signal's caravan losses wait for the loss
 rows' danger `source`, and its law cases for a later step. Step 6 brings succession, the `uprising`, `coup` and
@@ -32,7 +32,13 @@ them; the court's choice, standing orders and the steward at their sitting, thei
 unattended); founding a rule of their own (the hold, the sworn, local support and eight weeks of office pay as
 capital); and word by messenger to a ruler away. Runtime polities open their treasury when founded. Still deferred:
 hostile forces met on the road, partisans, a levy's lost output, the old ruler's fate, fallen people's deaths, allies
-in a war, `marriage`, and a bribe's exposure. The three bundles' polities (step 4) are
+in a war, `marriage`, and a bribe's exposure. Step 10 brings the Forge and the interface: the faction stage may
+write a `polity` block, cleaned at publication to what the world holds (`genesis/forge/world_forge_polities.py`);
+runtime polities named by the world's `naming` templates; the polity, court and war cards on the World panel's
+Politics tab; the map's sovereign colours, occupations, sieges and known forces; the editor's Polities page; and
+proclamations and battle tellings as checked proposals (`rules/politics/tellings.py`). Two simplifications for review:
+the map draws a ring per place rather than filled region borders, and the Polities page edits offices and blocs as
+JSON. The three bundles' polities (step 4) are
 content written by Claude for the owner's review. Two departures found while building step 3: the
 causal calendar ticks 24 hours a day, not 4 (Q-375: 4 starved the pressures' side quests in ordinary play), and
 `warned_turn` stays per turn (Q-376: `still_there` asks whether the hero stayed into a later turn of their own). The owner asked for it on

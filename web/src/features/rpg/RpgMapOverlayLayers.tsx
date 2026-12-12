@@ -6,6 +6,7 @@ import type {
   RpgMapLine,
   RpgMapMarker,
   RpgMapOverlay,
+  RpgMapPolitics,
   RpgMapRouteGeometry,
   RpgMapRouteOverlay,
   RpgMapTerrain,
@@ -138,6 +139,69 @@ export function RpgMapLineLayer({ definition, lines }: { definition: RpgMapDefin
           >
             <title>{line.name}</title>
           </polyline>
+        );
+      })}
+    </g>
+  );
+}
+
+const POLITY_COLOURS = 8;
+
+/**
+ * Who governs what this map shows (politics.md, section 21): each place ringed in its sovereign's colour (a place
+ * the map shows by its region takes the region's), an occupied place hatched in its occupier's, a siege marked, and
+ * the forces the hero knows of flagged with their bands.
+ */
+export function RpgMapPoliticsLayer({ definition, politics }: { definition: RpgMapDefinition; politics: RpgMapPolitics }) {
+  const fronts = new Set(politics.fronts ?? []);
+  const seen = new Set<string>();
+  const places = definition.objects.flatMap((item) => {
+    const place = item.location_id ?? '';
+    if (!place || seen.has(place)) return [];
+    seen.add(place);
+    const sovereign = politics.sovereigns[place];
+    const occupied = politics.occupied?.[place];
+    return sovereign || occupied || fronts.has(place) ? [{ place, x: item.x, y: item.y, sovereign, occupied }] : [];
+  });
+  const at = new Map(places.map((row) => [row.place, row]));
+  return (
+    <g data-map-layer="politics">
+      {places.map(({ place, x, y, sovereign, occupied }) => (
+        <g key={place}>
+          {sovereign ? (
+            <circle
+              aria-label={`Governed by ${sovereign.polity}`}
+              className={`rpg-map-polity rpg-map-polity-${sovereign.colour % POLITY_COLOURS}`}
+              cx={x} cy={y} r={70} role="img"
+            >
+              <title>{sovereign.polity}</title>
+            </circle>
+          ) : null}
+          {occupied ? (
+            <circle
+              aria-label={`Occupied by ${occupied.by}`}
+              className={`rpg-map-polity is-occupied rpg-map-polity-${occupied.colour % POLITY_COLOURS}`}
+              cx={x} cy={y} r={88} role="img"
+            >
+              <title>Occupied by {occupied.by}</title>
+            </circle>
+          ) : null}
+          {fronts.has(place) ? <text aria-label="Under siege" className="rpg-map-front" role="img" x={x} y={y - 96}>⚔</text> : null}
+        </g>
+      ))}
+      {(politics.forces ?? []).map((force, index) => {
+        const where = at.get(force.place) ?? definition.objects.find((item) => item.location_id === force.place);
+        if (!where) return null;
+        return (
+          <text
+            aria-label={`${force.side}: ${force.strength} bands`}
+            className={`rpg-map-force rpg-map-polity-${force.colour % POLITY_COLOURS}`}
+            key={`${force.place}-${index}`}
+            role="img"
+            x={where.x + 80 + index * 10} y={where.y - 60}
+          >
+            ⚑{force.strength}
+          </text>
         );
       })}
     </g>

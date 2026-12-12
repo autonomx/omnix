@@ -17,6 +17,7 @@ from app.apps.rpg.genesis.forge.world_forge_generation import (
     WorldForgeJobRecord,
 )
 from app.apps.rpg.genesis.forge.world_forge_quality import apply_world_forge_quality_audit
+from app.apps.rpg.genesis.forge.world_forge_polities import forged_polities
 from app.apps.rpg.genesis.forge.world_forge_travel import forged_travel
 
 from .canon_repair import repair_generation_contracts
@@ -240,6 +241,8 @@ def compile_world_generation_publication(
     canon = dict(compilation.document)
     # how its roads are travelled: their ways, permits and lines (travel-modes.md, phase 3)
     canon, topology = forged_travel(canon, _topology(canon, graph), world)
+    # who governs it: the faction stage's polity blocks, kept to what the world holds (politics.md, section 23)
+    canon = forged_polities(canon, topology)
     entity_manifest = {
         "schema_version": "rpg_world_entity_manifest_v1",
         "entities": dict(canon.get("entities") or {}),

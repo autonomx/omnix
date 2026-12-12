@@ -94,6 +94,41 @@
     stroke-width: 10;
   }
 
+  /* Who governs (politics.md, section 21): a ring in the sovereign's colour, an occupier's hatched over it. */
+  .rpg-map-polity {
+    fill: none;
+    opacity: 0.8;
+    stroke: var(--rpg-polity, var(--c-blue-560));
+    stroke-width: 10;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rpg-map-polity.is-occupied {
+    stroke-dasharray: 6 6;
+    stroke-width: 14;
+  }
+
+  .rpg-map-polity-0 { --rpg-polity: var(--c-blue-560); }
+  .rpg-map-polity-1 { --rpg-polity: var(--c-red-560); }
+  .rpg-map-polity-2 { --rpg-polity: var(--c-green-720); }
+  .rpg-map-polity-3 { --rpg-polity: var(--c-amber-770); }
+  .rpg-map-polity-4 { --rpg-polity: var(--c-teal-700); }
+  .rpg-map-polity-5 { --rpg-polity: var(--c-indigo-460); }
+  .rpg-map-polity-6 { --rpg-polity: var(--c-orange-490); }
+  .rpg-map-polity-7 { --rpg-polity: var(--c-cyan-660); }
+
+  .rpg-map-front,
+  .rpg-map-force {
+    fill: var(--rpg-polity, var(--c-yellow-270));
+    font-size: 90px;
+    font-weight: 800;
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--c-slate-630);
+    stroke-width: 8;
+    text-anchor: middle;
+  }
+
   .rpg-map-label {
     fill: var(--c-yellow-270);
     font-family: Georgia, 'Times New Roman', serif;

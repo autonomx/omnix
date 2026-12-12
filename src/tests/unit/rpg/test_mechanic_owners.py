@@ -105,6 +105,7 @@ FOLD_IN_OWNERS = {
     "gm_deepen": "app.apps.rpg.rules.population:fold_deepen",
     "gm_direction": "app.apps.rpg.rules.direction:fold_direction",  # what came of a player's direction
     "gm_wayside": "app.apps.rpg.rules.wayside:fold_card",  # a region's wayside encounters (encounters.md)
+    "politics_telling": "app.apps.rpg.rules.politics.tellings:fold_telling",  # a proclamation or a battle told (24)
     "gm_arc_act": "app.apps.rpg.rules.arc.acts:fold_act",  # story threads (main-story.md)
     "gm_arc_move": "app.apps.rpg.rules.arc.clock:fold_move",
     "gm_arc_sequel": "app.apps.rpg.rules.arc.choices:fold_sequel",

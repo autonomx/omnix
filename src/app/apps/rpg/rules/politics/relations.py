@@ -285,7 +285,7 @@ def granted(simulation: Mapping[str, Any], liege: str, holder: str, settlement: 
     place = _s(_d(_d(world.get("locations")).get(settlement)).get("name")) or settlement
     founder = "you" if holder == "hero" else _s(_d(_d(world.get("npcs")).get(holder)).get("name"))
     new_id = P.runtime_id("granted", settlement, day)
-    record = P.authored({"name": P.runtime_name(kit, place, founder), "leader": holder, "polity": {
+    record = P.authored({"name": P.runtime_name(kit, place, founder, P.naming(simulation)), "leader": holder, "polity": {
         "kit": kit.id, "ground": [settlement], "form": next((f for f in kit.forms if f != K.COUNCIL), kit.forms[0])}})
     record = {**record, "origin": {"kind": "runtime", "cause": "grant", "founder": holder, "day": day},
               "next_sitting": day + _int(record.get("sits"), 7)}

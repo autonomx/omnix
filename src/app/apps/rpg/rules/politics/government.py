@@ -352,7 +352,7 @@ def _found(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: 
     name = _s(_d(_d(_world(simulation).get("locations")).get(place)).get("name")) or place
     new_id = P.runtime_id("founded", place, day)
     hero_name = _s(_d(_sections.player_state_of(simulation)).get("name")) or "your"
-    record = P.authored({"name": P.runtime_name(kit, name, hero_name), "leader": HERO, "polity": {
+    record = P.authored({"name": P.runtime_name(kit, name, hero_name, P.naming(simulation)), "leader": HERO, "polity": {
         "kit": kit.id, "ground": [place], "form": next((f for f in kit.forms if f != K.COUNCIL), kit.forms[0])}})
     record = {**record, "origin": {"kind": "runtime", "cause": "founded", "founder": HERO, "day": day},
               "next_sitting": day + _int(record.get("sits"), 7)}

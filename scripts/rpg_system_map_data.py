@@ -414,7 +414,10 @@ NODES = [
                                              A + "rules/politics/succession.py", A + "rules/politics/challenges.py",
                                              A + "rules/politics/allegiance.py", A + "rules/politics/acts.py",
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
-                                             A + "rules/politics/war.py", A + "rules/politics/government.py"],
+                                             A + "rules/politics/war.py", A + "rules/politics/government.py",
+                                             A + "rules/politics/tellings.py",
+                                             A + "genesis/forge/world_forge_polities.py",
+                                             A + "narration/game_master/telling_call.py"],
          invariants=["With no politics section, every reading equals today's: watch_rows returns the authored rows and "
                      "effective_model returns the stored profile itself.",
                      "An authored polity changes no law, market or customs reading of its world; only the sovereign "
@@ -425,7 +428,9 @@ NODES = [
                 "src/tests/rpg/worlds/test_world_polities.py", "src/tests/rpg/playthrough/test_politics_launch.py",
                 "src/tests/unit/rpg/test_politics_day.py", "src/tests/unit/rpg/test_politics_influence.py",
                 "src/tests/unit/rpg/test_politics_diplomacy.py", "src/tests/unit/rpg/test_politics_war.py",
-                "src/tests/unit/rpg/test_politics_government.py"],
+                "src/tests/unit/rpg/test_politics_government.py", "src/tests/unit/rpg/test_politics_forge.py",
+                "src/tests/unit/rpg/test_politics_cards.py", "src/tests/unit/rpg/test_politics_tellings.py",
+                "web/src/features/rpg/RpgPoliticsCards.test.tsx", "web/src/features/rpg/RpgWorldPolitiesPanel.test.tsx"],
          docs=["docs/rpg/design/politics.md"]),
     node("people_rules", "People & dialogue", "rules",
          "The dialogue plan and what a person will do for the hero (disposition, profiles, asks, offers, replies, "

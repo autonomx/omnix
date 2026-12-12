@@ -136,7 +136,7 @@ def secession(simulation: Mapping[str, Any], polity_id: str, day: int, week: int
         name = _s(_d(_d(world.get("locations")).get(settlement)).get("name")) or settlement
         founder = _s(_d(_d(world.get("npcs")).get(leader)).get("name"))
         new_id = P.runtime_id("seceded", settlement, day)
-        record = P.authored({"name": P.runtime_name(kit, name, founder), "leader": leader, "polity": {
+        record = P.authored({"name": P.runtime_name(kit, name, founder, P.naming(simulation)), "leader": leader, "polity": {
             "kit": kit.id, "ground": [settlement],
             "form": next((form for form in kit.forms if form != K.COUNCIL), kit.forms[0])}})  # its founder rules
         record = {**record, "origin": {"kind": "runtime", "cause": "secession", "founder": leader, "day": day},

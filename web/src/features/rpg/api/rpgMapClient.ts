@@ -186,6 +186,15 @@ export interface RpgMapLine {
   way: string;
 }
 
+/** Who governs each place (politics.md, section 21), by location or region id; colours index the world's polities. */
+export interface RpgMapPolitics {
+  sovereigns: Record<string, { polity: string; colour: number }>;
+  occupied?: Record<string, { by: string; colour: number }>;
+  fronts?: string[];
+  forces?: Array<{ place: string; side: string; colour: number; strength: number }>;
+  embargoes?: string[];
+}
+
 export interface RpgMapOverlay {
   availability: RpgMapAvailability;
   capabilities: RpgMapActionCapability[];
@@ -196,6 +205,7 @@ export interface RpgMapOverlay {
   fog_polygons?: RpgMapFogPolygon[];
   lines?: RpgMapLine[];
   map_id: string;
+  politics?: RpgMapPolitics;
   markers: RpgMapMarker[];
   object_states?: RpgMapObjectDynamicState[];
   overlay_revision: number;

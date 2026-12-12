@@ -75,7 +75,9 @@ def authored(faction: Mapping[str, Any], *, era: str = "") -> dict[str, Any]:
             **({"shares": {_s(key): max(0, _int(value)) for key, value in sorted(_d(block.get("shares")).items())},
                 "board": _int(block.get("board"), 7)} if kit.id == "corporate" else {}),
             **({"words": {_s(key): _s(value) for key, value in sorted(_d(block.get("words")).items())}}
-               if _d(block.get("words")) else {})}
+               if _d(block.get("words")) else {}),
+            **({"naming": {_s(key): _s(value) for key, value in sorted(_d(block.get("naming")).items()) if _s(value)}}
+               if _d(block.get("naming")) else {})}
 
 
 def from_factions(factions: list[Any], *, era: str = "") -> dict[str, Any]:
@@ -174,6 +176,16 @@ def runtime_name(kit: K.Kit, place_name: str, founder_name: str = "", templates:
     return f"the holding of {place_name}"
 
 
+def naming(simulation: Mapping[str, Any]) -> dict[str, str]:
+    """The world's naming templates for runtime polities, by kit (section 5): each polity's ``naming``, the first by id
+    for a kit."""
+    out: dict[str, str] = {}
+    for _, row in sorted(S.polities(simulation).items()):
+        for kit, template in sorted(_d(_d(row).get("naming")).items()):
+            out.setdefault(_s(kit), _s(template))
+    return out
+
+
 def runtime_count(simulation: Mapping[str, Any]) -> int:
     return sum(1 for row in S.polities(simulation).values() if _s(_d(_d(row).get("origin")).get("kind")) == "runtime")
 
@@ -214,5 +226,5 @@ def dissolving(simulation: Mapping[str, Any], polity_id: str, cash: int, day: in
 
 
 __all__ = ["DISSOLVE_DAYS", "RESTING_LEGITIMACY", "RUNTIME_MOST", "STARTING_LEGITIMACY", "authored", "checks",
-           "dissolving", "empty", "from_factions", "may_make", "runtime_count", "runtime_id", "runtime_name",
+           "dissolving", "empty", "from_factions", "may_make", "naming", "runtime_count", "runtime_id", "runtime_name",
            "vassalages_from"]
