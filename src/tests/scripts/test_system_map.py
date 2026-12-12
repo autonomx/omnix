@@ -62,3 +62,52 @@ def test_queries_answer_briefly() -> None:
 def test_the_cli_reports_unknown_names_with_suggestions(capsys) -> None:
     assert system_map.main(["node", "livevoice"]) == 1
     assert "did you mean: live_voice" in capsys.readouterr().out
+
+
+RPG = system_map.MAPS["rpg"]
+
+
+def test_the_rpg_map_is_sound_and_owns_every_rpg_python_file() -> None:
+    _, problems = system_map.build(spec=RPG)
+    assert problems == []
+
+
+def test_an_rpg_file_no_node_covers_is_a_problem(monkeypatch) -> None:
+    nodes = [n for n in system_map.rpg_data.NODES if n["id"] != "core"]  # the foundation's catch-all
+    monkeypatch.setattr(system_map.rpg_data, "NODES", nodes)
+    monkeypatch.setattr(system_map.rpg_data, "EDGE_ROWS",
+                        [row for row in system_map.rpg_data.EDGE_ROWS if "core" not in row[:2]])
+    _, problems = system_map.build(spec=RPG)
+    assert "src/app/apps/rpg/foundation/safe_values.py has no node (cite it, its folder or a prefix* in a node's paths)" in problems
+
+
+def test_a_prefix_path_must_match_a_file() -> None:
+    assert system_map._cited_exists(system_map.ROOT, "src/app/apps/rpg/world/map_*")
+    assert not system_map._cited_exists(system_map.ROOT, "src/app/apps/rpg/world/no_such_prefix_*")
+    assert not system_map._cited_exists(system_map.ROOT, "src/app/apps/rpg/*/map_*")
+
+
+def test_rpg_owners_follow_folders_prefixes_and_files() -> None:
+    the_map = system_map.load(RPG)
+    owner = lambda path: system_map.owner_of(path, the_map)  # noqa: E731
+    assert owner("src/app/apps/rpg/session/turn/run.py") == "turn_pipeline"
+    assert owner("src/app/apps/rpg/session/turn/intent.py") == "intent"
+    assert owner("src/app/apps/rpg/session/interaction_stages.py") == "commit"
+    assert owner("src/app/apps/rpg/session/ability_detail.py") == "session_support"
+    assert owner("src/app/apps/rpg/world/map_drawn.py") == "maps"
+    assert owner("src/app/apps/rpg/world/causal_runtime.py") == "world_state"
+    assert owner("src/app/apps/rpg/genesis/worlds/generation_worker.py") == "world_generation"
+    assert owner("src/app/apps/rpg/genesis/worlds/library_service.py") == "world_library"
+    assert owner("src/app/apps/rpg/genesis/forge/world_forge_generation.py") == "world_generation"
+    assert owner("src/app/apps/rpg/genesis/forge/scene_lore_job.py") == "campaign_lore"
+    assert owner("src/app/apps/rpg/rules/crime/steal.py") == "crime"
+    assert owner("web/src/features/rpg/RpgMapDialog.tsx") == "web_maps"
+    assert owner("web/src/features/rpg/RpgWorkspace.tsx") == "web_play"
+
+
+def test_the_rpg_map_answers_through_the_cli(capsys) -> None:
+    assert system_map.main(["--map", "rpg", "flow", "player_turn"]) == 0
+    out = capsys.readouterr().out
+    assert " 1. web_play:" in out and "(sse from gateway)" in out
+    assert system_map.main(["--map", "rpg", "node", "turnpipeline"]) == 1
+    assert "did you mean: turn_pipeline" in capsys.readouterr().out
