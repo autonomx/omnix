@@ -104,10 +104,30 @@ A quick-depth Cyberpunk 2099 run on Haiku 5.5 at low effort, with steps 1 to 3 i
   fantasy above, recorded by `record_forged_world.py`. It opens on its main story with its quests in the log, its
   items play as their kinds, its creatures are fought around the opening in their region's danger band, the hero
   grows on its own tree, and no one's secret is shown.
-- Still to do: a forged world's pressures stay lore, so its roads are not dangerous and nothing escalates on its
-  own (launch plays authored pressures only); people's profiles and quests' steps are written in play. Quick depth
-  gives 6 creatures, 4 items, 4 people and 3 quests; the wizard's default, standard depth, asks for 14, 11, 10
-  and 8, and has not been run on a model yet.
+
+## What was left open, done (2026-12-11)
+
+- **A forged world's troubles play.** Threats choose a `threat_level` (low, medium, high, extreme: the ratings their
+  numbers come from, `rules/creature_kinds.THREAT_LEVELS`), so a region's roads are as dangerous as what lives there.
+  Pressures choose the region they bear on (`region_id`), which of its dimensions (`region_dimension`) and how hard
+  they press when the world starts (`intensity`: simmering 30, below the danger floor; pressing 50; boiling 65;
+  `rules/pressures.py`). Launch plays a world's lore pressures beside its roads' danger when it has no `pressures`
+  section (`published_pressures.lore_pressures`, the one reading the editor's draft also uses): each in its region (as
+  written, else its first place's, else the world's first), eased by every quest that names it (`pressure_ids` or
+  `local_pressure_ids`, 15 a quest) and, when it bears on trade, by felling the creatures of its region (8 each), which
+  also makes them the encounters on its roads. A pressure written before these fields reads its dimension from its
+  words and presses at 50. The readiness report counts a world's own pressures (written where it said how hard).
+- **A structural repair that resolves names in reference lists writes no lore.** The standard-depth run's places
+  topic failed its authorship proof: the model wrote place names in a story thread's `location_ids` and a document's
+  `entities`, and the deterministic repair put the ids there. A member of a reference list (`entities`, any `*_ids`)
+  is no lore path in the repair's proof (`generation_authorship_signing._reference_list_member`); lore beside it is
+  still guarded, and which strings are lore, for signing, is unchanged.
+- **The main story's preview (4b).** The campaign wizard has no World Forge path in the app (a player starts from a
+  published world; the library makes worlds), so the preview lives where a library world is finished: the world's
+  Main story page drafts one from the lore on request (`POST /api/rpg/worlds/{id}/main-story/proposal`,
+  `main_story_drafting.propose_world_main_story`). The model drafts, `checked_main_story` decides with its repairs,
+  and the draft fills the form unsaved; the author edits and saves it, or leaves it. A wizard run through the API
+  still drafts and saves one, as before.
 
 ## Step 4: a forged world plays every system
 
@@ -120,7 +140,7 @@ crime, weather and appearance) read fields a forged world never writes, so it pl
 
 Built (`38b891b247`): `world_readiness.py`, one row per system with written and total counts where it is a list; the
 play-sections view carries it and the editor's How It Plays page shows it. Item descriptions are not a row: they are
-written the first time a player looks. The wizard's preview (4b) is still to come.
+written the first time a player looks. The main story's preview (4b) is on the world's Main story page (below).
 
 A readiness report over a world's published revision, one row per system: **written** (the author or World Forge
 wrote it), **inferred** (launch derives it from the lore, as the play sections already say), or **missing** (the
@@ -140,8 +160,8 @@ submitting the wizard approves everything and every candidate is accepted unseen
 Built (`24d6a2e27f`): `main_story_drafting.py`, a wizard step after the tree. The model sees the world's overview and
 what a story may name (forces, quests, facts; public text only), `checked_main_story` decides, refusals go back with
 their reason (two repairs), and `author_main_story.save_main_story` keeps it, so the author edits it on the Stories
-page. Tried once; a world none fits launches without one. The preview, where the player accepts or edits it, is not
-built.
+page. Tried once; a world none fits launches without one. The preview, where the author accepts or edits a draft, is
+the Main story page's "Draft it from the lore" (2026-12-11, "What was left open" above).
 
 ### 4c. The wizard fills what the systems read
 
