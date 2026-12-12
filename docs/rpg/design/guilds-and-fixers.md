@@ -1,6 +1,6 @@
 # Guilds and fixers: a place to find paid work, a name to earn, and others who do the same
 
-Status: **fourth draft, 2026-12-11; forwarded round 5 taken; agent-reviewed against the code in 7 rounds, SATISFIED; built 2026-12-11 on branch `rpg-brokers` (all six phases, document version 48); agent code review next.** The owner asked for it on 2026-12-11: "one thing RPGs have is some
+Status: **fourth draft, 2026-12-11; forwarded round 5 taken; agent-reviewed against the code in 7 rounds, SATISFIED; built 2026-12-11 on branch `rpg-brokers` (all six phases, document version 48); agent code review SATISFIED in round 2; merged to `main` 2026-12-11.** The owner asked for it on 2026-12-11: "one thing RPGs have is some
 sort of extra quest-giving system", a guild hall in an isekai world, a fixer's back room in a cyberpunk one, and their
 lore-friendly kin in every other kind of world. The owner decided Q-309 to Q-323 the same day (section 18). No
 question is open.

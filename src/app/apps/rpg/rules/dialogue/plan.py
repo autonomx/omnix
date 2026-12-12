@@ -431,13 +431,15 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
 
 def _local_sky(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[str, Any]) -> str:
     """The region whose weather ``speaker_id`` knows as a local: the hero's, when they live in it and do not travel
-    with the hero, and it has a sky; else empty."""
+    with the hero, and it has a sky; else empty. A stranger met on the road, or one who roams, lives nowhere
+    (``routines.is_wild``)."""
     from app.apps.rpg.rules import weather
+    from app.apps.rpg.rules.party.members import all_members
 
-    companions = {_s(_d(row).get("npc_id")) for row in
-                  _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))}
     home = _s(npc.get("location_id"))
-    if not home or speaker_id in companions:
+    if not home or npc.get("stranger") or npc.get("roams") is True:
+        return ""
+    if speaker_id in {_s(row.get("npc_id")) for row in all_members(simulation)}:
         return ""
     region = weather.region_of(simulation, weather.hero_place(simulation))
     if weather.region_of(simulation, home) != region or weather.climate_of(simulation, region) == weather.CONTROLLED:

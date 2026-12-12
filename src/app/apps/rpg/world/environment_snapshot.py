@@ -157,7 +157,7 @@ def place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | Non
     env = weather.environment(simulation)
     reading = weather.here(simulation, place, minute)
     return {**_place_snapshot(simulation, scene, place, minute, region, env, reading),
-            "weather_doing": weather_doing(simulation, reading)}
+            "weather_doing": weather_doing(simulation, reading, place, minute)}
 
 
 def _place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | None, place: str, minute: int,
@@ -203,35 +203,95 @@ def _plus(amount: int) -> str:
     return f"{'+' if amount > 0 else '−'}{abs(amount)}"
 
 
-def weather_doing(simulation: Mapping[str, Any], reading: weather.Weather) -> list[str]:
-    """What the weather does to the hero where they stand, and why, one sentence a reader: roads, needs, a camp,
-    foraging, and how well hidden the hero is (darkness counted too, since it hides as the weather does)."""
+def _going_words(reading: weather.Weather, going: weather.Effect, protects: frozenset[str]) -> str:
+    """Why a road is slow: its ground as it lies (boots, a band lighter underfoot, said), then a storm's going."""
+    why = []
+    for axis, condition, _ in sorted(going.counted, key=lambda row: row[0] != "ground"):
+        if axis == "ground":
+            helped = " (your boots help)" if "footing" in protects and reading.ground != "dry" else ""
+            why.append(_GROUND_WORDS.get(reading.ground, reading.ground) + helped)
+        else:
+            why.append(f"the {condition} batters you")
+    return " and ".join(why)
+
+
+def _roads_line(simulation: Mapping[str, Any], place: str, minute: int, protects: frozenset[str]) -> str:
+    """How the weather lengthens the roads out of ``place``, each read under its own sky as travel reads it (2.3,
+    Q-296): one line for them all when they are slowed alike, else the slowest by name. Only the roads travel would
+    take: a road barred or closed for the season (``road_open``), or to a place the world does not have, is left out;
+    a stopped journey goes on to either end, as travel lets it."""
+    from app.apps.rpg.foundation.core.wayside_spots import is_wayside
+    from app.apps.rpg.world.travel_graph import road_open, travel_graph_for_state
+
+    roads = weather.roads_out(simulation, place)
+    if not is_wayside(place):
+        open_to = {edge.to_location for edge in travel_graph_for_state(simulation).outgoing(place)
+                   if not road_open(edge, simulation, minute)}
+        roads = [(destination, route) for destination, route in roads if destination in open_to]
+    slowed = []
+    for destination, route in roads:
+        reading, going = weather.road_out(simulation, route, destination, minute, protects)
+        if not going.none:
+            slowed.append((going.amount, _going_words(reading, going, protects), destination))
+    if not slowed:
+        return ""
+    amount, why, destination = sorted(slowed, key=lambda row: -row[0])[0]
+    if len(roads) > 1 and len(slowed) == len(roads) and len({row[:2] for row in slowed}) == 1:
+        return f"Roads out of here take longer ({_times(amount)}): {why}."
+    locations = safe_dict(safe_dict(_sections.world_model_of(simulation)).get("locations"))
+    name = safe_str(safe_dict(locations.get(destination)).get("name")) or "the next place"
+    if len(slowed) == 1:
+        return f"The road to {name} takes longer ({_times(amount)}): {why}."
+    others = len(slowed) - 1
+    slowest = "is slowest" if sum(row[0] == amount for row in slowed) == 1 else "is among the slowest"
+    return (f"The road to {name} {slowest} ({_times(amount)}): {why}; {others} other "
+            f"road{'s are' if others > 1 else ' is'} slowed too.")
+
+
+def _forages_food(simulation: Mapping[str, Any], place: str) -> bool:
+    """Whether food can be foraged at ``place`` at all (needs.md's table): not in a settlement or a building."""
+    from app.apps.rpg.rules.survival import forage_table
+
+    locations = safe_dict(safe_dict(_sections.world_model_of(simulation)).get("locations"))
+    return forage_table(safe_dict(locations.get(place)))[2] not in ("", "bought")
+
+
+def weather_doing(simulation: Mapping[str, Any], reading: weather.Weather, place: str = "",
+                  minute: int | None = None) -> list[str]:
+    """What the weather does to the hero where they stand, and why, one sentence a reader: the roads out (each
+    under its own sky), needs, Harsh exposure, a camp, foraging where food can be foraged, and how well hidden the
+    hero is (darkness counted too, since it hides as the weather does)."""
     if reading.sky == "none":
         return ["Enclosed: no weather reaches you here."]
+    place = place or weather.hero_place(simulation)
+    minute = weather.now(simulation) if minute is None else int(minute)
     protects = weather.protection(simulation)
     thirst, fatigue = weather.needs(simulation, reading, protects)
-    road, camp = weather.road(simulation, reading, protects), weather.camp(simulation, reading, protects)
+    camp = weather.camp(simulation, reading, protects)
     forage, cover = weather.forage(simulation, reading), weather.level(simulation, reading)
     said: list[str] = []
     if weather.scale(simulation) == "off":
         said.append("Settings → Weather is Off: the sky slows and tires you not at all.")
-    if not road.none:
-        why = [_GROUND_WORDS.get(condition, condition) if axis == "ground" else f"the {condition} batters you"
-               for axis, condition, _ in sorted(road.counted, key=lambda row: row[0] != "ground")]
-        said.append(f"Roads take longer ({_times(road.amount)}): {' and '.join(why)}.")
+    roads = _roads_line(simulation, place, minute, protects)
+    if roads:
+        said.append(roads)
     if not fatigue.none:
         why = [f"you are soaked by {_SOAKED_BY.get(condition, condition)}" if axis == "wet" else "you are freezing"
                for axis, condition, _ in fatigue.counted]
         said.append(f"You tire faster ({_times(fatigue.amount)}): {' and '.join(why)}.")
     if not thirst.none:
         said.append(f"You thirst faster ({_times(thirst.amount)}): the heat.")
+    if (weather.scale(simulation) == "harsh" and not reading.sheltered and reading.warmth == "freezing"
+            and "cold" not in protects):  # Harsh exposure, as needs over time runs it (survival._exposure)
+        said.append("The cold wears at your Strength and Constitution while you are out in it: freezing without "
+                    "warm clothes.")
     if not camp.none:
         why = ["wet without a pitched tent" if axis == "wet" else "freezing without warm clothes"
                for axis, _, _ in camp.counted]
         said.append(f"A night camped out rests you less ({_plus(camp.amount)}): {' and '.join(why)}.")
-    if not forage.none:
+    if not forage.none and _forages_food(simulation, place):
         harder = "harder" if forage.amount > 0 else "easier"
-        said.append(f"Foraging is {harder} ({_plus(forage.amount)}): "
+        said.append(f"Foraging for food is {harder} ({_plus(forage.amount)}): "
                     f"{_FORAGE_WORDS.get(reading.forage, reading.forage)}.")
     if cover:
         level = weather.LEVELS[cover]

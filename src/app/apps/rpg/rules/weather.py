@@ -136,6 +136,24 @@ def road_region(simulation: Mapping[str, Any], road: Mapping[str, Any] | Any, de
     return own or region_of(simulation, destination)
 
 
+def roads_out(simulation: Mapping[str, Any], place: str) -> list[tuple[str, dict[str, Any]]]:
+    """The roads a hero at ``place`` can set out on, as (destination, the world's route), once per destination in
+    the world's order: every route from the place, or both ends of the road a stopped journey stands on."""
+    spot = wayside_spot(place)
+    if spot is not None:
+        route = _road_between(simulation, spot.ends)
+        return [(end, route) for end in spot.ends if end]
+    found: dict[str, dict[str, Any]] = {}
+    for route in _l(_d(_sections.world_model_of(simulation)).get("routes")):
+        route = _d(route)
+        ends = (_s(route.get("from")), _s(route.get("to")))
+        if place in ends and place:
+            other = ends[1] if ends[0] == place else ends[0]
+            if other and other != place:
+                found.setdefault(other, route)
+    return list(found.items())
+
+
 def own_climates(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world's own climates (2.7), by id, as its environment keeps them."""
     return _d(environment(simulation).get("climates"))
@@ -497,6 +515,14 @@ def road(simulation: Mapping[str, Any], reading: Weather, protects: frozenset[st
     if reading.sky in {"storm", "blizzard"}:
         conditions.append(("going", reading.sky, 125))
     return effect(simulation, "road", conditions)
+
+
+def road_out(simulation: Mapping[str, Any], route: Mapping[str, Any], destination: str, minute: int,
+             protects: frozenset[str] = frozenset()) -> tuple[Weather, Effect]:
+    """A road set out on toward ``destination`` at ``minute`` (2.3, Q-296): its sky (its own region's, else its
+    destination's), and the going that lengthens it. Travel and the play screen's hover both read it here."""
+    reading = at(simulation, Under(place=destination, region=road_region(simulation, route, destination)), minute)
+    return reading, road(simulation, reading, protects)
 
 
 def forage(simulation: Mapping[str, Any], reading: Weather) -> Effect:

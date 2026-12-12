@@ -364,5 +364,182 @@
     "grammar": 16
   },
   "turn_ms_p50": 9024.6,
-  "unreached_scene_items": 0
+  "unreached_scene_items": 0,
+  "weather_slots": {
+    "note": "Scored from the run's records (resources/benchmarks/rpg/weather_set/README.md). The run was made at 292ad008d0 with the eval's recording of the forecast slot uncommitted; that change is in 61d4390c93.",
+    "forecast_on_slot": {
+      "successes": 5,
+      "n": 8
+    },
+    "local_weather_topic_and_target": {
+      "successes": 5,
+      "n": 5
+    },
+    "negatives_on_slot_or_topic": {
+      "successes": 0,
+      "n": 3
+    },
+    "by_item": [
+      {
+        "id": "weather-0001",
+        "tag": "forecast",
+        "mechanic": "explore",
+        "family": "explore",
+        "forecast": true,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0002",
+        "tag": "forecast",
+        "mechanic": "act",
+        "family": "clarify",
+        "forecast": false,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0003",
+        "tag": "forecast",
+        "mechanic": "explore",
+        "family": "explore",
+        "forecast": true,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0004",
+        "tag": "forecast",
+        "mechanic": "act",
+        "family": "clarify",
+        "forecast": false,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0005",
+        "tag": "forecast",
+        "mechanic": "explore",
+        "family": "explore",
+        "forecast": true,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0006",
+        "tag": "forecast",
+        "mechanic": "explore",
+        "family": "explore",
+        "forecast": true,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0007",
+        "tag": "forecast",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:liora-fen",
+        "topics": [
+          "weather"
+        ]
+      },
+      {
+        "id": "weather-0008",
+        "tag": "forecast",
+        "mechanic": "explore",
+        "family": "explore",
+        "forecast": true,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0009",
+        "tag": "local",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:bran",
+        "topics": [
+          "weather"
+        ]
+      },
+      {
+        "id": "weather-0010",
+        "tag": "local",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:mira",
+        "topics": [
+          "weather"
+        ]
+      },
+      {
+        "id": "weather-0011",
+        "tag": "local",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:elara",
+        "topics": [
+          "weather"
+        ]
+      },
+      {
+        "id": "weather-0012",
+        "tag": "local",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:elara",
+        "topics": [
+          "weather"
+        ]
+      },
+      {
+        "id": "weather-0013",
+        "tag": "local",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:miri-kestrel",
+        "topics": [
+          "weather"
+        ]
+      },
+      {
+        "id": "weather-0014",
+        "tag": "negative",
+        "mechanic": "look",
+        "family": "look",
+        "forecast": false,
+        "target_ref": null,
+        "topics": []
+      },
+      {
+        "id": "weather-0015",
+        "tag": "negative",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:bran",
+        "topics": []
+      },
+      {
+        "id": "weather-0016",
+        "tag": "negative",
+        "mechanic": "talk",
+        "family": "talk",
+        "forecast": false,
+        "target_ref": "npc:bran",
+        "topics": [
+          "fact:bran:rooms",
+          "npc:bran:common-room-cot",
+          "npc:bran:private-room"
+        ]
+      }
+    ]
+  }
 }
